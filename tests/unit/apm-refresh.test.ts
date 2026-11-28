@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixturesToCommit } from "../../scripts/apm-refresh.mjs";
+import { fixturesToCommit, marksToWrite } from "../../scripts/apm-refresh.mjs";
 
 const known = ["apm-install-ok.txt", "apm-view-versions.txt"];
 const ceilingMerge = {
@@ -36,5 +36,42 @@ describe("fixturesToCommit", () => {
     expect(() =>
       fixturesToCommit({ role: "ceiling", verdict: "merge" }, known),
     ).toThrow("gate result names no refreshed fixtures");
+  });
+});
+
+describe("marksToWrite", () => {
+  const result = {
+    ...ceilingMerge,
+    captures: {
+      "apm-install-ok.txt": "differs",
+      "apm-view-versions.txt": "same",
+    },
+  };
+
+  it("marks every capture of the ceiling leg's merge verdict, as --write marks them", () => {
+    expect(marksToWrite(result, known)).toEqual(
+      new Map([
+        ["apm-install-ok.txt", "differs"],
+        ["apm-view-versions.txt", "same"],
+      ]),
+    );
+  });
+
+  it("marks nothing for the floor leg", () => {
+    expect(marksToWrite({ ...result, role: "floor" }, known)).toEqual(
+      new Map(),
+    );
+  });
+
+  it("refuses a capture name that is no captured fixture", () => {
+    expect(() =>
+      marksToWrite({ ...result, captures: { "../README.md": "same" } }, known),
+    ).toThrow("not a captured fixture: ../README.md");
+  });
+
+  it("refuses a result with no captures", () => {
+    expect(() => marksToWrite(ceilingMerge, known)).toThrow(
+      "gate result names no captures",
+    );
   });
 });

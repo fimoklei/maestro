@@ -1,92 +1,85 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { apmLegs, touchesApm } from "../../scripts/apm-lane.mjs";
+import { apmLegs, scopePull, touchesApm } from "../../scripts/apm-lane.mjs";
 
 describe("touchesApm", () => {
+  const patterns = [
+    "apm-range.json",
+    "packages/core/src/deploy/**",
+    "tests/fixtures/apm*",
+  ];
+
   it.each([
     "apm-range.json",
     "packages/core/src/deploy/apm-cli-driver.ts",
-    "packages/core/src/lockfile/parse.ts",
     "tests/fixtures/apm-install-ok.txt",
-    "tests/integration/apm-canary.test.ts",
-    "docs/apm-behavior.md",
-    "scripts/apm-gate.mjs",
-    "scripts/capture-apm-fixtures.mjs",
-    "scripts/apm-refresh.mjs",
   ])("runs the apm lane for %s", (path) => {
-    expect(touchesApm(["README.md", path])).toBe(true);
+    expect(touchesApm(["README.md", path], patterns)).toBe(true);
   });
 
-  it("skips the apm lane for web-only changes", () => {
+  it("skips the apm lane for paths no pattern matches", () => {
     expect(
-      touchesApm([
-        "packages/web/src/app.tsx",
-        "packages/web/src/app.test.tsx",
-        "docs/apm-upgrade-notes.md",
-      ]),
+      touchesApm(
+        [
+          "packages/web/src/app.tsx",
+          "packages/core/src/deploy-state/read.ts",
+          "docs/apm-upgrade-notes.md",
+        ],
+        patterns,
+      ),
     ).toBe(false);
   });
 });
 
-describe("the CI workflow", () => {
-  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-  const jobs = new Map<string, string>(
-    [
-      ...workflow.matchAll(
-        /\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g,
-      ),
-    ].map(([, name = "", body = ""]) => [name, body]),
-  );
-  const apmJob = jobs.get("apm");
-  const fixturesJob = jobs.get("apm-fixtures") ?? "";
-  const token =
-    /secrets\.|github\.token|GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT|: write/;
-
-  it("runs apm in a job that names no secret and no token", () => {
-    expect(apmJob).not.toMatch(token);
+describe("scopePull", () => {
+  const repo = "fimoklei/maestro";
+  const pull = (number: number, fullName: string) => ({
+    number,
+    user: { login: "renovate[bot]" },
+    head: { repo: { full_name: fullName } },
   });
 
-  it("runs apm in no job that holds a token", () => {
-    for (const body of jobs.values()) {
-      if (token.test(body))
-        expect(body).not.toMatch(
-          /apm:gate|aka\.ms\/apm|run-apm-canary|setup\n/,
-        );
-    }
+  it("takes a pull request run's own pull request when its branch lives in this repo", () => {
+    expect(
+      scopePull({
+        eventName: "pull_request",
+        event: { pull_request: pull(12, repo) },
+        pulls: [],
+        repo,
+      }),
+    ).toEqual({ number: 12, author: "renovate[bot]" });
   });
 
-  it("keeps the workflow's default token read-only", () => {
-    expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n\n/);
+  it("gives no pull request for a branch from a fork", () => {
+    expect(
+      scopePull({
+        eventName: "pull_request",
+        event: { pull_request: pull(12, "someone/maestro") },
+        pulls: [],
+        repo,
+      }),
+    ).toBeNull();
   });
 
-  it("commits the refreshed fixtures only to a Renovate bump, and only when they changed", () => {
-    expect(fixturesJob).toContain(
-      "github.event.pull_request.user.login == 'renovate[bot]'",
-    );
-    expect(fixturesJob).toContain("node scripts/apm-refresh.mjs");
-    expect(fixturesJob).toContain("git diff --cached --quiet");
+  it("finds a dispatched run's pull request from its branch, ignoring forks", () => {
+    expect(
+      scopePull({
+        eventName: "workflow_dispatch",
+        event: {},
+        pulls: [pull(3, "someone/maestro"), pull(14, repo)],
+        repo,
+      }),
+    ).toEqual({ number: 14, author: "renovate[bot]" });
   });
 
-  it("starts CI on the head that the fixture commit made", () => {
-    expect(workflow).toMatch(
-      /\non:\n {2}pull_request:\n {2}workflow_dispatch:\n/,
-    );
-    expect(fixturesJob).toContain('--ref "$HEAD_REF"');
-  });
-
-  it("reports verify only after the fixtures are committed", () => {
-    expect(jobs.get("verify")).toContain(
-      "needs: [checks, test, apm-scope, apm, apm-fixtures]",
-    );
-  });
-
-  it("runs the apm gate in a checkout that keeps no credential", () => {
-    expect(apmJob).toContain('pnpm apm:gate --role "$APM_ROLE"');
-    expect(apmJob).toContain("persist-credentials: false");
-  });
-
-  it("fetches main, which the gate compares each capture against", () => {
-    expect(apmJob).toContain("+refs/heads/main:refs/remotes/origin/main");
+  it("refuses a dispatched run whose branch has no open pull request", () => {
+    expect(() =>
+      scopePull({
+        eventName: "workflow_dispatch",
+        event: {},
+        pulls: [pull(3, "someone/maestro")],
+        repo,
+      }),
+    ).toThrow("a dispatched run needs one open pull request for its branch");
   });
 });
 

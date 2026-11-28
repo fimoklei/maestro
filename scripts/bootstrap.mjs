@@ -5,12 +5,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readApmRange } from "./apm-range.mjs";
+
+const LATEST = "latest";
+
 function apmInstallLine(platform, version) {
   if (platform === "win32") {
-    const pin = version === null ? "" : `$env:VERSION = 'v${version}'; `;
+    const pin = version === LATEST ? "" : `$env:VERSION = 'v${version}'; `;
     return `${pin}irm https://aka.ms/apm-windows | iex`;
   }
-  const pin = version === null ? "" : ` -s -- @v${version}`;
+  const pin = version === LATEST ? "" : ` -s -- @v${version}`;
   return `curl -sSL https://aka.ms/apm-unix | sh${pin}`;
 }
 
@@ -25,18 +29,6 @@ function commandVersion(run, cmd) {
 /** The apm CLI's version out of its banner line ("... version 0.39.1"). */
 function apmVersionNumber(banner) {
   return /version (\d+\.\d+\.\d+)/.exec(banner)?.[1] ?? banner;
-}
-
-function readApmRange(repoRoot) {
-  const range = JSON.parse(
-    readFileSync(join(repoRoot, "apm-range.json"), "utf8"),
-  );
-  for (const key of ["floor", "ceiling"]) {
-    if (!/^\d+\.\d+\.\d+$/.test(range[key])) {
-      throw new Error(`apm-range.json: "${key}" is not a version number`);
-    }
-  }
-  return { floor: range.floor, ceiling: range.ceiling };
 }
 
 function compareVersions(left, right) {
@@ -90,7 +82,7 @@ export function checkPrerequisites({
   if (apmBanner === null) {
     gaps.push({
       tool: "apm",
-      fix: `Run \`${apmInstallLine(platform, null)}\``,
+      fix: `Run \`${apmInstallLine(platform, LATEST)}\``,
     });
   } else {
     apmWarning = apmRangeWarning(

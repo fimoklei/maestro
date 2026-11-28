@@ -1,6 +1,3 @@
-// The install that sets this up needs network, so the file
-// runs only with MAESTRO_REAL_APM=1 (#336). Every removal names its package;
-// never run a bare `apm uninstall -g`.
 import { execFile } from "node:child_process";
 import {
   access,

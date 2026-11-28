@@ -1,6 +1,3 @@
-// Needs network to the public test Harness, so it runs only
-// with MAESTRO_REAL_APM=1 and skips loudly otherwise (#46). HOME points at a
-// sandbox for every apm subprocess.
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

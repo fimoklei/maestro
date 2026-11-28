@@ -3,17 +3,28 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { LINE_KINDS } from "./apm-gate.mjs";
+
+const RETRIES = 3;
+
 export function nextStep({ legs, attempt }) {
   const verdicts = legs.map((leg) => leg.verdict);
   if (verdicts.includes("decision-needed")) return "hold";
   if (verdicts.includes(null)) return "none";
-  if (verdicts.includes("inconclusive")) return attempt >= 4 ? "hold" : "retry";
+  if (verdicts.includes("inconclusive"))
+    return attempt > RETRIES ? "hold" : "retry";
   return "clear";
 }
 
 const VERDICTS = ["merge", "decision-needed", "inconclusive"];
-const GATE_LINE =
-  /^(canary failed|test failed|unread fixture changed|capture exit changed|capture failed|capture throttled): [^`\n\r]{1,300}$/;
+const CODE_SPAN_SAFE = /^[^`\n\r]{1,300}$/;
+
+const isGateLine = (line) =>
+  typeof line === "object" &&
+  line !== null &&
+  LINE_KINDS.includes(line.kind) &&
+  typeof line.name === "string" &&
+  CODE_SPAN_SAFE.test(line.name);
 
 const parsed = (text) => {
   try {
@@ -28,18 +39,11 @@ const isGateFile = (file, role) =>
   file.role === role &&
   VERDICTS.includes(file.verdict) &&
   Array.isArray(file.summary) &&
-  file.summary.every(
-    (line) => typeof line === "string" && GATE_LINE.test(line),
-  );
+  file.summary.every(isGateLine);
 
 export const MARKER = "<!-- maestro:apm-held-bump -->";
 
-const asCode = (line) => {
-  const at = line.indexOf(": ");
-  return `${line.slice(0, at)}: \`${line.slice(at + 2)}\``;
-};
-
-export function commentBody({ legs, runUrl }) {
+export function commentBody({ legs, runUrl, head }) {
   const rows = legs.map(
     (leg) =>
       `| ${leg.version} | ${leg.role} | ${leg.verdict ?? "no verdict"} |`,
@@ -49,7 +53,7 @@ export function commentBody({ legs, runUrl }) {
     .flatMap((leg) => [
       `### apm ${leg.version} (${leg.role})`,
       "",
-      ...leg.summary.map((line) => `- ${asCode(line)}`),
+      ...leg.summary.map(({ kind, name }) => `- ${kind}: \`${name}\``),
       "",
     ]);
   return [
@@ -61,12 +65,24 @@ export function commentBody({ legs, runUrl }) {
     ...rows,
     "",
     ...sections,
-    `Captures: the artefacts of [this run](${runUrl}).`,
+    `Captures: the artefacts of [the run that judged ${head.slice(0, 7)}](${runUrl}).`,
     "",
   ].join("\n");
 }
 
-export const retryMark = (attempt) => `apm-retry-${attempt}`;
+const retryMark = (attempt) => `apm-retry-${attempt}`;
+
+const MARKING_JOB = "apm-held-bump";
+const MARKING_STEP = "Upload the retry mark";
+
+const markedByHeldBump = (jobs) =>
+  jobs.some(
+    (job) =>
+      job.name === MARKING_JOB &&
+      job.steps.some(
+        (step) => step.name === MARKING_STEP && step.conclusion === "success",
+      ),
+  );
 
 export function runsToRetry(runs) {
   return runs
@@ -74,16 +90,26 @@ export function runsToRetry(runs) {
       (run) =>
         run.status === "completed" &&
         run.conclusion === "failure" &&
-        run.artifactNames.includes(retryMark(run.attempt)),
+        run.attempt <= RETRIES &&
+        markedByHeldBump(run.jobs),
     )
     .map((run) => run.id);
 }
+
+export const ownHeads = (pulls, repo) =>
+  pulls
+    .filter((pull) => pull.head.repo?.full_name === repo)
+    .map((pull) => pull.head.sha);
 
 export function readLeg(expected, text) {
   const file = text === null ? null : parsed(text);
   if (!isGateFile(file, expected.role))
     return { ...expected, verdict: null, summary: [] };
-  return { ...expected, verdict: file.verdict, summary: file.summary };
+  return {
+    ...expected,
+    verdict: file.verdict,
+    summary: file.summary.map(({ kind, name }) => ({ kind, name })),
+  };
 }
 
 const gh = (args, input) =>
@@ -93,6 +119,8 @@ const gh = (args, input) =>
     stdio: ["pipe", "pipe", "inherit"],
   });
 const ghJson = (args) => JSON.parse(gh(args));
+const ghSend = (method, path, body) =>
+  gh(["api", "--method", method, path, "--input", "-"], JSON.stringify(body));
 
 const required = (name) => {
   const value = process.env[name];
@@ -126,57 +154,18 @@ const heldComment = (repo, pr) =>
 
 const writeComment = (repo, pr, body) => {
   const existing = heldComment(repo, pr);
-  const payload = JSON.stringify({ body });
   if (existing === undefined)
-    gh(
-      [
-        "api",
-        "--method",
-        "POST",
-        `repos/${repo}/issues/${pr}/comments`,
-        "--input",
-        "-",
-      ],
-      payload,
-    );
+    ghSend("POST", `repos/${repo}/issues/${pr}/comments`, { body });
   else
-    gh(
-      [
-        "api",
-        "--method",
-        "PATCH",
-        `repos/${repo}/issues/comments/${existing.id}`,
-        "--input",
-        "-",
-      ],
-      payload,
-    );
+    ghSend("PATCH", `repos/${repo}/issues/comments/${existing.id}`, { body });
 };
 
 const hold = (repo, pr, label, operator, body) => {
   writeComment(repo, pr, body);
-  gh(
-    [
-      "api",
-      "--method",
-      "POST",
-      `repos/${repo}/issues/${pr}/labels`,
-      "--input",
-      "-",
-    ],
-    JSON.stringify({ labels: [label] }),
-  );
-  gh(
-    [
-      "api",
-      "--method",
-      "POST",
-      `repos/${repo}/issues/${pr}/assignees`,
-      "--input",
-      "-",
-    ],
-    JSON.stringify({ assignees: [operator] }),
-  );
+  ghSend("POST", `repos/${repo}/issues/${pr}/labels`, { labels: [label] });
+  ghSend("POST", `repos/${repo}/issues/${pr}/assignees`, {
+    assignees: [operator],
+  });
 };
 
 const clear = (repo, pr, label) => {
@@ -209,7 +198,11 @@ function report(verdictDir, outDir) {
       pr,
       required("HELD_LABEL"),
       required("OPERATOR"),
-      commentBody({ legs, runUrl: required("RUN_URL") }),
+      commentBody({
+        legs,
+        runUrl: required("RUN_URL"),
+        head: required("HEAD_SHA"),
+      }),
     );
   if (step === "clear") clear(repo, pr, required("HELD_LABEL"));
   if (step === "retry") {
@@ -223,31 +216,32 @@ function report(verdictDir, outDir) {
 function retry() {
   const repo = required("GITHUB_REPOSITORY");
   const workflow = required("CI_WORKFLOW");
-  const heads = ghJson([
-    "api",
-    "--paginate",
-    "--slurp",
-    `repos/${repo}/pulls?state=open&per_page=100`,
-  ])
-    .flat()
-    .map((pull) => pull.head.sha);
+  const heads = ownHeads(
+    ghJson([
+      "api",
+      "--paginate",
+      "--slurp",
+      `repos/${repo}/pulls?state=open&per_page=100`,
+    ]).flat(),
+    repo,
+  );
   const runs = heads.flatMap((sha) => {
     const latest = ghJson([
       "api",
-      `repos/${repo}/actions/workflows/${workflow}/runs?event=pull_request&head_sha=${sha}&per_page=1`,
+      `repos/${repo}/actions/workflows/${workflow}/runs?head_sha=${sha}&per_page=1`,
     ]).workflow_runs[0];
     if (latest === undefined) return [];
-    const artifactNames = ghJson([
+    const { jobs } = ghJson([
       "api",
-      `repos/${repo}/actions/runs/${latest.id}/artifacts?per_page=100`,
-    ]).artifacts.map((artifact) => artifact.name);
+      `repos/${repo}/actions/runs/${latest.id}/attempts/${latest.run_attempt}/jobs?per_page=100`,
+    ]);
     return [
       {
         id: latest.id,
         attempt: latest.run_attempt,
         status: latest.status,
         conclusion: latest.conclusion,
-        artifactNames,
+        jobs,
       },
     ];
   });

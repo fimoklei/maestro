@@ -1,5 +1,3 @@
-// Needs network to the public test Harness, so it runs only with
-// MAESTRO_REAL_APM=1 (#14). Lacking it fails loudly.
 import { ApmCliDriver } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 

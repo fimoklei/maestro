@@ -6,7 +6,6 @@ export interface Gap {
 
 export interface PrerequisiteCheck {
   gaps: Gap[];
-  /** Set when apm answered with a version outside the supported range. */
   apmWarning: string | null;
 }
 

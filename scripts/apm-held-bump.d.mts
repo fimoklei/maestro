@@ -1,8 +1,10 @@
+import type { GateLine } from "./apm-gate.mjs";
+
 export type Leg = {
   version: string;
   role: "floor" | "ceiling";
   verdict: "merge" | "decision-needed" | "inconclusive" | null;
-  summary: string[];
+  summary: GateLine[];
 };
 
 export function nextStep(run: {
@@ -12,7 +14,11 @@ export function nextStep(run: {
 
 export const MARKER: string;
 
-export function commentBody(run: { legs: Leg[]; runUrl: string }): string;
+export function commentBody(run: {
+  legs: Leg[];
+  runUrl: string;
+  head: string;
+}): string;
 
 export function runsToRetry(
   runs: {
@@ -20,9 +26,17 @@ export function runsToRetry(
     attempt: number;
     status: string;
     conclusion: string | null;
-    artifactNames: string[];
+    jobs: {
+      name: string;
+      steps: { name: string; conclusion: string | null }[];
+    }[];
   }[],
 ): number[];
+
+export function ownHeads(
+  pulls: { head: { sha: string; repo: { full_name: string } | null } }[],
+  repo: string,
+): string[];
 
 export function readLeg(
   expected: { version: string; role: "floor" | "ceiling" },

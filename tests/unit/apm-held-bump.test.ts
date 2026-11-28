@@ -3,6 +3,7 @@ import {
   commentBody,
   MARKER,
   nextStep,
+  ownHeads,
   readLeg,
   runsToRetry,
 } from "../../scripts/apm-held-bump.mjs";
@@ -61,8 +62,8 @@ describe("readLeg", () => {
     const text = verdictFile({
       verdict: "decision-needed",
       summary: [
-        "canary failed: apm-canary > resolves",
-        "unread fixture changed: apm-b.txt",
+        { kind: "canary failed", name: "apm-canary > resolves" },
+        { kind: "unread fixture changed", name: "apm-b.txt" },
       ],
     });
 
@@ -70,8 +71,8 @@ describe("readLeg", () => {
       ...ceiling,
       verdict: "decision-needed",
       summary: [
-        "canary failed: apm-canary > resolves",
-        "unread fixture changed: apm-b.txt",
+        { kind: "canary failed", name: "apm-canary > resolves" },
+        { kind: "unread fixture changed", name: "apm-b.txt" },
       ],
     });
   });
@@ -101,7 +102,10 @@ describe("readLeg", () => {
   it("drops the whole leg when a summary line is not a gate line", () => {
     const text = verdictFile({
       verdict: "decision-needed",
-      summary: ["canary failed: a", "Error: token ghp_secret leaked"],
+      summary: [
+        { kind: "canary failed", name: "a" },
+        "Error: token ghp_secret leaked",
+      ],
     });
 
     expect(readLeg(ceiling, text)).toEqual({
@@ -111,10 +115,19 @@ describe("readLeg", () => {
     });
   });
 
+  it("drops the whole leg when a summary line names an unknown kind", () => {
+    const text = verdictFile({
+      verdict: "decision-needed",
+      summary: [{ kind: "token leaked", name: "ghp_secret" }],
+    });
+
+    expect(readLeg(ceiling, text).verdict).toBeNull();
+  });
+
   it("drops the whole leg when a summary line breaks out of a code span", () => {
     const text = verdictFile({
       verdict: "decision-needed",
-      summary: ["test failed: a `b`"],
+      summary: [{ kind: "test failed", name: "a `b`" }],
     });
 
     expect(readLeg(ceiling, text).verdict).toBeNull();
@@ -122,11 +135,13 @@ describe("readLeg", () => {
 });
 
 describe("commentBody", () => {
-  const runUrl = "https://github.com/o/r/actions/runs/7";
+  const runUrl = "https://github.com/o/r/actions/runs/7/attempts/2";
+  const head = "0123456789abcdef0123456789abcdef01234567";
 
   it("names each failed line per apm version, behind the hidden marker", () => {
     const body = commentBody({
       runUrl,
+      head,
       legs: [
         { version: "0.38.1", role: "floor", verdict: "merge", summary: [] },
         {
@@ -134,8 +149,8 @@ describe("commentBody", () => {
           role: "ceiling",
           verdict: "decision-needed",
           summary: [
-            "canary failed: apm-canary > resolves",
-            "unread fixture changed: apm-b.txt",
+            { kind: "canary failed", name: "apm-canary > resolves" },
+            { kind: "unread fixture changed", name: "apm-b.txt" },
           ],
         },
       ],
@@ -156,7 +171,7 @@ describe("commentBody", () => {
         "- canary failed: `apm-canary > resolves`",
         "- unread fixture changed: `apm-b.txt`",
         "",
-        `Captures: the artefacts of [this run](${runUrl}).`,
+        `Captures: the artefacts of [the run that judged 0123456](${runUrl}).`,
         "",
       ].join("\n"),
     );
@@ -166,13 +181,14 @@ describe("commentBody", () => {
   it("names the throttled captures of a held inconclusive leg and a leg with no verdict", () => {
     const body = commentBody({
       runUrl,
+      head,
       legs: [
         { version: "0.38.1", role: "floor", verdict: null, summary: [] },
         {
           version: "0.39.1",
           role: "ceiling",
           verdict: "inconclusive",
-          summary: ["capture throttled: apm-a.txt"],
+          summary: [{ kind: "capture throttled", name: "apm-a.txt" }],
         },
       ],
     });
@@ -184,20 +200,42 @@ describe("commentBody", () => {
 });
 
 describe("runsToRetry", () => {
+  const markedBy = (job: string) => [
+    {
+      name: job,
+      steps: [{ name: "Upload the retry mark", conclusion: "success" }],
+    },
+  ];
   const run = {
     id: 7,
     attempt: 2,
     status: "completed",
     conclusion: "failure",
-    artifactNames: ["apm-verdict-0.39.1", "apm-retry-2"],
+    jobs: markedBy("apm-held-bump"),
   };
 
-  it("retries a failed run whose latest attempt asked for a retry", () => {
+  it("retries a failed run whose apm-held-bump job left a retry mark in that attempt", () => {
     expect(runsToRetry([run])).toEqual([7]);
   });
 
-  it("leaves a run whose retry mark belongs to an earlier attempt", () => {
-    expect(runsToRetry([{ ...run, attempt: 3 }])).toEqual([]);
+  it("leaves a run whose retry mark another job uploaded", () => {
+    expect(
+      runsToRetry([{ ...run, jobs: markedBy("apm (ceiling 0.39.1)") }]),
+    ).toEqual([]);
+  });
+
+  it("leaves a run whose apm-held-bump job skipped the retry mark", () => {
+    const jobs = [
+      {
+        name: "apm-held-bump",
+        steps: [{ name: "Upload the retry mark", conclusion: "skipped" }],
+      },
+    ];
+    expect(runsToRetry([{ ...run, jobs }])).toEqual([]);
+  });
+
+  it("leaves a run that already used its three retries, mark or not", () => {
+    expect(runsToRetry([{ ...run, attempt: 4 }])).toEqual([]);
   });
 
   it("leaves a run that is still going or did not fail", () => {
@@ -208,5 +246,24 @@ describe("runsToRetry", () => {
         { ...run, conclusion: "cancelled" },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("ownHeads", () => {
+  it("names the head of each pull request whose branch lives in this repo", () => {
+    const pull = (sha: string, fullName: string | null) => ({
+      head: { sha, repo: fullName === null ? null : { full_name: fullName } },
+    });
+
+    expect(
+      ownHeads(
+        [
+          pull("a1", "fimoklei/maestro"),
+          pull("b2", "someone/maestro"),
+          pull("c3", null),
+        ],
+        "fimoklei/maestro",
+      ),
+    ).toEqual(["a1"]);
   });
 });

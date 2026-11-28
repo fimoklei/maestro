@@ -8,6 +8,9 @@ paths:
   - "tests/integration/apm-*"
   - "tests/fixtures/apm*"
   - "scripts/capture-apm-fixtures.mjs"
+  - "scripts/apm-*.mjs"
+  - "scripts/run-apm-canary.sh"
+  - "apm-range.json"
   - "docs/apm-behavior.md"
 ---
 

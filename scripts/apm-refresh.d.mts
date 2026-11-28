@@ -1,4 +1,9 @@
 export function fixturesToCommit(
   result: unknown,
-  knownNames: string[],
+  knownNames: readonly string[],
 ): string[];
+
+export function marksToWrite(
+  result: unknown,
+  knownNames: readonly string[],
+): Map<string, string>;

@@ -89,6 +89,8 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
+| CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
+| Only the apm bump automerges, through Renovate | `tests/unit/renovate-config.test.ts` |
 
 Run from the repo root:
 

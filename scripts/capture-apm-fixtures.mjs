@@ -434,9 +434,9 @@ export function capture(box, row, file) {
 
 export const caseNames = cases.map((row) => row.name);
 
-export async function captureAll(repoRoot, only) {
+export async function captureAll(repoRoot, names) {
   const quota = await checkQuota(FULL_RUN_QUOTA);
-  if (!quota.ok) return { quota, verdicts: null, outDir: null };
+  if (!quota.ok) return { status: "quota-short", quota };
   const outDir = join(repoRoot, ".logs/apm-captures");
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
@@ -447,7 +447,7 @@ export async function captureAll(repoRoot, only) {
   const verdicts = new Map();
   try {
     for (const row of cases) {
-      if (only !== null && !only.includes(row.name)) continue;
+      if (!names.includes(row.name)) continue;
       if (!row.sameSandbox) {
         box = sandbox(root);
         box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
@@ -473,7 +473,7 @@ export async function captureAll(repoRoot, only) {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  return { quota, verdicts, outDir };
+  return { status: "captured", quota, verdicts, outDir };
 }
 
 export function writeChanged(repoRoot, outDir, verdicts) {
@@ -490,11 +490,12 @@ export function writeChanged(repoRoot, outDir, verdicts) {
 async function main() {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const onlyAt = process.argv.indexOf("--only");
-  const { quota, verdicts, outDir } = await captureAll(
+  const run = await captureAll(
     repoRoot,
-    onlyAt === -1 ? null : process.argv.slice(onlyAt + 1),
+    onlyAt === -1 ? caseNames : process.argv.slice(onlyAt + 1),
   );
-  if (verdicts === null) {
+  const { quota, verdicts, outDir } = run;
+  if (run.status === "quota-short") {
     console.error(
       `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
     );
