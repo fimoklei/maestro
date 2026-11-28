@@ -80,3 +80,11 @@ treat them as hypotheses, not facts.
      measured behavior?
 6. **Commit** via `workflow-commit`, with the version bump named in the
    message.
+
+## Revert
+
+Revert an automerged bump that breaks `main` as one commit (ADR-0017). In
+that commit, exclude the version in the apm rule of `renovate.json`, so
+Renovate does not reopen and re-merge it; the next release opens a new bump:
+`"allowedVersions": "!/^(0\\.40\\.0)$/"`. Add a later revert to the
+alternation: `!/^(0\\.40\\.0|0\\.41\\.2)$/`.
