@@ -165,7 +165,7 @@ async function main() {
     role,
   });
   writeFileSync(
-    join(reports, "result.json"),
+    join(reports, "verdict.json"),
     `${JSON.stringify({ role, verdict, summary, refreshed }, null, 2)}\n`,
   );
   console.log(`\napm gate: ${verdict}`);

@@ -18,7 +18,7 @@ export function fixturesToCommit(result, knownNames) {
 function main() {
   const [resultPath, capturesDir] = process.argv.slice(2);
   if (!resultPath || !capturesDir) {
-    console.error("usage: apm-refresh.mjs <result.json> <captures-dir>");
+    console.error("usage: apm-refresh.mjs <verdict.json> <captures-dir>");
     process.exit(2);
   }
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
