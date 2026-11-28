@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { readApmRange } from "./apm-range.mjs";
 
 const APM_PATHS = [
   "apm-range.json",
@@ -46,9 +47,7 @@ function main() {
   )
     .split("\0")
     .filter(Boolean);
-  const range = JSON.parse(
-    readFileSync(join(repoRoot, "apm-range.json"), "utf8"),
-  );
+  const range = readApmRange(repoRoot);
   console.log(`run=${touchesApm(changed)}`);
   console.log(`legs=${JSON.stringify(apmLegs(range))}`);
 }
