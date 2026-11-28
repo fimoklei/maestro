@@ -193,6 +193,7 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
         await mkdir(scratchCwd, { recursive: true });
         return scratchCwd;
       },
+      formerClaudeProfiles: async () => [],
     });
   }
 

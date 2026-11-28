@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkPrerequisites, formatGaps } from "../../scripts/bootstrap.mjs";
+import {
+  checkPrerequisites,
+  checkSummary,
+  formatGaps,
+} from "../../scripts/bootstrap.mjs";
 
 interface FakeTool {
   name: string;
@@ -23,12 +27,15 @@ function stubRun(tools: FakeTool[]) {
 
 const apmRange = { floor: "0.38.1", ceiling: "0.40.2" };
 
-function apmWarningFor(apmVersion: string) {
+function apmWarningFor(
+  apmVersion: string,
+  { platform = "darwin", range = apmRange } = {},
+) {
   return checkPrerequisites({
     nodeVersion: "v24.1.0",
     requiredMajor: 24,
-    platform: "darwin",
-    apmRange,
+    platform,
+    apmRange: range,
     run: stubRun([
       { name: "pnpm", banner: "11.24.0" },
       {
@@ -85,15 +92,32 @@ describe("checkPrerequisites", () => {
     expect(apmWarningFor(apmVersion)).toBeNull();
   });
 
-  it("warns that an apm below the floor is too old, naming the range", () => {
+  it("warns that an apm below the floor is too old, naming the range and the pinned install", () => {
     expect(apmWarningFor("0.38.0")).toBe(
-      "apm 0.38.0 found; it is older than the supported range 0.38.1 to 0.40.2 — continuing anyway",
+      "apm 0.38.0 is older than Maestro supports. Maestro supports apm 0.38.1 to 0.40.2 and is tested with 0.40.2. Run `curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.40.2` to install apm 0.40.2. Continuing anyway.",
     );
   });
 
-  it("warns that an apm above the ceiling is not yet tested, naming the range", () => {
+  it("warns that an apm above the ceiling is untested, naming the range and the pinned install", () => {
     expect(apmWarningFor("0.40.3")).toBe(
-      "apm 0.40.3 found; it is newer than the supported range 0.38.1 to 0.40.2 and not yet tested — continuing anyway",
+      "apm 0.40.3 is newer than Maestro supports and isn't tested with Maestro. Maestro supports apm 0.38.1 to 0.40.2 and is tested with 0.40.2. Run `curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.40.2` to install apm 0.40.2. Continuing anyway.",
+    );
+  });
+
+  it("names the single supported apm when the floor is the ceiling", () => {
+    const range = { floor: "0.39.1", ceiling: "0.39.1" };
+
+    expect(apmWarningFor("0.38.1", { range })).toBe(
+      "apm 0.38.1 is older than Maestro supports. Maestro supports apm 0.39.1. Run `curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.39.1` to install apm 0.39.1. Continuing anyway.",
+    );
+    expect(apmWarningFor("0.40.0", { range })).toBe(
+      "apm 0.40.0 is newer than Maestro supports and isn't tested with Maestro. Maestro supports apm 0.39.1. Run `curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.39.1` to install apm 0.39.1. Continuing anyway.",
+    );
+  });
+
+  it("names the pinned Windows install in the apm warning on win32", () => {
+    expect(apmWarningFor("0.40.3", { platform: "win32" })).toBe(
+      "apm 0.40.3 is newer than Maestro supports and isn't tested with Maestro. Maestro supports apm 0.38.1 to 0.40.2 and is tested with 0.40.2. Run `$env:VERSION = 'v0.40.2'; irm https://aka.ms/apm-windows | iex` to install apm 0.40.2. Continuing anyway.",
     );
   });
 
@@ -109,6 +133,20 @@ describe("checkPrerequisites", () => {
     expect(result.gaps).toHaveLength(1);
     expect(result.gaps[0]?.fix).toBe(
       "Run `irm https://aka.ms/apm-windows | iex`",
+    );
+  });
+});
+
+describe("checkSummary", () => {
+  it("calls the tools ready when apm printed no warning", () => {
+    expect(checkSummary(null)).toBe(
+      "[bootstrap] Node, pnpm and apm are ready.",
+    );
+  });
+
+  it("calls the tools installed when apm printed a warning", () => {
+    expect(checkSummary(apmWarningFor("0.40.3"))).toBe(
+      "[bootstrap] Node, pnpm and apm are installed.",
     );
   });
 });
