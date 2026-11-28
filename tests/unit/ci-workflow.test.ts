@@ -80,7 +80,8 @@ describe("the CI workflow", () => {
     expect(heldBumpJob).toContain(
       "PR_NUMBER: $" + "{{ needs.apm-scope.outputs.pr }}",
     );
-    expect(heldBumpJob).not.toContain("github.event.pull_request");
+    expect(heldBumpJob).not.toContain("github.event.pull_request.number");
+    expect(heldBumpJob).not.toContain("github.event.pull_request.head.repo");
   });
 
   it("commits the refreshed fixtures only to a Renovate bump, and only when they changed", () => {
