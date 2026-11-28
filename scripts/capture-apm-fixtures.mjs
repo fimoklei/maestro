@@ -73,21 +73,23 @@ const claudeWork = (s) => ({ CLAUDE_CONFIG_DIR: join(s.home, ".claude-work") });
 const cases = [
   {
     name: "apm-install-ok.txt",
-    capture: ["authed", ["install", `${REF}#v0.5.0`, "-t", "claude"]],
+    capture: ["install", `${REF}#v0.5.0`, "-t", "claude"],
     exit: 0,
   },
   {
     name: "apm-install-no-changes.txt",
     setup: (s) => s.apm(["install", `${REF47}#v0.6.0`, "-t", "claude,codex"]),
-    capture: ["authed", ["install", `${REF47}#v0.6.0`, "-t", "claude,codex"]],
+    capture: ["install", `${REF47}#v0.6.0`, "-t", "claude,codex"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-install-probes-failed.txt",
     capture: [
-      "anon",
-      ["install", `github.com/${MISSING}/skills/tdd#v0.5.0`, "-t", "claude"],
+      "install",
+      `github.com/${MISSING}/skills/tdd#v0.5.0`,
+      "-t",
+      "claude",
     ],
     exit: 1,
   },
@@ -102,7 +104,7 @@ const cases = [
       );
     },
     cwd: "neutral",
-    capture: ["authed", ["install", `${REF}#v0.5.1`, "-g", "-t", "claude"]],
+    capture: ["install", `${REF}#v0.5.1`, "-g", "-t", "claude"],
     exit: 1,
   },
   {
@@ -113,10 +115,7 @@ const cases = [
       symlinkSync(join(s.home, "real-skills"), join(s.home, ".claude/skills"));
     },
     cwd: "neutral",
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "tdd", "-g", "-t", "claude"],
-    ],
+    capture: ["install", ROOT, "--skill", "tdd", "-g", "-t", "claude"],
     columns: 200,
     exit: 1,
   },
@@ -127,10 +126,7 @@ const cases = [
       mkdirSync(join(s.home, "real-skills"));
       symlinkSync(join(s.home, "real-skills"), join(s.repo, ".claude/skills"));
     },
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "tdd", "-t", "claude,codex"],
-    ],
+    capture: ["install", ROOT, "--skill", "tdd", "-t", "claude,codex"],
     columns: 200,
     exit: 1,
   },
@@ -141,7 +137,7 @@ const cases = [
       renameSync(join(s.repo, ".claude/skills"), join(s.home, "real-skills"));
       symlinkSync(join(s.home, "real-skills"), join(s.repo, ".claude/skills"));
     },
-    capture: ["anon", ["uninstall", ROOT]],
+    capture: ["uninstall", ROOT],
     columns: 200,
     exit: 1,
   },
@@ -164,27 +160,21 @@ const cases = [
         readFileSync(manifest, "utf8").replace(/\n {8}- tdd\n/, "\n"),
       );
     },
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "47", "-t", "claude,codex"],
-    ],
+    capture: ["install", ROOT, "--skill", "47", "-t", "claude,codex"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-install-unknown-skill.txt",
     capture: [
-      "authed",
-      [
-        "install",
-        ROOT,
-        "--skill",
-        "47",
-        "--skill",
-        "no-such-skill",
-        "-t",
-        "claude,codex",
-      ],
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "no-such-skill",
+      "-t",
+      "claude,codex",
     ],
     columns: 200,
     exit: 1,
@@ -196,43 +186,48 @@ const cases = [
       writeFileSync(join(s.repo, ".claude/skills/caveman/SKILL.md"), "local\n");
     },
     capture: [
-      "authed",
-      [
-        "install",
-        ROOT,
-        "--skill",
-        "47",
-        "--skill",
-        "caveman",
-        "-t",
-        "claude,codex",
-      ],
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "caveman",
+      "-t",
+      "claude,codex",
     ],
     columns: 200,
     exit: 1,
   },
   {
     name: "apm-view-versions.txt",
-    capture: ["authed", ["view", HARNESS, "versions"]],
+    capture: ["view", HARNESS, "versions"],
     streams: "out",
     exit: 0,
   },
   {
     name: "apm-view-auth-failed.txt",
-    capture: ["anon", ["view", MISSING, "versions"]],
+    capture: ["view", MISSING, "versions"],
     streams: "err",
     exit: 1,
   },
   {
     name: "apm-outdated-could-not-check.txt",
-    setup: (s) =>
-      s.apm([
-        "install",
-        "github.com/fimoklei/agent-harness/skills/tdd#v0.5.0",
-        "-t",
-        "claude",
-      ]),
-    capture: ["anon", ["outdated"]],
+    setup: (s) => {
+      s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]);
+      for (const name of ["apm.yml", "apm.lock.yaml"]) {
+        const path = join(s.repo, name);
+        writeFileSync(
+          path,
+          readFileSync(path, "utf8")
+            .replaceAll(HARNESS, MISSING)
+            .replace(
+              /^( {2}name: )maestro-test-harness$/m,
+              "$1maestro-test-harness-missing",
+            ),
+        );
+      }
+    },
+    capture: ["outdated"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -241,7 +236,7 @@ const cases = [
     name: "apm-outdated-global.txt",
     cwd: "neutral",
     setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-g", "-t", "claude"]),
-    capture: ["authed", ["outdated", "-g"]],
+    capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -250,7 +245,7 @@ const cases = [
     name: "apm-outdated-global-uptodate.txt",
     cwd: "neutral",
     setup: (s) => s.apm(["install", `${REF6}#v0.6.0`, "-g", "-t", "claude"]),
-    capture: ["authed", ["outdated", "-g"]],
+    capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -258,14 +253,14 @@ const cases = [
   {
     name: "apm-update-noop.txt",
     setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]),
-    capture: ["authed", ["update", "-y", "-t", "claude,codex"]],
+    capture: ["update", "-y", "-t", "claude,codex"],
     columns: 120,
     exit: 0,
   },
   {
     name: "apm-targets-claude.json",
     setup: (s) => mkdirSync(join(s.repo, ".claude")),
-    capture: ["anon", ["targets", "--json"]],
+    capture: ["targets", "--json"],
     streams: "out",
     exit: 0,
   },
@@ -281,21 +276,21 @@ const cases = [
         "claude,codex",
       ]);
     },
-    capture: ["anon", ["uninstall", "--dry-run", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "--dry-run", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-ok.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-not-found.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", `${REF}#v0.5.1`]],
+    capture: ["uninstall", `${REF}#v0.5.1`],
     columns: 200,
     exit: 1,
   },
@@ -305,7 +300,7 @@ const cases = [
       s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
       appendFileSync(join(s.repo, ".claude/skills/tdd/SKILL.md"), "edit\n");
     },
-    capture: ["anon", ["uninstall", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 1,
   },
@@ -317,7 +312,7 @@ const cases = [
       writeFileSync(join(s.home, ".claude/skills/other/SKILL.md"), "x\n");
       s.apm(["install", `${REF}#v0.5.1`, "-g", "-t", "claude,codex"]);
     },
-    capture: ["anon", ["uninstall", "-g", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-g", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
@@ -326,7 +321,7 @@ const cases = [
     cwd: "neutral",
     setup: (s) =>
       s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s)),
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
@@ -338,7 +333,7 @@ const cases = [
       s.apm(["install", SAMPLE, "-g", "-t", "claude"]);
       s.apm(["install", "-g", "-t", "claude"], claudeWork(s));
     },
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
@@ -346,7 +341,7 @@ const cases = [
   {
     name: "apm-uninstall-selected-profile-retry.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
     exit: 0,
   },
@@ -357,14 +352,14 @@ const cases = [
       s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s));
       s.apm(["install", "-g", "-t", "claude"]);
     },
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-retry-reverse.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
@@ -387,26 +382,24 @@ function baseEnv() {
   return env;
 }
 
-export function sandbox(root, token) {
+export function sandbox(root) {
   const home = realpathSync(mkdtempSync(join(root, "h")));
   const repo = join(home, "repo");
   const neutral = join(home, "neutral");
   mkdirSync(repo);
   mkdirSync(neutral);
   execFileSync("git", ["init", "-q"], { cwd: repo });
-  const env = (auth, columns) => ({
+  const env = (columns) => ({
     ...baseEnv(),
     HOME: home,
-    ...(auth === "authed"
-      ? { GITHUB_APM_PAT: token, GITHUB_TOKEN: token }
-      : { GIT_TERMINAL_PROMPT: "0" }),
+    GIT_TERMINAL_PROMPT: "0",
     ...(columns ? { COLUMNS: String(columns) } : {}),
   });
   const box = { home, repo, neutral, env, cwd: repo };
   box.apm = (args, extraEnv = {}) => {
     const run = spawnSync("apm", args, {
       cwd: box.cwd,
-      env: { ...env("authed"), APM_GITHUB_AUTH_FIRST: "1", ...extraEnv },
+      env: { ...env(), APM_GITHUB_AUTH_FIRST: "1", ...extraEnv },
       stdio: "ignore",
     });
     if (run.status !== 0)
@@ -417,11 +410,10 @@ export function sandbox(root, token) {
 
 // Both streams share one descriptor so they interleave as apm wrote them.
 export function capture(box, row, file) {
-  const [auth, args] = row.capture;
   const fd = openSync(file, "w");
-  const run = spawnSync("apm", args, {
+  const run = spawnSync("apm", row.capture, {
     cwd: box.cwd,
-    env: { ...box.env(auth, row.columns), ...(row.env?.(box) ?? {}) },
+    env: { ...box.env(row.columns), ...(row.env?.(box) ?? {}) },
     stdio: [
       "ignore",
       row.streams === "err" ? "ignore" : fd,
@@ -439,9 +431,6 @@ export const caseNames = cases.map((row) => row.name);
 export async function captureAll(repoRoot, only) {
   const quota = await checkQuota(CAPTURED_COMMANDS_QUOTA);
   if (!quota.ok) return { quota, verdicts: null, outDir: null };
-  const token = execFileSync("gh", ["auth", "token"], {
-    encoding: "utf8",
-  }).trim();
   const outDir = join(repoRoot, ".logs/apm-captures");
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
@@ -454,7 +443,7 @@ export async function captureAll(repoRoot, only) {
     for (const row of cases) {
       if (only !== null && !only.includes(row.name)) continue;
       if (!row.sameSandbox) {
-        box = sandbox(root, token);
+        box = sandbox(root);
         box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
       }
       const fixture = join(repoRoot, "tests/fixtures", row.name);

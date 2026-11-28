@@ -32,34 +32,27 @@ describe("apm runs", () => {
     return { dir, runs: () => readFileSync(log, "utf8").trim().split("\n") };
   }
 
-  it("runs setup auth-first and the captured command default", () => {
+  it("runs setup auth-first and the captured command default, both without a token", () => {
     const apm = fakeApm();
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", undefined);
-    const box = sandbox(apm.dir, "tok");
+    vi.stubEnv("GITHUB_APM_PAT", "tok");
+    const box = sandbox(apm.dir);
 
     box.apm(["install"]);
-    capture(
-      box,
-      { capture: ["authed", ["outdated"]], exit: 0 },
-      join(apm.dir, "out.txt"),
-    );
+    capture(box, { capture: ["outdated"], exit: 0 }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual([
-      "install auth-first=1 pat=tok",
-      "outdated auth-first=unset pat=tok",
+      "install auth-first=1 pat=unset",
+      "outdated auth-first=unset pat=unset",
     ]);
   });
 
   it("captures default when the shell sets auth-first", () => {
     const apm = fakeApm();
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", "1");
-    const box = sandbox(apm.dir, "tok");
+    const box = sandbox(apm.dir);
 
-    capture(
-      box,
-      { capture: ["anon", ["view"]], exit: 0 },
-      join(apm.dir, "out.txt"),
-    );
+    capture(box, { capture: ["view"], exit: 0 }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual(["view auth-first=unset pat=unset"]);
   });

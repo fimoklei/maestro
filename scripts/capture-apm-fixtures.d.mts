@@ -15,23 +15,21 @@ export function verdict(capture: {
 
 export const caseNames: readonly string[];
 
-type Auth = "authed" | "anon";
-
 export interface Sandbox {
   home: string;
   repo: string;
   neutral: string;
   cwd: string;
-  env(auth: Auth, columns?: number): Record<string, string | undefined>;
+  env(columns?: number): Record<string, string | undefined>;
   apm(args: string[], extraEnv?: Record<string, string>): void;
 }
 
-export function sandbox(root: string, token: string): Sandbox;
+export function sandbox(root: string): Sandbox;
 
 export function capture(
   box: Sandbox,
   row: {
-    capture: [Auth, string[]];
+    capture: string[];
     exit: number;
     columns?: number;
     streams?: "out" | "err";

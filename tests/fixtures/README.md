@@ -52,9 +52,10 @@ through a symlinked path component`, `uninstall stopped`.
   real home (`LEARNINGS.md`).
 - The operator's home is replaced by `/Users/dev` after capture, including its
   dash-encoded form in sandbox paths (`-Users-dev-`). Nothing else is edited.
-- Auth, where needed, via `GITHUB_APM_PAT` + `GITHUB_TOKEN` from `gh auth token`
-  — the `HOME` redirect strips the gh credential helper. "No credentials" means
-  both unset, plus `GH_TOKEN`.
+- No credentials: the script unsets `GITHUB_APM_PAT`, `GITHUB_TOKEN` and
+  `GH_TOKEN` and sets `GIT_TERMINAL_PROMPT=0` for every run; the `HOME` redirect
+  strips the gh credential helper. Setup installs run auth-first
+  (`APM_GITHUB_AUTH_FIRST=1`), captured commands default.
 - The install pre-flight probe runs **anonymously** for a public repo. When the
   IP address's unauthenticated GitHub quota is spent, every install prints an
   `[i] GitHub API rate limit hit …` line and continues. Capture install fixtures
@@ -82,19 +83,19 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 |---|---|---|---|---|
 | `apm-install-ok.txt` | `apm install <ref>#v0.5.0 -t claude` | fresh `git init` repo | 0 | out+err |
 | `apm-install-no-changes.txt` | `apm install github.com/fimoklei/maestro-test-harness/.apm/skills/47#v0.6.0 -t claude,codex` | `COLUMNS=200`, same ref already installed and unchanged | 0 | out+err |
-| `apm-install-probes-failed.txt` | `apm install github.com/fimoklei/maestro-test-harness-missing/skills/tdd#v0.5.0 -t claude` | no credentials in env; the repository does not exist | 1 | out+err |
+| `apm-install-probes-failed.txt` | `apm install github.com/fimoklei/maestro-test-harness-missing/skills/tdd#v0.5.0 -t claude` | the repository does not exist | 1 | out+err |
 | `apm-install-symlink-refused.txt` | `apm install <ref>#v0.5.1 -g -t claude` | sandbox `~/.claude/skills/tdd` pre-created as a symlink to a real folder | 1 | out+err |
 | `apm-install-tool-folder-linked-global.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill tdd -g -t claude` | `COLUMNS=200`, neutral cwd, sandbox `~/.claude/skills` a symlink to `~/real-skills` | 1 | out+err |
 | `apm-install-tool-folder-linked-repo.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill tdd -t claude,codex` | `COLUMNS=200`, repo `.claude/skills` a symlink to `~/real-skills` outside the repo | 1 | out+err |
-| `apm-uninstall-tool-folder-linked.txt` | `apm uninstall github.com/fimoklei/maestro-test-harness#v0.6.0` | `COLUMNS=200`, no credentials, after installing `--skill tdd -t claude,codex` and moving `.claude/skills` to `~/real-skills` behind a symlink | 1 | out+err |
+| `apm-uninstall-tool-folder-linked.txt` | `apm uninstall github.com/fimoklei/maestro-test-harness#v0.6.0` | `COLUMNS=200`, after installing `--skill tdd -t claude,codex` and moving `.claude/skills` to `~/real-skills` behind a symlink | 1 | out+err |
 | `apm-install-narrowed.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill tdd` and deleting `- tdd` from `skills:` | 0 | out+err |
 | `apm-install-unknown-skill.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill no-such-skill -t claude,codex` | `COLUMNS=200`, fresh `git init` repo | 1 | out+err |
 | `apm-install-unmanaged-conflict.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, hand-made `.claude/skills/caveman/SKILL.md` | 1 | out+err |
-| `apm-view-versions.txt` | `apm view fimoklei/maestro-test-harness versions` | authed | 0 | out |
-| `apm-view-auth-failed.txt` | `apm view fimoklei/maestro-test-harness-missing versions` | no credentials, `GIT_TERMINAL_PROMPT=0`; the repository does not exist, which apm reports as an authentication failure | 1 | err |
-| `apm-outdated-could-not-check.txt` ✓= | `apm outdated` | `COLUMNS=200`, repo pinned at `github.com/fimoklei/agent-harness/skills/tdd#v0.5.0` (private; the install needs a token), no credentials | 0 | out |
-| `apm-outdated-global.txt` | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0, authed | 0 | out |
-| `apm-outdated-global-uptodate.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install of `.apm/skills/tdd` at the latest tag (v0.6.0), authed | 0 | out |
+| `apm-view-versions.txt` | `apm view fimoklei/maestro-test-harness versions` | no credentials | 0 | out |
+| `apm-view-auth-failed.txt` | `apm view fimoklei/maestro-test-harness-missing versions` | the repository does not exist, which apm reports as an authentication failure | 1 | err |
+| `apm-outdated-could-not-check.txt` | `apm outdated` | `COLUMNS=200`, after installing `github.com/fimoklei/maestro-test-harness/skills/tdd#v0.5.0` and renaming the repository to `fimoklei/maestro-test-harness-missing` in `apm.yml` and `apm.lock.yaml` | 0 | out |
+| `apm-outdated-global.txt` | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0 | 0 | out |
+| `apm-outdated-global-uptodate.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install of `.apm/skills/tdd` at the latest tag (v0.6.0) | 0 | out |
 | `apm-update-noop.txt` ✓= | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
 | `apm-targets-claude.json` ✓= | `apm targets --json` | repo containing `.claude/` only | 0 | out |
 | `apm-uninstall-dry-run.txt` | `apm uninstall --dry-run -v <ref>#v0.5.1` | repo holding two deps at `-t claude,codex` | 0 | out+err |
@@ -163,7 +164,7 @@ which drops comments, not by the raw-text greps the section above is about.
 | `apm.lock.spike-941-step3-kept-edited.yaml` | step 3 narrow over an edited `delta` copy (per-repo) — the kept file stays owned |
 | `apm.lock.spike-941-step3d-phantom.yaml` | step 3d narrow (per-repo) — `.agents/skills/delta` rows with no file on disk |
 | `apm.lock.spike-941-step4b-fail.yaml` | step 4b narrow with `.claude/skills` read-only (per-repo) — the dir row retained |
-| `apm.lock.0.32.0-global-tdd.yaml` | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill tdd -g -t claude` (apm 0.32.0, `lockfile_version: '1'`); `apm-edited-copy-canary.test.ts` seeds it beside `apm.yml.0.32.0-global-tdd.yaml`, the manifest of the same install with its sandbox name replaced by `dev` |
+| `apm.lock.0.32.0-global-tdd.yaml` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill tdd -g -t claude` (apm 0.32.0 via `uvx --from apm-cli==0.32.0`, sandbox `HOME`, neutral cwd, `lockfile_version: '1'`); `apm-edited-copy-canary.test.ts` seeds it beside `apm.yml.0.32.0-global-tdd.yaml`, the manifest of the same install with its sandbox name replaced by `dev` |
 
 Two manifests sit beside them for #941 step 6: `apm.yml.spike-941-step6-before.yaml`
 (hand-edited: a `#` line above the Harness entry, an inline comment on a list
