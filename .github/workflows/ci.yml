@@ -132,6 +132,7 @@ jobs:
           path: .logs/apm-captures
           include-hidden-files: true
           if-no-files-found: ignore
+          overwrite: true
 
       - name: Upload the verdict
         if: always()
@@ -141,6 +142,52 @@ jobs:
           path: .logs/apm-gate/verdict.json
           if-no-files-found: ignore
           overwrite: true
+
+  # Runs no apm, so it may write: on decision-needed it keeps one comment up to
+  # date, applies the held-bump label and assigns the operator; when every leg
+  # merges it removes the label; on an early inconclusive it leaves a retry
+  # mark that the apm-retry workflow re-runs.
+  apm-held-bump:
+    needs: [apm-scope, apm]
+    if: always() && needs.apm-scope.outputs.run == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the verdicts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: apm-verdict-*
+          path: .logs/apm-verdicts
+
+      - name: Report
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LEGS: ${{ needs.apm-scope.outputs.legs }}
+          HELD_LABEL: held-apm-bump
+          OPERATOR: fimoklei
+        run: node scripts/apm-held-bump.mjs report .logs/apm-verdicts .logs/apm-retry
+
+      - name: Upload the retry mark
+        if: steps.report.outputs.step == 'retry'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apm-retry-${{ github.run_attempt }}
+          path: .logs/apm-retry
 
   # The required check. A required check that is skipped counts as passed, so
   # this job always runs and fails unless every job it needs succeeded. The apm

@@ -1,0 +1,30 @@
+export type Leg = {
+  version: string;
+  role: "floor" | "ceiling";
+  verdict: "merge" | "decision-needed" | "inconclusive" | null;
+  summary: string[];
+};
+
+export function nextStep(run: {
+  legs: Leg[];
+  attempt: number;
+}): "hold" | "clear" | "retry" | "none";
+
+export const MARKER: string;
+
+export function commentBody(run: { legs: Leg[]; runUrl: string }): string;
+
+export function runsToRetry(
+  runs: {
+    id: number;
+    attempt: number;
+    status: string;
+    conclusion: string | null;
+    artifactNames: string[];
+  }[],
+): number[];
+
+export function readLeg(
+  expected: { version: string; role: "floor" | "ceiling" },
+  text: string | null,
+): Leg;
