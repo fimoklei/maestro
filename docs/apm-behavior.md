@@ -1,19 +1,27 @@
 # apm behavior — observed reference (Maestro)
 
 How `apm` actually behaves, captured by running it or reading its source —
-never guessed (the trap in `LEARNINGS.md`). This document describes **one apm
-version: 0.39.1, verified 2026-11-27** (#1991; issues #772–#775 for the method).
-Maestro supports apm 0.39.1 and later.
+never guessed (the trap in `LEARNINGS.md`). The apm versions live in
+`apm-range.json`, the only place they are written (issues #772–#775 for the
+method):
+
+- **Command-backed claims** were re-run on its `ceiling`.
+- **Source-read claims** were read against its `sourceRead`. An automatic
+  bump moves only the `ceiling`; `sourceRead` moves when a person or agent
+  re-reads the named functions.
+- Maestro supports apm from its `floor` to its `ceiling`; bootstrap warns
+  outside that range.
+
 On an apm upgrade it is re-verified and rewritten section by section per
 `docs/agents/apm-upgrade.md` — sections are replaced, never appended to with
 version deltas; `git log` on this file is the version history.
 
-0.39.1 re-run: the real-apm canaries, the integration suite and every fixture
+The last re-run (#1991): the real-apm canaries, the integration suite and every fixture
 captured by a single command, plus hand measurements in a sandbox `HOME`
 for the claims no fixture holds, and a diff of the source-read functions
-against 0.38.1. The sections that rest on the retired `apm-spike-833`
+against the previous apm. The sections that rest on the retired `apm-spike-833`
 repository (mid-install failure) were **not** re-run byte for byte; the
-root-package canary covers their contracts on 0.39.1, and their measurements
+root-package canary covers their contracts on the `ceiling`, and their measurements
 still read as 0.29.0's.
 
 Two grades of evidence back these claims, and they re-verify differently:
@@ -440,6 +448,14 @@ tag (`apm view`) + install at that tag; no other apm command is involved.
   edit stays on disk. Under a version-1 lockfile the same install fails
   (§ Lockfile). An untracked file added beside the deployed ones was last
   measured on 0.29.0, where the install deleted it silently.
+- **A copy folder moved aside first is written fresh.** Measured on 0.39.1
+  (2026-11-28, #1978), global root package `v0.6.0`, `-g -t claude`, one
+  `SKILL.md` edited and `~/.claude/skills/<name>` renamed to a sibling of
+  `~/.claude/skills`: the same-tag re-install exits 0, prints neither the
+  `Kept` nor the `no trustworthy local deployment baseline` line, and writes
+  the released copy, under the version-4 and the version-1 lockfile alike.
+  `~/.claude/skills` then holds only the skill; apm does not read the
+  sibling. Canary "real apm install over an edited copy".
 - **An update never deletes a symlinked leaf.** Measured 2026-09-27 (#1217),
   global root package `fimoklei/harness` `v0.3.5` → `v0.4.1`,
   `-g -t claude,codex`, with `.claude/skills/<name>` a relative symlink into

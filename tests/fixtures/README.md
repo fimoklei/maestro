@@ -1,21 +1,22 @@
 # apm fixture provenance
 
 What produced each captured file, so a future reader can re-run it instead of
-trusting it. The fixtures under **Command output** reflect `apm` **0.39.1**:
-on 2026-11-27 `node scripts/capture-apm-fixtures.mjs` re-ran every one.
+trusting it. The fixtures under **Command output** reflect the apm `ceiling`
+in `apm-range.json`: `node scripts/capture-apm-fixtures.mjs` re-ran every one
+on it.
 Every other section names the version it was captured on. Each
 Command-output fixture is in one of three states — the difference matters
 when you audit one:
 
-- **Re-captured** — the 0.39.1 output differed from the older capture and
+- **Re-captured** — the `ceiling`'s output differed from the older capture and
   overwrote it: every row without a mark below.
-- **New** (✚ below) — first captured on 0.39.1.
-- **Verified unchanged** (✓= below) — the 0.39.1 output matched, so nothing
+- **New** (✚ below) — first captured on the `ceiling`.
+- **Verified unchanged** (✓= below) — the `ceiling`'s output matched, so nothing
   was written and git still shows the older capture date.
 
 The lockfiles and the `apm-spike-*` fixtures were not re-run: the
 `apm-spike-833` repository is gone, and the root-package canary covers those
-contracts on 0.39.1. A 0.39.1 lockfile writes `lockfile_version: '4'` and
+contracts on the `ceiling`. A 0.39.1 lockfile writes `lockfile_version: '4'` and
 adds `manifest_targets` (`docs/apm-behavior.md` § Lockfile). An upgrade rewrites this header and the ✓= marks; it never appends a
 version paragraph.
 
@@ -135,7 +136,7 @@ capture sandbox's path, and `[i] Cleaned <n> stale deployed paths` counts what
 that run deleted (`docs/apm-behavior.md` § Remove).
 
 ✓= marks a **verified unchanged** fixture (see the top of this file): re-run on
-0.39.1, output identical, file untouched.
+the `ceiling`, output identical, file untouched.
 
 `COLUMNS=200` matches `WIDE_COLUMNS` in `apm-cli-driver.ts` — the width
 production actually sets, so the fixture wraps the way the parser will see it.
