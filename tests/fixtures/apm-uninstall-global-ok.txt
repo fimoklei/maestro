@@ -1,11 +1,11 @@
 [i] Uninstalling from user scope (/Users/dev/.apm/)
 [>] Uninstalling 1 package...
-[+] fimoklei/agent-harness/skills/tdd - found in apm.yml
-[i] Removed fimoklei/agent-harness/skills/tdd from apm_modules/
-    Path: fimoklei/agent-harness/skills/tdd
-[i] Cleaned 2 stale deployed paths for fimoklei/agent-harness/skills/tdd:
+[+] fimoklei/maestro-test-harness/skills/tdd - found in apm.yml
+[i] Removed fimoklei/maestro-test-harness/skills/tdd from apm_modules/
+    Path: fimoklei/maestro-test-harness/skills/tdd
+[i] Cleaned 2 stale deployed paths for fimoklei/maestro-test-harness/skills/tdd:
   - ~/.agents/skills/tdd/
   - ~/.claude/skills/tdd/
-[i] Removed fimoklei/agent-harness/skills/tdd from dependencies.apm in apm.yml
+[i] Removed fimoklei/maestro-test-harness/skills/tdd from dependencies.apm in apm.yml
 [*] Updated ~/.apm/apm.yml
 [*] Uninstall complete: removed 1 package

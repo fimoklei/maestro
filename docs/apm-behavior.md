@@ -417,8 +417,8 @@ contractual, and lexicographic sort gets `v0.10.0 > v0.9.0` wrong. The query
 is repo-level — it lists the repo's tags, not those whose tree contains
 `.apm/skills/<name>`. Fixture: `apm-view-versions.txt`.
 
-**Canary:** `apm view fimoklei/agent-harness versions` returning the tag
-table is the real-apm canary. Without network + auth it fails loudly instead
+**Canary:** `apm view fimoklei/maestro-test-harness versions` returning the
+tag table is the real-apm canary; it needs no token. Without network it fails loudly instead
 of resolving a tag — the intended stop-and-report, never a silent wrong
 answer.
 

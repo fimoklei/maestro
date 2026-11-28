@@ -1,11 +1,11 @@
 [*] Validating 1 package...
-[+] fimoklei/agent-harness#v0.6.0 (already in apm.yml)
+[+] fimoklei/maestro-test-harness#v0.6.0 (already in apm.yml)
 [>] Installing 1 new package...
 [i] Targets: claude, codex  (source: --target flag)
-  [+] fimoklei/agent-harness #v0.6.0 @f8208f12 (cached)
+  [+] fimoklei/maestro-test-harness #v0.6.0 @9cb082fd (cached)
   |-- (files unchanged)
-[i] Cleaned 2 stale deployed paths for fimoklei/agent-harness:
+[i] Cleaned 2 stale deployed paths for fimoklei/maestro-test-harness:
   - .agents/skills/tdd/
   - .claude/skills/tdd/
 
-[*] Cleaned 2 stale files in 0.8s.
+[*] Cleaned 2 stale files in 0.3s.

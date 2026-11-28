@@ -19,7 +19,7 @@ const run = promisify(execFile);
 
 const enabled = process.env.MAESTRO_REAL_APM === "1";
 
-const ROOT_REF = "github.com/fimoklei/agent-harness#v0.6.0";
+const ROOT_REF = "github.com/fimoklei/maestro-test-harness#v0.6.0";
 const SKILL = "tdd";
 const EDIT = "local edit\n";
 const fixture = (name: string) =>
@@ -74,13 +74,7 @@ describe.runIf(enabled)("real apm install over an edited copy", () => {
     );
     neutral = join(home, "neutral");
     await mkdir(neutral);
-    const { stdout: token } = await run("gh", ["auth", "token"]);
-    env = {
-      ...process.env,
-      HOME: home,
-      GITHUB_TOKEN: token.trim(),
-      GITHUB_APM_PAT: token.trim(),
-    };
+    env = { ...process.env, HOME: home };
     expect((await installSelection()).exitCode).toBe(0);
   });
 

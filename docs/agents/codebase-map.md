@@ -7,10 +7,11 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
 - **Product docs**: `docs/brief.md` holds the thesis and the bet; `docs/research/`
   files are named by the issue that asked.
 - **Harness repositories on GitHub**: `fimoklei/harness` is the operator's
-  private, live Harness. `fimoklei/agent-harness` is a test source only: the
-  root-package canary installs its `v0.6.0`, and plain `pnpm smoke` seeds its
-  inventory from a local clone. Its skills sit in `skills/` before `v0.6.0`
-  and in `.apm/skills/` from `v0.6.0`.
+  private, live Harness. `fimoklei/maestro-test-harness` is the public canary
+  Harness: the real-apm canaries and the fixture captures install from it with
+  no token. Its skills sit in `skills/` at `v0.5.x` and in `.apm/skills/` at
+  `v0.6.0`. `fimoklei/agent-harness` is private, the history of a real agent
+  setup; plain `pnpm smoke` seeds its inventory from a local clone.
 - **The operator's running cockpit** comes from the main checkout, not this
   worktree: run `pnpm cockpit:url` there (`git worktree list` names it).
 - **Adapter wiring** (which real class backs a port): `realDeps()` in
