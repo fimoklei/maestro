@@ -13,6 +13,8 @@ export function verdict(capture: {
   committed: string | null;
 }): "new" | "throttled" | "exit-mismatch" | "same" | "differs";
 
+export const caseNames: readonly string[];
+
 type Auth = "authed" | "anon";
 
 export interface Sandbox {

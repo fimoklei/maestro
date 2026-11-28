@@ -423,15 +423,11 @@ export function capture(box, row, file) {
   return { text, exit: run.status };
 }
 
-async function main() {
-  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const caseNames = cases.map((row) => row.name);
+
+export async function captureAll(repoRoot, only) {
   const quota = await checkQuota(CAPTURED_COMMANDS_QUOTA);
-  if (!quota.ok) {
-    console.error(
-      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${CAPTURED_COMMANDS_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
-    );
-    process.exit(1);
-  }
+  if (!quota.ok) return { quota, verdicts: null, outDir: null };
   const token = execFileSync("gh", ["auth", "token"], {
     encoding: "utf8",
   }).trim();
@@ -442,13 +438,10 @@ async function main() {
   console.log(execFileSync("apm", ["--version"], { encoding: "utf8" }).trim());
 
   let box;
-  let failed = false;
   const verdicts = new Map();
   try {
-    const only = process.argv.indexOf("--only");
-    const names = only === -1 ? null : process.argv.slice(only + 1);
     for (const row of cases) {
-      if (names !== null && !names.includes(row.name)) continue;
+      if (only !== null && !only.includes(row.name)) continue;
       if (!row.sameSandbox) {
         box = sandbox(root, token);
         box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
@@ -469,26 +462,45 @@ async function main() {
         result = `error: ${error.message}`;
       }
       verdicts.set(row.name, result);
-      if (result !== "same" && result !== "differs") failed = true;
       console.log(`${result.padEnd(14)} ${row.name}`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  if (process.argv.includes("--write")) {
-    for (const [name, result] of verdicts) {
-      if (result === "differs" || result === "new") {
-        copyFileSync(
-          join(outDir, name),
-          join(repoRoot, "tests/fixtures", name),
-        );
-      }
+  return { quota, verdicts, outDir };
+}
+
+export function writeChanged(repoRoot, outDir, verdicts) {
+  for (const [name, result] of verdicts) {
+    if (result === "differs" || result === "new") {
+      copyFileSync(join(outDir, name), join(repoRoot, "tests/fixtures", name));
     }
+  }
+}
+
+async function main() {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const onlyAt = process.argv.indexOf("--only");
+  const { quota, verdicts, outDir } = await captureAll(
+    repoRoot,
+    onlyAt === -1 ? null : process.argv.slice(onlyAt + 1),
+  );
+  if (verdicts === null) {
+    console.error(
+      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${CAPTURED_COMMANDS_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
+    );
+    process.exit(1);
+  }
+  if (process.argv.includes("--write")) {
+    writeChanged(repoRoot, outDir, verdicts);
     const readme = join(repoRoot, "tests/fixtures/README.md");
     writeFileSync(readme, markRows(readFileSync(readme, "utf8"), verdicts));
     console.log("fixtures and README marks written");
   }
   console.log(`captures in ${outDir}`);
+  const failed = [...verdicts.values()].some(
+    (result) => result !== "same" && result !== "differs",
+  );
   process.exit(failed ? 1 : 0);
 }
 
