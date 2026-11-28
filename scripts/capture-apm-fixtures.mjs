@@ -43,6 +43,8 @@ const comparable = (text) => {
   return start === -1 ? "" : lines.slice(start).join("\n").trimEnd();
 };
 
+export const sameOutput = (a, b) => comparable(a) === comparable(b);
+
 const MARKS = { same: " ✓=", differs: "", new: " ✚" };
 
 export function markRows(readme, verdicts) {
@@ -58,7 +60,7 @@ export function verdict({ text, exit, expectedExit, committed }) {
   if (committed === null) return "new";
   if (text.includes(THROTTLE_LINE)) return "throttled";
   if (exit !== expectedExit) return "exit-mismatch";
-  return comparable(text) === comparable(committed) ? "same" : "differs";
+  return sameOutput(text, committed) ? "same" : "differs";
 }
 
 const HARNESS = "fimoklei/maestro-test-harness";
@@ -366,7 +368,11 @@ const cases = [
   },
 ];
 
-const CAPTURED_COMMANDS_QUOTA = 20;
+const CAPTURED_COMMANDS_CALLS = 20;
+const SETUP_INSTALLS = 16;
+const CALLS_PER_ANONYMOUS_INSTALL = 2;
+const FULL_RUN_QUOTA =
+  CAPTURED_COMMANDS_CALLS + SETUP_INSTALLS * CALLS_PER_ANONYMOUS_INSTALL;
 
 function baseEnv() {
   const env = { ...process.env, NO_COLOR: "1" };
@@ -429,7 +435,7 @@ export function capture(box, row, file) {
 export const caseNames = cases.map((row) => row.name);
 
 export async function captureAll(repoRoot, only) {
-  const quota = await checkQuota(CAPTURED_COMMANDS_QUOTA);
+  const quota = await checkQuota(FULL_RUN_QUOTA);
   if (!quota.ok) return { quota, verdicts: null, outDir: null };
   const outDir = join(repoRoot, ".logs/apm-captures");
   rmSync(outDir, { recursive: true, force: true });
@@ -487,7 +493,7 @@ async function main() {
   );
   if (verdicts === null) {
     console.error(
-      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${CAPTURED_COMMANDS_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
+      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
     );
     process.exit(1);
   }

@@ -101,6 +101,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+
       - uses: ./.github/actions/setup
 
       - name: Install apm ${{ matrix.version }}
@@ -117,7 +120,9 @@ jobs:
           echo "$installed" | grep -F "$APM_VERSION"
 
       - name: Gate
-        run: pnpm apm:gate
+        env:
+          APM_ROLE: ${{ matrix.role }}
+        run: pnpm apm:gate --role "$APM_ROLE"
 
       - name: Upload the captures
         if: always()

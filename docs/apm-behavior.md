@@ -169,7 +169,10 @@ The deploy path must not trust the exit code:
    `[!] github-auth-first is enabled: git credentials will be forwarded on
    the first HTTPS attempt to github.com. …`. Each twice, same result. One
    run of `scripts/capture-apm-fixtures.mjs`, setup auth-first and captured
-   commands default, spends **20**.
+   commands default, spends **20** where the setup installs had a git
+   credential to forward. With none, as in CI, its 16 setup installs are
+   counted at 2 each (not measured): **52** in all, the quota the script
+   needs before it starts.
 6. **`--trust-bin` / `--no-trust-bin` exist; nothing turns interactive.**
    No warning line appeared in any capture, because no skill under test
    carries a `bin/` payload — the warning is conditional on one
