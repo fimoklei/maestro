@@ -1,19 +1,27 @@
 # apm behavior — observed reference (Maestro)
 
 How `apm` actually behaves, captured by running it or reading its source —
-never guessed (the trap in `LEARNINGS.md`). This document describes **one apm
-version: 0.39.1, verified 2026-11-27** (#1991; issues #772–#775 for the method).
-Maestro supports apm 0.39.1 and later.
+never guessed (the trap in `LEARNINGS.md`). The apm versions live in
+`apm-range.json`, the only place they are written (issues #772–#775 for the
+method):
+
+- **Command-backed claims** were re-run on its `ceiling`.
+- **Source-read claims** were read against its `sourceRead`. An automatic
+  bump moves only the `ceiling`; `sourceRead` moves when a person or agent
+  re-reads the named functions.
+- Maestro supports apm from its `floor` to its `ceiling`; bootstrap warns
+  outside that range.
+
 On an apm upgrade it is re-verified and rewritten section by section per
 `docs/agents/apm-upgrade.md` — sections are replaced, never appended to with
 version deltas; `git log` on this file is the version history.
 
-0.39.1 re-run: the real-apm canaries, the integration suite and every fixture
+The last re-run (#1991): the real-apm canaries, the integration suite and every fixture
 captured by a single command, plus hand measurements in a sandbox `HOME`
 for the claims no fixture holds, and a diff of the source-read functions
-against 0.38.1. The sections that rest on the retired `apm-spike-833`
+against the previous apm. The sections that rest on the retired `apm-spike-833`
 repository (mid-install failure) were **not** re-run byte for byte; the
-root-package canary covers their contracts on 0.39.1, and their measurements
+root-package canary covers their contracts on the `ceiling`, and their measurements
 still read as 0.29.0's.
 
 Two grades of evidence back these claims, and they re-verify differently:

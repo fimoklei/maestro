@@ -21,12 +21,31 @@ function stubRun(tools: FakeTool[]) {
   };
 }
 
+const apmRange = { floor: "0.38.1", ceiling: "0.40.2" };
+
+function apmWarningFor(apmVersion: string) {
+  return checkPrerequisites({
+    nodeVersion: "v24.1.0",
+    requiredMajor: 24,
+    platform: "darwin",
+    apmRange,
+    run: stubRun([
+      { name: "pnpm", banner: "11.24.0" },
+      {
+        name: "apm",
+        banner: `Agent Package Manager (APM) CLI version ${apmVersion}`,
+      },
+    ]),
+  }).apmWarning;
+}
+
 describe("checkPrerequisites", () => {
   it("reports no gaps and no warning when everything matches", () => {
     const result = checkPrerequisites({
       nodeVersion: "v24.1.0",
       requiredMajor: 24,
       platform: "darwin",
+      apmRange,
       run: stubRun([
         { name: "pnpm", banner: "11.24.0" },
         {
@@ -45,6 +64,7 @@ describe("checkPrerequisites", () => {
       nodeVersion: "v22.1.0",
       requiredMajor: 24,
       platform: "darwin",
+      apmRange,
       run: stubRun([]),
     });
 
@@ -57,23 +77,23 @@ describe("checkPrerequisites", () => {
     expect(apmGap?.fix).toBe("Run `curl -sSL https://aka.ms/apm-unix | sh`");
   });
 
-  it("warns instead of failing when apm is present but not 0.39.1", () => {
-    const result = checkPrerequisites({
-      nodeVersion: "v24.1.0",
-      requiredMajor: 24,
-      platform: "darwin",
-      run: stubRun([
-        { name: "pnpm", banner: "11.24.0" },
-        {
-          name: "apm",
-          banner: "Agent Package Manager (APM) CLI version 0.25.0",
-        },
-      ]),
-    });
+  it.each([
+    ["at the floor", "0.38.1"],
+    ["inside the range", "0.39.4"],
+    ["at the ceiling", "0.40.2"],
+  ])("prints no apm warning %s", (_place, apmVersion) => {
+    expect(apmWarningFor(apmVersion)).toBeNull();
+  });
 
-    expect(result.gaps).toEqual([]);
-    expect(result.apmWarning).toBe(
-      "apm 0.25.0 found; Maestro is measured against 0.39.1 — continuing anyway",
+  it("warns that an apm below the floor is too old, naming the range", () => {
+    expect(apmWarningFor("0.38.0")).toBe(
+      "apm 0.38.0 found; it is older than the supported range 0.38.1 to 0.40.2 — continuing anyway",
+    );
+  });
+
+  it("warns that an apm above the ceiling is not yet tested, naming the range", () => {
+    expect(apmWarningFor("0.40.3")).toBe(
+      "apm 0.40.3 found; it is newer than the supported range 0.38.1 to 0.40.2 and not yet tested — continuing anyway",
     );
   });
 
@@ -82,6 +102,7 @@ describe("checkPrerequisites", () => {
       nodeVersion: "v24.1.0",
       requiredMajor: 24,
       platform: "win32",
+      apmRange,
       run: stubRun([{ name: "pnpm", banner: "11.24.0" }]),
     });
 

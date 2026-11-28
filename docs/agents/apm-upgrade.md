@@ -1,7 +1,7 @@
 # apm upgrade runbook
 
-What to do when the installed `apm` version differs from the version in the
-header of `docs/apm-behavior.md`. Until this runbook has been completed for
+What to do when the installed `apm` version is newer than the `ceiling` in
+`apm-range.json`. Until this runbook has been completed for
 the new version, that document and every claim resting on it are **stale** —
 treat them as hypotheses, not facts.
 
@@ -27,8 +27,7 @@ treat them as hypotheses, not facts.
 
 ## Steps
 
-1. **Record the new version.** `apm --version`, and note it for the
-   behavior-doc header in step 4.
+1. **Record the new version.** `apm --version`, and note it for step 4.
 2. **Re-verify the command-backed claims.** Run
    `node scripts/capture-apm-fixtures.mjs --write`: it re-runs the
    Command-output captures of `tests/fixtures/README.md`, copies each one that
@@ -57,11 +56,10 @@ treat them as hypotheses, not facts.
    /usr/bin/diff -u <old>/apm_cli/core/scope.py <new>/apm_cli/core/scope.py
    ```
 4. **Rewrite `docs/apm-behavior.md` section by section.** Replace each
-   section's content with what the new version does; bump the version and
-   date in the header. Bump the same version in the `tests/fixtures/README.md`
-   header and in `REQUIRED_APM_VERSION` (`scripts/bootstrap.mjs`);
-   `tests/integration/apm-version-pins.test.ts` stays red until all three
-   agree. Never append version deltas — `git log` on the file
+   section's content with what the new version does. Bump the version in
+   `apm-range.json`, the one place it is written: `ceiling` after step 2,
+   `sourceRead` after step 3. Raise `floor` only in its own reviewed pull
+   request. Never append version deltas — `git log` on the file
    is the changelog. A claim that no longer holds is rewritten, not
    annotated.
 5. **Sweep the dependents.**
