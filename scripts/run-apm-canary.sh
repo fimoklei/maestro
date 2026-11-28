@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Runs the real-apm canary integration tests (needs network to the public test
-# Harness, no token). Kept out of the fast loop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # A throttled probe only changes apm's output lines; the canaries still pass.
