@@ -6,7 +6,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, matchesGlob, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
@@ -124,17 +124,43 @@ const roleOf = (argv) => {
   return role;
 };
 
+const GATE_LANES = {
+  core: ["packages/core/src/**/*.test.ts", "tests/unit/**/*.test.ts"],
+  web: ["packages/web/**/*.test.{ts,tsx}"],
+  integration: ["tests/integration/**/*.test.ts"],
+};
+
+const GATE_TOOLING = [
+  "apm-gate",
+  "apm-lane",
+  "apm-refresh",
+  "apm-held-bump",
+  "apm-range",
+  "capture-apm-fixtures",
+  "ci-workflow",
+].map((name) => `tests/unit/${name}.test.ts`);
+
+export const fixtureReaders = (paths) =>
+  paths.filter(
+    (path) =>
+      !GATE_TOOLING.includes(path) &&
+      Object.values(GATE_LANES)
+        .flat()
+        .some((glob) => matchesGlob(path, glob)),
+  );
+
 const testFilesOf = (repoRoot) =>
-  execFileSync("git", ["ls-files", "-z", "*.test.ts", "*.test.tsx"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  })
-    .split("\0")
-    .filter(Boolean)
-    .map((path) => ({
-      path,
-      text: readFileSync(join(repoRoot, path), "utf8"),
-    }));
+  fixtureReaders(
+    execFileSync("git", ["ls-files", "-z"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    })
+      .split("\0")
+      .filter(Boolean),
+  ).map((path) => ({
+    path,
+    text: readFileSync(join(repoRoot, path), "utf8"),
+  }));
 
 async function main() {
   const role = roleOf(process.argv);
@@ -164,7 +190,7 @@ async function main() {
   vitestRun(
     repoRoot,
     ["pnpm", "exec", "vitest", "run"],
-    ["--project", "core", "--project", "web", "--project", "integration"],
+    Object.keys(GATE_LANES).flatMap((lane) => ["--project", lane]),
     testReport,
   );
 

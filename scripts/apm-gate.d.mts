@@ -11,6 +11,8 @@ export type GateLine = {
 
 export const LINE_KINDS: readonly GateLine["kind"][];
 
+export function fixtureReaders(paths: string[]): string[];
+
 export function decide(results: {
   captures: {
     name: string;

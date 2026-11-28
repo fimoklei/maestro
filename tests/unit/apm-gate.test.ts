@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide } from "../../scripts/apm-gate.mjs";
+import { decide, fixtureReaders } from "../../scripts/apm-gate.mjs";
 
 const reader = { path: "src/a.test.ts", text: 'fixture("apm-a.txt")' };
 const passing = {
@@ -151,5 +151,39 @@ describe("decide", () => {
       verdict: "decision-needed",
       summary: [{ kind: "capture failed", name: "apm-a.txt" }],
     });
+  });
+});
+
+describe("fixtureReaders", () => {
+  it("keeps the test files of the lanes the gate runs", () => {
+    const lanes = [
+      "packages/core/src/deploy/apm-cli-driver.test.ts",
+      "packages/web/src/app.test.tsx",
+      "tests/unit/bootstrap.test.ts",
+      "tests/integration/apm-canary.test.ts",
+    ];
+
+    expect(fixtureReaders(lanes)).toEqual(lanes);
+  });
+
+  it("drops the git lane, which the gate does not run", () => {
+    expect(fixtureReaders(["tests/git/capture-apm-runs.test.ts"])).toEqual([]);
+  });
+
+  it.each([
+    "tests/unit/apm-gate.test.ts",
+    "tests/unit/apm-lane.test.ts",
+    "tests/unit/apm-refresh.test.ts",
+    "tests/unit/apm-held-bump.test.ts",
+    "tests/unit/capture-apm-fixtures.test.ts",
+    "tests/unit/ci-workflow.test.ts",
+  ])("drops the gate's own tooling test %s", (path) => {
+    expect(fixtureReaders([path])).toEqual([]);
+  });
+
+  it("drops files that are no tests", () => {
+    expect(
+      fixtureReaders(["packages/core/src/deploy/apm-cli-driver.ts"]),
+    ).toEqual([]);
   });
 });
