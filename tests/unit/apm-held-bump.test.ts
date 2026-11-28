@@ -135,11 +135,13 @@ describe("readLeg", () => {
 });
 
 describe("commentBody", () => {
-  const runUrl = "https://github.com/o/r/actions/runs/7";
+  const runUrl = "https://github.com/o/r/actions/runs/7/attempts/2";
+  const head = "0123456789abcdef0123456789abcdef01234567";
 
   it("names each failed line per apm version, behind the hidden marker", () => {
     const body = commentBody({
       runUrl,
+      head,
       legs: [
         { version: "0.38.1", role: "floor", verdict: "merge", summary: [] },
         {
@@ -169,7 +171,7 @@ describe("commentBody", () => {
         "- canary failed: `apm-canary > resolves`",
         "- unread fixture changed: `apm-b.txt`",
         "",
-        `Captures: the artefacts of [this run](${runUrl}).`,
+        `Captures: the artefacts of [the run that judged 0123456](${runUrl}).`,
         "",
       ].join("\n"),
     );
@@ -179,6 +181,7 @@ describe("commentBody", () => {
   it("names the throttled captures of a held inconclusive leg and a leg with no verdict", () => {
     const body = commentBody({
       runUrl,
+      head,
       legs: [
         { version: "0.38.1", role: "floor", verdict: null, summary: [] },
         {

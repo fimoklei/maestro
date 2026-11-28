@@ -43,7 +43,7 @@ const isGateFile = (file, role) =>
 
 export const MARKER = "<!-- maestro:apm-held-bump -->";
 
-export function commentBody({ legs, runUrl }) {
+export function commentBody({ legs, runUrl, head }) {
   const rows = legs.map(
     (leg) =>
       `| ${leg.version} | ${leg.role} | ${leg.verdict ?? "no verdict"} |`,
@@ -65,7 +65,7 @@ export function commentBody({ legs, runUrl }) {
     ...rows,
     "",
     ...sections,
-    `Captures: the artefacts of [this run](${runUrl}).`,
+    `Captures: the artefacts of [the run that judged ${head.slice(0, 7)}](${runUrl}).`,
     "",
   ].join("\n");
 }
@@ -198,7 +198,11 @@ function report(verdictDir, outDir) {
       pr,
       required("HELD_LABEL"),
       required("OPERATOR"),
-      commentBody({ legs, runUrl: required("RUN_URL") }),
+      commentBody({
+        legs,
+        runUrl: required("RUN_URL"),
+        head: required("HEAD_SHA"),
+      }),
     );
   if (step === "clear") clear(repo, pr, required("HELD_LABEL"));
   if (step === "retry") {

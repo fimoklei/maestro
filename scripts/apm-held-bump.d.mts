@@ -14,7 +14,11 @@ export function nextStep(run: {
 
 export const MARKER: string;
 
-export function commentBody(run: { legs: Leg[]; runUrl: string }): string;
+export function commentBody(run: {
+  legs: Leg[];
+  runUrl: string;
+  head: string;
+}): string;
 
 export function runsToRetry(
   runs: {
