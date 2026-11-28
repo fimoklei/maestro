@@ -64,18 +64,85 @@ jobs:
       - name: Test
         run: pnpm test ${{ matrix.args }}
 
+  # Decides whether the pull request touches apm, and which apm versions the
+  # range file names: the merge commit's first parent is the base branch.
+  apm-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      legs: ${{ steps.scope.outputs.legs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Scope
+        id: scope
+        run: node scripts/apm-lane.mjs | tee -a "$GITHUB_OUTPUT"
+
+  # Runs real apm, so it holds no token: the checkout keeps no credential and
+  # no step passes one. Green only on the gate's merge verdict.
+  apm:
+    name: apm (${{ matrix.name }})
+    needs: apm-scope
+    if: needs.apm-scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.apm-scope.outputs.legs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Install apm ${{ matrix.version }}
+        env:
+          APM_VERSION: ${{ matrix.version }}
+        run: curl -sSL https://aka.ms/apm-unix | sh -s -- "@v$APM_VERSION"
+
+      - name: Check the apm version
+        env:
+          APM_VERSION: ${{ matrix.version }}
+        run: |
+          installed=$(apm --version)
+          echo "apm ran: $installed"
+          echo "$installed" | grep -F "$APM_VERSION"
+
+      - name: Gate
+        run: pnpm apm:gate
+
+      - name: Upload the captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apm-captures-${{ matrix.version }}
+          path: .logs/apm-captures
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   # The required check. A required check that is skipped counts as passed, so
-  # this job always runs and fails unless every job it needs succeeded.
+  # this job always runs and fails unless every job it needs succeeded. The apm
+  # job alone may be skipped: it runs only on pull requests that touch apm.
   verify:
-    needs: [checks, test]
+    needs: [checks, test, apm-scope, apm]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.test.result }} ${{ needs.apm-scope.result }}
+          APM_RESULT: ${{ needs.apm.result }}
         run: |
-          echo "results: $RESULTS"
+          echo "results: $RESULTS, apm: $APM_RESULT"
           for result in $RESULTS; do
             [ "$result" = success ] || exit 1
           done
+          [ "$APM_RESULT" = success ] || [ "$APM_RESULT" = skipped ]
