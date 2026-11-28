@@ -30,7 +30,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["unread fixture changed: apm-b.txt"],
+      summary: [{ kind: "unread fixture changed", name: "apm-b.txt" }],
     });
   });
 
@@ -44,7 +44,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["unread fixture changed: apm-b.txt"],
+      summary: [{ kind: "unread fixture changed", name: "apm-b.txt" }],
     });
   });
 
@@ -86,7 +86,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["canary failed: apm-canary > resolves"],
+      summary: [{ kind: "canary failed", name: "apm-canary > resolves" }],
     });
   });
 
@@ -95,7 +95,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["test failed: src/a.test.ts > reads a"],
+      summary: [{ kind: "test failed", name: "src/a.test.ts > reads a" }],
     });
   });
 
@@ -107,7 +107,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "inconclusive",
-      summary: ["capture throttled: apm-a.txt"],
+      summary: [{ kind: "capture throttled", name: "apm-a.txt" }],
     });
   });
 
@@ -121,8 +121,8 @@ describe("decide", () => {
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
       summary: [
-        "canary failed: apm-canary > resolves",
-        "capture throttled: apm-a.txt",
+        { kind: "canary failed", name: "apm-canary > resolves" },
+        { kind: "capture throttled", name: "apm-a.txt" },
       ],
     });
   });
@@ -135,7 +135,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["capture exit changed: apm-a.txt"],
+      summary: [{ kind: "capture exit changed", name: "apm-a.txt" }],
     });
   });
 
@@ -149,7 +149,7 @@ describe("decide", () => {
 
     expect(decide(results)).toEqual({
       verdict: "decision-needed",
-      summary: ["capture failed: apm-a.txt"],
+      summary: [{ kind: "capture failed", name: "apm-a.txt" }],
     });
   });
 });

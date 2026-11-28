@@ -61,8 +61,8 @@ describe("readLeg", () => {
     const text = verdictFile({
       verdict: "decision-needed",
       summary: [
-        "canary failed: apm-canary > resolves",
-        "unread fixture changed: apm-b.txt",
+        { kind: "canary failed", name: "apm-canary > resolves" },
+        { kind: "unread fixture changed", name: "apm-b.txt" },
       ],
     });
 
@@ -70,8 +70,8 @@ describe("readLeg", () => {
       ...ceiling,
       verdict: "decision-needed",
       summary: [
-        "canary failed: apm-canary > resolves",
-        "unread fixture changed: apm-b.txt",
+        { kind: "canary failed", name: "apm-canary > resolves" },
+        { kind: "unread fixture changed", name: "apm-b.txt" },
       ],
     });
   });
@@ -101,7 +101,10 @@ describe("readLeg", () => {
   it("drops the whole leg when a summary line is not a gate line", () => {
     const text = verdictFile({
       verdict: "decision-needed",
-      summary: ["canary failed: a", "Error: token ghp_secret leaked"],
+      summary: [
+        { kind: "canary failed", name: "a" },
+        "Error: token ghp_secret leaked",
+      ],
     });
 
     expect(readLeg(ceiling, text)).toEqual({
@@ -111,10 +114,19 @@ describe("readLeg", () => {
     });
   });
 
+  it("drops the whole leg when a summary line names an unknown kind", () => {
+    const text = verdictFile({
+      verdict: "decision-needed",
+      summary: [{ kind: "token leaked", name: "ghp_secret" }],
+    });
+
+    expect(readLeg(ceiling, text).verdict).toBeNull();
+  });
+
   it("drops the whole leg when a summary line breaks out of a code span", () => {
     const text = verdictFile({
       verdict: "decision-needed",
-      summary: ["test failed: a `b`"],
+      summary: [{ kind: "test failed", name: "a `b`" }],
     });
 
     expect(readLeg(ceiling, text).verdict).toBeNull();
@@ -134,8 +146,8 @@ describe("commentBody", () => {
           role: "ceiling",
           verdict: "decision-needed",
           summary: [
-            "canary failed: apm-canary > resolves",
-            "unread fixture changed: apm-b.txt",
+            { kind: "canary failed", name: "apm-canary > resolves" },
+            { kind: "unread fixture changed", name: "apm-b.txt" },
           ],
         },
       ],
@@ -172,7 +184,7 @@ describe("commentBody", () => {
           version: "0.39.1",
           role: "ceiling",
           verdict: "inconclusive",
-          summary: ["capture throttled: apm-a.txt"],
+          summary: [{ kind: "capture throttled", name: "apm-a.txt" }],
         },
       ],
     });

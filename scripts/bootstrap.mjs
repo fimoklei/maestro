@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 
 import { readApmRange } from "./apm-range.mjs";
 
+const LATEST = "latest";
+
 function apmInstallLine(platform, version) {
   if (platform === "win32") {
-    const pin = version === null ? "" : `$env:VERSION = 'v${version}'; `;
+    const pin = version === LATEST ? "" : `$env:VERSION = 'v${version}'; `;
     return `${pin}irm https://aka.ms/apm-windows | iex`;
   }
-  const pin = version === null ? "" : ` -s -- @v${version}`;
+  const pin = version === LATEST ? "" : ` -s -- @v${version}`;
   return `curl -sSL https://aka.ms/apm-unix | sh${pin}`;
 }
 
@@ -80,7 +82,7 @@ export function checkPrerequisites({
   if (apmBanner === null) {
     gaps.push({
       tool: "apm",
-      fix: `Run \`${apmInstallLine(platform, null)}\``,
+      fix: `Run \`${apmInstallLine(platform, LATEST)}\``,
     });
   } else {
     apmWarning = apmRangeWarning(

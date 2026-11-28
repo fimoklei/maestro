@@ -1,8 +1,10 @@
+import type { GateLine } from "./apm-gate.mjs";
+
 export type Leg = {
   version: string;
   role: "floor" | "ceiling";
   verdict: "merge" | "decision-needed" | "inconclusive" | null;
-  summary: string[];
+  summary: GateLine[];
 };
 
 export function nextStep(run: {

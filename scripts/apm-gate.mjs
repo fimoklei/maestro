@@ -22,13 +22,24 @@ const changedFromMain = (capture) =>
   CAPTURED.has(capture.result) &&
   (capture.main === null || !sameOutput(capture.text, capture.main));
 
+export const LINE_KINDS = [
+  "canary failed",
+  "test failed",
+  "unread fixture changed",
+  "capture exit changed",
+  "capture failed",
+  "capture throttled",
+];
+
+const line = (kind) => (name) => ({ kind, name });
+
 const captureLine = (capture, named) => {
   if (capture.result === "exit-mismatch")
-    return `capture exit changed: ${capture.name}`;
+    return line("capture exit changed")(capture.name);
   if (capture.result.startsWith("error"))
-    return `capture failed: ${capture.name}`;
+    return line("capture failed")(capture.name);
   if (changedFromMain(capture) && !named(capture.name))
-    return `unread fixture changed: ${capture.name}`;
+    return line("unread fixture changed")(capture.name);
   return null;
 };
 
@@ -41,15 +52,15 @@ export function decide({
 }) {
   const named = (name) => testFiles.some((test) => test.text.includes(name));
   const held = [
-    ...failedCanaries.map((name) => `canary failed: ${name}`),
-    ...failedTests.map((name) => `test failed: ${name}`),
+    ...failedCanaries.map(line("canary failed")),
+    ...failedTests.map(line("test failed")),
     ...(role === "floor"
       ? []
-      : captures.map((c) => captureLine(c, named)).filter((line) => line)),
+      : captures.map((c) => captureLine(c, named)).filter(Boolean)),
   ];
   const throttled = captures
     .filter((c) => c.result === "throttled")
-    .map((c) => `capture throttled: ${c.name}`);
+    .map((c) => line("capture throttled")(c.name));
   const verdict =
     held.length > 0
       ? "decision-needed"
@@ -132,20 +143,20 @@ async function main() {
   const reports = join(repoRoot, ".logs/apm-gate");
   mkdirSync(reports, { recursive: true });
 
-  const { verdicts, outDir } = await captureAll(repoRoot, null);
-  const captures =
-    verdicts === null
-      ? caseNames.map((name) => ({ name, result: "throttled" }))
-      : [...verdicts].map(([name, result]) => ({
-          name,
-          result,
-          text: CAPTURED.has(result)
-            ? readFileSync(join(outDir, name), "utf8")
-            : undefined,
-          main: mainFixture(name),
-        }));
-  const refreshed =
-    verdicts === null ? [] : writeChanged(repoRoot, outDir, verdicts);
+  const run = await captureAll(repoRoot, caseNames);
+  const { verdicts, outDir } = run;
+  const captured = run.status === "captured";
+  const captures = !captured
+    ? caseNames.map((name) => ({ name, result: "throttled" }))
+    : [...verdicts].map(([name, result]) => ({
+        name,
+        result,
+        text: CAPTURED.has(result)
+          ? readFileSync(join(outDir, name), "utf8")
+          : undefined,
+        main: mainFixture(name),
+      }));
+  const refreshed = captured ? writeChanged(repoRoot, outDir, verdicts) : [];
 
   const canaryReport = join(reports, "canaries.json");
   vitestRun(repoRoot, ["bash", "scripts/run-apm-canary.sh"], [], canaryReport);
@@ -169,7 +180,7 @@ async function main() {
     `${JSON.stringify({ role, verdict, summary, refreshed }, null, 2)}\n`,
   );
   console.log(`\napm gate: ${verdict}`);
-  for (const line of summary) console.log(`- ${line}`);
+  for (const { kind, name } of summary) console.log(`- ${kind}: ${name}`);
   process.exit(verdict === "merge" ? 0 : 1);
 }
 
