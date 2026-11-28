@@ -61,10 +61,12 @@ export function verdict({ text, exit, expectedExit, committed }) {
   return comparable(text) === comparable(committed) ? "same" : "differs";
 }
 
-const REF = "github.com/fimoklei/agent-harness/skills/tdd";
-const REF6 = "github.com/fimoklei/agent-harness/.apm/skills/tdd";
-const REF47 = "github.com/fimoklei/agent-harness/.apm/skills/47";
-const ROOT = "github.com/fimoklei/agent-harness#v0.6.0";
+const HARNESS = "fimoklei/maestro-test-harness";
+const MISSING = "fimoklei/maestro-test-harness-missing";
+const REF = `github.com/${HARNESS}/skills/tdd`;
+const REF6 = `github.com/${HARNESS}/.apm/skills/tdd`;
+const REF47 = `github.com/${HARNESS}/.apm/skills/47`;
+const ROOT = `github.com/${HARNESS}#v0.6.0`;
 const SAMPLE = "microsoft/apm-sample-package#v1.0.0";
 const claudeWork = (s) => ({ CLAUDE_CONFIG_DIR: join(s.home, ".claude-work") });
 
@@ -83,7 +85,10 @@ const cases = [
   },
   {
     name: "apm-install-probes-failed.txt",
-    capture: ["anon", ["install", `${REF}#v0.5.0`, "-t", "claude"]],
+    capture: [
+      "anon",
+      ["install", `github.com/${MISSING}/skills/tdd#v0.5.0`, "-t", "claude"],
+    ],
     exit: 1,
   },
   {
@@ -208,19 +213,25 @@ const cases = [
   },
   {
     name: "apm-view-versions.txt",
-    capture: ["authed", ["view", "fimoklei/agent-harness", "versions"]],
+    capture: ["authed", ["view", HARNESS, "versions"]],
     streams: "out",
     exit: 0,
   },
   {
     name: "apm-view-auth-failed.txt",
-    capture: ["anon", ["view", "fimoklei/agent-harness", "versions"]],
+    capture: ["anon", ["view", MISSING, "versions"]],
     streams: "err",
     exit: 1,
   },
   {
     name: "apm-outdated-could-not-check.txt",
-    setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]),
+    setup: (s) =>
+      s.apm([
+        "install",
+        "github.com/fimoklei/agent-harness/skills/tdd#v0.5.0",
+        "-t",
+        "claude",
+      ]),
     capture: ["anon", ["outdated"]],
     columns: 200,
     streams: "out",
@@ -265,7 +276,7 @@ const cases = [
       s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
       s.apm([
         "install",
-        "github.com/fimoklei/agent-harness/skills/47#v0.5.1",
+        `github.com/${HARNESS}/skills/47#v0.5.1`,
         "-t",
         "claude,codex",
       ]);

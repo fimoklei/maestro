@@ -2,12 +2,12 @@
 [*] Created /Users/dev/.apm/apm.yml
 [i] Targets set: claude (persisted to /Users/dev/.apm/apm.yml)
 [*] Validating 1 package...
-[+] fimoklei/agent-harness/skills/tdd#v0.5.1
+[+] fimoklei/maestro-test-harness/skills/tdd#v0.5.1
 [*] Updated apm.yml with 1 new package(s)
 [>] Installing 1 new package...
-[>] Resolving agent-harness-tdd...
-  [+] github.com/fimoklei/agent-harness/skills/tdd #v0.5.1 @471c4b26
+[>] Resolving maestro-test-harness-tdd...
+  [+] github.com/fimoklei/maestro-test-harness/skills/tdd #v0.5.1 @8e2840da
 [i] Removed apm.yml created by the failed install.
 [x] Failed to install APM dependencies: Unsafe skill destination 'linked-tdd/SKILL.md'; refusing deployment.
 [i] Run with --verbose for detailed diagnostics
-[x] Install failed after 5.8s.
+[x] Install failed after 1.5s.

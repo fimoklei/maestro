@@ -60,9 +60,9 @@ through a symlinked path component`, `uninstall stopped`.
   `[i] GitHub API rate limit hit …` line and continues. Capture install fixtures
   only when that line is absent — it is an artefact of the capturing IP
   address, not of apm's install path.
-- Skill under test: `github.com/fimoklei/agent-harness/skills/tdd` at v0.5.0 /
-  v0.5.1 — the retired demo Harness at historic tags, so these captures carry
-  the old root `skills/` subpath. The canonical shape is `.apm/skills/<name>`
+- Skill under test (`<ref>` below): `github.com/fimoklei/maestro-test-harness/skills/tdd`
+  at v0.5.0 / v0.5.1 — the public test Harness at its historic tags, so these
+  captures carry the old root `skills/` subpath; it needs no token. The canonical shape is `.apm/skills/<name>`
   (ADR-0021) and is what the v0.6.0 captures name.
 
 "Streams" records what the file holds, because the driver classifies
@@ -80,26 +80,26 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 
 | Fixture | Command | Conditions | Exit | Streams |
 |---|---|---|---|---|
-| `apm-install-ok.txt` ✓= | `apm install <ref>#v0.5.0 -t claude` | fresh `git init` repo | 0 | out+err |
-| `apm-install-no-changes.txt` ✓= | `apm install github.com/fimoklei/agent-harness/.apm/skills/47#v0.6.0 -t claude,codex` | `COLUMNS=200`, same ref already installed and unchanged | 0 | out+err |
-| `apm-install-probes-failed.txt` ✓= | `apm install <ref>#v0.5.0 -t claude` | no credentials in env | 1 | out+err |
+| `apm-install-ok.txt` | `apm install <ref>#v0.5.0 -t claude` | fresh `git init` repo | 0 | out+err |
+| `apm-install-no-changes.txt` | `apm install github.com/fimoklei/maestro-test-harness/.apm/skills/47#v0.6.0 -t claude,codex` | `COLUMNS=200`, same ref already installed and unchanged | 0 | out+err |
+| `apm-install-probes-failed.txt` | `apm install github.com/fimoklei/maestro-test-harness-missing/skills/tdd#v0.5.0 -t claude` | no credentials in env; the repository does not exist | 1 | out+err |
 | `apm-install-symlink-refused.txt` | `apm install <ref>#v0.5.1 -g -t claude` | sandbox `~/.claude/skills/tdd` pre-created as a symlink to a real folder | 1 | out+err |
-| `apm-install-tool-folder-linked-global.txt` ✚ | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill tdd -g -t claude` | `COLUMNS=200`, neutral cwd, sandbox `~/.claude/skills` a symlink to `~/real-skills` | 1 | out+err |
-| `apm-install-tool-folder-linked-repo.txt` ✚ | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill tdd -t claude,codex` | `COLUMNS=200`, repo `.claude/skills` a symlink to `~/real-skills` outside the repo | 1 | out+err |
-| `apm-uninstall-tool-folder-linked.txt` ✚ | `apm uninstall github.com/fimoklei/agent-harness#v0.6.0` | `COLUMNS=200`, no credentials, after installing `--skill tdd -t claude,codex` and moving `.claude/skills` to `~/real-skills` behind a symlink | 1 | out+err |
-| `apm-install-narrowed.txt` ✓= | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill 47 -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill tdd` and deleting `- tdd` from `skills:` | 0 | out+err |
-| `apm-install-unknown-skill.txt` ✓= | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill 47 --skill no-such-skill -t claude,codex` | `COLUMNS=200`, fresh `git init` repo | 1 | out+err |
-| `apm-install-unmanaged-conflict.txt` | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, hand-made `.claude/skills/caveman/SKILL.md` | 1 | out+err |
-| `apm-view-versions.txt` ✓= | `apm view fimoklei/agent-harness versions` | authed | 0 | out |
-| `apm-view-auth-failed.txt` ✓= | `apm view fimoklei/agent-harness versions` | no credentials, `GIT_TERMINAL_PROMPT=0` | 1 | err |
-| `apm-outdated-could-not-check.txt` ✓= | `apm outdated` | `COLUMNS=200`, repo pinned at v0.5.0, no credentials | 0 | out |
-| `apm-outdated-global.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0, authed | 0 | out |
+| `apm-install-tool-folder-linked-global.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill tdd -g -t claude` | `COLUMNS=200`, neutral cwd, sandbox `~/.claude/skills` a symlink to `~/real-skills` | 1 | out+err |
+| `apm-install-tool-folder-linked-repo.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill tdd -t claude,codex` | `COLUMNS=200`, repo `.claude/skills` a symlink to `~/real-skills` outside the repo | 1 | out+err |
+| `apm-uninstall-tool-folder-linked.txt` | `apm uninstall github.com/fimoklei/maestro-test-harness#v0.6.0` | `COLUMNS=200`, no credentials, after installing `--skill tdd -t claude,codex` and moving `.claude/skills` to `~/real-skills` behind a symlink | 1 | out+err |
+| `apm-install-narrowed.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill tdd` and deleting `- tdd` from `skills:` | 0 | out+err |
+| `apm-install-unknown-skill.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill no-such-skill -t claude,codex` | `COLUMNS=200`, fresh `git init` repo | 1 | out+err |
+| `apm-install-unmanaged-conflict.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, hand-made `.claude/skills/caveman/SKILL.md` | 1 | out+err |
+| `apm-view-versions.txt` | `apm view fimoklei/maestro-test-harness versions` | authed | 0 | out |
+| `apm-view-auth-failed.txt` | `apm view fimoklei/maestro-test-harness-missing versions` | no credentials, `GIT_TERMINAL_PROMPT=0`; the repository does not exist, which apm reports as an authentication failure | 1 | err |
+| `apm-outdated-could-not-check.txt` ✓= | `apm outdated` | `COLUMNS=200`, repo pinned at `github.com/fimoklei/agent-harness/skills/tdd#v0.5.0` (private; the install needs a token), no credentials | 0 | out |
+| `apm-outdated-global.txt` | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0, authed | 0 | out |
 | `apm-outdated-global-uptodate.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install of `.apm/skills/tdd` at the latest tag (v0.6.0), authed | 0 | out |
 | `apm-update-noop.txt` ✓= | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
 | `apm-targets-claude.json` ✓= | `apm targets --json` | repo containing `.claude/` only | 0 | out |
-| `apm-uninstall-dry-run.txt` ✓= | `apm uninstall --dry-run -v <ref>#v0.5.1` | repo holding two deps at `-t claude,codex` | 0 | out+err |
-| `apm-uninstall-ok.txt` ✓= | `apm uninstall -v <ref>#v0.5.1` | same repo, removes one of the two deps | 0 | out+err |
-| `apm-uninstall-not-found.txt` ✓= | `apm uninstall <ref>#v0.5.1` | same repo, package already gone | 1 | out+err |
+| `apm-uninstall-dry-run.txt` | `apm uninstall --dry-run -v <ref>#v0.5.1` | repo holding two deps at `-t claude,codex` | 0 | out+err |
+| `apm-uninstall-ok.txt` | `apm uninstall -v <ref>#v0.5.1` | same repo, removes one of the two deps | 0 | out+err |
+| `apm-uninstall-not-found.txt` | `apm uninstall <ref>#v0.5.1` | same repo, package already gone | 1 | out+err |
 | `apm-spike-941-step1-project.txt` | `apm install github.com/fimoklei/apm-spike-833#v2.0.0 --skill alpha --skill beta --skill gamma --skill delta --skill zeta -t claude,codex` | fresh `git init` repo, no credentials (#941) | 0 | out+err |
 | `apm-spike-941-step1-global.txt` | same, `-g`, from a neutral cwd | sandbox `HOME` | 0 | out+err |
 | `apm-spike-941-step2-narrow-project.txt` | `skills:` written to four, then `apm install <ref>#v2.0.0 --skill alpha --skill beta --skill gamma --skill zeta -t claude,codex` | five installed before | 0 | out+err |
@@ -120,12 +120,12 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-spike-941-step6-install-cli.txt` | `apm install <ref>#v2.0.0 --skill alpha --skill beta --skill gamma -t claude,codex` | `apm.yml` = `apm.yml.spike-941-step6-after-writer.yaml` | 0 | out+err |
 | `apm-spike-941-step6-install-bare.txt` | `apm install -t claude,codex` | same manifest, second (local-path) dependency present | 0 | out+err |
 | `apm-uninstall-retained.txt` | `apm uninstall -v <ref>#v0.5.1` | same repo, `.claude/skills/tdd/SKILL.md` edited before the call | 1 | out+err |
-| `apm-uninstall-global-ok.txt` ✓= | `apm uninstall -g -v <ref>#v0.5.1` | neutral cwd, global install at `-t claude,codex` beside an unrelated skill | 0 | out+err |
+| `apm-uninstall-global-ok.txt` | `apm uninstall -g -v <ref>#v0.5.1` | neutral cwd, global install at `-t claude,codex` beside an unrelated skill | 0 | out+err |
 | `apm-uninstall-claude-config-dir.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, `CLAUDE_CONFIG_DIR=$HOME/.claude-work` for the install and the uninstall (#1947) | 0 | out+err |
 | `apm-uninstall-selected-profile-only.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, installed once without and once with `CLAUDE_CONFIG_DIR=$HOME/.claude-work`; the uninstall with it set | 0 | out+err |
-| `apm-uninstall-selected-profile-retry.txt` ✚ | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR` unset (#1973) | 0 | out+err |
-| `apm-uninstall-selected-profile-only-reverse.txt` ✚ | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, installed once with and once without `CLAUDE_CONFIG_DIR=$HOME/.claude-work`; the uninstall with it unset (#1973) | 0 | out+err |
-| `apm-uninstall-selected-profile-retry-reverse.txt` ✚ | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR=$HOME/.claude-work` (#1973) | 0 | out+err |
+| `apm-uninstall-selected-profile-retry.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR` unset (#1973) | 0 | out+err |
+| `apm-uninstall-selected-profile-only-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, installed once with and once without `CLAUDE_CONFIG_DIR=$HOME/.claude-work`; the uninstall with it unset (#1973) | 0 | out+err |
+| `apm-uninstall-selected-profile-retry-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR=$HOME/.claude-work` (#1973) | 0 | out+err |
 | `apm-install-lockfile-upgraded.txt` ✓= | `apm install github.com/fimoklei/agent-harness#v0.6.0 --skill 47 -g -t claude,codex` | by hand, not in the script: neutral cwd, `COLUMNS=200`, the same install run first with apm 0.32.0 | 0 | out+err |
 
 The five uninstall fixtures came from one scripted run against a throwaway

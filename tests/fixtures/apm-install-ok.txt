@@ -1,13 +1,13 @@
 [*] Created apm.yml
 [i] Targets set: claude (persisted to apm.yml)
 [*] Validating 1 package...
-[+] fimoklei/agent-harness/skills/tdd#v0.5.0
+[+] fimoklei/maestro-test-harness/skills/tdd#v0.5.0
 [*] Updated apm.yml with 1 new package(s)
 [>] Installing 1 new package...
-[>] Resolving agent-harness-tdd...
+[>] Resolving maestro-test-harness-tdd...
 [i] Targets: claude  (source: --target flag)
-  [+] github.com/fimoklei/agent-harness/skills/tdd #v0.5.0 @ec491f15
+  [+] github.com/fimoklei/maestro-test-harness/skills/tdd #v0.5.0 @e2609385
   |-- Skill integrated -> .claude/skills/
 [i] Added apm_modules/ to .gitignore
 
-[*] Installed 1 APM dependency in 6.9s.
+[*] Installed 1 APM dependency in 1.8s.
