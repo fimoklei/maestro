@@ -31,6 +31,15 @@
       "Review the same day for critical, within seven days for high. Squash-merge yourself once CI is green."
     ]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^apm-range\\.json$/"],
+      "matchStrings": ["\"ceiling\": \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "apm-cli",
+      "datasourceTemplate": "pypi"
+    }
+  ],
   "packageRules": [
     {
       "matchDepTypes": ["dependencies"],
@@ -102,6 +111,14 @@
       "groupName": "pnpm toolchain",
       "prBodyNotes": [
         "**Risk class: toolchain.** pnpm is maintained as its own toolchain pull request, separate from Node and from libraries."
+      ]
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["apm-cli"],
+      "commitMessageTopic": "apm",
+      "prBodyNotes": [
+        "**apm bump.** This raises the ceiling of the supported apm range in `apm-range.json` to a new apm release; the floor stays where the operator set it. Before merging, run the apm upgrade runbook (`docs/agents/apm-upgrade.md`) against this version. Spec: #1993."
       ]
     }
   ]
