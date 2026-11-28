@@ -44,6 +44,11 @@ describe("the CI workflow", () => {
     expect(apmJob).toContain("persist-credentials: false");
   });
 
+  it("uploads each leg's gate result for the jobs that run no apm", () => {
+    expect(apmJob).toContain("name: apm-gate-$" + "{{ matrix.version }}");
+    expect(apmJob).toContain("path: .logs/apm-gate/result.json");
+  });
+
   it("fetches main, which the gate compares each capture against", () => {
     expect(apmJob).toContain("+refs/heads/main:refs/remotes/origin/main");
   });

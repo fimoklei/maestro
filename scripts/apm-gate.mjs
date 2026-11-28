@@ -1,5 +1,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -138,7 +144,8 @@ async function main() {
             : undefined,
           main: mainFixture(name),
         }));
-  if (verdicts !== null) writeChanged(repoRoot, outDir, verdicts);
+  const refreshed =
+    verdicts === null ? [] : writeChanged(repoRoot, outDir, verdicts);
 
   const canaryReport = join(reports, "canaries.json");
   vitestRun(repoRoot, ["bash", "scripts/run-apm-canary.sh"], [], canaryReport);
@@ -157,6 +164,10 @@ async function main() {
     testFiles: testFilesOf(repoRoot),
     role,
   });
+  writeFileSync(
+    join(reports, "result.json"),
+    `${JSON.stringify({ role, verdict, summary, refreshed }, null, 2)}\n`,
+  );
   console.log(`\napm gate: ${verdict}`);
   for (const line of summary) console.log(`- ${line}`);
   process.exit(verdict === "merge" ? 0 : 1);

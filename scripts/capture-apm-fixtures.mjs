@@ -477,11 +477,14 @@ export async function captureAll(repoRoot, only) {
 }
 
 export function writeChanged(repoRoot, outDir, verdicts) {
+  const written = [];
   for (const [name, result] of verdicts) {
     if (result === "differs" || result === "new") {
       copyFileSync(join(outDir, name), join(repoRoot, "tests/fixtures", name));
+      written.push(name);
     }
   }
+  return written;
 }
 
 async function main() {

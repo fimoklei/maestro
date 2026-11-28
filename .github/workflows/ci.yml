@@ -133,6 +133,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
+      - name: Upload the gate result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apm-gate-${{ matrix.version }}
+          path: .logs/apm-gate/result.json
+          if-no-files-found: ignore
+
   # The required check. A required check that is skipped counts as passed, so
   # this job always runs and fails unless every job it needs succeeded. The apm
   # job alone may be skipped: it runs only on pull requests that touch apm.
