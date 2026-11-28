@@ -40,22 +40,30 @@ describe("the CI workflow", () => {
   });
 
   it("runs the apm gate in a checkout that keeps no credential", () => {
-    expect(apmJob).toContain("pnpm apm:gate");
+    expect(apmJob).toContain('pnpm apm:gate --role "$APM_ROLE"');
     expect(apmJob).toContain("persist-credentials: false");
+  });
+
+  it("fetches main, which the gate compares each capture against", () => {
+    expect(apmJob).toContain("+refs/heads/main:refs/remotes/origin/main");
   });
 });
 
 describe("apmLegs", () => {
   it("gives one leg for the floor and one for the ceiling", () => {
     expect(apmLegs({ floor: "0.38.1", ceiling: "0.39.1" })).toEqual([
-      { name: "floor 0.38.1", version: "0.38.1" },
-      { name: "ceiling 0.39.1", version: "0.39.1" },
+      { name: "floor 0.38.1", version: "0.38.1", role: "floor" },
+      { name: "ceiling 0.39.1", version: "0.39.1", role: "ceiling" },
     ]);
   });
 
   it("gives one leg when the floor is the ceiling", () => {
     expect(apmLegs({ floor: "0.39.1", ceiling: "0.39.1" })).toEqual([
-      { name: "floor and ceiling 0.39.1", version: "0.39.1" },
+      {
+        name: "floor and ceiling 0.39.1",
+        version: "0.39.1",
+        role: "ceiling",
+      },
     ]);
   });
 });

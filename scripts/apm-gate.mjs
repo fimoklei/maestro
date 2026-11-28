@@ -6,27 +6,40 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   captureAll,
   caseNames,
+  sameOutput,
   writeChanged,
 } from "./capture-apm-fixtures.mjs";
 
-const CHANGED = new Set(["differs", "new"]);
+const CAPTURED = new Set(["same", "differs", "new"]);
+
+const changedFromMain = (capture) =>
+  CAPTURED.has(capture.result) &&
+  (capture.main === null || !sameOutput(capture.text, capture.main));
 
 const captureLine = (capture, named) => {
   if (capture.result === "exit-mismatch")
     return `capture exit changed: ${capture.name}`;
   if (capture.result.startsWith("error"))
     return `capture failed: ${capture.name}`;
-  if (CHANGED.has(capture.result) && !named(capture.name))
+  if (changedFromMain(capture) && !named(capture.name))
     return `unread fixture changed: ${capture.name}`;
   return null;
 };
 
-export function decide({ captures, failedCanaries, failedTests, testFiles }) {
+export function decide({
+  captures,
+  failedCanaries,
+  failedTests,
+  testFiles,
+  role,
+}) {
   const named = (name) => testFiles.some((test) => test.text.includes(name));
   const held = [
     ...failedCanaries.map((name) => `canary failed: ${name}`),
     ...failedTests.map((name) => `test failed: ${name}`),
-    ...captures.map((c) => captureLine(c, named)).filter((line) => line),
+    ...(role === "floor"
+      ? []
+      : captures.map((c) => captureLine(c, named)).filter((line) => line)),
   ];
   const throttled = captures
     .filter((c) => c.result === "throttled")
@@ -69,6 +82,31 @@ const vitestRun = (repoRoot, command, args, reportPath) => {
   );
 };
 
+const FIXTURES = "tests/fixtures";
+
+const mainFixturesOf = (repoRoot) => {
+  const git = (args) =>
+    execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+  const onMain = new Set(
+    git(["ls-tree", "--name-only", "-z", "origin/main", `${FIXTURES}/`])
+      .split("\0")
+      .filter(Boolean),
+  );
+  return (name) => {
+    const path = `${FIXTURES}/${name}`;
+    return onMain.has(path) ? git(["show", `origin/main:${path}`]) : null;
+  };
+};
+
+const roleOf = (argv) => {
+  const role = argv[argv.indexOf("--role") + 1];
+  if (!argv.includes("--role") || !["floor", "ceiling"].includes(role)) {
+    console.error("usage: apm-gate.mjs --role floor|ceiling");
+    process.exit(2);
+  }
+  return role;
+};
+
 const testFilesOf = (repoRoot) =>
   execFileSync("git", ["ls-files", "-z", "*.test.ts", "*.test.tsx"], {
     cwd: repoRoot,
@@ -82,7 +120,9 @@ const testFilesOf = (repoRoot) =>
     }));
 
 async function main() {
+  const role = roleOf(process.argv);
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const mainFixture = mainFixturesOf(repoRoot);
   const reports = join(repoRoot, ".logs/apm-gate");
   mkdirSync(reports, { recursive: true });
 
@@ -90,7 +130,14 @@ async function main() {
   const captures =
     verdicts === null
       ? caseNames.map((name) => ({ name, result: "throttled" }))
-      : [...verdicts].map(([name, result]) => ({ name, result }));
+      : [...verdicts].map(([name, result]) => ({
+          name,
+          result,
+          text: CAPTURED.has(result)
+            ? readFileSync(join(outDir, name), "utf8")
+            : undefined,
+          main: mainFixture(name),
+        }));
   if (verdicts !== null) writeChanged(repoRoot, outDir, verdicts);
 
   const canaryReport = join(reports, "canaries.json");
@@ -108,6 +155,7 @@ async function main() {
     failedCanaries: failedIn(canaryReport, repoRoot, "canaries"),
     failedTests: failedIn(testReport, repoRoot, "tests"),
     testFiles: testFilesOf(repoRoot),
+    role,
   });
   console.log(`\napm gate: ${verdict}`);
   for (const line of summary) console.log(`- ${line}`);

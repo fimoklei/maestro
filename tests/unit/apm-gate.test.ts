@@ -3,10 +3,11 @@ import { decide } from "../../scripts/apm-gate.mjs";
 
 const reader = { path: "src/a.test.ts", text: 'fixture("apm-a.txt")' };
 const passing = {
-  captures: [{ name: "apm-a.txt", result: "same" }],
+  captures: [{ name: "apm-a.txt", result: "same", text: "out", main: "out" }],
   failedCanaries: [],
   failedTests: [],
   testFiles: [reader],
+  role: "ceiling" as const,
 };
 
 describe("decide", () => {
@@ -17,7 +18,14 @@ describe("decide", () => {
   it("needs a decision for a changed fixture no test file names", () => {
     const results = {
       ...passing,
-      captures: [{ name: "apm-b.txt", result: "differs" }],
+      captures: [
+        {
+          name: "apm-b.txt",
+          result: "differs",
+          text: "new out",
+          main: "old out",
+        },
+      ],
     };
 
     expect(decide(results)).toEqual({
@@ -26,10 +34,48 @@ describe("decide", () => {
     });
   });
 
+  it("needs a decision for a fixture refreshed on the branch that still differs from main", () => {
+    const results = {
+      ...passing,
+      captures: [
+        { name: "apm-b.txt", result: "same", text: "new out", main: "old out" },
+      ],
+    };
+
+    expect(decide(results)).toEqual({
+      verdict: "decision-needed",
+      summary: ["unread fixture changed: apm-b.txt"],
+    });
+  });
+
+  it("lets the floor leg merge a changed fixture no test file names", () => {
+    const results = {
+      ...passing,
+      role: "floor" as const,
+      captures: [
+        {
+          name: "apm-b.txt",
+          result: "differs",
+          text: "new out",
+          main: "old out",
+        },
+      ],
+    };
+
+    expect(decide(results)).toEqual({ verdict: "merge", summary: [] });
+  });
+
   it("merges a changed fixture that a test file names", () => {
     const results = {
       ...passing,
-      captures: [{ name: "apm-a.txt", result: "differs" }],
+      captures: [
+        {
+          name: "apm-a.txt",
+          result: "differs",
+          text: "new out",
+          main: "old out",
+        },
+      ],
     };
 
     expect(decide(results)).toEqual({ verdict: "merge", summary: [] });

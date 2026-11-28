@@ -27,10 +27,12 @@ export function touchesApm(paths) {
 
 export function apmLegs({ floor, ceiling }) {
   if (floor === ceiling)
-    return [{ name: `floor and ceiling ${floor}`, version: floor }];
+    return [
+      { name: `floor and ceiling ${floor}`, version: floor, role: "ceiling" },
+    ];
   return [
-    { name: `floor ${floor}`, version: floor },
-    { name: `ceiling ${ceiling}`, version: ceiling },
+    { name: `floor ${floor}`, version: floor, role: "floor" },
+    { name: `ceiling ${ceiling}`, version: ceiling, role: "ceiling" },
   ];
 }
 
