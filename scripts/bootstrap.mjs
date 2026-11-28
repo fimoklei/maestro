@@ -5,8 +5,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REQUIRED_APM_VERSION = "0.39.1";
-
 function apmInstallLine(platform) {
   return platform === "win32"
     ? "irm https://aka.ms/apm-windows | iex"
@@ -26,11 +24,44 @@ function apmVersionNumber(banner) {
   return /version (\d+\.\d+\.\d+)/.exec(banner)?.[1] ?? banner;
 }
 
+function readApmRange(repoRoot) {
+  const range = JSON.parse(
+    readFileSync(join(repoRoot, "apm-range.json"), "utf8"),
+  );
+  for (const key of ["floor", "ceiling"]) {
+    if (!/^\d+\.\d+\.\d+$/.test(range[key])) {
+      throw new Error(`apm-range.json: "${key}" is not a version number`);
+    }
+  }
+  return { floor: range.floor, ceiling: range.ceiling };
+}
+
+function compareVersions(left, right) {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+function apmRangeWarning(apmVersion, { floor, ceiling }) {
+  const range = `${floor} to ${ceiling}`;
+  if (compareVersions(apmVersion, floor) < 0) {
+    return `apm ${apmVersion} found; it is older than the supported range ${range} — continuing anyway`;
+  }
+  if (compareVersions(apmVersion, ceiling) > 0) {
+    return `apm ${apmVersion} found; it is newer than the supported range ${range} and not yet tested — continuing anyway`;
+  }
+  return null;
+}
+
 /** Every prerequisite gap with the command that closes it, plus an apm-version warning. */
 export function checkPrerequisites({
   nodeVersion,
   requiredMajor,
   platform,
+  apmRange,
   run,
 }) {
   const gaps = [];
@@ -52,10 +83,7 @@ export function checkPrerequisites({
   if (apmBanner === null) {
     gaps.push({ tool: "apm", fix: `Run \`${apmInstallLine(platform)}\`` });
   } else {
-    const apmVersion = apmVersionNumber(apmBanner);
-    if (apmVersion !== REQUIRED_APM_VERSION) {
-      apmWarning = `apm ${apmVersion} found; Maestro is measured against ${REQUIRED_APM_VERSION} — continuing anyway`;
-    }
+    apmWarning = apmRangeWarning(apmVersionNumber(apmBanner), apmRange);
   }
 
   return { gaps, apmWarning };
@@ -92,6 +120,7 @@ async function main() {
     nodeVersion: process.version,
     requiredMajor,
     platform: process.platform,
+    apmRange: readApmRange(repoRoot),
     run: realRun,
   });
 
