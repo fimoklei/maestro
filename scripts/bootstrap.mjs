@@ -103,6 +103,11 @@ export function checkPrerequisites({
   return { gaps, apmWarning };
 }
 
+export function checkSummary(apmWarning) {
+  const state = apmWarning === null ? "ready" : "installed";
+  return `[bootstrap] Node, pnpm and apm are ${state}.`;
+}
+
 export function formatGaps(gaps) {
   return [
     "[bootstrap] cannot start — fix these first:",
@@ -146,7 +151,7 @@ async function main() {
   if (apmWarning !== null) console.warn(`[bootstrap] ${apmWarning}`);
 
   if (process.argv.includes("--check")) {
-    console.log("[bootstrap] Node, pnpm and apm are ready.");
+    console.log(checkSummary(apmWarning));
     return;
   }
 

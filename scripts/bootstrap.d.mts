@@ -19,3 +19,5 @@ export function checkPrerequisites(input: {
 }): PrerequisiteCheck;
 
 export function formatGaps(gaps: Gap[]): string;
+
+export function checkSummary(apmWarning: string | null): string;

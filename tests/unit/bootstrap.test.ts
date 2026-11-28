@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkPrerequisites, formatGaps } from "../../scripts/bootstrap.mjs";
+import {
+  checkPrerequisites,
+  checkSummary,
+  formatGaps,
+} from "../../scripts/bootstrap.mjs";
 
 interface FakeTool {
   name: string;
@@ -129,6 +133,20 @@ describe("checkPrerequisites", () => {
     expect(result.gaps).toHaveLength(1);
     expect(result.gaps[0]?.fix).toBe(
       "Run `irm https://aka.ms/apm-windows | iex`",
+    );
+  });
+});
+
+describe("checkSummary", () => {
+  it("calls the tools ready when apm printed no warning", () => {
+    expect(checkSummary(null)).toBe(
+      "[bootstrap] Node, pnpm and apm are ready.",
+    );
+  });
+
+  it("calls the tools installed when apm printed a warning", () => {
+    expect(checkSummary(apmWarningFor("0.40.3"))).toBe(
+      "[bootstrap] Node, pnpm and apm are installed.",
     );
   });
 });
