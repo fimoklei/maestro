@@ -1,5 +1,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -157,6 +163,10 @@ async function main() {
     testFiles: testFilesOf(repoRoot),
     role,
   });
+  writeFileSync(
+    join(reports, "verdict.json"),
+    `${JSON.stringify({ role, verdict, summary }, null, 2)}\n`,
+  );
   console.log(`\napm gate: ${verdict}`);
   for (const line of summary) console.log(`- ${line}`);
   process.exit(verdict === "merge" ? 0 : 1);
