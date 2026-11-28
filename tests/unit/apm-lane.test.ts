@@ -12,6 +12,7 @@ describe("touchesApm", () => {
     "docs/apm-behavior.md",
     "scripts/apm-gate.mjs",
     "scripts/capture-apm-fixtures.mjs",
+    "scripts/apm-refresh.mjs",
   ])("runs the apm lane for %s", (path) => {
     expect(touchesApm(["README.md", path])).toBe(true);
   });
@@ -29,13 +30,53 @@ describe("touchesApm", () => {
 
 describe("the CI workflow", () => {
   const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-  const apmJob = /\n {2}apm:\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/.exec(
-    workflow,
-  )?.[1];
+  const jobs = new Map<string, string>(
+    [
+      ...workflow.matchAll(
+        /\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g,
+      ),
+    ].map(([, name = "", body = ""]) => [name, body]),
+  );
+  const apmJob = jobs.get("apm");
+  const fixturesJob = jobs.get("apm-fixtures") ?? "";
+  const token =
+    /secrets\.|github\.token|GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT|: write/;
 
-  it("names no secret and no token", () => {
-    expect(workflow).not.toMatch(
-      /secrets\.|github\.token|GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT/,
+  it("runs apm in a job that names no secret and no token", () => {
+    expect(apmJob).not.toMatch(token);
+  });
+
+  it("runs apm in no job that holds a token", () => {
+    for (const body of jobs.values()) {
+      if (token.test(body))
+        expect(body).not.toMatch(
+          /apm:gate|aka\.ms\/apm|run-apm-canary|setup\n/,
+        );
+    }
+  });
+
+  it("keeps the workflow's default token read-only", () => {
+    expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n\n/);
+  });
+
+  it("commits the refreshed fixtures only to a Renovate bump, and only when they changed", () => {
+    expect(fixturesJob).toContain(
+      "github.event.pull_request.user.login == 'renovate[bot]'",
+    );
+    expect(fixturesJob).toContain("node scripts/apm-refresh.mjs");
+    expect(fixturesJob).toContain("git diff --cached --quiet");
+  });
+
+  it("starts CI on the head that the fixture commit made", () => {
+    expect(workflow).toMatch(
+      /\non:\n {2}pull_request:\n {2}workflow_dispatch:\n/,
+    );
+    expect(fixturesJob).toContain('--ref "$HEAD_REF"');
+  });
+
+  it("reports verify only after the fixtures are committed", () => {
+    expect(jobs.get("verify")).toContain(
+      "needs: [checks, test, apm-scope, apm, apm-fixtures]",
     );
   });
 

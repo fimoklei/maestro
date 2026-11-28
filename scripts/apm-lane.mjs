@@ -15,6 +15,7 @@ const APM_PATHS = [
   "tests/integration/apm-",
   "scripts/apm-gate.mjs",
   "scripts/apm-lane.mjs",
+  "scripts/apm-refresh.mjs",
   "scripts/capture-apm-fixtures.mjs",
   "scripts/run-apm-canary.sh",
 ];

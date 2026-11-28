@@ -9,6 +9,9 @@
   "prHourlyLimit": 2,
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict",
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "automerge": false,
   "prBodyNotes": [
     "**Operator guidance.** This is an automated dependency pull request.",
