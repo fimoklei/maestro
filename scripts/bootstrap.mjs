@@ -5,10 +5,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-function apmInstallLine(platform) {
-  return platform === "win32"
-    ? "irm https://aka.ms/apm-windows | iex"
-    : "curl -sSL https://aka.ms/apm-unix | sh";
+function apmInstallLine(platform, version) {
+  if (platform === "win32") {
+    const pin = version === null ? "" : `$env:VERSION = 'v${version}'; `;
+    return `${pin}irm https://aka.ms/apm-windows | iex`;
+  }
+  const pin = version === null ? "" : ` -s -- @v${version}`;
+  return `curl -sSL https://aka.ms/apm-unix | sh${pin}`;
 }
 
 function commandVersion(run, cmd) {
@@ -45,15 +48,19 @@ function compareVersions(left, right) {
   return 0;
 }
 
-function apmRangeWarning(apmVersion, { floor, ceiling }) {
-  const range = `${floor} to ${ceiling}`;
-  if (compareVersions(apmVersion, floor) < 0) {
-    return `apm ${apmVersion} found; it is older than the supported range ${range} — continuing anyway`;
-  }
-  if (compareVersions(apmVersion, ceiling) > 0) {
-    return `apm ${apmVersion} found; it is newer than the supported range ${range} and not yet tested — continuing anyway`;
-  }
-  return null;
+function apmRangeWarning(apmVersion, { floor, ceiling }, platform) {
+  const tooOld = compareVersions(apmVersion, floor) < 0;
+  const tooNew = compareVersions(apmVersion, ceiling) > 0;
+  if (!tooOld && !tooNew) return null;
+  const found = tooOld
+    ? `apm ${apmVersion} is older than Maestro supports.`
+    : `apm ${apmVersion} is newer than Maestro supports and isn't tested with Maestro.`;
+  const supported =
+    floor === ceiling
+      ? `Maestro supports apm ${ceiling}.`
+      : `Maestro supports apm ${floor} to ${ceiling} and is tested with ${ceiling}.`;
+  const install = `Run \`${apmInstallLine(platform, ceiling)}\` to install apm ${ceiling}.`;
+  return `${found} ${supported} ${install} Continuing anyway.`;
 }
 
 /** Every prerequisite gap with the command that closes it, plus an apm-version warning. */
@@ -81,9 +88,16 @@ export function checkPrerequisites({
   const apmBanner = commandVersion(run, "apm");
   let apmWarning = null;
   if (apmBanner === null) {
-    gaps.push({ tool: "apm", fix: `Run \`${apmInstallLine(platform)}\`` });
+    gaps.push({
+      tool: "apm",
+      fix: `Run \`${apmInstallLine(platform, null)}\``,
+    });
   } else {
-    apmWarning = apmRangeWarning(apmVersionNumber(apmBanner), apmRange);
+    apmWarning = apmRangeWarning(
+      apmVersionNumber(apmBanner),
+      apmRange,
+      platform,
+    );
   }
 
   return { gaps, apmWarning };
