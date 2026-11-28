@@ -144,7 +144,8 @@ async function main() {
             : undefined,
           main: mainFixture(name),
         }));
-  if (verdicts !== null) writeChanged(repoRoot, outDir, verdicts);
+  const refreshed =
+    verdicts === null ? [] : writeChanged(repoRoot, outDir, verdicts);
 
   const canaryReport = join(reports, "canaries.json");
   vitestRun(repoRoot, ["bash", "scripts/run-apm-canary.sh"], [], canaryReport);
@@ -165,7 +166,7 @@ async function main() {
   });
   writeFileSync(
     join(reports, "verdict.json"),
-    `${JSON.stringify({ role, verdict, summary }, null, 2)}\n`,
+    `${JSON.stringify({ role, verdict, summary, refreshed }, null, 2)}\n`,
   );
   console.log(`\napm gate: ${verdict}`);
   for (const line of summary) console.log(`- ${line}`);
