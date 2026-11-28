@@ -22,9 +22,17 @@ export function runsToRetry(
     attempt: number;
     status: string;
     conclusion: string | null;
-    artifactNames: string[];
+    jobs: {
+      name: string;
+      steps: { name: string; conclusion: string | null }[];
+    }[];
   }[],
 ): number[];
+
+export function ownHeads(
+  pulls: { head: { sha: string; repo: { full_name: string } | null } }[],
+  repo: string,
+): string[];
 
 export function readLeg(
   expected: { version: string; role: "floor" | "ceiling" },

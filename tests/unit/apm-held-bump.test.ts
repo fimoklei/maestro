@@ -3,6 +3,7 @@ import {
   commentBody,
   MARKER,
   nextStep,
+  ownHeads,
   readLeg,
   runsToRetry,
 } from "../../scripts/apm-held-bump.mjs";
@@ -196,20 +197,42 @@ describe("commentBody", () => {
 });
 
 describe("runsToRetry", () => {
+  const markedBy = (job: string) => [
+    {
+      name: job,
+      steps: [{ name: "Upload the retry mark", conclusion: "success" }],
+    },
+  ];
   const run = {
     id: 7,
     attempt: 2,
     status: "completed",
     conclusion: "failure",
-    artifactNames: ["apm-verdict-0.39.1", "apm-retry-2"],
+    jobs: markedBy("apm-held-bump"),
   };
 
-  it("retries a failed run whose latest attempt asked for a retry", () => {
+  it("retries a failed run whose apm-held-bump job left a retry mark in that attempt", () => {
     expect(runsToRetry([run])).toEqual([7]);
   });
 
-  it("leaves a run whose retry mark belongs to an earlier attempt", () => {
-    expect(runsToRetry([{ ...run, attempt: 3 }])).toEqual([]);
+  it("leaves a run whose retry mark another job uploaded", () => {
+    expect(
+      runsToRetry([{ ...run, jobs: markedBy("apm (ceiling 0.39.1)") }]),
+    ).toEqual([]);
+  });
+
+  it("leaves a run whose apm-held-bump job skipped the retry mark", () => {
+    const jobs = [
+      {
+        name: "apm-held-bump",
+        steps: [{ name: "Upload the retry mark", conclusion: "skipped" }],
+      },
+    ];
+    expect(runsToRetry([{ ...run, jobs }])).toEqual([]);
+  });
+
+  it("leaves a run that already used its three retries, mark or not", () => {
+    expect(runsToRetry([{ ...run, attempt: 4 }])).toEqual([]);
   });
 
   it("leaves a run that is still going or did not fail", () => {
@@ -220,5 +243,24 @@ describe("runsToRetry", () => {
         { ...run, conclusion: "cancelled" },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("ownHeads", () => {
+  it("names the head of each pull request whose branch lives in this repo", () => {
+    const pull = (sha: string, fullName: string | null) => ({
+      head: { sha, repo: fullName === null ? null : { full_name: fullName } },
+    });
+
+    expect(
+      ownHeads(
+        [
+          pull("a1", "fimoklei/maestro"),
+          pull("b2", "someone/maestro"),
+          pull("c3", null),
+        ],
+        "fimoklei/maestro",
+      ),
+    ).toEqual(["a1"]);
   });
 });

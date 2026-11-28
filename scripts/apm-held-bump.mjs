@@ -70,7 +70,19 @@ export function commentBody({ legs, runUrl }) {
   ].join("\n");
 }
 
-export const retryMark = (attempt) => `apm-retry-${attempt}`;
+const retryMark = (attempt) => `apm-retry-${attempt}`;
+
+const MARKING_JOB = "apm-held-bump";
+const MARKING_STEP = "Upload the retry mark";
+
+const markedByHeldBump = (jobs) =>
+  jobs.some(
+    (job) =>
+      job.name === MARKING_JOB &&
+      job.steps.some(
+        (step) => step.name === MARKING_STEP && step.conclusion === "success",
+      ),
+  );
 
 export function runsToRetry(runs) {
   return runs
@@ -78,10 +90,16 @@ export function runsToRetry(runs) {
       (run) =>
         run.status === "completed" &&
         run.conclusion === "failure" &&
-        run.artifactNames.includes(retryMark(run.attempt)),
+        run.attempt <= RETRIES &&
+        markedByHeldBump(run.jobs),
     )
     .map((run) => run.id);
 }
+
+export const ownHeads = (pulls, repo) =>
+  pulls
+    .filter((pull) => pull.head.repo?.full_name === repo)
+    .map((pull) => pull.head.sha);
 
 export function readLeg(expected, text) {
   const file = text === null ? null : parsed(text);
@@ -194,31 +212,32 @@ function report(verdictDir, outDir) {
 function retry() {
   const repo = required("GITHUB_REPOSITORY");
   const workflow = required("CI_WORKFLOW");
-  const heads = ghJson([
-    "api",
-    "--paginate",
-    "--slurp",
-    `repos/${repo}/pulls?state=open&per_page=100`,
-  ])
-    .flat()
-    .map((pull) => pull.head.sha);
+  const heads = ownHeads(
+    ghJson([
+      "api",
+      "--paginate",
+      "--slurp",
+      `repos/${repo}/pulls?state=open&per_page=100`,
+    ]).flat(),
+    repo,
+  );
   const runs = heads.flatMap((sha) => {
     const latest = ghJson([
       "api",
-      `repos/${repo}/actions/workflows/${workflow}/runs?event=pull_request&head_sha=${sha}&per_page=1`,
+      `repos/${repo}/actions/workflows/${workflow}/runs?head_sha=${sha}&per_page=1`,
     ]).workflow_runs[0];
     if (latest === undefined) return [];
-    const artifactNames = ghJson([
+    const { jobs } = ghJson([
       "api",
-      `repos/${repo}/actions/runs/${latest.id}/artifacts?per_page=100`,
-    ]).artifacts.map((artifact) => artifact.name);
+      `repos/${repo}/actions/runs/${latest.id}/attempts/${latest.run_attempt}/jobs?per_page=100`,
+    ]);
     return [
       {
         id: latest.id,
         attempt: latest.run_attempt,
         status: latest.status,
         conclusion: latest.conclusion,
-        artifactNames,
+        jobs,
       },
     ];
   });
