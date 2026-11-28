@@ -1,0 +1,119 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import {
+  captureAll,
+  caseNames,
+  writeChanged,
+} from "./capture-apm-fixtures.mjs";
+
+const CHANGED = new Set(["differs", "new"]);
+
+const captureLine = (capture, named) => {
+  if (capture.result === "exit-mismatch")
+    return `capture exit changed: ${capture.name}`;
+  if (capture.result.startsWith("error"))
+    return `capture failed: ${capture.name}`;
+  if (CHANGED.has(capture.result) && !named(capture.name))
+    return `unread fixture changed: ${capture.name}`;
+  return null;
+};
+
+export function decide({ captures, failedCanaries, failedTests, testFiles }) {
+  const named = (name) => testFiles.some((test) => test.text.includes(name));
+  const held = [
+    ...failedCanaries.map((name) => `canary failed: ${name}`),
+    ...failedTests.map((name) => `test failed: ${name}`),
+    ...captures.map((c) => captureLine(c, named)).filter((line) => line),
+  ];
+  const throttled = captures
+    .filter((c) => c.result === "throttled")
+    .map((c) => `capture throttled: ${c.name}`);
+  const verdict =
+    held.length > 0
+      ? "decision-needed"
+      : throttled.length > 0
+        ? "inconclusive"
+        : "merge";
+  return { verdict, summary: [...held, ...throttled] };
+}
+
+const failedIn = (reportPath, repoRoot, lane) => {
+  if (!existsSync(reportPath)) return [`${lane} gave no report`];
+  const failed = [];
+  for (const result of JSON.parse(readFileSync(reportPath, "utf8"))
+    .testResults) {
+    const path = relative(repoRoot, result.name);
+    const tests = result.assertionResults.filter((t) => t.status === "failed");
+    if (tests.length > 0)
+      failed.push(...tests.map((t) => `${path} > ${t.fullName}`));
+    else if (result.status === "failed") failed.push(path);
+  }
+  return failed;
+};
+
+const vitestRun = (repoRoot, command, args, reportPath) => {
+  rmSync(reportPath, { force: true });
+  spawnSync(
+    command[0],
+    [
+      ...command.slice(1),
+      ...args,
+      "--reporter=default",
+      "--reporter=json",
+      `--outputFile.json=${reportPath}`,
+    ],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
+};
+
+const testFilesOf = (repoRoot) =>
+  execFileSync("git", ["ls-files", "-z", "*.test.ts", "*.test.tsx"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter(Boolean)
+    .map((path) => ({
+      path,
+      text: readFileSync(join(repoRoot, path), "utf8"),
+    }));
+
+async function main() {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const reports = join(repoRoot, ".logs/apm-gate");
+  mkdirSync(reports, { recursive: true });
+
+  const { verdicts, outDir } = await captureAll(repoRoot, null);
+  const captures =
+    verdicts === null
+      ? caseNames.map((name) => ({ name, result: "throttled" }))
+      : [...verdicts].map(([name, result]) => ({ name, result }));
+  if (verdicts !== null) writeChanged(repoRoot, outDir, verdicts);
+
+  const canaryReport = join(reports, "canaries.json");
+  vitestRun(repoRoot, ["bash", "scripts/run-apm-canary.sh"], [], canaryReport);
+  const testReport = join(reports, "tests.json");
+  vitestRun(
+    repoRoot,
+    ["pnpm", "exec", "vitest", "run"],
+    ["--project", "core", "--project", "web", "--project", "integration"],
+    testReport,
+  );
+
+  const { verdict, summary } = decide({
+    captures,
+    failedCanaries: failedIn(canaryReport, repoRoot, "canaries"),
+    failedTests: failedIn(testReport, repoRoot, "tests"),
+    testFiles: testFilesOf(repoRoot),
+  });
+  console.log(`\napm gate: ${verdict}`);
+  for (const line of summary) console.log(`- ${line}`);
+  process.exit(verdict === "merge" ? 0 : 1);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main();
+}
