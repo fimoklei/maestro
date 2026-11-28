@@ -655,7 +655,7 @@
   "scripts/lib/test-workers.mjs": 5,
   "scripts/port-holders.d.mts": 10,
   "scripts/port-holders.mjs": 27,
-  "scripts/rules-guard.mjs": 4,
+  "scripts/rules-guard.mjs": 3,
   "scripts/run-tests.mjs": 8,
   "scripts/seed-sandbox.d.mts": 2,
   "scripts/seed-sandbox.mjs": 16,

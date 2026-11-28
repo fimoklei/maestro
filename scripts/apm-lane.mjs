@@ -1,30 +1,30 @@
 import { execFileSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readApmRange } from "./apm-range.mjs";
+import { pathsOf } from "./lib/rule-paths.mjs";
 
-const APM_PATHS = [
-  "apm-range.json",
-  "docs/apm-behavior.md",
-  "packages/core/src/deploy/",
-  "packages/core/src/deploy-state/",
-  "packages/core/src/lockfile/",
-  "packages/core/src/inventory/",
-  "packages/core/src/drift/",
-  "tests/fixtures/apm",
-  "tests/integration/apm-",
-  "scripts/apm-gate.mjs",
-  "scripts/apm-lane.mjs",
-  "scripts/apm-refresh.mjs",
-  "scripts/capture-apm-fixtures.mjs",
-  "scripts/run-apm-canary.sh",
-];
+const APM_RULE = ".claude/rules/apm-driver.md";
 
-export function touchesApm(paths) {
-  return paths.some((path) =>
-    APM_PATHS.some((apmPath) => path.startsWith(apmPath)),
-  );
+export const touchesApm = (paths, patterns) =>
+  paths.some((path) => patterns.some((pattern) => matchesGlob(path, pattern)));
+
+const ownPull = (pull, repo) => pull.head.repo?.full_name === repo;
+
+export function scopePull({ eventName, event, pulls, repo }) {
+  const asScope = (pull) => ({ number: pull.number, author: pull.user.login });
+  if (eventName === "pull_request")
+    return ownPull(event.pull_request, repo)
+      ? asScope(event.pull_request)
+      : null;
+  const own = pulls.filter((pull) => ownPull(pull, repo));
+  if (own.length !== 1)
+    throw new Error(
+      "a dispatched run needs one open pull request for its branch",
+    );
+  return asScope(own[0]);
 }
 
 export function apmLegs({ floor, ceiling }) {
@@ -38,18 +38,51 @@ export function apmLegs({ floor, ceiling }) {
   ];
 }
 
+const required = (name) => {
+  const value = process.env[name];
+  if (!value) {
+    console.error(`apm-lane: ${name} is not set`);
+    process.exit(2);
+  }
+  return value;
+};
+
+const dispatchedPulls = (repo, branch) =>
+  JSON.parse(
+    execFileSync(
+      "gh",
+      [
+        "api",
+        `repos/${repo}/pulls?state=open&per_page=100&head=${encodeURIComponent(`${repo.split("/")[0]}:${branch}`)}`,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+
 function main() {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const changed = execFileSync(
-    "git",
-    ["diff", "--name-only", "-z", "HEAD^1", "HEAD"],
-    { cwd: repoRoot, encoding: "utf8" },
-  )
+  const repo = required("GITHUB_REPOSITORY");
+  const eventName = required("GITHUB_EVENT_NAME");
+  const git = (args) =>
+    execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+  const base = git(["merge-base", "origin/main", "HEAD"]).trim();
+  const changed = git(["diff", "--name-only", "-z", base, "HEAD"])
     .split("\0")
     .filter(Boolean);
-  const range = readApmRange(repoRoot);
-  console.log(`run=${touchesApm(changed)}`);
-  console.log(`legs=${JSON.stringify(apmLegs(range))}`);
+  const pull = scopePull({
+    eventName,
+    event: JSON.parse(readFileSync(required("GITHUB_EVENT_PATH"), "utf8")),
+    pulls:
+      eventName === "pull_request"
+        ? []
+        : dispatchedPulls(repo, required("GITHUB_REF_NAME")),
+    repo,
+  });
+  const patterns = pathsOf(readFileSync(join(repoRoot, APM_RULE), "utf8"));
+  console.log(`run=${touchesApm(changed, patterns)}`);
+  console.log(`legs=${JSON.stringify(apmLegs(readApmRange(repoRoot)))}`);
+  console.log(`pr=${pull?.number ?? ""}`);
+  console.log(`author=${pull?.author ?? ""}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
