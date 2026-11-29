@@ -284,6 +284,12 @@ describe("Import skills over one skill folder", () => {
         { cwd: harnessRoot },
       );
     await initGitClone(harnessRoot);
+    await git(
+      "remote",
+      "set-url",
+      "origin",
+      "git@github.com:fimoklei/maestro-test-harness.git",
+    );
     const held = join(harnessRoot, ".apm", "skills", "caveman");
     const released = manifest("As released.").replace(
       "whatever-the-author-called-it",

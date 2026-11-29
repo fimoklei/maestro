@@ -10,12 +10,12 @@ targets:
   - codex
 dependencies:
   apm:
-    - git: fimoklei/agent-harness
+    - git: fimoklei/maestro-test-harness
       ref: v0.6.0
       skills:
         - '47'
-        - audit-dependencies
         - no-such-skill
+        - tdd
   mcp: []
 includes: auto
 scripts: {}

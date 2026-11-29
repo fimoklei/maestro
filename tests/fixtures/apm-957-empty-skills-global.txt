@@ -7,9 +7,9 @@ Some primitives are not supported: cursor (instructions); opencode (hooks);
 antigravity (instructions, hooks); windsurf (instructions)
 [>] Installing dependencies from apm.yml...
 [x] Failed to parse 
-/private/tmp/claude-501/-Users-dev-orca-workspaces-maestro-seagrass/15f
-81207-14d4-418e-b0a7-53482dbf35c3/scratchpad/canary/ghome.n3hL/.apm/apm.yml: 
-Invalid APM dependency {'git': 'fimoklei/agent-harness', 'ref': 'v0.6.0', 
-'skills': []}: skills: must contain at least one name; remove the field to 
-install all skills in the bundle.
+/private/tmp/claude-501/-Users-dev-orca-workspaces-maestro-hippocamp/1e
+e0fa82-3e31-4b5d-802f-3b00c0eb2771/scratchpad/recap/canary/ghome.dtE6/.apm/apm.y
+ml: Invalid APM dependency {'git': 'fimoklei/maestro-test-harness', 'ref': 
+'v0.6.0', 'skills': []}: skills: must contain at least one name; remove the 
+field to install all skills in the bundle.
 [x] Install failed after 0.0s.

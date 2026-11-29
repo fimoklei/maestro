@@ -190,9 +190,9 @@ The deploy path must not trust the exit code:
 
 Installing a repository *root* (`github.com/<owner>/<repo>#vX.Y.Z`, no
 subpath) creates **one** dependency whose skills are chosen with `--skill
-<name>`, repeated once per name. Measured 2026-09-12 against
-`github.com/fimoklei/agent-harness#v0.6.0`, per repo and at `-g -t
-claude,codex`; `tests/integration/apm-root-package-canary.test.ts` re-runs the
+<name>`, repeated once per name. Measured 2026-09-12 and re-captured
+2026-11-29 against `github.com/fimoklei/maestro-test-harness#v0.6.0`, per repo
+and at `-g -t claude,codex`; `tests/integration/apm-root-package-canary.test.ts` re-runs the
 whole sequence (issue #957). Captures: `apm-957-*.txt`,
 `apm.lock.957-root-selection-project.yaml`,
 `apm.yml.957-narrowed-with-foreign.yaml`.
@@ -213,7 +213,7 @@ whole sequence (issue #957). Captures: `apm-957-*.txt`,
   least one name; remove the field to install all skills in the bundle.`,
   exit 1, no marker, files and lockfile unchanged; the CLI-ref path adds
   `apm.yml restored to its previous state`. Dropping the field instead
-  installs the **whole** bundle (36 skills at that tag) and leaves no
+  installs the **whole** bundle (all four skills at that tag) and leaves no
   `skill_subset` in the lockfile. An empty Selection therefore has no
   expression: the last removal is an `apm uninstall` of the package.
 - **A subpath package from the same repository is refused beside the root.**
@@ -238,7 +238,7 @@ whole sequence (issue #957). Captures: `apm-957-*.txt`,
 ### A batch install
 
 One install carrying every staged name. Measured 2026-09-22 per repo against
-`github.com/fimoklei/agent-harness#v0.6.0` for a bulk deploy (issue #1039)
+`github.com/fimoklei/maestro-test-harness#v0.6.0` for a bulk deploy (issue #1039)
 and re-measured on 0.39.1 (2026-11-27). Fixtures:
 `apm-install-unknown-skill.txt`, `apm-install-unmanaged-conflict.txt`,
 `apm-install-unmanaged-conflict-other-tool.txt`.
@@ -267,7 +267,7 @@ Top level: `lockfile_version` (`'4'`), `apm_version`, `manifest_targets`
 A tag-pinned skill entry:
 
 ```yaml
-- repo_url: fimoklei/agent-harness
+- repo_url: fimoklei/maestro-test-harness
   name: tdd                     # the skill name
   host: github.com
   resolved_commit: <40-hex>
@@ -289,8 +289,8 @@ deployments:                    # one row per deployed file per deploy root
   runtime: null                 # null in every observed row
   scope: project                # "user" for -g — see below
   owners:
-  - fimoklei/agent-harness/skills/tdd
-  active_owner: fimoklei/agent-harness/skills/tdd
+  - fimoklei/maestro-test-harness/skills/tdd
+  active_owner: fimoklei/maestro-test-harness/skills/tdd
   content_hash: sha256:<hex>
 ```
 

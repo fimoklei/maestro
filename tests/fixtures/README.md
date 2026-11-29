@@ -143,7 +143,8 @@ production actually sets, so the fixture wraps the way the parser will see it.
 ## Lockfiles
 
 Each is the `apm.lock.yaml` written by the install named below — copied
-verbatim; the YAML body is never hand-edited. Per-repo lockfiles come from the
+verbatim (the two `tag-pinned` files and `global-single-tool` 2026-11-29, apm
+0.29.0 via `uvx --from apm-cli==0.29.0`, anonymous); the YAML body is never hand-edited. Per-repo lockfiles come from the
 repo root; global ones from `<sandbox HOME>/.apm/`. One,
 `apm.lock.global-single-tool.yaml`, carries an added `#` comment header, because
 it is otherwise indistinguishable from its per-repo twin (below). That is safe
@@ -233,29 +234,30 @@ Lockfiles from the same run, copied verbatim:
 
 ## Root-package canary (#957)
 
-Measured 2026-09-12, apm 0.29.0, against `github.com/fimoklei/agent-harness`
-at `v0.6.0` (the #929/#941 fixture repo `fimoklei/apm-spike-833` no longer
-exists). Sandbox `HOME` (`realpath`ed), a `GITHUB_TOKEN` from `gh auth token`
-for the installs, no rate-limit line in any capture. `<root>` =
-`github.com/fimoklei/agent-harness#v0.6.0`, `<foreign>` =
-`github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.6.0`. Project runs used
-a fresh `git init` repo with a hand-placed `.claude/skills/handmade/SKILL.md`;
-global runs used `-g -t claude,codex` from a scratch cwd inside the sandbox.
+Captured 2026-11-29 on apm 0.29.0 via `uvx --from apm-cli==0.29.0`, against
+`github.com/fimoklei/maestro-test-harness` at `v0.6.0`. Sandbox `HOME`
+(`realpath`ed), anonymous, no rate-limit line in any capture, no `COLUMNS`.
+`<root>` = `github.com/fimoklei/maestro-test-harness#v0.6.0`, `<foreign>` =
+`github.com/fimoklei/maestro-test-harness/.apm/skills/tdd#v0.6.0`. Project runs
+used a fresh `git init` repo with a hand-placed `.claude/skills/handmade/SKILL.md`;
+`apm-957-uninstall-root-retained.txt` and `apm-957-no-skills-field.txt` each
+had their own repo after a two-skill install. Global runs used
+`-g -t claude,codex` from a scratch cwd inside the sandbox.
 `tests/integration/apm-root-package-canary.test.ts` re-runs the same sequence.
 
 | Fixture | Command | Conditions | Exit | Streams |
 |---|---|---|---|---|
-| `apm-957-root-install-project.txt` ✓= | `apm install <root> --skill prototype --skill caveman -t claude` | fresh repo | 0 | out+err |
-| `apm-957-narrow-project.txt` ✓= | `apm install <root> --skill prototype -t claude` | `skills:` written down to `prototype`, `<foreign>` installed beside it | 0 | out+err |
-| `apm-957-empty-skills-bare.txt` ✓= | `apm install -t claude` | `skills: []` written under the root entry | 1 | out+err |
-| `apm-957-empty-skills-cli.txt` ✓= | `apm install <root> -t claude` | same manifest | 1 | out+err |
-| `apm-957-no-skills-field.txt` ✓= | `apm install -t claude` | `skills:` key deleted — the whole bundle installs | 0 | out+err |
-| `apm-957-uninstall-root-project.txt` ✓= | `apm uninstall <root>` | after the narrow, `<foreign>` and the hand-placed skill present | 0 | out+err |
-| `apm-957-uninstall-root-retained.txt` ✓= | `apm uninstall <root>` | two-skill Selection, `.claude/skills/caveman/SKILL.md` edited | 1 | out+err |
-| `apm-957-root-install-global.txt` ✓= | `apm install <root> --skill prototype --skill caveman -g -t claude,codex` | empty sandbox home | 0 | out+err |
-| `apm-957-narrow-global.txt` ✓= | `apm install <root> --skill prototype -g -t claude,codex` | as the project narrow, at `-g` | 0 | out+err |
-| `apm-957-empty-skills-global.txt` ✓= | `apm install -g -t claude,codex` | `skills: []` in `~/.apm/apm.yml` | 1 | out+err |
-| `apm-957-uninstall-root-global.txt` ✓= | `apm uninstall -g <root>` | after the global narrow | 0 | out+err |
+| `apm-957-root-install-project.txt` | `apm install <root> --skill prototype --skill caveman -t claude` | fresh repo | 0 | out+err |
+| `apm-957-narrow-project.txt` | `apm install <root> --skill prototype -t claude` | `skills:` written down to `prototype`, `<foreign>` installed beside it | 0 | out+err |
+| `apm-957-empty-skills-bare.txt` | `apm install -t claude` | `skills: []` written under the root entry | 1 | out+err |
+| `apm-957-empty-skills-cli.txt` | `apm install <root> -t claude` | same manifest | 1 | out+err |
+| `apm-957-no-skills-field.txt` | `apm install -t claude` | `skills:` key deleted — the whole bundle installs | 0 | out+err |
+| `apm-957-uninstall-root-project.txt` | `apm uninstall <root>` | after the narrow, `<foreign>` and the hand-placed skill present | 0 | out+err |
+| `apm-957-uninstall-root-retained.txt` | `apm uninstall <root>` | two-skill Selection, `.claude/skills/caveman/SKILL.md` edited | 1 | out+err |
+| `apm-957-root-install-global.txt` | `apm install <root> --skill prototype --skill caveman -g -t claude,codex` | empty sandbox home | 0 | out+err |
+| `apm-957-narrow-global.txt` | `apm install <root> --skill prototype -g -t claude,codex` | as the project narrow, at `-g` | 0 | out+err |
+| `apm-957-empty-skills-global.txt` | `apm install -g -t claude,codex` | `skills: []` in `~/.apm/apm.yml` | 1 | out+err |
+| `apm-957-uninstall-root-global.txt` | `apm uninstall -g <root>` | after the global narrow | 0 | out+err |
 
 Two files from the same run, copied verbatim:
 
@@ -266,20 +268,20 @@ Two files from the same run, copied verbatim:
 
 ## One install carrying a bulk deploy (#1039)
 
-Captured 2026-09-22 on apm 0.29.0, per repo, each run in a fresh `git init`
-folder under a sandbox `HOME` (`realpath`ed), `GITHUB_TOKEN` and
-`GITHUB_APM_PAT` from `gh auth token`, no rate-limit line in any capture, no
-`COLUMNS`. `<ref>` is `github.com/fimoklei/agent-harness#v0.6.0`. What they
+Captured 2026-11-29 on apm 0.29.0 via `uvx --from apm-cli==0.29.0`, per repo,
+each run in a fresh `git init` folder under a sandbox `HOME` (`realpath`ed),
+anonymous, no rate-limit line in any capture, no `COLUMNS`. `<ref>` is
+`github.com/fimoklei/maestro-test-harness#v0.6.0`. What they
 mean is in `docs/apm-behavior.md` § A batch install.
 `apm-1039-batch-symlink-skipped.txt` opens with the update banner described
 above.
 
 | Fixture | Command | Conditions | Exit | Streams |
 |---|---|---|---|---|
-| `apm-1039-batch-ok.txt` ✓= | `apm install <ref> --skill 47 --skill audit-dependencies --skill caveman -t claude,codex` | empty repo | 0 | out+err |
-| `apm-1039-batch-symlink-skipped.txt` ✓= | same | `.claude/skills/caveman` pre-created as a symlink to an empty folder | 0 | out+err |
-| `apm-1039-batch-unknown-skill.txt` ✓= | `apm install <ref> --skill 47 --skill audit-dependencies --skill no-such-skill -t claude,codex` | empty repo | 1 | out+err |
-| `apm-1039-batch-unknown-skill-over-selection.txt` ✓= | same | `47` installed first; `skills:` then written to all three names | 1 | out+err |
+| `apm-1039-batch-ok.txt` | `apm install <ref> --skill 47 --skill tdd --skill caveman -t claude,codex` | empty repo | 0 | out+err |
+| `apm-1039-batch-symlink-skipped.txt` | same | `.claude/skills/caveman` pre-created as a symlink to an empty folder | 0 | out+err |
+| `apm-1039-batch-unknown-skill.txt` | `apm install <ref> --skill 47 --skill tdd --skill no-such-skill -t claude,codex` | empty repo | 1 | out+err |
+| `apm-1039-batch-unknown-skill-over-selection.txt` | same | `47` installed first; `skills:` then written to all three names, sorted | 1 | out+err |
 
 `apm.lock.1039-batch-symlink-skipped.yaml` is the lockfile the symlink run
 wrote: `skill_subset` names `caveman`, `deployed_files` holds no
