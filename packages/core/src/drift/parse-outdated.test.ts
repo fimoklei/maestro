@@ -76,6 +76,13 @@ describe("parseOutdated", () => {
     });
   });
 
+  it("reports apm's captured could-not-check table as unverified", () => {
+    expect(parseOutdated(fixture("apm-outdated-could-not-check.txt"))).toEqual({
+      ok: false,
+      reason: "unverified",
+    });
+  });
+
   it("reads 'unknown' outside the Status column as ordinary data, not uncheckable", () => {
     const unknownVersion =
       "| owner/repo/skills/tdd | unknown | v0.5.1 | outdated | git tags |";

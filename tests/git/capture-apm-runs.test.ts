@@ -25,7 +25,7 @@ describe("apm runs", () => {
     const log = join(dir, "runs.log");
     writeFileSync(
       join(dir, "apm"),
-      `#!/bin/sh\necho "$1 auth-first=\${APM_GITHUB_AUTH_FIRST:-unset} pat=\${GITHUB_APM_PAT:-unset}" >> "${log}"\n`,
+      `#!/bin/sh\necho "$1 auth-first=\${APM_GITHUB_AUTH_FIRST:-unset} pat=\${GITHUB_APM_PAT:-unset} ci=\${CI:-unset}" >> "${log}"\n`,
     );
     chmodSync(join(dir, "apm"), 0o755);
     vi.stubEnv("PATH", `${dir}${delimiter}${process.env.PATH}`);
@@ -42,8 +42,8 @@ describe("apm runs", () => {
     capture(box, { capture: ["outdated"], exit: 0 }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual([
-      "install auth-first=1 pat=unset",
-      "outdated auth-first=unset pat=unset",
+      "install auth-first=1 pat=unset ci=unset",
+      "outdated auth-first=unset pat=unset ci=unset",
     ]);
   });
 
@@ -54,6 +54,20 @@ describe("apm runs", () => {
 
     capture(box, { capture: ["view"], exit: 0 }, join(apm.dir, "out.txt"));
 
-    expect(apm.runs()).toEqual(["view auth-first=unset pat=unset"]);
+    expect(apm.runs()).toEqual(["view auth-first=unset pat=unset ci=unset"]);
+  });
+
+  it("runs setup and capture outside CI mode when the shell sets CI", () => {
+    const apm = fakeApm();
+    vi.stubEnv("CI", "true");
+    const box = sandbox(apm.dir);
+
+    box.apm(["install"]);
+    capture(box, { capture: ["update"], exit: 0 }, join(apm.dir, "out.txt"));
+
+    expect(apm.runs()).toEqual([
+      "install auth-first=1 pat=unset ci=unset",
+      "update auth-first=unset pat=unset ci=unset",
+    ]);
   });
 });

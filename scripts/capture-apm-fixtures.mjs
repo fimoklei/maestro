@@ -382,6 +382,7 @@ function baseEnv() {
     "GITHUB_APM_PAT",
     "APM_GITHUB_AUTH_FIRST",
     "COLUMNS",
+    "CI",
   ]) {
     delete env[key];
   }

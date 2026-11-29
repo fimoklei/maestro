@@ -53,6 +53,12 @@ with a narrower `-t` leaves that list as it is — measured: `-g -t claude`
 over a home created by `-g -t claude,codex` keeps `targets: [claude, codex]`
 in `~/.apm/apm.yml`.
 
+With `CI` set and a lockfile present, apm installs as `--frozen`
+(`[i] CI is set and apm.lock.yaml exists: installing as --frozen`): a bare
+`apm install -g` after a switch of `CLAUDE_CONFIG_DIR` then fails because the
+lockfile does not record the new folder's files (measured on Ubuntu 24.04,
+#1993). The fixture capture unsets `CI`.
+
 ### Reference grammar
 
 The Maestro form is `github.com/<owner>/<repo>/.apm/skills/<name>#vX.Y.Z` — a
@@ -428,8 +434,9 @@ answer.
 `apm update` does not move an exact tag pin — its semantics are "refresh to
 the latest *matching* ref", and an exact tag's only matching ref is itself.
 On a `#v0.5.0` dep with `v0.5.1` available it prints `[+] All dependencies
-already at their latest matching refs.` and changes nothing. Fixture:
-`apm-update-noop.txt`.
+already at their latest matching refs.` and leaves the `apm.yml` ref and the
+lockfile's `resolved_ref` and `resolved_commit` unchanged; on the CI runner
+the output opened with one more `[i]` line. Fixture: `apm-update-noop.txt`.
 
 What bumps a pin: `apm install <ref>#<latest-tag> -t …`. It rewrites the
 `apm.yml` dep and the lockfile (`resolved_ref` + `resolved_commit`), after
