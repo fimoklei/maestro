@@ -1,4 +1,6 @@
+import { resolve } from "node:path";
 import type { LockfileReading } from "../lockfile/lockfile";
+import type { ConsentedCopy } from "./copy-set-aside";
 import type { LinkedDestination } from "./deploy-ports";
 import type {
   DeployedContentPort,
@@ -124,6 +126,7 @@ export async function handMadeMet(
   input: LocalCopyScope & {
     names: readonly string[];
     tools?: readonly SupportedTool[];
+    setAsideFolders?: readonly string[];
   },
 ): Promise<readonly string[] | undefined> {
   if (input.names.length === 0) {
@@ -147,6 +150,14 @@ function linkedAmong(
 ): LinkedDestination | undefined {
   const linked = findings.flatMap((f) => (f.linked === null ? [] : [f.linked]));
   return linked.find((l) => l.kind === "tool-folder") ?? linked[0];
+}
+
+export function consentedCopies(
+  findings: readonly CopyFinding[],
+): ConsentedCopy[] {
+  return findings
+    .filter((f) => CONSENTABLE.has(f.verdict) && f.deployRoot === undefined)
+    .map((f) => ({ name: f.name, tool: f.tool }));
 }
 
 export function copyKeys(check: LocalCopyCheck): string[] {
@@ -186,8 +197,12 @@ export class LocalCopyGuard {
       tools?: readonly SupportedTool[];
       formerClaudeRoots?: readonly string[];
       release?: string;
+      setAsideFolders?: readonly string[];
     },
   ): Promise<LocalCopyCheck> {
+    const setAside = new Set(
+      (input.setAsideFolders ?? []).map((f) => resolve(f)),
+    );
     const scopes: CopyScope[] = [
       ...(input.tools
         ? input.tools.map((tool) => ({ tool }))
@@ -207,7 +222,7 @@ export class LocalCopyGuard {
             name,
             ...scopeArgs(scope),
           });
-          const handMade =
+          const unrecorded =
             classified === "hand-made" && scope.deployRoot === undefined
               ? await this.deps.content
                   .handMadeFolders({
@@ -218,14 +233,17 @@ export class LocalCopyGuard {
                   })
                   .catch((): string[] => [])
               : [];
+          const handMade = unrecorded.filter((f) => !setAside.has(resolve(f)));
           const verdict: CopyVerdict =
             classified !== "hand-made"
               ? classified
               : scope.deployRoot !== undefined
                 ? "unverified"
-                : handMade.length === 0
+                : unrecorded.length === 0
                   ? "unreadable"
-                  : "hand-made";
+                  : handMade.length === 0
+                    ? "unverified"
+                    : "hand-made";
           const finding: CopyFinding = {
             name,
             tool: scope.tool,

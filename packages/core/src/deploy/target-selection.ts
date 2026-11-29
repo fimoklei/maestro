@@ -90,3 +90,10 @@ export async function readTargetSelection(deps: {
     ),
   };
 }
+
+export function union(
+  left: readonly string[],
+  right: readonly string[],
+): string[] {
+  return [...new Set([...left, ...right])];
+}

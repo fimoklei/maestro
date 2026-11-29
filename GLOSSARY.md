@@ -157,7 +157,7 @@ One skill's folder inside a tool's skills folder when that folder is a link. Mae
 _Avoid_: symlinked destination.
 
 **Hand-made skill folder**:
-A folder in a tool's skills folder whose name is a selected skill but whose files the deployment record does not hold, usually one the user made. apm refuses every install that selects that name, so Maestro refuses first, with no consent, and asks to rename or move the folder, never to delete it (#1975). It is not **Unverified**: that word belongs to a copy apm deployed.
+A folder in a tool's skills folder whose name is a selected skill but whose files the deployment record does not hold, usually one the user made. apm refuses every install that selects that name, so Maestro refuses first, with no consent, and asks to rename or move the folder, never to delete it (#1975). A folder Maestro set aside and put back for an Unfinished operation is not one: Retry takes it as **Unverified**, on consent. Otherwise it is not **Unverified**: that word belongs to a copy apm deployed.
 _Avoid_: unmanaged folder, own skill, foreign copy.
 
 **Consuming repo**:

@@ -462,6 +462,45 @@ describe("LocalCopyGuard", () => {
     });
   });
 
+  it("takes a folder Maestro set aside on consent, and still refuses a hand-made one", async () => {
+    const copies = deployedCopies([
+      {
+        target: repo,
+        name: "tdd",
+        state: { claude: "clean", codex: "not-deployed" },
+      },
+      { target: repo, name: "grill", state: "not-deployed" },
+    ]);
+    copies.tree.write("/repo/.agents/skills/tdd/SKILL.md", "put back\n");
+    copies.tree.write("/repo/.claude/skills/grill/SKILL.md", "local\n");
+    const guard = new LocalCopyGuard({ content: copies.content });
+    const scope = { write: "deploy", target: repo } as const;
+    const setAsideFolders = ["/repo/.agents/skills/tdd"];
+    const tools = ["claude", "codex"] as const;
+
+    const both = await guard.check({
+      ...scope,
+      names: ["tdd", "grill"],
+      tools,
+      setAsideFolders,
+    });
+    expect(guard.admits(scope, both)).toMatchObject({
+      blocked: "hand-made",
+      handMade: ["/repo/.claude/skills/grill"],
+    });
+
+    const own = await guard.check({
+      ...scope,
+      names: ["tdd"],
+      tools,
+      setAsideFolders,
+    });
+    expect(guard.admits(scope, own)).toMatchObject({ blocked: "unverified" });
+    expect(guard.admits(scope, own, guard.receipt(scope, own))).toEqual({
+      ok: true,
+    });
+  });
+
   it("keeps a recorded copy with no hashes on consent, never as hand-made", async () => {
     const copies = deployedCopies([
       { target: repo, name: "tdd", state: "unverifiable" },

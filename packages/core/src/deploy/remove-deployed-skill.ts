@@ -1,10 +1,8 @@
-import type { LockfileReading } from "../lockfile/lockfile";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import type { SelectionWriter } from "./apply-selection";
 import type {
   ApmDriverPort,
   DeployedContentPort,
-  DeployedContentState,
   DeployTarget,
   LinkedDestination,
 } from "./deploy-skill";
@@ -31,6 +29,7 @@ import {
 import { isValidSkillSlug } from "./package-ref";
 import { RemoveConsentIssuer } from "./remove-consent";
 import { type EditedFolders, editedFolders } from "./remove-edited-folders";
+import { probeReport, probeTarget } from "./remove-probe";
 import type { WriteReport } from "./write-report";
 
 export type DeployedRefPort = {
@@ -103,18 +102,6 @@ const repoCheck = (verdict: CopyVerdict): RemoveCheck => ({
 
 const soleVerdictOrUnreadable = (copies: LocalCopyCheck): CopyVerdict =>
   copies.findings[0]?.verdict ?? "unreadable";
-
-type RemoveState = "removed" | "not-removed" | "not-confirmed";
-
-const PROBE_STATES: Record<DeployedContentState, RemoveState> = {
-  "not-deployed": "removed",
-  clean: "not-removed",
-  diverged: "not-removed",
-  unverifiable: "not-removed",
-  "hand-made": "not-removed",
-  unreadable: "not-confirmed",
-  "lockfile-malformed": "not-confirmed",
-};
 
 export type RemovePreflightError =
   | "unsupported-primitive-type"
@@ -329,9 +316,13 @@ export class RemoveDeployedSkill {
       const isDetected = detected.includes(finding.tool);
       if (
         !isDetected &&
-        (await this.probeTarget(input.target, lockfile, input.name, [
-          finding.tool,
-        ])) === "removed"
+        (await probeTarget(
+          this.deps.deployedContent,
+          input.target,
+          lockfile,
+          input.name,
+          [finding.tool],
+        )) === "removed"
       ) {
         continue;
       }
@@ -671,7 +662,8 @@ export class RemoveDeployedSkill {
             failure === "hand-made-skill-folder"
               ? "remove-failed"
               : failure,
-          report: await this.probeReport(
+          report: await probeReport(
+            this.deps,
             target,
             input.name,
             version,
@@ -693,7 +685,13 @@ export class RemoveDeployedSkill {
               ? { kind: "repo" }
               : { kind: "global", tools: detected },
         },
-        report: await this.probeReport(target, input.name, version, detected),
+        report: await probeReport(
+          this.deps,
+          target,
+          input.name,
+          version,
+          detected,
+        ),
       };
     } catch {
       return { ok: false, error: "remove-failed" };
@@ -720,6 +718,7 @@ export class RemoveDeployedSkill {
       previous: plan.previous,
       desired: plan.previous.filter((name) => name !== input.name),
       ...(detected === undefined ? {} : { tools: detected }),
+      consented: [],
     });
     if (applied.ok) {
       return null;
@@ -749,52 +748,5 @@ export class RemoveDeployedSkill {
       : removed.reason === "destination-symlinked"
         ? "destination-symlinked"
         : "remove-failed";
-  }
-
-  private async probeReport(
-    target: DeployTarget,
-    name: string,
-    release: string,
-    folders: readonly SupportedTool[] | undefined,
-  ): Promise<WriteReport> {
-    const lockfile = await this.deps.deployedContent.readLockfile(target);
-    const places: WriteReport["places"] = [];
-    for (const tool of folders ?? SUPPORTED_TOOLS) {
-      places.push({
-        tool,
-        path:
-          folders === undefined
-            ? null
-            : globalFolderPath(tool, this.deps.globalLayout()),
-        detected: true,
-        skills: [
-          {
-            name,
-            state: await this.probeTarget(target, lockfile, name, [tool]),
-          },
-        ],
-      });
-    }
-    return { release, places };
-  }
-
-  private async probeTarget(
-    target: DeployTarget,
-    lockfile: LockfileReading,
-    name: string,
-    tools?: readonly SupportedTool[],
-  ): Promise<RemoveState> {
-    try {
-      return PROBE_STATES[
-        await this.deps.deployedContent.classify({
-          target,
-          name,
-          tools,
-          lockfile,
-        })
-      ];
-    } catch {
-      return "not-confirmed";
-    }
   }
 }
