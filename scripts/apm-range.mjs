@@ -1,12 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { z } from "zod";
 
 const KEYS = ["floor", "ceiling"];
-
-const Version = z.string().regex(/^\d+\.\d+\.\d+$/);
-const ApmRange = z.object({ floor: Version, ceiling: Version });
 
 export function parseApmRange(text) {
   let range;
@@ -15,12 +11,11 @@ export function parseApmRange(text) {
   } catch {
     throw new Error("apm-range.json is not JSON");
   }
-  const parsed = ApmRange.safeParse(range);
-  if (!parsed.success) {
-    const key = parsed.error.issues[0]?.path[0] ?? KEYS[0];
-    throw new Error(`apm-range.json: "${String(key)}" is not a version number`);
+  for (const key of KEYS) {
+    if (typeof range?.[key] !== "string" || !/^\d+\.\d+\.\d+$/.test(range[key]))
+      throw new Error(`apm-range.json: "${key}" is not a version number`);
   }
-  return parsed.data;
+  return { floor: range.floor, ceiling: range.ceiling };
 }
 
 export const readApmRange = (repoRoot) =>
