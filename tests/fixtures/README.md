@@ -88,7 +88,7 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-install-narrowed.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill tdd` and deleting `- tdd` from `skills:` | 0 | out+err |
 | `apm-install-unknown-skill.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill no-such-skill -t claude,codex` | `COLUMNS=200`, fresh `git init` repo | 1 | out+err |
 | `apm-install-unmanaged-conflict.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, hand-made `.claude/skills/caveman/SKILL.md` | 1 | out+err |
-| `apm-install-unmanaged-conflict-other-tool.txt` ✚ | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill caveman -t claude` and hand-making `.agents/skills/caveman/SKILL.md` | 1 | out+err |
+| `apm-install-unmanaged-conflict-other-tool.txt` | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill caveman -t claude,codex` | `COLUMNS=200`, after installing `--skill 47 --skill caveman -t claude` and hand-making `.agents/skills/caveman/SKILL.md` | 1 | out+err |
 | `apm-view-versions.txt` | `apm view fimoklei/maestro-test-harness versions` | no credentials | 0 | out |
 | `apm-view-auth-failed.txt` | `apm view fimoklei/maestro-test-harness-missing versions` | the repository does not exist, which apm reports as an authentication failure | 1 | err |
 | `apm-outdated-could-not-check.txt` | `apm outdated` | `COLUMNS=200`, after installing `github.com/fimoklei/maestro-test-harness/skills/tdd#v0.5.0` and renaming the repository to `fimoklei/maestro-test-harness-missing` in `apm.yml` and `apm.lock.yaml` | 0 | out |
@@ -125,7 +125,7 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-uninstall-selected-profile-retry.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR` unset (#1973) | 0 | out+err |
 | `apm-uninstall-selected-profile-only-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, installed once with and once without `CLAUDE_CONFIG_DIR=$HOME/.claude-work`; the uninstall with it unset (#1973) | 0 | out+err |
 | `apm-uninstall-selected-profile-retry-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR=$HOME/.claude-work` (#1973) | 0 | out+err |
-| `apm-install-lockfile-upgraded.txt` ✓= | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -g -t claude,codex` | by hand, not in the script: neutral cwd, `COLUMNS=200`, the same install run first with apm 0.32.0; captured against `fimoklei/agent-harness`, so the file still names it | 0 | out+err |
+| `apm-install-lockfile-upgraded.txt` ✓= | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -g -t claude,codex` | by hand, not in the script: neutral cwd, `COLUMNS=200`, the same install run first with apm 0.32.0 | 0 | out+err |
 
 The five uninstall fixtures came from one scripted run against a throwaway
 sandbox, `COLUMNS=200`, no token in the environment — uninstall needs neither
@@ -157,7 +157,7 @@ which drops comments, not by the raw-text greps the section above is about.
 | `apm.lock.tag-pinned-v0.5.1.yaml` | `apm install <ref>#v0.5.1 -t claude` (per-repo) |
 | `apm.lock.global-two-tool.yaml` | `apm install <ref>#v0.5.1 -g -t claude,codex` |
 | `apm.lock.global-single-tool.yaml` | `apm install <ref>#v0.5.1 -g -t claude` |
-| `apm.lock.global-claude-config-dir-inside-home.yaml` | `CLAUDE_CONFIG_DIR=$HOME/.claude-work apm install github.com/fimoklei/maestro-test-harness/.apm/skills/tdd#v0.6.0 -g -t claude,codex` (apm 0.32.0; captured against `fimoklei/agent-harness`, so the file still names it) |
+| `apm.lock.global-claude-config-dir-inside-home.yaml` | `CLAUDE_CONFIG_DIR=$HOME/.claude-work apm install github.com/fimoklei/maestro-test-harness/.apm/skills/tdd#v0.6.0 -g -t claude,codex` (apm 0.32.0) |
 | `apm.lock.global-claude-config-dir-outside-home.yaml` | the same with `CLAUDE_CONFIG_DIR` outside `$HOME`; the captured folder is replaced by `/claude-config-dir` |
 | `apm.lock.spike-941-step3-kept-edited.yaml` | step 3 narrow over an edited `delta` copy (per-repo) — the kept file stays owned |
 | `apm.lock.spike-941-step3d-phantom.yaml` | step 3d narrow (per-repo) — `.agents/skills/delta` rows with no file on disk |
