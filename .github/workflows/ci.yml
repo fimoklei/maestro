@@ -280,7 +280,7 @@ jobs:
   # when the commit list may be incomplete. Runs main's script and reads only.
   apm-bot-commits:
     needs: apm-scope
-    if: needs.apm-scope.outputs.author == 'renovate[bot]' &amp;&amp; needs.apm-scope.outputs.pr != ''
+    if: needs.apm-scope.outputs.author == 'renovate[bot]' && needs.apm-scope.outputs.pr != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
