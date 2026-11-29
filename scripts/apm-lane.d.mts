@@ -1,15 +1,9 @@
 export function touchesApm(paths: string[], patterns: string[]): boolean;
 
-type Pull = {
-  number: number;
-  user: { login: string };
-  head: { repo: { full_name: string } | null };
-};
-
 export function scopePull(run: {
   eventName: string;
-  event: { pull_request?: Pull };
-  pulls: Pull[];
+  event: unknown;
+  pulls: unknown[];
   repo: string;
 }): { number: number; author: string } | null;
 

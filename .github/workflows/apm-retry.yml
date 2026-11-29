@@ -27,6 +27,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Install the script dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Retry inconclusive apm runs
         env:
           GH_TOKEN: ${{ github.token }}

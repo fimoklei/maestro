@@ -4,6 +4,7 @@ import { touchesApm } from "../../scripts/apm-lane.mjs";
 import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+const retryWorkflow = readFileSync(".github/workflows/apm-retry.yml", "utf8");
 const jobs = new Map<string, string>(
   [
     ...workflow.matchAll(/\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g),
@@ -128,11 +129,24 @@ describe("the CI workflow", () => {
     );
     expect(fixturesJob).toContain("path: head");
     const commands = [
-      ...fixturesJob.matchAll(/\b(node|pnpm|npx|bash|sh)\s+\S+/g),
+      ...fixturesJob.matchAll(/\b(node|pnpm|npx|bash|sh)\s+(--dir\s+)?\S+/g),
     ].map(([command]) => command);
     expect(commands.length).toBeGreaterThan(0);
     for (const command of commands)
-      expect(command).toMatch(/^node base\/scripts\//);
+      expect(command).toMatch(/^(node base\/scripts\/|pnpm --dir base$)/);
+  });
+
+  it("installs the scripts' dependencies without their install scripts where a job runs a script without the setup", () => {
+    const scriptJobs = [...jobs.values(), retryWorkflow].filter(
+      (body) =>
+        /node (base\/)?scripts\//.test(body) &&
+        !body.includes("uses: ./.github/actions/setup\n"),
+    );
+    expect(scriptJobs.length).toBeGreaterThan(0);
+    for (const body of scriptJobs)
+      expect(body).toMatch(
+        /pnpm (--dir base )?install --frozen-lockfile --ignore-scripts/,
+      );
   });
 
   it("starts CI on the head that the fixture commit made", () => {

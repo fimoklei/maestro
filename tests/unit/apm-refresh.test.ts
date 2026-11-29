@@ -37,6 +37,12 @@ describe("fixturesToCommit", () => {
       fixturesToCommit({ role: "ceiling", verdict: "merge" }, known),
     ).toThrow("gate result names no refreshed fixtures");
   });
+
+  it("refuses a refreshed name that is not a string", () => {
+    expect(() =>
+      fixturesToCommit({ ...ceilingMerge, refreshed: [7] }, known),
+    ).toThrow("gate result names no refreshed fixtures");
+  });
 });
 
 describe("marksToWrite", () => {
@@ -71,6 +77,15 @@ describe("marksToWrite", () => {
 
   it("refuses a result with no captures", () => {
     expect(() => marksToWrite(ceilingMerge, known)).toThrow(
+      "gate result names no captures",
+    );
+  });
+
+  it.each([
+    ["a list", ["apm-install-ok.txt"]],
+    ["a capture result that is not a string", { "apm-install-ok.txt": 7 }],
+  ])("refuses captures given as %s", (_, captures) => {
+    expect(() => marksToWrite({ ...result, captures }, known)).toThrow(
       "gate result names no captures",
     );
   });

@@ -1,3 +1,5 @@
+export function committedOid(answer: unknown): string;
+
 export function fileChanges(
   staged: string,
   read: (path: string) => string,

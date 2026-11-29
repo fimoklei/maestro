@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 
 import { LINE_KINDS } from "./apm-gate.mjs";
+import { shaped } from "./lib/shape.mjs";
 
 const RETRIES = 3;
 
@@ -19,12 +21,16 @@ export function nextStep({ legs, attempt }) {
 const VERDICTS = ["merge", "decision-needed", "inconclusive"];
 const CODE_SPAN_SAFE = /^[^`\n\r]{1,300}$/;
 
-const isGateLine = (line) =>
-  typeof line === "object" &&
-  line !== null &&
-  LINE_KINDS.includes(line.kind) &&
-  typeof line.name === "string" &&
-  CODE_SPAN_SAFE.test(line.name);
+const GateFile = z.object({
+  role: z.string(),
+  verdict: z.enum(VERDICTS),
+  summary: z.array(
+    z.object({
+      kind: z.enum(LINE_KINDS),
+      name: z.string().regex(CODE_SPAN_SAFE),
+    }),
+  ),
+});
 
 const parsed = (text) => {
   try {
@@ -34,12 +40,10 @@ const parsed = (text) => {
   }
 };
 
-const isGateFile = (file, role) =>
-  file !== null &&
-  file.role === role &&
-  VERDICTS.includes(file.verdict) &&
-  Array.isArray(file.summary) &&
-  file.summary.every(isGateLine);
+const gateFile = (text, role) => {
+  const file = GateFile.safeParse(text === null ? null : parsed(text));
+  return file.success && file.data.role === role ? file.data : null;
+};
 
 export const MARKER = "<!-- maestro:apm-held-bump -->";
 
@@ -96,20 +100,22 @@ export function runsToRetry(runs) {
     .map((run) => run.id);
 }
 
+const OpenPull = z.object({
+  head: z.object({
+    sha: z.string(),
+    repo: z.object({ full_name: z.string() }).nullable(),
+  }),
+});
+
 export const ownHeads = (pulls, repo) =>
-  pulls
+  shaped(z.array(OpenPull), pulls, "pull request")
     .filter((pull) => pull.head.repo?.full_name === repo)
     .map((pull) => pull.head.sha);
 
 export function readLeg(expected, text) {
-  const file = text === null ? null : parsed(text);
-  if (!isGateFile(file, expected.role))
-    return { ...expected, verdict: null, summary: [] };
-  return {
-    ...expected,
-    verdict: file.verdict,
-    summary: file.summary.map(({ kind, name }) => ({ kind, name })),
-  };
+  const file = gateFile(text, expected.role);
+  if (file === null) return { ...expected, verdict: null, summary: [] };
+  return { ...expected, verdict: file.verdict, summary: file.summary };
 }
 
 const gh = (args, input) =>
@@ -118,7 +124,39 @@ const gh = (args, input) =>
     input,
     stdio: ["pipe", "pipe", "inherit"],
   });
-const ghJson = (args) => JSON.parse(gh(args));
+const ghJson = (args, schema, what) =>
+  shaped(schema, JSON.parse(gh(args)), what);
+
+const Comments = z.array(
+  z.array(
+    z.object({
+      id: z.int(),
+      user: z.object({ login: z.string() }).nullable(),
+      body: z.string(),
+    }),
+  ),
+);
+const Labels = z.array(z.object({ name: z.string() }));
+const LatestRuns = z.object({
+  workflow_runs: z.array(
+    z.object({
+      id: z.int(),
+      run_attempt: z.int(),
+      status: z.string(),
+      conclusion: z.string().nullable(),
+    }),
+  ),
+});
+const Jobs = z.object({
+  jobs: z.array(
+    z.object({
+      name: z.string(),
+      steps: z.array(
+        z.object({ name: z.string(), conclusion: z.string().nullable() }),
+      ),
+    }),
+  ),
+});
 const ghSend = (method, path, body) =>
   gh(["api", "--method", method, path, "--input", "-"], JSON.stringify(body));
 
@@ -139,12 +177,16 @@ const verdictText = (dir, version, onlyLeg) => {
 };
 
 const heldComment = (repo, pr) =>
-  ghJson([
-    "api",
-    "--paginate",
-    "--slurp",
-    `repos/${repo}/issues/${pr}/comments?per_page=100`,
-  ])
+  ghJson(
+    [
+      "api",
+      "--paginate",
+      "--slurp",
+      `repos/${repo}/issues/${pr}/comments?per_page=100`,
+    ],
+    Comments,
+    "comment",
+  )
     .flat()
     .find(
       (comment) =>
@@ -169,7 +211,11 @@ const hold = (repo, pr, label, operator, body) => {
 };
 
 const clear = (repo, pr, label) => {
-  const labels = ghJson(["api", `repos/${repo}/issues/${pr}/labels`]);
+  const labels = ghJson(
+    ["api", `repos/${repo}/issues/${pr}/labels`],
+    Labels,
+    "label",
+  );
   if (labels.some((each) => each.name === label))
     gh([
       "api",
@@ -217,24 +263,36 @@ function retry() {
   const repo = required("GITHUB_REPOSITORY");
   const workflow = required("CI_WORKFLOW");
   const heads = ownHeads(
-    ghJson([
-      "api",
-      "--paginate",
-      "--slurp",
-      `repos/${repo}/pulls?state=open&per_page=100`,
-    ]).flat(),
+    ghJson(
+      [
+        "api",
+        "--paginate",
+        "--slurp",
+        `repos/${repo}/pulls?state=open&per_page=100`,
+      ],
+      z.array(z.array(z.unknown())),
+      "pull request",
+    ).flat(),
     repo,
   );
   const runs = heads.flatMap((sha) => {
-    const latest = ghJson([
-      "api",
-      `repos/${repo}/actions/workflows/${workflow}/runs?head_sha=${sha}&per_page=1`,
-    ]).workflow_runs[0];
+    const latest = ghJson(
+      [
+        "api",
+        `repos/${repo}/actions/workflows/${workflow}/runs?head_sha=${sha}&per_page=1`,
+      ],
+      LatestRuns,
+      "workflow run",
+    ).workflow_runs[0];
     if (latest === undefined) return [];
-    const { jobs } = ghJson([
-      "api",
-      `repos/${repo}/actions/runs/${latest.id}/attempts/${latest.run_attempt}/jobs?per_page=100`,
-    ]);
+    const { jobs } = ghJson(
+      [
+        "api",
+        `repos/${repo}/actions/runs/${latest.id}/attempts/${latest.run_attempt}/jobs?per_page=100`,
+      ],
+      Jobs,
+      "job",
+    );
     return [
       {
         id: latest.id,

@@ -1,6 +1,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 
 import { caseNames, markRows } from "./capture-apm-fixtures.mjs";
 
@@ -12,24 +13,23 @@ const knownName = (knownNames) => (name) => {
     throw new Error(`not a captured fixture: ${name}`);
 };
 
+const Refreshed = z.array(z.string());
+const Captures = z.record(z.string(), z.string());
+
 export function fixturesToCommit(result, knownNames) {
   if (!refreshes(result)) return [];
-  if (!Array.isArray(result.refreshed))
+  const refreshed = Refreshed.safeParse(result.refreshed);
+  if (!refreshed.success)
     throw new Error("gate result names no refreshed fixtures");
-  result.refreshed.forEach(knownName(knownNames));
-  return result.refreshed;
+  refreshed.data.forEach(knownName(knownNames));
+  return refreshed.data;
 }
 
 export function marksToWrite(result, knownNames) {
   if (!refreshes(result)) return new Map();
-  const { captures } = result;
-  if (
-    typeof captures !== "object" ||
-    captures === null ||
-    Array.isArray(captures)
-  )
-    throw new Error("gate result names no captures");
-  const marks = new Map(Object.entries(captures));
+  const captures = Captures.safeParse(result.captures);
+  if (!captures.success) throw new Error("gate result names no captures");
+  const marks = new Map(Object.entries(captures.data));
   [...marks.keys()].forEach(knownName(knownNames));
   return marks;
 }

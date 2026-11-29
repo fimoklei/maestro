@@ -3,6 +3,7 @@ import {
   commitFiles,
   forgedCommits,
   incompleteList,
+  pullCommits,
   strayCommits,
 } from "../../scripts/apm-bot-commits.mjs";
 
@@ -279,5 +280,47 @@ describe("commitFiles", () => {
     expect(() => commitFiles([page(...names)])).toThrow(
       "the commit lists 3000 files, more than the endpoint returns",
     );
+  });
+});
+
+describe("pullCommits", () => {
+  const signedCommit = commit("a1", RENOVATE, webFlow, signed);
+
+  it("reads the commits across every page of the list", () => {
+    expect(
+      pullCommits([[signedCommit], [{ ...signedCommit, sha: "b2" }]]),
+    ).toEqual([signedCommit, { ...signedCommit, sha: "b2" }]);
+  });
+
+  it.each([
+    ["not a list of pages", { sha: "a1" }],
+    ["a commit without its sha", [[{ commit: {}, committer: null }]]],
+    [
+      "an email that is not a string",
+      [
+        [
+          {
+            ...signedCommit,
+            commit: { ...signedCommit.commit, author: { email: 7 } },
+          },
+        ],
+      ],
+    ],
+    [
+      "a verification that is not a boolean",
+      [
+        [
+          {
+            ...signedCommit,
+            commit: {
+              ...signedCommit.commit,
+              verification: { verified: "true", reason: "valid" },
+            },
+          },
+        ],
+      ],
+    ],
+  ])("refuses %s", (_, pages) => {
+    expect(() => pullCommits(pages)).toThrow("unexpected commit shape");
   });
 });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fileChanges } from "../../scripts/apm-fixture-commit.mjs";
+import {
+  committedOid,
+  fileChanges,
+} from "../../scripts/apm-fixture-commit.mjs";
 
 const contents = new Map([
   ["tests/fixtures/apm-install-ok.txt", "aW5zdGFsbGVk"],
@@ -32,6 +35,32 @@ describe("fileChanges", () => {
   it("refuses a staged path outside the fixtures", () => {
     expect(() => fileChanges("M\t.github/workflows/ci.yml\n", read)).toThrow(
       "not a fixture: .github/workflows/ci.yml",
+    );
+  });
+});
+
+describe("committedOid", () => {
+  const oid = "0123456789abcdef0123456789abcdef01234567";
+
+  it("reads the new commit from the API's answer", () => {
+    expect(
+      committedOid({ data: { createCommitOnBranch: { commit: { oid } } } }),
+    ).toBe(oid);
+  });
+
+  it.each([
+    ["an answer with errors and no data", { errors: [{ message: "x" }] }],
+    [
+      "a commit without an oid",
+      { data: { createCommitOnBranch: { commit: {} } } },
+    ],
+    [
+      "an oid that is not a string",
+      { data: { createCommitOnBranch: { commit: { oid: 7 } } } },
+    ],
+  ])("refuses %s", (_, answer) => {
+    expect(() => committedOid(answer)).toThrow(
+      "unexpected commit answer shape",
     );
   });
 });
