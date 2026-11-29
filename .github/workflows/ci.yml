@@ -276,7 +276,8 @@ jobs:
 
   # Renovate trusts a commit by its author's email alone. On a Renovate bump,
   # fails when a commit claims Renovate's or the fixtures bot's email but
-  # GitHub did not sign it. Runs main's script and reads only.
+  # GitHub did not sign it or it changes files outside that bot's paths, and
+  # when the commit list may be incomplete. Runs main's script and reads only.
   apm-bot-commits:
     needs: apm-scope
     if: needs.apm-scope.outputs.author == 'renovate[bot]' &amp;&amp; needs.apm-scope.outputs.pr != ''

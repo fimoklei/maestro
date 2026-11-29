@@ -26,6 +26,68 @@ export function forgedCommits(botEmails, commits) {
     .map(({ sha }) => sha);
 }
 
+const LISTED_COMMITS_CAP = 250;
+
+export function incompleteList(expected, commits) {
+  if (!Number.isInteger(expected))
+    return "the pull request's commit count is not a whole number";
+  if (expected >= LISTED_COMMITS_CAP)
+    return `the pull request counts ${expected} commits, more than the endpoint lists`;
+  if (commits.length !== expected)
+    return `the pull request counts ${expected} commits, the list holds ${commits.length}`;
+  return null;
+}
+
+const inScope = (paths, file) =>
+  paths.some((path) =>
+    path.endsWith("/") ? file.startsWith(path) : file === path,
+  );
+
+export function strayCommits(scopes, commits, filesOf) {
+  return commits
+    .map((commit) => ({
+      sha: commit.sha,
+      claimed: scopes.filter(({ email }) => claimsBot([lower(email)], commit)),
+    }))
+    .filter(({ claimed }) => claimed.length > 0)
+    .filter(({ sha, claimed }) =>
+      filesOf(sha).some(
+        (file) => !claimed.every(({ paths }) => inScope(paths, file)),
+      ),
+    )
+    .map(({ sha }) => sha);
+}
+
+const COMMIT_FILES_CAP = 3000;
+
+const isNamedFile = (file) =>
+  typeof file === "object" &&
+  file !== null &&
+  typeof file.filename === "string";
+
+const isFilesPage = (page) =>
+  typeof page === "object" &&
+  page !== null &&
+  Array.isArray(page.files) &&
+  page.files.every(isNamedFile);
+
+export function commitFiles(pages) {
+  if (!Array.isArray(pages) || !pages.every(isFilesPage))
+    throw new Error("unexpected commit shape");
+  const files = pages.flatMap((page) => page.files.map((f) => f.filename));
+  if (files.length >= COMMIT_FILES_CAP)
+    throw new Error(
+      `the commit lists ${files.length} files, more than the endpoint returns`,
+    );
+  return files;
+}
+
+const FIXTURES = "tests/fixtures/";
+const APM_RANGE = "apm-range.json";
+
+const ghJson = (args) =>
+  JSON.parse(execFileSync("gh", ["api", ...args], { encoding: "utf8" }));
+
 function main() {
   const [repo, pull] = process.argv.slice(2);
   if (!repo || !pull) {
@@ -36,26 +98,47 @@ function main() {
   const renovate = JSON.parse(
     readFileSync(join(repoRoot, "renovate.json"), "utf8"),
   );
-  const pages = JSON.parse(
-    execFileSync(
-      "gh",
-      [
-        "api",
-        "--paginate",
-        "--slurp",
-        `repos/${repo}/pulls/${pull}/commits?per_page=100`,
-      ],
-      { encoding: "utf8" },
-    ),
+  const scopes = [
+    ...renovate.gitIgnoredAuthors.map((email) => ({
+      email,
+      paths: [FIXTURES],
+    })),
+    { email: RENOVATE, paths: [APM_RANGE] },
+  ];
+  const commits = ghJson([
+    "--paginate",
+    "--slurp",
+    `repos/${repo}/pulls/${pull}/commits?per_page=100`,
+  ]).flat();
+  const incomplete = incompleteList(
+    ghJson([`repos/${repo}/pulls/${pull}`]).commits,
+    commits,
   );
+  if (incomplete !== null) {
+    console.log(`cannot read every commit: ${incomplete}`);
+    process.exit(1);
+  }
   const forged = forgedCommits(
-    [...renovate.gitIgnoredAuthors, RENOVATE],
-    pages.flat(),
+    scopes.map(({ email }) => email),
+    commits,
   );
   for (const sha of forged)
     console.log(`not signed by GitHub, yet claims a bot's email: ${sha}`);
-  if (forged.length > 0) process.exit(1);
-  console.log("every bot commit is signed by GitHub");
+  const stray = strayCommits(scopes, commits, (sha) =>
+    commitFiles(
+      ghJson([
+        "--paginate",
+        "--slurp",
+        `repos/${repo}/commits/${sha}?per_page=100`,
+      ]),
+    ),
+  );
+  for (const sha of stray)
+    console.log(
+      `claims a bot's email, yet changes files outside its paths: ${sha}`,
+    );
+  if (forged.length > 0 || stray.length > 0) process.exit(1);
+  console.log("every bot commit is signed by GitHub and stays in its paths");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
