@@ -6,13 +6,13 @@ windsurf.
 Some primitives are not supported: cursor (instructions); opencode (hooks); 
 antigravity (instructions, hooks); windsurf (instructions)
 [*] Validating 1 package...
-[+] fimoklei/agent-harness#v0.6.0 (updated ref in apm.yml)
+[+] fimoklei/maestro-test-harness#v0.6.0 (updated ref in apm.yml)
 [*] Updated apm.yml dependency entries
 [>] Installing 1 new package...
-  [+] fimoklei/agent-harness #v0.6.0 @f8208f12 (cached)
+  [+] fimoklei/maestro-test-harness #v0.6.0 @9cb082fd (cached)
   |-- 1 skill(s) integrated -> .agents/skills/, .claude/skills/
   [+] <project root> (local)
   |-- (files unchanged)
-[i] Cleaned 4 stale files from fimoklei/agent-harness
+[i] Cleaned 4 stale files from fimoklei/maestro-test-harness
 
-[*] Installed 1 APM dependency (4 stale files cleaned) in 2.0s.
+[*] Installed 1 APM dependency (4 stale files cleaned) in 0.2s.

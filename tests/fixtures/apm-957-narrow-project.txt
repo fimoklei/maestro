@@ -1,10 +1,10 @@
 [*] Validating 1 package...
-[+] fimoklei/agent-harness#v0.6.0 (updated ref in apm.yml)
+[+] fimoklei/maestro-test-harness#v0.6.0 (updated ref in apm.yml)
 [*] Updated apm.yml dependency entries
 [>] Installing 1 new package...
 [i] Targets: claude  (source: --target flag)
-  [+] fimoklei/agent-harness #v0.6.0 @f8208f12 (cached)
+  [+] fimoklei/maestro-test-harness #v0.6.0 @9cb082fd (cached)
   |-- 1 skill(s) integrated -> .claude/skills/
-[i] Cleaned 2 stale files from fimoklei/agent-harness
+[i] Cleaned 2 stale files from fimoklei/maestro-test-harness
 
-[*] Installed 1 APM dependency (2 stale files cleaned) in 2.5s.
+[*] Installed 1 APM dependency (2 stale files cleaned) in 0.2s.

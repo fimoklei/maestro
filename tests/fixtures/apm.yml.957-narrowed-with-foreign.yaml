@@ -1,6 +1,6 @@
-name: proj.Pip5
+name: proj.93jU
 version: 1.0.0
-description: APM project for proj.Pip5
+description: APM project for proj.93jU
 author: Developer
 # Which agent platforms to deploy to.
 # Resolution order: --target flag > this field > auto-detect from filesystem.
@@ -9,11 +9,11 @@ targets:
   - claude
 dependencies:
   apm:
-    - git: fimoklei/agent-harness
+    - git: fimoklei/maestro-test-harness
       ref: v0.6.0
       skills:
         - prototype
-    - fimoklei/agent-harness/.apm/skills/tdd#v0.6.0
+    - fimoklei/maestro-test-harness/.apm/skills/tdd#v0.6.0
   mcp: []
 includes: auto
 scripts: {}
