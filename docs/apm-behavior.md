@@ -878,6 +878,9 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
 
 ## Unobserved — spike before relying
 
+- An install that lands a skill in one tool folder and not the other, and
+  what the lockfile then records. `tests/helpers/deploy-world.ts` fakes it
+  (`lands`), and Retry's set-aside handling rests on it (#1975).
 - Hook and MCP deploys (`apm mcp` is a separate command surface). No
   `package_type` other than the four above has been observed.
 - Custom ports in git refs after apm PRs #2210/#2211 (see Reference

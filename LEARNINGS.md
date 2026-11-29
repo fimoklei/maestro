@@ -33,7 +33,7 @@ Confirmed patterns. Apply as rules. Newest on top.
 
 Single observations. Consider but do not auto-apply. Promote to Active on reconfirmation.
 
-- **2026-11-27 · tooling/biome-organize-imports-not-written** — `biome check --write` reported an `organizeImports` error as FIXABLE, then printed `No fixes applied` and left the order unchanged, from `packages/web/src` and from the repo root alike (#1980). → Put the imports in the order Biome's diff shows by hand, then rerun `pnpm lint`.
+- **2026-11-29 · tooling/rtk-rewrites-pnpm-exec-biome** — The rtk hook rewrites `pnpm exec biome check --write` into its lint summary: it prints `Lint: No issues found`, exits 1 and writes no fix, so an `organizeImports` error stays (#1980, #1975). → Run `./node_modules/.bin/biome check --write <paths>`, then `pnpm lint`.
 
 - **2026-11-20 · tooling/zsh-keeps-a-variable-whole** — In a Bash call, `v="390 844"; agent-browser set viewport $v` failed `Missing arguments`: the shell is zsh, which passes `$v` as one argument. → Split it with `${=v}`, or write the arguments out.
 
