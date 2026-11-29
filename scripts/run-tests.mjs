@@ -16,11 +16,6 @@ const argv = process.argv.slice(2);
 const filesAt = argv.indexOf("--");
 const flags = filesAt === -1 ? argv : argv.slice(0, filesAt);
 
-// `--affected` runs only the tests the uncommitted work reaches: what
-// `vitest related --passWithNoTests` finds, plus the tests that read a touched
-// package's source from disk, which it misses. `--since <ref>` widens the work
-// to everything the branch changed since `ref`. Files after `--` replace the
-// uncommitted work: the commit gate passes its commit's files that way.
 const given = filesAt === -1 ? null : argv.slice(filesAt + 1);
 const affected = flags.includes("--affected");
 const sinceAt = flags.indexOf("--since");
@@ -55,11 +50,17 @@ if (affected && given !== null) {
     process.exit(0);
   }
 }
-// Every package test, read once so a source-scan test joins the run.
-const packageTests = () =>
+const loopLaneTests = () =>
   execFileSync(
     "git",
-    ["ls-files", "-z", "packages/*/src/*.test.ts", "packages/*/src/*.test.tsx"],
+    [
+      "ls-files",
+      "-z",
+      "packages/*/src/*.test.ts",
+      "packages/*/src/*.test.tsx",
+      "tests/unit/*.test.ts",
+      "tests/integration/*.test.ts",
+    ],
     { cwd: repoRoot },
   )
     .toString()
@@ -76,7 +77,7 @@ const args = affected
       "--run",
       "--passWithNoTests",
       ...rest,
-      ...new Set([...changed, ...sourceScanTests(changed, packageTests())]),
+      ...new Set([...changed, ...sourceScanTests(changed, loopLaneTests())]),
     ]
   : ["run", ...rest];
 
