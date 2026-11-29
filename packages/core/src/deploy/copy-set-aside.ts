@@ -101,6 +101,10 @@ export class CopySetAside {
     }
   }
 
+  folders(target: DeployTarget, copies: readonly SetAsideCopy[]): string[] {
+    return copies.map((copy) => this.paths(target, copy).folder);
+  }
+
   private paths(
     target: DeployTarget,
     copy: SetAsideCopy,

@@ -638,6 +638,28 @@ describe("DeployStateReader on a root-package target", () => {
       skipped: [],
     });
   });
+
+  it("marks a row with a hand-made folder in another tool as unverified", async () => {
+    const files = [".claude/skills/tdd/SKILL.md"];
+    const fs = new InMemoryFileSystem({
+      files: {
+        [LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
+        ...onDisk(REPO, files),
+      },
+    });
+    const reader = new DeployStateReader({
+      fs,
+      content: copiesIn({ claude: "clean", codex: "hand-made" }).content,
+    });
+
+    await expect(reader.read(REPO)).resolves.toEqual({
+      ok: true,
+      primitives: [
+        { type: "skill", name: "tdd", version: "v0.3.2", copy: "unverified" },
+      ],
+      skipped: [],
+    });
+  });
 });
 
 describe("GlobalDeployStateReader on a root-package target", () => {

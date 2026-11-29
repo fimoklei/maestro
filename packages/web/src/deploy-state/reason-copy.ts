@@ -50,6 +50,7 @@ export const REASON: Record<ReasonCode, string> = {
   "no-supported-tool": "No supported tool",
   "auth-required": "No GitHub access",
   "destination-symlinked": "Linked folder",
+  "hand-made-skill-folder": "Hand-made skill folder",
   "tag-check-timed-out": "Release check timed out",
   "deploy-timed-out": "Deploy timed out",
   "deploy-failed": "Deploy didn't finish",

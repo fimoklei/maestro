@@ -51,6 +51,7 @@ const CLEAN_COPIES = {
     tool: null,
     verdict: "clean" as const,
     linked: null,
+    handMade: [],
   })),
   digest: null,
 };
@@ -201,6 +202,8 @@ function subject(options: Options = {}) {
         },
         linkedDestination: (input) =>
           copies.content.linkedDestination({ ...input, target: copyTarget }),
+        handMadeFolders: (input) =>
+          copies.content.handMadeFolders({ ...input, target: copyTarget }),
       },
     }),
   });

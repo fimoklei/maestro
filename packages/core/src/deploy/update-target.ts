@@ -18,6 +18,8 @@ import {
   type CopyBlock,
   consentedCopies,
   copyKeys,
+  handMadeField,
+  handMadeMet,
   type LocalCopyCheck,
   type LocalCopyGuard,
   linkedField,
@@ -66,12 +68,14 @@ export type UpdatePreviewError =
   | "ref-unresolvable"
   | "skill-not-in-release"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "preview-failed";
 
 type PreviewRefusal = {
   ok: false;
   error: UpdatePreviewError;
   linked?: LinkedDestination;
+  handMade?: readonly string[];
 };
 
 export type UpdatePreviewResult =
@@ -106,12 +110,14 @@ export type UpdateRunResult =
       ok: false;
       error: UpdateRunError;
       linked?: LinkedDestination;
+      handMade?: readonly string[];
       report?: WriteReport;
       copyReceipt?: string;
     };
 
 const COPY_ERRORS: Record<CopyBlock, UpdateRunError> = {
   linked: "destination-symlinked",
+  "hand-made": "hand-made-skill-folder",
   "local-edits": "deployed-diverged-from-lock",
   unverified: "deployed-unverifiable",
   unreadable: "deployed-unreadable",
@@ -128,6 +134,7 @@ const KEPT: Record<DeployedContentState, RepoState> = {
   "not-deployed": "missing",
   diverged: "not-updated",
   unverifiable: "not-confirmed",
+  "hand-made": "not-updated",
   unreadable: "not-confirmed",
   "lockfile-malformed": "not-confirmed",
 };
@@ -137,6 +144,7 @@ const DROPPED: Record<DeployedContentState, RepoState> = {
   clean: "not-removed",
   diverged: "not-removed",
   unverifiable: "not-removed",
+  "hand-made": "not-removed",
   unreadable: "not-confirmed",
   "lockfile-malformed": "not-confirmed",
 };
@@ -242,6 +250,7 @@ export class UpdateTarget {
           ok: false,
           error: COPY_ERRORS[admitted.blocked],
           ...linkedField(admitted),
+          ...handMadeField(admitted),
           ...(admitted.receipt === null
             ? {}
             : { copyReceipt: admitted.receipt }),
@@ -288,6 +297,16 @@ export class UpdateTarget {
           : await this.repoReport(scope, origin);
       if (applied.ok) {
         return { ok: true, release: scope.chosenRelease, report };
+      }
+      if (applied.error === "hand-made-skill-folder") {
+        const handMade = await handMadeMet(this.deps.copyGuard, {
+          ...guarded,
+          names: scope.desired,
+          tools: scope.tools,
+        });
+        return handMade === undefined
+          ? { ok: false, error: "update-failed", report }
+          : { ok: false, error: applied.error, handMade, report };
       }
       return {
         ok: false,
@@ -422,6 +441,13 @@ export class UpdateTarget {
         ok: false,
         error: "destination-symlinked",
         linked: decision.linked,
+      };
+    }
+    if (!decision.ok && decision.blocked === "hand-made") {
+      return {
+        ok: false,
+        error: "hand-made-skill-folder",
+        handMade: decision.handMade,
       };
     }
     if (!decision.ok && decision.receipt === null) {

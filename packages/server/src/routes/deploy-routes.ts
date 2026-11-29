@@ -40,8 +40,10 @@ import { reportField, writeReportBody } from "../write-report-response";
 const refusalBody = (result: {
   copyReceipt?: string;
   linked?: LinkedDestination;
+  handMade?: readonly string[];
 }) => ({
   ...(result.linked ? { linked: result.linked } : {}),
+  ...(result.handMade ? { handMade: result.handMade } : {}),
   ...(result.copyReceipt ? { copyReceipt: result.copyReceipt } : {}),
 });
 

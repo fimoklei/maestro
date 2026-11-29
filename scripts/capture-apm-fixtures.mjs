@@ -201,6 +201,35 @@ const cases = [
     exit: 1,
   },
   {
+    name: "apm-install-unmanaged-conflict-other-tool.txt",
+    setup: (s) => {
+      s.apm([
+        "install",
+        ROOT,
+        "--skill",
+        "47",
+        "--skill",
+        "caveman",
+        "-t",
+        "claude",
+      ]);
+      mkdirSync(join(s.repo, ".agents/skills/caveman"), { recursive: true });
+      writeFileSync(join(s.repo, ".agents/skills/caveman/SKILL.md"), "local\n");
+    },
+    capture: [
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "caveman",
+      "-t",
+      "claude,codex",
+    ],
+    columns: 200,
+    exit: 1,
+  },
+  {
     name: "apm-view-versions.txt",
     capture: ["view", HARNESS, "versions"],
     streams: "out",

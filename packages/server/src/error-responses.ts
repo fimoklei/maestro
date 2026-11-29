@@ -67,6 +67,7 @@ export const deployErrorResponses: ErrorTable<DeploySkillError> = {
   "no-supported-tool": { status: 409 },
   "auth-required": { status: 502 },
   "destination-symlinked": { status: 409 },
+  "hand-made-skill-folder": { status: 409 },
   "tag-check-timed-out": TIMED_OUT,
   "deploy-timed-out": TIMED_OUT,
   "deploy-failed": { status: 502 },
@@ -83,6 +84,7 @@ export const retryOperationErrorResponses: ErrorTable<RetryTargetOperationError>
     "deployed-unreadable": { status: 409 },
     "lockfile-malformed": { status: 409 },
     "destination-symlinked": { status: 409 },
+    "hand-made-skill-folder": { status: 409 },
     "manifest-not-recognised": { status: 409 },
     "manifest-legacy-entry": { status: 409 },
     "retry-incomplete": { status: 502 },
@@ -107,6 +109,7 @@ export const removeErrorResponses: ErrorTable<RemoveDeployedSkillError> = {
   "manifest-legacy-entry": { status: 409 },
   "operation-unfinished": { status: 409 },
   "destination-symlinked": { status: 409 },
+  "hand-made-skill-folder": { status: 409 },
   "remove-incomplete": { status: 502 },
   "remove-timed-out": TIMED_OUT,
   "remove-timed-out-unrecorded": TIMED_OUT,
@@ -140,6 +143,7 @@ export const updatePreviewErrorResponses: ErrorTable<UpdatePreviewError> = {
   "ref-unresolvable": deployErrorResponses["ref-unresolvable"],
   "skill-not-in-release": { status: 422 },
   "destination-symlinked": deployErrorResponses["destination-symlinked"],
+  "hand-made-skill-folder": deployErrorResponses["hand-made-skill-folder"],
   "preview-failed": { status: 502 },
 };
 
