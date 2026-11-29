@@ -1,5 +1,5 @@
 [>] Uninstalling 1 package...
-[+] fimoklei/agent-harness - found in apm.yml
+[+] fimoklei/maestro-test-harness - found in apm.yml
 [x] Uninstall stopped: apm.lock.yaml records paths APM does not manage:
 [x]   - .claude/skills/tdd
 [x]   - .claude/skills/tdd/SKILL.md

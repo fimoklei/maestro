@@ -5,6 +5,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { pathsOf } from "./lib/rule-paths.mjs";
+
 const SKIPPED_DIRS = new Set([
   "node_modules",
   "dist",
@@ -34,19 +36,6 @@ function* filesUnder(root, dir = root) {
       yield relative(root, path).split(sep).join("/");
     }
   }
-}
-
-/** The `paths:` patterns of a rule, or null when it has no frontmatter. */
-function pathsOf(text) {
-  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(text)?.[1];
-  if (frontmatter === undefined) return null;
-  const inline = /^paths:[ \t]*(\S.*)$/m.exec(frontmatter)?.[1];
-  if (inline !== undefined) {
-    return inline.split(",").map((p) => p.trim().replace(/^"|"$/g, ""));
-  }
-  return [...frontmatter.matchAll(/^\s+-\s+"?([^"\n]+?)"?\s*$/gm)].map(
-    (m) => m[1],
-  );
 }
 
 const root = resolve(

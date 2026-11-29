@@ -20,7 +20,7 @@ const run = promisify(execFile);
 const enabled = process.env.MAESTRO_REAL_APM === "1";
 
 // Pinned so the canary measures apm, not a moving Harness.
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "fimoklei/maestro-test-harness";
 const TAG = "v0.6.0";
 const ROOT_REF = `github.com/${HARNESS}#${TAG}`;
 const KEPT_SKILL = "prototype";
@@ -71,10 +71,8 @@ async function apm(
   }
 }
 
-async function tokenEnv(home: string): Promise<NodeJS.ProcessEnv> {
-  // gh reads its own config, so the token is taken before HOME is redirected.
-  const { stdout } = await run("gh", ["auth", "token"]);
-  return { ...process.env, HOME: home, GITHUB_TOKEN: stdout.trim() };
+function sandboxEnv(home: string): NodeJS.ProcessEnv {
+  return { ...process.env, HOME: home };
 }
 
 async function seedHandmade(root: string): Promise<void> {
@@ -126,7 +124,7 @@ describe.runIf(enabled)("real apm root-package canary", () => {
   it("creates, narrows and removes the Harness dependency in a repo", {
     timeout: 300_000,
   }, async () => {
-    const env = await tokenEnv(home);
+    const env = sandboxEnv(home);
     const manifestPath = join(repo, "apm.yml");
     const lockPath = join(repo, "apm.lock.yaml");
     const skillDir = (name: string) => join(repo, ".claude", "skills", name);
@@ -238,7 +236,7 @@ describe.runIf(enabled)("real apm root-package canary", () => {
   it("creates, narrows and removes the Harness dependency in the global scope", {
     timeout: 300_000,
   }, async () => {
-    const env = await tokenEnv(home);
+    const env = sandboxEnv(home);
     const manifestPath = join(home, ".apm", "apm.yml");
     const lockPath = join(home, ".apm", "apm.lock.yaml");
     // apm appends apm_modules/ to the cwd's .gitignore even for -g.
@@ -328,7 +326,7 @@ describe.runIf(enabled)("real apm root-package canary", () => {
   it("refuses a named removal on a locally edited copy before deleting anything", {
     timeout: 300_000,
   }, async () => {
-    const env = await tokenEnv(home);
+    const env = sandboxEnv(home);
     const skillDir = (name: string) => join(repo, ".claude", "skills", name);
 
     const created = await apm(

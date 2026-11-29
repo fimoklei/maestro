@@ -491,6 +491,18 @@ describe("ApmCliDriver.removeSkill", () => {
     ).resolves.toEqual({ ok: true });
   });
 
+  it("reports success on apm's marker from a global uninstall", async () => {
+    const { run } = fakeRun(fixture("apm-uninstall-global-ok.txt"));
+    const driver = new ApmCliDriver({
+      run,
+      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
+    });
+
+    await expect(
+      driver.removeSkill({ target: { kind: "global" }, ref }),
+    ).resolves.toEqual({ ok: true });
+  });
+
   it("fails closed when nothing was removed, though apm exits 0", async () => {
     const { run } = fakeRun(uninstallNotFoundOutput);
     const driver = new ApmCliDriver({ run });

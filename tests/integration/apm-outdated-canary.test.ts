@@ -1,6 +1,3 @@
-// Needs network and auth to the private agent-harness repo, so it runs only
-// with MAESTRO_REAL_APM=1 and skips loudly otherwise (#46). HOME points at a
-// sandbox for every apm subprocess.
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,7 +11,7 @@ const run = promisify(execFile);
 const enabled = process.env.MAESTRO_REAL_APM === "1";
 
 // The old root `skills/` tree was dropped at v0.6.0; asking apm for it fails.
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "fimoklei/maestro-test-harness";
 const SUBPATH = ".apm/skills";
 const SKILL = "tdd";
 
@@ -35,10 +32,6 @@ describe.runIf(enabled)("real apm outdated canary", () => {
   it("installs a skill then reports it up-to-date via real apm outdated", {
     timeout: 120_000,
   }, async () => {
-    // gh's keyring is HOME-independent, so the token survives the redirect.
-    const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
-    const token = tokenOut.trim();
-
     const driver = new ApmCliDriver({
       run: (file, args, options) =>
         run(file, args, {
@@ -47,7 +40,6 @@ describe.runIf(enabled)("real apm outdated canary", () => {
             ...process.env,
             ...options?.env,
             HOME: home,
-            GITHUB_TOKEN: token,
           },
         }),
     });

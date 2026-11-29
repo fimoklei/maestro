@@ -1,8 +1,8 @@
 [*] Validating 1 package...
-[+] fimoklei/agent-harness/.apm/skills/47#v0.6.0 (already in apm.yml)
+[+] fimoklei/maestro-test-harness/.apm/skills/47#v0.6.0 (already in apm.yml)
 [>] Installing 1 new package...
 [i] Targets: claude, codex  (source: --target flag)
-  [+] github.com/fimoklei/agent-harness/.apm/skills/47 #v0.6.0 @f8208f12 (cached)
+  [+] github.com/fimoklei/maestro-test-harness/.apm/skills/47 #v0.6.0 @9cb082fd (cached)
   |-- (files unchanged)
 
-[i] No changes -- install state already up to date in 1.9s.
+[i] No changes -- install state already up to date in 0.7s.

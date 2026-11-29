@@ -1,19 +1,27 @@
 # apm behavior — observed reference (Maestro)
 
 How `apm` actually behaves, captured by running it or reading its source —
-never guessed (the trap in `LEARNINGS.md`). This document describes **one apm
-version: 0.39.1, verified 2026-11-27** (#1991; issues #772–#775 for the method).
-Maestro supports apm 0.39.1 and later.
+never guessed (the trap in `LEARNINGS.md`). The apm versions live in
+`apm-range.json`, the only place they are written (issues #772–#775 for the
+method):
+
+- **Command-backed claims** were re-run on its `ceiling`.
+- **Source-read claims** were read against its `sourceRead`. An automatic
+  bump moves only the `ceiling`; `sourceRead` moves when a person or agent
+  re-reads the named functions.
+- Maestro supports apm from its `floor` to its `ceiling`; bootstrap warns
+  outside that range.
+
 On an apm upgrade it is re-verified and rewritten section by section per
 `docs/agents/apm-upgrade.md` — sections are replaced, never appended to with
 version deltas; `git log` on this file is the version history.
 
-0.39.1 re-run: the real-apm canaries, the integration suite and every fixture
+The last re-run (#1991): the real-apm canaries, the integration suite and every fixture
 captured by a single command, plus hand measurements in a sandbox `HOME`
 for the claims no fixture holds, and a diff of the source-read functions
-against 0.38.1. The sections that rest on the retired `apm-spike-833`
+against the previous apm. The sections that rest on the retired `apm-spike-833`
 repository (mid-install failure) were **not** re-run byte for byte; the
-root-package canary covers their contracts on 0.39.1, and their measurements
+root-package canary covers their contracts on the `ceiling`, and their measurements
 still read as 0.29.0's.
 
 Two grades of evidence back these claims, and they re-verify differently:
@@ -44,6 +52,12 @@ The first install in a consumer **persists `targets:` into `apm.yml`**
 with a narrower `-t` leaves that list as it is — measured: `-g -t claude`
 over a home created by `-g -t claude,codex` keeps `targets: [claude, codex]`
 in `~/.apm/apm.yml`.
+
+With `CI` set and a lockfile present, apm installs as `--frozen`
+(`[i] CI is set and apm.lock.yaml exists: installing as --frozen`): a bare
+`apm install -g` after a switch of `CLAUDE_CONFIG_DIR` then fails because the
+lockfile does not record the new folder's files (measured on Ubuntu 24.04,
+#1993). The fixture capture unsets `CI`.
 
 ### Reference grammar
 
@@ -161,7 +175,8 @@ The deploy path must not trust the exit code:
    `[!] github-auth-first is enabled: git credentials will be forwarded on
    the first HTTPS attempt to github.com. …`. Each twice, same result. One
    run of `scripts/capture-apm-fixtures.mjs`, setup auth-first and captured
-   commands default, spends **20**.
+   commands default, spends **20** where the setup installs had a git
+   credential to forward.
 6. **`--trust-bin` / `--no-trust-bin` exist; nothing turns interactive.**
    No warning line appeared in any capture, because no skill under test
    carries a `bin/` payload — the warning is conditional on one
@@ -415,8 +430,8 @@ contractual, and lexicographic sort gets `v0.10.0 > v0.9.0` wrong. The query
 is repo-level — it lists the repo's tags, not those whose tree contains
 `.apm/skills/<name>`. Fixture: `apm-view-versions.txt`.
 
-**Canary:** `apm view fimoklei/agent-harness versions` returning the tag
-table is the real-apm canary. Without network + auth it fails loudly instead
+**Canary:** `apm view fimoklei/maestro-test-harness versions` returning the
+tag table is the real-apm canary; it needs no token. Without network it fails loudly instead
 of resolving a tag — the intended stop-and-report, never a silent wrong
 answer.
 
@@ -425,8 +440,9 @@ answer.
 `apm update` does not move an exact tag pin — its semantics are "refresh to
 the latest *matching* ref", and an exact tag's only matching ref is itself.
 On a `#v0.5.0` dep with `v0.5.1` available it prints `[+] All dependencies
-already at their latest matching refs.` and changes nothing. Fixture:
-`apm-update-noop.txt`.
+already at their latest matching refs.` and leaves the `apm.yml` ref and the
+lockfile's `resolved_ref` and `resolved_commit` unchanged; on the CI runner
+the output opened with one more `[i]` line. Fixture: `apm-update-noop.txt`.
 
 What bumps a pin: `apm install <ref>#<latest-tag> -t …`. It rewrites the
 `apm.yml` dep and the lockfile (`resolved_ref` + `resolved_commit`), after

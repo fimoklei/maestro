@@ -1,5 +1,3 @@
-// Needs network and auth to the private agent-harness repo, so it runs only
-// with MAESTRO_REAL_APM=1 (#14). Lacking either it fails loudly.
 import { ApmCliDriver } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 
@@ -10,7 +8,9 @@ describe.runIf(enabled)("real apm canary", () => {
     timeout: 30_000,
   }, async () => {
     const driver = new ApmCliDriver();
-    const result = await driver.resolveLatestTag("fimoklei/agent-harness");
+    const result = await driver.resolveLatestTag(
+      "fimoklei/maestro-test-harness",
+    );
     expect(result.ok).toBe(true);
     if (!result.ok)
       throw new Error(`expected a resolved tag, got ${result.reason}`);

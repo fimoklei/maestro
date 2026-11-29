@@ -5,12 +5,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REQUIRED_APM_VERSION = "0.39.1";
+import { readApmRange } from "./apm-range.mjs";
 
-function apmInstallLine(platform) {
-  return platform === "win32"
-    ? "irm https://aka.ms/apm-windows | iex"
-    : "curl -sSL https://aka.ms/apm-unix | sh";
+const LATEST = "latest";
+
+function apmInstallLine(platform, version) {
+  if (platform === "win32") {
+    const pin = version === LATEST ? "" : `$env:VERSION = 'v${version}'; `;
+    return `${pin}irm https://aka.ms/apm-windows | iex`;
+  }
+  const pin = version === LATEST ? "" : ` -s -- @v${version}`;
+  return `curl -sSL https://aka.ms/apm-unix | sh${pin}`;
 }
 
 function commandVersion(run, cmd) {
@@ -26,11 +31,36 @@ function apmVersionNumber(banner) {
   return /version (\d+\.\d+\.\d+)/.exec(banner)?.[1] ?? banner;
 }
 
+function compareVersions(left, right) {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+function apmRangeWarning(apmVersion, { floor, ceiling }, platform) {
+  const tooOld = compareVersions(apmVersion, floor) < 0;
+  const tooNew = compareVersions(apmVersion, ceiling) > 0;
+  if (!tooOld && !tooNew) return null;
+  const found = tooOld
+    ? `apm ${apmVersion} is older than Maestro supports.`
+    : `apm ${apmVersion} is newer than Maestro supports and isn't tested with Maestro.`;
+  const supported =
+    floor === ceiling
+      ? `Maestro supports apm ${ceiling}.`
+      : `Maestro supports apm ${floor} to ${ceiling} and is tested with ${ceiling}.`;
+  const install = `Run \`${apmInstallLine(platform, ceiling)}\` to install apm ${ceiling}.`;
+  return `${found} ${supported} ${install} Continuing anyway.`;
+}
+
 /** Every prerequisite gap with the command that closes it, plus an apm-version warning. */
 export function checkPrerequisites({
   nodeVersion,
   requiredMajor,
   platform,
+  apmRange,
   run,
 }) {
   const gaps = [];
@@ -50,15 +80,24 @@ export function checkPrerequisites({
   const apmBanner = commandVersion(run, "apm");
   let apmWarning = null;
   if (apmBanner === null) {
-    gaps.push({ tool: "apm", fix: `Run \`${apmInstallLine(platform)}\`` });
+    gaps.push({
+      tool: "apm",
+      fix: `Run \`${apmInstallLine(platform, LATEST)}\``,
+    });
   } else {
-    const apmVersion = apmVersionNumber(apmBanner);
-    if (apmVersion !== REQUIRED_APM_VERSION) {
-      apmWarning = `apm ${apmVersion} found; Maestro is measured against ${REQUIRED_APM_VERSION} — continuing anyway`;
-    }
+    apmWarning = apmRangeWarning(
+      apmVersionNumber(apmBanner),
+      apmRange,
+      platform,
+    );
   }
 
   return { gaps, apmWarning };
+}
+
+export function checkSummary(apmWarning) {
+  const state = apmWarning === null ? "ready" : "installed";
+  return `[bootstrap] Node, pnpm and apm are ${state}.`;
 }
 
 export function formatGaps(gaps) {
@@ -92,6 +131,7 @@ async function main() {
     nodeVersion: process.version,
     requiredMajor,
     platform: process.platform,
+    apmRange: readApmRange(repoRoot),
     run: realRun,
   });
 
@@ -103,7 +143,7 @@ async function main() {
   if (apmWarning !== null) console.warn(`[bootstrap] ${apmWarning}`);
 
   if (process.argv.includes("--check")) {
-    console.log("[bootstrap] Node, pnpm and apm are ready.");
+    console.log(checkSummary(apmWarning));
     return;
   }
 

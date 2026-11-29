@@ -9,11 +9,13 @@
   "prHourlyLimit": 2,
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict",
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "automerge": false,
   "prBodyNotes": [
     "**Operator guidance.** This is an automated dependency pull request.",
     "Required checks: the full CI sequence must pass (install, lint, typecheck, test, build, build-storybook).",
-    "Merge policy: a human reviews and squash-merges. Auto-merge is off. Renovate never merges to `main`.",
     "Browser verification is not required for this change unless a note below says otherwise."
   ],
   "lockFileMaintenance": {
@@ -31,7 +33,22 @@
       "Review the same day for critical, within seven days for high. Squash-merge yourself once CI is green."
     ]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^apm-range\\.json$/"],
+      "matchStrings": ["\"ceiling\": \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "apm-cli",
+      "datasourceTemplate": "pypi"
+    }
+  ],
   "packageRules": [
+    {
+      "matchManagers": ["!custom.regex"],
+      "prBodyNotes": [
+        "Merge policy: a human reviews and squash-merges. Auto-merge is off. Renovate never merges to `main`."
+      ]
+    },
     {
       "matchDepTypes": ["dependencies"],
       "matchUpdateTypes": ["patch", "minor"],
@@ -102,6 +119,19 @@
       "groupName": "pnpm toolchain",
       "prBodyNotes": [
         "**Risk class: toolchain.** pnpm is maintained as its own toolchain pull request, separate from Node and from libraries."
+      ]
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["apm-cli"],
+      "commitMessageTopic": "apm",
+      "automerge": true,
+      "platformAutomerge": false,
+      "automergeStrategy": "squash",
+      "rebaseWhen": "behind-base-branch",
+      "prBodyNotes": [
+        "**apm bump.** This raises the ceiling of the supported apm range in `apm-range.json` to a new apm release; the floor stays where the operator set it. Spec: #1993.",
+        "Merge policy: Renovate squash-merges this pull request itself once both apm legs return `merge` and `verify` is green on the newest `main` (ADR-0017's one exception). A held bump (label `held-apm-bump`) waits for the operator: adapt it with the apm upgrade runbook (`docs/agents/apm-upgrade.md`), or close it to skip this release. A bump that carries a commit by anyone but Renovate or the fixtures bot is never merged by Renovate; the operator merges it. A commit that claims either bot's email fails `verify` when GitHub did not sign it or when it changes a file outside that bot's paths (`apm-range.json` for Renovate, `tests/fixtures/` for the fixtures bot)."
       ]
     }
   ]

@@ -1,6 +1,3 @@
-// Needs network and auth to the private agent-harness repo, so it runs only
-// with MAESTRO_REAL_APM=1 and skips loudly otherwise (#35). HOME points at a
-// sandbox for every apm subprocess; never run `apm uninstall -g` here.
 import { execFile } from "node:child_process";
 import {
   access,
@@ -29,7 +26,7 @@ const run = promisify(execFile);
 const enabled = process.env.MAESTRO_REAL_APM === "1";
 
 // The old root `skills/` tree was dropped at v0.6.0; asking apm for it fails.
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "fimoklei/maestro-test-harness";
 const SUBPATH = ".apm/skills";
 const SKILL = "tdd";
 
@@ -49,10 +46,6 @@ describe.runIf(enabled)("real apm global install canary", () => {
   it("installs the skill globally and surfaces it at its pinned tag", {
     timeout: 120_000,
   }, async () => {
-    // gh's keyring is HOME-independent, so the token survives the redirect.
-    const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
-    const token = tokenOut.trim();
-
     // Install targets come from live detection, so the sandbox home must carry
     // every supported tool's presence marker or the round-trip proves nothing.
     for (const relative of DEPLOY_TOOLS.flatMap(
@@ -74,7 +67,7 @@ describe.runIf(enabled)("real apm global install canary", () => {
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home, GITHUB_TOKEN: token },
+          env: { ...process.env, HOME: home },
         }),
       prepareGlobalCwd: async () => {
         await mkdir(scratchCwd, { recursive: true });
@@ -132,7 +125,6 @@ describe.runIf(enabled)(
     it("reads back the skill apm wrote into the variable's folder", {
       timeout: 120_000,
     }, async () => {
-      const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
       const env = {
         HOME: home,
         MAESTRO_HOME: join(home, ".maestro"),
@@ -152,7 +144,7 @@ describe.runIf(enabled)(
         run: (file, args, options) =>
           run(file, args, {
             ...options,
-            env: { ...process.env, ...env, GITHUB_TOKEN: tokenOut.trim() },
+            env: { ...process.env, ...env },
           }),
         prepareGlobalCwd: async () => {
           await mkdir(scratchCwd, { recursive: true });

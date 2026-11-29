@@ -4,6 +4,8 @@
 - **Date:** 2026-07-22 (decision made in issue #164 and its sub-issues
   #264–#270; recorded here after the owner chose an ADR as the documentation
   home — #164 originally said "no ADR")
+- **Amended:** 2026-11-28 ([#2005](https://github.com/fimoklei/maestro/issues/2005),
+  spec #1993) — one exception to the owner-only merge rule: the apm version bump.
 
 ## Context
 
@@ -58,12 +60,18 @@ a fixed boundary:
 ### 3. Operating rules
 
 - **The owner is the only merge authority.** No agent and no auto-merge merges
-  a dependency PR; `automerge` stays `false`.
+  a dependency PR; `automerge` stays `false`. *Amended #2005: one exception.
+  Renovate squash-merges the apm version bump itself when both apm legs return
+  `merge` on the newest `main`. Maestro does not distribute apm, so the bump
+  changes a recorded version, documents and fixtures, not what users run. A
+  bump that carries any other author's commit, such as an adapted held bump
+  with agent code users run, stays the owner's to merge.*
 - **Every dependency PR is squash-merged** — one dependency change lands as one
   commit on `main`.
 - **A dependency merge that breaks post-merge CI is reverted as a single
   commit** before any repair. Revert first to restore green, then fix forward
-  on a fresh branch.
+  on a fresh branch. Reverting an automerged apm bump also excludes that apm
+  version in the same commit (`docs/agents/apm-upgrade.md` § Revert).
 
 ## Consequences
 

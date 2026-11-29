@@ -1,6 +1,3 @@
-// The install that sets this up needs network and credentials, so the file
-// runs only with MAESTRO_REAL_APM=1 (#336). Every removal names its package;
-// never run a bare `apm uninstall -g`.
 import { execFile } from "node:child_process";
 import {
   access,
@@ -20,7 +17,7 @@ const run = promisify(execFile);
 
 const enabled = process.env.MAESTRO_REAL_APM === "1";
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "fimoklei/maestro-test-harness";
 // The old root `skills/` tree was dropped at v0.6.0; asking apm for it fails.
 const SUBPATH = ".apm/skills";
 const REMOVED = "tdd";
@@ -44,15 +41,11 @@ describe.runIf(enabled)("real apm uninstall canary", () => {
   it("removes one skill's files and lockfile entry, leaving the others", {
     timeout: 180_000,
   }, async () => {
-    // gh's keyring is HOME-independent, so the token survives the redirect.
-    const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
-    const token = tokenOut.trim();
-
     const driver = new ApmCliDriver({
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home, GITHUB_TOKEN: token },
+          env: { ...process.env, HOME: home },
         }),
     });
 
@@ -129,9 +122,6 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
   it("removes one skill from every tool and from the global lockfile", {
     timeout: 180_000,
   }, async () => {
-    const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
-    const token = tokenOut.trim();
-
     // apm appends apm_modules/ to the cwd's .gitignore even for -g, so the cwd
     // must never be a real repo.
     const scratchCwd = join(home, ".apm-scratch");
@@ -139,7 +129,7 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home, GITHUB_TOKEN: token },
+          env: { ...process.env, HOME: home },
         }),
       prepareGlobalCwd: async () => {
         await mkdir(scratchCwd, { recursive: true });
@@ -185,7 +175,6 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
   });
 
   async function globalDriver(env: NodeJS.ProcessEnv) {
-    const { stdout: tokenOut } = await run("gh", ["auth", "token"]);
     const scratchCwd = join(home, ".apm-scratch");
     return new ApmCliDriver({
       run: (file, args, options) =>
@@ -194,7 +183,6 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
           env: {
             ...process.env,
             HOME: home,
-            GITHUB_TOKEN: tokenOut.trim(),
             ...env,
           },
         }),
@@ -202,6 +190,7 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
         await mkdir(scratchCwd, { recursive: true });
         return scratchCwd;
       },
+      formerClaudeProfiles: async () => [],
     });
   }
 

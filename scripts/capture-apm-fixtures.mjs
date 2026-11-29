@@ -43,6 +43,8 @@ const comparable = (text) => {
   return start === -1 ? "" : lines.slice(start).join("\n").trimEnd();
 };
 
+export const sameOutput = (a, b) => comparable(a) === comparable(b);
+
 const MARKS = { same: " ✓=", differs: "", new: " ✚" };
 
 export function markRows(readme, verdicts) {
@@ -58,32 +60,39 @@ export function verdict({ text, exit, expectedExit, committed }) {
   if (committed === null) return "new";
   if (text.includes(THROTTLE_LINE)) return "throttled";
   if (exit !== expectedExit) return "exit-mismatch";
-  return comparable(text) === comparable(committed) ? "same" : "differs";
+  return sameOutput(text, committed) ? "same" : "differs";
 }
 
-const REF = "github.com/fimoklei/agent-harness/skills/tdd";
-const REF6 = "github.com/fimoklei/agent-harness/.apm/skills/tdd";
-const REF47 = "github.com/fimoklei/agent-harness/.apm/skills/47";
-const ROOT = "github.com/fimoklei/agent-harness#v0.6.0";
+const HARNESS = "fimoklei/maestro-test-harness";
+const MISSING = "fimoklei/maestro-test-harness-missing";
+const REF = `github.com/${HARNESS}/skills/tdd`;
+const REF6 = `github.com/${HARNESS}/.apm/skills/tdd`;
+const REF47 = `github.com/${HARNESS}/.apm/skills/47`;
+const ROOT = `github.com/${HARNESS}#v0.6.0`;
 const SAMPLE = "microsoft/apm-sample-package#v1.0.0";
 const claudeWork = (s) => ({ CLAUDE_CONFIG_DIR: join(s.home, ".claude-work") });
 
 const cases = [
   {
     name: "apm-install-ok.txt",
-    capture: ["authed", ["install", `${REF}#v0.5.0`, "-t", "claude"]],
+    capture: ["install", `${REF}#v0.5.0`, "-t", "claude"],
     exit: 0,
   },
   {
     name: "apm-install-no-changes.txt",
     setup: (s) => s.apm(["install", `${REF47}#v0.6.0`, "-t", "claude,codex"]),
-    capture: ["authed", ["install", `${REF47}#v0.6.0`, "-t", "claude,codex"]],
+    capture: ["install", `${REF47}#v0.6.0`, "-t", "claude,codex"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-install-probes-failed.txt",
-    capture: ["anon", ["install", `${REF}#v0.5.0`, "-t", "claude"]],
+    capture: [
+      "install",
+      `github.com/${MISSING}/skills/tdd#v0.5.0`,
+      "-t",
+      "claude",
+    ],
     exit: 1,
   },
   {
@@ -97,7 +106,7 @@ const cases = [
       );
     },
     cwd: "neutral",
-    capture: ["authed", ["install", `${REF}#v0.5.1`, "-g", "-t", "claude"]],
+    capture: ["install", `${REF}#v0.5.1`, "-g", "-t", "claude"],
     exit: 1,
   },
   {
@@ -108,10 +117,7 @@ const cases = [
       symlinkSync(join(s.home, "real-skills"), join(s.home, ".claude/skills"));
     },
     cwd: "neutral",
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "tdd", "-g", "-t", "claude"],
-    ],
+    capture: ["install", ROOT, "--skill", "tdd", "-g", "-t", "claude"],
     columns: 200,
     exit: 1,
   },
@@ -122,10 +128,7 @@ const cases = [
       mkdirSync(join(s.home, "real-skills"));
       symlinkSync(join(s.home, "real-skills"), join(s.repo, ".claude/skills"));
     },
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "tdd", "-t", "claude,codex"],
-    ],
+    capture: ["install", ROOT, "--skill", "tdd", "-t", "claude,codex"],
     columns: 200,
     exit: 1,
   },
@@ -136,7 +139,7 @@ const cases = [
       renameSync(join(s.repo, ".claude/skills"), join(s.home, "real-skills"));
       symlinkSync(join(s.home, "real-skills"), join(s.repo, ".claude/skills"));
     },
-    capture: ["anon", ["uninstall", ROOT]],
+    capture: ["uninstall", ROOT],
     columns: 200,
     exit: 1,
   },
@@ -159,27 +162,21 @@ const cases = [
         readFileSync(manifest, "utf8").replace(/\n {8}- tdd\n/, "\n"),
       );
     },
-    capture: [
-      "authed",
-      ["install", ROOT, "--skill", "47", "-t", "claude,codex"],
-    ],
+    capture: ["install", ROOT, "--skill", "47", "-t", "claude,codex"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-install-unknown-skill.txt",
     capture: [
-      "authed",
-      [
-        "install",
-        ROOT,
-        "--skill",
-        "47",
-        "--skill",
-        "no-such-skill",
-        "-t",
-        "claude,codex",
-      ],
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "no-such-skill",
+      "-t",
+      "claude,codex",
     ],
     columns: 200,
     exit: 1,
@@ -191,17 +188,14 @@ const cases = [
       writeFileSync(join(s.repo, ".claude/skills/caveman/SKILL.md"), "local\n");
     },
     capture: [
-      "authed",
-      [
-        "install",
-        ROOT,
-        "--skill",
-        "47",
-        "--skill",
-        "caveman",
-        "-t",
-        "claude,codex",
-      ],
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "caveman",
+      "-t",
+      "claude,codex",
     ],
     columns: 200,
     exit: 1,
@@ -223,37 +217,48 @@ const cases = [
       writeFileSync(join(s.repo, ".agents/skills/caveman/SKILL.md"), "local\n");
     },
     capture: [
-      "authed",
-      [
-        "install",
-        ROOT,
-        "--skill",
-        "47",
-        "--skill",
-        "caveman",
-        "-t",
-        "claude,codex",
-      ],
+      "install",
+      ROOT,
+      "--skill",
+      "47",
+      "--skill",
+      "caveman",
+      "-t",
+      "claude,codex",
     ],
     columns: 200,
     exit: 1,
   },
   {
     name: "apm-view-versions.txt",
-    capture: ["authed", ["view", "fimoklei/agent-harness", "versions"]],
+    capture: ["view", HARNESS, "versions"],
     streams: "out",
     exit: 0,
   },
   {
     name: "apm-view-auth-failed.txt",
-    capture: ["anon", ["view", "fimoklei/agent-harness", "versions"]],
+    capture: ["view", MISSING, "versions"],
     streams: "err",
     exit: 1,
   },
   {
     name: "apm-outdated-could-not-check.txt",
-    setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]),
-    capture: ["anon", ["outdated"]],
+    setup: (s) => {
+      s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]);
+      for (const name of ["apm.yml", "apm.lock.yaml"]) {
+        const path = join(s.repo, name);
+        writeFileSync(
+          path,
+          readFileSync(path, "utf8")
+            .replaceAll(HARNESS, MISSING)
+            .replace(
+              /^( {2}name: )maestro-test-harness$/m,
+              "$1maestro-test-harness-missing",
+            ),
+        );
+      }
+    },
+    capture: ["outdated"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -262,7 +267,7 @@ const cases = [
     name: "apm-outdated-global.txt",
     cwd: "neutral",
     setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-g", "-t", "claude"]),
-    capture: ["authed", ["outdated", "-g"]],
+    capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -271,7 +276,7 @@ const cases = [
     name: "apm-outdated-global-uptodate.txt",
     cwd: "neutral",
     setup: (s) => s.apm(["install", `${REF6}#v0.6.0`, "-g", "-t", "claude"]),
-    capture: ["authed", ["outdated", "-g"]],
+    capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
     exit: 0,
@@ -279,14 +284,14 @@ const cases = [
   {
     name: "apm-update-noop.txt",
     setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]),
-    capture: ["authed", ["update", "-y", "-t", "claude,codex"]],
+    capture: ["update", "-y", "-t", "claude,codex"],
     columns: 120,
     exit: 0,
   },
   {
     name: "apm-targets-claude.json",
     setup: (s) => mkdirSync(join(s.repo, ".claude")),
-    capture: ["anon", ["targets", "--json"]],
+    capture: ["targets", "--json"],
     streams: "out",
     exit: 0,
   },
@@ -297,26 +302,26 @@ const cases = [
       s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
       s.apm([
         "install",
-        "github.com/fimoklei/agent-harness/skills/47#v0.5.1",
+        `github.com/${HARNESS}/skills/47#v0.5.1`,
         "-t",
         "claude,codex",
       ]);
     },
-    capture: ["anon", ["uninstall", "--dry-run", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "--dry-run", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-ok.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-not-found.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", `${REF}#v0.5.1`]],
+    capture: ["uninstall", `${REF}#v0.5.1`],
     columns: 200,
     exit: 1,
   },
@@ -326,7 +331,7 @@ const cases = [
       s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
       appendFileSync(join(s.repo, ".claude/skills/tdd/SKILL.md"), "edit\n");
     },
-    capture: ["anon", ["uninstall", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 1,
   },
@@ -338,7 +343,7 @@ const cases = [
       writeFileSync(join(s.home, ".claude/skills/other/SKILL.md"), "x\n");
       s.apm(["install", `${REF}#v0.5.1`, "-g", "-t", "claude,codex"]);
     },
-    capture: ["anon", ["uninstall", "-g", "-v", `${REF}#v0.5.1`]],
+    capture: ["uninstall", "-g", "-v", `${REF}#v0.5.1`],
     columns: 200,
     exit: 0,
   },
@@ -347,7 +352,7 @@ const cases = [
     cwd: "neutral",
     setup: (s) =>
       s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s)),
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
@@ -359,7 +364,7 @@ const cases = [
       s.apm(["install", SAMPLE, "-g", "-t", "claude"]);
       s.apm(["install", "-g", "-t", "claude"], claudeWork(s));
     },
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
@@ -367,7 +372,7 @@ const cases = [
   {
     name: "apm-uninstall-selected-profile-retry.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
     exit: 0,
   },
@@ -378,21 +383,25 @@ const cases = [
       s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s));
       s.apm(["install", "-g", "-t", "claude"]);
     },
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
     exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-retry-reverse.txt",
     sameSandbox: true,
-    capture: ["anon", ["uninstall", SAMPLE, "-g"]],
+    capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
     exit: 0,
   },
 ];
 
-const CAPTURED_COMMANDS_QUOTA = 20;
+const CAPTURED_COMMANDS_CALLS = 20;
+const SETUP_INSTALLS = 16;
+const CALLS_PER_ANONYMOUS_INSTALL = 2;
+const FULL_RUN_QUOTA =
+  CAPTURED_COMMANDS_CALLS + SETUP_INSTALLS * CALLS_PER_ANONYMOUS_INSTALL;
 
 function baseEnv() {
   const env = { ...process.env, NO_COLOR: "1" };
@@ -402,32 +411,31 @@ function baseEnv() {
     "GITHUB_APM_PAT",
     "APM_GITHUB_AUTH_FIRST",
     "COLUMNS",
+    "CI",
   ]) {
     delete env[key];
   }
   return env;
 }
 
-export function sandbox(root, token) {
+export function sandbox(root) {
   const home = realpathSync(mkdtempSync(join(root, "h")));
   const repo = join(home, "repo");
   const neutral = join(home, "neutral");
   mkdirSync(repo);
   mkdirSync(neutral);
   execFileSync("git", ["init", "-q"], { cwd: repo });
-  const env = (auth, columns) => ({
+  const env = (columns) => ({
     ...baseEnv(),
     HOME: home,
-    ...(auth === "authed"
-      ? { GITHUB_APM_PAT: token, GITHUB_TOKEN: token }
-      : { GIT_TERMINAL_PROMPT: "0" }),
+    GIT_TERMINAL_PROMPT: "0",
     ...(columns ? { COLUMNS: String(columns) } : {}),
   });
   const box = { home, repo, neutral, env, cwd: repo };
   box.apm = (args, extraEnv = {}) => {
     const run = spawnSync("apm", args, {
       cwd: box.cwd,
-      env: { ...env("authed"), APM_GITHUB_AUTH_FIRST: "1", ...extraEnv },
+      env: { ...env(), APM_GITHUB_AUTH_FIRST: "1", ...extraEnv },
       stdio: "ignore",
     });
     if (run.status !== 0)
@@ -438,11 +446,10 @@ export function sandbox(root, token) {
 
 // Both streams share one descriptor so they interleave as apm wrote them.
 export function capture(box, row, file) {
-  const [auth, args] = row.capture;
   const fd = openSync(file, "w");
-  const run = spawnSync("apm", args, {
+  const run = spawnSync("apm", row.capture, {
     cwd: box.cwd,
-    env: { ...box.env(auth, row.columns), ...(row.env?.(box) ?? {}) },
+    env: { ...box.env(row.columns), ...(row.env?.(box) ?? {}) },
     stdio: [
       "ignore",
       row.streams === "err" ? "ignore" : fd,
@@ -455,18 +462,11 @@ export function capture(box, row, file) {
   return { text, exit: run.status };
 }
 
-async function main() {
-  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const quota = await checkQuota(CAPTURED_COMMANDS_QUOTA);
-  if (!quota.ok) {
-    console.error(
-      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${CAPTURED_COMMANDS_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
-    );
-    process.exit(1);
-  }
-  const token = execFileSync("gh", ["auth", "token"], {
-    encoding: "utf8",
-  }).trim();
+export const caseNames = cases.map((row) => row.name);
+
+export async function captureAll(repoRoot, names) {
+  const quota = await checkQuota(FULL_RUN_QUOTA);
+  if (!quota.ok) return { status: "quota-short", quota };
   const outDir = join(repoRoot, ".logs/apm-captures");
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
@@ -474,15 +474,12 @@ async function main() {
   console.log(execFileSync("apm", ["--version"], { encoding: "utf8" }).trim());
 
   let box;
-  let failed = false;
   const verdicts = new Map();
   try {
-    const only = process.argv.indexOf("--only");
-    const names = only === -1 ? null : process.argv.slice(only + 1);
     for (const row of cases) {
-      if (names !== null && !names.includes(row.name)) continue;
+      if (!names.includes(row.name)) continue;
       if (!row.sameSandbox) {
-        box = sandbox(root, token);
+        box = sandbox(root);
         box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
       }
       const fixture = join(repoRoot, "tests/fixtures", row.name);
@@ -501,26 +498,49 @@ async function main() {
         result = `error: ${error.message}`;
       }
       verdicts.set(row.name, result);
-      if (result !== "same" && result !== "differs") failed = true;
       console.log(`${result.padEnd(14)} ${row.name}`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  if (process.argv.includes("--write")) {
-    for (const [name, result] of verdicts) {
-      if (result === "differs" || result === "new") {
-        copyFileSync(
-          join(outDir, name),
-          join(repoRoot, "tests/fixtures", name),
-        );
-      }
+  return { status: "captured", quota, verdicts, outDir };
+}
+
+export function writeChanged(repoRoot, outDir, verdicts) {
+  const written = [];
+  for (const [name, result] of verdicts) {
+    if (result === "differs" || result === "new") {
+      copyFileSync(join(outDir, name), join(repoRoot, "tests/fixtures", name));
+      written.push(name);
     }
+  }
+  return written;
+}
+
+async function main() {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const onlyAt = process.argv.indexOf("--only");
+  const run = await captureAll(
+    repoRoot,
+    onlyAt === -1 ? caseNames : process.argv.slice(onlyAt + 1),
+  );
+  const { quota, verdicts, outDir } = run;
+  if (run.status === "quota-short") {
+    console.error(
+      `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
+    );
+    process.exit(1);
+  }
+  if (process.argv.includes("--write")) {
+    writeChanged(repoRoot, outDir, verdicts);
     const readme = join(repoRoot, "tests/fixtures/README.md");
     writeFileSync(readme, markRows(readFileSync(readme, "utf8"), verdicts));
     console.log("fixtures and README marks written");
   }
   console.log(`captures in ${outDir}`);
+  const failed = [...verdicts.values()].some(
+    (result) => result !== "same" && result !== "differs",
+  );
   process.exit(failed ? 1 : 0);
 }
 

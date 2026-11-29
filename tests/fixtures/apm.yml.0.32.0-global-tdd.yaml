@@ -9,7 +9,7 @@ targets:
   - claude
 dependencies:
   apm:
-    - git: fimoklei/agent-harness
+    - git: fimoklei/maestro-test-harness
       ref: v0.6.0
       skills:
         - tdd
