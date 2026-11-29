@@ -131,7 +131,7 @@
       "rebaseWhen": "behind-base-branch",
       "prBodyNotes": [
         "**apm bump.** This raises the ceiling of the supported apm range in `apm-range.json` to a new apm release; the floor stays where the operator set it. Spec: #1993.",
-        "Merge policy: Renovate squash-merges this pull request itself once both apm legs return `merge` and `verify` is green on the newest `main` (ADR-0017's one exception). A held bump (label `held-apm-bump`) waits for the operator: adapt it with the apm upgrade runbook (`docs/agents/apm-upgrade.md`), or close it to skip this release. A bump that carries a commit by anyone but Renovate or the fixtures bot is never merged by Renovate; the operator merges it. A commit that claims either bot's email but that GitHub did not sign fails `verify`."
+        "Merge policy: Renovate squash-merges this pull request itself once both apm legs return `merge` and `verify` is green on the newest `main` (ADR-0017's one exception). A held bump (label `held-apm-bump`) waits for the operator: adapt it with the apm upgrade runbook (`docs/agents/apm-upgrade.md`), or close it to skip this release. A bump that carries a commit by anyone but Renovate or the fixtures bot is never merged by Renovate; the operator merges it. A commit that claims either bot's email fails `verify` when GitHub did not sign it or when it changes a file outside that bot's paths (`apm-range.json` for Renovate, `tests/fixtures/` for the fixtures bot)."
       ]
     }
   ]

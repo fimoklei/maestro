@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { forgedCommits } from "../../scripts/apm-bot-commits.mjs";
+import {
+  commitFiles,
+  forgedCommits,
+  incompleteList,
+  strayCommits,
+} from "../../scripts/apm-bot-commits.mjs";
 
 const FIXTURES_BOT = "41898282+github-actions[bot]@users.noreply.github.com";
 const RENOVATE = "29139614+renovate[bot]@users.noreply.github.com";
@@ -96,5 +101,159 @@ describe("forgedCommits", () => {
         }),
       ]),
     ).toEqual(["h8"]);
+  });
+});
+
+describe("incompleteList", () => {
+  const listed = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ sha: String(index) }));
+
+  it("accepts a list that holds every commit the pull request counts", () => {
+    expect(incompleteList(3, listed(3))).toBeNull();
+  });
+
+  it("refuses a list shorter than the pull request's commit count", () => {
+    expect(incompleteList(4, listed(3))).toBe(
+      "the pull request counts 4 commits, the list holds 3",
+    );
+  });
+
+  it("refuses a list at the endpoint's cap of 250, which may hide more", () => {
+    expect(incompleteList(250, listed(250))).toBe(
+      "the pull request counts 250 commits, more than the endpoint lists",
+    );
+  });
+
+  it("refuses a commit count that is not a number", () => {
+    expect(incompleteList("3", listed(3))).toBe(
+      "the pull request's commit count is not a whole number",
+    );
+  });
+});
+
+describe("strayCommits", () => {
+  const scopes = [
+    { email: FIXTURES_BOT, paths: ["tests/fixtures/"] },
+    { email: RENOVATE, paths: ["apm-range.json"] },
+  ];
+  const by = (sha: string, author: string) =>
+    commit(sha, author, webFlow, signed);
+  const changed =
+    (files: Record<string, string[]>) =>
+    (sha: string): string[] =>
+      files[sha] ?? [];
+
+  it("trusts a fixtures bot commit that changes only fixtures", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("a1", FIXTURES_BOT)],
+        changed({ a1: ["tests/fixtures/apm/0.39.1/install.json"] }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("trusts Renovate's commit that changes only apm-range.json", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("b2", RENOVATE)],
+        changed({ b2: ["apm-range.json"] }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("names a fixtures bot commit that changes a file outside the fixtures", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("c3", FIXTURES_BOT)],
+        changed({ c3: ["tests/fixtures/a.json", "scripts/apm-gate.mjs"] }),
+      ),
+    ).toEqual(["c3"]);
+  });
+
+  it("names a Renovate commit that changes more than apm-range.json", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("d4", RENOVATE)],
+        changed({ d4: ["apm-range.json", "renovate.json"] }),
+      ),
+    ).toEqual(["d4"]);
+  });
+
+  it("names a fixtures bot commit that touches apm-range.json, Renovate's file", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("e5", FIXTURES_BOT)],
+        changed({ e5: ["apm-range.json"] }),
+      ),
+    ).toEqual(["e5"]);
+  });
+
+  it("holds a commit that claims both bots to the paths both allow", () => {
+    const both = commit(
+      "f6",
+      RENOVATE,
+      { email: FIXTURES_BOT, login: null },
+      signed,
+    );
+    expect(
+      strayCommits(scopes, [both], changed({ f6: ["apm-range.json"] })),
+    ).toEqual(["f6"]);
+  });
+
+  it("matches a path by its folder, not by a shared prefix", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("g7", FIXTURES_BOT)],
+        changed({ g7: ["tests/fixtures-evil/a.json"] }),
+      ),
+    ).toEqual(["g7"]);
+  });
+
+  it("reads no files of a commit by anyone else", () => {
+    const agent = { email: "agent@example.com", login: null };
+    const unread = (sha: string): string[] => {
+      throw new Error(`read ${sha}`);
+    };
+    expect(
+      strayCommits(
+        scopes,
+        [commit("h8", "agent@example.com", agent, signed)],
+        unread,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("commitFiles", () => {
+  const page = (...filenames: string[]) => ({
+    files: filenames.map((filename) => ({ filename })),
+  });
+
+  it("reads the file names across every page of a commit", () => {
+    expect(
+      commitFiles([page("apm-range.json"), page("tests/fixtures/a.json")]),
+    ).toEqual(["apm-range.json", "tests/fixtures/a.json"]);
+  });
+
+  it.each([
+    ["not a list of pages", { files: [] }],
+    ["a page without files", [{}]],
+    ["a file without a name", [{ files: [{ status: "added" }] }]],
+    ["a name that is not a string", [{ files: [{ filename: 7 }] }]],
+  ])("refuses %s", (_, pages) => {
+    expect(() => commitFiles(pages)).toThrow("unexpected commit shape");
+  });
+
+  it("refuses a commit at the endpoint's cap of 3000 files, which may hide more", () => {
+    const names = Array.from({ length: 3000 }, (_, i) => `tests/fixtures/${i}`);
+    expect(() => commitFiles([page(...names)])).toThrow(
+      "the commit lists 3000 files, more than the endpoint returns",
+    );
   });
 });
