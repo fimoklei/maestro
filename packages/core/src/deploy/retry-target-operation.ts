@@ -10,6 +10,8 @@ import { discardDroppedCopies } from "./discard-dropped-copies";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
   type CopyBlock,
+  handMadeField,
+  handMadeMet,
   LocalCopyGuard,
   linkedField,
 } from "./local-copy-guard";
@@ -36,6 +38,7 @@ export type RetryTargetOperationError =
   | "deployed-unreadable"
   | "lockfile-malformed"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
   | "retry-incomplete"
@@ -53,11 +56,13 @@ export type RetryTargetOperationResult =
       ok: false;
       error: RetryTargetOperationError;
       linked?: LinkedDestination;
+      handMade?: readonly string[];
       copyReceipt?: string;
     };
 
 const COPY_ERRORS: Record<CopyBlock, RetryTargetOperationError> = {
   linked: "destination-symlinked",
+  "hand-made": "hand-made-skill-folder",
   "local-edits": "deployed-diverged-from-lock",
   unverified: "deployed-unverifiable",
   unreadable: "deployed-unreadable",
@@ -72,7 +77,11 @@ export class RetryTargetOperation {
     copyGuard?: Pick<LocalCopyGuard, "check" | "admits">;
     deployedContent: Pick<
       DeployedContentPort,
-      "readLockfile" | "classify" | "contentDigest" | "linkedDestination"
+      | "readLockfile"
+      | "classify"
+      | "contentDigest"
+      | "linkedDestination"
+      | "handMadeFolders"
     >;
     toolPresence: ToolPresencePort;
     canonicalPath: (path: string) => Promise<string>;
@@ -150,6 +159,7 @@ export class RetryTargetOperation {
           ok: false,
           error: COPY_ERRORS[admitted.blocked],
           ...linkedField(admitted),
+          ...handMadeField(admitted),
           ...(admitted.receipt === null
             ? {}
             : { copyReceipt: admitted.receipt }),
@@ -203,6 +213,16 @@ export class RetryTargetOperation {
                   writtenEverywhere(report, name),
                 ),
         };
+      }
+      if (applied.error === "hand-made-skill-folder") {
+        const handMade = await handMadeMet(this.copyGuard, {
+          ...scope,
+          names: record.desired,
+          ...(tools === undefined ? {} : { tools }),
+        });
+        return handMade === undefined
+          ? { ok: false, error: "retry-failed" }
+          : { ok: false, error: applied.error, handMade };
       }
       return {
         ok: false,

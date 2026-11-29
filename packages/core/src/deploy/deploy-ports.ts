@@ -12,7 +12,14 @@ export type ResolveLatestTagResult =
 
 export type DeploySkillDriverResult =
   | { ok: true }
-  | { ok: false; reason: "destination-symlinked" | "timed-out" | "failed" };
+  | {
+      ok: false;
+      reason:
+        | "destination-symlinked"
+        | "unmanaged-conflict"
+        | "timed-out"
+        | "failed";
+    };
 
 export type RemoveSkillDriverResult =
   | { ok: true }
@@ -47,6 +54,7 @@ export type DeployedContentState =
   | "clean"
   | "diverged"
   | "unverifiable"
+  | "hand-made"
   | "unreadable"
   | "lockfile-malformed";
 
@@ -72,6 +80,13 @@ export type DeployedContentPort = {
     tools?: readonly SupportedTool[];
     deployRoot?: string;
   }): Promise<LinkedDestination | null>;
+  handMadeFolders(input: {
+    target: DeployTarget;
+    name: string;
+    tools?: readonly SupportedTool[];
+    deployRoot?: string;
+    lockfile: LockfileReading;
+  }): Promise<string[]>;
 };
 
 export type LinkedDestination = {

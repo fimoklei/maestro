@@ -30,6 +30,7 @@ type SelectionError =
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "apply-incomplete"
   | "apply-timed-out"
   | "apply-failed";
@@ -148,7 +149,9 @@ function refusalFor(
     ? "apply-timed-out"
     : ran.reason === "destination-symlinked"
       ? "destination-symlinked"
-      : "apply-failed";
+      : ran.reason === "unmanaged-conflict"
+        ? "hand-made-skill-folder"
+        : "apply-failed";
 }
 
 async function verify(

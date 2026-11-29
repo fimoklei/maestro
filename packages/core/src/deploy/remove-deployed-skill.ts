@@ -22,14 +22,15 @@ import {
 import type { GitOrigin } from "./git-origin";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
-  type CopyFinding,
   type CopyVerdict,
+  handMadeMet,
   type LocalCopyCheck,
   LocalCopyGuard,
   linkedIn,
 } from "./local-copy-guard";
 import { isValidSkillSlug } from "./package-ref";
 import { RemoveConsentIssuer } from "./remove-consent";
+import { type EditedFolders, editedFolders } from "./remove-edited-folders";
 import type { WriteReport } from "./write-report";
 
 export type DeployedRefPort = {
@@ -63,6 +64,7 @@ export type RemoveDeployedSkillError =
   | "manifest-legacy-entry"
   | "operation-unfinished"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "remove-incomplete"
   | "remove-timed-out"
   | "remove-timed-out-unrecorded"
@@ -102,45 +104,6 @@ const repoCheck = (verdict: CopyVerdict): RemoveCheck => ({
 const soleVerdictOrUnreadable = (copies: LocalCopyCheck): CopyVerdict =>
   copies.findings[0]?.verdict ?? "unreadable";
 
-const editedTools = (findings: readonly CopyFinding[]): SupportedTool[] =>
-  findings.flatMap((finding) =>
-    finding.verdict === "local-edits" &&
-    finding.tool !== null &&
-    finding.deployRoot === undefined
-      ? [finding.tool]
-      : [],
-  );
-
-const editedFormerFolders = (findings: readonly CopyFinding[]): string[] =>
-  findings.flatMap((finding) =>
-    finding.verdict === "local-edits" && finding.deployRoot !== undefined
-      ? [formerFolderPath(finding.deployRoot)]
-      : [],
-  );
-
-type EditedFolders = {
-  folders?: string[];
-  notWritten?: string[];
-  former?: string[];
-};
-
-function editedFolders(
-  findings: readonly CopyFinding[],
-  detected: readonly SupportedTool[],
-  layout: GlobalLayout,
-): EditedFolders {
-  const tools = editedTools(findings);
-  const notWritten = tools.filter((tool) => !detected.includes(tool));
-  const former = editedFormerFolders(findings);
-  const pathOf = (tool: SupportedTool) => globalFolderPath(tool, layout);
-  const folders = [...tools.map(pathOf), ...former];
-  return {
-    ...(folders.length === 0 ? {} : { folders }),
-    ...(notWritten.length === 0 ? {} : { notWritten: notWritten.map(pathOf) }),
-    ...(former.length === 0 ? {} : { former }),
-  };
-}
-
 type RemoveState = "removed" | "not-removed" | "not-confirmed";
 
 const PROBE_STATES: Record<DeployedContentState, RemoveState> = {
@@ -148,6 +111,7 @@ const PROBE_STATES: Record<DeployedContentState, RemoveState> = {
   clean: "not-removed",
   diverged: "not-removed",
   unverifiable: "not-removed",
+  "hand-made": "not-removed",
   unreadable: "not-confirmed",
   "lockfile-malformed": "not-confirmed",
 };
@@ -197,6 +161,7 @@ type RemoveDeployedSkillResult =
       ok: false;
       error: RemoveDeployedSkillError;
       linked?: LinkedDestination;
+      handMade?: readonly string[];
       report?: WriteReport;
       check?: RemoveCheck;
       receipt?: string;
@@ -241,7 +206,11 @@ export class RemoveDeployedSkill {
     copyGuard?: Pick<LocalCopyGuard, "check" | "admits">;
     deployedContent: Pick<
       DeployedContentPort,
-      "readLockfile" | "classify" | "contentDigest" | "linkedDestination"
+      | "readLockfile"
+      | "classify"
+      | "contentDigest"
+      | "linkedDestination"
+      | "handMadeFolders"
     >;
     apm: Pick<ApmDriverPort, "removeSkill">;
     toolPresence: ToolPresencePort;
@@ -630,6 +599,23 @@ export class RemoveDeployedSkill {
           linked: priced.linked,
         };
       }
+      const rest =
+        plan.kind === "root"
+          ? plan.previous.filter((each) => each !== input.name)
+          : [];
+      const metBefore = await handMadeMet(this.copyGuard, {
+        write: "remove",
+        target,
+        names: rest,
+        ...(detected === undefined ? {} : { tools: detected }),
+      });
+      if (metBefore !== undefined) {
+        return {
+          ok: false,
+          error: "hand-made-skill-folder",
+          handMade: metBefore,
+        };
+      }
       const refusal = priced.copies.findings
         .map((finding) => GUARD_REFUSALS[finding.verdict])
         .find((error) => error !== undefined);
@@ -666,11 +652,25 @@ export class RemoveDeployedSkill {
           return { ok: false, error: failure, linked };
         }
       }
+      if (failure === "hand-made-skill-folder") {
+        const met = await handMadeMet(this.copyGuard, {
+          write: "remove",
+          target,
+          names: rest,
+          ...(detected === undefined ? {} : { tools: detected }),
+        });
+        if (met !== undefined) {
+          return { ok: false, error: failure, handMade: met };
+        }
+      }
       if (failure !== null) {
         return {
           ok: false,
           error:
-            failure === "destination-symlinked" ? "remove-failed" : failure,
+            failure === "destination-symlinked" ||
+            failure === "hand-made-skill-folder"
+              ? "remove-failed"
+              : failure,
           report: await this.probeReport(
             target,
             input.name,
@@ -726,7 +726,8 @@ export class RemoveDeployedSkill {
     }
     return applied.error === "manifest-not-recognised" ||
       applied.error === "manifest-legacy-entry" ||
-      applied.error === "destination-symlinked"
+      applied.error === "destination-symlinked" ||
+      applied.error === "hand-made-skill-folder"
       ? applied.error
       : applied.error === "apply-incomplete"
         ? "remove-incomplete"

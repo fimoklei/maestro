@@ -93,6 +93,9 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
   does not manage` as a linked destination. Report that uninstall phrase as
   a link only when `linkedDestination` finds one; otherwise as a failed
   removal.
+- Read `conflicts with unmanaged file` as a hand-made skill folder. Name its
+  path from Maestro's own re-check, never from apm's output; when the
+  re-check finds none, report a failed write.
 - Classify auth-required only at `apm view`, only on the phrases
   `Authentication failed` / `No token available` (case-insensitive). Never
   echo matched output (`security.md`). The same phrases can appear in

@@ -147,11 +147,95 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
     await expect(classify(fake.content)).resolves.toBe("unverifiable");
   });
 
-  it("reports unverifiable when deployed files exist with no lockfile entry", async () => {
+  it("reports hand-made when files sit in a skill folder no lockfile entry lists", async () => {
     const fake = adapterOn();
     fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
     writeYaml(fake, "dependencies: []\n");
+    await expect(classify(fake.content)).resolves.toBe("hand-made");
+  });
+
+  it("reports hand-made when files sit in a skill folder and the target has no lockfile", async () => {
+    const fake = adapterOn();
+    fake.tree.write(at(".agents/skills/tdd/SKILL.md"), "local\n");
+    await expect(classify(fake.content)).resolves.toBe("hand-made");
+  });
+
+  it("reports hand-made for one tool's folder when the record lists only the other tool's", async () => {
+    const fake = adapterOn();
+    const body = "deployed\n";
+    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), body);
+    fake.tree.write(at(".agents/skills/tdd/SKILL.md"), "local\n");
+    writeYaml(
+      fake,
+      [
+        "dependencies:",
+        "  - virtual_path: .apm/skills/tdd",
+        "    package_type: claude_skill",
+        "    resolved_ref: v0.5.1",
+        "    deployed_files:",
+        "      - .claude/skills/tdd",
+        "      - .claude/skills/tdd/SKILL.md",
+        "    deployed_file_hashes:",
+        `      .claude/skills/tdd/SKILL.md: ${sha(Buffer.from(body))}`,
+        "",
+      ].join("\n"),
+    );
+    await expect(classify(fake.content)).resolves.toBe("hand-made");
+    await expect(classify(fake.content, { tools: ["claude"] })).resolves.toBe(
+      "clean",
+    );
+  });
+
+  it("reports unverifiable when the record lists the folder but holds no hashes", async () => {
+    const fake = adapterOn();
+    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
+    writeYaml(
+      fake,
+      [
+        "dependencies:",
+        "  - repo_url: fimoklei/agent-harness",
+        "    package_type: apm_package",
+        "    resolved_ref: v0.6.0",
+        "    deployed_files:",
+        "      - .claude/skills/tdd",
+        "      - .claude/skills/tdd/SKILL.md",
+        "",
+      ].join("\n"),
+    );
     await expect(classify(fake.content)).resolves.toBe("unverifiable");
+  });
+
+  describe("handMadeFolders", () => {
+    it("names every skill folder whose files no lockfile entry lists", async () => {
+      const fake = adapterOn();
+      fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "local\n");
+      fake.tree.write(at(".agents/skills/tdd/SKILL.md"), "local\n");
+      const lockfile = await fake.content.readLockfile(fakeRepoTarget);
+      await expect(
+        fake.content.handMadeFolders({
+          target: fakeRepoTarget,
+          name: "tdd",
+          lockfile,
+        }),
+      ).resolves.toEqual([at(".claude/skills/tdd"), at(".agents/skills/tdd")]);
+    });
+
+    it("names none for a copy the record lists, hashes or not", async () => {
+      const fake = adapterOn();
+      fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
+      writeYaml(
+        fake,
+        "dependencies:\n  - virtual_path: .apm/skills/tdd\n    package_type: claude_skill\n    resolved_ref: v0.5.1\n",
+      );
+      const lockfile = await fake.content.readLockfile(fakeRepoTarget);
+      await expect(
+        fake.content.handMadeFolders({
+          target: fakeRepoTarget,
+          name: "tdd",
+          lockfile,
+        }),
+      ).resolves.toEqual([]);
+    });
   });
 
   it("reports not-deployed when the deployed copy was fully deleted", async () => {
@@ -531,7 +615,7 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
       const fake = adapterOn();
       fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "skill\n");
       fake.tree.symlink(fake.lockfilePath, "/gone/apm.lock.yaml");
-      await expect(classify(fake.content)).resolves.toBe("unverifiable");
+      await expect(classify(fake.content)).resolves.toBe("hand-made");
     });
 
     it("reads a looping lockfile link as malformed, never as no lockfile", async () => {

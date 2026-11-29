@@ -7,7 +7,7 @@ import { deployWorld, HOME } from "../helpers/deploy-world";
 const SKILLS = ["tdd", "review", "docs"];
 
 describe("bulk deploy journey", () => {
-  it("installs the clean names at once and deploys the held one on its own receipt", async () => {
+  it("installs the clean names at once and deploys the held one once its folder is renamed", async () => {
     const w = deployWorld({ released: SKILLS });
     w.disk.write(`${HOME}/.claude/skills/docs/SKILL.md`, "hand-written\n");
 
@@ -21,30 +21,24 @@ describe("bulk deploy journey", () => {
       { name: "tdd", version: "v0.5.1" },
       { name: "review", version: "v0.5.1" },
     ]);
-    expect(report.attention).toEqual([
+    expect(report.attention).toEqual([]);
+    expect(report.failed).toEqual([
       {
-        name: "docs",
-        error: "deployed-unverifiable",
-        forceable: true,
-        copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
-        blockingCopies: [
-          {
-            name: "docs",
-            verdict: "unverified",
-            folders: ["~/.claude/skills"],
-          },
-        ],
+        error: "hand-made-skill-folder",
+        names: ["docs"],
+        handMade: [`${HOME}/.claude/skills/docs`],
       },
     ]);
     expect(w.installs.map((install) => install.skills)).toEqual([
       ["tdd", "review"],
     ]);
 
+    w.disk.remove(`${HOME}/.claude/skills/docs`);
+    w.disk.write(`${HOME}/.claude/skills/my-docs/SKILL.md`, "hand-written\n");
     const single = await w.post("/api/deploy", {
       type: "skill",
       name: "docs",
       target: { kind: "global" },
-      confirmedCopyReceipt: report.attention[0]?.copyReceipt,
     });
     expect(single.status).toBe(200);
 

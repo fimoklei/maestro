@@ -45,6 +45,7 @@ const withLinks = (
     classify: (input) => none.classify(input),
     contentDigest: (input) => none.contentDigest(input),
     linkedDestination,
+    handMadeFolders: (input) => none.handMadeFolders(input),
   };
 };
 
@@ -112,6 +113,7 @@ const buildDeps = (
         tools?: readonly SupportedTool[];
       }) => noCopies.contentDigest(input),
       linkedDestination: async () => null,
+      handMadeFolders: async () => [],
     },
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: {
@@ -1625,6 +1627,7 @@ describe("DeploySkill.executeBatch", () => {
         classify: (input) => edited.classify(input),
         contentDigest: (input) => edited.contentDigest(input),
         linkedDestination: async () => null,
+        handMadeFolders: async () => [],
       },
     });
     installs = deployed;
@@ -1942,6 +1945,7 @@ describe("DeploySkill.executeBatch", () => {
                 path: "/registered/repo/.claude/skills/docs",
               }
             : null,
+        handMadeFolders: (input) => copies.handMadeFolders(input),
       },
     });
     const deploy = new DeploySkill(deps);

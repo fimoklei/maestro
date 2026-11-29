@@ -57,6 +57,10 @@ function guardOver(
         onRead.place(input.target, input.name);
         return fake.content.linkedDestination(input);
       },
+      handMadeFolders: async (input) => {
+        onRead.place(input.target, input.name);
+        return fake.content.handMadeFolders(input);
+      },
     },
   });
   return { guard, calls, fake };
@@ -84,8 +88,14 @@ describe("LocalCopyGuard", () => {
     const check = await guard.check({ ...scope, names: ["tdd", "grill"] });
 
     expect(check.findings).toEqual([
-      { name: "tdd", tool: null, verdict: "clean", linked: null },
-      { name: "grill", tool: null, verdict: "clean", linked: null },
+      { name: "tdd", tool: null, verdict: "clean", linked: null, handMade: [] },
+      {
+        name: "grill",
+        tool: null,
+        verdict: "clean",
+        linked: null,
+        handMade: [],
+      },
     ]);
     expect(guard.admits(scope, check)).toEqual({ ok: true });
   });
@@ -243,7 +253,13 @@ describe("LocalCopyGuard", () => {
     const check = await guard.check({ ...scope, names: ["tdd"] });
 
     expect(check.findings).toEqual([
-      { name: "tdd", tool: null, verdict: "unreadable", linked: null },
+      {
+        name: "tdd",
+        tool: null,
+        verdict: "unreadable",
+        linked: null,
+        handMade: [],
+      },
     ]);
   });
 
@@ -275,8 +291,20 @@ describe("LocalCopyGuard", () => {
       { name: "tdd", tools: ["codex"] },
     ]);
     expect(check.findings).toEqual([
-      { name: "tdd", tool: "claude", verdict: "clean", linked: null },
-      { name: "tdd", tool: "codex", verdict: "local-edits", linked: null },
+      {
+        name: "tdd",
+        tool: "claude",
+        verdict: "clean",
+        linked: null,
+        handMade: [],
+      },
+      {
+        name: "tdd",
+        tool: "codex",
+        verdict: "local-edits",
+        linked: null,
+        handMade: [],
+      },
     ]);
     const refused = guard.admits(scope, check);
     expect(refused.ok).toBe(false);
@@ -319,6 +347,7 @@ describe("LocalCopyGuard", () => {
         contentDigest: async (input) => copy.content.contentDigest(input),
         linkedDestination: async (input) =>
           copy.content.linkedDestination(input),
+        handMadeFolders: async (input) => copy.content.handMadeFolders(input),
       },
     });
 
@@ -405,6 +434,49 @@ describe("LocalCopyGuard", () => {
     });
   });
 
+  it("refuses every hand-made skill folder before any consent, naming each one", async () => {
+    const copies = deployedCopies([
+      {
+        target: repo,
+        name: "tdd",
+        state: { claude: "clean", codex: "not-deployed" },
+      },
+      { target: repo, name: "grill", state: "not-deployed" },
+    ]);
+    copies.tree.write("/repo/.agents/skills/tdd/SKILL.md", "local\n");
+    copies.tree.write("/repo/.claude/skills/grill/SKILL.md", "local\n");
+    const guard = new LocalCopyGuard({ content: copies.content });
+    const scope = { write: "deploy", target: repo } as const;
+    const check = await guard.check({
+      ...scope,
+      names: ["tdd", "grill"],
+      tools: ["claude", "codex"],
+    });
+
+    expect(guard.admits(scope, check, guard.receipt(scope, check))).toEqual({
+      ok: false,
+      blocked: "hand-made",
+      handMade: ["/repo/.agents/skills/tdd", "/repo/.claude/skills/grill"],
+      check,
+      receipt: null,
+    });
+  });
+
+  it("keeps a recorded copy with no hashes on consent, never as hand-made", async () => {
+    const copies = deployedCopies([
+      { target: repo, name: "tdd", state: "unverifiable" },
+    ]);
+    const guard = new LocalCopyGuard({ content: copies.content });
+    const scope = { write: "deploy", target: repo } as const;
+    const check = await guard.check({ ...scope, names: ["tdd"] });
+
+    const decision = guard.admits(scope, check);
+    expect(decision).toMatchObject({ ok: false, blocked: "unverified" });
+    expect(guard.admits(scope, check, guard.receipt(scope, check))).toEqual({
+      ok: true,
+    });
+  });
+
   it("still blocks an edited copy whose bytes could not be read for consent", async () => {
     const fake = inMemoryDeployedContent();
     fake.setCopy(repo, "tdd", "diverged");
@@ -413,6 +485,7 @@ describe("LocalCopyGuard", () => {
         readLockfile: (target) => fake.content.readLockfile(target),
         classify: (input) => fake.content.classify(input),
         linkedDestination: (input) => fake.content.linkedDestination(input),
+        handMadeFolders: (input) => fake.content.handMadeFolders(input),
         contentDigest: async () => {
           throw new Error("unreadable bytes");
         },

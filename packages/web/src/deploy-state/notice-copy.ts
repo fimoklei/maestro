@@ -31,6 +31,13 @@ import {
 } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
+  handMadeFallback,
+  handMadeNotice,
+  handMadeOf,
+  WRITE_REFUSAL_STEPS,
+  withHandMade,
+} from "./hand-made-notice-copy";
+import {
   linkedNotice,
   linkedOf,
   unnamedLink,
@@ -211,6 +218,10 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "destination-symlinked": {
     message: `Nothing was written. ${unnamedLink(DEPLOY_AGAIN)}`,
   },
+  "hand-made-skill-folder": handMadeFallback(
+    "deploy",
+    ...WRITE_REFUSAL_STEPS.deploy,
+  ),
   "tag-check-timed-out": {
     message:
       "Nothing was deployed. Check your network connection, then deploy again.",
@@ -294,6 +305,10 @@ const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
   "destination-symlinked": {
     message: `Nothing was removed. ${unnamedLink(REMOVE_AGAIN)}`,
   },
+  "hand-made-skill-folder": handMadeFallback(
+    "remove",
+    ...WRITE_REFUSAL_STEPS.remove,
+  ),
   "remove-incomplete": {
     message: `The skill's files are still in the target. Select ${RETRY_REMOVAL} to run the same removal again.`,
     detail: FILES_REMAIN,
@@ -399,6 +414,10 @@ const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {
   "destination-symlinked": {
     message: `Nothing was written. ${unnamedLink(UPDATE_AGAIN)}`,
   },
+  "hand-made-skill-folder": handMadeFallback(
+    "update",
+    ...WRITE_REFUSAL_STEPS.update,
+  ),
   "preview-failed": {
     message: `Nothing was changed. Wait a moment, ${UPDATE_AGAIN}`,
   },
@@ -473,9 +492,13 @@ function noticeFor(
 export function deployNoticeFor(
   code: DeploySkillError,
   linked: LinkedDestination | undefined,
+  handMade: readonly string[] | undefined,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
   const notice = { label: REASON[code], ...body };
+  if (code === "hand-made-skill-folder") {
+    return handMadeNotice("deploy", handMade, ...WRITE_REFUSAL_STEPS.deploy);
+  }
   return code === "destination-symlinked" && linked !== undefined
     ? linkedNotice(linked, "Nothing was written.", DEPLOY_AGAIN)
     : notice;
@@ -492,7 +515,7 @@ export function deployRecoveryFor(
 export function deployAttentionNotice(
   row: BulkDeployReport["attention"][number],
 ): DeployStateNotice {
-  const notice = deployNoticeFor(row.error, undefined);
+  const notice = deployNoticeFor(row.error, undefined, undefined);
   const copies = row.blockingCopies ?? [];
   if (copies.every((copy) => copy.name === row.name)) {
     return notice;
@@ -529,27 +552,40 @@ export function deployAttentionNotice(
 export function deployNotice(error: unknown): DeployStateNotice {
   return error instanceof HttpError && Object.hasOwn(DEPLOY, error.code ?? "")
     ? // Object.hasOwn above proves the code is a key of DEPLOY.
-      deployNoticeFor(error.code as DeploySkillError, linkedOf(error))
+      deployNoticeFor(
+        error.code as DeploySkillError,
+        linkedOf(error),
+        handMadeOf(error),
+      )
     : noticeFor(DEPLOY, error, UNKNOWN_DEPLOY);
 }
 
+const withFolders = (
+  notice: DeployStateNotice,
+  error: unknown,
+  write: "update" | "remove",
+): DeployStateNotice =>
+  withHandMade(
+    withLinked(notice, error, ...WRITE_REFUSAL_STEPS[write]),
+    error,
+    write,
+  );
+
 /** The whole notice for a refused Update preview. */
 export function updatePreviewNotice(error: unknown): DeployStateNotice {
-  return withLinked(
+  return withFolders(
     noticeFor(UPDATE_PREVIEW, error, UNKNOWN_UPDATE),
     error,
-    "Nothing was written.",
-    UPDATE_AGAIN,
+    "update",
   );
 }
 
 /** The whole notice for a refused or failed Update. */
 export function updateNotice(error: unknown): DeployStateNotice {
-  return withLinked(
+  return withFolders(
     noticeFor(UPDATE, error, UNKNOWN_UPDATE_RUN),
     error,
-    "Nothing was written.",
-    UPDATE_AGAIN,
+    "update",
   );
 }
 
@@ -566,11 +602,10 @@ export function globalUpdateNotice(error: unknown): {
 
 /** The whole notice for a refused or failed removal. */
 export function removeNotice(error: unknown): DeployStateNotice {
-  const notice = withLinked(
+  const notice = withFolders(
     noticeFor(REMOVE, error, UNKNOWN_REMOVE),
     error,
-    "Nothing was removed.",
-    REMOVE_AGAIN,
+    "remove",
   );
   const folders = editedFolders(error, "folders");
   const notWritten = editedFolders(error, "notWritten");
@@ -696,6 +731,12 @@ function retryCopy(
       label: REASON["destination-symlinked"],
       message: `Nothing was changed. ${unnamedLink(again)}`,
     },
+    "hand-made-skill-folder": handMadeNotice(
+      operation.kind,
+      undefined,
+      "Nothing was changed.",
+      again,
+    ),
     "manifest-not-recognised": {
       label: REASON["manifest-not-recognised"],
       message: `Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, ${again}`,
@@ -738,6 +779,14 @@ export function retryNotice(
     if (error.code === "destination-symlinked" && linked !== undefined) {
       return linkedNotice(
         linked,
+        "Nothing was changed.",
+        `then select ${RETRY_LABELS[operation.kind]} again.`,
+      );
+    }
+    if (error.code === "hand-made-skill-folder") {
+      return handMadeNotice(
+        operation.kind,
+        handMadeOf(error),
         "Nothing was changed.",
         `then select ${RETRY_LABELS[operation.kind]} again.`,
       );

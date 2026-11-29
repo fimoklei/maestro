@@ -1,6 +1,11 @@
 import type { InventoryResult } from "../inventory/inventory-reader";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import type { SelectionResult, SelectionWriter } from "./apply-selection";
+import {
+  handMadeRefusal,
+  linkedRefusal,
+  ownCopyRefusal,
+} from "./copy-refusals";
 import type {
   ApmDriverPort,
   DeployedContentPort,
@@ -20,9 +25,11 @@ import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
   type CopyBlock,
   type CopyFinding,
-  copiesOf,
   copyKey,
   copyKeys,
+  handMadeField,
+  handMadeIn,
+  handMadeMet,
   LocalCopyGuard,
   linkedField,
   linkedIn,
@@ -84,6 +91,7 @@ export type DeploySkillError =
   | "no-supported-tool"
   | "auth-required"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "tag-check-timed-out"
   | "deploy-timed-out"
   | "deploy-failed"
@@ -99,6 +107,7 @@ export type DeploySkillResult =
       ok: false;
       error: DeploySkillError;
       linked?: LinkedDestination;
+      handMade?: readonly string[];
       copyReceipt?: string;
       blockingCopies?: BlockingCopy[];
     };
@@ -125,6 +134,7 @@ type BulkFailure = {
   error: DeploySkillError;
   names: string[];
   linked?: LinkedDestination;
+  handMade?: readonly string[];
 };
 
 export type BulkDeployReport = {
@@ -160,6 +170,7 @@ type SelectionError = Extract<SelectionResult, { ok: false }>["error"];
 
 const COPY_ERRORS: Record<CopyBlock, DeploySkillError> = {
   linked: "destination-symlinked",
+  "hand-made": "hand-made-skill-folder",
   "local-edits": "deployed-diverged-from-lock",
   unverified: "deployed-unverifiable",
   unreadable: "deployed-unreadable",
@@ -284,11 +295,12 @@ export class DeploySkill {
         });
         continue;
       }
-      const key = `${result.error}\0${result.linked?.kind ?? ""}\0${result.linked?.path ?? ""}`;
+      const key = `${result.error}\0${result.linked?.kind ?? ""}\0${result.linked?.path ?? ""}\0${(result.handMade ?? []).join("\0")}`;
       const line = failures.get(key) ?? {
         error: result.error,
         names: [],
         ...(result.linked ? { linked: result.linked } : {}),
+        ...(result.handMade ? { handMade: result.handMade } : {}),
       };
       line.names.push(name);
       failures.set(key, line);
@@ -516,11 +528,15 @@ export class DeploySkill {
       let check = await checkOver(tagged);
       const candidates: string[] = [];
       for (const name of tagged) {
-        const linked = linkedIn(
-          this.copyGuard.admits(scope, copiesOf(check, [name])),
+        const refusal = ownCopyRefusal(
+          this.copyGuard,
+          scope,
+          check,
+          deployed,
+          name,
         );
-        if (linked) {
-          results.set(name, linkedRefusal(linked));
+        if (refusal) {
+          results.set(name, refusal);
         } else {
           candidates.push(name);
         }
@@ -540,6 +556,13 @@ export class DeploySkill {
       if (linked) {
         for (const name of candidates) {
           results.set(name, linkedRefusal(linked));
+        }
+        return results;
+      }
+      const handMade = handMadeIn(admitted);
+      if (handMade) {
+        for (const name of candidates) {
+          results.set(name, handMadeRefusal(handMade));
         }
         return results;
       }
@@ -604,6 +627,7 @@ export class DeploySkill {
                 target,
                 name,
                 globalTools,
+                desired,
               ),
             );
           }
@@ -631,6 +655,7 @@ export class DeploySkill {
           ok: false,
           error: COPY_ERRORS[blocked ?? "unreadable"],
           ...linkedField(decision),
+          ...handMadeField(decision),
           ...(decision.ok || decision.receipt === null
             ? {}
             : {
@@ -720,7 +745,19 @@ export class DeploySkill {
     target: DeployTarget,
     name: string,
     tools: readonly SupportedTool[] | undefined,
+    desired: readonly string[],
   ): Promise<DeploySkillResult> {
+    if (error === "hand-made-skill-folder") {
+      const met = await handMadeMet(this.copyGuard, {
+        write: "deploy",
+        target,
+        names: desired,
+        ...(tools === undefined ? {} : { tools }),
+      });
+      if (met) {
+        return handMadeRefusal(met);
+      }
+    }
     if (error === "destination-symlinked") {
       const linked = await this.deps.deployedContent.linkedDestination({
         target,
@@ -743,10 +780,6 @@ export class DeploySkill {
               : await this.failureAt(lockKey),
     };
   }
-}
-
-function linkedRefusal(linked: LinkedDestination): DeploySkillResult {
-  return { ok: false, error: "destination-symlinked", linked };
 }
 
 function once<T>(read: () => Promise<T>): () => Promise<T> {

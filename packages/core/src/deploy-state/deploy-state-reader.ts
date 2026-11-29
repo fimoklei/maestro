@@ -245,7 +245,7 @@ export class DeployStateReader {
             .catch(() => false))
             ? "edits-in-harness"
             : "local-edits";
-        } else if (state === "unverifiable") {
+        } else if (state === "unverifiable" || state === "hand-made") {
           primitive.copy = "unverified";
         }
       }),

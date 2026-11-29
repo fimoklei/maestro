@@ -226,7 +226,12 @@ function BoxedRow({
         </span>
       )}
       {row.notice === undefined ? null : (
-        <span className={cn("flex flex-col gap-tight text-meta", ink)}>
+        <span
+          className={cn(
+            "flex min-w-0 flex-col gap-tight text-meta wrap-anywhere",
+            ink,
+          )}
+        >
           <span className="font-medium">{row.notice.label}</span>
           <span>
             <PhraseText copy={row.notice.message} />
