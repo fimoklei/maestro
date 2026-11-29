@@ -10,8 +10,6 @@ const PLAIN = {
   text: 'import { SubListRow } from "./sub-list-row";',
 };
 
-// `vitest related` follows imports, so a test that reads its package's source
-// from disk never counts as related (#1837).
 describe("sourceScanTests", () => {
   it("adds a test that reads its package's source when that source changed", () => {
     expect(
@@ -23,6 +21,24 @@ describe("sourceScanTests", () => {
     expect(
       sourceScanTests(["packages/core/src/drift.ts", "README.md"], [SCAN]),
     ).toEqual([]);
+  });
+
+  it("adds a test that names a changed file's path in a string", () => {
+    const reader = {
+      path: "tests/unit/ci-workflow.test.ts",
+      text: 'const workflow = readFileSync(".github/workflows/ci.yml", "utf8");',
+    };
+    expect(
+      sourceScanTests([".github/workflows/ci.yml"], [reader, PLAIN]),
+    ).toEqual([reader.path]);
+  });
+
+  it("adds nothing for a test that names a longer path ending in the changed one", () => {
+    const reader = {
+      path: "tests/unit/renovate.test.ts",
+      text: 'readFileSync("packages/web/renovate.json", "utf8")',
+    };
+    expect(sourceScanTests(["renovate.json"], [reader])).toEqual([]);
   });
 
   it("adds nothing when no test reads source from disk", () => {
