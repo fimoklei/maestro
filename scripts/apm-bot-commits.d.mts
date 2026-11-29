@@ -1,11 +1,13 @@
+type Person = { email?: string | null } | null;
+
 type PullCommit = {
   sha: string;
   commit: {
-    author: { email: string } | null;
-    committer: { email: string } | null;
-    verification: { verified: boolean; reason: string } | null;
+    author?: Person;
+    committer?: Person;
+    verification?: { verified: boolean; reason: string } | null;
   };
-  committer: { login: string } | null;
+  committer?: { login: string } | null;
 };
 
 type BotScope = { email: string; paths: string[] };
@@ -14,6 +16,8 @@ export function forgedCommits(
   botEmails: string[],
   commits: PullCommit[],
 ): string[];
+
+export function pullCommits(pages: unknown): PullCommit[];
 
 export function incompleteList(
   expected: unknown,

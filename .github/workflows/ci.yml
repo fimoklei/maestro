@@ -92,6 +92,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Install the script dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Scope
         id: scope
         env:
@@ -178,6 +183,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Install the script dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Download the verdicts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -240,6 +250,11 @@ jobs:
         with:
           node-version-file: base/.nvmrc
 
+      - name: Install the script dependencies
+        run: |
+          corepack enable
+          pnpm --dir base install --frozen-lockfile --ignore-scripts
+
       - name: Name the ceiling
         id: ceiling
         run: |
@@ -294,6 +309,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+
+      - name: Install the script dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Every bot commit is signed by GitHub
         env:

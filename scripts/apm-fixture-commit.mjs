@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
+
+import { shaped } from "./lib/shape.mjs";
 
 const FIXTURES = "tests/fixtures/";
 const MESSAGE = "test: refresh the apm fixtures on the ceiling apm";
@@ -29,6 +32,16 @@ export function fileChanges(staged, read) {
       .map(({ path }) => ({ path })),
   };
 }
+
+const CommitAnswer = z.object({
+  data: z.object({
+    createCommitOnBranch: z.object({ commit: z.object({ oid: z.string() }) }),
+  }),
+});
+
+export const committedOid = (answer) =>
+  shaped(CommitAnswer, answer, "commit answer").data.createCommitOnBranch.commit
+    .oid;
 
 const required = (name) => {
   const value = process.env[name];
@@ -68,13 +81,15 @@ function main() {
     message: { headline: MESSAGE },
     fileChanges: changes,
   };
-  const answer = JSON.parse(
-    execFileSync("gh", ["api", "graphql", "--input", "-"], {
-      encoding: "utf8",
-      input: JSON.stringify({ query: MUTATION, variables: { input } }),
-    }),
+  const oid = committedOid(
+    JSON.parse(
+      execFileSync("gh", ["api", "graphql", "--input", "-"], {
+        encoding: "utf8",
+        input: JSON.stringify({ query: MUTATION, variables: { input } }),
+      }),
+    ),
   );
-  console.log(`committed: ${answer.data.createCommitOnBranch.commit.oid}`);
+  console.log(`committed: ${oid}`);
   appendFileSync(output, "committed=true\n");
 }
 

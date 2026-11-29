@@ -2,24 +2,36 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { z } from "zod";
 
 import { readApmRange } from "./apm-range.mjs";
 import { pathsOf } from "./lib/rule-paths.mjs";
+import { shaped } from "./lib/shape.mjs";
 
 const APM_RULE = ".claude/rules/apm-driver.md";
 
 export const touchesApm = (paths, patterns) =>
   paths.some((path) => patterns.some((pattern) => matchesGlob(path, pattern)));
 
+const Pull = z.object({
+  number: z.int().positive(),
+  user: z.object({ login: z.string() }),
+  head: z.object({ repo: z.object({ full_name: z.string() }).nullable() }),
+});
+
+const PullEvent = z.object({ pull_request: Pull });
+
 const ownPull = (pull, repo) => pull.head.repo?.full_name === repo;
 
 export function scopePull({ eventName, event, pulls, repo }) {
   const asScope = (pull) => ({ number: pull.number, author: pull.user.login });
-  if (eventName === "pull_request")
-    return ownPull(event.pull_request, repo)
-      ? asScope(event.pull_request)
-      : null;
-  const own = pulls.filter((pull) => ownPull(pull, repo));
+  if (eventName === "pull_request") {
+    const { pull_request } = shaped(PullEvent, event, "pull request");
+    return ownPull(pull_request, repo) ? asScope(pull_request) : null;
+  }
+  const own = shaped(z.array(Pull), pulls, "pull request").filter((pull) =>
+    ownPull(pull, repo),
+  );
   if (own.length !== 1)
     throw new Error(
       "a dispatched run needs one open pull request for its branch",

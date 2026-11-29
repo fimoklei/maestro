@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, fixtureReaders } from "../../scripts/apm-gate.mjs";
+import { decide, failuresOf, fixtureReaders } from "../../scripts/apm-gate.mjs";
 
 const reader = { path: "src/a.test.ts", text: 'fixture("apm-a.txt")' };
 const passing = {
@@ -185,5 +185,61 @@ describe("fixtureReaders", () => {
     expect(
       fixtureReaders(["packages/core/src/deploy/apm-cli-driver.ts"]),
     ).toEqual([]);
+  });
+});
+
+describe("failuresOf", () => {
+  const report = (
+    status: string,
+    assertions: { status: string; fullName: string }[],
+  ) => ({
+    testResults: [
+      {
+        name: "/repo/src/a.test.ts",
+        status,
+        assertionResults: assertions,
+      },
+    ],
+  });
+
+  it("names each failed test by file and full name", () => {
+    expect(
+      failuresOf(
+        report("failed", [
+          { status: "passed", fullName: "reads b" },
+          { status: "failed", fullName: "reads a" },
+        ]),
+        "/repo",
+        "tests",
+      ),
+    ).toEqual(["src/a.test.ts > reads a"]);
+  });
+
+  it("names a failed file that holds no failed test", () => {
+    expect(failuresOf(report("failed", []), "/repo", "tests")).toEqual([
+      "src/a.test.ts",
+    ]);
+  });
+
+  it("names nothing for a passing file", () => {
+    expect(
+      failuresOf(
+        report("passed", [{ status: "passed", fullName: "reads a" }]),
+        "/repo",
+        "tests",
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["a report without results", {}],
+    [
+      "a test whose name is not a string",
+      { testResults: [{ name: 7, status: "failed", assertionResults: [] }] },
+    ],
+  ])("refuses %s", (_, given) => {
+    expect(() => failuresOf(given, "/repo", "canaries")).toThrow(
+      "canaries gave an unexpected report",
+    );
   });
 });

@@ -11,6 +11,12 @@ export type GateLine = {
 
 export const LINE_KINDS: readonly GateLine["kind"][];
 
+export function failuresOf(
+  report: unknown,
+  repoRoot: string,
+  lane: string,
+): string[];
+
 export function fixtureReaders(paths: string[]): string[];
 
 export function decide(results: {

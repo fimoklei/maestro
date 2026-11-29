@@ -124,6 +124,21 @@ describe("readLeg", () => {
     expect(readLeg(ceiling, text).verdict).toBeNull();
   });
 
+  it("drops the whole leg when a summary line's name is not a string", () => {
+    const text = verdictFile({
+      verdict: "decision-needed",
+      summary: [{ kind: "test failed", name: 7 }],
+    });
+
+    expect(readLeg(ceiling, text).verdict).toBeNull();
+  });
+
+  it("gives no verdict for a file whose summary is not a list", () => {
+    expect(
+      readLeg(ceiling, verdictFile({ summary: "all fine" })).verdict,
+    ).toBeNull();
+  });
+
   it("drops the whole leg when a summary line breaks out of a code span", () => {
     const text = verdictFile({
       verdict: "decision-needed",
@@ -265,5 +280,14 @@ describe("ownHeads", () => {
         "fimoklei/maestro",
       ),
     ).toEqual(["a1"]);
+  });
+
+  it("refuses a pull request whose head names no commit", () => {
+    expect(() =>
+      ownHeads(
+        [{ head: { repo: { full_name: "fimoklei/maestro" } } }],
+        "fimoklei/maestro",
+      ),
+    ).toThrow("unexpected pull request shape");
   });
 });

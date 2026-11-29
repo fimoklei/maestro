@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { z } from "zod";
+
+import { shaped } from "./lib/shape.mjs";
 
 const RENOVATE = "29139614+renovate[bot]@users.noreply.github.com";
 const GITHUB_SIGNER = "noreply@github.com";
@@ -26,10 +29,27 @@ export function forgedCommits(botEmails, commits) {
     .map(({ sha }) => sha);
 }
 
+const Person = z.object({ email: z.string().nullish() }).nullish();
+
+const PullCommit = z.object({
+  sha: z.string(),
+  commit: z.object({
+    author: Person,
+    committer: Person,
+    verification: z
+      .object({ verified: z.boolean(), reason: z.string() })
+      .nullish(),
+  }),
+  committer: z.object({ login: z.string() }).nullish(),
+});
+
+export const pullCommits = (pages) =>
+  shaped(z.array(z.array(PullCommit)), pages, "commit").flat();
+
 const LISTED_COMMITS_CAP = 250;
 
 export function incompleteList(expected, commits) {
-  if (!Number.isInteger(expected))
+  if (!z.int().safeParse(expected).success)
     return "the pull request's commit count is not a whole number";
   if (expected >= LISTED_COMMITS_CAP)
     return `the pull request counts ${expected} commits, more than the endpoint lists`;
@@ -60,24 +80,20 @@ export function strayCommits(scopes, commits, filesOf) {
 
 const COMMIT_FILES_CAP = 3000;
 
-const isNamedFile = (file) =>
-  typeof file === "object" &&
-  file !== null &&
-  typeof file.filename === "string" &&
-  (file.previous_filename === undefined
-    ? file.status !== "renamed"
-    : typeof file.previous_filename === "string");
+const NamedFile = z
+  .object({
+    filename: z.string(),
+    previous_filename: z.string().optional(),
+    status: z.unknown().optional(),
+  })
+  .refine(
+    (file) => file.previous_filename !== undefined || file.status !== "renamed",
+  );
 
-const isFilesPage = (page) =>
-  typeof page === "object" &&
-  page !== null &&
-  Array.isArray(page.files) &&
-  page.files.every(isNamedFile);
+const FilesPages = z.array(z.object({ files: z.array(NamedFile) }));
 
 export function commitFiles(pages) {
-  if (!Array.isArray(pages) || !pages.every(isFilesPage))
-    throw new Error("unexpected commit shape");
-  const files = pages.flatMap((page) =>
+  const files = shaped(FilesPages, pages, "commit").flatMap((page) =>
     page.files.flatMap((f) =>
       f.previous_filename === undefined
         ? [f.filename]
@@ -114,11 +130,13 @@ function main() {
     })),
     { email: RENOVATE, paths: [APM_RANGE] },
   ];
-  const commits = ghJson([
-    "--paginate",
-    "--slurp",
-    `repos/${repo}/pulls/${pull}/commits?per_page=100`,
-  ]).flat();
+  const commits = pullCommits(
+    ghJson([
+      "--paginate",
+      "--slurp",
+      `repos/${repo}/pulls/${pull}/commits?per_page=100`,
+    ]),
+  );
   const incomplete = incompleteList(
     ghJson([`repos/${repo}/pulls/${pull}`]).commits,
     commits,

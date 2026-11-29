@@ -14,6 +14,8 @@ describe("parseApmRange", () => {
     ['{"floor":"0.38","ceiling":"0.39.1"}', "floor"],
     ['{"floor":"0.38.1","ceiling":"0.39.1; rm -rf /"}', "ceiling"],
     ['{"floor":"0.38.1"}', "ceiling"],
+    ['{"floor":7,"ceiling":"0.39.1"}', "floor"],
+    ["null", "floor"],
   ])("refuses %s", (text, key) => {
     expect(() => parseApmRange(text)).toThrow(
       `apm-range.json: "${key}" is not a version number`,

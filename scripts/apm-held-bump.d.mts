@@ -33,10 +33,7 @@ export function runsToRetry(
   }[],
 ): number[];
 
-export function ownHeads(
-  pulls: { head: { sha: string; repo: { full_name: string } | null } }[],
-  repo: string,
-): string[];
+export function ownHeads(pulls: unknown[], repo: string): string[];
 
 export function readLeg(
   expected: { version: string; role: "floor" | "ceiling" },

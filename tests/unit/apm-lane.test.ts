@@ -81,6 +81,34 @@ describe("scopePull", () => {
       }),
     ).toThrow("a dispatched run needs one open pull request for its branch");
   });
+
+  it("refuses a pull request run whose event names no pull request", () => {
+    expect(() =>
+      scopePull({ eventName: "pull_request", event: {}, pulls: [], repo }),
+    ).toThrow("unexpected pull request shape");
+  });
+
+  it("refuses a pull request whose number is not a number", () => {
+    expect(() =>
+      scopePull({
+        eventName: "pull_request",
+        event: { pull_request: { ...pull(12, repo), number: "12" } },
+        pulls: [],
+        repo,
+      }),
+    ).toThrow("unexpected pull request shape");
+  });
+
+  it("refuses a dispatched run's pull request whose author has no login", () => {
+    expect(() =>
+      scopePull({
+        eventName: "workflow_dispatch",
+        event: {},
+        pulls: [{ ...pull(14, repo), user: { login: 7 } }],
+        repo,
+      }),
+    ).toThrow("unexpected pull request shape");
+  });
 });
 
 describe("apmLegs", () => {

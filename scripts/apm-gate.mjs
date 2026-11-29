@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join, matchesGlob, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { z } from "zod";
 
 import {
   captureAll,
@@ -70,11 +71,23 @@ export function decide({
   return { verdict, summary: [...held, ...throttled] };
 }
 
-const failedIn = (reportPath, repoRoot, lane) => {
-  if (!existsSync(reportPath)) return [`${lane} gave no report`];
+const VitestReport = z.object({
+  testResults: z.array(
+    z.object({
+      name: z.string(),
+      status: z.string(),
+      assertionResults: z.array(
+        z.object({ status: z.string(), fullName: z.string() }),
+      ),
+    }),
+  ),
+});
+
+export function failuresOf(report, repoRoot, lane) {
+  const parsed = VitestReport.safeParse(report);
+  if (!parsed.success) throw new Error(`${lane} gave an unexpected report`);
   const failed = [];
-  for (const result of JSON.parse(readFileSync(reportPath, "utf8"))
-    .testResults) {
+  for (const result of parsed.data.testResults) {
     const path = relative(repoRoot, result.name);
     const tests = result.assertionResults.filter((t) => t.status === "failed");
     if (tests.length > 0)
@@ -82,7 +95,12 @@ const failedIn = (reportPath, repoRoot, lane) => {
     else if (result.status === "failed") failed.push(path);
   }
   return failed;
-};
+}
+
+const failedIn = (reportPath, repoRoot, lane) =>
+  existsSync(reportPath)
+    ? failuresOf(JSON.parse(readFileSync(reportPath, "utf8")), repoRoot, lane)
+    : [`${lane} gave no report`];
 
 const vitestRun = (repoRoot, command, args, reportPath) => {
   rmSync(reportPath, { force: true });
