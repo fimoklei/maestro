@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { LockfileReading } from "../lockfile/lockfile";
 import type { ConsentedCopy } from "./copy-set-aside";
 import type { LinkedDestination } from "./deploy-ports";
@@ -13,6 +14,7 @@ export type CopyVerdict =
   | "clean"
   | "local-edits"
   | "unverified"
+  | "hand-made"
   | "unreadable"
   | "lockfile-malformed";
 
@@ -21,11 +23,12 @@ const VERDICTS: Record<DeployedContentState, CopyVerdict> = {
   clean: "clean",
   diverged: "local-edits",
   unverifiable: "unverified",
+  "hand-made": "hand-made",
   unreadable: "unreadable",
   "lockfile-malformed": "lockfile-malformed",
 };
 
-const BLOCKING: readonly Exclude<CopyVerdict, "clean">[] = [
+const BLOCKING: readonly Exclude<CopyVerdict, "clean" | "hand-made">[] = [
   "unreadable",
   "lockfile-malformed",
   "local-edits",
@@ -40,6 +43,7 @@ export type CopyFinding = {
   deployRoot?: string;
   verdict: CopyVerdict;
   linked: LinkedDestination | null;
+  handMade: readonly string[];
 };
 
 type LocalCopyWrite = "deploy" | "remove" | "update";
@@ -60,7 +64,7 @@ export type LocalCopyDecision =
   | { ok: true }
   | {
       ok: false;
-      blocked: Exclude<CopyVerdict, "clean">;
+      blocked: Exclude<CopyVerdict, "clean" | "hand-made">;
       check: LocalCopyCheck;
       receipt: string | null;
     }
@@ -70,11 +74,18 @@ export type LocalCopyDecision =
       linked: LinkedDestination;
       check: LocalCopyCheck;
       receipt: null;
+    }
+  | {
+      ok: false;
+      blocked: "hand-made";
+      handMade: readonly string[];
+      check: LocalCopyCheck;
+      receipt: null;
     };
 
 export function worstVerdict(
   findings: readonly CopyFinding[],
-): Exclude<CopyVerdict, "clean"> | undefined {
+): Exclude<CopyVerdict, "clean" | "hand-made"> | undefined {
   return BLOCKING.find((verdict) =>
     findings.some((finding) => finding.verdict === verdict),
   );
@@ -93,6 +104,35 @@ export function linkedField(decision: LocalCopyDecision): {
 } {
   const linked = linkedIn(decision);
   return linked === undefined ? {} : { linked };
+}
+
+export function handMadeIn(
+  decision: LocalCopyDecision,
+): readonly string[] | undefined {
+  return !decision.ok && decision.blocked === "hand-made"
+    ? decision.handMade
+    : undefined;
+}
+
+export function handMadeField(decision: LocalCopyDecision): {
+  handMade?: readonly string[];
+} {
+  const handMade = handMadeIn(decision);
+  return handMade === undefined ? {} : { handMade };
+}
+
+export async function handMadeMet(
+  guard: Pick<LocalCopyGuard, "check" | "admits">,
+  input: LocalCopyScope & {
+    names: readonly string[];
+    tools?: readonly SupportedTool[];
+    setAsideFolders?: readonly string[];
+  },
+): Promise<readonly string[] | undefined> {
+  if (input.names.length === 0) {
+    return undefined;
+  }
+  return handMadeIn(guard.admits(input, await guard.check(input)));
 }
 
 export function copiesOf(
@@ -138,7 +178,11 @@ export class LocalCopyGuard {
   private readonly deps: {
     content: Pick<
       DeployedContentPort,
-      "readLockfile" | "classify" | "contentDigest" | "linkedDestination"
+      | "readLockfile"
+      | "classify"
+      | "contentDigest"
+      | "linkedDestination"
+      | "handMadeFolders"
     >;
   };
   private readonly signer = new ConsentSigner();
@@ -153,8 +197,12 @@ export class LocalCopyGuard {
       tools?: readonly SupportedTool[];
       formerClaudeRoots?: readonly string[];
       release?: string;
+      setAsideFolders?: readonly string[];
     },
   ): Promise<LocalCopyCheck> {
+    const setAside = new Set(
+      (input.setAsideFolders ?? []).map((f) => resolve(f)),
+    );
     const scopes: CopyScope[] = [
       ...(input.tools
         ? input.tools.map((tool) => ({ tool }))
@@ -168,12 +216,34 @@ export class LocalCopyGuard {
     const checked = await Promise.all(
       input.names.flatMap((name) =>
         scopes.map(async (scope) => {
-          const verdict = await this.classify(input, lockfile, name, scope);
+          const classified = await this.classify(input, lockfile, name, scope);
           const linked = await this.deps.content.linkedDestination({
             target: input.target,
             name,
             ...scopeArgs(scope),
           });
+          const unrecorded =
+            classified === "hand-made" && scope.deployRoot === undefined
+              ? await this.deps.content
+                  .handMadeFolders({
+                    target: input.target,
+                    name,
+                    lockfile,
+                    ...scopeArgs(scope),
+                  })
+                  .catch((): string[] => [])
+              : [];
+          const handMade = unrecorded.filter((f) => !setAside.has(resolve(f)));
+          const verdict: CopyVerdict =
+            classified !== "hand-made"
+              ? classified
+              : scope.deployRoot !== undefined
+                ? "unverified"
+                : unrecorded.length === 0
+                  ? "unreadable"
+                  : handMade.length === 0
+                    ? "unverified"
+                    : "hand-made";
           const finding: CopyFinding = {
             name,
             tool: scope.tool,
@@ -182,6 +252,7 @@ export class LocalCopyGuard {
               : { deployRoot: scope.deployRoot }),
             verdict,
             linked,
+            handMade,
           };
           const bytes = CONSENTABLE.has(verdict)
             ? `${copyKey(finding)}:${await this.digest(input, name, scope)}`
@@ -205,6 +276,18 @@ export class LocalCopyGuard {
     const linked = linkedAmong(check.findings);
     if (linked !== undefined) {
       return { ok: false, blocked: "linked", linked, check, receipt: null };
+    }
+    const handMade = [
+      ...new Set(check.findings.flatMap((f) => f.handMade)),
+    ].sort();
+    if (handMade.length > 0) {
+      return {
+        ok: false,
+        blocked: "hand-made",
+        handMade,
+        check,
+        receipt: null,
+      };
     }
     const blocked = worstVerdict(check.findings);
     if (blocked === undefined) {

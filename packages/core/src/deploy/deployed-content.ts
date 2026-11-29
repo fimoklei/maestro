@@ -4,6 +4,7 @@ import { isRootPackage } from "../deploy-state/root-package-skills";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
 import { harnessSkillSubpath } from "../inventory/harness-layout";
 import {
+  type LockfileEntry,
   type LockfileReading,
   parseLockfile,
   unreadableCovers,
@@ -78,6 +79,12 @@ export class DeployedContentAdapter
     }
     if (scan.fileCount === 0) {
       return "not-deployed";
+    }
+    if (
+      (await this.unrecordedFolders(root, input.lockfile, input.name, subtrees))
+        .length > 0
+    ) {
+      return "hand-made";
     }
     if (baseline.kind !== "hashes") {
       return "unverifiable";
@@ -338,6 +345,46 @@ export class DeployedContentAdapter
     return null;
   }
 
+  async handMadeFolders(input: {
+    target: DeployTarget;
+    name: string;
+    tools?: readonly SupportedTool[];
+    deployRoot?: string;
+    lockfile: LockfileReading;
+  }): Promise<string[]> {
+    return this.unrecordedFolders(
+      this.deps.location.treeRoot(input.target),
+      input.lockfile,
+      input.name,
+      this.subtrees(input),
+    );
+  }
+
+  private async unrecordedFolders(
+    root: string,
+    lockfile: LockfileReading,
+    name: string,
+    subtrees: string[],
+  ): Promise<string[]> {
+    if (lockfile !== "missing" && !lockfile.ok) {
+      return [];
+    }
+    const entries = lockfile === "missing" ? [] : lockfile.entries;
+    const handMade: string[] = [];
+    for (const subtree of subtrees) {
+      if (entries.some((entry) => recordsFolder(entry, name, subtree))) {
+        continue;
+      }
+      const scan = await this.scanSubtrees(root, [subtree], {
+        hash: false,
+      }).catch(() => null);
+      if (scan !== null && scan.fileCount > 0) {
+        handMade.push(resolve(root, subtree));
+      }
+    }
+    return handMade;
+  }
+
   private subtrees(input: {
     target: DeployTarget;
     name: string;
@@ -456,6 +503,25 @@ export class DeployedContentAdapter
     }
     return { hashes, fileCount };
   }
+}
+
+function recordsFolder(
+  entry: LockfileEntry,
+  name: string,
+  subtree: string,
+): boolean {
+  const listed = [
+    ...(entry.deployed_files ?? []),
+    ...Object.keys(entry.deployed_file_hashes ?? {}),
+  ];
+  if (listed.length === 0) {
+    return (
+      entry.virtual_path !== undefined && basename(entry.virtual_path) === name
+    );
+  }
+  return listed.some(
+    (path) => path === subtree || path.startsWith(`${subtree}/`),
+  );
 }
 
 function stripSubtree(

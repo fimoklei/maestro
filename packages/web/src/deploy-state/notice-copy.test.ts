@@ -18,6 +18,7 @@ import {
   deployAttentionNotice,
   deployNotice,
   deployNoticeFor,
+  deployRecoveryFor,
   globalUpdateNotice,
   removeNotice,
   retryNotice,
@@ -60,6 +61,7 @@ const DEPLOY = codes<DeploySkillError>({
   "no-supported-tool": true,
   "auth-required": true,
   "destination-symlinked": true,
+  "hand-made-skill-folder": true,
   "tag-check-timed-out": true,
   "deploy-timed-out": true,
   "deploy-failed": true,
@@ -80,6 +82,7 @@ const UPDATE_PREVIEW = codes<UpdatePreviewError>({
   "ref-unresolvable": true,
   "preview-failed": true,
   "destination-symlinked": true,
+  "hand-made-skill-folder": true,
 });
 
 const UPDATE_RUN: UpdateRunError[] = [
@@ -101,6 +104,7 @@ const UPDATE_RUN: UpdateRunError[] = [
 const RETRY = codes<RetryTargetOperationError>({
   "repo-not-registered": true,
   "destination-symlinked": true,
+  "hand-made-skill-folder": true,
   "nothing-to-retry": true,
   "retry-in-progress": true,
   "deployed-diverged-from-lock": true,
@@ -156,6 +160,7 @@ const SURFACES: Surface[] = [
       "manifest-legacy-entry": true,
       "operation-unfinished": true,
       "destination-symlinked": true,
+      "hand-made-skill-folder": true,
     }),
     // "Removal outcome unknown" is both the fallback and remove-failed's label.
     fallbackCode: "remove-failed",
@@ -261,7 +266,7 @@ describe("the fallbacks", () => {
 describe("a bulk run's deploy notice", () => {
   it("reads the same as the single deploy's, code by code", () => {
     for (const code of DEPLOY) {
-      expect(deployNoticeFor(code, undefined), code).toEqual(
+      expect(deployNoticeFor(code, undefined, undefined), code).toEqual(
         deployNotice(refusal(code)),
       );
     }
@@ -531,10 +536,11 @@ describe("a linked skill folder", () => {
   it("sets apart the rm for the path a bulk run carries", () => {
     expect(
       machineValues(
-        deployNoticeFor("destination-symlinked", {
-          kind: "skill-folder",
-          path: LINKED,
-        }).message,
+        deployNoticeFor(
+          "destination-symlinked",
+          { kind: "skill-folder", path: LINKED },
+          undefined,
+        ).message,
       ),
     ).toEqual([`rm ${LINKED}`]);
   });
@@ -565,10 +571,11 @@ describe("a linked tool folder", () => {
     ],
     [
       "bulk deploy",
-      deployNoticeFor("destination-symlinked", {
-        kind: "tool-folder",
-        path: FOLDER,
-      }),
+      deployNoticeFor(
+        "destination-symlinked",
+        { kind: "tool-folder", path: FOLDER },
+        undefined,
+      ),
       replace("Nothing was written.", "then deploy again."),
     ],
     [
@@ -632,6 +639,172 @@ describe("a link apm refused that Maestro's check did not find", () => {
     ],
   ])("never says to delete the folder (%s)", (_, notice, message) => {
     expect(readNotice(notice)).toEqual({ label: "Linked folder", message });
+  });
+});
+
+describe("a hand-made skill folder", () => {
+  const ONE = "/Users/dev/app/.agents/skills/tdd";
+  const TWO = "/Users/dev/app/.claude/skills/caveman";
+  const refused = (...handMade: string[]) =>
+    new HttpError(409, "unused", "hand-made-skill-folder", {
+      error: "hand-made-skill-folder",
+      handMade,
+    });
+  const one = (outcome: string, subject: string, again: string) =>
+    `${outcome} The folder ${ONE} has the same name as ${subject}, but Maestro didn't put it there. Give it a unique name or move it out of your tools' skills folders, ${again}`;
+  const many = (outcome: string, subject: string, again: string) =>
+    `${outcome} The folders ${ONE} and ${TWO} have the same names as ${subject}, but Maestro didn't put them there. Give each folder a unique name or move it out of your tools' skills folders, ${again}`;
+  const fallback = (outcome: string, subject: string, again: string) =>
+    `${outcome} A folder that Maestro didn't put in your tools' skills folders has the same name as ${subject}. Give it a unique name or move it out of those folders, ${again}`;
+  const DEPLOY_DETAIL =
+    "Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.";
+  const REMOVE_DETAIL =
+    "Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.";
+  const DEPLOYING = ["Nothing was deployed.", "then deploy again."] as const;
+  const UPDATING = [
+    "Nothing was written.",
+    "then select Update target again.",
+  ] as const;
+  const REMOVING = [
+    "Nothing was removed.",
+    "then select Remove skill again.",
+  ] as const;
+
+  it.each([
+    [
+      "deploy",
+      deployNotice(refused(ONE)),
+      one(DEPLOYING[0], "a skill this deploy installs", DEPLOYING[1]),
+      DEPLOY_DETAIL,
+    ],
+    [
+      "bulk deploy",
+      deployNoticeFor("hand-made-skill-folder", undefined, [ONE]),
+      one(DEPLOYING[0], "a skill this deploy installs", DEPLOYING[1]),
+      DEPLOY_DETAIL,
+    ],
+    [
+      "update preview",
+      updatePreviewNotice(refused(ONE)),
+      one(UPDATING[0], "a deployed skill", UPDATING[1]),
+      undefined,
+    ],
+    [
+      "update run",
+      updateNotice(refused(ONE)),
+      one(UPDATING[0], "a deployed skill", UPDATING[1]),
+      undefined,
+    ],
+    [
+      "remove",
+      removeNotice(refused(ONE)),
+      one(REMOVING[0], "a skill that stays on this target", REMOVING[1]),
+      REMOVE_DETAIL,
+    ],
+    [
+      "retry deploy",
+      retryNotice(refused(ONE), pending("deploy")),
+      one(
+        "Nothing was changed.",
+        "a skill this deploy installs",
+        "then select Retry deploy again.",
+      ),
+      DEPLOY_DETAIL,
+    ],
+    [
+      "retry update",
+      retryNotice(refused(ONE), pending("update")),
+      one(
+        "Nothing was changed.",
+        "a deployed skill",
+        "then select Retry update again.",
+      ),
+      undefined,
+    ],
+    [
+      "retry removal",
+      retryNotice(refused(ONE), pending("remove")),
+      one(
+        "Nothing was changed.",
+        "a skill that stays on this target",
+        "then select Retry removal again.",
+      ),
+      REMOVE_DETAIL,
+    ],
+  ])(
+    "names the folder and says to rename or move it (%s)",
+    (_, notice, message, detail) => {
+      expect(readNotice(notice)).toEqual({
+        label: "Hand-made skill folder",
+        message,
+        ...(detail === undefined ? {} : { detail }),
+      });
+      expect(machineValues(notice.message)).toEqual([ONE]);
+    },
+  );
+
+  it.each([
+    [
+      "deploy",
+      deployNotice(refused(ONE, TWO)),
+      many(DEPLOYING[0], "skills this deploy installs", DEPLOYING[1]),
+    ],
+    [
+      "update",
+      updateNotice(refused(ONE, TWO)),
+      many(UPDATING[0], "deployed skills", UPDATING[1]),
+    ],
+    [
+      "remove",
+      removeNotice(refused(ONE, TWO)),
+      many(REMOVING[0], "skills that stay on this target", REMOVING[1]),
+    ],
+    [
+      "retry removal",
+      retryNotice(refused(ONE, TWO), pending("remove")),
+      many(
+        "Nothing was changed.",
+        "skills that stay on this target",
+        "then select Retry removal again.",
+      ),
+    ],
+  ])("names every folder in one notice (%s)", (_, notice, message) => {
+    expect(plainText(notice.message)).toBe(message);
+    expect(machineValues(notice.message)).toEqual([ONE, TWO]);
+  });
+
+  it.each([
+    [
+      "deploy",
+      deployNotice(refusal("hand-made-skill-folder")),
+      fallback(DEPLOYING[0], "a skill this deploy installs", DEPLOYING[1]),
+    ],
+    [
+      "update",
+      updateNotice(refusal("hand-made-skill-folder")),
+      fallback(UPDATING[0], "a deployed skill", UPDATING[1]),
+    ],
+    [
+      "remove",
+      removeNotice(refusal("hand-made-skill-folder")),
+      fallback(REMOVING[0], "a skill that stays on this target", REMOVING[1]),
+    ],
+    [
+      "retry deploy",
+      retryNotice(refusal("hand-made-skill-folder"), pending("deploy")),
+      fallback(
+        "Nothing was changed.",
+        "a skill this deploy installs",
+        "then select Retry deploy again.",
+      ),
+    ],
+  ])("still says what to do without a path (%s)", (_, notice, message) => {
+    expect(notice.label).toBe("Hand-made skill folder");
+    expect(plainText(notice.message)).toBe(message);
+  });
+
+  it("never offers a recovery button in a bulk run", () => {
+    expect(deployRecoveryFor("hand-made-skill-folder")).toBeNull();
   });
 });
 

@@ -20,8 +20,6 @@ const narrowedOutput = fixture("apm-install-narrowed.txt");
 
 const batchUnknownSkillOutput = fixture("apm-install-unknown-skill.txt");
 
-const unmanagedConflictOutput = fixture("apm-install-unmanaged-conflict.txt");
-
 const installProbesFailedOutput = fixture("apm-install-probes-failed.txt");
 
 const viewAuthFailedOutput = fixture("apm-view-auth-failed.txt");
@@ -301,18 +299,24 @@ describe("ApmCliDriver.deploySkill", () => {
     ).resolves.toEqual({ ok: false, reason: "failed" });
   });
 
-  it("fails the whole batch when a selected name meets a hand-made folder", async () => {
-    const { run } = rejectingRun({ stdout: unmanagedConflictOutput });
-    const driver = new ApmCliDriver({ run });
+  it.each([
+    "apm-install-unmanaged-conflict.txt",
+    "apm-install-unmanaged-conflict-other-tool.txt",
+  ])(
+    "reads a selected name meeting a hand-made folder as an unmanaged conflict (%s)",
+    async (name) => {
+      const { run } = rejectingRun({ stdout: fixture(name) });
+      const driver = new ApmCliDriver({ run });
 
-    await expect(
-      driver.deploySkill({
-        target: { kind: "repo", repoPath: "/repo" },
-        ref,
-        skills: ["47", "caveman"],
-      }),
-    ).resolves.toEqual({ ok: false, reason: "failed" });
-  });
+      await expect(
+        driver.deploySkill({
+          target: { kind: "repo", repoPath: "/repo" },
+          ref,
+          skills: ["47", "caveman"],
+        }),
+      ).resolves.toEqual({ ok: false, reason: "unmanaged-conflict" });
+    },
+  );
 
   it("reports success when apm only upgraded an older lockfile", async () => {
     const { run } = fakeRun(fixture("apm-install-lockfile-upgraded.txt"));

@@ -225,7 +225,8 @@ whole sequence (issue #957). Captures: `apm-957-*.txt`,
 One install carrying every staged name. Measured 2026-09-22 per repo against
 `github.com/fimoklei/agent-harness#v0.6.0` for a bulk deploy (issue #1039)
 and re-measured on 0.39.1 (2026-11-27). Fixtures:
-`apm-install-unknown-skill.txt`, `apm-install-unmanaged-conflict.txt`.
+`apm-install-unknown-skill.txt`, `apm-install-unmanaged-conflict.txt`,
+`apm-install-unmanaged-conflict-other-tool.txt`.
 
 - **One failing name fails the whole install.** A `--skill` name the package
   does not carry: exit 1, no success line, `--skill did not match skills in
@@ -236,6 +237,11 @@ and re-measured on 0.39.1 (2026-11-27). Fixtures:
   `.claude/skills/<name>/SKILL.md` present and not owned by apm, the install
   exits 1 with `Installation refused: skill '<name>' from '<repo>' … conflicts
   with unmanaged file '.claude/skills/<name>/SKILL.md'.` and writes nothing.
+  apm decides per tool folder: a name recorded under `.claude/skills/` with a
+  hand-made `.agents/skills/<name>/SKILL.md` refuses the same way, naming
+  the `.agents` path (2026-11-28). Maestro reads a folder as hand-made when
+  no lockfile entry lists a path in it under `deployed_files` and the
+  pending operation did not set it aside, and refuses it before the install.
 - **A symlinked leaf or tool folder fails the whole install** (§ Install
   signals, item 3). Maestro refuses a linked destination before the install.
 

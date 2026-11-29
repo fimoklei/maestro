@@ -93,6 +93,9 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
   does not manage` as a linked destination. Report that uninstall phrase as
   a link only when `linkedDestination` finds one; otherwise as a failed
   removal.
+- Read `conflicts with unmanaged file` as a hand-made skill folder. Name its
+  path from Maestro's own re-check, never from apm's output; when the
+  re-check finds none, report a failed write.
 - Classify auth-required only at `apm view`, only on the phrases
   `Authentication failed` / `No token available` (case-insensitive). Never
   echo matched output (`security.md`). The same phrases can appear in
@@ -128,7 +131,8 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 - Move each copy folder a consent receipt names aside, one level above its
   skills folder, before the install. Delete it only when the read-back finds
   the copy at the release; otherwise put it back. Name it in the operation
-  record, and settle it on Retry by the same rule.
+  record, and settle it on Retry by the same rule. On Retry, guard a folder
+  the record set aside as unverified, never as a hand-made skill folder.
 
 ## Remove
 

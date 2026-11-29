@@ -156,9 +156,9 @@ describe("bulk deploy HTTP route", () => {
     expect(JSON.stringify(body)).not.toContain("token in stderr");
   });
 
-  it("holds back a hand-written copy while a failing install fails the rest on one line", async () => {
-    // A copy no deploy recorded: it holds only its own name. An edited deployed
-    // copy would hold the whole batch, since one install rewrites every copy.
+  it("holds back a hand-made folder while a failing install fails the rest on one line", async () => {
+    // A folder no deploy recorded holds back only its own name. An edited
+    // deployed copy would hold the whole batch: one install rewrites every copy.
     const w = world();
     w.disk.write(
       `${HOME}/.claude/skills/review/SKILL.md`,
@@ -173,14 +173,13 @@ describe("bulk deploy HTTP route", () => {
 
     expect(res.status).toBe(200);
     const body = (await res.json()) as BulkDeployReport;
-    expect(body.attention).toEqual([
-      expect.objectContaining({
-        name: "review",
-        forceable: true,
-        copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
-      }),
-    ]);
+    expect(body.attention).toEqual([]);
     expect(body.failed).toEqual([
+      {
+        error: "hand-made-skill-folder",
+        names: ["review"],
+        handMade: [`${HOME}/.claude/skills/review`],
+      },
       { error: "deploy-failed", names: ["tdd", "docs"] },
     ]);
     expect(body.deployed).toEqual([]);

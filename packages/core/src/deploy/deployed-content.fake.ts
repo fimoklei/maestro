@@ -48,6 +48,7 @@ export type ToolCopyState =
   | "clean"
   | "diverged"
   | "unverifiable"
+  | "hand-made"
   | "not-deployed"
   | "deleted";
 
@@ -64,6 +65,7 @@ export function inMemoryDeployedContent(
   const tree = new InMemoryCopyTree();
   const lockfiles = new Map<string, Map<string, Record<string, string>>>();
   const malformed = new Set<string>();
+  const listed = new Map<string, Map<string, string[]>>();
 
   const location = new DeployedLocation({ HOME: FAKE_HOME }, (path) => path);
   const treeRoot = (target: DeployTarget) => location.treeRoot(target);
@@ -101,6 +103,15 @@ export function inMemoryDeployedContent(
         `  - virtual_path: .apm/skills/${name}`,
         "    package_type: claude_skill",
         "    resolved_ref: v0.5.1",
+        ...((listed.get(lockPath)?.get(name) ?? []).length === 0
+          ? []
+          : [
+              "    deployed_files:",
+              ...Object.keys(hashes).map((rel) => `      - ${rel}`),
+              ...(listed.get(lockPath)?.get(name) ?? []).map(
+                (rel) => `      - ${rel}`,
+              ),
+            ]),
         ...(Object.keys(hashes).length === 0
           ? []
           : [
@@ -192,6 +203,21 @@ export function inMemoryDeployedContent(
           ),
       );
       entries.set(name, recorded);
+      const unhashed = places
+        .filter((place) => place.state === "unverifiable")
+        .flatMap((place) =>
+          tree
+            .filePaths()
+            .filter((abs) => abs.startsWith(`${place.folder}/`))
+            .map((abs) => abs.slice(root.length + 1)),
+        );
+      const lockListed = listed.get(lockPath) ?? new Map<string, string[]>();
+      listed.set(lockPath, lockListed);
+      if (unhashed.length > 0 && Object.keys(recorded).length > 0) {
+        lockListed.set(name, unhashed);
+      } else {
+        lockListed.delete(name);
+      }
       for (const place of places) {
         if (place.state === "diverged") {
           tree.write(`${place.folder}/SKILL.md`, `${name}, edited\n`);
@@ -228,6 +254,8 @@ function toolState(state: DeployedContentState): ToolCopyState {
       return "diverged";
     case "unverifiable":
       return "unverifiable";
+    case "hand-made":
+      return "hand-made";
     case "not-deployed":
       return "not-deployed";
     default:
@@ -276,6 +304,12 @@ export function copiesIn(states: CopyStates | ((name: string) => CopyStates)) {
       linkedDestination: (
         input: Parameters<typeof fake.content.linkedDestination>[0],
       ) => fake.content.linkedDestination(input),
+      handMadeFolders: (
+        input: Parameters<typeof fake.content.handMadeFolders>[0],
+      ) => {
+        onRead.place(input.target, input.name);
+        return fake.content.handMadeFolders(input);
+      },
       harnessHolds: (input: Parameters<typeof fake.content.harnessHolds>[0]) =>
         fake.content.harnessHolds(input),
     },

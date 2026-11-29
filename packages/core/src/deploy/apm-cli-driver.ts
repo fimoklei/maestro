@@ -47,6 +47,8 @@ const LINKED_DESTINATION_PHRASES = [
   "refusing deployment through a symlinked path component",
 ];
 
+const UNMANAGED_CONFLICT_PHRASE = "conflicts with unmanaged file";
+
 const UNINSTALL_LINKED_PHRASE =
   "uninstall stopped: apm.lock.yaml records paths apm does not manage";
 
@@ -323,10 +325,13 @@ function claudeProfileEnv(profile: FormerClaudeProfile): NodeJS.ProcessEnv {
 
 function classifyInstallFailure(
   output: string,
-): "destination-symlinked" | "failed" {
+): "destination-symlinked" | "unmanaged-conflict" | "failed" {
   const haystack = normalizeCommandOutput(output);
-  return LINKED_DESTINATION_PHRASES.some((phrase) => haystack.includes(phrase))
-    ? "destination-symlinked"
+  if (LINKED_DESTINATION_PHRASES.some((phrase) => haystack.includes(phrase))) {
+    return "destination-symlinked";
+  }
+  return haystack.includes(UNMANAGED_CONFLICT_PHRASE)
+    ? "unmanaged-conflict"
     : "failed";
 }
 

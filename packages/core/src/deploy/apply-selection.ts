@@ -32,6 +32,7 @@ type SelectionError =
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
   | "destination-symlinked"
+  | "hand-made-skill-folder"
   | "apply-incomplete"
   | "apply-timed-out"
   | "apply-failed";
@@ -48,7 +49,7 @@ export type ApplySelectionDeps = {
   >;
   apm: Pick<ApmDriverPort, "deploySkill" | "removeSkill">;
   operations: Pick<TargetOperationStore, "begin" | "clear" | "read">;
-  setAside: Pick<CopySetAside, "plan" | "moveAside" | "settle">;
+  setAside: Pick<CopySetAside, "plan" | "moveAside" | "settle" | "folders">;
 };
 
 export class SelectionWriter {
@@ -78,6 +79,10 @@ export class SelectionWriter {
 
   async apply(write: SelectionWrite): Promise<SelectionResult> {
     return await applySelection(this.deps, write);
+  }
+
+  setAsideFolders(target: DeployTarget, operation: TargetOperation): string[] {
+    return this.deps.setAside.folders(target, operation.setAside ?? []);
   }
 
   async settleSetAside(
@@ -184,7 +189,9 @@ function refusalFor(
     ? "apply-timed-out"
     : ran.reason === "destination-symlinked"
       ? "destination-symlinked"
-      : "apply-failed";
+      : ran.reason === "unmanaged-conflict"
+        ? "hand-made-skill-folder"
+        : "apply-failed";
 }
 
 async function verify(

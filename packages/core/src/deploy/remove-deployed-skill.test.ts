@@ -124,6 +124,12 @@ function buildUseCase(overrides: Overrides = {}) {
     },
     linkedDestination: async () =>
       apmRan ? (overrides.linkedAfterUninstall ?? null) : null,
+    handMadeFolders: async (
+      input: Parameters<typeof copies.content.handMadeFolders>[0],
+    ) => {
+      onRead.place(input.target, input.name);
+      return copies.content.handMadeFolders(input);
+    },
   };
   const useCase = new RemoveDeployedSkill({
     registry: {
@@ -1072,6 +1078,7 @@ describe("RemoveDeployedSkill.preflight", () => {
         input: Parameters<typeof copies.content.contentDigest>[0],
       ) => copies.content.contentDigest(input),
       linkedDestination: async () => null,
+      handMadeFolders: async () => [],
     };
     const useCase = new RemoveDeployedSkill({
       registry: { isRegistered: async () => false },
@@ -1124,6 +1131,7 @@ describe("RemoveDeployedSkill.preflight", () => {
           },
           contentDigest: async () => null,
           linkedDestination: async () => null,
+          handMadeFolders: async () => [],
         },
       }),
       deployedContent: {
@@ -1133,6 +1141,7 @@ describe("RemoveDeployedSkill.preflight", () => {
         },
         contentDigest: async () => null,
         linkedDestination: async () => null,
+        handMadeFolders: async () => [],
       },
       apm: { removeSkill: async () => ({ ok: true }) },
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
