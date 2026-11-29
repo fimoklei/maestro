@@ -13,6 +13,7 @@ const apmJob = jobs.get("apm");
 const scopeJob = jobs.get("apm-scope") ?? "";
 const heldBumpJob = jobs.get("apm-held-bump") ?? "";
 const fixturesJob = jobs.get("apm-fixtures") ?? "";
+const botCommitsJob = jobs.get("apm-bot-commits") ?? "";
 const token =
   /secrets\.|github\.token|GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT|: write/;
 
@@ -89,7 +90,36 @@ describe("the CI workflow", () => {
       "github.event.pull_request.user.login == 'renovate[bot]'",
     );
     expect(fixturesJob).toContain("node base/scripts/apm-refresh.mjs");
-    expect(fixturesJob).toContain("git diff --cached --quiet");
+    expect(fixturesJob).toContain(
+      "if: steps.commit.outputs.committed == 'true'",
+    );
+  });
+
+  it("makes the fixture commit through the API, so GitHub signs it, and holds no git credential", () => {
+    expect(fixturesJob).toContain(
+      "node base/scripts/apm-fixture-commit.mjs head",
+    );
+    expect(fixturesJob).not.toMatch(/git (commit|push)/);
+    expect(fixturesJob).toMatch(/path: head\n\s+persist-credentials: false/);
+    expect(fixturesJob).toMatch(
+      /permissions:\n\s+contents: write\n\s+actions: write\n\s+steps:/,
+    );
+  });
+
+  it("checks every bot commit on a Renovate bump with main's script and a read-only token", () => {
+    expect(botCommitsJob).toContain(
+      "needs.apm-scope.outputs.author == 'renovate[bot]'",
+    );
+    expect(botCommitsJob).toMatch(
+      /permissions:\n\s+contents: read\n\s+pull-requests: read\n\s+steps:/,
+    );
+    expect(botCommitsJob).toMatch(/ref: main\n\s+persist-credentials: false/);
+    expect(botCommitsJob).toContain(
+      'node scripts/apm-bot-commits.mjs "$GITHUB_REPOSITORY" "$PR_NUMBER"',
+    );
+    expect(scopeJob).toContain(
+      "author: $" + "{{ steps.scope.outputs.author }}",
+    );
   });
 
   it("runs only main's scripts where it can write, and treats the bump's branch as data", () => {
@@ -114,7 +144,10 @@ describe("the CI workflow", () => {
 
   it("reports verify only after the fixtures are committed", () => {
     expect(jobs.get("verify")).toContain(
-      "needs: [checks, test, apm-scope, apm, apm-fixtures]",
+      "needs: [checks, test, apm-scope, apm, apm-fixtures, apm-bot-commits]",
+    );
+    expect(jobs.get("verify")).toContain(
+      '[ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]',
     );
   });
 

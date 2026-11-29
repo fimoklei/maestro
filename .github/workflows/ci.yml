@@ -78,6 +78,7 @@ jobs:
       run: ${{ steps.scope.outputs.run }}
       legs: ${{ steps.scope.outputs.legs }}
       pr: ${{ steps.scope.outputs.pr }}
+      author: ${{ steps.scope.outputs.author }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -205,8 +206,9 @@ jobs:
 
   # Commits the ceiling leg's refreshed fixtures to a Renovate apm bump on its
   # merge verdict, and runs no apm. It runs only main's scripts; the bump's
-  # branch and the artefacts are data. A push made with this job's token starts
-  # no pull_request run without approval, so the job dispatches CI on the new head.
+  # branch and the artefacts are data. It commits through the GraphQL API, so
+  # GitHub signs the commit as github-actions[bot]. A commit made with this
+  # job's token starts no pull_request run, so the job dispatches CI on the new head.
   apm-fixtures:
     needs: [apm-scope, apm]
     if: >-
@@ -232,6 +234,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: head
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -256,28 +259,52 @@ jobs:
       - name: Copy the refreshed fixtures
         run: node base/scripts/apm-refresh.mjs "$RUNNER_TEMP/verdict/verdict.json" "$RUNNER_TEMP/captures" head
 
-      - name: Commit, push and start CI on the new head
-        working-directory: head
+      - name: Commit through the API
+        id: commit
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node base/scripts/apm-fixture-commit.mjs head
+
+      - name: Start CI on the new head
+        if: steps.commit.outputs.committed == 'true'
         env:
           HEAD_REF: ${{ github.head_ref }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git add tests/fixtures
-          if git diff --cached --quiet; then
-            echo "fixtures unchanged: no commit"
-            exit 0
-          fi
-          git -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "test: refresh the apm fixtures on the ceiling apm"
-          git push origin "HEAD:refs/heads/$HEAD_REF"
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
+
+  # Renovate trusts a commit by its author's email alone. On a Renovate bump,
+  # fails when a commit claims Renovate's or the fixtures bot's email but
+  # GitHub did not sign it. Runs main's script and reads only.
+  apm-bot-commits:
+    needs: apm-scope
+    if: needs.apm-scope.outputs.author == 'renovate[bot]' &amp;&amp; needs.apm-scope.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Every bot commit is signed by GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.apm-scope.outputs.pr }}
+        run: node scripts/apm-bot-commits.mjs "$GITHUB_REPOSITORY" "$PR_NUMBER"
 
   # The required check. A required check that is skipped counts as passed, so
   # this job always runs and fails unless every job it needs succeeded. The apm
   # job alone may be skipped: it runs only on pull requests that touch apm.
   verify:
-    needs: [checks, test, apm-scope, apm, apm-fixtures]
+    needs: [checks, test, apm-scope, apm, apm-fixtures, apm-bot-commits]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -286,6 +313,7 @@ jobs:
           RESULTS: ${{ needs.checks.result }} ${{ needs.test.result }} ${{ needs.apm-scope.result }}
           APM_RESULT: ${{ needs.apm.result }}
           FIXTURES_RESULT: ${{ needs.apm-fixtures.result }}
+          BOT_COMMITS_RESULT: ${{ needs.apm-bot-commits.result }}
         run: |
           echo "results: $RESULTS, apm: $APM_RESULT"
           for result in $RESULTS; do
@@ -293,3 +321,4 @@ jobs:
           done
           [ "$APM_RESULT" = success ] || [ "$APM_RESULT" = skipped ]
           [ "$FIXTURES_RESULT" = success ] || [ "$FIXTURES_RESULT" = skipped ]
+          [ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]
