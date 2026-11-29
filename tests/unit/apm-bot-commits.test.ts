@@ -246,8 +246,32 @@ describe("commitFiles", () => {
     ["a page without files", [{}]],
     ["a file without a name", [{ files: [{ status: "added" }] }]],
     ["a name that is not a string", [{ files: [{ filename: 7 }] }]],
+    [
+      "a rename without its former name",
+      [{ files: [{ filename: "tests/fixtures/a.txt", status: "renamed" }] }],
+    ],
+    [
+      "a former name that is not a string",
+      [{ files: [{ filename: "tests/fixtures/a.txt", previous_filename: 7 }] }],
+    ],
   ])("refuses %s", (_, pages) => {
     expect(() => commitFiles(pages)).toThrow("unexpected commit shape");
+  });
+
+  it("names both sides of a renamed file, so a move out of scope is seen", () => {
+    expect(
+      commitFiles([
+        {
+          files: [
+            {
+              filename: "tests/fixtures/a.txt",
+              previous_filename: "scripts/a.mjs",
+              status: "renamed",
+            },
+          ],
+        },
+      ]),
+    ).toEqual(["tests/fixtures/a.txt", "scripts/a.mjs"]);
   });
 
   it("refuses a commit at the endpoint's cap of 3000 files, which may hide more", () => {

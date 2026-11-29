@@ -63,7 +63,10 @@ const COMMIT_FILES_CAP = 3000;
 const isNamedFile = (file) =>
   typeof file === "object" &&
   file !== null &&
-  typeof file.filename === "string";
+  typeof file.filename === "string" &&
+  (file.previous_filename === undefined
+    ? file.status !== "renamed"
+    : typeof file.previous_filename === "string");
 
 const isFilesPage = (page) =>
   typeof page === "object" &&
@@ -74,7 +77,13 @@ const isFilesPage = (page) =>
 export function commitFiles(pages) {
   if (!Array.isArray(pages) || !pages.every(isFilesPage))
     throw new Error("unexpected commit shape");
-  const files = pages.flatMap((page) => page.files.map((f) => f.filename));
+  const files = pages.flatMap((page) =>
+    page.files.flatMap((f) =>
+      f.previous_filename === undefined
+        ? [f.filename]
+        : [f.filename, f.previous_filename],
+    ),
+  );
   if (files.length >= COMMIT_FILES_CAP)
     throw new Error(
       `the commit lists ${files.length} files, more than the endpoint returns`,
