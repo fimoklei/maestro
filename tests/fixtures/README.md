@@ -32,11 +32,6 @@ match `LINKED_DESTINATION_PHRASES` on its own. The table-shaped fixtures have th
 same problem with their row parsers. So provenance goes here, and the `.txt`
 fixtures the driver or a parser reads stay byte-exact captures.
 
-The one exception is `apm-update-noop.txt`: nothing in the codebase parses it —
-it exists so a reader can see why Maestro updates by re-install rather than by
-`apm update` — so it opens with comment lines and the command line that produced
-it. Any fixture that gains a reader loses that licence.
-
 Phrases a fixture comment must never contain: `is a symlink`,
 `installation failed`, `installed <n> apm dependenc`,
 `authentication failed`, `no token available`, `uninstall complete`,
@@ -56,6 +51,8 @@ through a symlinked path component`, `uninstall stopped`.
   `GH_TOKEN` and sets `GIT_TERMINAL_PROMPT=0` for every run; the `HOME` redirect
   strips the gh credential helper. Setup installs run auth-first
   (`APM_GITHUB_AUTH_FIRST=1`), captured commands default.
+- `CI` unset: with it set, a bare `apm install` over an existing lockfile runs as
+  `--frozen` (`docs/apm-behavior.md` § Deploy).
 - The install pre-flight probe runs **anonymously** for a public repo. When the
   IP address's unauthenticated GitHub quota is spent, every install prints an
   `[i] GitHub API rate limit hit …` line and continues. Capture install fixtures
@@ -96,7 +93,7 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-outdated-could-not-check.txt` | `apm outdated` | `COLUMNS=200`, after installing `github.com/fimoklei/maestro-test-harness/skills/tdd#v0.5.0` and renaming the repository to `fimoklei/maestro-test-harness-missing` in `apm.yml` and `apm.lock.yaml` | 0 | out |
 | `apm-outdated-global.txt` | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0 | 0 | out |
 | `apm-outdated-global-uptodate.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install of `.apm/skills/tdd` at the latest tag (v0.6.0) | 0 | out |
-| `apm-update-noop.txt` ✓= | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
+| `apm-update-noop.txt` | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
 | `apm-targets-claude.json` ✓= | `apm targets --json` | repo containing `.claude/` only | 0 | out |
 | `apm-uninstall-dry-run.txt` | `apm uninstall --dry-run -v <ref>#v0.5.1` | repo holding two deps at `-t claude,codex` | 0 | out+err |
 | `apm-uninstall-ok.txt` | `apm uninstall -v <ref>#v0.5.1` | same repo, removes one of the two deps | 0 | out+err |
@@ -304,7 +301,7 @@ What they mean is in `docs/apm-behavior.md` § Update.
 | `apm-1217-update-over-owned-link.txt` ✓= | `apm install <root>#v0.4.1 <sel> -g -t claude,codex` | `apm install <root>#v0.3.5 <sel> -g -t claude,codex`, then both `.claude/skills` folders replaced by links | 1 | out+err |
 | `apm-1217-update-over-unowned-link.txt` ✓= | same | `apm install <root>#v0.3.5 <sel> -g -t codex`, links created, then the same install with `-t claude,codex` | 0 | out+err |
 
-`links-1217-*.txt` are assembled, not verbatim, and like `apm-update-noop.txt`
+`links-1217-*.txt` are assembled, not verbatim, and
 have no reader: `## before` / `## after` headings over, per case, `stat -f '%HT %N%SY'` of every entry under
 `.claude/skills` and `.agents/skills` plus `shasum -a 256` of each `SKILL.md`,
 taken from `$HOME` before and after the update (`stat`, not `ls -la`, so no
