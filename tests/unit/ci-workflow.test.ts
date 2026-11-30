@@ -5,6 +5,10 @@ import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 const retryWorkflow = readFileSync(".github/workflows/apm-retry.yml", "utf8");
+const browserCheckWorkflow = readFileSync(
+  ".github/workflows/browser-check.yml",
+  "utf8",
+);
 const jobs = new Map<string, string>(
   [
     ...workflow.matchAll(/\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g),
@@ -107,9 +111,9 @@ describe("the CI workflow", () => {
     );
   });
 
-  it("checks every bot commit on a Renovate bump with main's script and a read-only token", () => {
+  it("checks every bot commit on a Renovate apm bump with main's script and a read-only token", () => {
     expect(botCommitsJob).toContain(
-      "needs.apm-scope.outputs.author == 'renovate[bot]'",
+      "if: needs.apm-scope.outputs.run == 'true' && needs.apm-scope.outputs.author == 'renovate[bot]'",
     );
     expect(botCommitsJob).toMatch(
       /permissions:\n\s+contents: read\n\s+pull-requests: read\n\s+steps:/,
@@ -172,5 +176,21 @@ describe("the CI workflow", () => {
 
   it("fetches main, which the gate compares each capture against", () => {
     expect(apmJob).toContain("+refs/heads/main:refs/remotes/origin/main");
+  });
+});
+
+describe("the browser-check workflow", () => {
+  it("fails while the pull request carries needs-browser-check, and reruns when the label goes", () => {
+    expect(browserCheckWorkflow).toContain(
+      "types: [opened, reopened, synchronize, labeled, unlabeled]",
+    );
+    expect(browserCheckWorkflow).toContain(
+      "NEEDS_CHECK: $" +
+        "{{ contains(github.event.pull_request.labels.*.name, 'needs-browser-check') }}",
+    );
+    expect(browserCheckWorkflow).toMatch(
+      /if \[ "\$NEEDS_CHECK" = true \]; then\n[^\n]*\n\s+exit 1/,
+    );
+    expect(browserCheckWorkflow).not.toMatch(token);
   });
 });

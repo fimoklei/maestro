@@ -66,6 +66,13 @@
       ]
     },
     {
+      "matchPackageNames": ["@biomejs/biome"],
+      "groupName": "biome",
+      "prBodyNotes": [
+        "**Risk class: linter.** Biome has its own pull request: its nursery rules change in patch releases, so a new lint error holds back only this update. Fix the flagged code on `main`, then rebase."
+      ]
+    },
+    {
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["patch", "minor", "digest", "pin", "pinDigest"],
       "groupName": "github actions",
@@ -87,17 +94,18 @@
         "@storybook/react-vite"
       ],
       "prBodyNotes": [
-        "**Browser verification required.** This touches the cockpit UI or its build stack. Run smoke and browser checks before merging at any update size; green unit tests can hide a broken cockpit."
-      ]
+        "**Browser verification required.** This touches the cockpit UI or its build stack. Run smoke and browser checks before merging at any update size; green unit tests can hide a broken cockpit. Remove the `needs-browser-check` label once they pass; until then the `browser-check` check fails."
+      ],
+      "addLabels": ["needs-browser-check"]
     },
     {
       "matchUpdateTypes": ["major"],
       "groupName": null,
       "dependencyDashboardApproval": true,
-      "addLabels": ["major"],
+      "addLabels": ["major", "needs-browser-check"],
       "prBodyNotes": [
         "**Risk class: MAJOR (breaking).** Kept individual and gated behind Dependency Dashboard approval before this pull request is created. A monorepo family that must move together is approved together on the dashboard.",
-        "Browser verification required: give every major smoke and browser checks before merging; green unit tests can hide a broken cockpit."
+        "Browser verification required: give every major smoke and browser checks before merging; green unit tests can hide a broken cockpit. Remove the `needs-browser-check` label once they pass; until then the `browser-check` check fails."
       ]
     },
     {

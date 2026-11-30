@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 type Rule = Record<string, unknown> & {
   matchManagers?: string[];
   matchDepNames?: string[];
+  matchPackageNames?: string[];
   prBodyNotes?: string[];
+  addLabels?: string[];
+  groupName?: string | null;
 };
 
 const config = JSON.parse(readFileSync("renovate.json", "utf8")) as Rule & {
@@ -50,6 +53,28 @@ describe("the Renovate config", () => {
     ]);
     expect(notes(apmRule ?? {}).join(" ")).toMatch(
       /Renovate squash-merges this pull request itself/,
+    );
+  });
+
+  it("labels every pull request that asks for a browser check, so the browser-check check fails until the label goes", () => {
+    const asking = config.packageRules.filter((rule) =>
+      notes(rule).some((note) => /Browser verification required/.test(note)),
+    );
+    expect(asking.length).toBeGreaterThan(0);
+    for (const rule of asking)
+      expect(rule.addLabels).toContain("needs-browser-check");
+  });
+
+  it("gives Biome its own pull request, apart from the dev tooling group", () => {
+    const biome = config.packageRules.filter((rule) =>
+      rule.matchPackageNames?.includes("@biomejs/biome"),
+    );
+    expect(biome).toEqual([expect.objectContaining({ groupName: "biome" })]);
+    const devTooling = config.packageRules.findIndex(
+      (rule) => rule.groupName === "dev tooling",
+    );
+    expect(config.packageRules.indexOf(biome[0] as Rule)).toBeGreaterThan(
+      devTooling,
     );
   });
 });
