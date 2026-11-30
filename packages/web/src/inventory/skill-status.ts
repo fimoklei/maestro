@@ -146,7 +146,7 @@ export function skillState(
 ): SkillState | null {
   const total = rollup.targetCount;
   const kind = inventoryKind(rollup);
-  if (kind === null || total === 0) return null;
+  if (total === 0) return null;
   switch (kind) {
     case "local-edits":
       return { kind, count: rollup.localEditsCount, total };
@@ -171,6 +171,7 @@ export function skillState(
     case "up-to-date":
       return { kind };
     case "not-deployed":
+    case null:
       return null;
   }
 }

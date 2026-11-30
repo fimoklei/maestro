@@ -289,13 +289,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
 
-  # Renovate trusts a commit by its author's email alone. On a Renovate bump,
+  # Renovate trusts a commit by its author's email alone. On a Renovate apm bump,
   # fails when a commit claims Renovate's or the fixtures bot's email but
   # GitHub did not sign it or it changes files outside that bot's paths, and
   # when the commit list may be incomplete. Runs main's script and reads only.
   apm-bot-commits:
     needs: apm-scope
-    if: needs.apm-scope.outputs.author == 'renovate[bot]' && needs.apm-scope.outputs.pr != ''
+    if: needs.apm-scope.outputs.run == 'true' && needs.apm-scope.outputs.author == 'renovate[bot]' && needs.apm-scope.outputs.pr != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
