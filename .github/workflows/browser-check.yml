@@ -1,0 +1,26 @@
+name: Browser check
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The cockpit was checked in a browser
+        env:
+          NEEDS_CHECK: ${{ contains(github.event.pull_request.labels.*.name, 'needs-browser-check') }}
+        run: |
+          if [ "$NEEDS_CHECK" = true ]; then
+            echo "Run pnpm smoke and the verify-ui skill, then remove the needs-browser-check label."
+            exit 1
+          fi
+          echo "No browser check pending."
