@@ -30,7 +30,7 @@ type SkillStageInput = Omit<StageInput, "trees" | "release"> & {
 
 const ORIGIN: GitOrigin = {
   host: "github.com",
-  ownerRepo: "fimoklei/agent-harness",
+  ownerRepo: "acme/harness",
 };
 
 const onBranch = (
@@ -59,13 +59,13 @@ const EMPTY_READ: HarnessReviewRead = {
 
 const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   number: 45,
-  url: "https://github.com/fimoklei/agent-harness/pull/45",
+  url: "https://github.com/acme/harness/pull/45",
   state: "open",
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: "maestro/tdd",
   headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
   baseBranch: "main",
@@ -296,7 +296,7 @@ describe("Pending proposal membership", () => {
     expect(row.requests).toEqual([
       {
         number: 45,
-        url: "https://github.com/fimoklei/agent-harness/pull/45",
+        url: "https://github.com/acme/harness/pull/45",
         headBranch: "maestro/tdd",
         baseBranch: "main",
         author: "fimoklei",
@@ -387,7 +387,7 @@ describe("Pending review membership", () => {
     expect(row.requests).toEqual([
       {
         number: 45,
-        url: "https://github.com/fimoklei/agent-harness/pull/45",
+        url: "https://github.com/acme/harness/pull/45",
         headBranch: "maestro/tdd",
         baseBranch: "main",
         author: "fimoklei",
@@ -446,7 +446,7 @@ describe("Pending review membership", () => {
     expect(row.requests).toEqual([
       {
         number: 45,
-        url: "https://github.com/fimoklei/agent-harness/pull/45",
+        url: "https://github.com/acme/harness/pull/45",
         headBranch: "maestro/tdd",
         baseBranch: "main",
         author: "fimoklei",
@@ -548,11 +548,11 @@ describe("Pending review membership", () => {
     const review = reviewOf([
       request({
         number: 41,
-        url: "https://github.com/fimoklei/agent-harness/pull/41",
+        url: "https://github.com/acme/harness/pull/41",
       }),
       request({
         number: 44,
-        url: "https://github.com/fimoklei/agent-harness/pull/44",
+        url: "https://github.com/acme/harness/pull/44",
       }),
     ]);
     const row = oneRow(stages({ trees: pushed, review }).review);

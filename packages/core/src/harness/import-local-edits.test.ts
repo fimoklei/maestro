@@ -32,10 +32,7 @@ const entry = (name: string, provenance: string[]) => [
   `  - .agents/skills/${name}/SKILL.md`,
 ];
 
-const FROM_THIS_HARNESS = [
-  "  host: github.com",
-  "  repo_url: fimoklei/agent-harness",
-];
+const FROM_THIS_HARNESS = ["  host: github.com", "  repo_url: acme/harness"];
 
 type Copy = DeployedContentState;
 

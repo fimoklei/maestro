@@ -14,7 +14,7 @@ const meta = {
   title: "Connect Gate/ConnectForm",
   component: ConnectForm,
   args: {
-    path: "https://github.com/fimoklei/agent-harness",
+    path: "https://github.com/acme/harness",
     onPathChange: () => {},
     pathChooser: chooser,
     cloneParent: "",

@@ -13,7 +13,7 @@ import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
   name,
-  url: `https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/${name}`,
+  url: `https://github.com/acme/harness/tree/v0.3.4/.apm/skills/${name}`,
 });
 
 const PREVIEW: UpdatePreview = {
@@ -42,7 +42,7 @@ const preview = (patch: Partial<UpdatePreview> = {}): UpdatePreview => ({
 function show(patch: Partial<UpdatePreview> = {}, onConfirm = vi.fn()) {
   render(
     <UpdateTargetDialog
-      targetName="agent-harness"
+      targetName="harness"
       folders={null}
       preview={preview(patch)}
       blocked={false}
@@ -203,9 +203,7 @@ describe("UpdateTargetDialog", () => {
   it("names the target in its title and the act in its confirm", () => {
     show();
 
-    expect(
-      screen.getByRole("dialog", { name: "Update agent-harness" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Update harness" })).toBeTruthy();
     expect(confirmButton()).toBeTruthy();
   });
 
@@ -274,16 +272,12 @@ describe("UpdateTargetDialog", () => {
       screen
         .getByRole("link", { name: "View tdd on GitHub" })
         .getAttribute("href"),
-    ).toBe(
-      "https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/tdd",
-    );
+    ).toBe("https://github.com/acme/harness/tree/v0.3.4/.apm/skills/tdd");
     expect(
       screen
         .getByRole("link", { name: "View wizard on GitHub" })
         .getAttribute("href"),
-    ).toBe(
-      "https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/wizard",
-    );
+    ).toBe("https://github.com/acme/harness/tree/v0.3.4/.apm/skills/wizard");
     // GitHub's mark carries the link; the name is plain text (#1181).
     expect(screen.queryByRole("link", { name: "tdd" })).toBeNull();
   });
@@ -380,7 +374,7 @@ describe("UpdateTargetDialog", () => {
     const onCancel = vi.fn();
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={preview({
           localEdits: {
@@ -463,7 +457,7 @@ describe("UpdateTargetDialog", () => {
   it("names what is loading while the preview is read", () => {
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={null}
         blocked={false}
@@ -481,7 +475,7 @@ describe("UpdateTargetDialog", () => {
   it("blocks the confirm with its cause when the Harness names no origin", () => {
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={null}
         isLoading={false}
@@ -527,7 +521,7 @@ describe("UpdateTargetDialog outcome", () => {
   ) =>
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={preview()}
         blocked={false}
@@ -566,7 +560,7 @@ describe("UpdateTargetDialog outcome", () => {
   it("lists a skill the update added under Deployed", () => {
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={preview({ addedByThisDeploy: [row("wizard")] })}
         blocked={false}
@@ -636,7 +630,7 @@ describe("UpdateTargetDialog outcome", () => {
   it("names the confirm by its busy word while the update is running", () => {
     render(
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={preview()}
         blocked={false}

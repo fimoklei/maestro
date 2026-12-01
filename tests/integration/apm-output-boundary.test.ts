@@ -13,7 +13,7 @@ import { makeRepoDir } from "../helpers/repo-dir";
 const LEAK_SHAPES = {
   "a GitHub token": "ghp_0000000000000000000000000000000000oops",
   "a credential embedded in a fetch URL":
-    "https://x-access-token:ghp_0000000000000000000000000000000000oops@github.com/fimoklei/agent-harness.git",
+    "https://x-access-token:ghp_0000000000000000000000000000000000oops@github.com/acme/harness.git",
   "an absolute path outside the target":
     "/Users/someone/.codex/skills/secret-scan/SKILL.md",
   "apm's raw stderr sentence":
@@ -97,7 +97,7 @@ describe("apm output never reaches the client", () => {
       [
         "lockfile_version: '1'",
         "dependencies:",
-        "- repo_url: fimoklei/agent-harness",
+        "- repo_url: acme/harness",
         "  host: github.com",
         "  resolved_ref: v0.5.1",
         "  virtual_path: .apm/skills/tdd",

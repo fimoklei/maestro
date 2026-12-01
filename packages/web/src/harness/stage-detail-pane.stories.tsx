@@ -35,7 +35,7 @@ const meta = {
     ),
     context: {
       releasedVersion: "v1.4.0",
-      origin: "github.com/fimoklei/agent-harness",
+      origin: "github.com/acme/harness",
     },
     failure: null,
     position: { index: 1, count: 16 },

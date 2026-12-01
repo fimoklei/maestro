@@ -7,7 +7,7 @@ import { deployWorld, HOME, lockfilePath } from "../helpers/deploy-world";
 // every verdict below is read off the copy's own bytes. What Remove decides
 // is proven in the core lane; this file proves what the route answers.
 const REPO = "/work/app";
-const REF = "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.5.1";
+const REF = "github.com/acme/harness/.apm/skills/tdd#v0.5.1";
 const COPY = "# tdd\n";
 const COPY_SHA256 = createHash("sha256").update(COPY).digest("hex");
 
@@ -21,7 +21,7 @@ const lockfileWith = (entries: string[]) =>
 // A per-skill entry; `hashed` records the copy's baseline, so it can read clean.
 const skillEntry = (name: string, hashed: string[] = []) =>
   [
-    "- repo_url: fimoklei/agent-harness",
+    "- repo_url: acme/harness",
     "  host: github.com",
     "  resolved_ref: v0.5.1",
     `  virtual_path: .apm/skills/${name}`,

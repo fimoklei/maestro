@@ -9,7 +9,7 @@ const SOURCE = "/work/Code Review";
 const MANIFEST =
   "---\nname: whatever\ndescription: Reviews code.\n---\n\nBody.\n";
 const HELD_MANIFEST = MANIFEST.replace("whatever", "code-review");
-const ORIGIN = "git@github.com:fimoklei/agent-harness.git";
+const ORIGIN = "git@github.com:acme/harness.git";
 
 const lockfile = (
   provenance: string[],
@@ -26,10 +26,7 @@ const lockfile = (
     "  - .claude/skills/code-review/SKILL.md",
   ].join("\n");
 
-const FROM_THIS_HARNESS = [
-  "  host: github.com",
-  "  repo_url: fimoklei/agent-harness",
-];
+const FROM_THIS_HARNESS = ["  host: github.com", "  repo_url: acme/harness"];
 
 const unreachableFacts = {
   describe: async () => {
@@ -322,7 +319,7 @@ describe("ImportSkill.check", () => {
   const rootPackageLockfile = (provenance: string[], prefix = ".claude") =>
     [
       "dependencies:",
-      "- name: agent-harness",
+      "- name: harness",
       "  resolved_ref: v1.0.0",
       "  package_type: apm_package",
       ...provenance,
@@ -407,7 +404,7 @@ describe("ImportSkill.check", () => {
   it("refuses a copy a Root package from another repository deployed", async () => {
     const { importSkill, deployed } = deployedByRootPackage([
       "  host: github.com",
-      "  repo_url: someone-else/agent-harness",
+      "  repo_url: someone-else/harness",
     ]);
 
     await expect(
@@ -480,7 +477,7 @@ describe("ImportSkill.check", () => {
 
   it("reads two spellings of one remote as one origin", async () => {
     const { importSkill, deployed } = deployedInRepo(FROM_THIS_HARNESS, {
-      originUrl: "https://github.com/fimoklei/agent-harness.git",
+      originUrl: "https://github.com/acme/harness.git",
     });
 
     await expect(

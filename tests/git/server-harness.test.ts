@@ -13,7 +13,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 
 type HarnessBody = {
   origin: string;
@@ -47,7 +47,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
       "---\ndescription: Test-driven development loop\n---\n",
       "utf8",
     );
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     await git(root, "add", ".");
     await git(root, "commit", "-m", "first skill");
     await git(root, "tag", "v0.1.0");
@@ -107,10 +107,10 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     await refreshHarness(app);
 
     await expect(readHarness(app)).resolves.toMatchObject({
-      origin: "github.com/fimoklei/agent-harness",
+      origin: "github.com/acme/harness",
       github: {
         kind: "link",
-        url: "https://github.com/fimoklei/agent-harness",
+        url: "https://github.com/acme/harness",
       },
       releasedVersion: "v0.1.0",
       defaultBranch: "main",
@@ -202,7 +202,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
 
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toMatchObject({
-      origin: "github.com/fimoklei/agent-harness",
+      origin: "github.com/acme/harness",
     });
   });
 

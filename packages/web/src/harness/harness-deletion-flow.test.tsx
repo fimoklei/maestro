@@ -35,7 +35,7 @@ describe("Harness deletion proposal", () => {
   const REMOVED = {
     branch: "maestro/old-skill",
     pullRequestUrl:
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/old-skill?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/old-skill?expand=1",
   };
 
   const openDeletionConfirmation = async () => {

@@ -20,7 +20,7 @@ const resolve = (entries: readonly unknown[], name: string) =>
 
 const tddEntry: LockfileEntry = {
   host: "github.com",
-  repo_url: "fimoklei/agent-harness",
+  repo_url: "acme/harness",
   resolved_ref: "v0.5.1",
   virtual_path: ".apm/skills/tdd",
   package_type: "claude_skill",
@@ -30,7 +30,7 @@ describe("DeployedRefAdapter.resolve", () => {
   it("rebuilds the tag-pinned ref the install used", async () => {
     expect(await resolve([tddEntry], "tdd")).toEqual({
       ok: true,
-      ref: "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.5.1",
+      ref: "github.com/acme/harness/.apm/skills/tdd#v0.5.1",
       version: "v0.5.1",
     });
   });
@@ -49,7 +49,7 @@ describe("DeployedRefAdapter.resolve", () => {
     };
     expect(await resolve([jobsEntry, tddEntry], "tdd")).toEqual({
       ok: true,
-      ref: "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.5.1",
+      ref: "github.com/acme/harness/.apm/skills/tdd#v0.5.1",
       version: "v0.5.1",
     });
   });

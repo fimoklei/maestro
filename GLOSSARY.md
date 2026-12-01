@@ -322,7 +322,7 @@ Decided so far:
 
 ## Relationships
 
-- The **central inventory** (the `agent-harness` repo) contains many **Primitives** (skills, prompts, MCP servers, hooks).
+- The **central inventory** (the operator's Harness repository) contains many **Primitives** (skills, prompts, MCP servers, hooks).
 - A **Bundle** is composed from primitives in the central inventory; a primitive belongs to zero or more bundles.
 - **Maestro** (the product, the `maestro` repo) is separate from the central inventory it conducts; one Maestro can conduct any inventory.
 - A **Target** — either **local** (a consuming repo) or **Global** (written to every **Global folder**) — follows one **Target release** with one **Selection**. A **Deploy** adds to the selection, a **Remove** takes from it, and **Update target** moves the whole selection to a newer release. The mechanism is **APM**.

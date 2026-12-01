@@ -22,7 +22,7 @@ import {
 } from "./remove-deployed-skill";
 
 const VERSION = "v0.5.1";
-const REF = `github.com/fimoklei/agent-harness/.apm/skills/tdd#${VERSION}`;
+const REF = `github.com/acme/harness/.apm/skills/tdd#${VERSION}`;
 
 const REPO_SCOPE = { kind: "repo" } as const;
 const GLOBAL_SCOPE = { kind: "global", tools: ["claude", "codex"] } as const;
@@ -225,7 +225,7 @@ describe("RemoveDeployedSkill", () => {
     const { useCase } = buildUseCase({
       lookup: {
         ok: true,
-        ref: "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.9.0",
+        ref: "github.com/acme/harness/.apm/skills/tdd#v0.9.0",
         version: "v0.9.0",
       },
     });
@@ -1347,7 +1347,7 @@ describe("RemoveDeployedSkill removing one skill from many targets", () => {
         target.kind === "repo"
           ? {
               ok: true,
-              ref: "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.9.0",
+              ref: "github.com/acme/harness/.apm/skills/tdd#v0.9.0",
               version: "v0.9.0",
             }
           : undefined,

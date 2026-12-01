@@ -18,7 +18,7 @@ const lockfileFor = (
     "lockfile_version: '1'",
     "dependencies:",
     ...names.flatMap((name) => [
-      "- repo_url: fimoklei/agent-harness",
+      "- repo_url: acme/harness",
       "  host: github.com",
       "  resolved_ref: v0.5.1",
       `  virtual_path: .apm/skills/${name}`,

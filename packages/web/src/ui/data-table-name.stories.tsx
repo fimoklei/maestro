@@ -22,7 +22,7 @@ export const Fits: Story = {};
 
 // Hover the name: the tooltip shows it whole.
 export const Shortened: Story = {
-  args: { name: "…/clientA/repos/agent-harness-with-a-long-name" },
+  args: { name: "…/clientA/repos/harness-with-a-long-name" },
 };
 
 // A finding's glyph before the name: a badly named prompt file.

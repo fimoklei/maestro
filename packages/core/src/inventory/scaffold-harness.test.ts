@@ -11,9 +11,9 @@ import type {
 import { ScaffoldHarness } from "./scaffold-harness";
 import { ScaffoldOffers } from "./scaffold-offers";
 
-const REPO = "/Users/me/agent-harness";
+const REPO = "/Users/me/harness";
 const CONFIG_PATH = "/home/me/.maestro/config.json";
-const ORIGIN = "git@github.com:fimoklei/agent-harness.git";
+const ORIGIN = "git@github.com:acme/harness.git";
 
 class FakeGit implements HarnessScaffoldGitPort {
   readonly commits: { paths: string[]; message: string }[] = [];
@@ -100,10 +100,8 @@ describe("ScaffoldHarness", () => {
       outcome: "scaffolded",
       inventoryPath: REPO,
     });
-    expect(await fs.readFile(`${REPO}/apm.yml`)).toContain(
-      "name: agent-harness",
-    );
-    expect(await fs.readFile(`${REPO}/README.md`)).toContain("agent-harness");
+    expect(await fs.readFile(`${REPO}/apm.yml`)).toContain("name: harness");
+    expect(await fs.readFile(`${REPO}/README.md`)).toContain("harness");
     expect(await fs.readFile(`${REPO}/.apm/skills/.gitkeep`)).toBe("");
     expect(
       await fs.readFile(`${REPO}/.github/workflows/skill-check.yml`),
@@ -139,9 +137,7 @@ describe("ScaffoldHarness", () => {
     expect(await fs.readFile(`${REPO}/CONTRIBUTING.md`)).toBe(
       "our own policy\n",
     );
-    expect(await fs.readFile(`${REPO}/apm.yml`)).toContain(
-      "name: agent-harness",
-    );
+    expect(await fs.readFile(`${REPO}/apm.yml`)).toContain("name: harness");
   });
 
   it("pushes the branch git reports as the default, then repairs origin/HEAD", async () => {

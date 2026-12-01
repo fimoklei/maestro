@@ -17,7 +17,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 const FILE = ".maestro/categories.yml";
 
 describe("the Harness categories at a release tag", { timeout: 30_000 }, () => {
@@ -63,7 +63,7 @@ describe("the Harness categories at a release tag", { timeout: 30_000 }, () => {
     // git resolves the GitHub origin to the bare repo next door.
     await git("config", `url.${remote}.insteadOf`, ORIGIN_URL);
     await git("remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     await commit(null, "harness");
   }, 30_000);
 

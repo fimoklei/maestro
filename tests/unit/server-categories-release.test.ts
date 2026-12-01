@@ -22,7 +22,7 @@ const HARNESS = "/harness";
 const REPO = "/work/app";
 const FILE = ".maestro/categories.yml";
 const BRANCH = "maestro/list.categories";
-const PULL = "https://github.com/fimoklei/agent-harness/pull";
+const PULL = "https://github.com/acme/harness/pull";
 const RELEASED = "version: 1\ncategories: [Writing]\nassignments: []\n";
 const MERGED =
   "version: 1\ncategories: [Planning, Review, Writing]\nassignments: []\n";
@@ -34,8 +34,8 @@ const merged = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: BRANCH,
   headCommit: "branch",
   baseBranch: "main",
@@ -69,7 +69,7 @@ const world = (
       [`${REPO}/.git`]: "gitdir: elsewhere",
       // The target holds tdd at the latest release.
       [`${REPO}/apm.lock.yaml`]:
-        "lockfile_version: '1'\ndependencies:\n- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_ref: v1.0.0\n  virtual_path: .apm/skills/tdd\n  package_type: claude_skill\n",
+        "lockfile_version: '1'\ndependencies:\n- repo_url: acme/harness\n  host: github.com\n  resolved_ref: v1.0.0\n  virtual_path: .apm/skills/tdd\n  package_type: claude_skill\n",
     },
   });
   const harness = new InMemoryHarnessGit();

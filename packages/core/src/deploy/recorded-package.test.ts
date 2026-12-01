@@ -9,7 +9,7 @@ const LOCKFILE = `${REPO}/apm.lock.yaml`;
 const target = { kind: "repo" as const, repoPath: REPO };
 
 function lockfile(virtualPath: string, packageType: string): string {
-  return `lockfile_version: '1'\napm_version: 0.26.0\ndependencies:\n- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_ref: v0.5.0\n  virtual_path: ${virtualPath}\n  package_type: ${packageType}\n`;
+  return `lockfile_version: '1'\napm_version: 0.26.0\ndependencies:\n- repo_url: acme/harness\n  host: github.com\n  resolved_ref: v0.5.0\n  virtual_path: ${virtualPath}\n  package_type: ${packageType}\n`;
 }
 
 async function recordedTdd(raw: string | null) {

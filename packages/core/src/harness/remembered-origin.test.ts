@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../registry/file-system.fake";
 import { rememberOrigin } from "./remembered-origin";
 
-const ROOT = "/Users/me/agent-harness";
+const ROOT = "/Users/me/harness";
 const GIT_CONFIG = `${ROOT}/.git/config`;
 
 function countingGit(origin: { host: string; ownerRepo: string } | null) {

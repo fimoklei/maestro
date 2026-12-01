@@ -105,7 +105,7 @@ export const NotInClone: Story = {
       new HttpError(404, "refused", "prompt-missing"),
       {
         name: "pr-review",
-        origin: "github.com/fimoklei/agent-harness",
+        origin: "github.com/acme/harness",
         localDeletion: true,
       },
     ),

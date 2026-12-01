@@ -72,7 +72,7 @@ A cockpit over APM, organized along **two axes** and **three views**.
 - **Target:** **local** (a consuming repo) **or** **global** (one target in the skills folders of the detected tools: Claude Code, Codex).
 
 **Three views**
-1. **Inventory** — what you have centrally available to reuse. Source of truth is the `agent-harness` repo. Central means **curated, production-ready**.
+1. **Inventory** — what you have centrally available to reuse. Source of truth is the operator's Harness repository. Central means **curated, production-ready**.
 2. **Deploy-state** — what is deployed right now and where, with versions: per consuming repo and per global target. Drift is visible here.
 3. **Compose + deploy** — assemble a bundle from the inventory, then deploy a primitive or bundle to a repo or globally, and update it later.
 
@@ -90,7 +90,7 @@ This boundary is binding. See **ADR-0001 — APM is the engine; Maestro is the c
 
 The two-repo topology reflects this:
 - **`maestro`** — the product (this repo): docs now, cockpit code later. Generic: it can conduct any inventory.
-- **`agent-harness`** — the central inventory it conducts: skills, hooks, MCP servers, bundles. APM-clean and distributable.
+- **The operator's Harness repository** — the central inventory it conducts: skills, hooks, MCP servers, bundles. APM-clean and distributable.
 
 ---
 

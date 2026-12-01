@@ -13,7 +13,7 @@ import { deployWorld, HOME, lockfilePath } from "../helpers/deploy-world";
 // core lane; this file proves what the route answers.
 
 // The one ref every install names: the Harness root at the resolved release.
-const HARNESS_REF = "github.com/fimoklei/agent-harness#v0.5.1";
+const HARNESS_REF = "github.com/acme/harness#v0.5.1";
 const REPO = "/work/app";
 const repoTarget: DeployTarget = { kind: "repo", repoPath: REPO };
 const globalTarget: DeployTarget = { kind: "global" };

@@ -97,7 +97,7 @@ function rejectingRun(output: { stdout?: string; stderr?: string }) {
 }
 
 describe("ApmCliDriver.deploySkill", () => {
-  const ref = "github.com/fimoklei/agent-harness/skills/tdd#v0.5.1";
+  const ref = "github.com/acme/harness/skills/tdd#v0.5.1";
 
   it("installs the ref targeting both claude and codex in the repo", async () => {
     const { run, calls } = fakeRun(installOkOutput);
@@ -120,7 +120,7 @@ describe("ApmCliDriver.deploySkill", () => {
   it("passes the whole selection as one --skill flag per name", async () => {
     const { run, calls } = fakeRun(installOkOutput);
     const driver = new ApmCliDriver({ run });
-    const root = "github.com/fimoklei/agent-harness#v0.6.0";
+    const root = "github.com/acme/harness#v0.6.0";
 
     await driver.deploySkill({
       target: { kind: "repo", repoPath: "/repo" },
@@ -152,7 +152,7 @@ describe("ApmCliDriver.deploySkill", () => {
       run,
       prepareGlobalCwd: async () => "/scratch/.apm-scratch",
     });
-    const root = "github.com/fimoklei/agent-harness#v0.6.0";
+    const root = "github.com/acme/harness#v0.6.0";
 
     await driver.deploySkill({
       target: { kind: "global" },
@@ -448,7 +448,7 @@ describe("ApmCliDriver.deploySkill", () => {
 });
 
 describe("ApmCliDriver.removeSkill", () => {
-  const ref = "github.com/fimoklei/agent-harness/skills/tdd#v0.5.1";
+  const ref = "github.com/acme/harness/skills/tdd#v0.5.1";
 
   it("uninstalls the ref in the repo, with no -t flag", async () => {
     const { run, calls } = fakeRun(uninstallOkOutput);
@@ -656,7 +656,7 @@ describe("ApmCliDriver.removeSkill", () => {
   it("fails closed when the marker rides along with a not-found note", async () => {
     const partial = [
       uninstallOkOutput,
-      "[x] github.com/fimoklei/agent-harness/skills/47#v0.5.1 was not found in apm.yml.",
+      "[x] github.com/acme/harness/skills/47#v0.5.1 was not found in apm.yml.",
     ].join("\n");
     const { run } = fakeRun(partial);
     const driver = new ApmCliDriver({ run });
@@ -738,7 +738,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     const { run } = fakeRun(versionsTable);
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: true,
       tag: "v0.6.0",
     });
@@ -748,7 +748,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     const { run } = fakeRun("| main | branch | 41ecfe81 |");
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: false,
       reason: "no-tag",
     });
@@ -758,7 +758,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     const { run } = rejectingRun({ stdout: viewAuthFailedOutput });
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: false,
       reason: "auth-required",
     });
@@ -768,7 +768,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     const { run } = rejectingRun({ stderr: viewAuthFailedOutput });
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: false,
       reason: "auth-required",
     });
@@ -784,7 +784,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
       const { run } = rejectingRun({ stderr: output });
       const driver = new ApmCliDriver({ run });
 
-      expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+      expect(await driver.resolveLatestTag("acme/harness")).toEqual({
         ok: false,
         reason: "auth-required",
       });
@@ -797,7 +797,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     });
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: false,
       reason: "failed",
     });
@@ -809,7 +809,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     });
     const driver = new ApmCliDriver({ run });
 
-    expect(await driver.resolveLatestTag("fimoklei/agent-harness")).toEqual({
+    expect(await driver.resolveLatestTag("acme/harness")).toEqual({
       ok: false,
       reason: "failed",
     });
@@ -821,7 +821,7 @@ describe("ApmCliDriver.resolveLatestTag", () => {
     });
     const driver = new ApmCliDriver({ run });
 
-    const result = await driver.resolveLatestTag("fimoklei/agent-harness");
+    const result = await driver.resolveLatestTag("acme/harness");
 
     expect(JSON.stringify(result)).not.toContain("ghp_secret");
   });
@@ -883,7 +883,7 @@ describe("ApmCliDriver timeouts", () => {
   });
 
   const repo = { kind: "repo", repoPath: "/repo" } as const;
-  const ref = "github.com/fimoklei/agent-harness/skills/tdd#v0.5.1";
+  const ref = "github.com/acme/harness/skills/tdd#v0.5.1";
 
   it("ends every hung apm call as timed out", async () => {
     vi.useFakeTimers();
@@ -891,7 +891,7 @@ describe("ApmCliDriver timeouts", () => {
     const driver = new ApmCliDriver({ run });
 
     const results = Promise.all([
-      driver.resolveLatestTag("fimoklei/agent-harness"),
+      driver.resolveLatestTag("acme/harness"),
       driver.deploySkill({ target: repo, ref }),
       driver.removeSkill({ target: repo, ref }),
       driver.checkOutdated(repo),
@@ -919,7 +919,7 @@ describe("ApmCliDriver timeouts", () => {
     const settled: string[] = [];
 
     void driver
-      .resolveLatestTag("fimoklei/agent-harness")
+      .resolveLatestTag("acme/harness")
       .then(() => settled.push("read"));
     void driver
       .deploySkill({ target: repo, ref })

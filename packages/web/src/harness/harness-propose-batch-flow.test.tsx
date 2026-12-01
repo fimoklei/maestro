@@ -51,11 +51,11 @@ const OLD_DEPLOY: PrimitiveRef = { type: "skill", name: "old-deploy" };
 const proposal = (ref: PrimitiveRef, number: number): BatchProposal => ({
   ...ref,
   branch: `maestro/${ref.type === "prompt" ? "prompt." : ""}${ref.name}`,
-  compareUrl: `https://github.com/fimoklei/agent-harness/compare/main...maestro/${ref.name}?expand=1`,
+  compareUrl: `https://github.com/acme/harness/compare/main...maestro/${ref.name}?expand=1`,
   pullRequest: {
     state: "opened",
     number,
-    url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+    url: `https://github.com/acme/harness/pull/${number}`,
   },
 });
 
@@ -343,8 +343,8 @@ describe("proposing several changes from the selection bar", () => {
       name: "Create pull request on GitHub",
     });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/code-review?expand=1",
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/release-notes?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/release-notes?expand=1",
     ]);
     // gh answered: each row keeps its own next step, and no lead states it.
     expect(
@@ -521,7 +521,7 @@ describe("proposing several changes from the selection bar", () => {
         (_, element) =>
           element?.tagName === "P" &&
           element.textContent ===
-            "1 change deletes a skill from fimoklei/agent-harness when merged.",
+            "1 change deletes a skill from acme/harness when merged.",
       ),
     ).toBeInTheDocument();
     expect(

@@ -17,7 +17,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 
 describe("harness promote HTTP route", { timeout: 30_000 }, () => {
   let base: string;
@@ -48,7 +48,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
     await git(root, "remote", "set-url", "origin", ORIGIN_URL);
     await writeSkill("tdd", "as published");
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     await git(root, "add", ".");
     await git(root, "commit", "-m", "first skill");
     // Released once already, so a merged promotion waits for the next release.
@@ -98,7 +98,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     expect(await response.json()).toEqual({
       branch: "maestro/tdd",
       pullRequestUrl:
-        "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+        "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
     });
     expect(
       (
@@ -371,7 +371,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     expect(await response.json()).toEqual({
       branch: "maestro/tdd",
       pullRequestUrl:
-        "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+        "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
     });
     expect(
       (
@@ -481,7 +481,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
       expect(await response.json()).toEqual({
         branch: "maestro/tdd",
         pullRequestUrl:
-          "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+          "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
       });
 
       const reviewed = (await (

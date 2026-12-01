@@ -90,7 +90,7 @@ const buildDeps = (
     },
     harnessOrigin: async () => ({
       host: "github.com",
-      ownerRepo: "fimoklei/agent-harness",
+      ownerRepo: "acme/harness",
     }),
     syncHarness: async () => {},
     inventoryGit: {
@@ -344,7 +344,7 @@ describe("DeploySkill", () => {
       {
         command: "install",
         target: repo("/registered/repo"),
-        ref: "github.com/fimoklei/agent-harness#v0.5.1",
+        ref: "github.com/acme/harness#v0.5.1",
         skills: ["tdd"],
       },
     ]);
@@ -369,7 +369,7 @@ describe("DeploySkill", () => {
       {
         command: "install",
         target: repo("/registered/repo"),
-        ref: "github.com/fimoklei/agent-harness#v0.4.0",
+        ref: "github.com/acme/harness#v0.4.0",
         skills: ["review", "tdd"],
       },
     ]);
@@ -380,7 +380,7 @@ describe("DeploySkill", () => {
     world.files.set(
       "/target/apm.lock.yaml",
       `dependencies:
-- repo_url: fimoklei/agent-harness
+- repo_url: acme/harness
   host: github.com
   resolved_ref: v0.4.0
   virtual_path: .apm/skills/review
@@ -403,7 +403,7 @@ describe("DeploySkill", () => {
     world.seed({ release: "v0.4.0", skills: ["review"] });
     world.files.set(
       "/target/apm.yml",
-      "dependencies:\n  apm:\n    - github.com/fimoklei/agent-harness#v0.4.0\n",
+      "dependencies:\n  apm:\n    - github.com/acme/harness#v0.4.0\n",
     );
 
     expect(
@@ -553,7 +553,7 @@ describe("DeploySkill", () => {
       {
         command: "install",
         target: globalTarget,
-        ref: "github.com/fimoklei/agent-harness#v0.5.1",
+        ref: "github.com/acme/harness#v0.5.1",
         skills: ["tdd"],
         tools: ["claude", "codex"],
       },
@@ -576,7 +576,7 @@ describe("DeploySkill", () => {
       {
         command: "install",
         target: globalTarget,
-        ref: "github.com/fimoklei/agent-harness#v0.5.1",
+        ref: "github.com/acme/harness#v0.5.1",
         skills: ["tdd"],
         tools: ["claude"],
       },
@@ -665,7 +665,7 @@ describe("DeploySkill", () => {
       {
         command: "install",
         target: repo("/registered/repo"),
-        ref: "github.com/fimoklei/agent-harness#v0.5.1",
+        ref: "github.com/acme/harness#v0.5.1",
         skills: ["tdd"],
       },
     ]);
@@ -1546,7 +1546,7 @@ describe("DeploySkill.executeBatch", () => {
       {
         command: "install",
         target: repo("/registered/repo"),
-        ref: "github.com/fimoklei/agent-harness#v0.5.1",
+        ref: "github.com/acme/harness#v0.5.1",
         skills: ["tdd", "review", "docs"],
       },
     ]);
@@ -2027,7 +2027,7 @@ describe("DeploySkill.executeBatch", () => {
     world.files.set(
       "/target/apm.lock.yaml",
       `dependencies:
-- repo_url: fimoklei/agent-harness
+- repo_url: acme/harness
   host: github.com
   resolved_ref: v0.4.0
   virtual_path: .apm/skills/review
@@ -2093,7 +2093,7 @@ describe("DeploySkill.executeBatch", () => {
     world.seed({ release: "v0.4.0", skills: ["review"] });
     world.files.set(
       "/target/apm.yml",
-      "dependencies:\n  apm:\n    - github.com/fimoklei/agent-harness#v0.4.0\n",
+      "dependencies:\n  apm:\n    - github.com/acme/harness#v0.4.0\n",
     );
 
     const report = await new DeploySkill(deps).executeBatch({

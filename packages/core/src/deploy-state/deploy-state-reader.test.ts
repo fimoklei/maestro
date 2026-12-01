@@ -38,11 +38,11 @@ function lockfile(entries: string): string {
 }
 
 function skillEntry(ref: string, virtualPath: string): string {
-  return `- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/${virtualPath}\n  content_hash: sha256:abc\n`;
+  return `- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/${virtualPath}\n  content_hash: sha256:abc\n`;
 }
 
 function typedEntry(virtualPath: string, packageType: string): string {
-  return `- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.0\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: ${packageType}\n  deployed_files:\n  - .claude/${virtualPath}\n  content_hash: sha256:abc\n`;
+  return `- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.0\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: ${packageType}\n  deployed_files:\n  - .claude/${virtualPath}\n  content_hash: sha256:abc\n`;
 }
 
 describe("DeployStateReader", () => {
@@ -186,7 +186,7 @@ describe("DeployStateReader", () => {
 
   it("skips an entry of an unsupported package_type and surfaces it", async () => {
     const hookEntry =
-      "- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.0\n  virtual_path: hooks/format\n  is_virtual: true\n  package_type: claude_hook\n  deployed_files:\n  - .claude/hooks/format\n  content_hash: sha256:abc\n";
+      "- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.0\n  virtual_path: hooks/format\n  is_virtual: true\n  package_type: claude_hook\n  deployed_files:\n  - .claude/hooks/format\n  content_hash: sha256:abc\n";
     const fs = new InMemoryFileSystem({
       files: {
         [LOCKFILE]: lockfile(hookEntry + skillEntry("v0.5.0", "skills/tdd")),
@@ -231,7 +231,7 @@ const GLOBAL_ROOT = "/home/.apm";
 const GLOBAL_LOCKFILE = `${GLOBAL_ROOT}/apm.lock.yaml`;
 
 function twoToolEntry(ref: string, name: string): string {
-  return `- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: .apm/skills/${name}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/skills/${name}\n  - .agents/skills/${name}\n  content_hash: sha256:abc\n`;
+  return `- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: .apm/skills/${name}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/skills/${name}\n  - .agents/skills/${name}\n  content_hash: sha256:abc\n`;
 }
 
 function claudeFolder(primitives: unknown[], detected = true) {
@@ -294,7 +294,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
 
   it("names the origin of a global skill no detected tool's prefix covers (#655)", async () => {
     const entry =
-      "- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.1\n  virtual_path: skills/tdd\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - skills/tdd\n  content_hash: sha256:abc\n";
+      "- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: v0.5.1\n  virtual_path: skills/tdd\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - skills/tdd\n  content_hash: sha256:abc\n";
     const fs = new InMemoryFileSystem({
       files: { [GLOBAL_LOCKFILE]: lockfile(entry) },
     });
@@ -309,7 +309,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       primitives: [],
       folders: [claudeFolder([]), agentsFolder([])],
       skipped: [],
-      otherOrigins: ["fimoklei/agent-harness"],
+      otherOrigins: ["acme/harness"],
     });
   });
 
@@ -399,7 +399,7 @@ function rootPackageEntry(
   const recorded = Object.entries(hashes)
     .map(([file, hash]) => `    ${file}: ${hash}\n`)
     .join("");
-  return `- repo_url: fimoklei/agent-harness\n  name: agent-harness\n  host: github.com\n  resolved_commit: 4beb072048aa5952555e8a3941d3d1873abfe6e7\n  resolved_ref: ${ref}\n  package_type: apm_package\n  deployed_files:\n${files}  skill_subset:\n${skills}${recorded === "" ? "" : `  deployed_file_hashes:\n${recorded}`}`;
+  return `- repo_url: acme/harness\n  name: harness\n  host: github.com\n  resolved_commit: 4beb072048aa5952555e8a3941d3d1873abfe6e7\n  resolved_ref: ${ref}\n  package_type: apm_package\n  deployed_files:\n${files}  skill_subset:\n${skills}${recorded === "" ? "" : `  deployed_file_hashes:\n${recorded}`}`;
 }
 
 function onDisk(root: string, files: string[]): Record<string, string> {
@@ -1119,12 +1119,12 @@ function pinnedEntry(name: string, ref: string, prefixes = [".claude"]) {
   const files = prefixes
     .map((prefix) => `  - ${prefix}/skills/${name}/SKILL.md\n`)
     .join("");
-  return `- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_ref: ${ref}\n  virtual_path: .apm/skills/${name}\n  package_type: claude_skill\n  deployed_files:\n${files}`;
+  return `- repo_url: acme/harness\n  host: github.com\n  resolved_ref: ${ref}\n  virtual_path: .apm/skills/${name}\n  package_type: claude_skill\n  deployed_files:\n${files}`;
 }
 
 const HARNESS_ORIGIN = async () => ({
   host: "github.com",
-  ownerRepo: "fimoklei/agent-harness",
+  ownerRepo: "acme/harness",
 });
 
 describe("DeployStateReader on a target pinned per skill", () => {
@@ -1397,7 +1397,7 @@ describe("DeployStateReader on a repository's GitHub page", () => {
 
 describe("DeployStateReader on the Harness's GitHub pages", () => {
   const files = [".claude/skills/tdd/SKILL.md"];
-  const HARNESS = "https://github.com/fimoklei/agent-harness";
+  const HARNESS = "https://github.com/acme/harness";
   const repoAt = (ref: string) =>
     new InMemoryFileSystem({
       files: {
@@ -1487,7 +1487,7 @@ describe("DeployStateReader on the Harness's GitHub pages", () => {
   });
 
   const legacyAt = (ref: string, virtualPath = ".apm/skills/tdd") =>
-    `- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/skills/tdd\n  content_hash: sha256:abc\n`;
+    `- repo_url: acme/harness\n  host: github.com\n  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb\n  resolved_ref: ${ref}\n  virtual_path: ${virtualPath}\n  is_virtual: true\n  package_type: claude_skill\n  deployed_files:\n  - .claude/skills/tdd\n  content_hash: sha256:abc\n`;
   const legacyRepo = (ref: string, virtualPath?: string) =>
     new InMemoryFileSystem({
       files: { [LOCKFILE]: lockfile(legacyAt(ref, virtualPath)) },

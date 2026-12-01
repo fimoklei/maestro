@@ -17,17 +17,17 @@ import { type StubReview, stubReview } from "./stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 
 export const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   number: 45,
-  url: "https://github.com/fimoklei/agent-harness/pull/45",
+  url: "https://github.com/acme/harness/pull/45",
   state: "open",
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: "maestro/tdd",
   headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
   baseBranch: "main",
@@ -72,7 +72,7 @@ export function useHarnessStages() {
     await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
     await git(root, "remote", "set-url", "origin", ORIGIN_URL);
     await writeSkill("tdd", "as published");
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     await git(root, "add", ".");
     await git(root, "commit", "-m", "first skill");
     await git(root, "tag", "v0.1.0");

@@ -69,7 +69,7 @@ function stubServer({ changed }: { changed: boolean }) {
       }
       if (url.startsWith("/api/harness")) return harnessAnswer("v1.5.0");
       if (url.startsWith("/api/inventory/config")) {
-        return jsonResponse({ inventoryPath: "/home/me/agent-harness" });
+        return jsonResponse({ inventoryPath: "/home/me/harness" });
       }
       return jsonResponse({
         ok: true,

@@ -232,7 +232,7 @@ describe("POST body parsing", () => {
       "/api/inventory/connect",
       post(
         JSON.stringify({
-          path: "https://github.com/fimoklei/agent-harness",
+          path: "https://github.com/acme/harness",
           localOnly: true,
         }),
       ),

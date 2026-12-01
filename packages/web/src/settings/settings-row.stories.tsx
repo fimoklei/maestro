@@ -5,7 +5,7 @@ import { SettingsRow } from "./settings-row";
 const meta = {
   title: "Settings/SettingsRow",
   component: SettingsRow,
-  args: { name: "Local clone", value: "/Users/me/Projects/agent-harness" },
+  args: { name: "Local clone", value: "/Users/me/Projects/harness" },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 640 }}>

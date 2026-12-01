@@ -110,7 +110,7 @@ describe("Deploy-state pane — facts", () => {
 
   // #1182: the value is the link, so its name starts with the tag.
   it("links a repository's Release fact to its release page on GitHub", async () => {
-    const url = "https://github.com/fimoklei/agent-harness/releases/tag/v0.3.2";
+    const url = "https://github.com/acme/harness/releases/tag/v0.3.2";
     repoWith({ releaseHead: BEHIND, releaseGitHub: { kind: "link", url } });
     renderDeployState();
     const pane = await openPane(LABEL);
@@ -123,7 +123,7 @@ describe("Deploy-state pane — facts", () => {
   });
 
   it("links the Latest release fact to that release's page on GitHub", async () => {
-    const url = "https://github.com/fimoklei/agent-harness/releases/tag/v0.3.4";
+    const url = "https://github.com/acme/harness/releases/tag/v0.3.4";
     repoWith({
       releaseHead: BEHIND,
       latestReleaseGitHub: { kind: "link", url },
@@ -137,7 +137,7 @@ describe("Deploy-state pane — facts", () => {
   });
 
   it("links Global's Release fact to its release page on GitHub", async () => {
-    const url = "https://github.com/fimoklei/agent-harness/releases/tag/v0.3.2";
+    const url = "https://github.com/acme/harness/releases/tag/v0.3.2";
     stubServer(() => ({
       global: globalAnswer(
         { claude: [skill("tdd")] },
@@ -450,10 +450,7 @@ describe("Deploy-state pane — facts", () => {
 
   it("names the other origin a global target holds, keeping Deploy skill", async () => {
     stubServer(() => ({
-      global: globalAnswer(
-        { claude: [] },
-        { otherOrigins: ["fimoklei/agent-harness"] },
-      ),
+      global: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
     }));
     renderDeployState();
 
@@ -461,7 +458,7 @@ describe("Deploy-state pane — facts", () => {
     expect(
       within(pane).getByText(
         sentence(
-          "Holds skills, hooks and MCP servers deployed from fimoklei/agent-harness.",
+          "Holds skills, hooks and MCP servers deployed from acme/harness.",
         ),
       ),
     ).toBeInTheDocument();
@@ -754,8 +751,8 @@ describe("Deploy-state pane — Deployed skills", () => {
   });
 
   it("names each of two clones that share a tail in its removal as its row does (#1476)", async () => {
-    const clientA = "/Users/me/clientA/repos/agent-harness";
-    const clientB = "/Users/me/clientB/repos/agent-harness";
+    const clientA = "/Users/me/clientA/repos/harness";
+    const clientB = "/Users/me/clientB/repos/harness";
     const deployed = { primitives: [skill("tdd")], skipped: [] };
     stubServer(() => ({
       repos: [clientA, clientB],
@@ -768,10 +765,7 @@ describe("Deploy-state pane — Deployed skills", () => {
     }));
     renderDeployState();
 
-    for (const name of [
-      "…/clientA/repos/agent-harness",
-      "…/clientB/repos/agent-harness",
-    ]) {
+    for (const name of ["…/clientA/repos/harness", "…/clientB/repos/harness"]) {
       const pane = await openPane(name);
       await userEvent.click(
         within(pane).getByRole("button", { name: "Actions for tdd" }),

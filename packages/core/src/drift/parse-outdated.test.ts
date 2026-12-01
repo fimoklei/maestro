@@ -34,7 +34,7 @@ describe("parseOutdated", () => {
 
   it("recovers the pair from a narrow-width row whose name still fits", () => {
     const narrow =
-      "| fimoklei/agent-harness/skills/tdd | v0.5.0 | v0.5.1 | outdated | git tags |";
+      "| acme/harness/skills/tdd | v0.5.0 | v0.5.1 | outdated | git tags |";
     expect(parseOutdated(narrow)).toEqual({
       ok: true,
       behind: [{ name: "tdd", current: "v0.5.0", latest: "v0.5.1" }],
@@ -67,7 +67,7 @@ describe("parseOutdated", () => {
   it("reports a dep apm could not check as unverified, never up-to-date", () => {
     const couldNotCheck = [
       "                                          Dependency Status",
-      "| fimoklei/agent-harness/skills/tdd | v0.5.1 | - | unknown | |",
+      "| acme/harness/skills/tdd | v0.5.1 | - | unknown | |",
       "[i] Some dependencies could not be checked (branch/commit refs)",
     ].join("\n");
     expect(parseOutdated(couldNotCheck)).toEqual({

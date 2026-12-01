@@ -11,7 +11,7 @@ import { vi } from "vitest";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { CategoriesPage } from "./categories-page";
 
-export const PULL = "https://github.com/fimoklei/agent-harness/pull";
+export const PULL = "https://github.com/acme/harness/pull";
 
 const OWN: CategoryList = {
   categories: [{ name: "Planning", skills: 1, prompts: 0 }],

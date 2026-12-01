@@ -3,48 +3,43 @@ import { parseGitOrigin } from "./git-origin";
 
 describe("parseGitOrigin", () => {
   it("parses an SSH origin url", () => {
-    expect(parseGitOrigin("git@github.com:fimoklei/agent-harness.git")).toEqual(
-      {
-        host: "github.com",
-        ownerRepo: "fimoklei/agent-harness",
-      },
-    );
+    expect(parseGitOrigin("git@github.com:acme/harness.git")).toEqual({
+      host: "github.com",
+      ownerRepo: "acme/harness",
+    });
   });
 
   it("parses an HTTPS origin url, with or without .git", () => {
-    expect(
-      parseGitOrigin("https://github.com/fimoklei/agent-harness.git"),
-    ).toEqual({
+    expect(parseGitOrigin("https://github.com/acme/harness.git")).toEqual({
       host: "github.com",
-      ownerRepo: "fimoklei/agent-harness",
+      ownerRepo: "acme/harness",
     });
-    expect(parseGitOrigin("https://github.com/fimoklei/agent-harness")).toEqual(
-      {
-        host: "github.com",
-        ownerRepo: "fimoklei/agent-harness",
-      },
-    );
+    expect(parseGitOrigin("https://github.com/acme/harness")).toEqual({
+      host: "github.com",
+      ownerRepo: "acme/harness",
+    });
   });
 
   it("parses an ssh:// origin url, with or without userinfo", () => {
-    expect(
-      parseGitOrigin("ssh://git@github.com/fimoklei/agent-harness.git"),
-    ).toEqual({ host: "github.com", ownerRepo: "fimoklei/agent-harness" });
-    expect(parseGitOrigin("ssh://github.com/fimoklei/agent-harness")).toEqual({
+    expect(parseGitOrigin("ssh://git@github.com/acme/harness.git")).toEqual({
       host: "github.com",
-      ownerRepo: "fimoklei/agent-harness",
+      ownerRepo: "acme/harness",
+    });
+    expect(parseGitOrigin("ssh://github.com/acme/harness")).toEqual({
+      host: "github.com",
+      ownerRepo: "acme/harness",
     });
   });
 
   it("strips embedded credentials from an HTTPS host so no token leaks", () => {
     expect(
       parseGitOrigin(
-        "https://x-access-token:ghs_secret@github.com/fimoklei/agent-harness.git",
+        "https://x-access-token:ghs_secret@github.com/acme/harness.git",
       ),
-    ).toEqual({ host: "github.com", ownerRepo: "fimoklei/agent-harness" });
+    ).toEqual({ host: "github.com", ownerRepo: "acme/harness" });
     expect(
-      parseGitOrigin("https://ghp_token@github.com/fimoklei/agent-harness.git"),
-    ).toEqual({ host: "github.com", ownerRepo: "fimoklei/agent-harness" });
+      parseGitOrigin("https://ghp_token@github.com/acme/harness.git"),
+    ).toEqual({ host: "github.com", ownerRepo: "acme/harness" });
   });
 
   it("returns null for urls it cannot derive owner/repo from", () => {
@@ -62,20 +57,20 @@ describe("parseGitOrigin", () => {
 
   it("returns null for a GitHub origin on a non-default port", () => {
     expect(
-      parseGitOrigin("https://github.com:8443/fimoklei/agent-harness.git"),
+      parseGitOrigin("https://github.com:8443/acme/harness.git"),
     ).toBeNull();
-    expect(
-      parseGitOrigin("ssh://git@github.com:2222/fimoklei/agent-harness"),
-    ).toBeNull();
+    expect(parseGitOrigin("ssh://git@github.com:2222/acme/harness")).toBeNull();
   });
 
   it("parses an origin that spells out its scheme's default port", () => {
-    expect(
-      parseGitOrigin("ssh://git@github.com:22/fimoklei/agent-harness.git"),
-    ).toEqual({ host: "github.com", ownerRepo: "fimoklei/agent-harness" });
-    expect(
-      parseGitOrigin("https://github.com:443/fimoklei/agent-harness"),
-    ).toEqual({ host: "github.com", ownerRepo: "fimoklei/agent-harness" });
+    expect(parseGitOrigin("ssh://git@github.com:22/acme/harness.git")).toEqual({
+      host: "github.com",
+      ownerRepo: "acme/harness",
+    });
+    expect(parseGitOrigin("https://github.com:443/acme/harness")).toEqual({
+      host: "github.com",
+      ownerRepo: "acme/harness",
+    });
   });
 
   it("returns null for a host outside the GitHub model deploys resolve against", () => {
@@ -96,7 +91,7 @@ describe("parseGitOrigin", () => {
   });
 
   it("returns null for remote schemes apm cannot resolve", () => {
-    expect(parseGitOrigin("file:///tmp/agent-harness")).toBeNull();
+    expect(parseGitOrigin("file:///tmp/harness")).toBeNull();
     expect(parseGitOrigin("file://server/owner/repo")).toBeNull();
     expect(parseGitOrigin("git://git.example/acme/inventory.git")).toBeNull();
     expect(parseGitOrigin("http://git.example/acme/inventory")).toBeNull();

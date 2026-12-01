@@ -8,7 +8,7 @@ import { ReviewReadGate } from "./review-read-gate";
 
 const ORIGIN = {
   host: "github.com",
-  ownerRepo: "fimoklei/agent-harness",
+  ownerRepo: "acme/harness",
 };
 const ROOT = "/harness";
 const START = Date.parse("2026-08-01T07:00:00.000Z");
@@ -40,7 +40,7 @@ function build(written: ReviewWriteOutcome = { ok: true }) {
     createRequest: async () => ({
       ok: true,
       number: 52,
-      url: "https://github.com/fimoklei/agent-harness/pull/52",
+      url: "https://github.com/acme/harness/pull/52",
     }),
     reopenRequest: async () => written,
     closeRequest: async () => written,
@@ -195,7 +195,7 @@ describe("ReviewReadGate", () => {
       answer: {
         ok: true,
         number: 52,
-        url: "https://github.com/fimoklei/agent-harness/pull/52",
+        url: "https://github.com/acme/harness/pull/52",
       },
       write: (port: HarnessReviewPort) =>
         port.createRequest(ORIGIN, {

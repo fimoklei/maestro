@@ -9,7 +9,7 @@ type RetryOutcomes = ConstructorParameters<
   typeof RetryTargetOperation
 >[0]["outcomes"];
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 const target: DeployTarget = { kind: "repo", repoPath: "/repo" };
 
 const silentFolders: RetryOutcomes = {

@@ -12,7 +12,7 @@ reference a primitive from the central inventory. Before designing the tracer
 Three reference modes produce
 three different lockfiles and three different drift outcomes:
 
-- **Local path** (`apm install /path/to/agent-harness/skills/tdd`). The lockfile
+- **Local path** (`apm install /path/to/harness/skills/tdd`). The lockfile
   records `source: local`, `local_path: …`, and **no version, no commit, no
   content hash**. `apm outdated` reports *"No remote dependencies to check"* —
   the deploy is invisible to drift. This silently kills Ship B.
@@ -26,11 +26,11 @@ three different lockfiles and three different drift outcomes:
   `v0.5.1`, Status `outdated`). Bringing a deploy current means re-pinning to the
   latest tag.
 
-The central inventory (`agent-harness`) already publishes semver tags
+The central inventory (the operator's Harness repository) already publishes semver tags
 (`v0.1.0`…`v0.5.1`), so the tagging discipline this requires already exists.
 
 A second observation matters: the "see central" view reads the **local**
-`agent-harness` clone, but a git-tag deploy pulls from the **GitHub remote**.
+Harness clone, but a git-tag deploy pulls from the **GitHub remote**.
 These are deliberately different sources.
 
 ## Decision
@@ -45,13 +45,13 @@ resolved from the central inventory's Git remote.**
   **not** `apm update` — which is a no-op on an exact tag pin (spiked apm 0.20.0).
   Corrected from the original
   "Update is `apm update`" on that evidence.
-- The "see central" inventory view reads the **local** `agent-harness` clone;
+- The "see central" inventory view reads the **local** Harness clone;
   **deploy** pulls the tagged ref from the **remote**. Maestro must surface any
   gap between the two, never hide it.
 - **The subpath is `.apm/skills/<name>`**, so a deployable ref reads
   `github.com/<owner>/<repo>/.apm/skills/<name>#vX.Y.Z`. Corrected 2026-08-01
   (ADR-0021, issue #360): this ADR never fixed the subpath, and the
-  `…/skills/tdd#v0.5.0` examples above describe the retired `agent-harness`
+  `…/skills/tdd#v0.5.0` examples above describe the retired Harness repository
   shape. They are left as written — they record what was observed against apm
   0.16.0 — but they are not the shape to copy.
 

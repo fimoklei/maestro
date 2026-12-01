@@ -206,6 +206,6 @@ Rejected: standing mutation score (739, and #6210), sharding on a private repo,
   `forceRerunTriggers` includes `**/vitest.config.*`?
 - What does the web lane cost in Browser Mode, and do its happy-dom-only tests
   (for example the `fetch` guard in `network-guard.test.ts`) carry over?
-- Does the commit-gate hook (deployed from `agent-harness`) use this repo's
+- Does the commit-gate hook (deployed from the operator's Harness repository) use this repo's
   `vitest.config.ts` with `related`? If so, change 2 fixes it too. It was not
   read here.

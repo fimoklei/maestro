@@ -60,7 +60,7 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
 - **Why `compile` is not run**, three reasons, any one sufficient:
   - It is not needed. A consumer's `apm install` reads the ref's subpath in
     the source tree; a ref's subpath is literal, with no discovery fallback.
-    `agent-harness` holds no compiled output at all — its Claude Code folder
+    The operator's earlier Harness repository holds no compiled output at all — its Claude Code folder
     contains only `worktrees/` and `settings.local.json` (checked 2026-07-30) — and the consumer route
     installs from it.
   - It is destructive here. `apm compile` rewrites `AGENTS.md` and
@@ -76,7 +76,7 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
 - **APM:** reuse is a dependency — declare it in `apm.yml`'s
   `dependencies.apm`, pin a version, update later.
 - **This route:** import copies the folder into the working tree and the skill
-  becomes the team's. `dependencies.apm` stays empty (`agent-harness/apm.yml`
+  becomes the team's. `dependencies.apm` stays empty (that repository's `apm.yml`
   reads `apm: []`).
 - **Why:** #351; Michiel, 2026-07-28. The dependency model is still alive
   downstream — a consuming repo depends on the harness. The harness itself
@@ -94,7 +94,7 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
 - **This route:** "harness" is the central inventory repo — where primitives
   *depart from* — and #347 banked **Harness** as the authoring view's name.
 - **Arrived as drift, kept on purpose.** Nobody chose to reuse APM's word for
-  the opposite end of the pipe; it came with the repo name `agent-harness` and
+  the opposite end of the pipe; it came with the name of the operator's earlier Harness repository and
   reached the screen from there. #352 settled it 2026-08-01: the word stays,
   because #347 put it on a screen and a glossary cannot outvote that. Renaming
   the view would re-open #347 and leave two sidebar entries reading "Inventory".
@@ -108,9 +108,9 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
 
 - **APM:** primitives live under `.apm/` of a package.
 - **This route:** `.apm/skills/`, banked by #355 and measured in #344 — so the
-  target shape is APM's, and only the legacy departs: `agent-harness` holds
+  target shape is APM's, and only the legacy departs: the operator's earlier Harness repository holds
   root `skills/`.
-- **Resolved by #360:** `agent-harness` is retired rather than migrated, so no
+- **Resolved by #360:** the operator's earlier Harness repository is retired rather than migrated, so no
   repo carries both shapes and the subpath stays a constant. A harness is
   recognised by `apm.yml` in the repo root — APM's own marker.
 - Root `skills/` is still hard-coded in `core` (`deployed-ref.ts`,

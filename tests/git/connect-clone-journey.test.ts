@@ -17,7 +17,7 @@ import { nodeApp } from "../helpers/node-app";
 
 const run = promisify(execFile);
 
-const GITHUB_URL = "https://github.com/fimoklei/agent-harness";
+const GITHUB_URL = "https://github.com/acme/harness";
 
 const MISSING_URL = "https://github.com/fimoklei/does-not-exist";
 
@@ -89,14 +89,14 @@ describe("joining a Harness by its GitHub url", () => {
     // fetches (#841).
     expect(await res.json()).toEqual({
       outcome: "joined",
-      inventoryPath: join(home, "agent-harness"),
+      inventoryPath: join(home, "harness"),
       primitiveCount: 0,
     });
   });
 
   it("leaves the clone on disk with a resolvable default branch", async () => {
     await postConnect(makeApp(), { path: GITHUB_URL });
-    const clone = join(home, "agent-harness");
+    const clone = join(home, "harness");
 
     expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe(
       "dependencies: []\n",
@@ -117,33 +117,31 @@ describe("joining a Harness by its GitHub url", () => {
 
     const res = await app.request("/api/inventory/config");
     expect(await res.json()).toEqual({
-      inventoryPath: join(home, "agent-harness"),
-      githubRepository: "fimoklei/agent-harness",
+      inventoryPath: join(home, "harness"),
+      githubRepository: "acme/harness",
       github: {
         kind: "link",
-        url: "https://github.com/fimoklei/agent-harness",
+        url: "https://github.com/acme/harness",
       },
     });
   });
 
   it("refuses a non-GitHub remote url without cloning anything", async () => {
     const res = await postConnect(makeApp(), {
-      path: "https://gitlab.com/fimoklei/agent-harness",
+      path: "https://gitlab.com/acme/harness",
     });
 
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toBe(
       "not-a-github-url",
     );
-    await expect(
-      readFile(join(home, "agent-harness", "apm.yml")),
-    ).rejects.toThrow();
+    await expect(readFile(join(home, "harness", "apm.yml"))).rejects.toThrow();
   });
 
   // git writes the clone url to disk, so a token is refused before git runs.
   it("refuses a url carrying a token, so git never sees or stores it", async () => {
     const res = await postConnect(makeApp(), {
-      path: "https://user:t0ken@github.com/fimoklei/agent-harness",
+      path: "https://user:t0ken@github.com/acme/harness",
     });
 
     expect(res.status).toBe(400);
@@ -151,7 +149,7 @@ describe("joining a Harness by its GitHub url", () => {
     expect(body.error).toBe("url-carries-credentials");
     expect(JSON.stringify(body)).not.toContain("t0ken");
     await expect(
-      readFile(join(home, "agent-harness", ".git", "config")),
+      readFile(join(home, "harness", ".git", "config")),
     ).rejects.toThrow();
   });
 
@@ -177,10 +175,10 @@ describe("joining a Harness by its GitHub url", () => {
       expect(res.status).toBe(200);
       expect(
         ((await res.json()) as { inventoryPath: string }).inventoryPath,
-      ).toBe(join(parent, "agent-harness"));
-      expect(
-        await readFile(join(parent, "agent-harness", "apm.yml"), "utf8"),
-      ).toBe("dependencies: []\n");
+      ).toBe(join(parent, "harness"));
+      expect(await readFile(join(parent, "harness", "apm.yml"), "utf8")).toBe(
+        "dependencies: []\n",
+      );
     });
 
     it("refuses a parent folder that does not exist", async () => {
@@ -197,7 +195,7 @@ describe("joining a Harness by its GitHub url", () => {
 
     it("connects an existing clone of the same repository instead of re-cloning", async () => {
       await postConnect(makeApp(), { path: GITHUB_URL });
-      const clone = join(home, "agent-harness");
+      const clone = join(home, "harness");
       await writeFile(join(clone, "MARKER"), "mine\n", "utf8");
 
       const res = await postConnect(makeApp(), { path: GITHUB_URL });
@@ -212,7 +210,7 @@ describe("joining a Harness by its GitHub url", () => {
     });
 
     it("refuses a destination occupied by something else and leaves it alone", async () => {
-      const occupied = join(home, "agent-harness");
+      const occupied = join(home, "harness");
       await mkdir(occupied);
       await writeFile(join(occupied, "notes.txt"), "mine\n", "utf8");
 
@@ -229,7 +227,7 @@ describe("joining a Harness by its GitHub url", () => {
 
     // An interrupted clone: a remote and no commit at HEAD.
     it("reports a partial clone and leaves it on disk", async () => {
-      const partial = join(home, "agent-harness");
+      const partial = join(home, "harness");
       await run("git", ["init", "-b", "main", partial]);
       await run("git", ["-C", partial, "remote", "add", "origin", GITHUB_URL]);
 
@@ -245,7 +243,7 @@ describe("joining a Harness by its GitHub url", () => {
     });
 
     it("reports a commitless repository of another origin as occupied", async () => {
-      const other = join(home, "agent-harness");
+      const other = join(home, "harness");
       await run("git", ["init", "-b", "main", other]);
       await run("git", [
         "-C",

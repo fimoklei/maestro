@@ -6,7 +6,7 @@ import {
   SCAFFOLD_ROOTS,
 } from "./harness-scaffold-files";
 
-const byPath = (ownerRepo = "fimoklei/agent-harness") =>
+const byPath = (ownerRepo = "acme/harness") =>
   new Map(canonicalHarnessFiles(ownerRepo).map((file) => [file.path, file]));
 
 describe("canonicalHarnessFiles", () => {
@@ -38,9 +38,9 @@ describe("canonicalHarnessFiles", () => {
 
   it("names the apm.yml manifest after the repository, not the owner", () => {
     const manifest = parse(
-      byPath("fimoklei/agent-harness")?.get("apm.yml")?.contents as string,
+      byPath("acme/harness")?.get("apm.yml")?.contents as string,
     );
-    expect(manifest.name).toBe("agent-harness");
+    expect(manifest.name).toBe("harness");
     expect(manifest.version).toBe("0.0.0");
     expect(manifest.dependencies).toEqual({ apm: [], mcp: [] });
   });
@@ -85,7 +85,7 @@ describe("canonicalHarnessFiles", () => {
 
   it("tells the reader how to install a skill from this Harness", () => {
     expect(byPath().get("README.md")?.contents).toContain(
-      "github.com/fimoklei/agent-harness/.apm/skills/",
+      "github.com/acme/harness/.apm/skills/",
     );
   });
 });

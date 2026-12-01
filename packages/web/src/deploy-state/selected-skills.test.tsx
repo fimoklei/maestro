@@ -179,8 +179,7 @@ describe("SelectedSkills marks", () => {
 });
 
 describe("SelectedSkills GitHub links", () => {
-  const FOLDER =
-    "https://github.com/fimoklei/agent-harness/tree/v0.5.0/.apm/skills/tdd";
+  const FOLDER = "https://github.com/acme/harness/tree/v0.5.0/.apm/skills/tdd";
   const linked: DeployedPrimitive = {
     ...tdd,
     github: { kind: "link", url: FOLDER },

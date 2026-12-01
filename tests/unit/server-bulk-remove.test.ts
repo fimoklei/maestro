@@ -6,7 +6,7 @@ import { deployWorld, lockfilePath } from "../helpers/deploy-world";
 // The production composition over an in-memory disk; only apm is faked. Each
 // target's refusals are proven by Remove's batch in the core lane; this file
 // proves what the route answers.
-const REF = "github.com/fimoklei/agent-harness/.apm/skills/tdd#v0.5.1";
+const REF = "github.com/acme/harness/.apm/skills/tdd#v0.5.1";
 const repoA: DeployTarget = { kind: "repo", repoPath: "/work/a" };
 const repoB: DeployTarget = { kind: "repo", repoPath: "/work/b" };
 const globalTarget: DeployTarget = { kind: "global" };
@@ -14,7 +14,7 @@ const globalTarget: DeployTarget = { kind: "global" };
 const lockfile = [
   "lockfile_version: '1'",
   "dependencies:",
-  "- repo_url: fimoklei/agent-harness",
+  "- repo_url: acme/harness",
   "  host: github.com",
   "  resolved_ref: v0.5.1",
   "  virtual_path: .apm/skills/tdd",

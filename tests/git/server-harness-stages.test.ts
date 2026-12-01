@@ -46,7 +46,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     expect(rowsOf(state.stages.proposal)[0]?.requests).toEqual([
       {
         number: 45,
-        url: "https://github.com/fimoklei/agent-harness/pull/45",
+        url: "https://github.com/acme/harness/pull/45",
         headBranch: "maestro/tdd",
         baseBranch: "main",
         author: "fimoklei",
@@ -127,7 +127,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
         requests: [
           {
             number: 45,
-            url: "https://github.com/fimoklei/agent-harness/pull/45",
+            url: "https://github.com/acme/harness/pull/45",
             headBranch: "maestro/tdd",
             baseBranch: "main",
           },
@@ -175,11 +175,11 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       requests: [
         request({
           number: 41,
-          url: "https://github.com/fimoklei/agent-harness/pull/41",
+          url: "https://github.com/acme/harness/pull/41",
         }),
         request({
           number: 44,
-          url: "https://github.com/fimoklei/agent-harness/pull/44",
+          url: "https://github.com/acme/harness/pull/44",
         }),
       ],
       complete: true,
@@ -292,6 +292,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
   it("asks GitHub once per read, about the Harness's own repository", async () => {
     await refresh(makeApp());
 
-    expect(stages.review.asked).toEqual(["fimoklei/agent-harness"]);
+    expect(stages.review.asked).toEqual(["acme/harness"]);
   });
 });

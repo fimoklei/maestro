@@ -155,7 +155,7 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
         "lockfile_version: '1'",
         "apm_version: 0.16.0",
         "dependencies:",
-        "- repo_url: fimoklei/agent-harness",
+        "- repo_url: acme/harness",
         "  host: github.com",
         "  resolved_ref: v0.5.1",
         "  virtual_path: skills/tdd",
@@ -174,7 +174,7 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
       primitives: [],
       folders: [claudeFolder([]), agentsFolder([], false)],
       skipped: [],
-      otherOrigins: ["fimoklei/agent-harness"],
+      otherOrigins: ["acme/harness"],
     });
   });
 

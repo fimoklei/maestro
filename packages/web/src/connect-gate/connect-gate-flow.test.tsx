@@ -15,7 +15,7 @@ function fallback(url: string) {
   if (url.startsWith("/api/harness")) {
     return jsonResponse(
       {
-        origin: "github.com/fimoklei/agent-harness",
+        origin: "github.com/acme/harness",
         releasedVersion: null,
         defaultBranch: "main",
         releaseState: "never-released",
@@ -50,7 +50,7 @@ function stubServer() {
         return jsonResponse({ inventoryPath }, 200);
       }
       if (url.startsWith("/api/inventory/connect") && init?.method === "POST") {
-        inventoryPath = "/home/me/agent-harness";
+        inventoryPath = "/home/me/harness";
         return jsonResponse(
           { outcome: "found", inventoryPath, primitiveCount: 3 },
           200,
@@ -96,7 +96,7 @@ describe("connect gate", () => {
     // connect -> success beat
     await userEvent.type(
       screen.getByLabelText("Harness folder or GitHub URL"),
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
@@ -134,7 +134,7 @@ describe("connect gate", () => {
           init?.method === "POST"
         ) {
           connectBodies.push(String(init.body));
-          inventoryPath = "/home/me/agent-harness";
+          inventoryPath = "/home/me/harness";
           return jsonResponse(
             { outcome: "joined", inventoryPath, primitiveCount: 3 },
             200,
@@ -147,14 +147,14 @@ describe("connect gate", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "https://github.com/fimoklei/agent-harness",
+      "https://github.com/acme/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
     );
 
     expect(connectBodies).toEqual([
-      JSON.stringify({ path: "https://github.com/fimoklei/agent-harness" }),
+      JSON.stringify({ path: "https://github.com/acme/harness" }),
     ]);
     expect(await screen.findByText("Harness connected")).toBeInTheDocument();
     expect(
@@ -299,7 +299,7 @@ describe("connect gate", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "https://github.com/fimoklei/agent-harness",
+      "https://github.com/acme/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
@@ -315,14 +315,12 @@ describe("connect gate", () => {
     const [, cloneBrowse] = screen.getAllByRole("button", { name: "Browse" });
     await userEvent.click(cloneBrowse as HTMLElement);
 
-    expect(
-      await screen.findByText("/home/me/agent-harness"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("/home/me/harness")).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
     );
     expect(JSON.parse(connectBodies[1] ?? "{}")).toEqual({
-      path: "https://github.com/fimoklei/agent-harness",
+      path: "https://github.com/acme/harness",
       parent: "/home/me",
     });
   });
@@ -370,7 +368,7 @@ describe("connect gate", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "https://github.com/fimoklei/agent-harness",
+      "https://github.com/acme/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
@@ -404,7 +402,7 @@ describe("connect gate", () => {
         "fetch",
         vi.fn(async (input: RequestInfo | URL) =>
           String(input).startsWith("/api/inventory/config")
-            ? jsonResponse({ inventoryPath: "/home/me/agent-harness" }, 200)
+            ? jsonResponse({ inventoryPath: "/home/me/harness" }, 200)
             : jsonResponse(
                 {
                   ok: true,
@@ -452,7 +450,7 @@ describe("connect gate", () => {
           url.startsWith("/api/inventory/connect") &&
           init?.method === "POST"
         ) {
-          inventoryPath = "/home/me/agent-harness";
+          inventoryPath = "/home/me/harness";
           return jsonResponse(
             { outcome: "found", inventoryPath, primitiveCount: 3 },
             200,
@@ -465,7 +463,7 @@ describe("connect gate", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),

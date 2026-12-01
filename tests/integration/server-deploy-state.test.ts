@@ -48,7 +48,7 @@ describe("deploy-state HTTP route", () => {
     "lockfile_version: '1'",
     "apm_version: 0.16.0",
     "dependencies:",
-    "- repo_url: fimoklei/agent-harness",
+    "- repo_url: acme/harness",
     "  host: github.com",
     "  resolved_commit: ec491f154c9d5c9a6c5db56d1946c4c34f3899bb",
     "  resolved_ref: v0.5.0",

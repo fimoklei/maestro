@@ -7,7 +7,7 @@ import {
   proposalCompareUrl,
 } from "./harness-primitive";
 
-const origin = { host: "github.com", ownerRepo: "fimoklei/agent-harness" };
+const origin = { host: "github.com", ownerRepo: "acme/harness" };
 
 const entry = (mode: string, object: string, hash: string, name: string) =>
   `${mode} ${object} ${hash}\t${name}\0`;
@@ -55,12 +55,12 @@ describe("proposalCompareUrl", () => {
     expect(
       proposalCompareUrl(origin, "main", { type: "skill", name: "tdd" }),
     ).toBe(
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
     );
     expect(
       proposalCompareUrl(origin, "main", { type: "prompt", name: "tdd" }),
     ).toBe(
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/prompt.tdd?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/prompt.tdd?expand=1",
     );
   });
 
@@ -71,7 +71,7 @@ describe("proposalCompareUrl", () => {
         name: "tdd",
       }),
     ).toBe(
-      "https://github.com/fimoklei/agent-harness/compare/release%2F2.0%20rc...maestro/tdd?expand=1",
+      "https://github.com/acme/harness/compare/release%2F2.0%20rc...maestro/tdd?expand=1",
     );
   });
 });

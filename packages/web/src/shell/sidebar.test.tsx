@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const HARNESS_STATE = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: "v0.5.0",
   defaultBranch: "main",
   releaseState: "released",
@@ -26,7 +26,7 @@ const HARNESS_STATE = {
 } satisfies HarnessState;
 
 function stubServer({
-  inventoryPath = "/home/me/agent-harness",
+  inventoryPath = "/home/me/harness",
   primitives = [
     { type: "skill", name: "tdd", description: "" },
     { type: "skill", name: "review", description: "" },
@@ -109,9 +109,9 @@ describe("Sidebar", () => {
     expect(await screen.findByText("v0.5.0")).toHaveClass("font-mono");
     const button = screen.getByRole("button", { name: /harness menu/i });
     expect(button).not.toHaveTextContent(/skill/);
-    expect(screen.getByText("…/me/agent-harness")).toHaveAttribute(
+    expect(screen.getByText("…/me/harness")).toHaveAttribute(
       "title",
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
   });
 
@@ -120,7 +120,7 @@ describe("Sidebar", () => {
     renderSidebar();
 
     const button = await screen.findByRole("button", { name: /harness menu/i });
-    expect(await within(button).findByText("A")).toHaveAttribute(
+    expect(await within(button).findByText("H")).toHaveAttribute(
       "aria-hidden",
       "true",
     );
@@ -174,7 +174,7 @@ describe("Sidebar", () => {
     );
 
     expect(
-      within(await screen.findByRole("menu")).queryByText("…/me/agent-harness"),
+      within(await screen.findByRole("menu")).queryByText("…/me/harness"),
     ).not.toBeInTheDocument();
   });
 
@@ -199,7 +199,7 @@ describe("Sidebar", () => {
         const url = String(input);
         if (url.startsWith("/api/inventory/config")) {
           return jsonResponse(
-            { inventoryPath: "/home/me/agent-harness", githubRepository: null },
+            { inventoryPath: "/home/me/harness", githubRepository: null },
             200,
           );
         }
@@ -227,7 +227,7 @@ describe("Sidebar", () => {
         const url = String(input);
         if (url.startsWith("/api/inventory/config")) {
           return jsonResponse(
-            { inventoryPath: "/home/me/agent-harness", githubRepository: null },
+            { inventoryPath: "/home/me/harness", githubRepository: null },
             200,
           );
         }
@@ -243,7 +243,7 @@ describe("Sidebar", () => {
     renderSidebar();
 
     // An unread release never reads as "no release" (#841).
-    expect(await screen.findByText("…/me/agent-harness")).toBeInTheDocument();
+    expect(await screen.findByText("…/me/harness")).toBeInTheDocument();
     expect(screen.queryByText("Not released yet")).not.toBeInTheDocument();
   });
 });

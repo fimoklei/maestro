@@ -202,7 +202,7 @@ describe("registry HTTP routes", () => {
   });
 
   it("rejects the configured central inventory with a readable 400", async () => {
-    const inventoryPath = join(dir, "agent-harness");
+    const inventoryPath = join(dir, "harness");
     await mkdir(inventoryPath);
     await writeFile(
       join(dir, "config.json"),

@@ -39,7 +39,7 @@ describe("a Harness clone whose origin git rewrites", () => {
       clone,
       "config",
       `url.${join(root, "mirror")}.insteadOf`,
-      "git@github.com:fimoklei/agent-harness",
+      "git@github.com:acme/harness",
     ]);
 
     await mkdir(repo);
@@ -55,7 +55,7 @@ describe("a Harness clone whose origin git rewrites", () => {
           {
             key: repo,
             target: { kind: "repo", repoPath: repo },
-            harness: "fimoklei/agent-harness",
+            harness: "acme/harness",
             kind: "deploy",
             release: "v0.6.0",
             previous: [],

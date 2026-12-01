@@ -5,8 +5,8 @@ const meta = {
   title: "Core/GitHubFactLink",
   component: GitHubFactLink,
   args: {
-    value: "fimoklei/agent-harness",
-    page: { kind: "link", url: "https://github.com/fimoklei/agent-harness" },
+    value: "acme/harness",
+    page: { kind: "link", url: "https://github.com/acme/harness" },
   },
 } satisfies Meta<typeof GitHubFactLink>;
 

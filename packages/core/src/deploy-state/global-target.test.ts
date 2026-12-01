@@ -233,12 +233,7 @@ describe("readGlobalTarget", () => {
   });
 
   it("names the origin of a skill entry no detected tool's folder holds", async () => {
-    const entry = skillEntry(
-      "tdd",
-      "v0.5.1",
-      ["skills/tdd"],
-      "fimoklei/agent-harness",
-    );
+    const entry = skillEntry("tdd", "v0.5.1", ["skills/tdd"], "acme/harness");
 
     const result = await readGlobalTarget(
       [entry],
@@ -247,23 +242,18 @@ describe("readGlobalTarget", () => {
     );
 
     expect(result.primitives).toEqual([]);
-    expect(result.otherOrigins).toEqual(["fimoklei/agent-harness"]);
+    expect(result.otherOrigins).toEqual(["acme/harness"]);
   });
 
   it("dedupes the same unattributed origin across multiple entries", async () => {
     const entries = [
-      skillEntry("tdd", "v0.5.1", ["skills/tdd"], "fimoklei/agent-harness"),
-      skillEntry(
-        "diagnose",
-        "v0.5.1",
-        ["skills/diagnose"],
-        "fimoklei/agent-harness",
-      ),
+      skillEntry("tdd", "v0.5.1", ["skills/tdd"], "acme/harness"),
+      skillEntry("diagnose", "v0.5.1", ["skills/diagnose"], "acme/harness"),
     ];
 
     const result = await readGlobalTarget(entries, ["claude"], ALL_ON_DISK);
 
-    expect(result.otherOrigins).toEqual(["fimoklei/agent-harness"]);
+    expect(result.otherOrigins).toEqual(["acme/harness"]);
   });
 
   it("never names an origin for an entry a detected folder already holds", async () => {
@@ -271,7 +261,7 @@ describe("readGlobalTarget", () => {
       "tdd",
       "v0.5.1",
       [".claude/skills/tdd"],
-      "fimoklei/agent-harness",
+      "acme/harness",
     );
 
     const result = await readGlobalTarget([entry], ["claude"], ALL_ON_DISK);
@@ -312,7 +302,7 @@ describe("readGlobalTarget", () => {
 
   it("follows the first root package as the Harness dependency", async () => {
     const rootPackage = (ref: string): LockfileEntry => ({
-      repo_url: "fimoklei/agent-harness",
+      repo_url: "acme/harness",
       resolved_ref: ref,
       package_type: "apm_package",
       deployed_files: [".claude/skills/tdd/SKILL.md"],

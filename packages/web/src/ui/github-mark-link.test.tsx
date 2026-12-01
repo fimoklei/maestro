@@ -25,9 +25,7 @@ describe("GitHub link copy", () => {
 
   // #1182: a fact's value is the link, so its name starts with that value.
   it("names a fact's link by its value", () => {
-    expect(factOnGitHub("fimoklei/agent-harness")).toBe(
-      "fimoklei/agent-harness on GitHub",
-    );
+    expect(factOnGitHub("acme/harness")).toBe("acme/harness on GitHub");
   });
 });
 

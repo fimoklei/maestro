@@ -9,7 +9,7 @@ presented as fact; what could not be measured is in **UNMEASURED**.
 Sandbox: `HOME` redirected to a throwaway dir, no GitHub token in the
 environment, and `github.com/sandbox/*` rewritten to local bare repos through
 `GIT_CONFIG_KEY_*` (see Method). The real home, the real `~/.apm`, and the
-real `agent-harness` were never written to.
+real Harness repository were never written to.
 
 ## Recommendation
 
@@ -183,16 +183,16 @@ Consequence: a `.apm/` scaffold means a cockpit that today would refuse to
 connect the harness it just scaffolded (`connect-inventory.ts:45`). That is
 the single sharpest thing this ticket surfaces.
 
-### E8 — The existing `agent-harness` is root-shaped throughout, and large
+### E8 — The operator's existing Harness repository is root-shaped throughout, and large
 
 Read-only, no apm involved:
 
 ```
-$ ls /Users/dev/Projects/agent-harness/skills | wc -l
+$ ls <Harness clone>/skills | wc -l
       36
-$ git -C /Users/dev/Projects/agent-harness tag --list
+$ git -C <Harness clone> tag --list
 v0.1.0 v0.2.0 v0.2.1 v0.3.0 v0.4.0 v0.4.1 v0.5.0 v0.5.1
-$ ls /Users/dev/Projects/agent-harness
+$ ls <Harness clone>
 .claude/ .out-of-scope/ agents/ bundles/ docs/ hooks/ skills/ apm.yml …
 ```
 
@@ -308,7 +308,7 @@ Sandbox at `<scratchpad>/apm344`, scripts:
 | Script | What it does |
 |---|---|
 | `setup-producers.sh` | two producer repos differing only in where `skills/tdd/SKILL.md` sits; each tagged `v0.1.0`, `v0.2.0`; bare clones as "remotes" |
-| `add-migration-tag.sh` | moves `harness-root`'s `skills/` under `.apm/` and tags `v0.3.0` — the agent-harness migration in miniature |
+| `add-migration-tag.sh` | moves `harness-root`'s `skills/` under `.apm/` and tags `v0.3.0` — the migration of the operator's earlier Harness repository in miniature |
 | `parse-refs.py` / `run-parse-refs.sh` | apm's own `DependencyReference.parse` over six ref shapes, offline |
 | `install-case.sh <case> <ref>` | fresh consumer repo, `apm install <ref> -t claude`, then dumps the tree, `apm.yml`, `apm.lock.yaml` and `apm_modules/` |
 | `outdated-case.sh <case>` | `apm outdated` in an installed consumer |

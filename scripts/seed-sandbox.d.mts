@@ -12,6 +12,11 @@ export interface SeededSandbox {
   warnings: string[];
 }
 
+export function inventorySourceFor(
+  env: Record<string, string | undefined>,
+  home: string,
+): string;
+
 export function seedSandbox(options: SeedSandboxOptions): SeededSandbox;
 
 export interface SeededPaths {

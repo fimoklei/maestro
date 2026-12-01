@@ -18,7 +18,7 @@ afterEach(() => {
 // The harness read has its own shape, so it answers separately: the catch-all
 // body would reach the Harness view without the fields it renders.
 const HARNESS_STATE = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: "v0.5.0",
   defaultBranch: "main",
   releaseState: "released",
@@ -57,7 +57,7 @@ function stubConfiguredServer() {
       const none = noCategories(input);
       if (none) return none;
       if (url.startsWith("/api/inventory/config")) {
-        return jsonResponse({ inventoryPath: "/home/me/agent-harness" }, 200);
+        return jsonResponse({ inventoryPath: "/home/me/harness" }, 200);
       }
       if (url.startsWith("/api/harness")) {
         return jsonResponse(HARNESS_STATE, 200);

@@ -536,7 +536,7 @@
       "kind": "input",
       "refersTo": "field",
       "description": "A labelled text field: label above, hint between label and field, one ✕ line under it on refusal. A path field sets its value in Geist Mono.",
-      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-f\">Folder path</label><span class=\"ds-field-hint\">The folder that holds apm.yml.</span><input id=\"ds-f\" class=\"ds-field-input\" value=\"~/Projects/agent-harness\"></div>",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-f\">Folder path</label><span class=\"ds-field-hint\">The folder that holds apm.yml.</span><input id=\"ds-f\" class=\"ds-field-input\" value=\"~/Projects/harness\"></div>",
       "css": ".ds-field { display: flex; flex-direction: column; gap: 0.25rem; font-family: \"Geist Variable\", \"Geist\", \"Helvetica Neue\", Helvetica, sans-serif; } .ds-field-label { color: var(--gray-12); font-size: 0.8125rem; line-height: 1.25rem; font-weight: 500; } .ds-field-hint { color: var(--gray-11); font-size: 0.75rem; line-height: 1rem; } .ds-field-input { height: 2rem; padding: 0 0.5rem; border: 1px solid var(--gray-9); border-radius: 6px; background: var(--gray-1); color: var(--gray-12); font-family: \"Geist Mono Variable\", \"Geist Mono\", \"SFMono-Regular\", Menlo, monospace; font-size: 0.8125rem; } .ds-field-input:focus-visible { outline: 2px solid var(--blue-9); outline-offset: 2px; } .ds-field-input[aria-invalid=\"true\"] { border-color: var(--red-7); }"
     },
     {

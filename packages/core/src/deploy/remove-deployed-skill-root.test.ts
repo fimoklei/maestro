@@ -6,7 +6,7 @@ import { InFlightLocks } from "./in-flight-locks";
 import { RemoveDeployedSkill } from "./remove-deployed-skill";
 import { selectionWorld } from "./selection-writer-fake";
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 const ROOT = `github.com/${HARNESS}`;
 const target: DeployTarget = { kind: "repo", repoPath: "/repo" };
 

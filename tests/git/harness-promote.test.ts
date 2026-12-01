@@ -21,7 +21,7 @@ const run = promisify(execFile);
 
 const AT = new Date("2026-08-09T12:00:00.000Z");
 
-const ORIGIN_URL = "git@github.com:fimoklei/agent-harness.git";
+const ORIGIN_URL = "git@github.com:acme/harness.git";
 
 describe("promoting a skill", { timeout: 30_000 }, () => {
   let base: string;

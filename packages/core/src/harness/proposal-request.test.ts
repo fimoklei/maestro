@@ -13,7 +13,7 @@ import {
 } from "./proposal-request";
 
 const TARGET: ProposalTarget = {
-  origin: { host: "github.com", ownerRepo: "fimoklei/agent-harness" },
+  origin: { host: "github.com", ownerRepo: "acme/harness" },
   base: "main",
   ref: { type: "skill", name: "tdd" },
 };
@@ -24,13 +24,13 @@ const request = (
 ): ReviewRequest => ({
   number,
   title,
-  url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+  url: `https://github.com/acme/harness/pull/${number}`,
   state: "open",
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: "maestro/tdd",
   headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
   baseBranch: "main",
@@ -58,7 +58,7 @@ function reviewWith(
       return {
         ok: true,
         number: 51,
-        url: "https://github.com/fimoklei/agent-harness/pull/51",
+        url: "https://github.com/acme/harness/pull/51",
       };
     },
     reopenRequest: async () => ({ ok: true }),
@@ -214,7 +214,7 @@ describe("beforeProposalPush", () => {
     await expect(step.afterPush()).resolves.toEqual({
       state: "updated",
       number: 45,
-      url: "https://github.com/fimoklei/agent-harness/pull/45",
+      url: "https://github.com/acme/harness/pull/45",
     });
   });
 
@@ -227,7 +227,7 @@ describe("beforeProposalPush", () => {
     await expect(step.afterPush()).resolves.toEqual({
       state: "opened",
       number: 51,
-      url: "https://github.com/fimoklei/agent-harness/pull/51",
+      url: "https://github.com/acme/harness/pull/51",
     });
   });
 
@@ -240,7 +240,7 @@ describe("beforeProposalPush", () => {
     await expect(step.afterPush()).resolves.toEqual({
       state: "updated",
       number: 45,
-      url: "https://github.com/fimoklei/agent-harness/pull/45",
+      url: "https://github.com/acme/harness/pull/45",
     });
   });
 

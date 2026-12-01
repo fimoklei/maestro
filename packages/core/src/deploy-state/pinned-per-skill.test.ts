@@ -5,7 +5,7 @@ import { harnessSkillPin, tallyPins } from "./pinned-per-skill";
 
 const HARNESS: GitOrigin = {
   host: "github.com",
-  ownerRepo: "fimoklei/agent-harness",
+  ownerRepo: "acme/harness",
 };
 
 function entry(over: Partial<LockfileEntry> = {}): LockfileEntry {
@@ -14,7 +14,7 @@ function entry(over: Partial<LockfileEntry> = {}): LockfileEntry {
     virtual_path: ".apm/skills/tdd",
     package_type: "claude_skill",
     host: "github.com",
-    repo_url: "fimoklei/agent-harness",
+    repo_url: "acme/harness",
     ...over,
   };
 }

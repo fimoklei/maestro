@@ -13,7 +13,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 const FILE = ".maestro/categories.yml";
 
 describe("a categories-only release", { timeout: 30_000 }, () => {
@@ -37,7 +37,7 @@ describe("a categories-only release", { timeout: 30_000 }, () => {
       "---\ndescription: Test-driven development loop\n---\n",
       "utf8",
     );
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     if (categories !== null) {
       await mkdir(join(root, ".maestro"), { recursive: true });
       await writeFile(join(root, FILE), categories, "utf8");

@@ -14,7 +14,7 @@ const meta = {
   title: "Settings/SetLocationDialog",
   component: SetLocationDialog,
   args: {
-    path: "/Users/me/Projects/agent-harness",
+    path: "/Users/me/Projects/harness",
     onPathChange: () => {},
     chooser,
     notice: null,
@@ -41,7 +41,7 @@ export const Refused: Story = {
 // A re-point never clones (#995).
 export const UrlRefused: Story = {
   args: {
-    path: "https://github.com/fimoklei/agent-harness",
+    path: "https://github.com/acme/harness",
     notice: connectNotice(new HttpError(400, "", "not-a-folder-path")),
   },
 };

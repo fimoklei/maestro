@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { HarnessCategoriesSection } from "./harness-categories-section";
 import { PullRequestRow } from "./pull-request-row";
 
-const PULL = "https://github.com/fimoklei/agent-harness/pull";
+const PULL = "https://github.com/acme/harness/pull";
 
 // Pressing Create pull request opens a dialog that reads the server; its
 // story is `Settings/CreatePullRequestDialog`.

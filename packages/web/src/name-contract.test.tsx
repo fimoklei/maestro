@@ -416,7 +416,7 @@ const SURFACES: {
     names: ["tdd", "jobs"],
     render: () => (
       <UpdateTargetDialog
-        targetName="agent-harness"
+        targetName="harness"
         folders={null}
         preview={{
           release: "v0.3.2",
@@ -521,7 +521,7 @@ const SURFACES: {
     names: ["broken"],
     render: () => (
       <ReleaseDialog
-        origin="github.com/fimoklei/agent-harness"
+        origin="github.com/acme/harness"
         inFlight={[]}
         load={{
           kind: "ready",

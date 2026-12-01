@@ -24,7 +24,7 @@ Continuing to build that layer means competing with a better-resourced engine an
 - Maestro **does not reimplement** retrieval, install, sync, pinning, the lockfile, or multi-tool targeting. Those are APM's.
 - Maestro **reads** APM's lockfiles to build the deploy-state view, and **drives** APM to deploy and update.
 - Maestro's product value is **see + steer + curate**: a central inventory view, a deploy-state view (per-repo and global, with versions and drift), bundle composition, and deploy/update — local or global, across Claude Code and Codex.
-- **Git stays the source of truth.** The central inventory is the `agent-harness` repo; deploy-state is read from Git and lockfiles. No custom system of record.
+- **Git stays the source of truth.** The central inventory is the operator's Harness repository; deploy-state is read from Git and lockfiles. No custom system of record.
 
 This supersedes the prior engine-building direction in the archived `maestro` repo: the manifest/config/installed-seam/cache/pinning/sync decisions are obsolete because APM owns that seam.
 
@@ -33,7 +33,7 @@ This supersedes the prior engine-building direction in the archived `maestro` re
 - The duplicated engine (`packages/cli` and the engine ADRs: source-vs-installed seam, retrieval-and-cache, manifest pinning, sync-reconciles-drift) is dropped, not ported.
 - Maestro depends on APM's behavior; APM changes can affect the cockpit. Accepted: the leverage outweighs the coupling.
 - Concepts like `.maestro/manifest.json` and `maestro sync` leave the glossary; `apm.lock.yaml` and `apm install/update` take their place under the hood.
-- Two-repo topology: `maestro` (product) is separate from `agent-harness` (the inventory it conducts). One Maestro can conduct any inventory.
+- Two-repo topology: `maestro` (product) is separate from the operator's Harness repository (the inventory it conducts). One Maestro can conduct any inventory.
 - "Global deploy" may not be native to APM; if so, Maestro adds it on top. To verify in the roadmap grill. It remains in scope conceptually regardless.
 
 ## Rejected alternatives

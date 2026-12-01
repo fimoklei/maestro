@@ -4,7 +4,7 @@ import { InMemoryFileSystem } from "../registry/file-system.fake";
 import { HarnessFreshnessStore } from "./harness-freshness-store";
 
 const CONFIG_PATH = "/home/me/.maestro/config.json";
-const HARNESS = "/home/me/agent-harness";
+const HARNESS = "/home/me/harness";
 
 function buildStore(fs = new InMemoryFileSystem()) {
   const config = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
@@ -43,7 +43,7 @@ describe("HarnessFreshnessStore", () => {
     const { config, freshness } = buildStore();
     await config.write({
       repos: [{ path: "/home/me/app" }],
-      inventoryPath: "/home/me/agent-harness",
+      inventoryPath: "/home/me/harness",
     });
 
     await freshness.record(HARNESS, {
@@ -53,7 +53,7 @@ describe("HarnessFreshnessStore", () => {
 
     await expect(config.read()).resolves.toMatchObject({
       repos: [{ path: "/home/me/app" }],
-      inventoryPath: "/home/me/agent-harness",
+      inventoryPath: "/home/me/harness",
     });
   });
 

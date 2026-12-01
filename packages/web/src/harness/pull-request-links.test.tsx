@@ -42,7 +42,7 @@ describe("PullRequestLinks", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/fimoklei/agent-harness/pull/47",
+      "https://github.com/acme/harness/pull/47",
     );
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveTextContent("#47");

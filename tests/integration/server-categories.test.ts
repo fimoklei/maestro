@@ -39,7 +39,7 @@ describe("categories on a real filesystem", () => {
           harness: unreachable<UseCasePorts["git"]["harness"]>("harness", {
             readOrigin: async () => ({
               host: "github.com",
-              ownerRepo: "fimoklei/agent-harness",
+              ownerRepo: "acme/harness",
             }),
             readTags: async () =>
               released === null ? [] : [{ name: "v1.0.0", commit: "c1" }],

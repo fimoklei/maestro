@@ -203,7 +203,7 @@ describe("Edit prompt refusal copy", () => {
         readNotice(
           promptReadNotice(missing, {
             name: "pr-review",
-            origin: "github.com/fimoklei/agent-harness",
+            origin: "github.com/acme/harness",
             localDeletion,
           }),
         ),
@@ -212,7 +212,7 @@ describe("Edit prompt refusal copy", () => {
         label: "Prompt not in your clone",
         message,
         detail:
-          "pr-review is on github.com/fimoklei/agent-harness but not in your clone.",
+          "pr-review is on github.com/acme/harness but not in your clone.",
       });
     },
   );

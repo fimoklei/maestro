@@ -121,7 +121,7 @@ What that costs Maestro, per candidate:
 ## 3. Do the two limits agree? (measured)
 
 **Corpus.** 798 `SKILL.md` files found under `~/.agents/skills` (the real
-directory behind the `~/.claude/skills` symlinks), `~/Projects/agent-harness`,
+directory behind the `~/.claude/skills` symlinks), the operator's Harness clone,
 `~/.claude/plugins` and `maestro/.claude`. De-duplicated to **292 distinct
 bodies**; 263 have more than 20 body lines and carry the statistics below.
 Body = everything after the closing frontmatter `---`. Tokens counted with
@@ -175,7 +175,7 @@ long unbroken prose lines; `command-development` is fenced code and short list
 items. Nothing in the spec tells a user which verdict is the real one.
 
 **Maestro's own harness is nowhere near either limit.** Of the 27 `SKILL.md`
-files in `agent-harness`, the largest is 309 body lines / 3 560 tokens
+files in the operator's Harness repository, the largest is 309 body lines / 3 560 tokens
 (`socratic-explorer`), the token maximum is 4 073 (`47`), and the median ratio
 is 10.09 tok/line. No file in the repo Maestro actually validates today would
 be rejected by either rule — so the choice below is about correctness under
@@ -270,7 +270,7 @@ grep -rn "5000" agentskills/docs agentskills/skills-ref          # docs only
 grep -rni "token" agentskills/skills-ref/src; echo $?            # 1
 
 # corpus measurement (tiktoken 0.13.0 in a throwaway venv)
-python measure.py ~/.agents/skills ~/Projects/agent-harness \
+python measure.py ~/.agents/skills <Harness clone> \
                   ~/.claude/plugins ~/Projects/maestro/.claude > rows.json
 ```
 

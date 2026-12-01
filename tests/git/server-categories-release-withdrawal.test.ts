@@ -79,7 +79,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
     h.answer([
       request({
         number: 45,
-        url: "https://github.com/fimoklei/agent-harness/pull/45",
+        url: "https://github.com/acme/harness/pull/45",
         state: "merged",
         headBranch: NAME,
         headCommit: head,
@@ -125,7 +125,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
       expect(await cloneStatus()).toBe("");
       // A teammate's change lands; the clone follows it.
       await git(github, "pull", "-q", "origin", "main");
-      await writeFile(join(github, "apm.yml"), "name: agent-harness-2\n");
+      await writeFile(join(github, "apm.yml"), "name: harness-2\n");
       await git(github, "commit", "-qam", "teammate");
       await git(github, "push", "origin", "main");
       const after = await h.refresh(app);

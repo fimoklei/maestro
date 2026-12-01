@@ -70,7 +70,7 @@ export const Partial: Story = {
 
 const pullRequest = (number: number) => ({
   number,
-  url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+  url: `https://github.com/acme/harness/pull/${number}`,
 });
 
 const proposed = (name: string, change: string, number: number) => ({

@@ -80,31 +80,29 @@ describe("Deploy-state — one table of every target", () => {
   it("keeps two repositories that share a prefix apart", async () => {
     stubServer(() => ({
       repos: [
-        "/Users/me/clientA/repos/agent-harness",
-        "/Users/me/clientB/repos/agent-harness",
+        "/Users/me/clientA/repos/harness",
+        "/Users/me/clientB/repos/harness",
       ],
     }));
     renderDeployState();
 
     expect(
-      await screen.findByText("…/clientA/repos/agent-harness"),
+      await screen.findByText("…/clientA/repos/harness"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("…/clientB/repos/agent-harness"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("…/clientB/repos/harness")).toBeInTheDocument();
   });
 
   it("reveals a shortened target name through the tooltip, not a native title", async () => {
     measureAs(300, 100);
-    stubServer(() => ({ repos: ["/Users/me/clientA/repos/agent-harness"] }));
+    stubServer(() => ({ repos: ["/Users/me/clientA/repos/harness"] }));
     renderDeployState();
 
-    const name = await screen.findByText("…/repos/agent-harness");
+    const name = await screen.findByText("…/repos/harness");
     await hoverOpen(name);
 
     expect(
       await screen.findByRole("tooltip", { hidden: true }),
-    ).toHaveTextContent("…/repos/agent-harness");
+    ).toHaveTextContent("…/repos/harness");
     expect(name).not.toHaveAttribute("title");
   });
 
@@ -407,10 +405,7 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("names another origin instead of calling a target empty (#655)", async () => {
     stubServer(() => ({
-      global: globalAnswer(
-        { claude: [] },
-        { otherOrigins: ["fimoklei/agent-harness"] },
-      ),
+      global: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
     }));
     renderDeployState();
 

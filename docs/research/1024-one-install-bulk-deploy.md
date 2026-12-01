@@ -6,7 +6,7 @@ Asks whether the 125 s a 34-skill bulk deploy took
 ([#896](https://github.com/fimoklei/maestro/issues/896)) is apm's cost or the
 cost of `BulkDeploySkills` running one full deploy per name.
 
-Ref: `github.com/fimoklei/agent-harness#v0.6.0` (36 skills; the first 34 by
+Ref: the operator's Harness repository at `v0.6.0` (36 skills; the first 34 by
 name). Each run starts from an empty `git init` folder, or an empty home for
 `-g`, so every install is a first install.
 

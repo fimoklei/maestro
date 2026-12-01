@@ -25,6 +25,7 @@ import {
   processWorktree,
 } from "./port-holders.mjs";
 import {
+  inventorySourceFor,
   processStartOf,
   seedSandbox,
   writeSmokeMarker,
@@ -255,7 +256,7 @@ if (smoke) {
   // Nothing is pre-registered: connect and registration stay UI steps to exercise.
   const seeded = seedSandbox({
     home: env.HOME,
-    inventorySource: join(homedir(), "Projects", "agent-harness"),
+    inventorySource: inventorySourceFor(process.env, homedir()),
     githubToken,
   });
   for (const warning of seeded.warnings) {

@@ -169,5 +169,5 @@ From the 0.21.0–0.25.0 release notes; none observed locally yet (the
    symlinks → one directory symlink) + ADR-0011 amendment + `GLOSSARY.md`
    updates. Built against 0.25.0 behavior, hence after (2).
 
-Side findings for the inventory repo (`agent-harness`), out of scope here:
+Side findings for the inventory repo (the operator's Harness repository), out of scope here:
 tag v0.5.1's `skills/47/` contains a stray nested `47/SKILL.md` duplicate.
