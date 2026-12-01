@@ -83,6 +83,11 @@ export function seededPaths(home) {
   };
 }
 
+export function inventorySourceFor(env, home) {
+  const named = env.MAESTRO_SMOKE_INVENTORY?.trim();
+  return named ? named : join(home, "harness");
+}
+
 export function seedSandbox({ home, inventorySource, githubToken }) {
   const projects = join(home, PROJECTS_DIR);
   mkdirSync(projects, { recursive: true });

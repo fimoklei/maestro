@@ -11,7 +11,7 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   Harness: the real-apm canaries and the fixture captures install from it with
   no token. Its skills sit in `skills/` at `v0.5.x` and in `.apm/skills/` at
   `v0.6.0`. Plain `pnpm smoke` seeds its inventory from the local clone at
-  `~/harness`.
+  `~/harness`; `MAESTRO_SMOKE_INVENTORY=<path>` names another.
 - **The operator's running cockpit** comes from the main checkout, not this
   worktree: run `pnpm cockpit:url` there (`git worktree list` names it).
 - **Adapter wiring** (which real class backs a port): `realDeps()` in
