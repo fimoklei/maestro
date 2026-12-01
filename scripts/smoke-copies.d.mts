@@ -12,3 +12,5 @@ export function putOlderCopy(input: {
   copyDir: string;
   skill: string;
 }): void;
+
+export function forgetRecordedFolder(repo: string, folder: string): void;

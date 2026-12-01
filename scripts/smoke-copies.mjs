@@ -52,3 +52,17 @@ export function putOlderCopy({
     recordHashes(readFileSync(lockfilePath, "utf8"), hashes),
   );
 }
+
+export function forgetRecordedFolder(repo, folder) {
+  const lockfilePath = join(repo, "apm.lock.yaml");
+  const rows = readFileSync(lockfilePath, "utf8").split(/\n(?=- kind: )/);
+  writeFileSync(
+    lockfilePath,
+    rows
+      .filter((row) => !row.includes(`value: ${folder}`))
+      .join("\n")
+      .split("\n")
+      .filter((line) => !line.includes(folder))
+      .join("\n"),
+  );
+}

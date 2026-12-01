@@ -23,7 +23,11 @@ import {
 } from "./fixture-harness.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
-import { editCopyByHand, putOlderCopy } from "./smoke-copies.mjs";
+import {
+  editCopyByHand,
+  forgetRecordedFolder,
+  putOlderCopy,
+} from "./smoke-copies.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
 
 export { readCockpit, readGlobalCockpit };
@@ -135,10 +139,10 @@ const SCENARIOS = [
   {
     name: "hand-made-skill-folder",
     summary:
-      "In sync, but a folder Maestro didn't create already uses commit-message's name in the .agents skills folder.",
+      "In sync, but the record no longer lists commit-message's .agents folder, so it reads as one Maestro didn't create.",
     atV2: async (s, repo) => {
       await s.deploy(repo, AT_V2);
-      handMakeFolder(repo, "commit-message");
+      forgetRecordedFolder(repo, ".agents/skills/commit-message");
     },
     expect: {
       status: "In sync",
@@ -266,12 +270,6 @@ export const SCENARIO_NAMES = SCENARIO_CATALOG.map(({ name }) => name);
 
 function editByHand(repo, skill) {
   editCopyByHand(join(repo, ".claude/skills", skill));
-}
-
-function handMakeFolder(repo, skill) {
-  const folder = join(repo, ".agents/skills", skill);
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, "SKILL.md"), `# ${skill}, made by hand\n`);
 }
 
 /** The scenario names `--scenario` asks for, or null when it is absent. */
