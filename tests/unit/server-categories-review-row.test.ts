@@ -18,7 +18,7 @@ const HARNESS = "/harness";
 const FILE = ".maestro/categories.yml";
 const LEAF = "list.categories";
 const BRANCH = `maestro/${LEAF}`;
-const PULL = "https://github.com/fimoklei/agent-harness/pull";
+const PULL = "https://github.com/acme/harness/pull";
 const LIST = "version: 1\ncategories: [Planning]\nassignments: []\n";
 
 const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
@@ -28,8 +28,8 @@ const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: BRANCH,
   headCommit: "branch",
   baseBranch: "main",

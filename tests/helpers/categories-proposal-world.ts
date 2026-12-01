@@ -14,7 +14,7 @@ import { stubReview } from "./stub-review";
 const HARNESS = "/harness";
 export const FILE = ".maestro/categories.yml";
 export const BRANCH = "maestro/list.categories";
-export const PULL = "https://github.com/fimoklei/agent-harness/pull";
+export const PULL = "https://github.com/acme/harness/pull";
 
 type Ref = { type: "skill" | "prompt"; name: string };
 
@@ -25,8 +25,8 @@ export const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: BRANCH,
   headCommit: "c46",
   baseBranch: "main",

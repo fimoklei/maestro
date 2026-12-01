@@ -42,7 +42,7 @@ export const pullRequest = (
   skill = "tdd",
 ): ReviewRequestLink => ({
   number,
-  url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+  url: `https://github.com/acme/harness/pull/${number}`,
   headBranch: `maestro/${skill}`,
   baseBranch: "main",
   author: "fimoklei",

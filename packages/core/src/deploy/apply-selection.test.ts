@@ -11,7 +11,7 @@ import {
 import { copyPaths } from "./selection-writer-fake";
 import { TargetOperationStore } from "./target-operation";
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 const origin = { host: "github.com", ownerRepo: HARNESS };
 const target = { kind: "repo", repoPath: "/repo" } as const;
 

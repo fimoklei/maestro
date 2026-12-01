@@ -149,14 +149,14 @@ describe("seedCockpit", () => {
 
     await seedCockpit({
       request,
-      inventoryPath: "/home/Projects/agent-harness",
+      inventoryPath: "/home/Projects/harness",
       repoPath: "/home/Projects/checkout-service",
     });
 
     expect(calls).toEqual([
       {
         path: "/api/inventory/connect",
-        body: { path: "/home/Projects/agent-harness" },
+        body: { path: "/home/Projects/harness" },
       },
       { path: "/api/harness/refresh", body: {} },
       { path: "/api/inventory/primitives", body: undefined },
@@ -174,7 +174,7 @@ describe("seedCockpit", () => {
 
     const report = await seedCockpit({
       request,
-      inventoryPath: "/home/Projects/agent-harness",
+      inventoryPath: "/home/Projects/harness",
       repoPath: "/home/Projects/checkout-service",
     });
 
@@ -196,7 +196,7 @@ describe("seedCockpit", () => {
       await expect(
         seedCockpit({
           request,
-          inventoryPath: "/home/Projects/agent-harness",
+          inventoryPath: "/home/Projects/harness",
           repoPath: "/home/Projects/checkout-service",
         }),
       ).rejects.toThrow(/could not be fetched.*no released skills/s);
@@ -219,7 +219,7 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
     ).rejects.toThrow(/Fetching the harness was refused/);
@@ -234,7 +234,7 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
     ).rejects.toThrow(/No skills directory/);
@@ -249,7 +249,7 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
     ).rejects.toThrow();
@@ -265,7 +265,7 @@ describe("seedCockpit", () => {
 
     const report = await seedCockpit({
       request,
-      inventoryPath: "/home/Projects/agent-harness",
+      inventoryPath: "/home/Projects/harness",
       repoPath: "/home/Projects/checkout-service",
     });
 
@@ -280,7 +280,7 @@ describe("seedCockpit", () => {
         ? {
             status: 200,
             body: {
-              inventoryPath: "/home/Projects/agent-harness",
+              inventoryPath: "/home/Projects/harness",
               primitiveCount: null,
             },
           }
@@ -290,17 +290,17 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
-    ).rejects.toThrow(/agent-harness.*could not be read/s);
+    ).rejects.toThrow(/harness.*could not be read/s);
   });
 
   it("does not register the repo against an unread inventory", async () => {
     const { calls, request } = recorder(() => ({
       status: 200,
       body: {
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         primitiveCount: null,
       },
     }));
@@ -308,7 +308,7 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
     ).rejects.toThrow();
@@ -328,7 +328,7 @@ describe("seedCockpit", () => {
     await expect(
       seedCockpit({
         request,
-        inventoryPath: "/home/Projects/agent-harness",
+        inventoryPath: "/home/Projects/harness",
         repoPath: "/home/Projects/checkout-service",
       }),
     ).rejects.toThrow(/Not a directory/);

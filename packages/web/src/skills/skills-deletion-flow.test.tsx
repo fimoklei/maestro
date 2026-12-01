@@ -139,14 +139,14 @@ describe("Skills — Delete skill", () => {
     expect(
       dialog.getByText(
         sentence(
-          "Delete skill removes the tdd folder from your clone of fimoklei/agent-harness. The skill stays in fimoklei/agent-harness and in your targets.",
+          "Delete skill removes the tdd folder from your clone of acme/harness. The skill stays in acme/harness and in your targets.",
         ),
       ),
     ).toBeInTheDocument();
     expect(
       dialog.getByText(
         sentence(
-          "To also delete it from fimoklei/agent-harness, select Propose change on the Harness screen.",
+          "To also delete it from acme/harness, select Propose change on the Harness screen.",
         ),
       ),
     ).toBeInTheDocument();

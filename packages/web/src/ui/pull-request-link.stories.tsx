@@ -3,7 +3,7 @@ import { PullRequestLinkList } from "./pull-request-link";
 
 const request = (number: number) => ({
   number,
-  url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+  url: `https://github.com/acme/harness/pull/${number}`,
 });
 
 const meta = {

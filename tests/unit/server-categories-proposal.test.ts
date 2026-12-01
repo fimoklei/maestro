@@ -160,7 +160,7 @@ describe("the pull-request row on Categories in Settings", () => {
     const { tipHolds, own, harness, row } = world();
     tipHolds(["tdd"]);
     await own(["Planning"]);
-    harness.originUrl = "/srv/git/agent-harness.git";
+    harness.originUrl = "/srv/git/harness.git";
 
     expect((await row()).body).toEqual({
       state: "no-usable-origin",

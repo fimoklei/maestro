@@ -22,7 +22,7 @@ describe("SettingsRow", () => {
   });
 
   it("sets a machine value in Geist Mono with the whole value on hover", () => {
-    const path = "/home/me/workspaces/very-long-team-name/agent-harness";
+    const path = "/home/me/workspaces/very-long-team-name/harness";
     render(<SettingsRow name="Local clone" value={path} />);
 
     expect(screen.getByText("Local clone")).toBeInTheDocument();

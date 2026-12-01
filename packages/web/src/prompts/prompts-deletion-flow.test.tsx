@@ -206,7 +206,7 @@ describe("Prompts — Delete prompt", () => {
     expect(
       dialog.getByText(
         sentence(
-          "Delete prompt removes the pr-review file from your clone of fimoklei/agent-harness. The prompt stays in fimoklei/agent-harness.",
+          "Delete prompt removes the pr-review file from your clone of acme/harness. The prompt stays in acme/harness.",
         ),
       ),
     ).toBeInTheDocument();
@@ -216,7 +216,7 @@ describe("Prompts — Delete prompt", () => {
     expect(
       dialog.getByText(
         sentence(
-          "To also delete it from fimoklei/agent-harness, select Propose change on the Harness screen.",
+          "To also delete it from acme/harness, select Propose change on the Harness screen.",
         ),
       ),
     ).toBeInTheDocument();

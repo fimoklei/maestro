@@ -24,8 +24,8 @@ const rootPackageLockfile = (
     "lockfile_version: '1'",
     "apm_version: 0.29.0",
     "dependencies:",
-    "- repo_url: fimoklei/agent-harness",
-    "  name: agent-harness",
+    "- repo_url: acme/harness",
+    "  name: harness",
     "  host: github.com",
     `  resolved_ref: ${ref}`,
     "  package_type: apm_package",
@@ -266,7 +266,7 @@ describe("reading a root-package target over HTTP", () => {
         ...files.flatMap((file, index) => {
           const name = file.split("/")[2];
           return [
-            "- repo_url: fimoklei/agent-harness",
+            "- repo_url: acme/harness",
             "  host: github.com",
             `  resolved_ref: v0.3.${index}`,
             `  virtual_path: .apm/skills/${name}`,
@@ -323,7 +323,7 @@ describe("reading a root-package target over HTTP", () => {
   });
 
   describe("the Harness's GitHub pages", () => {
-    const HARNESS = "https://github.com/fimoklei/agent-harness";
+    const HARNESS = "https://github.com/acme/harness";
     const SKILL = `${HARNESS}/tree/v0.3.2/.apm/skills/tdd`;
     const RELEASE = `${HARNESS}/releases/tag/v0.3.2`;
     const files = [".claude/skills/tdd/SKILL.md"];
@@ -379,7 +379,7 @@ describe("reading a root-package target over HTTP", () => {
       await writeFile(
         join(repo, "apm.lock.yaml"),
         rootPackageLockfile("v0.3.2", files, ["tdd"]).replace(
-          "repo_url: fimoklei/agent-harness",
+          "repo_url: acme/harness",
           "repo_url: o/r#x",
         ),
         "utf8",

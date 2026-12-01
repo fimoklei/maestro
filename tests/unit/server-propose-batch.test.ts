@@ -80,13 +80,13 @@ const editMixed = (harness: InMemoryHarnessGit) => {
 
 const openRequest = (over: Partial<ReviewRequest>): ReviewRequest => ({
   number: 45,
-  url: "https://github.com/fimoklei/agent-harness/pull/45",
+  url: "https://github.com/acme/harness/pull/45",
   state: "open",
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: "maestro/tdd",
   headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
   baseBranch: "main",
@@ -122,11 +122,11 @@ describe("POST /api/harness/promote/batch", () => {
           name: "tdd",
           branch: "maestro/tdd",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
           pullRequest: {
             state: "opened",
             number: 101,
-            url: "https://github.com/fimoklei/agent-harness/pull/101",
+            url: "https://github.com/acme/harness/pull/101",
           },
         },
         {
@@ -134,11 +134,11 @@ describe("POST /api/harness/promote/batch", () => {
           name: "code-review",
           branch: "maestro/code-review",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/code-review?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
           pullRequest: {
             state: "opened",
             number: 102,
-            url: "https://github.com/fimoklei/agent-harness/pull/102",
+            url: "https://github.com/acme/harness/pull/102",
           },
         },
         {
@@ -146,11 +146,11 @@ describe("POST /api/harness/promote/batch", () => {
           name: "pr-review",
           branch: "maestro/prompt.pr-review",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/prompt.pr-review?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/prompt.pr-review?expand=1",
           pullRequest: {
             state: "opened",
             number: 103,
-            url: "https://github.com/fimoklei/agent-harness/pull/103",
+            url: "https://github.com/acme/harness/pull/103",
           },
         },
       ],
@@ -255,13 +255,13 @@ describe("POST /api/harness/promote/batch", () => {
       requests: [
         openRequest({
           number: 101,
-          url: "https://github.com/fimoklei/agent-harness/pull/101",
+          url: "https://github.com/acme/harness/pull/101",
           headBranch: "maestro/code-review",
           title: "Add skill: code-review",
         }),
         openRequest({
           number: 102,
-          url: "https://github.com/fimoklei/agent-harness/pull/102",
+          url: "https://github.com/acme/harness/pull/102",
           headBranch: "maestro/prompt.pr-review",
           title: "Edit prompt: pr-review",
         }),
@@ -306,19 +306,19 @@ describe("POST /api/harness/promote/batch", () => {
         expect.objectContaining({
           name: "tdd",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
           pullRequest: { state: "missing", gh: "available" },
         }),
         expect.objectContaining({
           name: "code-review",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/code-review?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
           pullRequest: { state: "missing", gh: "available" },
         }),
         expect.objectContaining({
           name: "pr-review",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/prompt.pr-review?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/prompt.pr-review?expand=1",
           pullRequest: { state: "missing", gh: "available" },
         }),
       ],

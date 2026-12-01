@@ -15,13 +15,13 @@ const CATEGORIES_SUBJECT = { type: "categories" } as const;
 
 const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   number: 45,
-  url: "https://github.com/fimoklei/agent-harness/pull/45",
+  url: "https://github.com/acme/harness/pull/45",
   state: "open",
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: "maestro/tdd",
   headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
   baseBranch: "main",
@@ -94,7 +94,7 @@ function build(overrides?: {
           ? {
               ok: true,
               number: 52,
-              url: "https://github.com/fimoklei/agent-harness/pull/52",
+              url: "https://github.com/acme/harness/pull/52",
             }
           : write;
       },

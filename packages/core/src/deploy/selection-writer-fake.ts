@@ -38,7 +38,7 @@ export type SelectionWorld = {
   addsLegacyEntry(): string;
 };
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 
 export const copyPaths = (
   skills: readonly string[],

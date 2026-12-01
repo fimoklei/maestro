@@ -49,7 +49,7 @@ const meta = {
   title: "Harness/ReleaseDialog",
   component: ReleaseDialog,
   args: {
-    origin: "github.com/fimoklei/agent-harness",
+    origin: "github.com/acme/harness",
     onClose: () => {},
     onPublish: () => {},
     publishing: false,

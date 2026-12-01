@@ -255,7 +255,7 @@ if (smoke) {
   // Nothing is pre-registered: connect and registration stay UI steps to exercise.
   const seeded = seedSandbox({
     home: env.HOME,
-    inventorySource: join(homedir(), "Projects", "agent-harness"),
+    inventorySource: join(homedir(), "harness"),
     githubToken,
   });
   for (const warning of seeded.warnings) {

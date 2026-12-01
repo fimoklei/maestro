@@ -4,7 +4,7 @@ import {
   writeHarnessSelection,
 } from "./harness-manifest";
 
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 
 const manifest = (body: string) => `name: proj
 version: 1.0.0

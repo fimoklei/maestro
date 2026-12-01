@@ -68,7 +68,7 @@ describe("import local edits HTTP routes", { timeout: 30_000 }, () => {
         "  resolved_ref: v1.0.0",
         "  package_type: claude_skill",
         "  host: github.com",
-        "  repo_url: fimoklei/agent-harness",
+        "  repo_url: acme/harness",
         "  deployed_files:",
         "  - .claude/skills/tdd",
         "  - .claude/skills/tdd/SKILL.md",

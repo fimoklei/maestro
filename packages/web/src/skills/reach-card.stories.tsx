@@ -19,7 +19,7 @@ const meta = {
         mark: skillMark("local-edits", "behind"),
       },
       {
-        label: "agent-harness",
+        label: "harness",
         release: "v1.3.2",
         mark: skillMark(undefined, "behind"),
       },

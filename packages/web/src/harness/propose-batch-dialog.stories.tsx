@@ -4,7 +4,7 @@ import { ProposeBatchDialog } from "./propose-batch-dialog";
 const pullRequest = (number: number) => ({
   state: "opened" as const,
   number,
-  url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+  url: `https://github.com/acme/harness/pull/${number}`,
 });
 
 const meta = {
@@ -32,7 +32,7 @@ const meta = {
         seenRemoteTree: null,
       },
     ],
-    origin: "fimoklei/agent-harness",
+    origin: "acme/harness",
     confirming: false,
     outcomes: [],
     running: true,
@@ -148,7 +148,7 @@ export const ReportedWithoutGh: Story = {
         type: "skill" as const,
         name,
         branch: `maestro/${name}`,
-        compareUrl: `https://github.com/fimoklei/agent-harness/compare/main...maestro/${name}?expand=1`,
+        compareUrl: `https://github.com/acme/harness/compare/main...maestro/${name}?expand=1`,
         pullRequest: { state: "missing" as const, gh: "absent" as const },
       })),
       failed: [],
@@ -168,7 +168,7 @@ export const ReportedOneMissing: Story = {
           name: "code-review",
           branch: "maestro/code-review",
           compareUrl:
-            "https://github.com/fimoklei/agent-harness/compare/main...maestro/code-review?expand=1",
+            "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
           pullRequest: { state: "missing", gh: "available" },
         },
         {

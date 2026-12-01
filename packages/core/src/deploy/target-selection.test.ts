@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { REPO_TOOL_ROOTS } from "./deploy-tools";
 import { readTargetSelection } from "./target-selection";
 
-const origin = { host: "github.com", ownerRepo: "fimoklei/agent-harness" };
+const origin = { host: "github.com", ownerRepo: "acme/harness" };
 
 const rootLock = (release: string, files: string[]) => `dependencies:
-- repo_url: fimoklei/agent-harness
+- repo_url: acme/harness
   host: github.com
   resolved_ref: ${release}
   package_type: apm_package
@@ -52,7 +52,7 @@ describe("readTargetSelection", () => {
     ).toEqual({
       kind: "root",
       release: "v0.6.0",
-      ref: "github.com/fimoklei/agent-harness#v0.6.0",
+      ref: "github.com/acme/harness#v0.6.0",
       deployed: ["prototype", "caveman"],
       copies: [
         { name: "prototype", tool: "claude" },
@@ -88,7 +88,7 @@ describe("readTargetSelection", () => {
 
   it("reads a target holding per-skill dependencies as pinned per skill", async () => {
     const lock = `dependencies:
-- repo_url: fimoklei/agent-harness
+- repo_url: acme/harness
   host: github.com
   resolved_ref: v0.5.0
   virtual_path: .apm/skills/tdd
@@ -100,7 +100,7 @@ describe("readTargetSelection", () => {
   });
 
   it("reads a target holding both a root package and per-skill pins as the root package", async () => {
-    const lock = `${rootLock("v0.6.0", [".claude/skills/prototype/SKILL.md"])}- repo_url: fimoklei/agent-harness
+    const lock = `${rootLock("v0.6.0", [".claude/skills/prototype/SKILL.md"])}- repo_url: acme/harness
   host: github.com
   resolved_ref: v0.5.0
   virtual_path: .apm/skills/tdd

@@ -11,7 +11,7 @@ afterEach(() => {
 
 function stubApi({
   connect,
-  picked = "/home/me/agent-harness",
+  picked = "/home/me/harness",
   configuredPath = null,
 }: {
   connect?: () => Response;
@@ -35,7 +35,7 @@ function stubApi({
         : jsonResponse(
             {
               outcome: "found",
-              inventoryPath: "/home/me/agent-harness",
+              inventoryPath: "/home/me/harness",
               primitiveCount: 7,
             },
             200,
@@ -77,7 +77,7 @@ describe("ConnectView", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
@@ -96,14 +96,14 @@ describe("ConnectView", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
     );
 
-    const source = await screen.findByText("…/me/agent-harness");
-    expect(source).toHaveAttribute("title", "/home/me/agent-harness");
+    const source = await screen.findByText("…/me/harness");
+    expect(source).toHaveAttribute("title", "/home/me/harness");
   });
 
   it("lands on Skills once the user continues past the confirmation", async () => {
@@ -112,7 +112,7 @@ describe("ConnectView", () => {
 
     await userEvent.type(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
@@ -186,7 +186,7 @@ describe("ConnectView", () => {
     );
     expect(
       await screen.findByLabelText("Harness folder or GitHub URL"),
-    ).toHaveValue("/home/me/agent-harness");
+    ).toHaveValue("/home/me/harness");
   });
 
   it("fills the path field from a folder picked in the system chooser", async () => {
@@ -199,7 +199,7 @@ describe("ConnectView", () => {
 
     await waitFor(() =>
       expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveValue(
-        "/home/me/agent-harness",
+        "/home/me/harness",
       ),
     );
   });
@@ -226,7 +226,7 @@ describe("ConnectView", () => {
     renderView();
 
     const path = await screen.findByLabelText("Harness folder or GitHub URL");
-    await userEvent.type(path, "https://github.com/fimoklei/agent-harness");
+    await userEvent.type(path, "https://github.com/acme/harness");
     await userEvent.click(
       screen.getByRole("button", { name: "Change folder…" }),
     );
@@ -235,7 +235,7 @@ describe("ConnectView", () => {
       "/home/me/Work",
     );
     await userEvent.clear(path);
-    await userEvent.type(path, "/home/me/agent-harness");
+    await userEvent.type(path, "/home/me/harness");
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),
     );
@@ -245,12 +245,12 @@ describe("ConnectView", () => {
       String(call[0]).startsWith("/api/inventory/connect"),
     );
     expect(JSON.parse(String(connectCall?.[1]?.body))).toEqual({
-      path: "/home/me/agent-harness",
+      path: "/home/me/harness",
     });
   });
 
   it("redirects an already-configured user away instead of showing the connect form", async () => {
-    stubApi({ configuredPath: "/home/me/agent-harness" });
+    stubApi({ configuredPath: "/home/me/harness" });
     renderView();
 
     // Checked before config resolves: the form must not flash while pending.

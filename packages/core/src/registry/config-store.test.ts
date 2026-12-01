@@ -57,7 +57,7 @@ describe("ConfigStore", () => {
   const operation = (tools: string[]) => ({
     key: "repo:/Users/me/project",
     target: { kind: "repo", repoPath: "/Users/me/project" },
-    harness: "fimoklei/agent-harness",
+    harness: "acme/harness",
     kind: "deploy",
     release: "v1.0.0",
     previous: [],
@@ -95,7 +95,7 @@ describe("ConfigStore", () => {
         [CONFIG_PATH]: JSON.stringify({
           repos: [],
           harnessFreshness: {
-            root: "/home/me/agent-harness",
+            root: "/home/me/harness",
             outcome: "fetched",
             lastFetchedAt: "yesterday-ish",
           },
@@ -132,13 +132,13 @@ describe("ConfigStore", () => {
         config: { ...config, repos: [{ path: "/Users/me/project" }] },
       })),
       store.update((config) => ({
-        config: { ...config, inventoryPath: "/Users/me/agent-harness" },
+        config: { ...config, inventoryPath: "/Users/me/harness" },
       })),
     ]);
 
     await expect(store.read()).resolves.toEqual({
       repos: [{ path: "/Users/me/project" }],
-      inventoryPath: "/Users/me/agent-harness",
+      inventoryPath: "/Users/me/harness",
     });
   });
 
@@ -208,12 +208,12 @@ describe("ConfigStore", () => {
     await store.read();
 
     await store.update((config) => ({
-      config: { ...config, inventoryPath: "/Users/me/agent-harness" },
+      config: { ...config, inventoryPath: "/Users/me/harness" },
     }));
 
     await expect(store.read()).resolves.toEqual({
       repos: [],
-      inventoryPath: "/Users/me/agent-harness",
+      inventoryPath: "/Users/me/harness",
     });
   });
 

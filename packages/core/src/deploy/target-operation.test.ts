@@ -24,7 +24,7 @@ function store() {
 const operation = {
   key: "/repo",
   target: { kind: "repo", repoPath: "/repo" } as const,
-  harness: "fimoklei/agent-harness",
+  harness: "acme/harness",
   kind: "deploy" as const,
   release: "v0.6.0",
   previous: ["prototype"],

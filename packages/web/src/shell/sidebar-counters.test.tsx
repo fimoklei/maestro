@@ -59,7 +59,7 @@ function stubServer({
       const url = String(input);
       if (url.startsWith("/api/inventory/config")) {
         return jsonResponse(
-          { inventoryPath: "/home/me/agent-harness", githubRepository: null },
+          { inventoryPath: "/home/me/harness", githubRepository: null },
           200,
         );
       }
@@ -70,7 +70,7 @@ function stubServer({
         const { status = 200, ...stages } = harness;
         return jsonResponse(
           {
-            origin: "github.com/fimoklei/agent-harness",
+            origin: "github.com/acme/harness",
             releasedVersion: "v0.5.0",
             defaultBranch: "main",
             releaseState: "released",

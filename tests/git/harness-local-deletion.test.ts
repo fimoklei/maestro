@@ -23,7 +23,7 @@ const run = promisify(execFile);
 
 const AT = new Date("2026-10-04T12:00:00.000Z");
 
-const ORIGIN_URL = "git@github.com:fimoklei/agent-harness.git";
+const ORIGIN_URL = "git@github.com:acme/harness.git";
 
 describe("deleting a Harness skill from the clone", () => {
   let base: string;

@@ -4,7 +4,7 @@ Resolves Wayfinder ticket
 [#807](https://github.com/fimoklei/maestro/issues/807) on map
 [#805](https://github.com/fimoklei/maestro/issues/805). Measured 2026-09-05
 against `main` at `6e12a7c`, git 2.51.0, apm 0.29.0, on the author's real
-harness `~/harness` (v0.3.0) and the smoke source `~/Projects/agent-harness`
+harness `~/harness` (v0.3.0) and the smoke source the operator's Harness clone
 (v0.6.0).
 
 Continues [345-untagged-skill-deploy.md](345-untagged-skill-deploy.md), which
@@ -28,7 +28,7 @@ Not released but on screen: `agent-native-cli`, `app-creator`, `code-review`,
 deploy.** Each one is a dead end: the row offers Deploy, and
 `deploy-skill.ts:258` refuses it with `no-published-tag`.
 
-The smoke source is not affected today — `~/Projects/agent-harness` has 36
+The smoke source is not affected today — the operator's Harness clone has 36
 skills on disk and 36 at `v0.6.0`. That is luck, not a guarantee.
 
 ## 1. How to read the skills at a release tag
@@ -38,7 +38,7 @@ tags over the network (`docs/apm-behavior.md:257-265`) and nothing lists the
 contents of a tag. Inventory's contract is "the local clone, never the
 network" (`inventory-reader.ts:1`), so git plumbing is the only option.
 
-Measured on `~/Projects/agent-harness` at `v0.6.0` (36 skills), 3 runs each,
+Measured on the operator's Harness clone at `v0.6.0` (36 skills), 3 runs each,
 warm cache:
 
 | Approach | Processes | Cost | Verdict |
@@ -85,7 +85,7 @@ One trap: `readSkillTreesAtTag` reads `refs/maestro/tags/<tag>`
 never answers. Measured:
 
 - `~/harness` — `refs/maestro/tags/{v0.1.0,v0.2.0,v0.3.0}` present.
-- `~/Projects/agent-harness` (the smoke source) — **zero refs under
+- the operator's Harness clone (the smoke source) — **zero refs under
   `refs/maestro/tags`**, though `refs/tags` holds v0.1.0…v0.6.0.
 
 So Inventory reusing that namespace shows nothing until `ReadHarnessState` has
@@ -246,7 +246,7 @@ and 0 released agree.
 ### Smoke
 
 - `package.json:12-14` — `smoke`, `smoke:ready`, `smoke:check`.
-- `scripts/dev.mjs:216` — `inventorySource: ~/Projects/agent-harness`.
+- `scripts/dev.mjs` — `inventorySource`, the smoke source.
 - `scripts/seed-sandbox.mjs:92-94` — `cpSync` of the whole clone, `.git`
   included, so `refs/tags` survives but `refs/maestro/tags` is copied only if
   the source already had it. **Measured: the source has none.**

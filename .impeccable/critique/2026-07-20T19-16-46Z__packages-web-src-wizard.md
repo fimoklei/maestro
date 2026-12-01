@@ -19,7 +19,7 @@ Measured live against `pnpm smoke` (sandbox `MAESTRO_HOME`, true first-run state
 | 2 | Match System / Real World | 2 | Browse-dialog breadcrumb reads `~ · home ceiling` — not in the fixed vocabulary, not English anyone speaks. `Global` appears in the sidebar on connect, never introduced. |
 | 3 | User Control and Freedom | 1 | No Escape handler anywhere in `packages/web/src/shell/` (grep exit 1, confirmed in-browser twice). No backdrop dismiss, no focus trap, no initial focus into the dialog, no focus restore. No back link between wizard steps. |
 | 4 | Consistency and Standards | 2 | Disabled buttons are visually identical to enabled ones (`register 0 selected →`: `disabled: true`, `opacity: 1`, `background: rgb(232,163,61)`). Welcome is centred, every later step left-aligned — the layout lurches on the first click. Error has no glyph; success does. |
-| 5 | Error Prevention | 2 | `agent-harness/` — the central inventory itself — is offered as a selectable consuming repo. `scratch-notes/` renders with no checkbox and no explanation. |
+| 5 | Error Prevention | 2 | `harness/` — the central inventory itself — is offered as a selectable consuming repo. `scratch-notes/` renders with no checkbox and no explanation. |
 | 6 | Recognition Rather Than Recall | 3 | Breadcrumbs, `git` chips and per-row path echo are good. But two distinct repos render in the sidebar as byte-identical truncated strings (`/Users/dev/P…`), because truncation drops the distinguishing tail. |
 | 7 | Flexibility and Efficiency | 2 | Filter-this-folder is genuinely fast. No Escape, no keyboard route into the dialog, no shortcut to the paste field, one flat listing for a many-repo user. |
 | 8 | Aesthetic and Minimalist Design | 4 | Strongest axis. Nothing decorative anywhere. Detector confirms: only 2 advisory findings in the whole surface, none in the wizard. |
@@ -40,7 +40,7 @@ Measured live against `pnpm smoke` (sandbox `MAESTRO_HOME`, true first-run state
 
 Zero findings against `wizard/`, `shell/`, or `index.html`. Zero console errors. Zero failed requests except a deliberate 400 and a missing `favicon.ico`. No horizontal scroll and no clipped text at 1440 / 1024 / 768. The 10px type floor holds.
 
-**Where the two assessments agree, and it matters:** the design review flagged `--text-dim` on judgement; the detector measured it. `#5a6470` on `#0b0d10` = **3.24:1**, against a stated WCAG 2.2 AA floor of 4.5:1. It is not decorative — it carries `agent-harness · 36 primitives` (the only on-screen confirmation of what got connected), `step N of 3 · …`, `registered`, `none yet`, the inactive step chips, and the `⚙` settings button. **Nine further failures** on the same token inside the browse dialog, all on enabled controls.
+**Where the two assessments agree, and it matters:** the design review flagged `--text-dim` on judgement; the detector measured it. `#5a6470` on `#0b0d10` = **3.24:1**, against a stated WCAG 2.2 AA floor of 4.5:1. It is not decorative — it carries `harness · 36 primitives` (the only on-screen confirmation of what got connected), `step N of 3 · …`, `registered`, `none yet`, the inactive step chips, and the `⚙` settings button. **Nine further failures** on the same token inside the browse dialog, all on enabled controls.
 
 **Detector caught what the review missed:** the **light theme is materially worse and unreachable**. `index.html:2` hardcodes `data-theme="dark"` and no toggle ships (`grep` for `themeToggle|toggleTheme` returns nothing), yet `tokens.css:61` defines a full light theme. Forced on, **13 of 20 text elements fail AA** — including the primary nav labels (`Deploy-state`, `Inventory` at 4.10:1) and the error message itself (4.06:1). Dead code that would ship a worse product than the one you can see.
 
@@ -90,7 +90,7 @@ The single biggest opportunity: **make onboarding end in a deployed primitive, n
 
 ### [P1] `--text-dim` fails AA at 3.24:1 and carries load-bearing text — and the light theme is worse
 **What:** `#5a6470` on `#0b0d10` = 3.24:1 against a stated 4.5:1 floor. Nine further failures on the same token in the browse dialog, all on enabled controls. In the (unreachable) light theme, 13 of 20 text elements fail, including primary nav labels at 4.10:1 and the error message at 4.06:1.
-**Why it matters:** `PRODUCT.md` states WCAG 2.2 AA as a commitment. The header line carrying `agent-harness · 36 primitives` is the only on-screen confirmation of which inventory got connected, and it is the least readable text in the product.
+**Why it matters:** `PRODUCT.md` states WCAG 2.2 AA as a commitment. The header line carrying `harness · 36 primitives` is the only on-screen confirmation of which inventory got connected, and it is the least readable text in the product.
 **Fix:** Lift `--text-dim` to roughly `#7d8794` (≈4.6:1), or promote every meaning-carrying instance to `--text-muted` `#8a94a0` (6.1:1) and reserve dim for pure decoration. Fix the light-theme ramp at the same time, or delete it until a toggle ships.
 **Suggested command:** `/impeccable audit`
 
@@ -116,12 +116,12 @@ The single biggest opportunity: **make onboarding end in a deployed primitive, n
 | Visual hierarchy | **FAIL** — the amber step chip is the loudest element on a screen whose two real actions are both grey |
 | One thing at a time | pass |
 | ≤4 options per decision point | **FLAGGED** — the browse dialog exposes ~11 interactive targets simultaneously |
-| Working memory | **FAIL** — on connect success the typed path vanishes entirely; only the basename survives in the header. A user with two clones of `agent-harness` cannot tell which one is live |
+| Working memory | **FAIL** — on connect success the typed path vanishes entirely; only the basename survives in the header. A user with two clones of `harness` cannot tell which one is live |
 | Progressive disclosure | pass |
 
 ## Emotional Journey
 
-**Peak:** the connect confirmation. Three simultaneous confirmations from one action — the green line, the header flipping to `agent-harness · 36 primitives`, the status chip to `● connected`. `read-only, never writes back` is exactly the right seven words at the highest-anxiety moment in the flow.
+**Peak:** the connect confirmation. Three simultaneous confirmations from one action — the green line, the header flipping to `harness · 36 primitives`, the status chip to `● connected`. `read-only, never writes back` is exactly the right seven words at the highest-anxiety moment in the flow.
 
 **Valley 1 — the reassurance never repeats.** Registering repos is the *second* filesystem hand-over, and this time the user names folders Maestro will later **write** to. There is no equivalent safety clause. `where local deploys can land` — 10px, 3.24:1 — is the entire disclosure. The high-stakes moment gets less reassurance than the low-stakes one.
 
@@ -137,25 +137,25 @@ The single biggest opportunity: **make onboarding end in a deployed primitive, n
 
 **Riley (deliberate stress tester)** — Broke on three things at once in the registration report. (a) `cancel` next to `done` on a completed irreversible write. (b) Long paths render as identical truncated strings. (c) **`first-run-gate.tsx` only guards `pathname === "/welcome"`** — a fully-configured user opening `/welcome/repos` gets the whole wizard step 2 back, complete with `step 2 of 3` and `Continue to Deploy-state →`. `/welcome/connect` guards this correctly; `/welcome/repos` does not. Onboarding is re-enterable after onboarding is finished.
 
-**Sam, the multi-repo maintainer** (derived from `PRODUCT.md`) — Errand: "get my new lint skill into checkout-service". Broke twice on the same thing: the strip promises `3 · deploy`, and after two steps of setup the flow deposits him on Deploy-state with four empty cards and no deploy control. Second break: having already cloned `agent-harness` in a terminal one window over, he pastes the absolute path — and on success **the path he typed is erased**. He maintains two clones. The only way to confirm which one is live is `⚙ Inventory source`, a glyph rendered at 10px, 3.24:1.
+**Sam, the multi-repo maintainer** (derived from `PRODUCT.md`) — Errand: "get my new lint skill into checkout-service". Broke twice on the same thing: the strip promises `3 · deploy`, and after two steps of setup the flow deposits him on Deploy-state with four empty cards and no deploy control. Second break: having already cloned `harness` in a terminal one window over, he pastes the absolute path — and on success **the path he typed is erased**. He maintains two clones. The only way to confirm which one is live is `⚙ Inventory source`, a glyph rendered at 10px, 3.24:1.
 
 ## Minor Observations
 
-- `welcome-view.tsx` breaks the stated no-"you"/"we" voice rule three times in two sentences: "Connect **your** central inventory", "until it knows **your** inventory", "reads primitives from **your** agent-harness clone".
+- `welcome-view.tsx` breaks the stated no-"you"/"we" voice rule three times in two sentences: "Connect **your** central inventory", "until it knows **your** inventory", "reads primitives from **your** harness clone".
 - No `<h1>` on any wizard step; the outline starts at `<h2>` rendered at 16px. Nothing on screen reaches 18px; 60% of text is ≤11px.
 - Welcome is centred `min-h-[60vh]`, later steps left-aligned `max-w-lg` — a full-layout jump on the first click.
 - `↑ up` is disabled at the home root with its reason (`home ceiling`) rendered as a separate chip three elements away. Nothing links the disabled control to its cause.
 - `2 hidden items not shown · show` — `show` is a real button styled as inline amber text with no border or underline. Low affordance.
 - Buttons have no `focus-visible` style and fall back to the Chrome default blue outline (`rgb(0,95,204)`, 3.20:1 on the near-black canvas). The input's only focus indicator is `focus:border-line-chip` (`#232a33`) — nearly invisible.
 - After a failed submit, focus drops to `BODY` rather than returning to the invalid input.
-- `agent-harness/` is offered as a selectable consuming repo — the inventory registering itself as a deploy target.
+- `harness/` is offered as a selectable consuming repo — the inventory registering itself as a deploy target.
 - `RESULT · 2 REGISTERED · 0 SKIPPED` is excellent terminal-register copy that disappears on `done`. It deserves to survive.
 - At 768px the sidebar holds its fixed ~256px and does not collapse; the step subtitle wraps mid-phrase. Not a spec violation, but roughly 75% of the viewport below the content is empty.
 - `index.html` declares no favicon (`GET /favicon.ico → 404`).
 
 ## Questions to Consider
 
-1. **Why is registering repos a wizard step at all?** The user just pointed at `~/Projects/agent-harness`. Every sibling folder with a `.git` is a candidate, and the picker already computes exactly that. What if step 2 were a pre-checked list — "4 git repos found alongside the inventory · register all" — with one amber button and no browse dialog on the happy path? The ~11-option decision point disappears and the dialog becomes the escape hatch rather than the entrance.
+1. **Why is registering repos a wizard step at all?** The user just pointed at `~/Projects/harness`. Every sibling folder with a `.git` is a candidate, and the picker already computes exactly that. What if step 2 were a pre-checked list — "4 git repos found alongside the inventory · register all" — with one amber button and no browse dialog on the happy path? The ~11-option decision point disappears and the dialog becomes the escape hatch rather than the entrance.
 2. **What if there were no wizard?** The cockpit is already the destination. Connect could be a single amber row inside the otherwise-inert Deploy-state view; registering could be the `+ repo` button that already lives in the sidebar. The user would never leave the surface they came for, and the strip's broken promise of `3 · deploy` becomes unnecessary.
 3. **The palette has amber and green but no red. Is that a principle or an omission?** A tool-like register can absolutely refuse red — but then errors need a different axis entirely. Which is it?
 4. **Should the flow end with something deployed rather than something registered?** If step 3 actually deployed one primitive, the final image would be `✓ 1 deployed · in sync` instead of an empty grid. What is the cheapest primitive that could make onboarding end in a real success state?

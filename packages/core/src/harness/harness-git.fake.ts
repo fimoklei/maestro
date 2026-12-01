@@ -74,7 +74,7 @@ export const skillRef = (name: string): PrimitiveRef => ({
 
 export class InMemoryHarnessGit implements HarnessGitPort {
   root = "/harness";
-  originUrl: string | null = "git@github.com:fimoklei/agent-harness.git";
+  originUrl: string | null = "git@github.com:acme/harness.git";
   defaultBranch: string | null = "main";
   tip: string | null = null;
   tags: HarnessTag[] | null = [];

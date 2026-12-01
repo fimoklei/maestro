@@ -5,7 +5,7 @@ import { jsonResponse, renderWithQuery } from "../test-utils";
 import { HarnessView } from "./harness-view";
 
 const HARNESS: HarnessState = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: "v0.5.0",
   defaultBranch: "main",
   releaseState: "released",

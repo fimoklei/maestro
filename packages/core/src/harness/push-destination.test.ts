@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pushesWhereItFetched } from "./push-destination";
 
-const FETCH = "git@github.com:fimoklei/agent-harness.git";
+const FETCH = "git@github.com:acme/harness.git";
 
 describe("pushesWhereItFetched", () => {
   it("accepts a push destination git resolves to the fetch destination", () => {
@@ -30,8 +30,8 @@ describe("pushesWhereItFetched", () => {
 
   it("reads the same repository spelled with and without its .git suffix as one", () => {
     expect(
-      pushesWhereItFetched("https://github.com/fimoklei/agent-harness", [
-        "https://github.com/fimoklei/agent-harness.git/",
+      pushesWhereItFetched("https://github.com/acme/harness", [
+        "https://github.com/acme/harness.git/",
       ]),
     ).toBe(true);
   });

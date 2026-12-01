@@ -161,7 +161,7 @@ describe("inventory HTTP route", () => {
 
   it("GET /api/inventory/config returns the local clone and GitHub repository", async () => {
     const app = makeApp(dir, {
-      originUrl: "git@github.com:fimoklei/agent-harness.git",
+      originUrl: "git@github.com:acme/harness.git",
     });
 
     const res = await app.request("/api/inventory/config");
@@ -169,10 +169,10 @@ describe("inventory HTTP route", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       inventoryPath: await nodeRealpath(dir),
-      githubRepository: "fimoklei/agent-harness",
+      githubRepository: "acme/harness",
       github: {
         kind: "link",
-        url: "https://github.com/fimoklei/agent-harness",
+        url: "https://github.com/acme/harness",
       },
     });
   });

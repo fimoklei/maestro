@@ -101,10 +101,10 @@ describe("ReadHarnessState", () => {
     await expect(read.execute()).resolves.toEqual({
       ok: true,
       state: {
-        origin: "github.com/fimoklei/agent-harness",
+        origin: "github.com/acme/harness",
         github: {
           kind: "link",
-          url: "https://github.com/fimoklei/agent-harness",
+          url: "https://github.com/acme/harness",
         },
         releasedVersion: "v0.5.0",
         defaultBranch: "main",
@@ -533,7 +533,7 @@ describe("ReadHarnessState stages", () => {
 
     await read.execute();
 
-    expect(seen).toEqual(["fimoklei/agent-harness"]);
+    expect(seen).toEqual(["acme/harness"]);
   });
 
   it("reads another contributor's open request as the one the skill waits on", async () => {
@@ -547,13 +547,13 @@ describe("ReadHarnessState stages", () => {
         requests: [
           {
             number: 45,
-            url: "https://github.com/fimoklei/agent-harness/pull/45",
+            url: "https://github.com/acme/harness/pull/45",
             state: "open",
             draft: false,
             decision: null,
             reviewers: [],
-            headOwner: "fimoklei",
-            headRepo: "agent-harness",
+            headOwner: "acme",
+            headRepo: "harness",
             headBranch: "maestro/tdd",
             headCommit: "3d0f1a9c5b7e2846f0a1c3d5e7b9081726354adf",
             baseBranch: "main",
@@ -586,7 +586,7 @@ describe("ReadHarnessState stages", () => {
         },
       },
     });
-    expect(seen).toEqual(["fimoklei/agent-harness"]);
+    expect(seen).toEqual(["acme/harness"]);
   });
 
   it("asks nobody who is signed in when no review read came back", async () => {

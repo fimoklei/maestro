@@ -275,8 +275,8 @@ describe("Deploy-state copy", () => {
   });
 
   it("names every other origin a target holds", () => {
-    expect(plainText(otherOriginLine(["fimoklei/agent-harness"]))).toBe(
-      "Holds skills, hooks and MCP servers deployed from fimoklei/agent-harness.",
+    expect(plainText(otherOriginLine(["acme/harness"]))).toBe(
+      "Holds skills, hooks and MCP servers deployed from acme/harness.",
     );
     expect(plainText(otherOriginLine(["a/b", "c/d"]))).toBe(
       "Holds skills, hooks and MCP servers deployed from a/b and c/d.",

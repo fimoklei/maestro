@@ -214,7 +214,7 @@ describe("Harness freshness and failed reads", () => {
     expect(link).not.toHaveAttribute("aria-disabled", "true");
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/fimoklei/agent-harness/pull/45",
+      "https://github.com/acme/harness/pull/45",
     );
   });
 

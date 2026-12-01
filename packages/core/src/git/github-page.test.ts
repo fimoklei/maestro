@@ -5,13 +5,13 @@ describe("githubPageFromOriginUrl", () => {
   it("links a github.com origin in either transport to its repository page", () => {
     const page = {
       kind: "link",
-      url: "https://github.com/fimoklei/agent-harness",
+      url: "https://github.com/acme/harness",
     };
+    expect(githubPageFromOriginUrl("git@github.com:acme/harness.git")).toEqual(
+      page,
+    );
     expect(
-      githubPageFromOriginUrl("git@github.com:fimoklei/agent-harness.git"),
-    ).toEqual(page);
-    expect(
-      githubPageFromOriginUrl("https://github.com/fimoklei/agent-harness.git"),
+      githubPageFromOriginUrl("https://github.com/acme/harness.git"),
     ).toEqual(page);
   });
 

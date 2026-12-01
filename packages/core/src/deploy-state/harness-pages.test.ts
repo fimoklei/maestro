@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { latestReleasePage } from "./harness-pages";
 
-const HARNESS = "https://github.com/fimoklei/agent-harness";
+const HARNESS = "https://github.com/acme/harness";
 const head = (latestRelease: string | null) => ({
   release: "v0.3.2",
   latestRelease,

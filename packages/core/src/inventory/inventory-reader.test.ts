@@ -319,13 +319,13 @@ describe("InventoryReader", () => {
   it("returns the canonical configured path when the inventory is symlinked", async () => {
     const fs = new InMemoryFileSystem({
       directories: {
-        "/home/me/agent-harness": INVENTORY,
+        "/home/me/harness": INVENTORY,
         [INVENTORY]: INVENTORY,
       },
     });
     const reader = new InventoryReader({
       fs,
-      resolvePath: () => "/home/me/agent-harness",
+      resolvePath: () => "/home/me/harness",
       readPendingRelease: async () => null,
       readReleased: async () => ({ skills: [], prompts: [] }),
     });

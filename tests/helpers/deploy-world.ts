@@ -18,7 +18,7 @@ import { inMemoryApp } from "./in-memory-app";
 export const HOME = "/home";
 const HARNESS_ROOT = "/harness";
 const RELEASE = "v0.5.1";
-const HARNESS = "fimoklei/agent-harness";
+const HARNESS = "acme/harness";
 const ORIGIN_URL = `git@github.com:${HARNESS}.git`;
 
 const skillManifest = (name: string) =>
@@ -174,7 +174,7 @@ export function deployWorld(
       "lockfile_version: '1'",
       "dependencies:",
       `- repo_url: ${HARNESS}`,
-      "  name: agent-harness",
+      "  name: harness",
       "  host: github.com",
       `  resolved_ref: ${release}`,
       "  package_type: apm_package",

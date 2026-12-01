@@ -32,7 +32,7 @@ describe("Harness promotion", () => {
   const PUSHED = {
     branch: "maestro/lint-rules",
     pullRequestUrl:
-      "https://github.com/fimoklei/agent-harness/compare/main...maestro/lint-rules?expand=1",
+      "https://github.com/acme/harness/compare/main...maestro/lint-rules?expand=1",
   };
 
   it("promotes the skill whose row it is, and nothing else", async () => {
@@ -284,10 +284,7 @@ describe("Harness promotion", () => {
     const before = await openRowMenu("lint-rules", "Pending review");
     expect(
       within(before).getByRole("menuitem", { name: /view pull request/i }),
-    ).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness/pull/45",
-    );
+    ).toHaveAttribute("href", "https://github.com/acme/harness/pull/45");
 
     first.unmount();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
@@ -295,10 +292,7 @@ describe("Harness promotion", () => {
     const after = await openRowMenu("lint-rules", "Pending review");
     expect(
       within(after).getByRole("menuitem", { name: /view pull request/i }),
-    ).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness/pull/45",
-    );
+    ).toHaveAttribute("href", "https://github.com/acme/harness/pull/45");
   });
 
   it("lists one link per request when more than one matches", async () => {

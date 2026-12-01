@@ -27,7 +27,7 @@ const COPIED = {
 } satisfies CategoryList;
 
 const HARNESS = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: null,
   defaultBranch: "main",
   releaseState: "never-released",
@@ -67,7 +67,7 @@ function stubServer({
         return jsonResponse({ inventoryPath }, 200);
       }
       if (url.startsWith("/api/inventory/connect")) {
-        inventoryPath = "/home/me/agent-harness";
+        inventoryPath = "/home/me/harness";
         return jsonResponse(
           { outcome: "found", inventoryPath, primitiveCount: 3 },
           200,
@@ -94,7 +94,7 @@ async function connect() {
   );
   await userEvent.type(
     await screen.findByLabelText("Harness folder or GitHub URL"),
-    "/home/me/agent-harness",
+    "/home/me/harness",
   );
   await userEvent.click(
     screen.getByRole("button", { name: "Connect Harness" }),

@@ -57,9 +57,7 @@ describe("Harness home base", () => {
       // (#868). Skills carries one too.
       await screen.findByRole("heading", { level: 1, name: /harness/i }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText("fimoklei/agent-harness"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("acme/harness")).toBeInTheDocument();
   });
 
   it("puts every stage in one table, a group per stage in journey order", async () => {
@@ -761,7 +759,7 @@ describe("Harness home base", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/fimoklei/agent-harness/pull/47",
+      "https://github.com/acme/harness/pull/47",
     );
     expect(link).toHaveAttribute("target", "_blank");
   });
@@ -786,10 +784,7 @@ describe("Harness home base", () => {
       within(tdd as HTMLElement).getByRole("link", {
         name: "Pull request #47, opens in a new tab",
       }),
-    ).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness/pull/47",
-    );
+    ).toHaveAttribute("href", "https://github.com/acme/harness/pull/47");
   });
 
   it("states Origin and Release in band 2, beside the freshness line and Re-read Harness", async () => {
@@ -808,7 +803,7 @@ describe("Harness home base", () => {
 
     const band = await band2();
     for (const [label, value] of [
-      ["Origin", "fimoklei/agent-harness"],
+      ["Origin", "acme/harness"],
       ["Release", "v0.5.0"],
     ]) {
       expect(within(band).getByText(label as string)).toBeInTheDocument();
@@ -830,7 +825,7 @@ describe("Harness home base", () => {
           ...RELEASED,
           github: {
             kind: "link",
-            url: "https://github.com/fimoklei/agent-harness",
+            url: "https://github.com/acme/harness",
           },
         },
       },
@@ -839,13 +834,10 @@ describe("Harness home base", () => {
 
     // The GitHub mark already names the host, so the value drops it.
     const link = within(await band2()).getByRole("link", {
-      name: "fimoklei/agent-harness on GitHub",
+      name: "acme/harness on GitHub",
     });
-    expect(link).toHaveTextContent(/^fimoklei\/agent-harness$/);
-    expect(link).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness",
-    );
+    expect(link).toHaveTextContent(/^acme\/harness$/);
+    expect(link).toHaveAttribute("href", "https://github.com/acme/harness");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).not.toHaveAttribute("tabindex");
   });
@@ -855,9 +847,7 @@ describe("Harness home base", () => {
     renderHarness();
 
     const band = await band2();
-    expect(
-      within(band).getByText("fimoklei/agent-harness"),
-    ).toBeInTheDocument();
+    expect(within(band).getByText("acme/harness")).toBeInTheDocument();
     expect(within(band).queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -1024,9 +1014,7 @@ describe("Harness home base", () => {
 
       expect(
         await screen.findByText(
-          sentence(
-            "This change renames explore to research in fimoklei/agent-harness.",
-          ),
+          sentence("This change renames explore to research in acme/harness."),
         ),
       ).toBeInTheDocument();
     });
@@ -1041,7 +1029,7 @@ describe("Harness home base", () => {
 
       expect(
         await screen.findByText(
-          sentence("This change adds tdd to fimoklei/agent-harness."),
+          sentence("This change adds tdd to acme/harness."),
         ),
       ).toBeInTheDocument();
     });
@@ -1054,7 +1042,7 @@ describe("Harness home base", () => {
       focusByKeyboard(screen.getByRole("grid"));
 
       const change = await screen.findByText(
-        sentence("This change adds tdd to fimoklei/agent-harness."),
+        sentence("This change adds tdd to acme/harness."),
       );
       const card = change.parentElement as HTMLElement;
       expect(card.firstElementChild).toHaveTextContent("Not yet proposed");
@@ -1062,7 +1050,7 @@ describe("Harness home base", () => {
         Array.from(card.querySelectorAll("p"), (line) => line.textContent),
       ).toEqual([
         "This skill isn't in the next release yet. Select Propose change to send it for review.",
-        "This change adds tdd to fimoklei/agent-harness.",
+        "This change adds tdd to acme/harness.",
         "Not read yet",
       ]);
     });
@@ -1119,7 +1107,7 @@ describe("Harness home base", () => {
       );
 
       const line = await screen.findByText(
-        sentence("This change edits code-review in fimoklei/agent-harness."),
+        sentence("This change edits code-review in acme/harness."),
       );
       expect(cardOf(line).textContent).toBe(line.textContent);
     });

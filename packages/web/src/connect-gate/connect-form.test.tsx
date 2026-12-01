@@ -14,7 +14,7 @@ function chooser(overrides: Partial<FolderChooser> = {}): FolderChooser {
   };
 }
 
-const URL = "https://github.com/fimoklei/agent-harness";
+const URL = "https://github.com/acme/harness";
 
 function renderForm(props: Partial<ComponentProps<typeof ConnectForm>> = {}) {
   return render(
@@ -72,7 +72,7 @@ describe("ConnectForm", () => {
 
   // Only a URL is cloned; the busy button carries a local connect alone.
   it("shows no clone wait while a local path is connecting", () => {
-    renderForm({ path: "/home/me/agent-harness", isPending: true });
+    renderForm({ path: "/home/me/harness", isPending: true });
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connecting…" })).toHaveAttribute(
@@ -179,13 +179,11 @@ describe("ConnectForm", () => {
     it("names the home folder while no folder has been chosen", () => {
       renderForm({ path: URL });
 
-      expect(
-        screen.getByText("your home folder/agent-harness"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("your home folder/harness")).toBeInTheDocument();
     });
 
     it("shows no destination for a local path, which is not cloned", () => {
-      renderForm({ path: "/Users/me/agent-harness" });
+      renderForm({ path: "/Users/me/harness" });
 
       expect(screen.queryByText(/clone into/i)).not.toBeInTheDocument();
       expect(
@@ -212,9 +210,7 @@ describe("ConnectForm", () => {
       expect(field).toHaveAccessibleDescription(
         /^Maestro adds one new folder here and changes nothing else\./,
       );
-      expect(
-        screen.getByText("/Users/me/Work/agent-harness"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("/Users/me/Work/harness")).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Change folder…" }),
       ).not.toBeInTheDocument();
@@ -326,7 +322,7 @@ describe("ConnectForm", () => {
 
   it("submits from the button and from Enter in the field", async () => {
     const onSubmit = vi.fn();
-    renderForm({ path: "/home/me/agent-harness", onSubmit });
+    renderForm({ path: "/home/me/harness", onSubmit });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Connect Harness" }),

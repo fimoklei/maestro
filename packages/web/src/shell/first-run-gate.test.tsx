@@ -16,7 +16,7 @@ function stubServer({ notConfigured }: { notConfigured: boolean }) {
     vi.fn(async (input: RequestInfo | URL) =>
       String(input).startsWith("/api/inventory/config")
         ? jsonResponse(
-            { inventoryPath: notConfigured ? null : "/home/me/agent-harness" },
+            { inventoryPath: notConfigured ? null : "/home/me/harness" },
             200,
           )
         : jsonResponse(
@@ -43,7 +43,7 @@ function stubServerConfigFailsOnce({
           ? jsonResponse({ message: "unreachable" }, 500)
           : jsonResponse(
               {
-                inventoryPath: notConfigured ? null : "/home/me/agent-harness",
+                inventoryPath: notConfigured ? null : "/home/me/harness",
               },
               200,
             );

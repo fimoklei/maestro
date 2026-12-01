@@ -602,12 +602,12 @@ entry went.
 Observed once, on a real global install (#958, 2026-09-13), not reproduced in
 a sandbox, backed by no fixture and not re-measured on 0.38.1. The lockfile was last written by apm
 0.20.0 and held two entries: a legacy `claude_skill` row
-(`fimoklei/agent-harness`, `virtual_path: skills/47`, no `deployed_files`)
+(the operator's Harness repository, `virtual_path: skills/47`, no `deployed_files`)
 and a root package from another repository (`fimoklei/harness`, three
 selected skills, deployed `-t claude,codex`). From a neutral cwd:
 
 ```
-HOME=$(realpath ~) apm uninstall -g "fimoklei/agent-harness/skills/47#v0.5.1"
+HOME=$(realpath ~) apm uninstall -g "<owner>/<legacy-repo>/skills/47#v0.5.1"
 ```
 
 ```

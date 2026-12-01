@@ -7,7 +7,7 @@ import type { HeadProbe } from "./head-commit";
 import { ScaffoldOffers } from "./scaffold-offers";
 
 const CONFIG_PATH = "/home/me/.maestro/config.json";
-const PARSEABLE_ORIGIN = "git@github.com:fimoklei/agent-harness.git";
+const PARSEABLE_ORIGIN = "git@github.com:acme/harness.git";
 const HOME_ROOT = "/Users/me";
 
 class FakeClone {
@@ -50,8 +50,8 @@ function makeConnect(
 
 function harnessSeed() {
   return {
-    directories: { "/Users/me/agent-harness": "/Users/me/agent-harness" },
-    files: { "/Users/me/agent-harness/apm.yml": "dependencies: []\n" },
+    directories: { "/Users/me/harness": "/Users/me/harness" },
+    files: { "/Users/me/harness/apm.yml": "dependencies: []\n" },
   };
 }
 
@@ -59,7 +59,7 @@ type InMemoryFileSystemSeed = ConstructorParameters<
   typeof InMemoryFileSystem
 >[0];
 
-const CLONE_DESTINATION = `${HOME_ROOT}/agent-harness`;
+const CLONE_DESTINATION = `${HOME_ROOT}/harness`;
 
 function existingCloneSeed(): InMemoryFileSystemSeed {
   return {
@@ -87,18 +87,18 @@ describe("ConnectInventory", () => {
     const fs = new InMemoryFileSystem(harnessSeed());
     const connect = makeConnect(fs);
 
-    const result = await connect.connect("/Users/me/agent-harness");
+    const result = await connect.connect("/Users/me/harness");
 
     expect(result).toEqual({
       ok: true,
       outcome: "found",
-      inventoryPath: "/Users/me/agent-harness",
+      inventoryPath: "/Users/me/harness",
     });
     const stored = await new ConfigStore({
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
-    expect(stored.inventoryPath).toBe("/Users/me/agent-harness");
+    expect(stored.inventoryPath).toBe("/Users/me/harness");
   });
 
   it("rejects a directory without an apm.yml manifest and persists nothing", async () => {
@@ -235,7 +235,7 @@ describe("ConnectInventory", () => {
     const fs = new InMemoryFileSystem(harnessSeed());
     const connect = makeConnect(fs, null);
 
-    const result = await connect.connect("/Users/me/agent-harness");
+    const result = await connect.connect("/Users/me/harness");
 
     expect(result).toEqual({ ok: false, error: "no-usable-origin" });
     const stored = await new ConfigStore({
@@ -249,7 +249,7 @@ describe("ConnectInventory", () => {
     const fs = new InMemoryFileSystem(harnessSeed());
     const connect = makeConnect(fs, "/Users/me/some-local-mirror");
 
-    await expect(connect.connect("/Users/me/agent-harness")).resolves.toEqual({
+    await expect(connect.connect("/Users/me/harness")).resolves.toEqual({
       ok: false,
       error: "no-usable-origin",
     });
@@ -259,10 +259,10 @@ describe("ConnectInventory", () => {
     const fs = new InMemoryFileSystem(harnessSeed());
     const connect = makeConnect(fs, PARSEABLE_ORIGIN, "trunk");
 
-    await expect(connect.connect("/Users/me/agent-harness")).resolves.toEqual({
+    await expect(connect.connect("/Users/me/harness")).resolves.toEqual({
       ok: true,
       outcome: "found",
-      inventoryPath: "/Users/me/agent-harness",
+      inventoryPath: "/Users/me/harness",
     });
   });
 
@@ -270,7 +270,7 @@ describe("ConnectInventory", () => {
     const fs = new InMemoryFileSystem(harnessSeed());
     const connect = makeConnect(fs, PARSEABLE_ORIGIN, null);
 
-    const result = await connect.connect("/Users/me/agent-harness");
+    const result = await connect.connect("/Users/me/harness");
 
     expect(result).toEqual({ ok: false, error: "no-default-branch" });
     const stored = await new ConfigStore({
@@ -285,19 +285,17 @@ describe("ConnectInventory", () => {
     const clone = new FakeClone(fs);
     const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
-    const result = await connect.connect(
-      "https://github.com/fimoklei/agent-harness.git",
-    );
+    const result = await connect.connect("https://github.com/acme/harness.git");
 
     expect(result).toEqual({
       ok: true,
       outcome: "joined",
-      inventoryPath: "/Users/me/agent-harness",
+      inventoryPath: "/Users/me/harness",
     });
     expect(clone.calls).toEqual([
       {
-        url: "https://github.com/fimoklei/agent-harness.git",
-        destination: "/Users/me/agent-harness",
+        url: "https://github.com/acme/harness.git",
+        destination: "/Users/me/harness",
       },
     ]);
   });
@@ -319,8 +317,8 @@ describe("ConnectInventory", () => {
     const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
     for (const url of [
-      "https://github.com/fimoklei/agent-harness.git",
-      "git@github.com:fimoklei/agent-harness.git",
+      "https://github.com/acme/harness.git",
+      "git@github.com:acme/harness.git",
       "https://gitlab.com/o/r.git",
     ]) {
       expect(await connect.connect(url, { localOnly: true })).toEqual({
@@ -375,16 +373,16 @@ describe("ConnectInventory", () => {
       const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
         { parent: PARENT },
       );
 
       expect(result).toEqual({
         ok: true,
         outcome: "joined",
-        inventoryPath: `${PARENT}/agent-harness`,
+        inventoryPath: `${PARENT}/harness`,
       });
-      expect(clone.calls[0]?.destination).toBe(`${PARENT}/agent-harness`);
+      expect(clone.calls[0]?.destination).toBe(`${PARENT}/harness`);
     });
 
     it("refuses a parent that is not an existing directory", async () => {
@@ -476,7 +474,7 @@ describe("ConnectInventory", () => {
       const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
       );
 
       expect(result).toEqual({
@@ -498,7 +496,7 @@ describe("ConnectInventory", () => {
       const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
       );
 
       expect(result).toEqual({ ok: false, error: "destination-occupied" });
@@ -518,7 +516,7 @@ describe("ConnectInventory", () => {
       );
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
       );
 
       expect(result).toEqual({ ok: false, error: "destination-partial-clone" });
@@ -534,7 +532,7 @@ describe("ConnectInventory", () => {
       const connect = makeConnect(fs, PARSEABLE_ORIGIN, "main", clone);
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
       );
 
       expect(result).toEqual({
@@ -550,13 +548,13 @@ describe("ConnectInventory", () => {
       const clone = new FakeClone(fs);
       const connect = makeConnect(
         fs,
-        "https://github.com/Fimoklei/Agent-Harness",
+        "https://github.com/Acme/Harness",
         "main",
         clone,
       );
 
       const result = await connect.connect(
-        "https://github.com/fimoklei/agent-harness.git",
+        "https://github.com/acme/harness.git",
       );
 
       expect(result).toEqual({
@@ -628,7 +626,7 @@ describe("ConnectInventory", () => {
         const connect = makeConnect(fs, origin, "main", clone, head);
 
         const result = await connect.connect(
-          "https://github.com/fimoklei/agent-harness.git",
+          "https://github.com/acme/harness.git",
         );
 
         expect(result).toEqual({ ok: false, error: "destination-occupied" });

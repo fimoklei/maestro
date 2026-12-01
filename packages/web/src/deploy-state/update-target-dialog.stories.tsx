@@ -6,7 +6,7 @@ import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
   name,
-  url: `https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/${name}`,
+  url: `https://github.com/acme/harness/tree/v0.3.4/.apm/skills/${name}`,
 });
 
 const PREVIEW: UpdatePreview = {
@@ -31,7 +31,7 @@ const meta = {
   title: "DeployState/UpdateTargetDialog",
   component: UpdateTargetDialog,
   args: {
-    targetName: "agent-harness",
+    targetName: "harness",
     folders: null,
     preview: PREVIEW,
     isLoading: false,

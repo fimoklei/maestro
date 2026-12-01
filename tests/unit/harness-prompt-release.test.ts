@@ -47,7 +47,7 @@ const world = (merged: { skills?: Content; prompts?: Content }) => {
       [`${REPO}/.git`]: "gitdir: elsewhere",
       // The target holds tdd at the latest release.
       [`${REPO}/apm.lock.yaml`]:
-        "lockfile_version: '1'\ndependencies:\n- repo_url: fimoklei/agent-harness\n  host: github.com\n  resolved_ref: v1.0.0\n  virtual_path: .apm/skills/tdd\n  package_type: claude_skill\n",
+        "lockfile_version: '1'\ndependencies:\n- repo_url: acme/harness\n  host: github.com\n  resolved_ref: v1.0.0\n  virtual_path: .apm/skills/tdd\n  package_type: claude_skill\n",
     },
   });
   const useCases = composeUseCases(

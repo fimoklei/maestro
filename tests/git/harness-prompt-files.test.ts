@@ -25,7 +25,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 const FILE = ".maestro/prompts/pr-review.md";
 
 describe("prompt files on disk", { timeout: 30_000 }, () => {
@@ -61,7 +61,7 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
     // git resolves the GitHub origin to the bare repo next door.
     await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
     await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
     await commit("Review $ARGUMENTS\n", "first prompt");
     await git(root, "push", "origin", "HEAD:main");
     localHead = await commit("Review $ARGUMENTS locally\n", "local work");
@@ -130,7 +130,7 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
     expect(response.status).toBe(200);
     await expect(lstat(join(root, FILE))).rejects.toThrow();
     expect(await readFile(join(root, "apm.yml"), "utf8")).toBe(
-      "name: agent-harness\n",
+      "name: harness\n",
     );
   });
 

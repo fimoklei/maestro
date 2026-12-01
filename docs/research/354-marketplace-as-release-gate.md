@@ -298,7 +298,7 @@ had no `target:`/`targets:` block, which is the branch pack's help ties
   `[i] All packages are up to date`, exit 0. Why local-path entries triggered
   `ls-remote` at all, and whether the fail-open summary reproduces with a
   token, is unestablished (one run, no token in the sandbox).
-- **`apm compile` on the real `agent-harness`.** Only the sandbox harness was
+- **`apm compile` on the real Harness repository.** Only the sandbox harness was
   measured; the real repo's `.apm/` content, if any, decides what `compile`
   would write there.
 - **Runtime behaviour of the plugin route.** `claude plugin details` reports

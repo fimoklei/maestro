@@ -8,7 +8,7 @@ import { inMemoryApp } from "../helpers/in-memory-app";
 
 const HARNESS = "/harness";
 const CONFIG = "/maestro-home/config.json";
-const ORIGIN = "git@github.com:fimoklei/agent-harness.git";
+const ORIGIN = "git@github.com:acme/harness.git";
 
 type Ref = { type: "skill" | "prompt"; name: string };
 

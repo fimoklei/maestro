@@ -8,7 +8,7 @@ const meta = {
   args: {
     outcome: "found" as ConnectOutcome,
     primitiveCount: 7,
-    inventoryPath: "/home/me/agent-harness",
+    inventoryPath: "/home/me/harness",
     copyOffer: null,
     copying: false,
     onContinue: () => undefined,

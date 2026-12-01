@@ -133,7 +133,7 @@ describe("Report", () => {
                 change: "Added",
                 pullRequest: {
                   number: 214,
-                  url: "https://github.com/fimoklei/agent-harness/pull/214",
+                  url: "https://github.com/acme/harness/pull/214",
                 },
               },
             ],
@@ -147,7 +147,7 @@ describe("Report", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/fimoklei/agent-harness/pull/214",
+      "https://github.com/acme/harness/pull/214",
     );
     expect(link).toHaveTextContent("#214");
     expect(link).not.toHaveAttribute("tabindex");

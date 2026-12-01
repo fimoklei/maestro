@@ -27,7 +27,7 @@ import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
-const ORIGIN_URL = "https://github.com/fimoklei/agent-harness.git";
+const ORIGIN_URL = "https://github.com/acme/harness.git";
 
 const FOLDER = ".apm/skills/tdd";
 
@@ -83,7 +83,7 @@ describe("harness restore HTTP route", { timeout: 30_000 }, () => {
     // stays offline.
     await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
     await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: agent-harness\n", "utf8");
+    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
 
     await commit("as released", "first skill");
     await git(root, "tag", "v0.1.0");

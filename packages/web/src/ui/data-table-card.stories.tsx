@@ -48,7 +48,7 @@ export const WithoutReadAge: Story = {
 export const WithoutReading: Story = {
   args: {
     content: {
-      body: ["This change adds release-notes to fimoklei/agent-harness."],
+      body: ["This change adds release-notes to acme/harness."],
       readAge: null,
     },
     children: <span>Added</span>,

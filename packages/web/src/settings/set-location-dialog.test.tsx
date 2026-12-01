@@ -29,7 +29,7 @@ describe("Set Harness location", () => {
   it("opens on the current location, the field's rule stated before it", async () => {
     stubServer();
     renderPage();
-    await screen.findByText("/home/me/agent-harness");
+    await screen.findByText("/home/me/harness");
 
     const dialog = await openDialog();
 
@@ -37,7 +37,7 @@ describe("Set Harness location", () => {
       within(dialog).getByRole("heading", { name: "Set Harness location" }),
     ).toBeInTheDocument();
     const field = within(dialog).getByLabelText("Folder path");
-    expect(field).toHaveValue("/home/me/agent-harness");
+    expect(field).toHaveValue("/home/me/harness");
     expect(field).toHaveAccessibleDescription(
       expect.stringContaining("Must be a local Harness clone."),
     );
@@ -168,14 +168,14 @@ describe("Set Harness location", () => {
     renderPage();
     const dialog = await openDialog();
 
-    await typePath("https://github.com/fimoklei/agent-harness");
+    await typePath("https://github.com/acme/harness");
     await userEvent.click(setButton());
 
     expect(
       await within(dialog).findByText("Not a folder path"),
     ).toBeInTheDocument();
     expect(posts("/api/inventory/connect")).toEqual([
-      { path: "https://github.com/fimoklei/agent-harness", localOnly: true },
+      { path: "https://github.com/acme/harness", localOnly: true },
     ]);
   });
 
@@ -259,7 +259,7 @@ describe("Set Harness location", () => {
   it("opens again on the current location, not on the path typed before", async () => {
     stubServer();
     renderPage();
-    await screen.findByText("/home/me/agent-harness");
+    await screen.findByText("/home/me/harness");
 
     await openDialog();
     await typePath("/home/me/other-harness");
@@ -270,7 +270,7 @@ describe("Set Harness location", () => {
 
     await openDialog();
     expect(screen.getByLabelText("Folder path")).toHaveValue(
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
   });
 
@@ -279,7 +279,7 @@ describe("Set Harness location", () => {
       connect: () => jsonResponse({ error: "not-an-inventory" }, 400),
     });
     renderPage();
-    await screen.findByText("/home/me/agent-harness");
+    await screen.findByText("/home/me/harness");
 
     const first = await openDialog();
     await userEvent.click(setButton());
@@ -307,7 +307,7 @@ describe("Set Harness location", () => {
       scaffold: () => jsonResponse({ error: "write-failed" }, 500),
     });
     renderPage();
-    await screen.findByText("/home/me/agent-harness");
+    await screen.findByText("/home/me/harness");
 
     const first = await openDialog();
     await typePath("/home/me/empty-repo");
@@ -344,6 +344,6 @@ describe("Set Harness location", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(posts("/api/inventory/connect")).toEqual([]);
-    expect(screen.getByText("/home/me/agent-harness")).toBeInTheDocument();
+    expect(screen.getByText("/home/me/harness")).toBeInTheDocument();
   });
 });

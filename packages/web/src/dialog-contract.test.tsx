@@ -145,7 +145,7 @@ const releaseDialog = (
   { running = false, onClose = vi.fn() }: Options = {},
 ) => (
   <ReleaseDialog
-    origin="github.com/fimoklei/agent-harness"
+    origin="github.com/acme/harness"
     inFlight={[]}
     load={load}
     onClose={onClose}
@@ -226,7 +226,7 @@ const updateDialog = (
   props: Partial<ComponentProps<typeof UpdateTargetDialog>>,
 ) => (
   <UpdateTargetDialog
-    targetName="agent-harness"
+    targetName="harness"
     folders={null}
     preview={null}
     blocked={false}
@@ -652,7 +652,7 @@ const ON_DIALOG: Row[] = [
   },
   {
     file: "harness/release-dialog.tsx",
-    heading: "Publish release for agent-harness",
+    heading: "Publish release for harness",
     render: ({ running, onClose }) =>
       releaseDialog({ kind: "loading" }, { running, onClose }),
     changed: async (onClose) => {
@@ -769,7 +769,7 @@ const ON_DIALOG: Row[] = [
             seenRemoteTree: "9f2c1b7a3d4e5f60718293a4b5c6d7e8f9012345",
           },
         ]}
-        origin="fimoklei/agent-harness"
+        origin="acme/harness"
         // A deletion asks first; once running, the confirmation is past.
         confirming={!running}
         outcomes={[]}
@@ -908,7 +908,7 @@ const ON_DIALOG: Row[] = [
   },
   {
     file: "deploy-state/update-target-dialog.tsx",
-    heading: "Update agent-harness",
+    heading: "Update harness",
     render: ({ running, onClose }) =>
       updateDialog({ preview: PREVIEW, isRunning: running, onCancel: onClose }),
     changed: async (onClose) => {
@@ -1026,10 +1026,10 @@ const ON_DIALOG: Row[] = [
     file: "settings/set-location-dialog.tsx",
     heading: "Set Harness location",
     render: ({ running, onClose }) =>
-      setLocationDialog("/home/me/agent-harness", { running, onClose }),
+      setLocationDialog("/home/me/harness", { running, onClose }),
     changed: async (onClose) => {
       const { rerender } = render(
-        setLocationDialog("/home/me/agent-harness", { onClose }),
+        setLocationDialog("/home/me/harness", { onClose }),
       );
       rerender(setLocationDialog("/home/me/other-harness", { onClose }));
     },

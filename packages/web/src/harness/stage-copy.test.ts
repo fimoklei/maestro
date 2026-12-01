@@ -90,7 +90,7 @@ const CHANGES: HarnessChange[] = ["addition", "edit", "deletion", "rename"];
 
 const CONTEXT = {
   releasedVersion: "v1.4.0",
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
 };
 const request = pullRequest(45);
 
@@ -207,9 +207,7 @@ describe("the Change column", () => {
       );
 
       expect(plainText(copy)).toMatch(/^This change .*\btdd\b/);
-      expect(machineValues(copy)).toEqual([
-        "github.com/fimoklei/agent-harness",
-      ]);
+      expect(machineValues(copy)).toEqual(["github.com/acme/harness"]);
     },
   );
 
@@ -991,15 +989,15 @@ describe("the Categories row", () => {
   it.each<[HarnessChange, string]>([
     [
       "addition",
-      "This change adds Harness categories to github.com/fimoklei/agent-harness.",
+      "This change adds Harness categories to github.com/acme/harness.",
     ],
     [
       "edit",
-      "This change replaces the Harness categories in github.com/fimoklei/agent-harness.",
+      "This change replaces the Harness categories in github.com/acme/harness.",
     ],
     [
       "deletion",
-      "This change deletes the Harness categories from github.com/fimoklei/agent-harness.",
+      "This change deletes the Harness categories from github.com/acme/harness.",
     ],
   ])("states a %s of the list", (change, text) => {
     expect(

@@ -3,26 +3,24 @@ import { classifyConnectInput } from "./connect-input";
 
 describe("classifyConnectInput", () => {
   it("routes an https GitHub url to the clone route, named by its repository", () => {
-    expect(
-      classifyConnectInput("https://github.com/fimoklei/agent-harness.git"),
-    ).toEqual({
-      ok: true,
-      kind: "url",
-      url: "https://github.com/fimoklei/agent-harness.git",
-      repoName: "agent-harness",
-      ownerRepo: "fimoklei/agent-harness",
-    });
+    expect(classifyConnectInput("https://github.com/acme/harness.git")).toEqual(
+      {
+        ok: true,
+        kind: "url",
+        url: "https://github.com/acme/harness.git",
+        repoName: "harness",
+        ownerRepo: "acme/harness",
+      },
+    );
   });
 
   it("routes the scp-like ssh form to the clone route", () => {
-    expect(
-      classifyConnectInput("git@github.com:fimoklei/agent-harness.git"),
-    ).toEqual({
+    expect(classifyConnectInput("git@github.com:acme/harness.git")).toEqual({
       ok: true,
       kind: "url",
-      url: "git@github.com:fimoklei/agent-harness.git",
-      repoName: "agent-harness",
-      ownerRepo: "fimoklei/agent-harness",
+      url: "git@github.com:acme/harness.git",
+      repoName: "harness",
+      ownerRepo: "acme/harness",
     });
   });
 
@@ -37,14 +35,14 @@ describe("classifyConnectInput", () => {
   });
 
   it("routes an absolute local path to the existing path route", () => {
-    expect(classifyConnectInput("/Users/me/agent-harness")).toEqual({
+    expect(classifyConnectInput("/Users/me/harness")).toEqual({
       ok: true,
       kind: "path",
     });
   });
 
   it("routes a path containing an @ to the path route, not the clone route", () => {
-    expect(classifyConnectInput("/Users/me@work/agent-harness")).toEqual({
+    expect(classifyConnectInput("/Users/me@work/harness")).toEqual({
       ok: true,
       kind: "path",
     });

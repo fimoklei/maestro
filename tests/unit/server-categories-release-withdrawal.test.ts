@@ -17,7 +17,7 @@ import { stubReview } from "../helpers/stub-review";
 const HARNESS = "/harness";
 const FILE = ".maestro/categories.yml";
 const BRANCH = "maestro/list.categories";
-const PULL = "https://github.com/fimoklei/agent-harness/pull";
+const PULL = "https://github.com/acme/harness/pull";
 const RELEASED = "version: 1\ncategories: [Writing]\nassignments: []\n";
 const MERGED =
   "version: 1\ncategories: [Planning, Review, Writing]\nassignments: []\n";
@@ -29,8 +29,8 @@ const pull = (over: Partial<ReviewRequest>): ReviewRequest => ({
   draft: false,
   decision: null,
   reviewers: [],
-  headOwner: "fimoklei",
-  headRepo: "agent-harness",
+  headOwner: "acme",
+  headRepo: "harness",
   headBranch: BRANCH,
   headCommit: "branch",
   baseBranch: "main",

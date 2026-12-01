@@ -101,12 +101,12 @@ describe("bulkRemoveTargets", () => {
     expect(
       bulkRemoveTargets("tdd", [
         ready(
-          repo("/home/me/clientA/repos/agent-harness"),
+          repo("/home/me/clientA/repos/harness"),
           ["tdd"],
-          "…/clientA/repos/agent-harness",
+          "…/clientA/repos/harness",
         ),
       ]).map((entry) => entry.label),
-    ).toEqual(["…/clientA/repos/agent-harness"]);
+    ).toEqual(["…/clientA/repos/harness"]);
   });
 
   // One removal covers every tool, so no single tool's name describes it —

@@ -14,7 +14,7 @@ write into the real `~/.apm` and `~/.claude`. Two problems surfaced in dogfood:
 1. The sandbox **persisted between runs**, so smoke never showed a clean
    first-run state — it already held a configured inventory.
 2. Redirecting `HOME` **strips the gh git-credential helper**, so a real
-   `apm install` of the private `agent-harness` fails while cloning. Maestro
+   `apm install` of the operator's private Harness repository fails while cloning. Maestro
    passes only ambient env to apm; no token reaches it.
 
 The owner wants a genuine throwaway rehearsal: start bare, connect the local
@@ -72,7 +72,7 @@ register, and the states those produce. What it seeds:
 
 - **Everything the picker must show lives under the sandbox `HOME`**, never
   beside it. This is the rule the original seeding broke.
-- **The inventory source is a copy of the owner's real `agent-harness` clone,
+- **The inventory source is a copy of the owner's real Harness clone,
   `.git` included.** A fabricated tree would need a fabricated origin, and
   connect refuses a clone without a parseable GitHub origin
   (`connect-inventory.ts`, ADR-0014). Copying is measured at 6 MB / 0.51 s, so

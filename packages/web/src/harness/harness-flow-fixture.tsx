@@ -15,7 +15,7 @@ import { stageRow as row } from "./stage-row-fixture";
 export { row };
 
 export const RELEASED: HarnessState = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: "v0.5.0",
   defaultBranch: "main",
   releaseState: "released",

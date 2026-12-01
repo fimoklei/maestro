@@ -32,7 +32,7 @@ export const Empty: Story = {};
 // A refusal sits under the field right after the pick (#1009).
 export const Refused: Story = {
   args: {
-    path: "/Users/me/Projects/agent-harness",
+    path: "/Users/me/Projects/harness",
     error: "This folder is the Harness. Choose a repository you deploy to.",
   },
 };

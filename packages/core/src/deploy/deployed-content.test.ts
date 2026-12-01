@@ -193,7 +193,7 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
       fake,
       [
         "dependencies:",
-        "  - repo_url: fimoklei/agent-harness",
+        "  - repo_url: acme/harness",
         "    package_type: apm_package",
         "    resolved_ref: v0.6.0",
         "    deployed_files:",

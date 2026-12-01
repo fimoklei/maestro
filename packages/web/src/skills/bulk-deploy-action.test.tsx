@@ -689,7 +689,7 @@ describe("BulkDeployAction", () => {
           return jsonResponse({
             target: {
               kind: "repo",
-              repoPath: "/Users/m/Projects/agent-harness",
+              repoPath: "/Users/m/Projects/harness",
             },
             deployed: [{ name: "tdd", version: "v1.0.0" }],
             attention: [],
@@ -705,7 +705,7 @@ describe("BulkDeployAction", () => {
         stagedNames={["tdd"]}
         repos={[
           { path: "/Users/m/Projects/maestro" },
-          { path: "/Users/m/Projects/agent-harness" },
+          { path: "/Users/m/Projects/harness" },
         ]}
         registryReady
         onSelectionSpent={() => {}}
@@ -713,7 +713,7 @@ describe("BulkDeployAction", () => {
     );
 
     const dialog = await openDialog();
-    await chooseDeployTarget(dialog, "…/Projects/agent-harness");
+    await chooseDeployTarget(dialog, "…/Projects/harness");
     await userEvent.click(await runnable(dialog));
 
     // The request still names the absolute path — it is what the deploy needs.
@@ -728,7 +728,7 @@ describe("BulkDeployAction", () => {
     ) as unknown as [string, RequestInit];
     expect(JSON.parse(init.body as string).target).toEqual({
       kind: "repo",
-      repoPath: "/Users/m/Projects/agent-harness",
+      repoPath: "/Users/m/Projects/harness",
     });
   });
 

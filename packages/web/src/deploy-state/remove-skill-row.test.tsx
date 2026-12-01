@@ -50,15 +50,15 @@ describe("removing a deployed skill from a row", () => {
     renderRow({
       target: {
         kind: "repo",
-        repoPath: "/Users/me/clientA/repos/agent-harness",
+        repoPath: "/Users/me/clientA/repos/harness",
       },
-      name: "…/clientA/repos/agent-harness",
+      name: "…/clientA/repos/harness",
     });
 
     const dialog = await openRemoveDialog();
 
     expect(
-      within(dialog).getByText("…/clientA/repos/agent-harness"),
+      within(dialog).getByText("…/clientA/repos/harness"),
     ).toBeInTheDocument();
   });
 

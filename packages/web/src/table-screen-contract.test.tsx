@@ -546,7 +546,7 @@ const ON_TABLE_SCREEN: Row[] = [
               body: {
                 branch: "maestro/tdd",
                 pullRequestUrl:
-                  "https://github.com/fimoklei/agent-harness/compare/main...maestro/tdd?expand=1",
+                  "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
               },
             },
           });

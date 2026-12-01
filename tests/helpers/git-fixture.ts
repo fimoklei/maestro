@@ -8,7 +8,7 @@ import { appendGitConfig } from "../../scripts/lib/git-config-env.mjs";
 
 const run = promisify(execFile);
 
-const FIXTURE_ORIGIN_URL = "git@github.com:fimoklei/agent-harness.git";
+const FIXTURE_ORIGIN_URL = "git@github.com:acme/harness.git";
 
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 

@@ -5,7 +5,7 @@ import { jsonResponse, renderWithQuery } from "../test-utils";
 import { HarnessLocationPage } from "./harness-location-page";
 
 const HARNESS_STATE = {
-  origin: "github.com/fimoklei/agent-harness",
+  origin: "github.com/acme/harness",
   releasedVersion: "v1.4.0",
   defaultBranch: "main",
   releaseState: "released",
@@ -48,7 +48,7 @@ type FakeServer = {
 };
 
 export function stubServer(state: FakeServer = {}) {
-  let inventoryPath = state.inventoryPath ?? "/home/me/agent-harness";
+  let inventoryPath = state.inventoryPath ?? "/home/me/harness";
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -66,7 +66,7 @@ export function stubServer(state: FakeServer = {}) {
           inventoryPath,
           githubRepository:
             state.githubRepository === undefined
-              ? "fimoklei/agent-harness"
+              ? "acme/harness"
               : state.githubRepository,
           github: state.github,
         });

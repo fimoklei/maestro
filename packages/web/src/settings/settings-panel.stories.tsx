@@ -27,10 +27,7 @@ export const WithSection: Story = {
   args: {
     children: (
       <SettingsSection title="Location">
-        <SettingsRow
-          name="Local clone"
-          value="/Users/me/Projects/agent-harness"
-        />
+        <SettingsRow name="Local clone" value="/Users/me/Projects/harness" />
       </SettingsSection>
     ),
   },

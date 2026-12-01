@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PROJECTS_DIR = "Projects";
-const INVENTORY_DIR = "agent-harness";
+const INVENTORY_DIR = "harness";
 
 // Git repos, a plain directory, and a name with a space: the cases a picked
 // path has to survive.

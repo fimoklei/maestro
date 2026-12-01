@@ -228,10 +228,7 @@ describe("proposal actions", () => {
     ).toEqual(["View pull request #41", "View pull request #44"]);
     expect(
       within(menu).getByRole("menuitem", { name: "View pull request #41" }),
-    ).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness/pull/41",
-    );
+    ).toHaveAttribute("href", "https://github.com/acme/harness/pull/41");
   });
 
   it("reopens a closed proposal, with Propose change behind it", async () => {

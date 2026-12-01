@@ -15,8 +15,8 @@ const rootPackageLockfile = (ref: string, deployedFiles: string[]) =>
     "lockfile_version: '1'",
     "apm_version: 0.29.0",
     "dependencies:",
-    "- repo_url: fimoklei/agent-harness",
-    "  name: agent-harness",
+    "- repo_url: acme/harness",
+    "  name: harness",
     "  host: github.com",
     `  resolved_ref: ${ref}`,
     "  package_type: apm_package",
@@ -111,7 +111,7 @@ describe("update HTTP journey", () => {
       changed: [
         {
           name: "tdd",
-          url: "https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/tdd",
+          url: "https://github.com/acme/harness/tree/v0.3.4/.apm/skills/tdd",
         },
       ],
       removed: ["review"],
@@ -119,7 +119,7 @@ describe("update HTTP journey", () => {
       newInRelease: [
         {
           name: "wizard",
-          url: "https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/wizard",
+          url: "https://github.com/acme/harness/tree/v0.3.4/.apm/skills/wizard",
         },
       ],
       selection: {
@@ -171,7 +171,7 @@ describe("update HTTP journey", () => {
       addedByThisDeploy: [
         {
           name: "wizard",
-          url: "https://github.com/fimoklei/agent-harness/tree/v0.3.4/.apm/skills/wizard",
+          url: "https://github.com/acme/harness/tree/v0.3.4/.apm/skills/wizard",
         },
       ],
       newInRelease: [],

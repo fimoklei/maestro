@@ -78,9 +78,7 @@ describe("the categories pull request on a real Harness", {
 
     await proposeCategories(app);
 
-    expect(await onRemote("show", `${BRANCH}:apm.yml`)).toBe(
-      "name: agent-harness",
-    );
+    expect(await onRemote("show", `${BRANCH}:apm.yml`)).toBe("name: harness");
   });
 
   it("is a branch no skill or prompt read picks up", async () => {

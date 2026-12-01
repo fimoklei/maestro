@@ -27,7 +27,7 @@ import {
   VIEW_ON_HARNESS,
 } from "./pull-request-copy";
 
-const PULL = "https://github.com/fimoklei/agent-harness/pull";
+const PULL = "https://github.com/acme/harness/pull";
 
 // Approved sentences, as exact strings.
 describe("the pull-request row", () => {

@@ -30,7 +30,7 @@ describe("inventory connect HTTP route", () => {
 
   // Released by default: Inventory answers from the latest release (#841).
   async function makeClone(options?: GitCloneOptions): Promise<string> {
-    const clone = join(dir, "agent-harness");
+    const clone = join(dir, "harness");
     await mkdir(join(clone, ".apm", "skills", "tdd"), { recursive: true });
     await writeFile(
       join(clone, ".apm", "skills", "tdd", "SKILL.md"),

@@ -59,7 +59,7 @@ const renderReady = (
 ) =>
   render(
     <ReleaseDialog
-      origin="github.com/fimoklei/agent-harness"
+      origin="github.com/acme/harness"
       inFlight={[]}
       load={{ kind: "ready", plan: { ...PLAN, ...plan } }}
       onClose={overrides.onClose ?? vi.fn()}
@@ -73,7 +73,7 @@ describe("ReleaseDialog", () => {
   it("titles the panel with the confirm button's verb and the repo name", () => {
     renderReady();
 
-    const title = "Publish release for agent-harness";
+    const title = "Publish release for harness";
     expect(
       screen.getByRole("heading", { name: title, level: 2 }),
     ).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe("ReleaseDialog", () => {
     const facts = screen.getAllByRole("term").map((term) => term.textContent);
     expect(facts.slice(0, 3)).toEqual(["Origin", "Previous tag", "Revision"]);
     expect(screen.getByText("Origin").nextElementSibling).toHaveTextContent(
-      "github.com/fimoklei/agent-harness",
+      "github.com/acme/harness",
     );
   });
 
@@ -442,7 +442,7 @@ describe("ReleaseDialog", () => {
     };
     rerender(
       <ReleaseDialog
-        origin="github.com/fimoklei/agent-harness"
+        origin="github.com/acme/harness"
         inFlight={[]}
         load={{ kind: "ready", plan: recomputed }}
         onClose={vi.fn()}
@@ -589,7 +589,7 @@ describe("ReleaseDialog", () => {
   it("has no description while the plan loads", () => {
     render(
       <ReleaseDialog
-        origin="github.com/fimoklei/agent-harness"
+        origin="github.com/acme/harness"
         inFlight={[]}
         load={{ kind: "loading" }}
         onClose={vi.fn()}
@@ -605,7 +605,7 @@ describe("ReleaseDialog", () => {
   it("says it is working while the plan is still loading", () => {
     render(
       <ReleaseDialog
-        origin="github.com/fimoklei/agent-harness"
+        origin="github.com/acme/harness"
         inFlight={[]}
         load={{ kind: "loading" }}
         onClose={vi.fn()}
@@ -623,7 +623,7 @@ describe("ReleaseDialog", () => {
   it("states a plan that could not be computed as a readable error", () => {
     render(
       <ReleaseDialog
-        origin="github.com/fimoklei/agent-harness"
+        origin="github.com/acme/harness"
         inFlight={[]}
         load={{
           kind: "error",

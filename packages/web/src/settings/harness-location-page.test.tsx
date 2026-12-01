@@ -52,14 +52,14 @@ describe("Harness location page", () => {
     expect(await within(section).findByText("v1.4.0")).toHaveClass("font-mono");
     expect(section).not.toHaveTextContent(/skill/);
     expect(within(section).getByText("Local clone")).toBeInTheDocument();
-    expect(within(section).getByText("/home/me/agent-harness")).toHaveAttribute(
+    expect(within(section).getByText("/home/me/harness")).toHaveAttribute(
       "title",
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     expect(within(section).getByText("GitHub repository")).toBeInTheDocument();
-    expect(within(section).getByText("fimoklei/agent-harness")).toHaveAttribute(
+    expect(within(section).getByText("acme/harness")).toHaveAttribute(
       "title",
-      "fimoklei/agent-harness",
+      "acme/harness",
     );
     expect(within(section).getByText("Latest release")).toBeInTheDocument();
     // No fake sync timestamp, and the count pill of the old view is gone.
@@ -68,7 +68,7 @@ describe("Harness location page", () => {
   });
 
   it("keeps full long clone and repository values available on hover", async () => {
-    const clone = "/home/me/workspaces/very-long-team-name/agent-harness";
+    const clone = "/home/me/workspaces/very-long-team-name/harness";
     const repository = "very-long-organization-name/very-long-harness-name";
     stubServer({ inventoryPath: clone, githubRepository: repository });
     renderPage();
@@ -84,29 +84,24 @@ describe("Harness location page", () => {
     stubServer({
       github: {
         kind: "link",
-        url: "https://github.com/fimoklei/agent-harness",
+        url: "https://github.com/acme/harness",
       },
     });
     renderPage();
 
     const link = await screen.findByRole("link", {
-      name: "fimoklei/agent-harness on GitHub",
+      name: "acme/harness on GitHub",
     });
-    expect(link).toHaveAttribute(
-      "href",
-      "https://github.com/fimoklei/agent-harness",
-    );
-    expect(link).toHaveTextContent("fimoklei/agent-harness");
-    expect(link).toHaveAttribute("title", "fimoklei/agent-harness");
+    expect(link).toHaveAttribute("href", "https://github.com/acme/harness");
+    expect(link).toHaveTextContent("acme/harness");
+    expect(link).toHaveAttribute("title", "acme/harness");
   });
 
   it("keeps the GitHub repository plain text where it has no page", async () => {
     stubServer({ github: { kind: "unknown" } });
     renderPage();
 
-    expect(
-      await screen.findByText("fimoklei/agent-harness"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("acme/harness")).toBeInTheDocument();
     expect(within(connected()).queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -114,9 +109,7 @@ describe("Harness location page", () => {
     stubServer({ githubRepository: null });
     renderPage();
 
-    expect(
-      await screen.findByText("/home/me/agent-harness"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("/home/me/harness")).toBeInTheDocument();
     expect(screen.getByText("Couldn't read")).toBeInTheDocument();
   });
 

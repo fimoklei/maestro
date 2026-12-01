@@ -125,19 +125,20 @@ describe("Registry", () => {
 
   it("refuses the connected central inventory as a consuming repo", async () => {
     const fs = new InMemoryFileSystem({
-      directories: gitRepos("/Users/me/agent-harness"),
+      directories: gitRepos("/Users/me/harness"),
       files: {
         [CONFIG_PATH]: JSON.stringify({
           repos: [],
-          inventoryPath: "/Users/me/agent-harness",
+          inventoryPath: "/Users/me/harness",
         }),
       },
     });
     const registry = makeRegistry(fs);
 
-    await expect(registry.register("/Users/me/agent-harness")).resolves.toEqual(
-      { ok: false, error: "central-inventory" },
-    );
+    await expect(registry.register("/Users/me/harness")).resolves.toEqual({
+      ok: false,
+      error: "central-inventory",
+    });
     await expect(registry.list()).resolves.toEqual([]);
   });
 
@@ -155,13 +156,13 @@ describe("Registry", () => {
     it("answers what a registration would, and writes nothing", async () => {
       const fs = new InMemoryFileSystem({
         directories: {
-          ...gitRepos("/Users/me/project", "/Users/me/agent-harness"),
+          ...gitRepos("/Users/me/project", "/Users/me/harness"),
           "/Users/me/notes": "/Users/me/notes",
         },
         files: {
           [CONFIG_PATH]: JSON.stringify({
             repos: [],
-            inventoryPath: "/Users/me/agent-harness",
+            inventoryPath: "/Users/me/harness",
           }),
           "/Users/me/file.txt": "",
         },
@@ -176,7 +177,7 @@ describe("Registry", () => {
         ok: false,
         error: "not-a-git-repo",
       });
-      await expect(registry.check("/Users/me/agent-harness")).resolves.toEqual({
+      await expect(registry.check("/Users/me/harness")).resolves.toEqual({
         ok: false,
         error: "central-inventory",
       });

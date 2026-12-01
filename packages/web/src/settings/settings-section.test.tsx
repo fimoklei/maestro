@@ -8,7 +8,7 @@ describe("SettingsSection", () => {
   it("heads its rows at level 2, under the page's own title", () => {
     render(
       <SettingsSection title="Location">
-        <SettingsRow name="Local clone" value="/home/me/agent-harness" />
+        <SettingsRow name="Local clone" value="/home/me/harness" />
       </SettingsSection>,
     );
 
@@ -23,7 +23,7 @@ describe("SettingsSection", () => {
         title="Connected Harness"
         action={<Button>Re-read Skills</Button>}
       >
-        <SettingsRow name="Local clone" value="/home/me/agent-harness" />
+        <SettingsRow name="Local clone" value="/home/me/harness" />
       </SettingsSection>,
     );
 

@@ -418,8 +418,7 @@ describe("Prompts — Edit prompt", () => {
 const notInClone = (message: string) => ({
   label: "Prompt not in your clone",
   message,
-  detail:
-    "pr-review is on github.com/fimoklei/agent-harness but not in your clone.",
+  detail: "pr-review is on github.com/acme/harness but not in your clone.",
 });
 
 // The Harness holds a deletion of the prompt that Restore prompt undoes.
@@ -458,7 +457,7 @@ describe("Prompts — Edit prompt refusals", () => {
       readRefusal: ["prompt-missing", 404],
     });
     renderPrompts();
-    await screen.findByText("fimoklei/agent-harness");
+    await screen.findByText("acme/harness");
     const menu = await openRowMenu();
     await userEvent.click(
       await menu.findByRole("menuitem", { name: "Edit prompt" }),
@@ -473,7 +472,7 @@ describe("Prompts — Edit prompt refusals", () => {
   it("states a clone that is behind instead of opening the dialog", async () => {
     stubServer({ readRefusal: ["prompt-missing", 404] });
     renderPrompts();
-    await screen.findByText("fimoklei/agent-harness");
+    await screen.findByText("acme/harness");
     const pane = await openPane();
 
     await userEvent.click(pane.getByRole("button", { name: "Edit prompt" }));

@@ -241,7 +241,7 @@ describe("Import skills over one skill folder", () => {
         "  resolved_ref: v1.0.0",
         "  package_type: claude_skill",
         "  host: github.com",
-        "  repo_url: fimoklei/agent-harness",
+        "  repo_url: acme/harness",
         "  deployed_files:",
         "  - .claude/skills/code-review",
         "  - .claude/skills/code-review/SKILL.md",

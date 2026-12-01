@@ -10,11 +10,8 @@ const meta = {
     title: "Connected Harness",
     children: (
       <>
-        <SettingsRow
-          name="Local clone"
-          value="/Users/me/Projects/agent-harness"
-        />
-        <SettingsRow name="GitHub repository" value="fimoklei/agent-harness" />
+        <SettingsRow name="Local clone" value="/Users/me/Projects/harness" />
+        <SettingsRow name="GitHub repository" value="acme/harness" />
         <SettingsRow name="Latest release" value="v1.4.0" />
       </>
     ),

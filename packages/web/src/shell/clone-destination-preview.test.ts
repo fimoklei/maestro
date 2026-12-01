@@ -2,20 +2,20 @@ import { previewCloneChild } from "./clone-destination-preview";
 
 describe("previewCloneChild", () => {
   it("names the folder an https GitHub url would clone into", () => {
-    expect(previewCloneChild("https://github.com/fimoklei/agent-harness")).toBe(
-      "agent-harness",
+    expect(previewCloneChild("https://github.com/acme/harness")).toBe(
+      "harness",
     );
   });
 
   it("drops a .git suffix and a trailing slash", () => {
-    expect(
-      previewCloneChild("https://github.com/fimoklei/agent-harness.git/"),
-    ).toBe("agent-harness");
+    expect(previewCloneChild("https://github.com/acme/harness.git/")).toBe(
+      "harness",
+    );
   });
 
   it("names the folder for the scp-like ssh form", () => {
-    expect(previewCloneChild("git@github.com:fimoklei/agent-harness.git")).toBe(
-      "agent-harness",
+    expect(previewCloneChild("git@github.com:acme/harness.git")).toBe(
+      "harness",
     );
   });
 
@@ -24,7 +24,7 @@ describe("previewCloneChild", () => {
   });
 
   it("has nothing to preview for a local path", () => {
-    expect(previewCloneChild("/Users/me/agent-harness")).toBeNull();
+    expect(previewCloneChild("/Users/me/harness")).toBeNull();
   });
 
   it("has nothing to preview for a host Maestro does not clone from", () => {

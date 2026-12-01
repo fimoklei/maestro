@@ -59,7 +59,7 @@ describe("proposing the categories again on a real Harness", {
     h.answer([
       request({
         number,
-        url: `https://github.com/fimoklei/agent-harness/pull/${number}`,
+        url: `https://github.com/acme/harness/pull/${number}`,
         state,
         headBranch: NAME,
         headCommit,

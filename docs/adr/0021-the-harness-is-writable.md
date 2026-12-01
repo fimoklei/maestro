@@ -32,7 +32,7 @@ experience changes.
 Three inputs arrived from tickets that closed before this one:
 
 - **#360** — the harness shape is a single constant, `.apm/skills/<name>`, and a
-  harness is recognised by `apm.yml` in the repo root. `agent-harness` is retired
+  harness is recognised by `apm.yml` in the repo root. The operator's earlier Harness repository is retired
   rather than migrated, so no repo carries two shapes. #360 ruled that the shape
   belongs in *this* ADR, not in ADR-0003.
 - **#347** — the states had to be visible on a screen before they could be
@@ -111,7 +111,7 @@ consumers deploy or copy only from the released state.**
   gate, not a wizard — is untouched. Its read-only promise is rewritten to the
   narrower one that is true.
 - **ADR-0003 gets a correction, not an amendment.** Its decision (tag-pinned
-  refs) never changed; its examples describe the retired `agent-harness` shape
+  refs) never changed; its examples describe the retired Harness repository shape
   and its *Decision* never fixed the subpath.
 - **Drift is unchanged.** ADR-0005 and ADR-0007 measure a target against tags,
   which apm resolves. A target that is current with the released harness is not

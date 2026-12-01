@@ -22,10 +22,10 @@ const HARNESS: Band = {
   facts: [
     {
       label: "Origin",
-      value: "fimoklei/agent-harness",
+      value: "acme/harness",
       github: {
         kind: "link",
-        url: "https://github.com/fimoklei/agent-harness",
+        url: "https://github.com/acme/harness",
       },
       icon: <GitHubMark />,
       machine: true,

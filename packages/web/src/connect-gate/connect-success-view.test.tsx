@@ -54,7 +54,7 @@ describe("ConnectSuccessView", () => {
       <ConnectSuccessView
         outcome="found"
         primitiveCount={null}
-        inventoryPath="/home/me/agent-harness"
+        inventoryPath="/home/me/harness"
         copyOffer={null}
         copying={false}
         onContinue={vi.fn()}
@@ -72,9 +72,9 @@ describe("ConnectSuccessView", () => {
     const onContinue = vi.fn();
     renderSuccess("joined", onContinue);
 
-    expect(screen.getByText("…/me/agent-harness")).toHaveAttribute(
+    expect(screen.getByText("…/me/harness")).toHaveAttribute(
       "title",
-      "/home/me/agent-harness",
+      "/home/me/harness",
     );
     const continueButton = screen.getByRole("button", {
       name: /continue to skills/i,
@@ -91,7 +91,7 @@ function renderSuccess(outcome: ConnectOutcome, onContinue = vi.fn()) {
     <ConnectSuccessView
       outcome={outcome}
       primitiveCount={7}
-      inventoryPath="/home/me/agent-harness"
+      inventoryPath="/home/me/harness"
       copyOffer={null}
       copying={false}
       onContinue={onContinue}
