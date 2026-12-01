@@ -5,7 +5,7 @@ export type DeployedPrimitive = {
   type: "skill";
   name: string;
   version: string;
-  copy?: "local-edits" | "edits-in-harness" | "unverified";
+  copy?: "local-edits" | "edits-in-harness" | "hand-made-folder" | "unverified";
   github?: GitHubPage;
 };
 

@@ -49,7 +49,7 @@ describe("parseScenarioArg", () => {
 
   it("expands all to every scenario", () => {
     expect(parseScenarioArg(["--scenario", "all"])).toEqual(SCENARIO_NAMES);
-    expect(SCENARIO_NAMES).toHaveLength(16);
+    expect(SCENARIO_NAMES).toHaveLength(17);
     expect(SCENARIO_NAMES).toEqual(
       expect.arrayContaining([
         "edits-in-harness",

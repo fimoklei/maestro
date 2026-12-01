@@ -19,6 +19,27 @@ describe("skillMark", () => {
     expect(words(skillMark("unverified", "behind"))).toBe("? Unverified");
   });
 
+  it("puts a hand-made skill folder ahead of Unverified, No longer released and Behind", () => {
+    const mark = skillMark("hand-made-folder", "behind");
+    expect(words(mark)).toBe("⚠ Hand-made skill folder");
+    expect(mark?.family).toBe("attention");
+    expect(words(skillMark("hand-made-folder", "no-longer-released"))).toBe(
+      "⚠ Hand-made skill folder",
+    );
+    expect(words(skillMark("hand-made-folder", "unverified"))).toBe(
+      "⚠ Hand-made skill folder",
+    );
+    expect(words(skillMark("hand-made-folder", "up-to-date"))).toBe(
+      "⚠ Hand-made skill folder",
+    );
+  });
+
+  it("gives a hand-made skill folder its own hover text", () => {
+    expect(skillMark("hand-made-folder", "up-to-date")?.hint).toBe(
+      "A folder Maestro didn't create already uses this skill's name. Deploys, updates and removals on this target are refused until you rename the folder or move it out of the skills folder.",
+    );
+  });
+
   it("puts No longer released ahead of Behind", () => {
     expect(words(skillMark(undefined, "no-longer-released"))).toBe(
       "⚠ No longer released",

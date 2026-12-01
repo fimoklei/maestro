@@ -104,6 +104,7 @@ function targetStatus({ deployState, drift }) {
 // A skill row's one mark, first match wins.
 function skillMark(primitive, drift) {
   if (primitive.copy === "local-edits") return "Local edits";
+  if (primitive.copy === "hand-made-folder") return "Hand-made skill folder";
   if (primitive.copy === "unverified") return "Unverified";
   const held =
     primitive.copy === "edits-in-harness" ? "Edits in the Harness" : null;

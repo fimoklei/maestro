@@ -639,7 +639,7 @@ describe("DeployStateReader on a root-package target", () => {
     });
   });
 
-  it("marks a row with a hand-made folder in another tool as unverified", async () => {
+  it("reads a hand-made folder in another tool as Hand-made skill folder", async () => {
     const files = [".claude/skills/tdd/SKILL.md"];
     const fs = new InMemoryFileSystem({
       files: {
@@ -655,10 +655,36 @@ describe("DeployStateReader on a root-package target", () => {
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
       primitives: [
-        { type: "skill", name: "tdd", version: "v0.3.2", copy: "unverified" },
+        {
+          type: "skill",
+          name: "tdd",
+          version: "v0.3.2",
+          copy: "hand-made-folder",
+        },
       ],
       skipped: [],
     });
+  });
+
+  it("keeps Unverified for a copy with no recorded hashes", async () => {
+    const files = [".claude/skills/tdd/SKILL.md"];
+    const fs = new InMemoryFileSystem({
+      files: {
+        [LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
+        ...onDisk(REPO, files),
+      },
+    });
+    const reader = new DeployStateReader({
+      fs,
+      content: copiesIn({ claude: "unverifiable", codex: "unverifiable" })
+        .content,
+    });
+
+    const result = await reader.read(REPO);
+
+    expect("primitives" in result ? result.primitives[0]?.copy : null).toBe(
+      "unverified",
+    );
   });
 });
 

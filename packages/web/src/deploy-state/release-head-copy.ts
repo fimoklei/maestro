@@ -179,6 +179,10 @@ const COPY_CHIPS = {
     label: "Edits in the Harness",
     hint: "These edits are in the Harness but not in a release yet.",
   },
+  "hand-made-folder": {
+    label: "Hand-made skill folder",
+    hint: "A folder Maestro didn't create already uses this skill's name. Deploys, updates and removals on this target are refused until you rename the folder or move it out of the skills folder.",
+  },
   unverified: {
     label: "Unverified",
     hint: "The deployment record can't check this copy.",

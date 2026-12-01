@@ -198,6 +198,20 @@ describe("readCockpit agrees with the Deploy-state screen", () => {
       },
     ],
     [
+      "hand-made skill folder",
+      {
+        deployState: {
+          primitives: [
+            skill("code-review", { copy: "hand-made-folder" }),
+            skill("commit-message"),
+          ],
+          skipped: [],
+          releaseHead: head("v2.0.0", "v2.0.0"),
+        },
+        drift: { behind: [] },
+      },
+    ],
+    [
       "unfinished removal",
       {
         deployState: {

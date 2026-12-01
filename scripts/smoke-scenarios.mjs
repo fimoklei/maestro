@@ -133,6 +133,19 @@ const SCENARIOS = [
     expect: { status: "In sync", skills: { "commit-message": "Unverified" } },
   },
   {
+    name: "hand-made-skill-folder",
+    summary:
+      "In sync, but a folder Maestro didn't create already uses commit-message's name in the .agents skills folder.",
+    atV2: async (s, repo) => {
+      await s.deploy(repo, AT_V2);
+      handMakeFolder(repo, "commit-message");
+    },
+    expect: {
+      status: "In sync",
+      skills: { "commit-message": "Hand-made skill folder" },
+    },
+  },
+  {
     name: "pinned-per-skill",
     summary:
       "Each skill installed by apm as its own dependency, at different releases.",
@@ -253,6 +266,12 @@ export const SCENARIO_NAMES = SCENARIO_CATALOG.map(({ name }) => name);
 
 function editByHand(repo, skill) {
   editCopyByHand(join(repo, ".claude/skills", skill));
+}
+
+function handMakeFolder(repo, skill) {
+  const folder = join(repo, ".agents/skills", skill);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "SKILL.md"), `# ${skill}, made by hand\n`);
 }
 
 /** The scenario names `--scenario` asks for, or null when it is absent. */
