@@ -20,6 +20,11 @@ const READINGS = [
   { kind: "missing", surfaces: ["target", "folder", "skill"] },
   { kind: "not-updated", surfaces: ["target", "folder", "skill"] },
   {
+    kind: "hand-made-folder",
+    surfaces: ["skill"],
+    copy: { edited: false, imports: false },
+  },
+  {
     kind: "unverified",
     surfaces: ["skill"],
     copy: { edited: false, imports: true },

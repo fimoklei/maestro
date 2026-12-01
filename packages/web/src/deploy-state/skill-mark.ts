@@ -28,12 +28,19 @@ export type SkillMark = StatusReading & { hint?: string };
 
 type SkillKind = KindOn<"skill"> | "unknown";
 
+const HAND_MADE_FOLDER = reading(
+  "Hand-made skill folder",
+  "attention",
+  WARNING_GLYPH,
+);
+
 const SKILL_ORDER = withUnknown(readingsOn("skill"), "unverified");
 
 export const SKILL_MARKS = {
   "local-edits": LOCAL_EDITS,
   missing: reading("Missing", "attention", WARNING_GLYPH),
   "not-updated": NOT_UPDATED,
+  "hand-made-folder": HAND_MADE_FOLDER,
   unverified: UNVERIFIED,
   unknown: UNKNOWN,
   "no-longer-released": NO_LONGER_RELEASED,

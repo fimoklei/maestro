@@ -153,6 +153,13 @@ describe("a release in these sentences", () => {
 });
 
 describe("copyChipText", () => {
+  it("names a hand-made skill folder and says what Maestro refuses until it moves", () => {
+    expect(releaseHeadCopy.copyChipText("hand-made-folder")).toEqual({
+      label: "Hand-made skill folder",
+      hint: "A folder Maestro didn't create already uses this skill's name. Deploys, updates and removals on this target are refused until you rename the folder or move it out of the skills folder.",
+    });
+  });
+
   it("names Edits in the Harness and says the edits await a release", () => {
     expect(releaseHeadCopy.copyChipText("edits-in-harness")).toEqual({
       label: "Edits in the Harness",

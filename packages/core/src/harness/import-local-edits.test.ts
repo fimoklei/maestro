@@ -40,6 +40,7 @@ function target(
   overrides: {
     // `both`: the reading of both tools asked together, where it differs.
     copies?: Record<string, { claude?: Copy; codex?: Copy; both?: Copy }>;
+    readAs?: Record<string, "hand-made-folder">;
     lockfile?: string[];
     registered?: boolean;
     pending?: boolean;
@@ -249,7 +250,16 @@ function target(
     },
     deployState: {
       read: async (path: string) => {
-        const state = await reader.read(path);
+        const read = await reader.read(path);
+        const state = read.ok
+          ? {
+              ...read,
+              primitives: read.primitives.map((primitive) => {
+                const copy = overrides.readAs?.[primitive.name];
+                return copy === undefined ? primitive : { ...primitive, copy };
+              }),
+            }
+          : read;
         return state.ok && latestRelease !== undefined
           ? {
               ...state,
@@ -399,6 +409,32 @@ describe("ImportLocalEdits.check", () => {
         { name: "lint", refusal: "unverified" },
       ],
     });
+  });
+
+  it("offers no import for a hand-made skill folder and refuses it by name", async () => {
+    const { useCase, files } = target({
+      copies: { lint: { claude: "diverged" } },
+      readAs: { lint: "hand-made-folder" },
+      lockfile: [...entry("lint", FROM_THIS_HARNESS)],
+    });
+    const before = { ...files };
+
+    await expect(useCase.check(REPO_TARGET)).resolves.toEqual({
+      ok: true,
+      skills: [],
+    });
+    await expect(
+      useCase.execute({
+        target: REPO_TARGET,
+        names: ["lint"],
+        undo: [],
+        selected: [],
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      outcomes: [{ name: "lint", refusal: "no-local-edits" }],
+    });
+    expect(files).toEqual(before);
   });
 
   it("refuses a skill with uncommitted Harness changes and one whose edit the Harness holds", async () => {

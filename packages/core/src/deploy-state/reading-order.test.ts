@@ -32,6 +32,7 @@ describe("reading order", () => {
       "local-edits",
       "missing",
       "not-updated",
+      "hand-made-folder",
       "unverified",
       "unknown",
       "no-longer-released",
@@ -63,6 +64,7 @@ describe("reading order", () => {
   it("ranks Global's copy readings worst first", () => {
     expect(COPY_READINGS).toEqual([
       "local-edits",
+      "hand-made-folder",
       "unverified",
       "edits-in-harness",
     ]);
@@ -73,13 +75,19 @@ describe("reading order", () => {
       [
         "local-edits",
         "edits-in-harness",
+        "hand-made-folder",
         "unverified",
         "missing",
         "not-updated",
         "at-release",
         "unreadable",
       ].filter(isCopyReading),
-    ).toEqual(["local-edits", "edits-in-harness", "unverified"]);
+    ).toEqual([
+      "local-edits",
+      "edits-in-harness",
+      "hand-made-folder",
+      "unverified",
+    ]);
   });
 
   it("holds edits only where the copy's files are proven changed", () => {

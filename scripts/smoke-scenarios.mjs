@@ -23,7 +23,11 @@ import {
 } from "./fixture-harness.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
-import { editCopyByHand, putOlderCopy } from "./smoke-copies.mjs";
+import {
+  editCopyByHand,
+  forgetRecordedFolder,
+  putOlderCopy,
+} from "./smoke-copies.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
 
 export { readCockpit, readGlobalCockpit };
@@ -131,6 +135,19 @@ const SCENARIOS = [
       forgetRecordedHashes(join(repo, "apm.lock.yaml"), "commit-message");
     },
     expect: { status: "In sync", skills: { "commit-message": "Unverified" } },
+  },
+  {
+    name: "hand-made-skill-folder",
+    summary:
+      "In sync, but the record no longer lists commit-message's .agents folder, so it reads as one Maestro didn't create.",
+    atV2: async (s, repo) => {
+      await s.deploy(repo, AT_V2);
+      forgetRecordedFolder(repo, ".agents/skills/commit-message");
+    },
+    expect: {
+      status: "In sync",
+      skills: { "commit-message": "Hand-made skill folder" },
+    },
   },
   {
     name: "pinned-per-skill",

@@ -12,7 +12,7 @@ export interface CockpitPrimitive {
   type: "skill";
   name: string;
   version: string;
-  copy?: "local-edits" | "unverified" | "edits-in-harness";
+  copy?: "local-edits" | "unverified" | "hand-made-folder" | "edits-in-harness";
 }
 
 export interface CockpitRead {
