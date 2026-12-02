@@ -32,14 +32,18 @@ describe("apm runs", () => {
     return { dir, runs: () => readFileSync(log, "utf8").trim().split("\n") };
   }
 
-  it("runs setup auth-first and the captured command default, both without a token", () => {
+  it("runs setup auth-first and the captured command default, both without a token", async () => {
     const apm = fakeApm();
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", undefined);
     vi.stubEnv("GITHUB_APM_PAT", "tok");
     const box = sandbox(apm.dir);
 
-    box.apm(["install"]);
-    capture(box, { capture: ["outdated"], exit: 0 }, join(apm.dir, "out.txt"));
+    await box.apm(["install"]);
+    await capture(
+      box,
+      { capture: ["outdated"], exit: 0 },
+      join(apm.dir, "out.txt"),
+    );
 
     expect(apm.runs()).toEqual([
       "install auth-first=1 pat=unset ci=unset",
@@ -47,23 +51,31 @@ describe("apm runs", () => {
     ]);
   });
 
-  it("captures default when the shell sets auth-first", () => {
+  it("captures default when the shell sets auth-first", async () => {
     const apm = fakeApm();
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", "1");
     const box = sandbox(apm.dir);
 
-    capture(box, { capture: ["view"], exit: 0 }, join(apm.dir, "out.txt"));
+    await capture(
+      box,
+      { capture: ["view"], exit: 0 },
+      join(apm.dir, "out.txt"),
+    );
 
     expect(apm.runs()).toEqual(["view auth-first=unset pat=unset ci=unset"]);
   });
 
-  it("runs setup and capture outside CI mode when the shell sets CI", () => {
+  it("runs setup and capture outside CI mode when the shell sets CI", async () => {
     const apm = fakeApm();
     vi.stubEnv("CI", "true");
     const box = sandbox(apm.dir);
 
-    box.apm(["install"]);
-    capture(box, { capture: ["update"], exit: 0 }, join(apm.dir, "out.txt"));
+    await box.apm(["install"]);
+    await capture(
+      box,
+      { capture: ["update"], exit: 0 },
+      join(apm.dir, "out.txt"),
+    );
 
     expect(apm.runs()).toEqual([
       "install auth-first=1 pat=unset ci=unset",

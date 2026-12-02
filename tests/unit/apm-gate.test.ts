@@ -158,12 +158,15 @@ describe("fixtureReaders", () => {
   it("keeps the test files of the lanes the gate runs", () => {
     const lanes = [
       "packages/core/src/deploy/apm-cli-driver.test.ts",
-      "packages/web/src/app.test.tsx",
       "tests/unit/bootstrap.test.ts",
       "tests/integration/apm-canary.test.ts",
     ];
 
     expect(fixtureReaders(lanes)).toEqual(lanes);
+  });
+
+  it("drops the web lane, which the gate does not run", () => {
+    expect(fixtureReaders(["packages/web/src/app.test.tsx"])).toEqual([]);
   });
 
   it("drops the git lane, which the gate does not run", () => {
