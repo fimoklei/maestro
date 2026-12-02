@@ -279,7 +279,7 @@ describe("ReadDrift", () => {
       reading: "behind",
     };
 
-    it("reads each selected skill against the latest release", async () => {
+    it("reads each selected skill against the latest release in place of the package", async () => {
       const result = await run({
         outdated: packageBehind,
         lock: rootLock(["release-notes", "code-review", "commit-message"]),
@@ -300,7 +300,6 @@ describe("ReadDrift", () => {
       expect(result).toEqual({
         ok: true,
         behind: [
-          packageEntry,
           {
             ...packageEntry,
             name: "release-notes",
@@ -311,24 +310,67 @@ describe("ReadDrift", () => {
       });
     });
 
-    it("gives no reading to a selected skill absent from both releases", async () => {
+    it("gives no reading to the package or to a selected skill absent from both releases", async () => {
       const result = await run({
         outdated: packageBehind,
         lock: rootLock(["release-notes"]),
         refs: { "v0.2.0": trees({}), "v0.3.0": trees({}) },
       });
 
-      expect(result).toEqual({ ok: true, behind: [packageEntry] });
+      expect(result).toEqual({ ok: true, behind: [] });
     });
 
-    it("gives no skill a reading when a release cannot be read", async () => {
+    it("gives no reading to the package or its skills when a release cannot be read", async () => {
       const result = await run({
         outdated: packageBehind,
         lock: rootLock(["release-notes"]),
         refs: { "v0.2.0": trees({ "release-notes": "t1" }), "v0.3.0": null },
       });
 
-      expect(result).toEqual({ ok: true, behind: [packageEntry] });
+      expect(result).toEqual({ ok: true, behind: [] });
+    });
+
+    it("gives no reading to a selected skill whose tree is identical at both tags", async () => {
+      const result = await run({
+        outdated: packageBehind,
+        lock: rootLock(["release-notes"]),
+        refs: {
+          "v0.2.0": trees({ "release-notes": "t1" }),
+          "v0.3.0": trees({ "release-notes": "t1" }),
+        },
+      });
+
+      expect(result).toEqual({ ok: true, behind: [] });
+    });
+
+    it("keeps another behind dependency beside the package's skills", async () => {
+      const other = {
+        name: "other-pack",
+        current: "1.0.0",
+        latest: "2.0.0",
+      };
+      const result = await run({
+        outdated: {
+          ok: true,
+          behind: [
+            other,
+            { name: "harness", current: "v0.2.0", latest: "v0.3.0" },
+          ],
+        },
+        lock: rootLock(["release-notes"]),
+        refs: {
+          "v0.2.0": trees({ "release-notes": "t1" }),
+          "v0.3.0": trees({ "release-notes": "t2" }),
+        },
+      });
+
+      expect(result).toEqual({
+        ok: true,
+        behind: [
+          { ...other, reading: "behind" },
+          { ...packageEntry, name: "release-notes", reading: "behind" },
+        ],
+      });
     });
 
     it("gives no skill a reading for a package from another repository", async () => {

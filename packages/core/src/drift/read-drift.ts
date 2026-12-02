@@ -62,36 +62,32 @@ export class ReadDrift {
       return { ok: true, behind: [] };
     }
 
-    const readings = await this.contentReadings(input.target, outdated.behind);
+    const replacements = await this.contentReadings(
+      input.target,
+      outdated.behind,
+    );
     return {
       ok: true,
-      behind: [
-        ...outdated.behind.map((entry) => ({
-          ...entry,
-          reading: readings.pinReadings.get(entry.name) ?? ("behind" as const),
-        })),
-        ...readings.packageSkills,
-      ],
+      behind: outdated.behind.flatMap(
+        (entry) =>
+          replacements.get(entry.name) ?? [{ ...entry, reading: "behind" }],
+      ),
     };
   }
 
   private async contentReadings(
     target: DeployTarget,
     behind: readonly VersionDrift[],
-  ): Promise<{
-    pinReadings: Map<string, DriftReading>;
-    packageSkills: ReadDriftEntry[];
-  }> {
-    const pinReadings = new Map<string, DriftReading>();
-    const packageSkills: ReadDriftEntry[] = [];
+  ): Promise<Map<string, ReadDriftEntry[]>> {
+    const replacements = new Map<string, ReadDriftEntry[]>();
     const root = await this.deps.resolveRoot();
     if (root === undefined) {
-      return { pinReadings, packageSkills };
+      return replacements;
     }
     await this.deps.fetchHarness(root).catch(() => undefined);
     const origin = await this.deps.git.readOrigin(root);
     if (origin === null) {
-      return { pinReadings, packageSkills };
+      return replacements;
     }
 
     const entries = await this.readLockEntries(target);
@@ -126,18 +122,20 @@ export class ReadDrift {
     for (const entry of behind) {
       if (rootPackage !== undefined && entry.name === rootPackage.name) {
         const releases = await releasesOf(entry);
-        if (releases === null) {
-          continue;
-        }
-        for (const name of rootPackage.selection) {
-          const reading = contentReading(
-            releases.current.get(name),
-            releases.latest.get(name),
-          );
-          if (reading !== undefined && reading !== "older-tag") {
-            packageSkills.push({ ...entry, name, reading });
-          }
-        }
+        replacements.set(
+          entry.name,
+          releases === null
+            ? []
+            : rootPackage.selection.flatMap((name) => {
+                const reading = contentReading(
+                  releases.current.get(name),
+                  releases.latest.get(name),
+                );
+                return reading === undefined || reading === "older-tag"
+                  ? []
+                  : [{ ...entry, name, reading }];
+              }),
+        );
         continue;
       }
       const pin = pins.get(entry.name);
@@ -157,11 +155,11 @@ export class ReadDrift {
               releases.latest.get(entry.name),
             );
       if (reading !== undefined) {
-        pinReadings.set(entry.name, reading);
+        replacements.set(entry.name, [{ ...entry, reading }]);
       }
     }
 
-    return { pinReadings, packageSkills };
+    return replacements;
   }
 
   private async readLockEntries(
