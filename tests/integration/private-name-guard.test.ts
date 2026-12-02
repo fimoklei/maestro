@@ -79,6 +79,12 @@ describe("private name guard", () => {
     expect(findOffenders(root)).toEqual([]);
   });
 
+  it("ignores the smoke sandbox", () => {
+    plant(".maestro-sandbox/home/Projects/harness/SKILL.md", PRIVATE_NAME);
+
+    expect(findOffenders(root)).toEqual([]);
+  });
+
   it.each([
     ["capitalised", ["Agent", "Harness"].join("-")],
     ["with an underscore", ["agent", "harness"].join("_")],

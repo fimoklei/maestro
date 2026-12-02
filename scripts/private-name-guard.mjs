@@ -10,6 +10,7 @@ const SKIPPED_DIRS = new Set([
   "storybook-static",
   ".git",
   ".logs",
+  ".maestro-sandbox",
 ]);
 const SKIPPED_PATHS = new Set([join(".claude", "worktrees")]);
 const ALLOWED_FILES = new Set([
