@@ -1,20 +1,13 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
 import { DeployedContentAdapter } from "./deployed-content";
+import { releasedFile, releasedTree } from "./fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "./global-layout.fake";
 import { PlaceReader } from "./place-reading";
 
 const HOME = "/home";
 const LOCKFILE = `${HOME}/.apm/apm.lock.yaml`;
-const FIXTURES = new URL("../../../../tests/fixtures/", import.meta.url);
-
-const releasedFile = (tag: string, name: string) =>
-  new URL(`fixture-harness/${tag}/.apm/skills/${name}/SKILL.md`, FIXTURES);
-
-const sha = (bytes: Buffer | string) =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const TAGS = ["v2.0.0", "v1.1.0", "v1.0.0"];
 
@@ -48,10 +41,9 @@ function written(
     fs: tree,
     inventoryGit: {
       readSkillFilesAtTag: async (tag, name) => {
-        const file = releasedFile(tag, name);
-        return options.releaseReadable === false || !existsSync(file)
+        return options.releaseReadable === false
           ? null
-          : { "SKILL.md": sha(readFileSync(file)) };
+          : releasedTree(tag, name);
       },
     },
   });

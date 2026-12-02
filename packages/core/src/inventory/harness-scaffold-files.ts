@@ -2,7 +2,7 @@ import { stringify } from "yaml";
 import {
   operatingSystemFileList,
   operatingSystemGitignore,
-} from "../filesystem/operating-system-files";
+} from "../skill-content/skill-content";
 import { HARNESS_MANIFEST, HARNESS_SKILLS_DIR } from "./harness-layout";
 
 export type ScaffoldFile = {

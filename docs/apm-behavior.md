@@ -776,6 +776,15 @@ Maestro's own detection:
 - **Source drift:** tree-diff the local `.apm/skills/<name>` subtree against the
   freshly resolved **latest** tag (`local-diverged-from-tag`, via
   `InventoryGitAdapter`) — never recompute `content_hash`.
+- **Paths apm never deploys** (source-read, 0.39.1): a skill copy skips every
+  `__pycache__/` folder, every `.pyc` or `.pyo` file and the `.apm-pin`
+  cache marker, and lists none of them in `deployed_files`. Source:
+  `security/gate.py` `is_generated_python_artifact` (line 311) and
+  `ignore_non_content` (line 334), called from
+  `integration/skill_support.py:84` and `install/deployed_paths.py:211`;
+  the marker name is `install/cache_pin.py:49`. A release that tracks such a
+  file therefore holds a file no copy can hold; `skill-content` drops them
+  from every tree before a comparison.
 
 ## Global scope — `-g`
 
