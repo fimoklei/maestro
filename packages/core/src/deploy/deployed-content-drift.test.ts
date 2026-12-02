@@ -24,4 +24,24 @@ describe("classifyDeployedDrift", () => {
     const live = { "SKILL.md": "sha256:aaa", "STRAY.md": "sha256:ccc" };
     expect(classifyDeployedDrift(lock, live)).toBe("diverged");
   });
+
+  it("is clean when only the release holds Python bytecode apm never deploys", () => {
+    const released = {
+      "SKILL.md": "sha256:aaa",
+      "scripts/__pycache__/tool.cpython-314.pyc": "sha256:pyc",
+      "scripts/loose.pyo": "sha256:pyo",
+    };
+    const live = { "SKILL.md": "sha256:aaa" };
+    expect(classifyDeployedDrift(released, live)).toBe("clean");
+  });
+
+  it("is clean when running a deployed script wrote a __pycache__ folder", () => {
+    const lock = { "SKILL.md": "sha256:aaa" };
+    const live = {
+      "SKILL.md": "sha256:aaa",
+      "scripts/__pycache__/tool.cpython-314.pyc": "sha256:pyc",
+      "scripts/__pycache__/notes.txt": "sha256:txt",
+    };
+    expect(classifyDeployedDrift(lock, live)).toBe("clean");
+  });
 });
