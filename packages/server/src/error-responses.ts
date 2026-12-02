@@ -103,6 +103,7 @@ export const removeErrorResponses: ErrorTable<RemoveDeployedSkillError> = {
   "deployed-unreadable": { status: 409 },
   "deployed-diverged-from-lock": { status: 409 },
   "deployed-diverged-pinned-per-skill": { status: 409 },
+  "kept-diverged-from-lock": { status: 409 },
   "cost-not-acknowledged": { status: 409 },
   "remove-in-progress": { status: 409 },
   "manifest-not-recognised": { status: 409 },
@@ -126,6 +127,7 @@ export const removePreflightErrorResponses: ErrorTable<RemovePreflightError> = {
     removeErrorResponses["deployed-diverged-from-lock"],
   "deployed-diverged-pinned-per-skill":
     removeErrorResponses["deployed-diverged-pinned-per-skill"],
+  "kept-diverged-from-lock": removeErrorResponses["kept-diverged-from-lock"],
   "preflight-failed": { status: 502 },
 };
 

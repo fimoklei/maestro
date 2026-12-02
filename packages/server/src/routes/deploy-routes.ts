@@ -1,4 +1,4 @@
-import type { LinkedDestination } from "@maestro/core";
+import type { BlockingCopy, LinkedDestination } from "@maestro/core";
 import type { Hono } from "hono";
 import type { AppDeps } from "../app-deps";
 import {
@@ -51,7 +51,9 @@ const editedFoldersBody = (result: {
   folders?: string[];
   notWritten?: string[];
   former?: string[];
+  blockingCopies?: BlockingCopy[];
 }) => ({
+  ...(result.blockingCopies ? { blockingCopies: result.blockingCopies } : {}),
   ...(result.folders ? { folders: result.folders } : {}),
   ...(result.notWritten ? { notWritten: result.notWritten } : {}),
   ...(result.former ? { former: result.former } : {}),

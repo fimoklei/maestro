@@ -149,6 +149,7 @@ const SURFACES: Surface[] = [
       "ref-unresolvable": true,
       "deployed-unreadable": true,
       "deployed-diverged-pinned-per-skill": true,
+      "kept-diverged-from-lock": true,
       "cost-not-acknowledged": true,
       "remove-in-progress": true,
       "remove-incomplete": true,
@@ -426,6 +427,71 @@ describe("a removal refused over local edits", () => {
   it("names only the way back the dialog can offer", () => {
     expect(removeNotice(refusal("deployed-diverged-from-lock")).detail).toBe(
       "Select Deploy skill to restore the released files. Then remove the skill.",
+    );
+  });
+});
+
+describe("a removal refused over local edits in a skill that stays", () => {
+  const keptEdits = (blockingCopies: { name: string; folders: string[] }[]) => {
+    const notice = removeNotice(
+      new HttpError(409, "unused", "kept-diverged-from-lock", {
+        error: "kept-diverged-from-lock",
+        blockingCopies: blockingCopies.map((copy) => ({
+          ...copy,
+          verdict: "local-edits",
+        })),
+      }),
+    );
+    return {
+      label: notice.label,
+      message: plainText(notice.message),
+      detail: plainText(notice.detail ?? ""),
+    };
+  };
+  const CLAUDE = "~/.claude/skills";
+  const AGENTS = "~/.agents/skills";
+
+  it("names the one skill whose edits the removal would overwrite", () => {
+    expect(keptEdits([{ name: "workflow-commit", folders: [] }])).toEqual({
+      label: "Local changes in deployed files",
+      message:
+        "Nothing was removed, because workflow-commit has local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
+      detail:
+        "Select Import local edits to import the updated skill into the Harness. Then create a new release and select Update target and remove the skill.",
+    });
+  });
+
+  it("names the Global folders every skill's edits sit in", () => {
+    expect(
+      keptEdits([
+        { name: "workflow-commit", folders: [CLAUDE, AGENTS] },
+        { name: "workflow-ship", folders: [CLAUDE, AGENTS] },
+      ]),
+    ).toEqual({
+      label: "Local changes in deployed files",
+      message:
+        "Nothing was removed, because workflow-commit and workflow-ship have local edits in ~/.claude/skills and ~/.agents/skills. Removing a skill also redeploys existing skills. This would overwrite the edits.",
+      detail:
+        "Select Import local edits to import the updated skills into the Harness. Then create a new release and select Update target and remove the skill.",
+    });
+  });
+
+  it("leaves the folders out when the skills' edits sit in different folders", () => {
+    expect(
+      keptEdits([
+        { name: "workflow-commit", folders: [CLAUDE] },
+        { name: "workflow-ship", folders: [AGENTS] },
+      ]).message,
+    ).toBe(
+      "Nothing was removed, because workflow-commit and workflow-ship have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
+    );
+  });
+
+  it("speaks of other skills when the refusal names none", () => {
+    expect(
+      plainText(removeNotice(refusal("kept-diverged-from-lock")).message),
+    ).toBe(
+      "Nothing was removed, because other skills on this target have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
     );
   });
 });

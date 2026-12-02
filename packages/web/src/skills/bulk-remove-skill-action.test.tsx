@@ -68,6 +68,8 @@ const targetOf = (body: unknown) => (body as { target: DeployTarget }).target;
 
 const LOCAL_CHANGES_NEXT =
   "Select Deploy skill to restore the released files. Then remove the skill.";
+const KEPT_EDITS_NEXT =
+  "Other skills have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits. On the Deploy-state screen, select Import local edits to import the updated skills into the Harness. Then create a new release and select Update target and remove the skill.";
 const PINNED_NEXT =
   "Save the changes. Restore the files from the skill's deployed version in your clone. Then remove the skill.";
 
@@ -981,6 +983,26 @@ describe("BulkRemoveRun — once the checks answer", () => {
     expect(refused).toHaveTextContent("/dev/acme-apiLocal edits");
     expect(screen.getByRole("dialog")).toHaveTextContent(
       `${LOCAL_CHANGES_NEXT} ${PINNED_NEXT}`,
+    );
+  });
+
+  it("names the way out when other skills on a target have local edits", async () => {
+    stubServer({
+      preflight: (body) =>
+        targetOf(body).kind === "global"
+          ? jsonResponse(preflightAnswer)
+          : jsonResponse({ error: "kept-diverged-from-lock" }, 409),
+    });
+    renderAction([GLOBAL, ACME_WEB]);
+    await openDialog();
+
+    const refused = await screen.findByRole("group", {
+      name: "✕ Can't be removed · 1",
+    });
+    expect(refused).toHaveTextContent("/dev/acme-webLocal edits");
+    expect(screen.getByRole("dialog")).toHaveTextContent(KEPT_EDITS_NEXT);
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(
+      LOCAL_CHANGES_NEXT,
     );
   });
 

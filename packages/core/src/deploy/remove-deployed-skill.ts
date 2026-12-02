@@ -18,6 +18,7 @@ import {
   formerFolderPath,
 } from "./former-claude-folders";
 import type { GitOrigin } from "./git-origin";
+import { type BlockingCopy, blockingCopies } from "./held-copies";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
   type CopyVerdict,
@@ -57,6 +58,7 @@ export type RemoveDeployedSkillError =
   | "deployed-unreadable"
   | "deployed-diverged-from-lock"
   | "deployed-diverged-pinned-per-skill"
+  | "kept-diverged-from-lock"
   | "cost-not-acknowledged"
   | "remove-in-progress"
   | "manifest-not-recognised"
@@ -109,6 +111,7 @@ export type RemovePreflightError =
   | "repo-not-registered"
   | "no-supported-tool"
   | LocalEditsRefusal
+  | "kept-diverged-from-lock"
   | "preflight-failed";
 
 type Priced =
@@ -118,7 +121,11 @@ type Priced =
       check: RemoveCheck;
       linked?: LinkedDestination;
     }
-  | ({ ok: false; error: LocalEditsRefusal } & EditedFolders);
+  | ({
+      ok: false;
+      error: LocalEditsRefusal | "kept-diverged-from-lock";
+      blockingCopies?: BlockingCopy[];
+    } & EditedFolders);
 
 type LocalEditsRefusal =
   | "deployed-diverged-from-lock"
@@ -152,6 +159,7 @@ type RemoveDeployedSkillResult =
       report?: WriteReport;
       check?: RemoveCheck;
       receipt?: string;
+      blockingCopies?: BlockingCopy[];
     } & EditedFolders);
 
 type RemovePreflightResult =
@@ -160,7 +168,11 @@ type RemovePreflightResult =
       check: RemoveCheck;
       receipt: string;
     }
-  | ({ ok: false; error: RemovePreflightError } & EditedFolders);
+  | ({
+      ok: false;
+      error: RemovePreflightError;
+      blockingCopies?: BlockingCopy[];
+    } & EditedFolders);
 
 export type BulkRemoveTarget = {
   target: DeployTarget;
@@ -243,7 +255,7 @@ export class RemoveDeployedSkill {
         input,
         scope,
         lookup?.ok === true ? lookup.version : undefined,
-        await this.isNamedUninstall(input.target, input.name),
+        await this.keptBeside(input.target, input.name),
       );
       if (!priced.ok) {
         return priced;
@@ -262,9 +274,14 @@ export class RemoveDeployedSkill {
     input: RemoveDeployedSkillInput,
     scope: ResolvedScope & { ok: true },
     release: string | undefined,
-    namedUninstall: boolean,
+    kept: readonly string[],
   ): Promise<Priced> {
-    const copies = await this.runCheck(input, scope, release, namedUninstall);
+    const copies = await this.runCheck(
+      input,
+      scope,
+      release,
+      kept.length === 0,
+    );
     const linked = linkedIn(
       this.copyGuard.admits({ write: "remove", target: input.target }, copies),
     );
@@ -280,6 +297,19 @@ export class RemoveDeployedSkill {
           scope.scope === "global" ? scope.detected : SUPPORTED_TOOLS,
           this.deps.globalLayout(),
         ),
+      };
+    }
+    const editedKept = await this.editedKeptCopies(
+      input.target,
+      scope,
+      kept,
+      release,
+    );
+    if (editedKept.length > 0) {
+      return {
+        ok: false,
+        error: "kept-diverged-from-lock",
+        blockingCopies: editedKept,
       };
     }
     const check: RemoveCheck =
@@ -336,18 +366,40 @@ export class RemoveDeployedSkill {
     return checks;
   }
 
-  private async isNamedUninstall(
+  private async keptBeside(
     target: DeployTarget,
     name: string,
-  ): Promise<boolean> {
+  ): Promise<string[]> {
     const origin = (await this.deps.harnessOrigin?.()) ?? null;
     const current =
       origin === null
         ? undefined
         : await this.deps.selection?.readTarget(target, origin);
     return current?.kind === "root"
-      ? current.deployed.every((each) => each === name)
-      : true;
+      ? current.deployed.filter((each) => each !== name)
+      : [];
+  }
+
+  private async editedKeptCopies(
+    target: DeployTarget,
+    scope: ResolvedScope & { ok: true },
+    kept: readonly string[],
+    release: string | undefined,
+  ): Promise<BlockingCopy[]> {
+    if (kept.length === 0) {
+      return [];
+    }
+    const check = await this.copyGuard.check({
+      write: "remove",
+      target,
+      names: kept,
+      ...(scope.scope === "global" ? { tools: scope.detected } : {}),
+      ...(release === undefined ? {} : { release }),
+    });
+    return blockingCopies(
+      check.findings.filter((finding) => finding.verdict === "local-edits"),
+      this.deps.globalLayout(),
+    );
   }
 
   private async localEditsRefusal(
@@ -572,14 +624,12 @@ export class RemoveDeployedSkill {
         return { ok: false, error: plan.error };
       }
       const version = plan.kind === "root" ? plan.release : plan.version;
+      const rest =
+        plan.kind === "root"
+          ? plan.previous.filter((each) => each !== input.name)
+          : [];
 
-      const priced = await this.price(
-        input,
-        scope,
-        version,
-        plan.kind === "per-skill" ||
-          plan.previous.every((each) => each === input.name),
-      );
+      const priced = await this.price(input, scope, version, rest);
       if (!priced.ok) {
         return priced;
       }
@@ -590,10 +640,6 @@ export class RemoveDeployedSkill {
           linked: priced.linked,
         };
       }
-      const rest =
-        plan.kind === "root"
-          ? plan.previous.filter((each) => each !== input.name)
-          : [];
       const metBefore = await handMadeMet(this.copyGuard, {
         write: "remove",
         target,

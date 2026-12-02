@@ -47,6 +47,7 @@ const REFUSES_THE_REMOVAL: Record<RefusalCode, boolean> = {
   "no-supported-tool": true,
   "deployed-diverged-from-lock": true,
   "deployed-diverged-pinned-per-skill": true,
+  "kept-diverged-from-lock": true,
   "preflight-failed": false,
 };
 

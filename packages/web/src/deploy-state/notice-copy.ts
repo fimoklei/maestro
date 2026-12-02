@@ -22,13 +22,7 @@ import {
 } from "../ui/control-labels";
 import type { NoticeCopy } from "../ui/notice";
 import { requestShapeNotice } from "../ui/notice-table";
-import {
-  type Copy,
-  machine,
-  machineList,
-  namedList,
-  phrase,
-} from "../ui/phrase";
+import { namedList, phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
   handMadeFallback,
@@ -50,6 +44,7 @@ import {
   RETRY_REMOVAL,
   unfinishedOperationNotice,
 } from "./release-head-copy";
+import { KEPT_EDITS_BODY, withRemoveEdits } from "./remove-edits-notice-copy";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -278,6 +273,7 @@ const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
     message: "The skill wasn't removed. Its files changed after deployment.",
     detail: LOCAL_CHANGES_NEXT_STEP,
   },
+  "kept-diverged-from-lock": KEPT_EDITS_BODY,
   "deployed-diverged-pinned-per-skill": {
     message: "The skill wasn't removed. Its files changed after deployment.",
     detail: `Save the changes. Restore the files from the skill's deployed version in your clone, then select ${REMOVE_SKILL} again.`,
@@ -602,77 +598,10 @@ export function globalUpdateNotice(error: unknown): {
 
 /** The whole notice for a refused or failed removal. */
 export function removeNotice(error: unknown): DeployStateNotice {
-  const notice = withFolders(
-    noticeFor(REMOVE, error, UNKNOWN_REMOVE),
+  return withRemoveEdits(
+    withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove"),
     error,
-    "remove",
   );
-  const folders = editedFolders(error, "folders");
-  const notWritten = editedFolders(error, "notWritten");
-  const former = editedFolders(error, "former");
-  const detail =
-    former.length === 0
-      ? notWritten.length === 0
-        ? undefined
-        : notWrittenEditsStep(notWritten)
-      : formerEditsStep(notWritten, former);
-  return folders.length === 0
-    ? notice
-    : {
-        ...notice,
-        message: phrase`The skill wasn't removed. Its files in ${machineList(folders)} changed after deployment.`,
-        ...(detail === undefined ? {} : { detail }),
-      };
-}
-
-/** The way out for edits in a folder Global does not write: the user deletes the copy. */
-const notWrittenEditsStep = (folders: readonly string[]): Copy =>
-  folders.length === 1
-    ? phrase`Global doesn't write to ${machineList(folders)} because its tool isn't detected. Delete the copy yourself. Then select ${REMOVE_SKILL} again.`
-    : phrase`Global doesn't write to ${machineList(folders)} because their tools aren't detected. Delete the copies yourself. Then select ${REMOVE_SKILL} again.`;
-
-const formerEditsStep = (
-  notWritten: readonly string[],
-  former: readonly string[],
-): Copy => {
-  const formerCause = phrase`${machineList(former)} because ${machine("CLAUDE_CONFIG_DIR")} changed`;
-  if (notWritten.length > 0) {
-    const toolCause =
-      notWritten.length === 1
-        ? "because its tool isn't detected"
-        : "because their tools aren't detected";
-    return phrase`Global doesn't write to ${machineList(notWritten)} ${toolCause}, or to ${formerCause}. Delete the copies yourself, or move them out of these folders to keep your edits. Then select ${REMOVE_SKILL} again.`;
-  }
-  return former.length === 1
-    ? phrase`Global doesn't write to ${formerCause}. Delete the copy yourself, or move it out of the folder to keep your edits. Then select ${REMOVE_SKILL} again.`
-    : phrase`Global doesn't write to ${formerCause}. Delete the copies yourself, or move them out of these folders to keep your edits. Then select ${REMOVE_SKILL} again.`;
-};
-
-const EDITED_COPY_REFUSALS: readonly string[] = [
-  "deployed-diverged-from-lock",
-  "deployed-diverged-pinned-per-skill",
-];
-
-// The Global folders a local-edits refusal names; none where the body names none.
-// `notWritten`: those Global does not write.
-function editedFolders(
-  error: unknown,
-  field: "folders" | "notWritten" | "former",
-): string[] {
-  if (
-    !(error instanceof HttpError) ||
-    !EDITED_COPY_REFUSALS.includes(error.code ?? "") ||
-    typeof error.body !== "object" ||
-    error.body === null ||
-    !(field in error.body)
-  ) {
-    return [];
-  }
-  const folders: unknown = Reflect.get(error.body, field);
-  return Array.isArray(folders) &&
-    folders.every((folder) => typeof folder === "string")
-    ? folders
-    : [];
 }
 
 type RetriedOperation = Pick<PendingOperation, "kind" | "release">;

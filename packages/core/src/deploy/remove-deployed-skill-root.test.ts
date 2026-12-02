@@ -10,7 +10,9 @@ const HARNESS = "acme/harness";
 const ROOT = `github.com/${HARNESS}`;
 const target: DeployTarget = { kind: "repo", repoPath: "/repo" };
 
-function buildUseCase(copy: CopyStates = "clean") {
+function buildUseCase(
+  copy: CopyStates | ((name: string) => CopyStates) = "clean",
+) {
   const world = selectionWorld();
   const deps = {
     registry: { isRegistered: async () => true },
@@ -253,6 +255,54 @@ describe("RemoveDeployedSkill refusing a copy with local edits", () => {
       expect(world.calls).toEqual([]);
     },
   );
+
+  it("refuses before any write when a skill that stays has local edits", async () => {
+    const { world, remove } = buildUseCase((name) =>
+      name === "prototype" ? "diverged" : "clean",
+    );
+    world.seed({ release: "v0.6.0", skills: ["caveman", "prototype"] });
+    const manifest = world.files.get("/target/apm.yml");
+    const refusal = {
+      ok: false,
+      error: "kept-diverged-from-lock",
+      blockingCopies: [
+        { name: "prototype", verdict: "local-edits", folders: [] },
+      ],
+    };
+
+    expect(
+      await remove.preflight({ type: "skill", name: "caveman", target }),
+    ).toEqual(refusal);
+    expect(await removeConfirmed(remove, "caveman")).toEqual(refusal);
+    expect(world.calls).toEqual([]);
+    expect(world.files.get("/target/apm.yml")).toBe(manifest);
+  });
+
+  it("names the Global folder whose kept copy has local edits", async () => {
+    const { world, remove } = buildUseCase((name) =>
+      name === "prototype" ? { claude: "diverged" } : "clean",
+    );
+    world.seed({ release: "v0.6.0", skills: ["caveman", "prototype"] });
+
+    expect(
+      await remove.preflight({
+        type: "skill",
+        name: "caveman",
+        target: { kind: "global" },
+      }),
+    ).toEqual({
+      ok: false,
+      error: "kept-diverged-from-lock",
+      blockingCopies: [
+        {
+          name: "prototype",
+          verdict: "local-edits",
+          folders: ["~/.claude/skills"],
+        },
+      ],
+    });
+    expect(world.calls).toEqual([]);
+  });
 
   it("keeps the Deploy again refusal on a target following one release", async () => {
     const { world, remove } = buildUseCase("diverged");
