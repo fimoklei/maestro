@@ -138,6 +138,30 @@ describe("the content reading beside apm's Behind", () => {
     });
   });
 
+  it("reads a behind root package as its moved skills alone, never under its own name", async () => {
+    await writeFile(
+      join(repo, "apm.lock.yaml"),
+      `lockfile_version: '1'\ndependencies:\n- repo_url: fimoklei/harness\n  name: harness\n  host: github.com\n  resolved_ref: v0.2.0\n  package_type: apm_package\n  deployed_files:\n${[
+        "workflow-commit",
+        "tdd",
+      ]
+        .map(
+          (name) =>
+            `  - .claude/skills/${name}\n  - .claude/skills/${name}/SKILL.md\n`,
+        )
+        .join("")}`,
+    );
+
+    const result = await readDriftFor(harness, ["harness"]);
+
+    expect(result).toEqual({
+      ok: true,
+      behind: [
+        { name: "tdd", current: "v0.2.0", latest: "v0.3.0", reading: "behind" },
+      ],
+    });
+  });
+
   it("falls back to behind when no harness is connected", async () => {
     const result = await readDriftFor(undefined, ["workflow-commit"]);
 
