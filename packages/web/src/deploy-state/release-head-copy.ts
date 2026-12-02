@@ -44,10 +44,7 @@ function behindThen(
 }
 
 export const behindLine = (head: ReleaseHead): Copy =>
-  behindThen(
-    head,
-    (latest) => phrase`You can update this target to ${latest}.`,
-  );
+  behindThen(head, () => `Select ${UPDATE_TARGET}.`);
 
 // The reason, then the control that moves the target (design.md → Disclosure).
 export const behindCardLine = (head: ReleaseHead): Copy =>

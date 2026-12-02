@@ -66,9 +66,9 @@ describe("behindLine", () => {
     );
   });
 
-  it("says in the pane that the target can update to the latest release", () => {
+  it("names Update target in the pane", () => {
     expect(plainText(behindLine(head()))).toBe(
-      "2 of 5 deployed skills changed in v0.3.4. You can update this target to v0.3.4.",
+      "2 of 5 deployed skills changed in v0.3.4. Select Update target.",
     );
   });
 });
@@ -127,10 +127,10 @@ describe("a release in these sentences", () => {
   it("is set apart in the behind line", () => {
     const values = (over: Partial<ReleaseHead>) =>
       machineValues(behindLine(head(over)));
-    const both = ["v0.3.4", "v0.3.4"];
-    expect(values({})).toEqual(both);
-    expect(values({ changed: null })).toEqual(both);
-    expect(values({ release: "v0.3.4" })).toEqual(both);
+    const latest = ["v0.3.4"];
+    expect(values({})).toEqual(latest);
+    expect(values({ changed: null })).toEqual(latest);
+    expect(values({ release: "v0.3.4" })).toEqual(latest);
   });
 
   it("is set apart in the pinned tags line", () => {

@@ -1132,7 +1132,7 @@ describe("Deploy-state pane — where each action sits", () => {
     expect(
       within(pane).getByText(
         sentence(
-          "2 of 5 deployed skills changed in v0.3.4. You can update this target to v0.3.4.",
+          "2 of 5 deployed skills changed in v0.3.4. Select Update target.",
         ),
       ),
     ).toBeInTheDocument();
