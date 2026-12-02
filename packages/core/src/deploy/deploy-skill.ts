@@ -38,6 +38,7 @@ import {
 } from "./local-copy-guard";
 import { isValidSkillSlug } from "./package-ref";
 import type { PlaceReader } from "./place-reading";
+import { SelectionWritePlan } from "./selection-write-plan";
 import { union } from "./target-selection";
 import {
   reportWrite,
@@ -202,11 +203,13 @@ export class DeploySkill {
   };
 
   private readonly copyGuard: Pick<LocalCopyGuard, "check" | "admits">;
+  private readonly plan: SelectionWritePlan;
 
   constructor(deps: DeploySkill["deps"]) {
     this.deps = deps;
     this.copyGuard =
       deps.copyGuard ?? new LocalCopyGuard({ content: deps.deployedContent });
+    this.plan = new SelectionWritePlan(this.copyGuard);
   }
 
   async execute(input: DeploySkillInput): Promise<DeploySkillResult> {
@@ -520,13 +523,15 @@ export class DeploySkill {
       const deployed = current.kind === "root" ? current.deployed : [];
       sink.previous = deployed;
       const scope = { write: "deploy", target } as const;
-      const checkOver = (names: readonly string[]) =>
-        this.copyGuard.check({
+      const changeOver = (from: readonly string[], names: string[]) =>
+        this.plan.copies({
           ...scope,
-          names: union(deployed, names),
-          ...toolScope,
+          current: from,
+          desired: union(from, names),
           release: tag,
+          ...toolScope,
         });
+      const checkOver = (names: string[]) => changeOver(deployed, names);
       let check = await checkOver(tagged);
       const candidates: string[] = [];
       for (const name of tagged) {
@@ -645,15 +650,7 @@ export class DeploySkill {
         const decision =
           candidates.length === 1
             ? admitted
-            : this.copyGuard.admits(
-                scope,
-                await this.copyGuard.check({
-                  ...scope,
-                  names: union(landed, [name]),
-                  ...toolScope,
-                  release: tag,
-                }),
-              );
+            : this.copyGuard.admits(scope, await changeOver(landed, [name]));
         const findings = decision.ok
           ? check.findings.filter((f) => f.name === name)
           : decision.check.findings;

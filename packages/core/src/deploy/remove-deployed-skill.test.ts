@@ -15,11 +15,8 @@ import type { DeployedRefLookup } from "./deployed-ref";
 import { DEFAULT_GLOBAL_LAYOUT } from "./global-layout.fake";
 import { InFlightLocks } from "./in-flight-locks";
 import { LocalCopyGuard } from "./local-copy-guard";
-import {
-  RemoveDeployedSkill,
-  type RemoveToolCheck,
-  type RemoveWarning,
-} from "./remove-deployed-skill";
+import type { RemoveToolCheck, RemoveWarning } from "./remove-check";
+import { RemoveDeployedSkill } from "./remove-deployed-skill";
 
 const VERSION = "v0.5.1";
 const REF = `github.com/acme/harness/.apm/skills/tdd#${VERSION}`;

@@ -87,6 +87,28 @@ export const LongRepoPath: Story = {
 
 export const Removing: Story = { args: { isRemoving: true } };
 
+export const KeptUnverified: Story = {
+  args: {
+    preflight: {
+      ...repoCheck("none"),
+      keptUnverified: [{ name: "commit-message-conventions", folders: [] }],
+    },
+  },
+};
+
+export const KeptUnverifiedInDifferentFolders: Story = {
+  args: {
+    target: { kind: "global", folders: [CLAUDE, AGENTS] },
+    preflight: {
+      ...folderChecks({ claude: "none", codex: "none" }),
+      keptUnverified: [
+        { name: "commit-message-conventions", folders: [CLAUDE] },
+        { name: "prototype", folders: [CLAUDE, AGENTS] },
+      ],
+    },
+  },
+};
+
 // A removal apm did not confirm; the footer offers it again.
 export const Failed: Story = {
   args: {

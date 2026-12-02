@@ -10,13 +10,13 @@ import { discardDroppedCopies } from "./discard-dropped-copies";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
   type CopyBlock,
-  consentedCopies,
   handMadeField,
   handMadeMet,
   LocalCopyGuard,
   linkedField,
 } from "./local-copy-guard";
 import type { PlaceReader } from "./place-reading";
+import { SelectionWritePlan } from "./selection-write-plan";
 import type { TargetOperation, TargetOperationKind } from "./target-operation";
 import {
   reportWrite,
@@ -91,11 +91,13 @@ export class RetryTargetOperation {
   };
 
   private readonly copyGuard: Pick<LocalCopyGuard, "check" | "admits">;
+  private readonly plan: SelectionWritePlan;
 
   constructor(deps: RetryTargetOperation["deps"]) {
     this.deps = deps;
     this.copyGuard =
       deps.copyGuard ?? new LocalCopyGuard({ content: deps.deployedContent });
+    this.plan = new SelectionWritePlan(this.copyGuard);
   }
 
   async pending(target: DeployTarget): Promise<PendingOperation | null> {
@@ -149,27 +151,25 @@ export class RetryTargetOperation {
         input.target,
         record,
       );
-      const check = await this.copyGuard.check({
-        ...scope,
-        setAsideFolders,
-        names: [...new Set([...record.previous, ...record.desired])],
-        ...(tools === undefined ? {} : { tools }),
-        release: record.release,
-      });
-      const admitted = this.copyGuard.admits(
-        scope,
-        check,
+      const admitted = await this.plan.read(
+        {
+          ...scope,
+          current: record.previous,
+          desired: record.desired,
+          release: record.release,
+          setAsideFolders,
+          ...(tools === undefined ? {} : { tools }),
+        },
         input.confirmedCopyReceipt,
       );
       if (!admitted.ok) {
+        const { refusal } = admitted;
         return {
           ok: false,
-          error: COPY_ERRORS[admitted.blocked],
-          ...linkedField(admitted),
-          ...handMadeField(admitted),
-          ...(admitted.receipt === null
-            ? {}
-            : { copyReceipt: admitted.receipt }),
+          error: COPY_ERRORS[refusal.blocked],
+          ...linkedField(refusal),
+          ...handMadeField(refusal),
+          ...(refusal.receipt === null ? {} : { copyReceipt: refusal.receipt }),
         };
       }
 
@@ -190,7 +190,7 @@ export class RetryTargetOperation {
         previous: record.previous,
         desired: record.desired,
         ...(tools === undefined ? {} : { tools }),
-        consented: consentedCopies(check.findings),
+        consented: admitted.consented,
       });
       if (applied.ok) {
         const readings = await this.deps.outcomes

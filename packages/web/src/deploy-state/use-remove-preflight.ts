@@ -1,6 +1,7 @@
 // Read-only despite the POST: the path goes in the body. Kept out of the
 // mutation so the answer is on screen before the user commits (#337).
 import type {
+  KeptUnverifiedCopy,
   RemoveCheck,
   RemoveToolCheck,
   RemoveWarning,
@@ -37,6 +38,38 @@ export function readRemovePreflight(body: unknown): RemovePreflight | null {
 }
 
 function readCheck(value: unknown): RemoveCheck | null {
+  const kept = readKept(
+    (value as { keptUnverified?: unknown } | undefined)?.keptUnverified,
+  );
+  const scoped = readScope(value);
+  if (kept === null || scoped === null) {
+    return null;
+  }
+  return kept.length === 0 ? scoped : { ...scoped, keptUnverified: kept };
+}
+
+function readKept(value: unknown): KeptUnverifiedCopy[] | null {
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const kept: KeptUnverifiedCopy[] = [];
+  for (const entry of value as { name?: unknown; folders?: unknown }[]) {
+    if (
+      typeof entry?.name !== "string" ||
+      !Array.isArray(entry.folders) ||
+      !entry.folders.every((folder) => typeof folder === "string")
+    ) {
+      return null;
+    }
+    kept.push({ name: entry.name, folders: entry.folders });
+  }
+  return kept;
+}
+
+function readScope(value: unknown): RemoveCheck | null {
   const check = value as
     // Read field by field; every field stays unknown.
     { scope?: unknown; warning?: unknown; tools?: unknown } | undefined;

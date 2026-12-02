@@ -635,6 +635,75 @@ describe("RemoveSkillFlow", () => {
     });
   });
 
+  describe("a skill that stays with an Unverified copy", () => {
+    it("warns that the removal overwrites it, and still offers the removal", async () => {
+      renderFlow({
+        preflight: answer({
+          scope: "repo",
+          warning: null,
+          keptUnverified: [{ name: "prototype", folders: [] }],
+        }),
+      });
+      await answered();
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent("Overwrites an unverified skill");
+      expect(
+        within(dialog).getByText(
+          sentence(
+            "Removing a skill also redeploys existing skills. prototype is unverified, so any edits in its copy will be lost.",
+          ),
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Remove skill" }),
+      ).not.toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("gives way to the restated price once a copy changed after the check", async () => {
+      renderFlow({
+        preflight: answer({
+          scope: "repo",
+          warning: null,
+          keptUnverified: [{ name: "prototype", folders: [] }],
+        }),
+        remove: () =>
+          jsonResponse(
+            {
+              error: "cost-not-acknowledged",
+              check: {
+                scope: "repo",
+                warning: MAY_LOSE,
+                keptUnverified: [{ name: "prototype", folders: [] }],
+              },
+              receipt: "c".repeat(64),
+            },
+            409,
+          ),
+      });
+      await answered();
+      await userEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Remove skill",
+        }),
+      );
+
+      await fail();
+      expect(screen.getByRole("dialog")).not.toHaveTextContent(
+        /unverified skill/i,
+      );
+    });
+
+    it("shows no such warning when every skill that stays is verified", async () => {
+      renderFlow({ preflight: repoCheck() });
+      await answered();
+
+      expect(screen.getByRole("dialog")).not.toHaveTextContent(
+        /unverified skill/i,
+      );
+    });
+  });
+
   describe("what the check says, on the row it is about", () => {
     it("marks only the tool whose copy carries a cost, in amber with its glyph", async () => {
       renderFlow({
@@ -644,7 +713,7 @@ describe("RemoveSkillFlow", () => {
       await answered();
 
       expect(rowFor(AGENTS_PATH)).toHaveTextContent(
-        "Nothing recorded — may lose work",
+        "Nothing recorded. May lose work.",
       );
       expect(rowFor(AGENTS_PATH)).not.toHaveTextContent(/local edits/i);
       expect(rowFor(AGENTS_PATH).className).toContain("amber");
@@ -662,7 +731,7 @@ describe("RemoveSkillFlow", () => {
       await answered();
 
       const row = rowFor(CLAUDE_PATH);
-      expect(row).toHaveTextContent("Check didn't run — may lose work");
+      expect(row).toHaveTextContent("Check didn't run. May lose work.");
       expect(row).not.toHaveTextContent(/nothing recorded/i);
     });
 
@@ -682,7 +751,7 @@ describe("RemoveSkillFlow", () => {
       await answered();
 
       for (const row of screen.getAllByRole("listitem")) {
-        expect(row).toHaveTextContent("Check didn't run — may lose work");
+        expect(row).toHaveTextContent("Check didn't run. May lose work.");
       }
     });
 
@@ -692,7 +761,7 @@ describe("RemoveSkillFlow", () => {
 
       const rows = screen.getAllByRole("listitem");
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toHaveTextContent("Nothing recorded — may lose work");
+      expect(rows[0]).toHaveTextContent("Nothing recorded. May lose work.");
       expect(screen.getByRole("dialog")).not.toHaveTextContent(
         /removing it deletes them|copy them out/i,
       );
@@ -801,7 +870,7 @@ describe("RemoveSkillFlow", () => {
       }
       expect(screen.getByText("Writes to").className).toContain("font-ui");
       expect(
-        screen.getByText("Nothing recorded — may lose work").className,
+        screen.getByText("Nothing recorded. May lose work.").className,
       ).toContain("font-ui");
     });
 

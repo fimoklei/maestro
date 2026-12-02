@@ -1119,7 +1119,7 @@ const ON_DIALOG: Row[] = [
                 {
                   label: "/dev/acme-api",
                   version: "v1.0.0",
-                  reason: "Nothing recorded — may lose work",
+                  reason: "Nothing recorded. May lose work.",
                 },
               ],
               refused: [

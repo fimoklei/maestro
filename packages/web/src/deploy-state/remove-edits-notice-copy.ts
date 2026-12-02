@@ -1,20 +1,22 @@
+import type { KeptUnverifiedCopy } from "@maestro/core";
 import { HttpError } from "../api/http";
 import {
   IMPORT_LOCAL_EDITS,
   REMOVE_SKILL,
   UPDATE_TARGET,
 } from "../ui/control-labels";
-import type { NoticeCopy } from "../ui/notice";
+import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import {
   type Copy,
   machine,
   machineList,
+  named,
   namedList,
   phrase,
 } from "../ui/phrase";
 
-const REDEPLOYS =
-  "Removing a skill also redeploys existing skills. This would overwrite the edits.";
+const ALSO_REDEPLOYS = "Removing a skill also redeploys existing skills.";
+const REDEPLOYS = `${ALSO_REDEPLOYS} This would overwrite the edits.`;
 
 const importStep = (skills: "skill" | "skills") =>
   `Select ${IMPORT_LOCAL_EDITS} to import the updated ${skills} into the Harness. Then create a new release and select ${UPDATE_TARGET} and remove the skill.`;
@@ -26,7 +28,54 @@ export const KEPT_EDITS_BODY = {
 
 export const KEPT_EDITS_NEXT_STEP = `Other skills have local edits. ${REDEPLOYS} On the Deploy-state screen, select ${IMPORT_LOCAL_EDITS} to import the updated skills into the Harness. Then create a new release and select ${UPDATE_TARGET} and remove the skill.`;
 
-type KeptCopy = { name: string; folders: readonly string[] };
+type KeptCopy = KeptUnverifiedCopy;
+
+export const keptUnverifiedLabel = (count: number): string =>
+  count === 1
+    ? "Overwrites an unverified skill"
+    : `Overwrites ${count} unverified skills`;
+
+export function keptUnverifiedNotice(
+  kept: readonly KeptCopy[],
+): Omit<NoticeContent, "level" | "action"> {
+  const one = kept.length === 1;
+  const copies = kept.reduce(
+    (count, copy) => count + Math.max(copy.folders.length, 1),
+    0,
+  );
+  const ownFolders = kept[0]?.folders.length ?? 0;
+  const lost = !one
+    ? "their copies"
+    : ownFolders === 0
+      ? "its copy"
+      : ownFolders === 1
+        ? "that copy"
+        : "those copies";
+  const label = keptUnverifiedLabel(kept.length);
+  const detail =
+    copies === 1
+      ? "Maestro holds no record of this copy's deployed files. To keep any edits, copy its folder elsewhere before you remove the skill."
+      : "Maestro holds no record of these copies' deployed files. To keep any edits, copy their folders elsewhere before you remove the skill.";
+  const anyFolders = kept.some((copy) => copy.folders.length > 0);
+  const folders = sharedFolders(kept);
+  if (anyFolders && folders.length === 0) {
+    return {
+      label,
+      message: `${ALSO_REDEPLOYS} These skills are unverified, so any edits in their copies will be lost:`,
+      detail,
+      items: kept.map(
+        (copy) => phrase`${named(copy.name)} in ${machineList(copy.folders)}`,
+      ),
+    };
+  }
+  const where =
+    folders.length === 0 ? phrase`` : phrase` in ${machineList(folders)}`;
+  return {
+    label,
+    message: phrase`${ALSO_REDEPLOYS} ${namedList(kept.map((copy) => copy.name))} ${one ? "is" : "are"} unverified${where}, so any edits in ${lost} will be lost.`,
+    detail,
+  };
+}
 
 export function withRemoveEdits(
   notice: NoticeCopy,

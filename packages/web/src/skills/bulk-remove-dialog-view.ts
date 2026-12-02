@@ -3,7 +3,10 @@
 
 import type { RemoveDeployedSkillError } from "@maestro/core";
 import { REASON } from "../deploy-state/reason-copy";
-import { KEPT_EDITS_NEXT_STEP } from "../deploy-state/remove-edits-notice-copy";
+import {
+  KEPT_EDITS_NEXT_STEP,
+  keptUnverifiedLabel,
+} from "../deploy-state/remove-edits-notice-copy";
 import type {
   RefusalCode,
   RemovePreflightView,
@@ -50,10 +53,8 @@ export type BulkRemoveDialogView =
       confirmLabel: string;
     };
 
-// Cause — consequence, sized for a right-aligned slot. The two differ in
-// cause, not in price: nothing recorded to check against vs. never checked.
 const COST_REASON: Record<Exclude<RemoveRowWarning, "none">, string> = {
-  "cannot-verify": "Nothing recorded — may lose work",
+  "cannot-verify": "Nothing recorded. May lose work.",
   "check-failed": "Check didn't run",
 };
 
@@ -112,7 +113,11 @@ function costOf(preflight: RemovePreflightView): string | null {
         : [check.warning === "checking" ? "none" : "check-failed"];
 
   const worst = COST_ORDER.find((warning) => warnings.includes(warning));
-  return worst === undefined ? null : COST_REASON[worst];
+  if (worst !== undefined) {
+    return COST_REASON[worst];
+  }
+  const kept = preflight.keptUnverified ?? [];
+  return kept.length === 0 ? null : keptUnverifiedLabel(kept.length);
 }
 
 function isAnswered(preflight: RemovePreflightView): boolean {

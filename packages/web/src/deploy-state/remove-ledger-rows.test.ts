@@ -152,7 +152,7 @@ describe("removeLedgerRows", () => {
 
       expect(claude?.status).toBeNull();
       expect(claude?.drift).toBe(false);
-      expect(codex?.status).toBe("Nothing recorded — may lose work");
+      expect(codex?.status).toBe("Nothing recorded. May lose work.");
       expect(codex?.drift).toBe(true);
     });
 
@@ -161,7 +161,7 @@ describe("removeLedgerRows", () => {
         perFolder(answer("claude", "cannot-verify"), answer("codex", "none")),
       );
 
-      expect(claude?.status).toBe("Nothing recorded — may lose work");
+      expect(claude?.status).toBe("Nothing recorded. May lose work.");
       expect(claude?.drift).toBe(true);
       expect(codex?.status).toBeNull();
     });
@@ -170,7 +170,7 @@ describe("removeLedgerRows", () => {
       const [, codex] = rowsFor(perFolder(answer("claude", "none")));
 
       expect(codex?.name).toBe(AGENTS);
-      expect(codex?.status).toBe("Check didn't run — may lose work");
+      expect(codex?.status).toBe("Check didn't run. May lose work.");
       expect(codex?.drift).toBe(true);
     });
 
@@ -179,7 +179,7 @@ describe("removeLedgerRows", () => {
         kind: "unanswered",
         warning: "check-failed",
       })) {
-        expect(row.status).toBe("Check didn't run — may lose work");
+        expect(row.status).toBe("Check didn't run. May lose work.");
         expect(row.drift).toBe(true);
       }
     });
@@ -312,7 +312,7 @@ describe("removeLedgerRows", () => {
       { kind: "repo", warning: "cannot-verify" },
     );
 
-    expect(repo?.status).toBe("Nothing recorded — may lose work");
+    expect(repo?.status).toBe("Nothing recorded. May lose work.");
     expect(repo?.drift).toBe(true);
   });
 });

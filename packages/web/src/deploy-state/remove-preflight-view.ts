@@ -1,6 +1,7 @@
 // A check that could not run is never reported as nothing-to-lose. A refusal
 // (removal cannot happen) and a failure (cost unknown) mean opposites (#385).
 import type {
+  KeptUnverifiedCopy,
   RemoveCheck,
   RemovePreflightError,
   RemoveToolCheck,
@@ -31,7 +32,11 @@ type RemoveFolderAnswer = Omit<RemoveToolCheck, "warning"> & {
 };
 
 export type RemovePreflightView =
-  | { kind: "offered"; check: RemoveCheckState }
+  | {
+      kind: "offered";
+      check: RemoveCheckState;
+      keptUnverified?: readonly KeptUnverifiedCopy[];
+    }
   // The code rides along so a bulk run can name which refusal took the target out (#423).
   | { kind: "refused"; code: RefusalCode; notice: DeployStateNotice };
 
@@ -105,9 +110,11 @@ export function removePreflightView(query: {
   if (query.data === undefined) {
     return unanswered("checking");
   }
+  const kept = query.data.check.keptUnverified ?? [];
   return {
     kind: "offered",
     check: checkState(query.data.check),
+    ...(kept.length === 0 ? {} : { keptUnverified: kept }),
   };
 }
 

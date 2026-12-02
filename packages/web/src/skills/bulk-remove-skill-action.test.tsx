@@ -298,7 +298,7 @@ describe("BulkRemoveRun", () => {
     });
     expect(group).toHaveTextContent("/dev/acme-web");
     expect(group).toHaveTextContent("v1.0.0");
-    expect(group).toHaveTextContent("Nothing recorded — may lose work");
+    expect(group).toHaveTextContent("Nothing recorded. May lose work.");
     expect(
       screen.getByRole("button", {
         name: "Remove from 2 targets · 1 may lose work",
@@ -909,7 +909,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
             warning: "cannot-verify-local-edits",
           },
         ],
-        "Nothing recorded — may lose work",
+        "Nothing recorded. May lose work.",
       ],
       // An answer naming no tool measured nothing.
       [[], "Check didn't run"],
@@ -952,6 +952,42 @@ describe("BulkRemoveRun — once the checks answer", () => {
       } else {
         expect(group).toHaveTextContent(cost);
       }
+      unmount();
+    }
+  });
+
+  it("prices a target whose removal overwrites Unverified copies of skills that stay", async () => {
+    const kept = [
+      { name: "prototype", folders: [] },
+      { name: "caveman", folders: [] },
+    ];
+    const cases: [unknown, string][] = [
+      [
+        { scope: "repo", warning: null, keptUnverified: kept },
+        "Overwrites 2 unverified skills",
+      ],
+      [
+        {
+          scope: "repo",
+          warning: "cannot-verify-local-edits",
+          keptUnverified: kept,
+        },
+        "Nothing recorded. May lose work.",
+      ],
+    ];
+    for (const [check, cost] of cases) {
+      stubServer({ preflight: () => jsonResponse({ check }) });
+      const { unmount } = renderWithQuery(<Opener targets={[LEGACY]} />);
+      await openDialog();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /^Remove from 1 target/ }),
+        ).toBeEnabled(),
+      );
+
+      expect(
+        screen.getByRole("group", { name: /Loses work/ }),
+      ).toHaveTextContent(cost);
       unmount();
     }
   });

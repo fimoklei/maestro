@@ -45,6 +45,7 @@ export const AllClean: Story = {};
 
 export const LosesWork: Story = {
   args: {
+    targetCount: 5,
     view: {
       kind: "grouped",
       clean: {
@@ -55,18 +56,23 @@ export const LosesWork: Story = {
         {
           label: "/dev/acme-api",
           version: "v1.0.0",
-          reason: "Nothing recorded — may lose work",
+          reason: "Nothing recorded. May lose work.",
         },
         {
           label: "/dev/design-tokens",
           version: "v1.2.0",
           reason: "Check didn't run",
         },
+        {
+          label: "/dev/docs-site",
+          version: "v1.2.0",
+          reason: "Overwrites 2 unverified skills",
+        },
       ],
       refused: [],
       refusedNote: null,
-      removableCount: 4,
-      confirmLabel: "Remove from 4 targets · 2 may lose work",
+      removableCount: 5,
+      confirmLabel: "Remove from 5 targets · 3 may lose work",
     },
   },
 };

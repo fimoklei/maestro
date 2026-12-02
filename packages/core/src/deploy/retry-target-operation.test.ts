@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DeployedContentState, DeployTarget } from "./deploy-skill";
+import type { DeployTarget } from "./deploy-skill";
 import { copiesIn } from "./deployed-content.fake";
 import { InFlightLocks } from "./in-flight-locks";
 import { RetryTargetOperation } from "./retry-target-operation";
@@ -21,7 +21,7 @@ function buildUseCase({
   readLockfile,
   outcomes = silentFolders,
 }: {
-  state?: DeployedContentState;
+  state?: Parameters<typeof copiesIn>[0];
   readLockfile?: () => Promise<never>;
   outcomes?: RetryOutcomes;
 } = {}) {
@@ -316,6 +316,24 @@ describe("RetryTargetOperation", () => {
       copyReceipt: expect.any(String),
     });
     expect(world.calls).toEqual([]);
+  });
+
+  it("refuses over local edits in a skill that stays, before apm.yml or the record change", async () => {
+    const { world, retry } = buildUseCase({
+      state: (name) => (name === "prototype" ? "diverged" : "clean"),
+    });
+    world.seed({ release: "v0.6.0", skills: ["prototype"] });
+    await world.operations.begin(interrupted);
+    const manifest = world.files.get("/target/apm.yml");
+    const record = await world.operations.read("/repo");
+
+    expect(await retry.execute({ target })).toMatchObject({
+      ok: false,
+      error: "deployed-diverged-from-lock",
+    });
+    expect(world.calls).toEqual([]);
+    expect(world.files.get("/target/apm.yml")).toBe(manifest);
+    expect(await world.operations.read("/repo")).toEqual(record);
   });
 
   it("runs once the reader consents to the copy the retry just read", async () => {

@@ -936,6 +936,21 @@ describe("UpdateTarget.run", () => {
     expect(running.world.calls).toStrictEqual([]);
   });
 
+  it("refuses over local edits in a skill that stays, before apm.yml or the record change", async () => {
+    const running = await confirmed({ copies: { grill: "diverged" } });
+    const manifest = running.world.files.get(`${TREE_ROOT}/apm.yml`);
+
+    const result = await running.run({ token: running.token });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: "deployed-diverged-from-lock",
+    });
+    expect(running.world.calls).toStrictEqual([]);
+    expect(running.world.files.get(`${TREE_ROOT}/apm.yml`)).toBe(manifest);
+    expect(await running.world.operations.read("/repo")).toBeNull();
+  });
+
   it("asks for consent before it overwrites an edited copy, and takes it once", async () => {
     const running = await confirmed({ copies: { tdd: "diverged" } });
 
