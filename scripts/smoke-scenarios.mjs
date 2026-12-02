@@ -18,6 +18,7 @@ import {
   FIXTURE_RELEASES,
   fixtureRedirectEnv,
   publishFixtureRelease,
+  pullClone,
   pushUnreleasedChange,
   releasesUpTo,
 } from "./fixture-harness.mjs";
@@ -512,6 +513,7 @@ async function wipe(api, paths) {
 
 async function refreshAndCheckMirror(api, paths, commits, release) {
   const refreshed = await api.post("/api/harness/refresh", {});
+  pullClone(paths.clone);
   const problem = releaseMirrorProblem({
     expected: Object.fromEntries(
       releasesUpTo(release).map((tag) => [tag, commits[tag]]),

@@ -112,3 +112,9 @@ export function pushUnreleasedChange({ workDir, bareDir, skill }) {
   git(workDir, ["commit", "-q", "-am", `Edit ${skill} after the last release`]);
   git(workDir, ["push", "-q", bareDir, "HEAD:refs/heads/main"]);
 }
+
+export function pullClone(cloneDir) {
+  try {
+    execFileSync("git", ["-C", cloneDir, "merge", "-q", "--ff-only", "@{u}"]);
+  } catch {}
+}

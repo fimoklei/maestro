@@ -433,6 +433,36 @@ describe("Promote", () => {
     });
   });
 
+  it("pushes a re-edit of the author's own merged change while the clone lags", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.ownAuthor = "fimoklei";
+    git.commit("merged", { tdd: "mine-1" }, { parent: "base" });
+    git.tip = "merged";
+    git.working = { tdd: "mine-2" };
+
+    await expect(
+      buildPromote(git).execute(skillRef("tdd")),
+    ).resolves.toMatchObject({ ok: true });
+    expect(git.pushed.map((push) => push.base)).toEqual(["merged"]);
+  });
+
+  it("refuses a teammate's merged change while the clone lags", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.ownAuthor = "fimoklei";
+    git.commit(
+      "merged",
+      { tdd: "theirs" },
+      { parent: "base", author: "teammate" },
+    );
+    git.tip = "merged";
+    git.working = { tdd: "mine" };
+
+    await expect(buildPromote(git).execute(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "concurrent-change",
+    });
+  });
+
   it("still pushes the author's own unpushed commit, never mistaking it for a teammate's", async () => {
     const git = new InMemoryHarnessGit();
     git.commit("head", { tdd: "old" });

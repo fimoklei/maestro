@@ -188,29 +188,15 @@ describe("HarnessFetchGate", () => {
     expect(fetched).toEqual([ROOT]);
   });
 
-  it("reports the fetch before the clone catches up, so no read pairs the new refs with an old review read", async () => {
+  it("never moves the clone with what the fetch brought", async () => {
     const git = new InMemoryHarnessGit().settled({ tdd: "ours" }, "aaa");
-    git.cloneSync = "behind";
-    git.teammatePushes("bbb", { tdd: "theirs" });
-    const caughtUpWhenReported: string[][] = [];
-    const { gate } = buildGate(git, () =>
-      caughtUpWhenReported.push([...git.caughtUp]),
-    );
-
-    await gate.fetchFresh(ROOT);
-
-    expect(caughtUpWhenReported).toEqual([[]]);
-    expect(git.caughtUp).toEqual(["bbb"]);
-  });
-
-  it("catches the clone up with what the fetch brought", async () => {
-    const git = new InMemoryHarnessGit().settled({ tdd: "ours" }, "aaa");
-    git.cloneSync = "behind";
     git.teammatePushes("bbb", { tdd: "theirs" });
     const { gate } = buildGate(git);
 
     await gate.fetchRecent(ROOT);
 
-    expect(git.caughtUp).toEqual(["bbb"]);
+    expect(git.tip).toBe("bbb");
+    expect(git.head).toBe("aaa");
+    expect(git.working).toEqual({ tdd: "ours" });
   });
 });

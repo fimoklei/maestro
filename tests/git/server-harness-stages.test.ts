@@ -59,29 +59,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     ]);
   });
 
-  it("clears a carried-back change from Pending proposal once its proposal merges", async () => {
-    // #978: the change stays uncommitted after Propose change, and merging it
-    // on GitHub moved nothing locally.
-    const app = makeApp();
-    await writeSkill("tdd", "carried back");
-    await promote(app, "tdd");
-    await git(
-      stages.remote,
-      "update-ref",
-      "refs/heads/main",
-      "refs/heads/maestro/tdd",
-    );
-
-    const state = await refresh(app);
-
-    expect(rowsOf(state.stages.proposal)).toEqual([]);
-    expect(state.cloneSync).toBe("current");
-    expect((await git(stages.root, "status", "--porcelain")).stdout).toBe("");
-    expect((await git(stages.root, "rev-parse", "HEAD")).stdout).toBe(
-      (await git(stages.root, "rev-parse", "origin/main")).stdout,
-    );
-  });
-
   // #1738: a merge on GitHub shows in one stage, never beside a remembered open request.
   it("moves a skill merged on GitHub from Pending review to Pending release on the next refresh", async () => {
     const app = makeApp();

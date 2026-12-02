@@ -48,10 +48,6 @@ export async function withdrawOnDefaultBranch(
   withdrawal: DefaultBranchWithdrawal,
   deps: { pushLandsWhereItFetched: () => Promise<boolean> },
 ): Promise<WithdrawalPushOutcome> {
-  const head = await runGitText(root, ["rev-parse", "HEAD"]);
-  if (head !== withdrawal.tip) {
-    return "clone-not-current";
-  }
   if (!(await deps.pushLandsWhereItFetched())) {
     return "push-elsewhere";
   }

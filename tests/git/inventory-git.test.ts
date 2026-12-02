@@ -78,6 +78,41 @@ describe("InventoryGitAdapter", () => {
     );
   });
 
+  it("sees no divergence when the checkout only lags a newer tag", async () => {
+    await writeFile(
+      join(root, ".apm", "skills", "tdd", "SKILL.md"),
+      "---\nname: tdd\ndescription: Released later\n---\n",
+      "utf8",
+    );
+    await git("commit", "-am", "edit tdd");
+    await git("tag", "v0.2.0");
+    await git("reset", "-q", "--hard", "v0.1.0");
+
+    await expect(adapter().skillDivergesFromTag("v0.2.0", "tdd")).resolves.toBe(
+      false,
+    );
+  });
+
+  it("detects an edit on a checkout that lags a newer tag", async () => {
+    await writeFile(
+      join(root, ".apm", "skills", "tdd", "SKILL.md"),
+      "---\nname: tdd\ndescription: Released later\n---\n",
+      "utf8",
+    );
+    await git("commit", "-am", "edit tdd");
+    await git("tag", "v0.2.0");
+    await git("reset", "-q", "--hard", "v0.1.0");
+    await writeFile(
+      join(root, ".apm", "skills", "tdd", "SKILL.md"),
+      "---\nname: tdd\ndescription: Edited locally\n---\n",
+      "utf8",
+    );
+
+    await expect(adapter().skillDivergesFromTag("v0.2.0", "tdd")).resolves.toBe(
+      true,
+    );
+  });
+
   it("detects a tracked file edited since the tag", async () => {
     await writeFile(
       join(root, ".apm", "skills", "tdd", "SKILL.md"),
@@ -326,31 +361,34 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
       fetched: () => {},
     }).fetchFresh(root);
 
-  it("clears a carried-back change once it is released, and catches up", async () => {
-    // #978: deploy never reads a landed change as local work.
+  it("reads a carried-back change as released once it is, and moves nothing", async () => {
     await writeFile(
       join(author, ".apm", "skills", "tdd", "SKILL.md"),
       "---\nname: tdd\ndescription: Carried back\n---\n",
       "utf8",
     );
     await git(author, "commit", "-am", "carry back tdd");
-    await git(author, "push", "origin", "main");
+    await git(author, "tag", "v0.2.0");
+    await git(author, "push", "origin", "main", "v0.2.0");
     await writeFile(
       join(root, ".apm", "skills", "tdd", "SKILL.md"),
       "---\nname: tdd\ndescription: Carried back\n---\n",
       "utf8",
     );
+    const before = await git(root, "rev-parse", "HEAD");
 
     await syncBeforeDeploy();
 
-    const status = await git(root, "status", "--porcelain");
-    const head = await git(root, "rev-parse", "HEAD", "origin/main");
-    expect(status.stdout).toBe("");
-    const [local, upstream] = head.stdout.trim().split("\n");
-    expect(local).toBe(upstream);
+    await expect(adapter().skillDivergesFromTag("v0.2.0", "tdd")).resolves.toBe(
+      false,
+    );
+    expect((await git(root, "status", "--porcelain")).stdout).toBe(
+      " M .apm/skills/tdd/SKILL.md\n",
+    );
+    expect((await git(root, "rev-parse", "HEAD")).stdout).toBe(before.stdout);
   });
 
-  it("catches up a clean clone left behind by a merged release", async () => {
+  it("reads a clean clone left behind by a merged release as no local change", async () => {
     await addSkill(author, "fresh");
     await git(author, "add", ".");
     await git(author, "commit", "-m", "add fresh skill");
@@ -391,7 +429,7 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
     ).resolves.toBe(false);
   });
 
-  it("finds a release whose commit no remote branch reaches", async () => {
+  it("finds a release whose commit no remote branch reaches, never as a local change", async () => {
     await git(author, "checkout", "--detach");
     await addSkill(author, "orphan");
     await git(author, "add", ".");
@@ -406,7 +444,7 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
     );
     await expect(
       adapter().skillDivergesFromTag("v0.3.0", "orphan"),
-    ).resolves.toBe(true);
+    ).resolves.toBe(false);
   });
 
   it("reads a moved release tag at its new commit, not the stale local one", async () => {
@@ -428,7 +466,7 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
     ).resolves.toBe(false);
   });
 
-  it("still reports a released skill this clone has neither tracked nor on disk", async () => {
+  it("reads a released skill this clone has neither tracked nor on disk as no local change", async () => {
     await addSkill(author, "fresh");
     await git(author, "add", ".");
     await git(author, "commit", "-m", "add fresh skill");
@@ -439,7 +477,7 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
 
     await expect(
       adapter().skillDivergesFromTag("v0.2.0", "fresh"),
-    ).resolves.toBe(true);
+    ).resolves.toBe(false);
   });
 
   it("leaves a clone with real local edits standing, never overwriting them", async () => {

@@ -2,7 +2,6 @@ import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
-import { catchUpClone, readCloneSync } from "../git/catch-up-clone";
 import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
@@ -43,6 +42,7 @@ import {
   deleteProposalBranch,
   readBranchAuthorship,
   readCommitEmail,
+  readOwnSharedChanges,
   readUnproposedFiles,
 } from "./proposal-branch-git";
 import { type ProposalKind, proposalTitle } from "./proposal-request";
@@ -50,6 +50,7 @@ import type { ListSubject, ProposalSubject } from "./proposal-subject";
 import { pushesWhereItFetched } from "./push-destination";
 import type {
   BranchAuthorship,
+  CloneSync,
   DefaultBranchWithdrawal,
   FileAtRef,
   HarnessFacts,
@@ -483,8 +484,11 @@ export class HarnessGitAdapter implements HarnessGitPort {
     return runGitText(root, ["merge-base", remoteCommit, "HEAD"]);
   }
 
-  catchUp = catchUpClone;
-  readCloneSync = readCloneSync;
+  readOwnSharedChanges = readOwnSharedChanges;
+
+  async readCloneSync(root: string): Promise<CloneSync> {
+    return (await this.refExists(root, "HEAD")) ? "current" : "unreadable";
+  }
 
   readLocalHeadCommit(root: string): Promise<string | null> {
     return runGitText(root, ["rev-parse", "HEAD"]);

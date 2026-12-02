@@ -14,6 +14,7 @@ import {
   type ViewerRead,
   waitingOn,
 } from "./harness-review-port";
+import { isOwnChange, isSharedChange, type ThreeWay } from "./own-change";
 import {
   CATEGORIES_SUBJECT,
   type ProposalSubject,
@@ -71,10 +72,31 @@ const isLocalDeletion = ({
 }: Pick<SkillTreeHashes, "local" | "working">): boolean =>
   local !== null && working === null;
 
-export const isConcurrentlyChanged = (
-  { remote, local }: Pick<SkillTreeHashes, "remote" | "local">,
-  atMergeBase: string | null | undefined,
-) => remote !== local && (atMergeBase === undefined || remote !== atMergeBase);
+const threeWayOf = (
+  trees: HarnessMovementTrees,
+  atMergeBase: Record<string, string> | null,
+  ref: PrimitiveRef,
+): ThreeWay => ({
+  base:
+    atMergeBase === null
+      ? (trees[ref.type].local[ref.name] ?? null)
+      : (atMergeBase[primitiveKey(ref)] ?? null),
+  shared: trees[ref.type].remote[ref.name] ?? null,
+  working: trees[ref.type].working[ref.name] ?? null,
+});
+
+export const sharedChangesAgainstWork = (
+  trees: HarnessMovementTrees,
+  atMergeBase: Record<string, string> | null,
+): PrimitiveRef[] =>
+  everyPrimitive(trees, null).filter((ref) => {
+    const threeWay = threeWayOf(trees, atMergeBase, ref);
+    return (
+      isSharedChange(threeWay) &&
+      (threeWay.working !== threeWay.shared ||
+        Object.hasOwn(trees[ref.type].promote, ref.name))
+    );
+  });
 
 export type StageStatus = ProposalStatus | ReviewStatus | ReleaseStatus;
 
@@ -140,6 +162,7 @@ export type StageInput = {
   trees: HarnessMovementTrees | null;
   list: ListProposalRefs | null;
   atMergeBase: Record<string, string> | null;
+  ownSharedChanges: ReadonlySet<string>;
   review: HarnessReviewRead;
   viewer: ViewerRead;
   release: ReleaseMovement[] | null;
@@ -422,7 +445,7 @@ const proposalStage = (
   input: StageInput,
   matches: Matches,
 ): HarnessStageRead => {
-  const { trees, atMergeBase, review } = input;
+  const { trees, atMergeBase, ownSharedChanges, review } = input;
   const link = linkFor(input.viewer);
   if (trees === null) {
     return { outcome: "unknown" };
@@ -437,10 +460,11 @@ const proposalStage = (
       local: typed.local[ref.name] ?? null,
       working: typed.working[ref.name] ?? null,
     };
+    const threeWay = threeWayOf(trees, atMergeBase, ref);
     const proposal = primitiveProposal(typed, ref, matches, complete);
     const waiting =
       proposal === null
-        ? hashes.working !== hashes.remote && hashes.working !== hashes.local
+        ? isOwnChange(threeWay)
         : hashes.working !== proposal.tree;
     if (!waiting) {
       continue;
@@ -452,7 +476,11 @@ const proposalStage = (
         "pending-proposal",
         ref,
         proposal === null ? "not-yet-proposed" : "new-local-work",
-        changeOf(isLocalDeletion(hashes), hashes.remote),
+        changeOf(
+          hashes.working === null &&
+            (hashes.local !== null || threeWay.base !== null),
+          hashes.remote,
+        ),
       ),
       restorable: isRestorable(trees, ref),
       onDisk: isOnDisk(trees, ref),
@@ -461,12 +489,8 @@ const proposalStage = (
         proposal === null
           ? { kind: "default-branch" }
           : { kind: "proposal", number: sole?.number ?? null },
-      concurrentChange: isConcurrentlyChanged(
-        hashes,
-        atMergeBase === null
-          ? undefined
-          : (atMergeBase[primitiveKey(ref)] ?? null),
-      ),
+      concurrentChange:
+        isSharedChange(threeWay) && !ownSharedChanges.has(primitiveKey(ref)),
       waitingOn: waitFor(input, matches, ref),
       localOnly:
         hashes.remote === null && hashes.local === null && branch === undefined,

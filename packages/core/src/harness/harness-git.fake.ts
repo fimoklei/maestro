@@ -21,6 +21,7 @@ import {
   parsePrimitiveListing,
   parseProposalBranch,
   primitiveEntry,
+  primitiveKey,
   primitivePath,
   proposalBranchLeaf,
 } from "./harness-primitive";
@@ -86,6 +87,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   readonly unreadable = new Set<string>();
   readonly unlistableRoots = new Set<string>();
   cloneSync: CloneSync = "current";
+  ownAuthor: string | null = null;
   ambiguity: WorktreeAmbiguity | null = null;
   staged: Record<string, boolean | null> = {};
 
@@ -121,7 +123,6 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     [];
   readonly withdrawals: { commit: string; message: string }[] = [];
   readonly deletedBranches: string[] = [];
-  readonly caughtUp: string[] = [];
   readonly treeReads: string[] = [];
   movementReads = 0;
   readonly mergeBaseAsks: string[] = [];
@@ -241,19 +242,6 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     };
   }
 
-  async catchUp(root: string): Promise<void> {
-    this.at(root);
-    if (this.cloneSync !== "behind" || this.tip === null) {
-      return;
-    }
-    this.caughtUp.push(this.tip);
-    this.head = this.tip;
-    const content = this.contentAt(this.tip);
-    this.working = { ...(content?.skills ?? {}) };
-    this.workingPrompts = { ...(content?.prompts ?? {}) };
-    this.cloneSync = "current";
-  }
-
   async readCloneSync(root: string): Promise<CloneSync> {
     this.at(root);
     return this.cloneSync;
@@ -330,13 +318,35 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   ): Promise<Record<string, string | null>> {
     this.at(root);
     return Object.fromEntries(
-      refs.map((each) => [subjectKey(each), this.lastAuthor(ref, each)]),
+      refs.map((each) => [subjectKey(each), this.lastAuthor(ref, each, null)]),
     );
   }
 
-  private lastAuthor(ref: string, subject: ProposalSubject): string | null {
+  async readOwnSharedChanges(
+    root: string,
+    base: string | null,
+    shared: string,
+    refs: readonly PrimitiveRef[],
+  ): Promise<ReadonlySet<string>> {
+    this.at(root);
+    return new Set(
+      refs
+        .filter(
+          (ref) =>
+            this.ownAuthor !== null &&
+            this.lastAuthor(shared, ref, base) === this.ownAuthor,
+        )
+        .map(primitiveKey),
+    );
+  }
+
+  private lastAuthor(
+    ref: string,
+    subject: ProposalSubject,
+    stopAt: string | null,
+  ): string | null {
     let id: string | null = ref === "HEAD" ? this.head : ref;
-    while (id !== null) {
+    while (id !== null && id !== stopAt) {
       const commit = this.commits.get(id);
       if (commit === undefined) {
         return null;
@@ -616,9 +626,6 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     withdrawal: DefaultBranchWithdrawal,
   ): Promise<WithdrawalPushOutcome> {
     this.at(root);
-    if (this.head !== withdrawal.tip) {
-      return "clone-not-current";
-    }
     if (!this.pushesWhereItFetched) {
       return "push-elsewhere";
     }
@@ -647,8 +654,10 @@ export class InMemoryHarnessGit implements HarnessGitPort {
       { parent: withdrawal.tip, prompts, files },
     );
     this.withdrawals.push({ commit: id, message: withdrawal.message });
+    if (this.head === withdrawal.tip) {
+      this.head = id;
+    }
     this.tip = id;
-    this.head = id;
     return "pushed";
   }
 

@@ -4,6 +4,7 @@
 - **Date:** 2026-10-30 (spec #1727, ticket #1729)
 - **Supersedes:** #1642 stories 8 ("no change reaches the default branch
   unreviewed") and 11 ("nothing committed or pushed by the withdrawal itself")
+- **Amended:** 2026-12-02, [#2055](https://github.com/fimoklei/maestro/issues/2055) — point 1: a clone whose `HEAD` is not the tip no longer refuses.
 
 ## Context
 
@@ -21,11 +22,13 @@ release. The Working Harness is never written, so the author's copy then reads
 as *Not yet proposed*.
 
 1. One port method, `withdrawOnDefaultBranch`, owns the whole git side: it
-   refuses a clone whose `HEAD` is not the tip the confirmation read, builds
-   the commit in a throwaway index, pushes with a lease on that tip (the
-   pattern of ADR-0023), settles an unclear answer by asking the remote, and
-   then moves the local branch and resets only the withdrawn paths in the
-   index. The working tree is never touched.
+   builds the commit in a throwaway index, pushes with a lease on the tip the
+   confirmation read (the pattern of ADR-0023), settles an unclear answer by
+   asking the remote, and then, only when `HEAD` is that tip, moves the local
+   branch and resets only the withdrawn paths in the index. The working tree is
+   never touched. This is the one write that moves the clone (ADR-0021 point
+   14): without it, the author's copy equals Base and leaves Pending proposal,
+   and their next pull overwrites it.
 2. A refused push never falls back to a pull request.
 3. The commit names the merged pull request when the review read knows it.
 

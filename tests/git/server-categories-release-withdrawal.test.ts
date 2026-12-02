@@ -1,6 +1,3 @@
-// Withdraw from release on the Categories row over a real clone and a bare
-// remote; GitHub is stubbed at the port. The withdrawal commit, the clone's
-// working tree after it, catch-up, and a new pull request afterwards.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -68,7 +65,6 @@ describe("Withdraw from release on the Categories row of a real Harness", {
     await git(github, "push", "origin", "main");
   };
 
-  // The operator's list `names`, proposed, merged and caught up in the clone.
   const mergedList = async (app: HarnessStagesApp, names: string[]) => {
     for (const name of names) {
       await post(app, "/api/categories", { name });
@@ -85,6 +81,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
         headCommit: head,
       }),
     ]);
+    await git(h.root, "pull", "-q", "--ff-only", "origin", "main");
     await h.refresh(app);
     expect(await cloneFile()).toBe(await mainFile());
   };
@@ -113,7 +110,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
   };
 
   describe("the withdrawal commit and the clone", () => {
-    it("removes the file the latest release lacks, on main and in the clone, and catch-up runs afterwards", async () => {
+    it("removes the file the latest release lacks, on main and in the clone, and a later Read leaves the clone there", async () => {
       const app = h.makeApp();
       await mergedList(app, ["Planning"]);
 
@@ -123,15 +120,13 @@ describe("Withdraw from release on the Categories row of a real Harness", {
       expect(await mainFile()).toBeNull();
       expect(await cloneFile()).toBeNull();
       expect(await cloneStatus()).toBe("");
-      // A teammate's change lands; the clone follows it.
       await git(github, "pull", "-q", "origin", "main");
       await writeFile(join(github, "apm.yml"), "name: harness-2\n");
       await git(github, "commit", "-qam", "teammate");
       await git(github, "push", "origin", "main");
+      const withdrawn = (await git(h.root, "rev-parse", "HEAD")).stdout;
       const after = await h.refresh(app);
-      expect((await git(h.root, "rev-parse", "HEAD")).stdout.trim()).toBe(
-        await onRemote("rev-parse", "refs/heads/main"),
-      );
+      expect((await git(h.root, "rev-parse", "HEAD")).stdout).toBe(withdrawn);
       expect(rowsOf(after.stages.release)).toEqual([]);
     });
 

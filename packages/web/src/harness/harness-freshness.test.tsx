@@ -73,32 +73,30 @@ describe("Harness freshness and failed reads", () => {
     ]);
   });
 
-  it("states a clone the check could not catch up", async () => {
+  it("states a clone whose last commit the check could not read", async () => {
     stubHarnessServer({
       read: { body: RELEASED },
-      refresh: { body: { ...RELEASED, cloneSync: "local-changes" } },
+      refresh: { body: { ...RELEASED, cloneSync: "unreadable" } },
     });
     renderHarness();
 
     expect(
-      await screen.findAllByText("Harness clone not updated"),
+      await screen.findAllByText("Couldn't read your clone's last commit"),
     ).toHaveLength(1);
     expect(
       screen.getByText(
-        "Your local changes are as they were. Commit or undo them in your Git tool, then select Re-read Harness.",
+        "Check your clone with your Git tool, then select Re-read Harness.",
       ),
     ).toBeInTheDocument();
   });
 
   it("waits for the open-time check before stating where the clone stands", async () => {
-    // The plain read paints the clone before the check catches it up, so its
-    // reading is the one the check is about to replace (#978).
     let release = () => {};
     const heldUntil = new Promise<void>((resolve) => {
       release = resolve;
     });
     stubHarnessServer({
-      read: { body: { ...RELEASED, cloneSync: "local-changes" } },
+      read: { body: { ...RELEASED, cloneSync: "unreadable" } },
       refresh: { body: RELEASED, heldUntil },
     });
     renderHarness();
@@ -108,7 +106,7 @@ describe("Harness freshness and failed reads", () => {
       screen.getByRole("button", { name: "Re-read Harness" }),
     ).toHaveAttribute("aria-busy", "true");
     expect(
-      screen.queryByText("Harness clone not updated"),
+      screen.queryByText("Couldn't read your clone's last commit"),
     ).not.toBeInTheDocument();
 
     release();
@@ -118,7 +116,7 @@ describe("Harness freshness and failed reads", () => {
       ).not.toHaveAttribute("aria-busy"),
     );
     expect(
-      screen.queryByText("Harness clone not updated"),
+      screen.queryByText("Couldn't read your clone's last commit"),
     ).not.toBeInTheDocument();
   });
 

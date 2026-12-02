@@ -95,6 +95,7 @@ const stages = (over: Partial<SkillStageInput> = {}) => {
     origin: ORIGIN,
     defaultBranch: "main",
     atMergeBase: null,
+    ownSharedChanges: new Set(),
     review: EMPTY_READ,
     viewer: { outcome: "read", login: "fimoklei" },
     ...rest,
@@ -1266,6 +1267,7 @@ describe("a skill and a prompt with one name", () => {
       defaultBranch: "main",
       trees: { skill: edited, prompt: edited },
       atMergeBase: null,
+      ownSharedChanges: new Set(),
       review: reviewOf([request({ headBranch: "maestro/prompt.tdd" })]),
       viewer: { outcome: "read", login: "fimoklei" },
       release: [
@@ -1303,6 +1305,7 @@ describe("a prompt imported under a deleted name", () => {
       defaultBranch: "main",
       trees: { skill: NO_PROMPTS, prompt },
       atMergeBase: null,
+      ownSharedChanges: new Set(),
       review: EMPTY_READ,
       viewer: { outcome: "read", login: "fimoklei" },
       release: [],

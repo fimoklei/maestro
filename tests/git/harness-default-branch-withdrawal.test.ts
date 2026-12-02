@@ -85,12 +85,11 @@ describe("withdrawing on the default branch", { timeout: 40_000 }, () => {
     );
   });
 
-  it("keeps the author's copy of an added item through a later catch-up", async () => {
+  it("keeps the author's copy of an added item", async () => {
     await writeSkill("review", "new review");
     await merge("add review");
 
     expect(await withdraw([review])).toBe("pushed");
-    await adapter().catchUp(stages.root);
 
     expect(await skillText("review")).toContain("new review");
     expect(
@@ -113,7 +112,7 @@ describe("withdrawing on the default branch", { timeout: 40_000 }, () => {
     expect(await remoteTip()).toBe(moved);
   });
 
-  it("refuses a clone whose HEAD is not the tip, and writes nothing", async () => {
+  it("withdraws from a clone whose HEAD is not the tip, leaving HEAD where it was", async () => {
     await writeSkill("tdd", "merged after the release");
     await merge("edit tdd");
     const tip = await remoteTip();
@@ -122,8 +121,8 @@ describe("withdrawing on the default branch", { timeout: 40_000 }, () => {
     await git(stages.root, "commit", "-m", "local commit");
     const head = await out(stages.root, "rev-parse", "HEAD");
 
-    expect(await withdraw([tdd], { tip })).toBe("clone-not-current");
-    expect(await remoteTip()).toBe(tip);
+    expect(await withdraw([tdd], { tip })).toBe("pushed");
+    expect(await out(stages.remote, "rev-parse", "main^")).toBe(tip);
     expect(await out(stages.root, "rev-parse", "HEAD")).toBe(head);
   });
 
