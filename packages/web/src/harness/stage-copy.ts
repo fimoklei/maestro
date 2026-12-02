@@ -287,7 +287,7 @@ export function detailSentence(
 
 const MAKE_THE_CHANGES = `Make the changes in your clone, then select Update proposal under ${STAGE_NAMES["pending-proposal"]}.`;
 
-const PROPOSE_IT = "You can propose it for review.";
+const PROPOSE_IT = `Select ${PROPOSE_CHANGE}.`;
 
 export function paneDetailSentence(
   row: HarnessStageRow,
@@ -304,20 +304,20 @@ export function paneDetailSentence(
   switch (row.status) {
     case "not-yet-proposed":
       if (row.change === "deletion") {
-        return `This ${noun} is deleted in your clone but still in ${NEXT_RELEASE}. You can propose the deletion for review.`;
+        return `This ${noun} is deleted in your clone but still in ${NEXT_RELEASE}. ${PROPOSE_IT}`;
       }
       if (row.change === "addition") {
         return `This ${noun} isn't in ${NEXT_RELEASE} yet. ${PROPOSE_IT}`;
       }
       return offersDiscard(row)
-        ? `Your local copy differs from ${NEXT_RELEASE}. ${PROPOSE_IT} Or select ${DISCARD_CHANGE} to match ${NEXT_RELEASE}.`
+        ? `Your local copy differs from ${NEXT_RELEASE}. Select ${PROPOSE_CHANGE}, or select ${DISCARD_CHANGE} to match ${NEXT_RELEASE}.`
         : `Your local copy differs from ${NEXT_RELEASE}. ${PROPOSE_IT}`;
     case "new-local-work":
       return first(row) === ""
-        ? `You edited this ${noun} after preparing its proposal. You can update the proposal with your edits.`
-        : `You edited this ${noun} after pull request ${first(row)}. You can update the proposal with your edits.`;
+        ? `You edited this ${noun} after preparing its proposal. Select Update proposal.`
+        : `You edited this ${noun} after pull request ${first(row)}. Select Update proposal.`;
     case "pull-request-missing":
-      return "The proposal branch is on GitHub without a pull request. You can create a pull request for it.";
+      return `The proposal branch is on GitHub without a pull request. Select ${CREATE_PULL_REQUEST}.`;
     case "proposal-closed": {
       const [closed] = row.requests;
       if (
@@ -327,8 +327,8 @@ export function paneDetailSentence(
         return shared;
       }
       return closed?.byOther === true
-        ? phrase`${named(closed.author)}'s pull request ${first(row)} was closed without merging. You can propose your own change.`
-        : `Pull request ${first(row)} was closed without merging. You can reopen the proposal to continue it.`;
+        ? phrase`${named(closed.author)}'s pull request ${first(row)} was closed without merging. Select ${PROPOSE_CHANGE} to propose your own change.`
+        : `Pull request ${first(row)} was closed without merging. Select Reopen proposal.`;
     }
     default:
       return shared;

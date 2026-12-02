@@ -661,57 +661,57 @@ describe("the detail pane's sentence", () => {
     [
       "not-yet-proposed",
       { change: "addition", requests: [] },
-      "This skill isn't in the next release yet. You can propose it for review.",
+      "This skill isn't in the next release yet. Select Propose change.",
     ],
     [
       "not-yet-proposed",
       { change: "addition", requests: [], type: "prompt" },
-      "This prompt isn't in the next release yet. You can propose it for review.",
+      "This prompt isn't in the next release yet. Select Propose change.",
     ],
     [
       "not-yet-proposed",
       { requests: [], remoteTree: "remote-tdd" },
-      "Your local copy differs from the next release. You can propose it for review. Or select Discard change to match the next release.",
+      "Your local copy differs from the next release. Select Propose change, or select Discard change to match the next release.",
     ],
     [
       "not-yet-proposed",
       { requests: [] },
-      "Your local copy differs from the next release. You can propose it for review.",
+      "Your local copy differs from the next release. Select Propose change.",
     ],
     [
       "not-yet-proposed",
       { change: "deletion", requests: [] },
-      "This skill is deleted in your clone but still in the next release. You can propose the deletion for review.",
+      "This skill is deleted in your clone but still in the next release. Select Propose change.",
     ],
     [
       "not-yet-proposed",
       { change: "deletion", requests: [], type: "prompt" },
-      "This prompt is deleted in your clone but still in the next release. You can propose the deletion for review.",
+      "This prompt is deleted in your clone but still in the next release. Select Propose change.",
     ],
     [
       "new-local-work",
       {},
-      "You edited this skill after pull request #45. You can update the proposal with your edits.",
+      "You edited this skill after pull request #45. Select Update proposal.",
     ],
     [
       "new-local-work",
       { requests: [], type: "prompt" },
-      "You edited this prompt after preparing its proposal. You can update the proposal with your edits.",
+      "You edited this prompt after preparing its proposal. Select Update proposal.",
     ],
     [
       "pull-request-missing",
       { requests: [] },
-      "The proposal branch is on GitHub without a pull request. You can create a pull request for it.",
+      "The proposal branch is on GitHub without a pull request. Select Create pull request.",
     ],
     [
       "proposal-closed",
       {},
-      "Pull request #45 was closed without merging. You can reopen the proposal to continue it.",
+      "Pull request #45 was closed without merging. Select Reopen proposal.",
     ],
     [
       "proposal-closed",
       { requests: [byOther] },
-      "mira's pull request #45 was closed without merging. You can propose your own change.",
+      "mira's pull request #45 was closed without merging. Select Propose change to propose your own change.",
     ],
   ])("words a %s row in the pane (%o)", (status, over, text) => {
     expect(plainText(paneDetailSentence(pane(status, over), CONTEXT))).toBe(

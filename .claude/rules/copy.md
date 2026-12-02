@@ -97,6 +97,8 @@ Term table
   do and let the control name itself.
 - A failure notice is the exception. Its body names the control that recovers,
   as `Select {label}`, also when that control is the notice's own button.
+- A detail pane's paragraph is the other exception. It names the foot control
+  that takes the next step as `Select {label}.`, never `You can …`.
 - Name the external place when the cockpit has no control for the next action
   (`Merge it on GitHub.`).
 - The Change column states what a change does; the Status states only where it
