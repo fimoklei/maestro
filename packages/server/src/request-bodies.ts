@@ -2,9 +2,12 @@ import {
   type BatchRequest,
   CATEGORIES_PREVIEW_KINDS,
   COPY_MODES,
+  HARNESS_CHANGES,
   HARNESS_PRIMITIVE_TYPES,
   type ImportSkillsInput,
+  type PrimitiveRef,
   type PromptImportDraft,
+  type PullRequestsBefore,
 } from "@maestro/core";
 import {
   type PromptFields,
@@ -205,7 +208,7 @@ export const proposeBatchBodySchema = z.object({
       z.union([
         z.object({
           ...primitiveRefShape,
-          change: z.enum(["addition", "edit", "rename"]),
+          change: z.enum(HARNESS_CHANGES).exclude(["deletion"]),
         }),
         z.object({
           ...primitiveRefShape,
@@ -216,6 +219,22 @@ export const proposeBatchBodySchema = z.object({
     )
     .min(1),
 }) satisfies z.ZodType<{ items: BatchRequest[] }>;
+
+export const restartReportBodySchema = z.object({
+  items: z.array(primitiveRefBodySchema).min(1),
+  before: z.discriminatedUnion("outcome", [
+    z.object({
+      outcome: z.literal("read"),
+      known: z.array(
+        z.object({
+          ...primitiveRefShape,
+          numbers: z.array(z.number().int().positive()),
+        }),
+      ),
+    }),
+    z.object({ outcome: z.literal("github-unread") }),
+  ]),
+}) satisfies z.ZodType<{ items: PrimitiveRef[]; before: PullRequestsBefore }>;
 
 export const proposalBodySchema = z.object({
   ...primitiveRefShape,
@@ -272,6 +291,13 @@ export const PROPOSE_BATCH_BODY: RequestShape = {
     "Nothing was proposed. Reload the page, then propose the changes again.",
   detail:
     'The request carries a non-empty items array, each item a type, a name and a change, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, change: string, seenRemoteTree?: string }[] }.',
+};
+
+export const RESTART_REPORT_BODY: RequestShape = {
+  message:
+    "Maestro couldn't build the Report. Select Close, then select Re-read Harness.",
+  detail:
+    'The request carries the selected items and the open pull requests the run started with: { items: { type: "skill" | "prompt", name: string }[], before: { outcome: "read", known: { type, name, numbers: number[] }[] } | { outcome: "github-unread" } }.',
 };
 
 export const PROPOSAL_CREATE_BODY: RequestShape = {

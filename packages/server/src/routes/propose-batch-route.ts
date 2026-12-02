@@ -5,6 +5,8 @@ import {
   PROPOSE_BATCH_BODY,
   parseBody,
   proposeBatchBodySchema,
+  RESTART_REPORT_BODY,
+  restartReportBodySchema,
 } from "../request-bodies";
 
 export function registerProposeBatchRoute(
@@ -21,11 +23,25 @@ export function registerProposeBatchRoute(
       const { status } = proposeBatchErrorResponses[started.error];
       return c.json({ error: started.error }, status);
     }
-    return c.json({ runId: started.runId }, 202);
+    return c.json({ runId: started.runId, progress: started.progress }, 202);
+  });
+
+  app.post("/api/harness/promote/batch/restart-report", async (c) => {
+    const body = await parseBody(
+      c,
+      restartReportBodySchema,
+      RESTART_REPORT_BODY,
+    );
+    if (!body.ok) {
+      return body.response;
+    }
+    return c.json(
+      await deps.proposeBatch.restartReport(body.data.items, body.data.before),
+    );
   });
 
   app.get("/api/harness/promote/batch", (c) =>
-    c.json({ runId: deps.proposeBatch.running() }, 200, {
+    c.json({ running: deps.proposeBatch.running() }, 200, {
       "cache-control": "no-store",
     }),
   );

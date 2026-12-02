@@ -14,7 +14,6 @@ const RUNTIME_CORE_SUBPATHS = new Set([
   "@maestro/core/prompt-file",
   "@maestro/core/category-name",
   "@maestro/core/reading-order",
-  "@maestro/core/restart-report",
 ]);
 
 const reachesCore = (

@@ -3,9 +3,9 @@ import type {
   BatchProposal,
   BatchReport,
   BatchRequest,
-  HarnessStageRow,
   HarnessState,
   PrimitiveRef,
+  RestartReport,
   RunProgress,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -16,6 +16,7 @@ import {
   BATCH_RUN_ID,
   HARNESS_NOW,
   installHarnessHooks,
+  NONE_BEFORE,
   RELEASED,
   renderHarness,
   row,
@@ -102,7 +103,8 @@ const finished = (
           items: outcomesOf(report).map(requestOf),
           outcomes: outcomesOf(report),
           running: null,
-          report,
+          before: NONE_BEFORE,
+          end: { outcome: "reported", report },
         } satisfies RunProgress,
       },
     ],
@@ -113,7 +115,7 @@ const runningAfter = (
   outcomes: BatchItemOutcome[],
   running: PrimitiveRef,
 ): { body: RunProgress } => ({
-  body: { items: THREE, outcomes, running, report: null },
+  body: { items: THREE, outcomes, running, before: NONE_BEFORE, end: null },
 });
 
 const landed = (ref: PrimitiveRef, number: number): BatchItemOutcome => ({
@@ -172,14 +174,6 @@ const FETCHED: HarnessState = {
 
 const ELEVEN = withStages(FETCHED, { proposal: ELEVEN_PROPOSALS });
 
-const afterRestart = ({ review }: { review: HarnessStageRow[] }) =>
-  withStages(FETCHED, {
-    proposal: ELEVEN_PROPOSALS.filter(
-      (each) => !review.some((moved) => moved.name === each.name),
-    ),
-    review,
-  });
-
 const reviewRow = (name: string, number: number) =>
   row("pending-review", name, "waiting-for-review", {
     change: "addition",
@@ -187,6 +181,23 @@ const reviewRow = (name: string, number: number) =>
   });
 
 const firstOfEleven: PrimitiveRef = { type: "skill", name: ELEVEN_NAMES[0] };
+
+const skillNamed = (name: string): PrimitiveRef => ({ type: "skill", name });
+
+const opened = (name: string, number: number) => ({
+  ...skillNamed(name),
+  pullRequest: {
+    number,
+    url: `https://github.com/acme/harness/pull/${number}`,
+  },
+});
+
+const restarted = (
+  report: Omit<
+    Extract<RestartReport, { outcome: "read" }>,
+    "outcome" | "missing"
+  >,
+): RestartReport => ({ outcome: "read", missing: [], ...report });
 
 const NO_SUCH_RUN = { status: 404, body: { error: "no-such-run" } };
 
@@ -253,6 +264,58 @@ describe("proposing several changes from the selection bar", () => {
       within(dialog).getByText(
         "Review and merge each pull request on GitHub. Then select Create a release.",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the Report after the re-read moves every proposed row out of Pending proposal", async () => {
+    stubHarnessServer({
+      read: {
+        body: PENDING,
+        afterPromote: withStages(RELEASED, {
+          proposal:
+            PENDING.stages.proposal.outcome === "read"
+              ? PENDING.stages.proposal.rows.filter(
+                  (each) => each.name === "old-deploy",
+                )
+              : [],
+          review: [
+            reviewRow("code-review", 101),
+            reviewRow("release-notes", 102),
+            reviewRow("tdd", 12),
+          ],
+        }),
+      },
+      batch: finished({
+        proposed: [
+          proposal(CODE_REVIEW, 101),
+          proposal(RELEASE_NOTES, 102),
+          proposal(TDD, 12),
+        ],
+        failed: [],
+      }),
+    });
+    renderHarness();
+    await tickThree();
+
+    await userEvent.click(proposeChanges());
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 3 changes",
+    });
+    await within(dialog).findByRole("heading", {
+      name: "Proposed 3 of 3 changes",
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("group", { name: /selected$/, hidden: true }),
+      ).toBeNull(),
+    );
+
+    expect(screen.getByRole("dialog", { name: "Propose 3 changes" })).toBe(
+      dialog,
+    );
+    expect(
+      within(dialog).getByRole("heading", { name: "Proposed 3 of 3 changes" }),
     ).toBeInTheDocument();
   });
 
@@ -625,22 +688,24 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeNull();
   });
 
-  it("rebuilds the Report from the Harness when Maestro restarted mid-batch, and stops reading", async () => {
+  it("asks the server for the Report when Maestro restarted mid-batch, and stops reading", async () => {
     stepTimers();
+    const restartReports: Record<string, unknown>[] = [];
     const calls = stubHarnessServer({
       read: { body: ELEVEN },
-      refresh: {
-        body: ELEVEN,
-        retry: {
-          body: afterRestart({
-            review: [
-              reviewRow(ELEVEN_NAMES[0], 26),
-              reviewRow(ELEVEN_NAMES[1], 27),
+      batch: {
+        progress: [runningAfter([], firstOfEleven), NO_SUCH_RUN],
+        restartReport: {
+          body: restarted({
+            proposed: [
+              opened(ELEVEN_NAMES[0], 26),
+              opened(ELEVEN_NAMES[1], 27),
             ],
+            notProposed: ELEVEN_NAMES.slice(2).map(skillNamed),
           }),
         },
       },
-      batch: { progress: [runningAfter([], firstOfEleven), NO_SUCH_RUN] },
+      restartReports,
     });
     renderHarness();
     await proposeEleven();
@@ -655,6 +720,9 @@ describe("proposing several changes from the selection bar", () => {
         name: "Proposed 2 of 11 changes",
       }),
     ).toBeInTheDocument();
+    expect(restartReports).toEqual([
+      { items: ELEVEN_NAMES.map(skillNamed), before: NONE_BEFORE },
+    ]);
     const proposed = within(dialog).getByRole("region", {
       name: "Proposed · 2",
     });
@@ -680,23 +748,69 @@ describe("proposing several changes from the selection bar", () => {
     expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(reads);
   });
 
+  it("keeps the restart Report after the re-read moves every proposed row out of Pending proposal", async () => {
+    stepTimers();
+    stubHarnessServer({
+      read: {
+        body: ELEVEN,
+        afterPromote: withStages(FETCHED, {
+          review: ELEVEN_NAMES.map((name, index) =>
+            reviewRow(name, 26 + index),
+          ),
+        }),
+      },
+      batch: {
+        progress: [NO_SUCH_RUN],
+        restartReport: {
+          body: restarted({
+            proposed: ELEVEN_NAMES.map((name, index) =>
+              opened(name, 26 + index),
+            ),
+            notProposed: [],
+          }),
+        },
+      },
+    });
+    renderHarness();
+    await proposeEleven();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 11 changes",
+    });
+
+    await within(dialog).findByRole("heading", {
+      name: "Proposed 11 of 11 changes",
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("group", { name: /selected$/, hidden: true }),
+      ).toBeNull(),
+    );
+
+    expect(screen.getByRole("dialog", { name: "Propose 11 changes" })).toBe(
+      dialog,
+    );
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Proposed 11 of 11 changes",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("sends a branch a restart left without a pull request to Create pull request", async () => {
     stepTimers();
     stubHarnessServer({
       read: { body: ELEVEN },
-      refresh: {
-        body: ELEVEN,
-        retry: {
-          body: afterRestart({
-            review: [
-              row("pending-review", ELEVEN_NAMES[0], "pull-request-missing", {
-                change: "addition",
-              }),
-            ],
-          }),
+      batch: {
+        progress: [NO_SUCH_RUN],
+        restartReport: {
+          body: {
+            outcome: "read",
+            proposed: [],
+            missing: [skillNamed(ELEVEN_NAMES[0])],
+            notProposed: ELEVEN_NAMES.slice(1).map(skillNamed),
+          },
         },
       },
-      batch: { progress: [NO_SUCH_RUN] },
     });
     renderHarness();
     await proposeEleven();
@@ -722,21 +836,12 @@ describe("proposing several changes from the selection bar", () => {
 
   it("shows no Report when GitHub could not be read after the restart, and lets the dialog close", async () => {
     stepTimers();
-    const unread = afterRestart({
-      review: [reviewRow(ELEVEN_NAMES[0], 26)],
-    });
     stubHarnessServer({
       read: { body: ELEVEN },
-      refresh: {
-        body: ELEVEN,
-        retry: {
-          body: {
-            ...unread,
-            stages: { ...unread.stages, review: { outcome: "unknown" } },
-          } satisfies HarnessState,
-        },
+      batch: {
+        progress: [NO_SUCH_RUN],
+        restartReport: { body: { outcome: "github-unread" } },
       },
-      batch: { progress: [NO_SUCH_RUN] },
     });
     renderHarness();
     await proposeEleven();
@@ -759,6 +864,47 @@ describe("proposing several changes from the selection bar", () => {
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("states a run that stopped on an error as no report, not as a restart", async () => {
+    stepTimers();
+    const restartReports: Record<string, unknown>[] = [];
+    stubHarnessServer({
+      read: { body: PENDING },
+      batch: {
+        progress: [
+          {
+            body: {
+              items: THREE,
+              outcomes: [landed(CODE_REVIEW, 101)],
+              running: null,
+              before: NONE_BEFORE,
+              end: { outcome: "failed" },
+            },
+          },
+        ],
+      },
+      restartReports,
+    });
+    renderHarness();
+    await tickThree();
+    await userEvent.click(proposeChanges());
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 3 changes",
+    });
+
+    expect(
+      await within(dialog).findByText("No report from Maestro"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
+      ),
+    ).toBeInTheDocument();
+    expect(restartReports).toEqual([]);
+    expect(
+      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
+    ).toBeNull();
   });
 
   it("states a refusal of the whole batch in the dialog", async () => {
@@ -938,7 +1084,7 @@ describe("reopening a run after a reload", () => {
     stubHarnessServer({
       read: { body: PENDING },
       batch: {
-        running: true,
+        running: midway.body,
         progress: [
           midway,
           midway,

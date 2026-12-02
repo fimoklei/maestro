@@ -46,11 +46,6 @@ describe("valueImportsFromCore", () => {
     expect(valueImportsFromCore(src)).toEqual([]);
   });
 
-  it("allows a value import from the restart-report subpath", () => {
-    const src = `import { reportFromHarness } from "@maestro/core/restart-report";`;
-    expect(valueImportsFromCore(src)).toEqual([]);
-  });
-
   it("allows a multi-line type-only import from core", () => {
     const src = [
       "import type {",

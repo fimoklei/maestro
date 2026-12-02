@@ -12,6 +12,10 @@ export type RestartReport =
     }
   | { outcome: "github-unread" };
 
+export type PullRequestsBefore =
+  | { outcome: "read"; known: (PrimitiveRef & { numbers: number[] })[] }
+  | { outcome: "github-unread" };
+
 const OPEN: ReadonlySet<StageStatus> = new Set([
   "draft",
   "waiting-for-review",
@@ -27,22 +31,48 @@ const rowsOf = (state: HarnessState): HarnessStageRow[] =>
     stage.outcome === "read" ? stage.rows : [],
   );
 
+const sameRef = (a: { type: string; name: string }, b: PrimitiveRef) =>
+  a.type === b.type && a.name === b.name;
+
 const rowsFor = (rows: HarnessStageRow[], ref: PrimitiveRef) =>
-  rows.filter((row) => row.type === ref.type && row.name === ref.name);
+  rows.filter((row) => sameRef(row, ref));
+
+export const pullRequestsBefore = (
+  selected: readonly PrimitiveRef[],
+  state: HarnessState | null,
+): PullRequestsBefore => {
+  if (state === null || !readsGitHubWhole(state)) {
+    return { outcome: "github-unread" };
+  }
+  const rows = rowsOf(state);
+  return {
+    outcome: "read",
+    known: selected.map(({ type, name }) => ({
+      type,
+      name,
+      numbers: [
+        ...new Set(
+          rowsFor(rows, { type, name }).flatMap((row) =>
+            row.requests.map((each) => each.number),
+          ),
+        ),
+      ],
+    })),
+  };
+};
 
 export const reportFromHarness = (
   selected: readonly PrimitiveRef[],
-  before: HarnessState,
+  before: PullRequestsBefore,
   after: HarnessState,
 ): RestartReport => {
   if (
     after.freshness.outcome !== "fetched" ||
     !readsGitHubWhole(after) ||
-    !readsGitHubWhole(before)
+    before.outcome !== "read"
   ) {
     return { outcome: "github-unread" };
   }
-  const beforeRows = rowsOf(before);
   const reviewRows =
     after.stages.review.outcome === "read" ? after.stages.review.rows : [];
   const report: Extract<RestartReport, { outcome: "read" }> = {
@@ -53,9 +83,7 @@ export const reportFromHarness = (
   };
   for (const ref of selected) {
     const known = new Set(
-      rowsFor(beforeRows, ref).flatMap((row) =>
-        row.requests.map((each) => each.number),
-      ),
+      before.known.find((each) => sameRef(each, ref))?.numbers ?? [],
     );
     const now = rowsFor(reviewRows, ref);
     const opened = now

@@ -30,16 +30,16 @@ export function jsonResponse(body: unknown, status = 200) {
 }
 
 /** The category read of a Harness with none, for a stub that answers every other read. */
+export const noCategories = (input: RequestInfo | URL): Response | null =>
+  String(input) === "/api/categories"
+    ? jsonResponse({ categories: [], assignments: [] })
+    : null;
+
 export const noRunningProposeRun = (
   input: RequestInfo | URL,
 ): Response | null =>
   String(input) === "/api/harness/promote/batch"
-    ? jsonResponse({ runId: null })
-    : null;
-
-export const noCategories = (input: RequestInfo | URL): Response | null =>
-  String(input) === "/api/categories"
-    ? jsonResponse({ categories: [], assignments: [] })
+    ? jsonResponse({ running: null })
     : null;
 
 // A fresh client per render with the cockpit's own read rules (#1037).

@@ -66,8 +66,8 @@ import {
   staleStatusNotice,
 } from "./notice-copy";
 import { harnessPromptReadNotice } from "./prompt-copy";
-import { ProposeBatchAction } from "./propose-batch-action";
-import { ReattachedProposeRun } from "./reattached-propose-run";
+import { PROPOSE_CHANGES } from "./propose-batch-copy";
+import { ProposeBatchDialog } from "./propose-batch-dialog";
 import { ReleaseDialog, type ReleasePlanLoad } from "./release-dialog";
 import { type RowActionHandlers, rowItems } from "./row-actions";
 import { rowConfirmations } from "./row-confirmations";
@@ -90,9 +90,9 @@ import {
   usePublishRelease,
   useRefreshHarness,
   useReleasePlan,
-  useRunningProposeRun,
 } from "./use-harness";
 import { useHarnessPresses } from "./use-harness-presses";
+import { useProposeChanges } from "./use-propose-changes";
 
 // Band 2 widths in rem, tuned in `pnpm smoke`: the labels go first, then the
 // counts; the dot and Read never drop.
@@ -176,14 +176,11 @@ export function HarnessView({
     );
   };
 
-  const runningRun = useRunningProposeRun().data ?? null;
-  const { openUnlessStanding } = dialog;
-  const reattached = useRef<string | null>(null);
-  useEffect(() => {
-    if (runningRun === null || reattached.current === runningRun.runId) return;
-    reattached.current = runningRun.runId;
-    openUnlessStanding("propose-run", runningRun);
-  }, [runningRun, openUnlessStanding]);
+  const proposeChanges = useProposeChanges({
+    dialog,
+    report: table.report,
+    onSelectionSpent: () => setStaged(new Set()),
+  });
 
   const presses = useHarnessPresses(state, table, dialog);
   const editing = useEditPromptOpening((opened) =>
@@ -490,18 +487,23 @@ export function HarnessView({
             count={chosen.size}
             onClear={() => setStaged(new Set())}
           >
-            <ProposeBatchAction
-              chosen={rows
-                .filter((row) => chosen.has(row.id))
-                // Only Pending proposal rows are chosen, and the list never shows there.
-                .flatMap(({ type, name, change, remoteTree }) =>
-                  type === "categories"
-                    ? []
-                    : [{ type, name, change, seenRemoteTree: remoteTree }],
-                )}
-              // The host is dropped: owner/repo names it.
-              origin={context.origin}
-              onSelectionSpent={() => setStaged(new Set())}
+            <GatedButton
+              variant="primary"
+              size="sm"
+              label={PROPOSE_CHANGES}
+              unavailable={null}
+              onClick={() =>
+                proposeChanges.propose(
+                  rows
+                    .filter((row) => chosen.has(row.id))
+                    // Only Pending proposal rows are chosen, and the list never shows there.
+                    .flatMap(({ type, name, change, remoteTree }) =>
+                      type === "categories"
+                        ? []
+                        : [{ type, name, change, seenRemoteTree: remoteTree }],
+                    ),
+                )
+              }
             />
           </SelectionBar>
         ) : null
@@ -580,12 +582,13 @@ export function HarnessView({
                 onClose={() => dialog.close("edit-prompt")}
               />
             ),
-            "propose-run": (attached) => (
-              <ReattachedProposeRun
-                attached={attached}
+            "propose-run": (items) => (
+              <ProposeBatchDialog
+                items={items}
+                // The host is dropped: owner/repo names it.
                 origin={context.origin}
-                screen={table}
-                onClose={() => dialog.close("propose-run")}
+                step={proposeChanges.step(items)}
+                onClose={proposeChanges.close}
               />
             ),
             ...rowConfirmations(presses, state.origin),

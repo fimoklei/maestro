@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HarnessStageRow, ReviewRequestLink } from "./harness-stages";
 import type { HarnessState } from "./read-harness-state";
-import { reportFromHarness } from "./restart-report";
+import { pullRequestsBefore, reportFromHarness } from "./restart-report";
 
 const request = (number: number, author = "fimoklei"): ReviewRequestLink => ({
   number,
@@ -74,6 +74,12 @@ const BEFORE = harness({
 
 const SELECTED = ["code-review", "tdd", "lint-rules", "old-deploy"].map(skill);
 
+const rebuilt = (
+  selected: { type: "skill"; name: string }[],
+  before: HarnessState,
+  after: HarnessState,
+) => reportFromHarness(selected, pullRequestsBefore(selected, before), after);
+
 describe("the Report rebuilt from the Harness after a restart", () => {
   it("counts a row under Pending review with the operator's own new pull request as proposed", () => {
     const after = harness({
@@ -89,7 +95,7 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       ],
     });
 
-    expect(reportFromHarness(SELECTED, BEFORE, after)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, after)).toEqual({
       outcome: "read",
       proposed: [
         {
@@ -114,9 +120,10 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       ],
     });
 
-    expect(
-      reportFromHarness([skill("code-review")], BEFORE, after),
-    ).toMatchObject({ proposed: [], notProposed: [skill("code-review")] });
+    expect(rebuilt([skill("code-review")], BEFORE, after)).toMatchObject({
+      proposed: [],
+      notProposed: [skill("code-review")],
+    });
   });
 
   it("groups a pushed branch without a pull request apart", () => {
@@ -124,7 +131,7 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       review: [row("pending-review", "lint-rules", "pull-request-missing")],
     });
 
-    expect(reportFromHarness(SELECTED, BEFORE, after)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, after)).toEqual({
       outcome: "read",
       proposed: [],
       missing: [skill("lint-rules")],
@@ -138,7 +145,7 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       stages: { ...BEFORE.stages, review: { outcome: "unavailable" } },
     };
 
-    expect(reportFromHarness(SELECTED, BEFORE, unread)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, unread)).toEqual({
       outcome: "github-unread",
     });
   });
@@ -153,7 +160,7 @@ describe("the Report rebuilt from the Harness after a restart", () => {
     });
     partial.stages.review = { outcome: "read", rows: [], bound: 100 };
 
-    expect(reportFromHarness(SELECTED, BEFORE, partial)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, partial)).toEqual({
       outcome: "github-unread",
     });
   });
@@ -170,7 +177,7 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       { freshness: { outcome: "offline", lastFetchedAt: null } },
     );
 
-    expect(reportFromHarness(SELECTED, BEFORE, stale)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, stale)).toEqual({
       outcome: "github-unread",
     });
   });
@@ -188,13 +195,13 @@ describe("the Report rebuilt from the Harness after a restart", () => {
       ],
     });
 
-    expect(reportFromHarness(SELECTED, before, after)).toEqual({
+    expect(rebuilt(SELECTED, before, after)).toEqual({
       outcome: "github-unread",
     });
   });
 
   it("keeps every row still under Pending proposal as not proposed", () => {
-    expect(reportFromHarness(SELECTED, BEFORE, BEFORE)).toEqual({
+    expect(rebuilt(SELECTED, BEFORE, BEFORE)).toEqual({
       outcome: "read",
       proposed: [],
       missing: [],

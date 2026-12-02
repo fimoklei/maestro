@@ -1,10 +1,6 @@
 // Propose changes over HTTP: the composition over the in-memory Harness, each
 // item its own branch and pull request, followed as a run the server owns.
-import type {
-  BatchItemOutcome,
-  BatchReport,
-  ReviewRequest,
-} from "@maestro/core";
+import type { BatchItemOutcome, ReviewRequest, RunEnd } from "@maestro/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   InMemoryHarnessGit,
@@ -49,7 +45,7 @@ type App = ReturnType<typeof world>["app"];
 type Progress = {
   outcomes: BatchItemOutcome[];
   running: { type: string; name: string } | null;
-  report: BatchReport | null;
+  end: RunEnd | null;
 };
 
 const startBatch = async (app: App, items: unknown) => {
@@ -81,8 +77,8 @@ const proposeBatch = async (app: App, items: unknown) => {
   const { runId } = JSON.parse(started.text) as { runId: string };
   for (let read = 0; read < 1000; read += 1) {
     const progress = JSON.parse((await readRun(app, runId)).text) as Progress;
-    if (progress.report !== null) {
-      return { ...started, runId, ...progress, report: progress.report };
+    if (progress.end?.outcome === "reported") {
+      return { ...started, runId, ...progress, report: progress.end.report };
     }
     await settle();
   }
@@ -204,14 +200,15 @@ describe("POST /api/harness/promote/batch", () => {
       items: MIXED,
       outcomes: [],
       running: { type: "skill", name: "tdd" },
-      report: null,
+      before: expect.objectContaining({ outcome: "read" }),
+      end: null,
     });
     expect(harness.pushed).toEqual([]);
 
     release();
     harness.fetchHold = null;
     let progress: Progress = JSON.parse(first.text);
-    while (progress.report === null) {
+    while (progress.end === null) {
       await settle();
       progress = JSON.parse((await readRun(app, runId)).text);
     }
@@ -669,8 +666,153 @@ describe("a batch of ten", () => {
   });
 });
 
+const restartReport = async (app: App, body: unknown) => {
+  const response = await app.request(
+    "/api/harness/promote/batch/restart-report",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  return { status: response.status, body: await response.json() };
+};
+
+const TDD_REQUEST = openRequest({ number: 45 });
+
+describe("the open pull requests a run started with", () => {
+  it("come with the start answer and with every progress read", async () => {
+    const review = stubReview({
+      outcome: "read",
+      complete: true,
+      limit: 100,
+      requests: [TDD_REQUEST],
+    });
+    const { app, harness } = world({ review });
+    editMixed(harness);
+    const before = {
+      outcome: "read",
+      known: [
+        { type: "skill", name: "tdd", numbers: [45] },
+        { type: "skill", name: "code-review", numbers: [] },
+        { type: "prompt", name: "pr-review", numbers: [] },
+      ],
+    };
+
+    const started = await startBatch(app, MIXED);
+
+    const answer = JSON.parse(started.text);
+    expect(answer.progress.before).toEqual(before);
+    const read = JSON.parse((await readRun(app, answer.runId)).text);
+    expect(read.before).toEqual(before);
+  });
+});
+
+describe("POST /api/harness/promote/batch/restart-report", () => {
+  it("counts only a pull request the run opened as proposed", async () => {
+    const review = stubReview({
+      outcome: "read",
+      complete: true,
+      limit: 100,
+      requests: [
+        TDD_REQUEST,
+        openRequest({
+          number: 101,
+          url: "https://github.com/acme/harness/pull/101",
+          headBranch: "maestro/code-review",
+          title: "Add skill: code-review",
+        }),
+      ],
+    });
+    const { app, harness } = world({ review });
+    editMixed(harness);
+
+    const answer = await restartReport(app, {
+      items: [
+        { type: "skill", name: "tdd" },
+        { type: "skill", name: "code-review" },
+      ],
+      before: {
+        outcome: "read",
+        known: [
+          { type: "skill", name: "tdd", numbers: [45] },
+          { type: "skill", name: "code-review", numbers: [] },
+        ],
+      },
+    });
+
+    expect(answer).toEqual({
+      status: 200,
+      body: {
+        outcome: "read",
+        proposed: [
+          {
+            type: "skill",
+            name: "code-review",
+            pullRequest: {
+              number: 101,
+              url: "https://github.com/acme/harness/pull/101",
+            },
+          },
+        ],
+        missing: [],
+        notProposed: [{ type: "skill", name: "tdd" }],
+      },
+    });
+  });
+
+  it("answers that GitHub was not read when it could not be", async () => {
+    const { app, harness } = world({
+      review: stubReview({ outcome: "unavailable", reason: "no-gh" }),
+    });
+    editMixed(harness);
+
+    const answer = await restartReport(app, {
+      items: [{ type: "skill", name: "tdd" }],
+      before: {
+        outcome: "read",
+        known: [{ type: "skill", name: "tdd", numbers: [] }],
+      },
+    });
+
+    expect(answer).toEqual({
+      status: 200,
+      body: { outcome: "github-unread" },
+    });
+  });
+});
+
+describe("a run whose item throws", () => {
+  it("stays readable and reads as failed, and no longer runs", async () => {
+    const crashing: StubReview = {
+      ...stubReview(),
+      createRequest: async () => {
+        throw new Error("gh crashed");
+      },
+    };
+    const { app, harness } = world({ review: crashing });
+    editMixed(harness);
+
+    const started = await startBatch(app, MIXED);
+    const { runId } = JSON.parse(started.text) as { runId: string };
+    let read = await readRun(app, runId);
+    for (let tries = 0; tries < 100 && read.status === 200; tries += 1) {
+      if (JSON.parse(read.text).end !== null) break;
+      await settle();
+      read = await readRun(app, runId);
+    }
+
+    expect(read.status).toBe(200);
+    expect(JSON.parse(read.text)).toMatchObject({
+      running: null,
+      end: { outcome: "failed" },
+    });
+    expect((await readRunning(app)).body).toEqual({ running: null });
+  });
+});
+
 describe("GET /api/harness/promote/batch", () => {
-  it("names the running run until it ends, then none", async () => {
+  it("names the running run with its progress until it ends, then none", async () => {
     const { app, harness } = world();
     editMixed(harness);
     let release: () => void = () => {};
@@ -679,23 +821,36 @@ describe("GET /api/harness/promote/batch", () => {
     });
     expect(await readRunning(app)).toEqual({
       status: 200,
-      body: { runId: null },
+      body: { running: null },
     });
 
     const started = await startBatch(app, MIXED);
     const { runId } = JSON.parse(started.text) as { runId: string };
 
-    expect(await readRunning(app)).toEqual({ status: 200, body: { runId } });
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: {
+        running: {
+          runId,
+          progress: expect.objectContaining({
+            items: MIXED,
+            outcomes: [],
+            running: { type: "skill", name: "tdd" },
+            end: null,
+          }),
+        },
+      },
+    });
     release();
     harness.fetchHold = null;
     let progress = JSON.parse((await readRun(app, runId)).text) as Progress;
-    while (progress.report === null) {
+    while (progress.end === null) {
       await settle();
       progress = JSON.parse((await readRun(app, runId)).text);
     }
     expect(await readRunning(app)).toEqual({
       status: 200,
-      body: { runId: null },
+      body: { running: null },
     });
   });
 });

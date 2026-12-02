@@ -1,7 +1,10 @@
 import type {
+  BatchRequest,
   HarnessStageRow,
   HarnessState,
+  PullRequestsBefore,
   ReleasePlan,
+  RestartReport,
   RunProgress,
 } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
@@ -71,6 +74,8 @@ export const PLAN = {
 
 export const BATCH_RUN_ID = "0b6d7c1e-2f3a-4b5c-8d9e-1f2a3b4c5d6e";
 
+export const NONE_BEFORE: PullRequestsBefore = { outcome: "read", known: [] };
+
 type ProgressAnswer =
   | { body: RunProgress; status?: number }
   | { status: number; body: unknown }
@@ -138,8 +143,10 @@ export function stubHarnessServer(options: {
     body?: unknown;
     heldUntil?: Promise<void>;
     progress?: ProgressAnswer[];
-    running?: boolean;
+    running?: RunProgress;
+    restartReport?: { body: RestartReport } | { status: number; body: unknown };
   };
+  restartReports?: Record<string, unknown>[];
   batches?: Record<string, unknown>[];
   // `retry` answers every call after the first.
   deletion?: {
@@ -303,12 +310,30 @@ export function stubHarnessServer(options: {
         return jsonResponse(back.body, back.status);
       }
       if (url === "/api/harness/promote/batch" && init?.method !== "POST") {
+        const running = options.batch?.running;
         return jsonResponse({
-          runId: options.batch?.running === true ? BATCH_RUN_ID : null,
+          running:
+            running === undefined
+              ? null
+              : { runId: BATCH_RUN_ID, progress: running },
         });
       }
+      if (url === "/api/harness/promote/batch/restart-report") {
+        options.restartReports?.push(JSON.parse(String(init?.body)));
+        const report = options.batch?.restartReport ?? {
+          body: {},
+          status: 500,
+        };
+        return jsonResponse(
+          report.body,
+          "status" in report ? report.status : 200,
+        );
+      }
       if (url === "/api/harness/promote/batch") {
-        options.batches?.push(JSON.parse(String(init?.body)));
+        const sent = JSON.parse(String(init?.body)) as {
+          items: BatchRequest[];
+        };
+        options.batches?.push(sent);
         const batch = options.batch ?? { body: {}, status: 500 };
         await batch.heldUntil;
         const status = batch.status ?? 202;
@@ -316,7 +341,14 @@ export function stubHarnessServer(options: {
           return jsonResponse(batch.body, status);
         }
         promoted = true;
-        return jsonResponse({ runId: BATCH_RUN_ID }, status);
+        const progress: RunProgress = {
+          items: sent.items,
+          outcomes: [],
+          running: null,
+          before: NONE_BEFORE,
+          end: null,
+        };
+        return jsonResponse({ runId: BATCH_RUN_ID, progress }, status);
       }
       if (url === `/api/harness/promote/batch/${BATCH_RUN_ID}`) {
         const answers = options.batch?.progress ?? [];

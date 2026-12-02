@@ -438,8 +438,9 @@ export function composeUseCases(ports: UseCasePorts) {
       fetchGate: harnessFetchGate,
       locks: harnessPromoteLocks,
       review: reviewGate.writes,
+      harness,
       now: () => new Date(),
-      ended: () => apm.dropAll(),
+      dropOutdated: () => apm.dropAll(),
     }),
     // Shares the promotion's lock: an edit and a removal from one fetched tip would race.
     promoteDeletion: droppingOutdated(

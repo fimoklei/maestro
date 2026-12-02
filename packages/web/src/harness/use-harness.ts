@@ -2,8 +2,6 @@
 // that reaches the remote and replaces it.
 
 import type {
-  BatchReport,
-  BatchRequest,
   HarnessChange,
   HarnessPrimitiveType,
   HarnessStageRow,
@@ -17,16 +15,11 @@ import type {
   PromptImportDraft,
   ReleaseBlock,
   ReleasePlan,
-  RunProgress,
   SemverStep,
   SkillFolderOutcome,
   SkillFolderScan,
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
-import {
-  type RestartReport,
-  reportFromHarness,
-} from "@maestro/core/restart-report";
 import {
   queryOptions,
   useMutation,
@@ -34,7 +27,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useRef, useState } from "react";
 import { HttpError, requestJson } from "../api/http";
 import {
   fetchInventoryPrimitives,
@@ -49,12 +41,13 @@ export const DELETION_CHECK_KEY = ["harness", "deletion-check"] as const;
 
 // Gated for callers without a connected Harness yet — the endpoint 409s until
 // one is set, and the sidebar reads it on every screen.
+export const harnessStateQuery = queryOptions({
+  queryKey: HARNESS_KEY,
+  queryFn: () => requestJson<HarnessState>("/api/harness"),
+});
+
 export function useHarness({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    queryKey: HARNESS_KEY,
-    queryFn: () => requestJson<HarnessState>("/api/harness"),
-    enabled,
-  });
+  return useQuery({ ...harnessStateQuery, enabled });
 }
 
 // Fetched only while the dialog is open: a stale plan would price a release the
@@ -335,157 +328,6 @@ export function usePromotePrimitive() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
     },
-  });
-}
-
-const PROGRESS_POLL_MS = 1000;
-const PROGRESS_READ_TIMEOUT_MS = 5000;
-
-async function readRunProgress(
-  runId: string,
-  signal: AbortSignal,
-): Promise<RunProgress> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), PROGRESS_READ_TIMEOUT_MS);
-  signal.addEventListener("abort", () => timeout.abort());
-  try {
-    return await requestJson<RunProgress>(
-      `/api/harness/promote/batch/${runId}`,
-      { signal: timeout.signal },
-    );
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export class ProgressReadFailed extends Error {}
-
-export class GitHubUnreadAfterRestart extends Error {}
-
-export type ProposeRunEnd =
-  | { kind: "ran"; report: BatchReport }
-  | {
-      kind: "restarted";
-      report: Extract<RestartReport, { outcome: "read" }>;
-    };
-
-const NO_SUCH_RUN = "no-such-run";
-
-type RunEnd = {
-  resolve: (end: ProposeRunEnd) => void;
-  reject: (error: Error) => void;
-  restarted: () => Promise<ProposeRunEnd>;
-};
-
-export type ProposeRunSource =
-  | { start: BatchRequest[] }
-  | { follow: string; items: BatchRequest[] };
-
-const startRun = async (items: BatchRequest[]) =>
-  (
-    await requestJson<{ runId: string }>("/api/harness/promote/batch", {
-      method: "POST",
-      body: JSON.stringify({ items }),
-    })
-  ).runId;
-
-const isNoSuchRun = (error: unknown) =>
-  error instanceof HttpError && error.status === 404;
-
-export function useProposeRun() {
-  const queryClient = useQueryClient();
-  const [runId, setRunId] = useState<string | null>(null);
-  const end = useRef<RunEnd | null>(null);
-  const mutation = useMutation({
-    mutationFn: async (source: ProposeRunSource) => {
-      const before = queryClient.getQueryData<HarnessState>(HARNESS_KEY);
-      const items = "follow" in source ? source.items : source.start;
-      const started =
-        "follow" in source ? source.follow : await startRun(source.start);
-      const restarted = async (): Promise<ProposeRunEnd> => {
-        const after = await fetchHarnessState().catch(() => null);
-        const report =
-          before === undefined || after === null
-            ? null
-            : reportFromHarness(
-                items.map(({ type, name }) => ({ type, name })),
-                before,
-                after,
-              );
-        if (report === null || report.outcome === "github-unread") {
-          throw new GitHubUnreadAfterRestart();
-        }
-        return { kind: "restarted", report };
-      };
-      return new Promise<ProposeRunEnd>((resolve, reject) => {
-        end.current = { resolve, reject, restarted };
-        setRunId(started);
-      });
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
-    },
-  });
-  const progress = useQuery({
-    queryKey: ["harness", "propose-run", runId] as const,
-    queryFn: async ({ signal }): Promise<RunProgress | typeof NO_SUCH_RUN> => {
-      const run = end.current;
-      try {
-        const read = await readRunProgress(runId ?? "", signal);
-        if (read.report !== null) {
-          run?.resolve({ kind: "ran", report: read.report });
-        }
-        return read;
-      } catch (error) {
-        if (isNoSuchRun(error)) {
-          run?.restarted().then(run.resolve, run.reject);
-          return NO_SUCH_RUN;
-        }
-        run?.reject(new ProgressReadFailed());
-        throw error;
-      }
-    },
-    enabled: runId !== null,
-    staleTime: 0,
-    gcTime: 0,
-    refetchInterval: (query) =>
-      query.state.status === "error" ||
-      query.state.data === NO_SUCH_RUN ||
-      query.state.data?.report != null
-        ? false
-        : PROGRESS_POLL_MS,
-    refetchIntervalInBackground: true,
-  });
-
-  return {
-    mutation,
-    outcomes:
-      progress.data === undefined || progress.data === NO_SUCH_RUN
-        ? []
-        : progress.data.outcomes,
-    reset: () => {
-      end.current = null;
-      setRunId(null);
-      mutation.reset();
-    },
-  };
-}
-
-export type RunningProposeRun = { runId: string; progress: RunProgress };
-
-export function useRunningProposeRun() {
-  return useQuery({
-    queryKey: ["harness", "running-propose-run"] as const,
-    queryFn: async ({ signal }): Promise<RunningProposeRun | null> => {
-      const { runId } = await requestJson<{ runId: string | null }>(
-        "/api/harness/promote/batch",
-        { signal },
-      );
-      if (runId === null) return null;
-      return { runId, progress: await readRunProgress(runId, signal) };
-    },
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: 0,
   });
 }
 

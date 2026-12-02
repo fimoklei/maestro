@@ -27,7 +27,7 @@ import {
   RESTARTED_PULL_REQUEST_MISSING_DETAIL,
   restartedNote,
 } from "./propose-batch-copy";
-import type { ProposeRunEnd } from "./use-harness";
+import type { ProposeRunEnd } from "./use-propose-run";
 
 /**
  * An item as the reader ticked it: what it is, what it changes, and for a

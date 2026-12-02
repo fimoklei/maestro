@@ -4,18 +4,20 @@ import { plainText } from "../ui/phrase";
 import {
   deletionsKept,
   deletionsSentence,
+  gitHubUnreadAfterRestartNotice,
+  NO_REPORT,
   noGhNotice,
   notInNextReleaseNotice,
   PROPOSE_CHANGES,
   PROPOSED_NOTE,
   PULL_REQUEST_MISSING_DETAIL,
+  progressReadFailedNotice,
   proposeBatchHeading,
   proposeBatchNotice,
   proposeBatchTitle,
   RESTARTED_PULL_REQUEST_MISSING_DETAIL,
   restartedNote,
 } from "./propose-batch-copy";
-import { GitHubUnreadAfterRestart, ProgressReadFailed } from "./use-harness";
 
 // The approved Propose changes words, as exact strings.
 describe("Propose changes copy", () => {
@@ -110,7 +112,7 @@ describe("Propose changes copy", () => {
   });
 
   it("states a progress read that failed or timed out", () => {
-    expect(proposeBatchNotice(new ProgressReadFailed())).toEqual({
+    expect(progressReadFailedNotice).toEqual({
       level: "error",
       label: "Couldn't read the progress of these changes",
       message:
@@ -135,11 +137,20 @@ describe("Propose changes copy", () => {
   });
 
   it("states a restart after which GitHub could not be read", () => {
-    expect(proposeBatchNotice(new GitHubUnreadAfterRestart())).toEqual({
+    expect(gitHubUnreadAfterRestartNotice).toEqual({
       level: "error",
       label: "Couldn't read GitHub",
       message: "Select Close, then select Re-read Harness.",
       detail: "Maestro restarted and couldn't read GitHub.",
+    });
+  });
+
+  it("states a run that ended without a report", () => {
+    expect(NO_REPORT).toEqual({
+      level: "error",
+      label: "No report from Maestro",
+      message:
+        "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
     });
   });
 

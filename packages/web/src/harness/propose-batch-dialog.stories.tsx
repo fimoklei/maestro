@@ -2,7 +2,10 @@ import type { BatchReport } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProposeBatchDialog } from "./propose-batch-dialog";
 
-const ran = (report: BatchReport) => ({ kind: "ran" as const, report });
+const ran = (report: BatchReport) => ({
+  phase: "report" as const,
+  end: { kind: "ran" as const, report },
+});
 
 const pullRequest = (number: number) => ({
   state: "opened" as const,
@@ -36,12 +39,7 @@ const meta = {
       },
     ],
     origin: "acme/harness",
-    confirming: false,
-    outcomes: [],
-    running: true,
-    report: null,
-    failure: null,
-    onConfirm: () => {},
+    step: { phase: "running", outcomes: [] },
     onClose: () => {},
   },
 } satisfies Meta<typeof ProposeBatchDialog>;
@@ -76,38 +74,39 @@ export const Confirming: Story = {
         seenRemoteTree: "4b7e0d2c",
       },
     ],
-    confirming: true,
-    running: false,
+    step: { phase: "confirming", onConfirm: () => {} },
   },
 };
 
 // Two items landed, one pull request missing; the third is in progress.
 export const Filling: Story = {
   args: {
-    outcomes: [
-      {
-        type: "skill",
-        name: "code-review",
-        ok: true,
-        branch: "maestro/code-review",
-        compareUrl: "",
-        pullRequest: pullRequest(214),
-      },
-      {
-        type: "skill",
-        name: "commit-message",
-        ok: false,
-        error: "promote-failed",
-      },
-    ],
+    step: {
+      phase: "running",
+      outcomes: [
+        {
+          type: "skill",
+          name: "code-review",
+          ok: true,
+          branch: "maestro/code-review",
+          compareUrl: "",
+          pullRequest: pullRequest(214),
+        },
+        {
+          type: "skill",
+          name: "commit-message",
+          ok: false,
+          error: "promote-failed",
+        },
+      ],
+    },
   },
 };
 
 // One push failed; the rest each opened or updated its pull request.
 export const Reported: Story = {
   args: {
-    running: false,
-    report: ran({
+    step: ran({
       proposed: [
         {
           type: "skill",
@@ -145,8 +144,7 @@ export const Reported: Story = {
 // No gh on the machine: every branch pushed, no pull request opened.
 export const ReportedWithoutGh: Story = {
   args: {
-    running: false,
-    report: ran({
+    step: ran({
       proposed: ["code-review", "commit-message", "tdd"].map((name) => ({
         type: "skill" as const,
         name,
@@ -163,8 +161,7 @@ export const ReportedWithoutGh: Story = {
 // gh answered, but one pull request did not open.
 export const ReportedOneMissing: Story = {
   args: {
-    running: false,
-    report: ran({
+    step: ran({
       proposed: [
         {
           type: "skill",
@@ -190,26 +187,28 @@ export const ReportedOneMissing: Story = {
 
 export const ReportedAfterRestart: Story = {
   args: {
-    running: false,
-    report: {
-      kind: "restarted",
-      report: {
-        outcome: "read",
-        proposed: [
-          {
-            type: "skill",
-            name: "code-review",
-            pullRequest: {
-              number: 26,
-              url: "https://github.com/acme/harness/pull/26",
+    step: {
+      phase: "report",
+      end: {
+        kind: "restarted",
+        report: {
+          outcome: "read",
+          proposed: [
+            {
+              type: "skill",
+              name: "code-review",
+              pullRequest: {
+                number: 26,
+                url: "https://github.com/acme/harness/pull/26",
+              },
             },
-          },
-        ],
-        missing: [{ type: "skill", name: "commit-message" }],
-        notProposed: [
-          { type: "skill", name: "tdd" },
-          { type: "prompt", name: "release-notes" },
-        ],
+          ],
+          missing: [{ type: "skill", name: "commit-message" }],
+          notProposed: [
+            { type: "skill", name: "tdd" },
+            { type: "prompt", name: "release-notes" },
+          ],
+        },
       },
     },
   },
@@ -218,8 +217,7 @@ export const ReportedAfterRestart: Story = {
 // A ticked deletion has no copy in the next release: the confirm is blocked.
 export const ConfirmingBlocked: Story = {
   args: {
-    running: false,
-    confirming: true,
+    step: { phase: "confirming", onConfirm: () => {} },
     items: [
       {
         type: "skill",
@@ -240,12 +238,14 @@ export const ConfirmingBlocked: Story = {
 // Another Harness write held the lock: nothing ran.
 export const Refused: Story = {
   args: {
-    running: false,
-    failure: {
-      level: "error",
-      label: "Harness busy",
-      message:
-        "Wait for that change to finish, then select Propose changes again.",
+    step: {
+      phase: "failed",
+      failure: {
+        level: "error",
+        label: "Harness busy",
+        message:
+          "Wait for that change to finish, then select Propose changes again.",
+      },
     },
   },
 };
