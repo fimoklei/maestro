@@ -30,10 +30,19 @@ function released(tag: string, name: string): Record<string, string> | null {
 const TAGS = ["v2.0.0", "v1.1.0", "v1.0.0"];
 
 function narrowedGlobal(
-  options: { tags?: readonly string[] | null; edit?: string } = {},
+  options: {
+    tags?: readonly string[] | null;
+    edit?: string;
+    unrecorded?: string;
+  } = {},
 ) {
   const tree = new InMemoryCopyTree();
-  tree.write(LOCKFILE, BOTH_AT_V1_THEN_CLAUDE_AT_V2);
+  tree.write(
+    LOCKFILE,
+    options.unrecorded === undefined
+      ? BOTH_AT_V1_THEN_CLAUDE_AT_V2
+      : withoutFolder(BOTH_AT_V1_THEN_CLAUDE_AT_V2, options.unrecorded),
+  );
   for (const name of ["code-review", "commit-message"]) {
     tree.write(
       `${HOME}/.claude/skills/${name}/SKILL.md`,
@@ -70,6 +79,16 @@ function narrowedGlobal(
     releaseTags: async () => (options.tags === undefined ? TAGS : options.tags),
   });
   return { reader, treeReads };
+}
+
+function withoutFolder(lockfile: string, folder: string): string {
+  return lockfile
+    .split(/\n(?=- kind: )/)
+    .filter((row) => !row.includes(`value: ${folder}`))
+    .join("\n")
+    .split("\n")
+    .filter((line) => !line.includes(folder))
+    .join("\n");
 }
 
 describe("GlobalDeployStateReader on a folder left at an older release", () => {
@@ -148,6 +167,28 @@ describe("GlobalDeployStateReader on a folder left at an older release", () => {
     ).toStrictEqual([
       ["code-review", "local-edits"],
       ["commit-message", undefined],
+    ]);
+  });
+
+  it("keeps a hand-made skill's lagging copy under Not updated", async () => {
+    const { reader } = narrowedGlobal({
+      unrecorded: ".claude/skills/commit-message",
+    });
+
+    const result = await reader.readGlobal(GLOBAL_ROOT);
+
+    expect(result.ok && result.folders[1]?.notUpdated).toStrictEqual({
+      targetRelease: "v2.0.0",
+      copies: [
+        { name: "code-review", stillAt: "v1.1.0" },
+        { name: "commit-message", stillAt: "v1.0.0" },
+      ],
+    });
+    expect(
+      result.ok && result.folders[1]?.primitives.map((p) => [p.name, p.copy]),
+    ).toStrictEqual([
+      ["code-review", undefined],
+      ["commit-message", "hand-made-folder"],
     ]);
   });
 

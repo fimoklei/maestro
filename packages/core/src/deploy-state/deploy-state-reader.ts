@@ -286,7 +286,9 @@ export class GlobalDeployStateReader extends DeployStateReader {
   private readonly toolPresence: ToolPresencePort;
   private readonly treeRoot: () => string;
   private readonly globalLayout: () => GlobalLayout;
-  private readonly copies: CopyReadingPort | undefined;
+  private readonly copies:
+    | (Pick<DeployedContentPort, "handMadeFolders"> & CopyReadingPort)
+    | undefined;
   private readonly releaseTags:
     | (() => Promise<readonly string[] | null>)
     | undefined;
@@ -297,7 +299,8 @@ export class GlobalDeployStateReader extends DeployStateReader {
       toolPresence: ToolPresencePort;
       treeRoot?: () => string;
       globalLayout: () => GlobalLayout;
-      content?: Pick<DeployedContentPort, "classify"> & CopyReadingPort;
+      content?: Pick<DeployedContentPort, "classify" | "handMadeFolders"> &
+        CopyReadingPort;
       releaseTags?: () => Promise<readonly string[] | null>;
     } & DeployStateExtras,
   ) {
@@ -385,6 +388,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
       lockfile,
     });
     const selection = oneSkillList(folders).map((primitive) => primitive.name);
+    const handMade = await this.handMadeSkills(folders, selection, lockfile);
     // A skill with no copy in a written folder has no copy a stray one replaces.
     const written = new Set<string>();
     for (const folder of folders.filter((each) => each.detected)) {
@@ -407,9 +411,12 @@ export class GlobalDeployStateReader extends DeployStateReader {
         if (reading?.kind !== "missing") {
           written.add(primitive.name);
         }
-        if (reading !== null && isCopyReading(reading.kind)) {
+        if (handMade.has(primitive.name)) {
+          primitive.copy = "hand-made-folder";
+        } else if (reading !== null && isCopyReading(reading.kind)) {
           primitive.copy = reading.kind;
-        } else if (reading?.kind === "not-updated") {
+        }
+        if (reading?.kind === "not-updated") {
           notUpdated.push({ name: primitive.name, stillAt: reading.stillAt });
           targetRelease = reading.targetRelease;
         }
@@ -435,6 +442,33 @@ export class GlobalDeployStateReader extends DeployStateReader {
         folder.strayCopies = strayCopies;
       }
     }
+  }
+
+  private async handMadeSkills(
+    folders: readonly GlobalFolderState[],
+    selection: readonly string[],
+    lockfile: LockfileReading,
+  ): Promise<Set<string>> {
+    const copies = this.copies;
+    if (copies === undefined) {
+      return new Set();
+    }
+    const tools = folders
+      .filter((folder) => folder.detected)
+      .map((folder) => folder.tool);
+    const found = await readEach(selection, (name) =>
+      copies.handMadeFolders({
+        target: { kind: "global" },
+        name,
+        tools,
+        lockfile,
+      }),
+    );
+    return new Set(
+      [...found]
+        .filter(([, paths]) => (paths?.length ?? 0) > 0)
+        .map(([name]) => name),
+    );
   }
 }
 

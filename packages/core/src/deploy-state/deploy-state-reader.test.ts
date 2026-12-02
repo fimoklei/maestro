@@ -1095,6 +1095,37 @@ describe("DeployStateReader copy chips", () => {
       { type: "skill", name: "tdd", version: "v0.3.5" },
     ]);
   });
+  it("marks a skill with a hand-made folder in another Global folder as Hand-made skill folder", async () => {
+    const files = [".claude/skills/tdd/SKILL.md"];
+    const copies = inMemoryDeployedContent();
+    const home = copies.treeRoot({ kind: "global" });
+    copies.editFile(`${home}/.claude/skills/tdd/SKILL.md`, "tdd\n");
+    copies.editFile(`${home}/.agents/skills/tdd/SKILL.md`, "by hand\n");
+    const fs = new InMemoryFileSystem({
+      files: {
+        [GLOBAL_LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
+        ...onDisk("/home", files),
+      },
+    });
+    const reader = new GlobalDeployStateReader({
+      fs,
+      globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
+      toolPresence: fakePresence(["claude", "codex"]),
+      treeRoot: () => "/home",
+      content: copies.content,
+    });
+
+    const tdd = {
+      type: "skill",
+      name: "tdd",
+      version: "v0.3.2",
+      copy: "hand-made-folder",
+    };
+    await expect(reader.readGlobal(GLOBAL_ROOT)).resolves.toMatchObject({
+      primitives: [tdd],
+      folders: [claudeFolder([tdd]), agentsFolder([])],
+    });
+  });
 });
 
 function editedToV041(
