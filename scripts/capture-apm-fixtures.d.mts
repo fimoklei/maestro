@@ -21,7 +21,7 @@ export interface Sandbox {
   neutral: string;
   cwd: string;
   env(columns?: number): Record<string, string | undefined>;
-  apm(args: string[], extraEnv?: Record<string, string>): void;
+  apm(args: string[], extraEnv?: Record<string, string>): Promise<void>;
 }
 
 export function sandbox(root: string): Sandbox;
@@ -36,4 +36,14 @@ export function capture(
     env?: (box: Sandbox) => Record<string, string>;
   },
   file: string,
-): { text: string; exit: number | null };
+): Promise<{ text: string; exit: number | null }>;
+
+export function sandboxChains<Row extends { sameSandbox?: boolean }>(
+  rows: readonly Row[],
+): Row[][];
+
+export function inParallel<Item, Result>(
+  items: readonly Item[],
+  limit: number,
+  work: (item: Item) => Promise<Result>,
+): Promise<Result[]>;

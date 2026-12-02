@@ -1,9 +1,45 @@
 import { describe, expect, it } from "vitest";
 import {
+  inParallel,
   markRows,
   normalizeHome,
+  sandboxChains,
   verdict,
 } from "../../scripts/capture-apm-fixtures.mjs";
+
+describe("sandboxChains", () => {
+  it("keeps a row that shares its sandbox in the chain of the row before it", () => {
+    const rows = [
+      { name: "a" },
+      { name: "b", sameSandbox: true },
+      { name: "c", sameSandbox: true },
+      { name: "d" },
+    ];
+
+    expect(
+      sandboxChains(rows).map((chain) => chain.map((row) => row.name)),
+    ).toEqual([["a", "b", "c"], ["d"]]);
+  });
+});
+
+describe("inParallel", () => {
+  it("returns each result in item order and runs at most the limit at once", async () => {
+    let running = 0;
+    let peak = 0;
+    const work = async (item: number) => {
+      running += 1;
+      peak = Math.max(peak, running);
+      await new Promise((done) => setTimeout(done, (5 - item) * 2));
+      running -= 1;
+      return item * 10;
+    };
+
+    expect(await inParallel([1, 2, 3, 4, 5], 2, work)).toEqual([
+      10, 20, 30, 40, 50,
+    ]);
+    expect(peak).toBe(2);
+  });
+});
 
 describe("normalizeHome", () => {
   it("replaces the sandbox home and its dash-encoded form", () => {

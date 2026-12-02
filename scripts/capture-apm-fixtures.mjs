@@ -1,7 +1,7 @@
 // Re-runs each single-command apm fixture against the installed apm, every
 // case in its own sandbox HOME, and compares it with the committed file.
 // Writes to .logs/apm-captures/; --write also copies changed captures and marks.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   appendFileSync,
   closeSync,
@@ -134,8 +134,8 @@ const cases = [
   },
   {
     name: "apm-uninstall-tool-folder-linked.txt",
-    setup: (s) => {
-      s.apm(["install", ROOT, "--skill", "tdd", "-t", "claude,codex"]);
+    setup: async (s) => {
+      await s.apm(["install", ROOT, "--skill", "tdd", "-t", "claude,codex"]);
       renameSync(join(s.repo, ".claude/skills"), join(s.home, "real-skills"));
       symlinkSync(join(s.home, "real-skills"), join(s.repo, ".claude/skills"));
     },
@@ -145,8 +145,8 @@ const cases = [
   },
   {
     name: "apm-install-narrowed.txt",
-    setup: (s) => {
-      s.apm([
+    setup: async (s) => {
+      await s.apm([
         "install",
         ROOT,
         "--skill",
@@ -202,8 +202,8 @@ const cases = [
   },
   {
     name: "apm-install-unmanaged-conflict-other-tool.txt",
-    setup: (s) => {
-      s.apm([
+    setup: async (s) => {
+      await s.apm([
         "install",
         ROOT,
         "--skill",
@@ -243,8 +243,8 @@ const cases = [
   },
   {
     name: "apm-outdated-could-not-check.txt",
-    setup: (s) => {
-      s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]);
+    setup: async (s) => {
+      await s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]);
       for (const name of ["apm.yml", "apm.lock.yaml"]) {
         const path = join(s.repo, name);
         writeFileSync(
@@ -298,9 +298,9 @@ const cases = [
   // Three uninstalls in one repo, in this order.
   {
     name: "apm-uninstall-dry-run.txt",
-    setup: (s) => {
-      s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
-      s.apm([
+    setup: async (s) => {
+      await s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
+      await s.apm([
         "install",
         `github.com/${HARNESS}/skills/47#v0.5.1`,
         "-t",
@@ -327,8 +327,8 @@ const cases = [
   },
   {
     name: "apm-uninstall-retained.txt",
-    setup: (s) => {
-      s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
+    setup: async (s) => {
+      await s.apm(["install", `${REF}#v0.5.1`, "-t", "claude,codex"]);
       appendFileSync(join(s.repo, ".claude/skills/tdd/SKILL.md"), "edit\n");
     },
     capture: ["uninstall", "-v", `${REF}#v0.5.1`],
@@ -338,10 +338,10 @@ const cases = [
   {
     name: "apm-uninstall-global-ok.txt",
     cwd: "neutral",
-    setup: (s) => {
+    setup: async (s) => {
       mkdirSync(join(s.home, ".claude/skills/other"), { recursive: true });
       writeFileSync(join(s.home, ".claude/skills/other/SKILL.md"), "x\n");
-      s.apm(["install", `${REF}#v0.5.1`, "-g", "-t", "claude,codex"]);
+      await s.apm(["install", `${REF}#v0.5.1`, "-g", "-t", "claude,codex"]);
     },
     capture: ["uninstall", "-g", "-v", `${REF}#v0.5.1`],
     columns: 200,
@@ -360,9 +360,9 @@ const cases = [
   {
     name: "apm-uninstall-selected-profile-only.txt",
     cwd: "neutral",
-    setup: (s) => {
-      s.apm(["install", SAMPLE, "-g", "-t", "claude"]);
-      s.apm(["install", "-g", "-t", "claude"], claudeWork(s));
+    setup: async (s) => {
+      await s.apm(["install", SAMPLE, "-g", "-t", "claude"]);
+      await s.apm(["install", "-g", "-t", "claude"], claudeWork(s));
     },
     capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
@@ -379,9 +379,9 @@ const cases = [
   {
     name: "apm-uninstall-selected-profile-only-reverse.txt",
     cwd: "neutral",
-    setup: (s) => {
-      s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s));
-      s.apm(["install", "-g", "-t", "claude"]);
+    setup: async (s) => {
+      await s.apm(["install", SAMPLE, "-g", "-t", "claude"], claudeWork(s));
+      await s.apm(["install", "-g", "-t", "claude"]);
     },
     capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
@@ -418,6 +418,13 @@ function baseEnv() {
   return env;
 }
 
+const exitOf = (command, args, options) =>
+  new Promise((done, fail) => {
+    const child = spawn(command, args, options);
+    child.on("error", fail);
+    child.on("close", (status) => done(status));
+  });
+
 export function sandbox(root) {
   const home = realpathSync(mkdtempSync(join(root, "h")));
   const repo = join(home, "repo");
@@ -432,22 +439,21 @@ export function sandbox(root) {
     ...(columns ? { COLUMNS: String(columns) } : {}),
   });
   const box = { home, repo, neutral, env, cwd: repo };
-  box.apm = (args, extraEnv = {}) => {
-    const run = spawnSync("apm", args, {
+  box.apm = async (args, extraEnv = {}) => {
+    const status = await exitOf("apm", args, {
       cwd: box.cwd,
       env: { ...env(), APM_GITHUB_AUTH_FIRST: "1", ...extraEnv },
       stdio: "ignore",
     });
-    if (run.status !== 0)
-      throw new Error(`setup failed: apm ${args.join(" ")}`);
+    if (status !== 0) throw new Error(`setup failed: apm ${args.join(" ")}`);
   };
   return box;
 }
 
 // Both streams share one descriptor so they interleave as apm wrote them.
-export function capture(box, row, file) {
+export async function capture(box, row, file) {
   const fd = openSync(file, "w");
-  const run = spawnSync("apm", row.capture, {
+  const exit = await exitOf("apm", row.capture, {
     cwd: box.cwd,
     env: { ...box.env(row.columns), ...(row.env?.(box) ?? {}) },
     stdio: [
@@ -459,10 +465,65 @@ export function capture(box, row, file) {
   closeSync(fd);
   const text = normalizeHome(readFileSync(file, "utf8"), box.home);
   writeFileSync(file, text);
-  return { text, exit: run.status };
+  return { text, exit };
 }
 
 export const caseNames = cases.map((row) => row.name);
+
+export function sandboxChains(rows) {
+  const chains = [];
+  for (const row of rows) {
+    if (row.sameSandbox && chains.length > 0) chains.at(-1).push(row);
+    else chains.push([row]);
+  }
+  return chains;
+}
+
+export async function inParallel(items, limit, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await work(items[index]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
+  return results;
+}
+
+const PARALLEL_SANDBOXES = 4;
+
+async function captureChain(chain, { repoRoot, root, outDir, names }) {
+  const results = [];
+  let box;
+  for (const row of chain) {
+    if (!names.includes(row.name)) continue;
+    if (!box) {
+      box = sandbox(root);
+      box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
+    }
+    const fixture = join(repoRoot, "tests/fixtures", row.name);
+    const committed = existsSync(fixture)
+      ? readFileSync(fixture, "utf8")
+      : null;
+    let result;
+    try {
+      await row.setup?.(box);
+      result = verdict({
+        ...(await capture(box, row, join(outDir, row.name))),
+        expectedExit: row.exit,
+        committed,
+      });
+    } catch (error) {
+      result = `error: ${error.message}`;
+    }
+    results.push([row.name, result]);
+  }
+  return results;
+}
 
 export async function captureAll(repoRoot, names) {
   const quota = await checkQuota(FULL_RUN_QUOTA);
@@ -473,32 +534,16 @@ export async function captureAll(repoRoot, names) {
   const root = mkdtempSync(join(tmpdir(), "apm-cap."));
   console.log(execFileSync("apm", ["--version"], { encoding: "utf8" }).trim());
 
-  let box;
   const verdicts = new Map();
   try {
-    for (const row of cases) {
-      if (!names.includes(row.name)) continue;
-      if (!row.sameSandbox) {
-        box = sandbox(root);
-        box.cwd = row.cwd === "neutral" ? box.neutral : box.repo;
-      }
-      const fixture = join(repoRoot, "tests/fixtures", row.name);
-      const committed = existsSync(fixture)
-        ? readFileSync(fixture, "utf8")
-        : null;
-      let result;
-      try {
-        row.setup?.(box);
-        result = verdict({
-          ...capture(box, row, join(outDir, row.name)),
-          expectedExit: row.exit,
-          committed,
-        });
-      } catch (error) {
-        result = `error: ${error.message}`;
-      }
-      verdicts.set(row.name, result);
-      console.log(`${result.padEnd(14)} ${row.name}`);
+    const chains = await inParallel(
+      sandboxChains(cases),
+      PARALLEL_SANDBOXES,
+      (chain) => captureChain(chain, { repoRoot, root, outDir, names }),
+    );
+    for (const [name, result] of chains.flat()) {
+      verdicts.set(name, result);
+      console.log(`${result.padEnd(14)} ${name}`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

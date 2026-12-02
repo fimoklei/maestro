@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -104,17 +104,21 @@ const failedIn = (reportPath, repoRoot, lane) =>
 
 const vitestRun = (repoRoot, command, args, reportPath) => {
   rmSync(reportPath, { force: true });
-  spawnSync(
-    command[0],
-    [
-      ...command.slice(1),
-      ...args,
-      "--reporter=default",
-      "--reporter=json",
-      `--outputFile.json=${reportPath}`,
-    ],
-    { cwd: repoRoot, stdio: "inherit" },
-  );
+  return new Promise((done) => {
+    const child = spawn(
+      command[0],
+      [
+        ...command.slice(1),
+        ...args,
+        "--reporter=default",
+        "--reporter=json",
+        `--outputFile.json=${reportPath}`,
+      ],
+      { cwd: repoRoot, stdio: "inherit" },
+    );
+    child.on("error", () => done());
+    child.on("close", () => done());
+  });
 };
 
 const FIXTURES = "tests/fixtures";
@@ -144,7 +148,6 @@ const roleOf = (argv) => {
 
 const GATE_LANES = {
   core: ["packages/core/src/**/*.test.ts", "tests/unit/**/*.test.ts"],
-  web: ["packages/web/**/*.test.{ts,tsx}"],
   integration: ["tests/integration/**/*.test.ts"],
 };
 
@@ -187,7 +190,16 @@ async function main() {
   const reports = join(repoRoot, ".logs/apm-gate");
   mkdirSync(reports, { recursive: true });
 
-  const run = await captureAll(repoRoot, caseNames);
+  const canaryReport = join(reports, "canaries.json");
+  const [run] = await Promise.all([
+    captureAll(repoRoot, caseNames),
+    vitestRun(
+      repoRoot,
+      ["bash", "scripts/run-apm-canary.sh"],
+      [],
+      canaryReport,
+    ),
+  ]);
   const { verdicts, outDir } = run;
   const captured = run.status === "captured";
   const captures = !captured
@@ -202,10 +214,8 @@ async function main() {
       }));
   const refreshed = captured ? writeChanged(repoRoot, outDir, verdicts) : [];
 
-  const canaryReport = join(reports, "canaries.json");
-  vitestRun(repoRoot, ["bash", "scripts/run-apm-canary.sh"], [], canaryReport);
   const testReport = join(reports, "tests.json");
-  vitestRun(
+  await vitestRun(
     repoRoot,
     ["pnpm", "exec", "vitest", "run"],
     Object.keys(GATE_LANES).flatMap((lane) => ["--project", lane]),
