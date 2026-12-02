@@ -24,6 +24,10 @@ import type {
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
 import {
+  type RestartReport,
+  reportFromHarness,
+} from "@maestro/core/restart-report";
+import {
   queryOptions,
   useMutation,
   useQueries,
@@ -356,12 +360,26 @@ async function readRunProgress(
 
 export class ProgressReadFailed extends Error {}
 
+export class GitHubUnreadAfterRestart extends Error {}
+
+export type ProposeRunEnd =
+  | { kind: "ran"; report: BatchReport }
+  | {
+      kind: "restarted";
+      report: Extract<RestartReport, { outcome: "read" }>;
+    };
+
+const NO_SUCH_RUN = "no-such-run";
+
 type RunEnd = {
-  resolve: (report: BatchReport) => void;
-  reject: (error: ProgressReadFailed) => void;
+  resolve: (end: ProposeRunEnd) => void;
+  reject: (error: Error) => void;
+  restarted: () => Promise<ProposeRunEnd>;
 };
 
-export type ProposeRunSource = { start: BatchRequest[] } | { follow: string };
+export type ProposeRunSource =
+  | { start: BatchRequest[] }
+  | { follow: string; items: BatchRequest[] };
 
 const startRun = async (items: BatchRequest[]) =>
   (
@@ -371,16 +389,36 @@ const startRun = async (items: BatchRequest[]) =>
     })
   ).runId;
 
+const isNoSuchRun = (error: unknown) =>
+  error instanceof HttpError && error.status === 404;
+
 export function useProposeRun() {
   const queryClient = useQueryClient();
   const [runId, setRunId] = useState<string | null>(null);
   const end = useRef<RunEnd | null>(null);
   const mutation = useMutation({
     mutationFn: async (source: ProposeRunSource) => {
+      const before = queryClient.getQueryData<HarnessState>(HARNESS_KEY);
+      const items = "follow" in source ? source.items : source.start;
       const started =
         "follow" in source ? source.follow : await startRun(source.start);
-      return new Promise<BatchReport>((resolve, reject) => {
-        end.current = { resolve, reject };
+      const restarted = async (): Promise<ProposeRunEnd> => {
+        const after = await fetchHarnessState().catch(() => null);
+        const report =
+          before === undefined || after === null
+            ? null
+            : reportFromHarness(
+                items.map(({ type, name }) => ({ type, name })),
+                before,
+                after,
+              );
+        if (report === null || report.outcome === "github-unread") {
+          throw new GitHubUnreadAfterRestart();
+        }
+        return { kind: "restarted", report };
+      };
+      return new Promise<ProposeRunEnd>((resolve, reject) => {
+        end.current = { resolve, reject, restarted };
         setRunId(started);
       });
     },
@@ -390,13 +428,20 @@ export function useProposeRun() {
   });
   const progress = useQuery({
     queryKey: ["harness", "propose-run", runId] as const,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<RunProgress | typeof NO_SUCH_RUN> => {
+      const run = end.current;
       try {
         const read = await readRunProgress(runId ?? "", signal);
-        if (read.report !== null) end.current?.resolve(read.report);
+        if (read.report !== null) {
+          run?.resolve({ kind: "ran", report: read.report });
+        }
         return read;
       } catch (error) {
-        end.current?.reject(new ProgressReadFailed());
+        if (isNoSuchRun(error)) {
+          run?.restarted().then(run.resolve, run.reject);
+          return NO_SUCH_RUN;
+        }
+        run?.reject(new ProgressReadFailed());
         throw error;
       }
     },
@@ -404,7 +449,9 @@ export function useProposeRun() {
     staleTime: 0,
     gcTime: 0,
     refetchInterval: (query) =>
-      query.state.status === "error" || query.state.data?.report != null
+      query.state.status === "error" ||
+      query.state.data === NO_SUCH_RUN ||
+      query.state.data?.report != null
         ? false
         : PROGRESS_POLL_MS,
     refetchIntervalInBackground: true,
@@ -412,7 +459,10 @@ export function useProposeRun() {
 
   return {
     mutation,
-    outcomes: progress.data?.outcomes ?? [],
+    outcomes:
+      progress.data === undefined || progress.data === NO_SUCH_RUN
+        ? []
+        : progress.data.outcomes,
     reset: () => {
       end.current = null;
       setRunId(null);

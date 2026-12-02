@@ -1,5 +1,8 @@
+import type { BatchReport } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProposeBatchDialog } from "./propose-batch-dialog";
+
+const ran = (report: BatchReport) => ({ kind: "ran" as const, report });
 
 const pullRequest = (number: number) => ({
   state: "opened" as const,
@@ -104,7 +107,7 @@ export const Filling: Story = {
 export const Reported: Story = {
   args: {
     running: false,
-    report: {
+    report: ran({
       proposed: [
         {
           type: "skill",
@@ -135,7 +138,7 @@ export const Reported: Story = {
         },
       ],
       gh: "available",
-    },
+    }),
   },
 };
 
@@ -143,7 +146,7 @@ export const Reported: Story = {
 export const ReportedWithoutGh: Story = {
   args: {
     running: false,
-    report: {
+    report: ran({
       proposed: ["code-review", "commit-message", "tdd"].map((name) => ({
         type: "skill" as const,
         name,
@@ -153,7 +156,7 @@ export const ReportedWithoutGh: Story = {
       })),
       failed: [],
       gh: "absent",
-    },
+    }),
   },
 };
 
@@ -161,7 +164,7 @@ export const ReportedWithoutGh: Story = {
 export const ReportedOneMissing: Story = {
   args: {
     running: false,
-    report: {
+    report: ran({
       proposed: [
         {
           type: "skill",
@@ -181,6 +184,33 @@ export const ReportedOneMissing: Story = {
       ],
       failed: [],
       gh: "available",
+    }),
+  },
+};
+
+export const ReportedAfterRestart: Story = {
+  args: {
+    running: false,
+    report: {
+      kind: "restarted",
+      report: {
+        outcome: "read",
+        proposed: [
+          {
+            type: "skill",
+            name: "code-review",
+            pullRequest: {
+              number: 26,
+              url: "https://github.com/acme/harness/pull/26",
+            },
+          },
+        ],
+        missing: [{ type: "skill", name: "commit-message" }],
+        notProposed: [
+          { type: "skill", name: "tdd" },
+          { type: "prompt", name: "release-notes" },
+        ],
+      },
     },
   },
 };

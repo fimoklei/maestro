@@ -16,8 +16,10 @@ import {
 import {
   type BatchItem,
   reportGroups,
+  restartedReportGroups,
   runningGroups,
 } from "./propose-batch-view";
+import type { ProposeRunEnd } from "./use-harness";
 
 // The type and the outcome, in spacing steps: 88px and 72px, as the release
 // dialog and the Harness pull-request column set them.
@@ -25,6 +27,32 @@ const RUNNING_SLOTS = [22, 18];
 
 const missingOf = (report: BatchReport) =>
   report.proposed.filter((each) => each.pullRequest.state === "missing").length;
+
+const noGhMissing = (end: ProposeRunEnd | null) =>
+  end?.kind === "ran" && end.report.gh === "absent" ? missingOf(end.report) : 0;
+
+const endReport = (end: ProposeRunEnd, items: readonly BatchItem[]) => {
+  if (end.kind === "restarted") {
+    const { proposed, missing } = end.report;
+    return {
+      heading: proposeBatchHeading(
+        proposed.length,
+        proposed.length + missing.length,
+        items.length,
+      ),
+      groups: restartedReportGroups(end.report, items),
+    };
+  }
+  const { report } = end;
+  return {
+    heading: proposeBatchHeading(
+      report.proposed.length - missingOf(report),
+      report.proposed.length,
+      items.length,
+    ),
+    groups: reportGroups(report, items),
+  };
+};
 
 // A batch with a deletion opens on its confirmation first; a batch without one
 // opens running. The Report lands in the same dialog, which cannot close while
@@ -48,7 +76,7 @@ export function ProposeBatchDialog({
   /** Each item's outcome as it finished; the rows fill in from these. */
   outcomes: readonly BatchItemOutcome[];
   running: boolean;
-  report: BatchReport | null;
+  report: ProposeRunEnd | null;
   /** Why no item ran, or why the report never came. */
   failure: NoticeContent | null;
   onConfirm: () => void;
@@ -93,8 +121,8 @@ export function ProposeBatchDialog({
       {...run}
       // Without gh, one warning above the footer gives every row's next step.
       failure={
-        report !== null && report.gh === "absent" && missingOf(report) > 0
-          ? { level: "warning", ...noGhNotice(missingOf(report)) }
+        noGhMissing(report) > 0
+          ? { level: "warning", ...noGhNotice(noGhMissing(report)) }
           : blocked
             ? notInNextReleaseNotice(untreed)
             : failure
@@ -124,14 +152,7 @@ export function ProposeBatchDialog({
           />
         ) : null
       ) : (
-        <Report
-          heading={proposeBatchHeading(
-            report.proposed.length - missingOf(report),
-            report.proposed.length,
-            items.length,
-          )}
-          groups={reportGroups(report, items)}
-        />
+        <Report {...endReport(report, items)} />
       )}
     </Dialog>
   );

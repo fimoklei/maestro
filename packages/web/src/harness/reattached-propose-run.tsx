@@ -28,8 +28,8 @@ export function ReattachedProposeRun({
   useEffect(() => {
     if (followed.current) return;
     followed.current = true;
-    follow({ follow: attached.runId });
-  }, [follow, attached.runId]);
+    follow({ follow: attached.runId, items: attached.progress.items });
+  }, [follow, attached]);
 
   const outcomes = longerOf(run.outcomes, attached.progress.outcomes);
   return (
