@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { KEPT_EDITS_NEXT_STEP } from "../deploy-state/remove-edits-notice-copy";
 import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
 import type { BulkRemoveDialogView } from "./bulk-remove-dialog-view";
@@ -86,6 +87,24 @@ export const CannotBeRemoved: Story = {
       refusedNote: LOCAL_CHANGES_NEXT_STEP,
       removableCount: 3,
       confirmLabel: "remove from 3 →",
+    },
+  },
+};
+
+export const OtherSkillsEdited: Story = {
+  args: {
+    targetCount: 2,
+    view: {
+      kind: "grouped",
+      clean: null,
+      cost: [],
+      refused: [
+        { label: "Global", reason: "Local edits" },
+        { label: "/dev/acme-web", reason: "Local edits" },
+      ],
+      refusedNote: KEPT_EDITS_NEXT_STEP,
+      removableCount: 0,
+      confirmLabel: "Remove from 0 targets",
     },
   },
 };

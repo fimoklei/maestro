@@ -35,6 +35,7 @@ export const REASON: Record<ReasonCode, string> = {
   "target-behind-release": "Target behind",
   "deployed-diverged-from-lock": "Local changes in deployed files",
   "deployed-diverged-pinned-per-skill": "Local changes in deployed files",
+  "kept-diverged-from-lock": "Local changes in deployed files",
   "deployed-unverifiable": "Local edits unverifiable",
   "deployed-unreadable": "Couldn't read the deployed copy",
   "lockfile-malformed": "Couldn't read the deployment record",

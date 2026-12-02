@@ -3,6 +3,7 @@
 
 import type { RemoveDeployedSkillError } from "@maestro/core";
 import { REASON } from "../deploy-state/reason-copy";
+import { KEPT_EDITS_NEXT_STEP } from "../deploy-state/remove-edits-notice-copy";
 import type {
   RefusalCode,
   RemovePreflightView,
@@ -68,6 +69,7 @@ export const REFUSAL_REASON: Record<RefusalCode, string> = {
   ...REASON,
   "deployed-diverged-from-lock": LOCAL_EDITS.word,
   "deployed-diverged-pinned-per-skill": LOCAL_EDITS.word,
+  "kept-diverged-from-lock": LOCAL_EDITS.word,
   "invalid-body": "Malformed request",
 };
 
@@ -75,6 +77,7 @@ export const REFUSAL_REASON: Record<RefusalCode, string> = {
 const NEXT_STEP: Partial<Record<RefusalCode, string>> = {
   "deployed-diverged-from-lock": LOCAL_CHANGES_NEXT_STEP,
   "deployed-diverged-pinned-per-skill": PINNED_LOCAL_CHANGES_NEXT_STEP,
+  "kept-diverged-from-lock": KEPT_EDITS_NEXT_STEP,
 };
 
 /** The next step for the targets left alone with these refusal codes, or null. */

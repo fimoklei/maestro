@@ -229,3 +229,30 @@ export const GlobalRefusedLocalEdits: Story = {
     },
   },
 };
+
+export const CheckRefusedKeptSkillEdits: Story = {
+  args: {
+    target: { kind: "global", folders: [CLAUDE, AGENTS] },
+    preflight: {
+      kind: "refused" as const,
+      code: "kept-diverged-from-lock" as const,
+      notice: removeNotice(
+        new HttpError(409, "unused", "kept-diverged-from-lock", {
+          error: "kept-diverged-from-lock",
+          blockingCopies: [
+            {
+              name: "workflow-commit",
+              verdict: "local-edits",
+              folders: [CLAUDE, AGENTS],
+            },
+            {
+              name: "workflow-ship",
+              verdict: "local-edits",
+              folders: [CLAUDE, AGENTS],
+            },
+          ],
+        }),
+      ),
+    },
+  },
+};
