@@ -3,6 +3,7 @@ import type { HarnessFetchGate } from "./harness-fetch-gate";
 import {
   type HarnessObject,
   type PrimitiveRef,
+  primitiveKey,
   proposalBranch,
   proposalCompareUrl,
 } from "./harness-primitive";
@@ -11,7 +12,7 @@ import {
   type PrimitiveEntryFs,
 } from "./harness-primitive-dir";
 import type { HarnessReviewPort } from "./harness-review-port";
-import { isConcurrentlyChanged } from "./harness-stages";
+import { isSharedChange } from "./own-change";
 import {
   beforeProposalPush,
   type ProposalKind,
@@ -216,21 +217,23 @@ const checkNotConcurrent = async (
   }
 
   const mergeBase = await git.mergeBaseCommit(root, head);
-  const [remote, local, atMergeBase] = await Promise.all([
+  const [remote, atBase] = await Promise.all([
     git.readPrimitives(root, head),
-    git.readPrimitives(root, "HEAD"),
-    mergeBase === null
-      ? Promise.resolve(null)
-      : git.readPrimitives(root, mergeBase),
+    git.readPrimitives(root, mergeBase ?? "HEAD"),
   ]);
-  if (remote === null || local === null) {
+  if (remote === null || atBase === null) {
     return { ok: false, error: "no-answer" };
   }
-  const concurrentChange = isConcurrentlyChanged(
-    { remote: hashOf(remote, ref), local: hashOf(local, ref) },
-    atMergeBase === null ? undefined : hashOf(atMergeBase, ref),
-  );
-  if (concurrentChange) {
+  const sharedChange = isSharedChange({
+    base: hashOf(atBase, ref),
+    shared: hashOf(remote, ref),
+  });
+  if (
+    sharedChange &&
+    !(await git.readOwnSharedChanges(root, mergeBase, head, [ref])).has(
+      primitiveKey(ref),
+    )
+  ) {
     return { ok: false, error: "concurrent-change" };
   }
   const kind = hashOf(remote, ref) === null ? "addition" : "edit";

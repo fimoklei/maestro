@@ -8,6 +8,7 @@
 - **Amended:** 2026-10-04, [Delete a released skill from the Harness, from the cockpit](https://github.com/fimoklei/maestro/issues/1370) — point 13.
 - **Amended:** 2026-10-12 ([#1475](https://github.com/fimoklei/maestro/issues/1475)) — the screen this record calls Inventory is now **Skills**, the first Inventory view, at `/inventory/skills`. **Inventory** names the whole collection and its sidebar heading. Its re-read control is **Re-read Skills**.
 - **Amended:** 2026-10-20, [Keep, find and copy prompts in the Harness](https://github.com/fimoklei/maestro/issues/1590) — points 2, 4 and 13: the Harness also holds prompts, which are copied, never deployed.
+- **Amended:** 2026-12-02, [Read the shared Harness states from fetched refs](https://github.com/fimoklei/maestro/issues/2055) — point 14, replacing #978's catch-up.
 
 ## Context
 
@@ -104,6 +105,16 @@ consumers deploy or copy only from the released state.**
     actions: each starts on its Inventory view, Skills or Prompts, and after
     its first step the cockpit opens the Harness view with the **Deleted
     locally** row selected.
+14. **Shared states come from fetched refs; the checkout is only the Working
+    harness.** A Read fetches the default branch and the tags and never moves
+    the clone. The operator's own change is a three-way read per item: Base is
+    `merge-base HEAD <shared ref>`, Shared is the fetched default branch (or
+    the tag, for Deploy), Working is the Working harness. An own change differs
+    from both Base and Shared; a concurrent change is a Shared that differs
+    from Base and whose newest commit on that item is not the operator's
+    (`user.email`). Which branch is checked out, and whether it tracks or lags
+    anything, is the operator's Git tool's concern. Only an unreadable `HEAD`
+    shows a clone notice.
 
 ## Consequences
 
@@ -155,5 +166,8 @@ consumers deploy or copy only from the released state.**
 - **Maestro writing `.gitignore` into an existing Harness (#890).** An unasked,
   uncommitted change in the author's clone; against the working-tree promise
   that Maestro writes only through an action the author pressed.
+- **Keep #978's catch-up for a clone on the default branch (#2055).** It
+  still warned on every feature branch, diverged branch and local commit, and
+  moved files the operator never asked Maestro to touch.
 - **A separate ADR for the harness shape.** Rejected on #360: nobody looks for a
   directory constant in an ADR of its own, and ADR-0003 is consumer-side.

@@ -298,7 +298,6 @@ const SURFACES: Surface[] = [
       "not-pending-release": true,
       "proposal-open": true,
       "confirmation-stale": true,
-      "clone-not-current": true,
       "push-refused": true,
       offline: true,
       "push-elsewhere": true,
@@ -1087,16 +1086,6 @@ describe("Withdraw from release refused on GitHub (#1729)", () => {
         message:
           "Nothing was withdrawn. Allow direct pushes to the default branch on GitHub, then select Withdraw from release again.",
         detail: "A rule on GitHub blocked the push.",
-      },
-    ],
-    [
-      "clone-not-current",
-      {
-        level: "error",
-        label: "Clone not up to date",
-        message:
-          "Nothing was withdrawn. Sync your clone with GitHub, then select Withdraw from release again.",
-        detail: "Your clone's last commit isn't the one on GitHub.",
       },
     ],
     [

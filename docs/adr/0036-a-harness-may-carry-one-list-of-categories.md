@@ -32,7 +32,8 @@ list stays as ADR-0034 decided.**
    proposed on purpose and the curator reviews it like any change.
 4. **Exception to ADR-0035.** After **Withdraw from release** of the categories
    file, Maestro also sets the file in the clone's working tree back when it
-   equals the withdrawn version; otherwise the stale file stops catch-up.
+   equals the withdrawn version, so the file matches the commit `HEAD` moved
+   to.
 
 ## Consequences
 

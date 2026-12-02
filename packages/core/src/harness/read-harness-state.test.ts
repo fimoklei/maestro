@@ -499,6 +499,76 @@ describe("ReadHarnessState stages", () => {
     });
   });
 
+  it("never flags the author's own merged change as a teammate's while the clone lags", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.ownAuthor = "fimoklei";
+    git.commit("merged", { tdd: "mine-1" }, { parent: "base" });
+    git.tip = "merged";
+    git.working = { tdd: "mine-2" };
+
+    await expect(buildRead(git).execute()).resolves.toMatchObject({
+      ok: true,
+      state: {
+        stages: {
+          proposal: { rows: [{ name: "tdd", concurrentChange: false }] },
+        },
+      },
+    });
+  });
+
+  it("flags a teammate's merged change while the clone lags, whoever the author is", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.ownAuthor = "fimoklei";
+    git.commit(
+      "merged",
+      { tdd: "theirs" },
+      { parent: "base", author: "teammate" },
+    );
+    git.tip = "merged";
+    git.working = { tdd: "mine" };
+
+    await expect(buildRead(git).execute()).resolves.toMatchObject({
+      ok: true,
+      state: {
+        stages: {
+          proposal: { rows: [{ name: "tdd", concurrentChange: true }] },
+        },
+      },
+    });
+  });
+
+  it("lists a change committed on a feature branch in Pending proposal", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.commit("feature", { tdd: "mine" }, { parent: "base" });
+    git.head = "feature";
+    git.working = { tdd: "mine" };
+
+    await expect(buildRead(git).execute()).resolves.toMatchObject({
+      ok: true,
+      state: {
+        stages: {
+          proposal: {
+            rows: [{ name: "tdd", change: "edit", concurrentChange: false }],
+          },
+        },
+      },
+    });
+  });
+
+  it("lists a deletion committed on a feature branch in Pending proposal", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "old" }, "base");
+    git.commit("feature", {}, { parent: "base" });
+    git.head = "feature";
+    git.working = {};
+
+    await expect(buildRead(git).execute()).resolves.toMatchObject({
+      ok: true,
+      state: {
+        stages: { proposal: { rows: [{ name: "tdd", change: "deletion" }] } },
+      },
+    });
+  });
+
   it("never lets a teammate's change to a different skill block this one's promotion", async () => {
     const git = new InMemoryHarnessGit();
     git.commit("base", { tdd: "same", grilling: "old" });
@@ -694,38 +764,32 @@ describe("ReadHarnessState refresh", () => {
     expect(git.fetches).toBe(1);
   });
 
-  it("catches the clone up with what the fetch brought, before reading it", async () => {
+  it("reads what the fetch brought without moving the clone", async () => {
     const git = releasedWorld();
-    git.cloneSync = "behind";
     git.teammatePushes("bbb", { tdd: "theirs" });
 
     await expect(buildRead(git).refresh()).resolves.toMatchObject({
       ok: true,
-      state: { cloneSync: "current", localHeadCommit: "bbb" },
+      state: {
+        cloneSync: "current",
+        localHeadCommit: "aaa",
+        stages: {
+          proposal: { rows: [] },
+          release: { rows: [{ name: "tdd" }] },
+        },
+      },
     });
+    expect(git.working).toEqual({ tdd: "same" });
   });
 
-  it("reports a clone that could not catch up", async () => {
+  it("reports a clone whose HEAD cannot be read", async () => {
     const git = releasedWorld();
-    git.cloneSync = "diverged";
+    git.cloneSync = "unreadable";
 
     await expect(buildRead(git).refresh()).resolves.toMatchObject({
       ok: true,
-      state: { cloneSync: "diverged" },
+      state: { cloneSync: "unreadable" },
     });
-  });
-
-  it("never moves the clone on a plain read", async () => {
-    const git = releasedWorld();
-    git.commit("bbb", { tdd: "theirs" }, { parent: "aaa" });
-    git.tip = "bbb";
-    git.cloneSync = "behind";
-
-    await expect(buildRead(git).execute()).resolves.toMatchObject({
-      ok: true,
-      state: { cloneSync: "behind", localHeadCommit: "aaa" },
-    });
-    expect(git.caughtUp).toEqual([]);
   });
 
   it("answers two refreshes at once with one fetch", async () => {

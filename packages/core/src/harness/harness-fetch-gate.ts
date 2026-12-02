@@ -12,7 +12,7 @@ const RECENT_MAX_AGE_MS = 30_000;
 
 export class HarnessFetchGate {
   private readonly deps: {
-    git: Pick<HarnessGitPort, "fetch" | "catchUp">;
+    git: Pick<HarnessGitPort, "fetch">;
     freshness: HarnessFreshnessPort;
     now: () => Date;
     fetched: (root: string) => void;
@@ -41,14 +41,11 @@ export class HarnessFetchGate {
     maxAgeMs: number,
   ): Promise<HarnessFetchOutcome> {
     return this.gate.run(resolvedRoot, maxAgeMs, async () => {
-      let outcome: HarnessFetchOutcome;
       try {
-        outcome = await recordFetch(this.deps, resolvedRoot, this.deps.now());
+        return await recordFetch(this.deps, resolvedRoot, this.deps.now());
       } finally {
         this.deps.fetched(resolvedRoot);
       }
-      await this.deps.git.catchUp(resolvedRoot);
-      return outcome;
     });
   }
 }

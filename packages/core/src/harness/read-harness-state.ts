@@ -8,7 +8,11 @@ import type {
 
 import { primitiveKey } from "./harness-primitive";
 import type { HarnessReviewPort, ViewerRead } from "./harness-review-port";
-import { buildStages, type HarnessStages } from "./harness-stages";
+import {
+  buildStages,
+  type HarnessStages,
+  sharedChangesAgainstWork,
+} from "./harness-stages";
 import { type LatestRelease, readLatestRelease } from "./latest-release";
 import type { ProposalKind } from "./proposal-request";
 import {
@@ -74,7 +78,6 @@ export type WithdrawalPushOutcome =
   | "refused"
   | "offline"
   | "push-elsewhere"
-  | "clone-not-current"
   | "push-failed";
 
 export type WorktreeAmbiguity =
@@ -96,13 +99,7 @@ export type FileAtRef =
   | { kind: "too-large" }
   | { kind: "text"; text: string };
 
-export type CloneSync =
-  | "current"
-  | "behind"
-  | "local-changes"
-  | "diverged"
-  | "no-upstream"
-  | "unreadable";
+export type CloneSync = "current" | "unreadable";
 
 export type HarnessFacts = {
   originUrl: string | null;
@@ -137,9 +134,6 @@ export type ListProposalRefs = {
 export interface HarnessGitPort {
   fetch(root: string): Promise<HarnessFetchOutcome>;
   readFacts(root: string): Promise<HarnessFacts>;
-  // Moves the clone to its upstream only where no local work would be lost;
-  // never throws (#978).
-  catchUp(root: string): Promise<void>;
   readCloneSync(root: string): Promise<CloneSync>;
   readSkillTrees(root: string, ref: string): Promise<HarnessSkillTree[] | null>;
   readPrimitives(root: string, ref: string): Promise<HarnessObject[] | null>;
@@ -166,6 +160,12 @@ export interface HarnessGitPort {
     subject: ListFilePush["subject"],
   ): Promise<ListProposalRefs | null>;
   mergeBaseCommit(root: string, remoteCommit: string): Promise<string | null>;
+  readOwnSharedChanges(
+    root: string,
+    base: string | null,
+    shared: string,
+    refs: readonly PrimitiveRef[],
+  ): Promise<ReadonlySet<string>>;
   readSkillManifests(
     root: string,
     ref: string,
@@ -401,8 +401,17 @@ export class ReadHarnessState {
     const movements = delta?.movements ?? null;
     const trees = await this.deps.git.readMovementTrees(root);
     const list = await this.deps.git.readListProposal(root, CATEGORIES_SUBJECT);
-    const atMergeBase =
-      head === null ? null : await this.hashesAtMergeBase(root, head);
+    const base = head === null ? null : await this.readBase(root, head);
+    const atMergeBase = base?.hashes ?? null;
+    const ownSharedChanges =
+      head === null || trees === null
+        ? new Set<string>()
+        : await this.deps.git.readOwnSharedChanges(
+            root,
+            base?.commit ?? null,
+            head,
+            sharedChangesAgainstWork(trees, atMergeBase),
+          );
     const review = await this.deps.review.readReviews(origin);
     const viewer: ViewerRead =
       review.outcome === "read"
@@ -428,6 +437,7 @@ export class ReadHarnessState {
           trees,
           list,
           atMergeBase,
+          ownSharedChanges,
           review,
           viewer,
           release: movements,
@@ -436,20 +446,27 @@ export class ReadHarnessState {
     };
   }
 
-  private async hashesAtMergeBase(
+  private async readBase(
     root: string,
     head: string,
-  ): Promise<Record<string, string> | null> {
-    const mergeBase = await this.deps.git.mergeBaseCommit(root, head);
-    if (mergeBase === null) {
-      return null;
+  ): Promise<{
+    commit: string | null;
+    hashes: Record<string, string> | null;
+  }> {
+    const commit = await this.deps.git.mergeBaseCommit(root, head);
+    if (commit === null) {
+      return { commit, hashes: null };
     }
-    const objects = await this.deps.git.readPrimitives(root, mergeBase);
-    return objects === null
-      ? null
-      : Object.fromEntries(
-          objects.map((object) => [primitiveKey(object), object.hash]),
-        );
+    const objects = await this.deps.git.readPrimitives(root, commit);
+    return {
+      commit,
+      hashes:
+        objects === null
+          ? null
+          : Object.fromEntries(
+              objects.map((object) => [primitiveKey(object), object.hash]),
+            ),
+    };
   }
 }
 

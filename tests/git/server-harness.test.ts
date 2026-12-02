@@ -319,18 +319,16 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     expect(body.error).toBe("no-answer");
   });
 
-  it("catches the checkout up to the team's push, leaving unrelated local work alone", async () => {
-    // The clone fast-forwards on a refresh (#978), so `wip.md` survives staged.
+  it("leaves the checkout and staged local work where they were after the team's push", async () => {
     const app = makeApp(root);
+    const head = (await git(root, "rev-parse", "HEAD")).stdout;
     await teammatePushes("team-change");
     await writeFile(join(root, "wip.md"), "work in progress\n", "utf8");
     await git(root, "add", "wip.md");
 
     await refreshHarness(app);
 
-    expect((await git(root, "rev-parse", "HEAD")).stdout.trim()).toBe(
-      (await git(remote, "rev-parse", "main")).stdout.trim(),
-    );
+    expect((await git(root, "rev-parse", "HEAD")).stdout).toBe(head);
     expect((await git(root, "status", "--porcelain")).stdout).toContain(
       "A  wip.md",
     );

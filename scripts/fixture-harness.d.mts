@@ -27,3 +27,4 @@ export function pushUnreleasedChange(input: {
   bareDir: string;
   skill: string;
 }): void;
+export function pullClone(cloneDir: string): void;

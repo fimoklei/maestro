@@ -51,10 +51,9 @@ describe("Harness outcome notices", () => {
     ],
   });
 
-  // GitHub out of reach and the clone behind: two notices that both apply.
-  const STALE_AND_BEHIND: HarnessState = {
+  const STALE_AND_UNREADABLE: HarnessState = {
     ...DELETED_ROW,
-    cloneSync: "behind",
+    cloneSync: "unreadable",
     freshness: {
       outcome: "offline",
       lastFetchedAt: ON_DISK.freshness.lastFetchedAt,
@@ -99,15 +98,17 @@ describe("Harness outcome notices", () => {
 
   it("shows only the notice that blocks most", async () => {
     stubHarnessServer({
-      read: { body: STALE_AND_BEHIND, afterWriteStatus: 500 },
-      refresh: { body: STALE_AND_BEHIND, retry: { body: {}, status: 500 } },
+      read: { body: STALE_AND_UNREADABLE, afterWriteStatus: 500 },
+      refresh: { body: STALE_AND_UNREADABLE, retry: { body: {}, status: 500 } },
       restore: { body: { name: "old-skill", commit: "local-head" } },
     });
     renderHarness();
 
     expect(await screen.findByText(STATUS_OUT_OF_DATE)).toBeInTheDocument();
     await openTimeCheckSettled();
-    expect(screen.queryByText("Harness clone not updated")).toBeNull();
+    expect(
+      screen.queryByText("Couldn't read your clone's last commit"),
+    ).toBeNull();
 
     // The restore's own read fails, and the Harness read after it too.
     await restore();
@@ -116,16 +117,20 @@ describe("Harness outcome notices", () => {
       await screen.findByText("Couldn't read the Harness"),
     ).toBeInTheDocument();
     expect(screen.queryByText(STATUS_OUT_OF_DATE)).toBeNull();
-    expect(screen.queryByText("Harness clone not updated")).toBeNull();
+    expect(
+      screen.queryByText("Couldn't read your clone's last commit"),
+    ).toBeNull();
     expect(screen.queryByText(SKILL_RESTORED)).toBeNull();
   });
 
   it("shows the next notice once the first clears", async () => {
     stubHarnessServer({
-      read: { body: STALE_AND_BEHIND },
+      read: { body: STALE_AND_UNREADABLE },
       refresh: {
-        body: STALE_AND_BEHIND,
-        retry: { body: { ...STALE_AND_BEHIND, freshness: ON_DISK.freshness } },
+        body: STALE_AND_UNREADABLE,
+        retry: {
+          body: { ...STALE_AND_UNREADABLE, freshness: ON_DISK.freshness },
+        },
       },
     });
     renderHarness();
@@ -136,7 +141,7 @@ describe("Harness outcome notices", () => {
     await userEvent.click(reread as HTMLElement);
 
     expect(
-      await screen.findByText("Harness clone not updated"),
+      await screen.findByText("Couldn't read your clone's last commit"),
     ).toBeInTheDocument();
     expect(screen.queryByText(STATUS_OUT_OF_DATE)).toBeNull();
   });

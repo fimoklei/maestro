@@ -433,7 +433,6 @@ describe("WithdrawFromRelease", () => {
     it.each([
       ["offline", "offline"],
       ["push-elsewhere", "push-elsewhere"],
-      ["clone-not-current", "clone-not-current"],
       ["refused", "push-refused"],
       ["push-failed", "withdraw-failed"],
     ] as const satisfies readonly (readonly [WithdrawalPushOutcome, string])[])(
@@ -450,16 +449,16 @@ describe("WithdrawFromRelease", () => {
       },
     );
 
-    it("refuses a clone whose HEAD is not the default-branch tip", async () => {
-      const { withdrawal, git, unchanged } = changed();
+    it("withdraws from a clone whose HEAD is not the default-branch tip", async () => {
+      const { withdrawal, git } = changed();
       git.commit("commit-local", { tdd: "local commit" }, { parent: MERGED });
       git.head = "commit-local";
       const token = await confirmed(withdrawal, skillRef("tdd"));
 
       await expect(withdrawal.execute(skillRef("tdd"), token)).resolves.toEqual(
-        { ok: false, error: "clone-not-current" },
+        { ok: true, name: "tdd" },
       );
-      await unchanged();
+      expect(git.head).toBe("commit-local");
     });
 
     it("refuses a push that would land elsewhere than the fetch", async () => {

@@ -4,6 +4,7 @@ import {
   PROPOSAL_REFS,
   type PrimitiveRef,
   primitiveEntry,
+  primitiveKey,
   primitivePath,
   primitivePathspec,
   proposalBranchLeaf,
@@ -69,6 +70,35 @@ export async function readUnproposedFiles(
   const relative = (file: string) =>
     file === path ? primitiveEntry(ref) : file.slice(path.length + 1);
   return [...new Set([...differing, ...untracked])].map(relative).sort();
+}
+
+export async function readOwnSharedChanges(
+  root: string,
+  base: string | null,
+  shared: string,
+  refs: readonly PrimitiveRef[],
+): Promise<ReadonlySet<string>> {
+  const email = await readCommitEmail(root);
+  if (email === null) {
+    return new Set();
+  }
+  const range = base === null ? shared : `${base}..${shared}`;
+  const own = await Promise.all(
+    refs.map(async (ref) => {
+      const author = await runGit(root, [
+        "log",
+        "-1",
+        "--format=%ae",
+        range,
+        "--",
+        primitivePathspec(ref),
+      ]);
+      return author.ok && author.stdout.toLowerCase() === email
+        ? [primitiveKey(ref)]
+        : [];
+    }),
+  );
+  return new Set(own.flat());
 }
 
 export async function readCommitEmail(root: string): Promise<string | null> {
