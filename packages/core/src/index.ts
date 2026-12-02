@@ -225,11 +225,11 @@ export type { ProposalSubject } from "./harness/proposal-subject";
 export type {
   BatchItemError,
   BatchItemOutcome,
-  BatchLine,
   BatchProposal,
   BatchReport,
   BatchRequest,
   ProposeBatchError,
+  RunProgress,
 } from "./harness/propose-batch";
 export type { SemverStep } from "./harness/propose-release-version";
 export {

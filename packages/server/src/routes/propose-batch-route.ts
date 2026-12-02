@@ -1,4 +1,3 @@
-import type { BatchLine } from "@maestro/core";
 import type { Hono } from "hono";
 import type { AppDeps } from "../app-deps";
 import { proposeBatchErrorResponses } from "../error-responses";
@@ -17,42 +16,19 @@ export function registerProposeBatchRoute(
     if (!body.ok) {
       return body.response;
     }
-    const { items } = body.data;
-
-    const { readable, writable } = new TransformStream<Uint8Array>();
-    const writer = writable.getWriter();
-    const encoder = new TextEncoder();
-    // Not awaited: a write waits for the reader, who is not attached yet.
-    const send = (line: BatchLine) => {
-      writer.write(encoder.encode(`${JSON.stringify(line)}\n`)).catch(() => {});
-    };
-
-    let started: () => void = () => {};
-    const firstItem = new Promise<"started">((resolve) => {
-      started = () => resolve("started");
-    });
-    const run = deps.proposeBatch.execute(items, (outcome) => {
-      send({ item: outcome });
-      started();
-    });
-    const first = await Promise.race([firstItem, run]);
-    if (first !== "started" && !first.ok) {
-      writer.abort().catch(() => {});
-      const { status } = proposeBatchErrorResponses[first.error];
-      return c.json({ error: first.error }, status);
+    const started = await deps.proposeBatch.start(body.data.items);
+    if (!started.ok) {
+      const { status } = proposeBatchErrorResponses[started.error];
+      return c.json({ error: started.error }, status);
     }
-    run
-      .then((result) => {
-        if (result.ok) send({ report: result.report });
-        return writer.close();
-      })
-      .catch(() => writer.abort().catch(() => {}));
+    return c.json({ runId: started.runId }, 202);
+  });
 
-    return new Response(readable, {
-      headers: {
-        "content-type": "application/x-ndjson",
-        "cache-control": "no-store",
-      },
-    });
+  app.get("/api/harness/promote/batch/:runId", (c) => {
+    const progress = deps.proposeBatch.read(c.req.param("runId"));
+    if (progress === "no-such-run") {
+      return c.json({ error: progress }, 404);
+    }
+    return c.json(progress, 200, { "cache-control": "no-store" });
   });
 }

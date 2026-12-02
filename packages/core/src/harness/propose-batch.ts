@@ -42,7 +42,11 @@ export type BatchReport = {
   gh: "available" | "absent";
 };
 
-export type BatchLine = { item: BatchItemOutcome } | { report: BatchReport };
+export type RunProgress = {
+  outcomes: BatchItemOutcome[];
+  running: PrimitiveRef | null;
+  report: BatchReport | null;
+};
 
 export type ProposeBatchError =
   | "not-configured"
@@ -51,9 +55,13 @@ export type ProposeBatchError =
   | "confirmation-stale"
   | "promote-in-progress";
 
-export type ProposeBatchResult =
-  | { ok: true; report: BatchReport }
+export type ProposeBatchStart =
+  | { ok: true; runId: string }
   | { ok: false; error: ProposeBatchError };
+
+const FINISHED_RUN_KEPT_MS = 5 * 60_000;
+
+type Run = RunProgress & { endedAt: number | null };
 
 export class ProposeBatch {
   private readonly deps: {
@@ -63,38 +71,101 @@ export class ProposeBatch {
     fetchGate: Pick<HarnessFetchGate, "fetchFresh" | "invalidate">;
     locks: InFlightLocks;
     review: HarnessReviewPort;
+    now: () => Date;
+    ended: () => void;
   };
+
+  private readonly runs = new Map<string, Run>();
 
   constructor(deps: ProposeBatch["deps"]) {
     this.deps = deps;
   }
 
-  async execute(
-    items: readonly BatchRequest[],
-    onItem: (outcome: BatchItemOutcome) => void,
-  ): Promise<ProposeBatchResult> {
+  async start(items: readonly BatchRequest[]): Promise<ProposeBatchStart> {
     const root = await this.deps.resolveRoot();
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const run = await this.deps.locks.run(root, async () => {
-      const facts = await readOriginFacts(this.deps.git, root);
-      if (!facts.ok && facts.error === "no-usable-origin") {
-        return { ok: false as const, error: facts.error };
-      }
-      const refusal = await this.deletionsRefusal(root, items);
-      if (refusal !== null) {
-        return { ok: false as const, error: refusal };
-      }
-      const outcomes: BatchItemOutcome[] = [];
-      for (const item of distinct(items)) {
-        const outcome = await this.proposeOne(root, item);
-        outcomes.push(outcome);
-        onItem(outcome);
-      }
-      return { ok: true as const, report: reportOf(outcomes) };
+    return new Promise<ProposeBatchStart>((answer, fail) => {
+      const accept = (run: Run) => {
+        const runId = crypto.randomUUID();
+        this.runs.set(runId, run);
+        answer({ ok: true, runId });
+        return runId;
+      };
+      this.deps.locks
+        .run(root, async () => {
+          const refusal = await this.refusal(root, items);
+          if (refusal !== null) {
+            answer({ ok: false, error: refusal });
+            return;
+          }
+          await this.propose(root, items, accept);
+        })
+        .then((locked) => {
+          if (!locked.ok) answer({ ok: false, error: "promote-in-progress" });
+        }, fail)
+        .finally(() => this.deps.ended());
     });
-    return run.ok ? run.value : { ok: false, error: "promote-in-progress" };
+  }
+
+  read(runId: string): RunProgress | "no-such-run" {
+    this.dropFinished();
+    const run = this.runs.get(runId);
+    if (run === undefined) {
+      return "no-such-run";
+    }
+    return {
+      outcomes: [...run.outcomes],
+      running: run.running,
+      report: run.report,
+    };
+  }
+
+  private dropFinished() {
+    const now = this.deps.now().getTime();
+    for (const [runId, run] of this.runs) {
+      if (run.endedAt !== null && now - run.endedAt > FINISHED_RUN_KEPT_MS) {
+        this.runs.delete(runId);
+      }
+    }
+  }
+
+  private async refusal(
+    root: string,
+    items: readonly BatchRequest[],
+  ): Promise<ProposeBatchError | null> {
+    const facts = await readOriginFacts(this.deps.git, root);
+    if (!facts.ok && facts.error === "no-usable-origin") {
+      return facts.error;
+    }
+    return await this.deletionsRefusal(root, items);
+  }
+
+  private async propose(
+    root: string,
+    items: readonly BatchRequest[],
+    accept: (run: Run) => string,
+  ) {
+    const queue = distinct(items);
+    const run: Run = {
+      outcomes: [],
+      running: null,
+      report: null,
+      endedAt: null,
+    };
+    const runId = accept(run);
+    try {
+      for (const item of queue) {
+        run.running = { type: item.type, name: item.name };
+        run.outcomes.push(await this.proposeOne(root, item));
+      }
+      run.running = null;
+      run.report = reportOf(run.outcomes);
+      run.endedAt = this.deps.now().getTime();
+    } catch {
+      this.runs.delete(runId);
+    }
   }
 
   private async deletionsRefusal(

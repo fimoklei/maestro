@@ -1,4 +1,9 @@
-import type { HarnessStageRow, HarnessState, ReleasePlan } from "@maestro/core";
+import type {
+  HarnessStageRow,
+  HarnessState,
+  ReleasePlan,
+  RunProgress,
+} from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
@@ -64,21 +69,32 @@ export const PLAN = {
   blocked: null,
 } satisfies ReleasePlan;
 
-// Each line leaves the stream once its gate opens, in order.
-function gatedLines(lines: unknown[], gates: Promise<void>[]) {
-  const encoder = new TextEncoder();
-  let sent = 0;
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      if (sent >= lines.length) {
-        controller.close();
-        return;
-      }
-      await gates[sent];
-      controller.enqueue(encoder.encode(`${JSON.stringify(lines[sent])}\n`));
-      sent += 1;
-    },
-  });
+export const BATCH_RUN_ID = "0b6d7c1e-2f3a-4b5c-8d9e-1f2a3b4c5d6e";
+
+type ProgressAnswer =
+  | { body: RunProgress; status?: number }
+  | { status: number; body: unknown }
+  | "fails"
+  | "hangs";
+
+function progressAnswer(
+  answer: ProgressAnswer | undefined,
+  signal: AbortSignal | null | undefined,
+): Promise<Response> {
+  if (answer === undefined) {
+    return Promise.resolve(jsonResponse({}, 500));
+  }
+  if (answer === "fails") {
+    return Promise.reject(new TypeError("Failed to fetch"));
+  }
+  if (answer === "hangs") {
+    return new Promise((_, reject) => {
+      signal?.addEventListener("abort", () =>
+        reject(new DOMException("The read timed out.", "AbortError")),
+      );
+    });
+  }
+  return Promise.resolve(jsonResponse(answer.body, answer.status));
 }
 
 export function stubHarnessServer(options: {
@@ -117,13 +133,11 @@ export function stubHarnessServer(options: {
   };
   promote?: { body: unknown; status?: number };
   promotions?: Record<string, unknown>[];
-  // Propose changes: the stream's lines, or one body under a refusal status.
-  // `gates[i]` opens line i, so a test sees each row fill in before the report.
   batch?: {
-    lines: unknown[];
     status?: number;
+    body?: unknown;
     heldUntil?: Promise<void>;
-    gates?: Promise<void>[];
+    progress?: ProgressAnswer[];
   };
   batches?: Record<string, unknown>[];
   // `retry` answers every call after the first.
@@ -178,6 +192,7 @@ export function stubHarnessServer(options: {
   let localDeletionCalls = 0;
   let checkCalls = 0;
   let refreshCalls = 0;
+  let progressReads = 0;
   let published = false;
   let promoted = false;
   let thenRead: { body: unknown } | null = null;
@@ -288,24 +303,20 @@ export function stubHarnessServer(options: {
       }
       if (url === "/api/harness/promote/batch") {
         options.batches?.push(JSON.parse(String(init?.body)));
-        const batch = options.batch ?? { lines: [{}], status: 500 };
+        const batch = options.batch ?? { body: {}, status: 500 };
         await batch.heldUntil;
-        const status = batch.status ?? 200;
+        const status = batch.status ?? 202;
         if (status >= 400) {
-          return jsonResponse(batch.lines[0], status);
+          return jsonResponse(batch.body, status);
         }
         promoted = true;
-        const headers = { "content-type": "application/x-ndjson" };
-        if (batch.gates !== undefined) {
-          return new Response(gatedLines(batch.lines, batch.gates), {
-            status,
-            headers,
-          });
-        }
-        return new Response(
-          batch.lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
-          { status, headers },
-        );
+        return jsonResponse({ runId: BATCH_RUN_ID }, status);
+      }
+      if (url === `/api/harness/promote/batch/${BATCH_RUN_ID}`) {
+        const answers = options.batch?.progress ?? [];
+        const progress = answers[Math.min(progressReads, answers.length - 1)];
+        progressReads += 1;
+        return progressAnswer(progress, init?.signal);
       }
       if (url === "/api/harness/promote") {
         options.promotions?.push(JSON.parse(String(init?.body)));

@@ -3,12 +3,15 @@ import type {
   BatchProposal,
   BatchReport,
   PrimitiveRef,
+  RunProgress,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
 import {
+  BATCH_RUN_ID,
+  HARNESS_NOW,
   installHarnessHooks,
   RELEASED,
   renderHarness,
@@ -59,34 +62,59 @@ const proposal = (ref: PrimitiveRef, number: number): BatchProposal => ({
   },
 });
 
-// The stream a batch answers: each item as it finished, then the report.
-const streamOf = (
+const outcomesOf = (report: BatchReport): BatchItemOutcome[] => [
+  ...report.proposed.map((each) => ({ ok: true as const, ...each })),
+  ...report.failed.flatMap(({ error, items }) =>
+    items.map((ref) => ({ ...ref, ok: false as const, error })),
+  ),
+];
+
+const finished = (
   sent: Omit<BatchReport, "gh"> & Partial<Pick<BatchReport, "gh">>,
 ) => {
   const report: BatchReport = { gh: "available", ...sent };
-  return streamLines(report);
+  return {
+    progress: [
+      {
+        body: {
+          outcomes: outcomesOf(report),
+          running: null,
+          report,
+        } satisfies RunProgress,
+      },
+    ],
+  };
 };
 
-const streamLines = (report: BatchReport) => [
-  ...report.proposed.map((each) => ({
-    item: { ok: true, ...each } satisfies BatchItemOutcome,
-  })),
-  ...report.failed.flatMap(({ error, items }) =>
-    items.map((ref) => ({
-      item: { ...ref, ok: false, error } satisfies BatchItemOutcome,
-    })),
-  ),
-  { report },
-];
+const runningAfter = (
+  outcomes: BatchItemOutcome[],
+  running: PrimitiveRef,
+): { body: RunProgress } => ({
+  body: { outcomes, running, report: null },
+});
 
-// A promise a test opens by hand, to hold one line of the stream.
-function deferred() {
-  let open: () => void = () => {};
-  const promise = new Promise<void>((resolve) => {
-    open = resolve;
+const landed = (ref: PrimitiveRef, number: number): BatchItemOutcome => ({
+  ok: true,
+  ...proposal(ref, number),
+});
+
+const statusRegion = () =>
+  document.querySelector('.sr-only[role="status"]')?.textContent;
+
+const PROGRESS_READ = `GET /api/harness/promote/batch/${BATCH_RUN_ID}`;
+
+const stepTimers = () =>
+  vi.useFakeTimers({
+    now: HARNESS_NOW,
+    toFake: [
+      "Date",
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+    ],
+    shouldAdvanceTime: true,
   });
-  return { promise, open };
-}
 
 const box = (name: string, noun: "skill" | "prompt" = "skill") =>
   screen.getByRole("checkbox", { name: `Select ${name} ${noun}` });
@@ -108,16 +136,14 @@ describe("proposing several changes from the selection bar", () => {
     const batches: Record<string, unknown>[] = [];
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [
-            proposal(CODE_REVIEW, 101),
-            proposal(RELEASE_NOTES, 102),
-            proposal(TDD, 12),
-          ],
-          failed: [],
-        }),
-      },
+      batch: finished({
+        proposed: [
+          proposal(CODE_REVIEW, 101),
+          proposal(RELEASE_NOTES, 102),
+          proposal(TDD, 12),
+        ],
+        failed: [],
+      }),
       batches,
     });
     renderHarness();
@@ -166,7 +192,7 @@ describe("proposing several changes from the selection bar", () => {
       read: { body: PENDING },
       batch: {
         heldUntil,
-        lines: streamOf({
+        ...finished({
           proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
           failed: [],
         }),
@@ -212,17 +238,25 @@ describe("proposing several changes from the selection bar", () => {
   });
 
   it("fills each row in as its item lands, announcing only the start and the end", async () => {
-    const landFirst = deferred();
-    const landSecond = deferred();
-    const reported = deferred();
-    stubHarnessServer({
+    stepTimers();
+    const calls = stubHarnessServer({
       read: { body: PENDING },
       batch: {
-        lines: streamOf({
-          proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
-          failed: [],
-        }),
-        gates: [landFirst.promise, landSecond.promise, reported.promise],
+        progress: [
+          runningAfter([], CODE_REVIEW),
+          runningAfter([landed(CODE_REVIEW, 101)], RELEASE_NOTES),
+          runningAfter(
+            [
+              landed(CODE_REVIEW, 101),
+              { ...RELEASE_NOTES, ok: false, error: "promote-failed" },
+            ],
+            TDD,
+          ),
+          ...finished({
+            proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
+            failed: [{ error: "promote-failed", items: [RELEASE_NOTES] }],
+          }).progress,
+        ],
       },
     });
     renderHarness();
@@ -235,13 +269,22 @@ describe("proposing several changes from the selection bar", () => {
     expect(
       within(dialog).getByRole("button", { name: "Proposing…" }),
     ).toBeInTheDocument();
+    const spinning = (name: string) =>
+      within(dialog)
+        .getByText(name)
+        .closest("li")
+        ?.querySelector("[data-spinner]") ?? null;
+    await waitFor(() => expect(spinning("code-review")).not.toBeNull());
+    expect(statusRegion()).toBe("Proposing…");
 
-    landFirst.open();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(
       await within(dialog).findByRole("link", {
         name: "Pull request #101, opens in a new tab",
       }),
     ).toBeInTheDocument();
+    expect(spinning("release-notes")).not.toBeNull();
+    expect(spinning("code-review")).toBeNull();
     expect(
       within(dialog).queryByRole("link", {
         name: "Pull request #12, opens in a new tab",
@@ -256,35 +299,34 @@ describe("proposing several changes from the selection bar", () => {
       expect(region.textContent).not.toContain("#101");
     }
 
-    landSecond.open();
-    expect(
-      await within(dialog).findByRole("link", {
-        name: "Pull request #12, opens in a new tab",
-      }),
-    ).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(1000);
+    await waitFor(() => expect(spinning("tdd")).not.toBeNull());
+    expect(spinning("release-notes")).toBeNull();
     expect(
       within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
     ).toBeNull();
 
-    reported.open();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(
       await within(dialog).findByRole("heading", {
         name: "Proposed 2 of 3 changes",
       }),
     ).toBeInTheDocument();
+    await waitFor(() => expect(statusRegion()).toBe(""));
+    const reads = calls.filter((call) => call === PROGRESS_READ).length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(reads);
   });
 
   it("collapses identical failures into one line with the items it covers", async () => {
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [proposal(TDD, 12)],
-          failed: [
-            { error: "promote-failed", items: [CODE_REVIEW, RELEASE_NOTES] },
-          ],
-        }),
-      },
+      batch: finished({
+        proposed: [proposal(TDD, 12)],
+        failed: [
+          { error: "promote-failed", items: [CODE_REVIEW, RELEASE_NOTES] },
+        ],
+      }),
     });
     renderHarness();
     await tickThree();
@@ -314,16 +356,14 @@ describe("proposing several changes from the selection bar", () => {
     });
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [
-            pushedOnly(CODE_REVIEW),
-            pushedOnly(RELEASE_NOTES),
-            proposal(TDD, 12),
-          ],
-          failed: [],
-        }),
-      },
+      batch: finished({
+        proposed: [
+          pushedOnly(CODE_REVIEW),
+          pushedOnly(RELEASE_NOTES),
+          proposal(TDD, 12),
+        ],
+        failed: [],
+      }),
     });
     renderHarness();
     await tickThree();
@@ -365,16 +405,14 @@ describe("proposing several changes from the selection bar", () => {
     });
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [
-            pushedOnly(CODE_REVIEW),
-            pushedOnly(RELEASE_NOTES),
-            pushedOnly(TDD),
-          ],
-          failed: [],
-        }),
-      },
+      batch: finished({
+        proposed: [
+          pushedOnly(CODE_REVIEW),
+          pushedOnly(RELEASE_NOTES),
+          pushedOnly(TDD),
+        ],
+        failed: [],
+      }),
     });
     renderHarness();
     await tickThree();
@@ -403,17 +441,15 @@ describe("proposing several changes from the selection bar", () => {
     });
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [
-            pushedOnly(CODE_REVIEW),
-            pushedOnly(RELEASE_NOTES),
-            pushedOnly(TDD),
-          ],
-          failed: [],
-          gh: "absent",
-        }),
-      },
+      batch: finished({
+        proposed: [
+          pushedOnly(CODE_REVIEW),
+          pushedOnly(RELEASE_NOTES),
+          pushedOnly(TDD),
+        ],
+        failed: [],
+        gh: "absent",
+      }),
     });
     renderHarness();
     await tickThree();
@@ -450,21 +486,23 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeVisible();
   });
 
-  it("says the outcome is unknown when the stream ends before its report", async () => {
-    stubHarnessServer({
+  it("states a failed progress read in a notice, stops reading, and lets the dialog close", async () => {
+    stepTimers();
+    const calls = stubHarnessServer({
       read: { body: PENDING },
       batch: {
-        lines: [{ item: { ok: true, ...proposal(CODE_REVIEW, 101) } }],
+        progress: [runningAfter([landed(CODE_REVIEW, 101)], TDD), "fails"],
       },
     });
     renderHarness();
     await tickThree();
-
     await userEvent.click(proposeChanges());
-
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
+
+    await vi.advanceTimersByTimeAsync(1000);
+
     expect(
       await within(dialog).findByText("No report from Maestro"),
     ).toBeInTheDocument();
@@ -473,12 +511,44 @@ describe("proposing several changes from the selection bar", () => {
         "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
       ),
     ).toBeInTheDocument();
+    const reads = calls.filter((call) => call === PROGRESS_READ).length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(reads);
+    const footer = within(dialog).getAllByRole("button", { name: "Close" });
+    await userEvent.click(footer[footer.length - 1] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("states a progress read that never answers once its timeout passes", async () => {
+    stepTimers();
+    stubHarnessServer({
+      read: { body: PENDING },
+      batch: { progress: ["hangs"] },
+    });
+    renderHarness();
+    await tickThree();
+    await userEvent.click(proposeChanges());
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 3 changes",
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Proposing…" }),
+    ).toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(
+      await within(dialog).findByText("No report from Maestro"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Proposing…" }),
+    ).toBeNull();
   });
 
   it("states a refusal of the whole batch in the dialog", async () => {
     stubHarnessServer({
       read: { body: PENDING },
-      batch: { lines: [{ error: "promote-in-progress" }], status: 409 },
+      batch: { body: { error: "promote-in-progress" }, status: 409 },
     });
     renderHarness();
     await tickThree();
@@ -498,12 +568,10 @@ describe("proposing several changes from the selection bar", () => {
     const batches: Record<string, unknown>[] = [];
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
-          failed: [],
-        }),
-      },
+      batch: finished({
+        proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
+        failed: [],
+      }),
       batches,
     });
     renderHarness();
@@ -550,12 +618,10 @@ describe("proposing several changes from the selection bar", () => {
     const batches: Record<string, unknown>[] = [];
     stubHarnessServer({
       read: { body: PENDING },
-      batch: {
-        lines: streamOf({
-          proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
-          failed: [],
-        }),
-      },
+      batch: finished({
+        proposed: [proposal(CODE_REVIEW, 101), proposal(TDD, 12)],
+        failed: [],
+      }),
       batches,
     });
     renderHarness();

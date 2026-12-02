@@ -3,7 +3,6 @@
 
 import type {
   BatchItemOutcome,
-  BatchLine,
   BatchReport,
   BatchRequest,
   HarnessChange,
@@ -19,6 +18,7 @@ import type {
   PromptImportDraft,
   ReleaseBlock,
   ReleasePlan,
+  RunProgress,
   SemverStep,
   SkillFolderOutcome,
   SkillFolderScan,
@@ -31,11 +31,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { HttpError, requestJson, requestJsonLines } from "../api/http";
+import { useState } from "react";
+import { HttpError, requestJson } from "../api/http";
 import {
   fetchInventoryPrimitives,
   INVENTORY_KEY,
 } from "../inventory/use-inventory";
+import { ACTIONS } from "../ui/busy-copy";
+import type { NoticeContent } from "../ui/notice";
+import {
+  progressReadFailedNotice,
+  proposeBatchNotice,
+} from "./propose-batch-copy";
 
 // Every Harness read shares this prefix, so a re-point drops them together.
 export const HARNESS_QUERIES = ["harness"] as const;
@@ -334,32 +341,104 @@ export function usePromotePrimitive() {
   });
 }
 
-/** The stream broke off before its report: which items landed is unknown. */
-export class BatchReportMissing extends Error {}
+const PROGRESS_POLL_MS = 1000;
+const PROGRESS_READ_TIMEOUT_MS = 5000;
 
-// One request for the whole batch. Each item's outcome reaches `onItem` as it
-// finishes; the report closes the stream.
-export function useProposeBatch(onItem: (outcome: BatchItemOutcome) => void) {
+async function readRunProgress(
+  runId: string,
+  signal: AbortSignal,
+): Promise<RunProgress> {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), PROGRESS_READ_TIMEOUT_MS);
+  signal.addEventListener("abort", () => timeout.abort());
+  try {
+    return await requestJson<RunProgress>(
+      `/api/harness/promote/batch/${runId}`,
+      { signal: timeout.signal },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type ProposeRunPhase = "idle" | "running" | "report" | "failed";
+
+export type ProposeRun = {
+  phase: ProposeRunPhase;
+  outcomes: readonly BatchItemOutcome[];
+  report: BatchReport | null;
+  failure: NoticeContent | null;
+  start: (items: BatchRequest[]) => void;
+  reset: () => void;
+};
+
+export function useProposeRun(report: (words: string) => void): ProposeRun {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (items: BatchRequest[]): Promise<BatchReport> => {
-      const ended: { report?: BatchReport } = {};
-      await requestJsonLines<BatchLine>(
-        "/api/harness/promote/batch",
-        { method: "POST", body: JSON.stringify({ items }) },
-        (line) => {
-          if ("report" in line) ended.report = line.report;
-          else onItem(line.item);
-        },
-      );
-      if (ended.report === undefined) throw new BatchReportMissing();
-      return ended.report;
-    },
-    // A batch that broke off may still have pushed some items.
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
-    },
+  const [runId, setRunId] = useState<string | null>(null);
+  const ended = () => {
+    report("");
+    void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
+  };
+  const begin = useMutation({
+    mutationFn: (items: BatchRequest[]) =>
+      requestJson<{ runId: string }>("/api/harness/promote/batch", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      }),
   });
+  const progress = useQuery({
+    queryKey: ["harness", "propose-run", runId] as const,
+    queryFn: async ({ signal }) => {
+      try {
+        const read = await readRunProgress(runId ?? "", signal);
+        if (read.report !== null) ended();
+        return read;
+      } catch (error) {
+        ended();
+        throw error;
+      }
+    },
+    enabled: runId !== null,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: (query) =>
+      query.state.status === "error" || query.state.data?.report != null
+        ? false
+        : PROGRESS_POLL_MS,
+  });
+
+  const failure = begin.isError
+    ? proposeBatchNotice(begin.error)
+    : progress.isError
+      ? progressReadFailedNotice
+      : null;
+  const finished = progress.data?.report ?? null;
+  const phase: ProposeRunPhase =
+    failure !== null
+      ? "failed"
+      : finished !== null
+        ? "report"
+        : begin.isPending || runId !== null
+          ? "running"
+          : "idle";
+
+  return {
+    phase,
+    outcomes: progress.data?.outcomes ?? [],
+    report: finished,
+    failure,
+    start: (items) => {
+      report(ACTIONS.propose.busy);
+      begin.mutate(items, {
+        onSuccess: (started) => setRunId(started.runId),
+        onError: ended,
+      });
+    },
+    reset: () => {
+      setRunId(null);
+      begin.reset();
+    },
+  };
 }
 
 // The number the row showed is a claim: the server rechecks it against a fresh

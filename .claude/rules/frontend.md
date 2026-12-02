@@ -13,7 +13,9 @@ React 19, TypeScript, Vite, **Tailwind v4 + shadcn/ui**. The layer boundary live
 - **UI-state** (field text, selection, panel open) is plain `useState`. Never in a query, never pushed to the server.
 - Never fetch server-state with `fetch` inside `useEffect`.
 - Never override the query client's `retry: false`.
-- Re-read unasked only on open, plus Deploy-state's rows on tab return.
+- Re-read unasked only on open, plus Deploy-state's rows on tab return. A
+  dialog may poll the progress of a run it started or reattached to, while
+  that run runs.
 - Show no status before the server confirms it. Lock only what the server
   locks.
 - Announce a write's success through the shared write action

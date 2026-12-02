@@ -11,7 +11,6 @@ import {
   promoteHeadings,
   STALE_NEXT_RELEASE,
 } from "./notice-copy";
-import { BatchReportMissing } from "./use-harness";
 
 // Propose changes, the selection bar's action on rows under Pending proposal.
 export const PROPOSE_CHANGES = "Propose changes";
@@ -134,8 +133,8 @@ const NO_REPORT = {
   message: `Some changes may already be proposed. Select ${CLOSE}, then select ${rereadLabel("Harness")} to see each one.`,
 } as const;
 
-/** Why the batch ran no item, or why its report never came. */
+export const progressReadFailedNotice: NoticeContent = NO_REPORT;
+
+/** Why the batch ran no item. */
 export const proposeBatchNotice = (error: unknown): NoticeContent | null =>
-  error instanceof BatchReportMissing
-    ? NO_REPORT
-    : noticeFromTable(batchHeadings, error, NO_REPORT);
+  noticeFromTable(batchHeadings, error, NO_REPORT);
