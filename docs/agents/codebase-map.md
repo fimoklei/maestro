@@ -32,7 +32,9 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   `packages/web/src/prompts/`.
 - **Drift / Behind**: read in `packages/core/src/drift/` (from `apm outdated`);
   served by `/api/drift` in `deploy-routes.ts`, not a `drift-routes.ts`. The
-  target's reading lives in `packages/web/src/deploy-state/target-status.ts`.
+  per-skill readings feed `packages/web/src/drift/drift-view-model.ts`; the
+  target's Behind comes from the Deploy-state read, never the drift list, and
+  lives in `packages/web/src/deploy-state/target-status.ts`.
 - **Shared building blocks** (components, hooks, status tokens):
   `packages/web/src/ui/`; its stories show each state.
 - **Visible sentences**: `packages/web/src/<feature>/*-copy.ts` (`busy-copy.ts` in `ui/`).
