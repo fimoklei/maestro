@@ -308,4 +308,8 @@ export {
   type RepoStatus,
 } from "./registry/registry";
 export type { RepoPathError } from "./registry/repo-path";
+export {
+  type SkillTree,
+  skillTree,
+} from "./skill-content/skill-content";
 export { ToolPresenceAdapter } from "./tools/tool-presence";

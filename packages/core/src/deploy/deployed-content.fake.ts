@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
+import { skillTree } from "../skill-content/skill-content";
 import type { DeployedContentState, DeployTarget } from "./deploy-skill";
 import {
   deployTargetSubtrees,
@@ -86,7 +87,7 @@ export function inMemoryDeployedContent(
               if (released === null) {
                 throw new Error("release unreadable");
               }
-              return released;
+              return skillTree(Object.entries(released));
             },
           },
         }),

@@ -1,24 +1,14 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { releasedBytes, sha } from "../deploy/fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
-import { DeployedContentAdapter } from "../index";
+import { DeployedContentAdapter, skillTree } from "../index";
 import { GlobalDeployStateReader } from "./deploy-state-reader";
 
 const HOME = "/home";
 const GLOBAL_ROOT = `${HOME}/.apm`;
 const LOCKFILE = `${GLOBAL_ROOT}/apm.lock.yaml`;
-const FIXTURES = new URL("../../../../tests/fixtures/", import.meta.url);
 const SKILLS = ["code-review", "commit-message"];
-
-const releasedBytes = (tag: string, name: string) =>
-  readFileSync(
-    new URL(`fixture-harness/${tag}/.apm/skills/${name}/SKILL.md`, FIXTURES),
-  );
-
-const sha = (bytes: Buffer) =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const CLAUDE_ONLY_AT_V2 = [
   "lockfile_version: '1'",
@@ -61,9 +51,8 @@ function globalRead(lockfile: string, onDisk: Record<string, string[]>) {
       },
       fs: tree,
       inventoryGit: {
-        readSkillFilesAtTag: async (tag, name) => ({
-          "SKILL.md": sha(releasedBytes(tag, name)),
-        }),
+        readSkillFilesAtTag: async (tag, name) =>
+          skillTree([["SKILL.md", sha(releasedBytes(tag, name))]]),
       },
     }),
     releaseTags: async () => ["v2.0.0"],

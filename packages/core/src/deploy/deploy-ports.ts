@@ -1,5 +1,6 @@
 import type { OutdatedResult } from "../drift/parse-outdated";
 import type { LockfileReading, PackageReading } from "../lockfile/lockfile";
+import type { SkillTree } from "../skill-content/skill-content";
 import type { SupportedTool } from "./deploy-tools";
 
 export type DeployTarget =
@@ -43,10 +44,7 @@ export type ApmDriverPort = {
 export type InventoryGitPort = {
   skillExistsAtTag(tag: string, name: string): Promise<boolean>;
   skillDivergesFromTag(tag: string, name: string): Promise<boolean>;
-  readSkillFilesAtTag(
-    tag: string,
-    name: string,
-  ): Promise<Record<string, string> | null>;
+  readSkillFilesAtTag(tag: string, name: string): Promise<SkillTree | null>;
 };
 
 export type DeployedContentState =

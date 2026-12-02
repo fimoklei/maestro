@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
+import { skillTree } from "../index";
 import type { DeployTarget } from "./deploy-skill";
 import { REPO_TOOL_ROOTS } from "./deploy-tools";
 import { DeployedContentAdapter } from "./deployed-content";
@@ -31,7 +32,9 @@ function adapterOn(options: { release?: Record<string, string> | null } = {}) {
               if (options.release === null) {
                 throw new Error("release unreadable");
               }
-              return options.release ?? null;
+              return options.release === undefined
+                ? null
+                : skillTree(Object.entries(options.release));
             },
           },
         }),
@@ -548,9 +551,8 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
         },
         fs: tree,
         inventoryGit: {
-          readSkillFilesAtTag: async (tag: string) => ({
-            "SKILL.md": sha(Buffer.from(`${tag}\n`)),
-          }),
+          readSkillFilesAtTag: async (tag: string) =>
+            skillTree([["SKILL.md", sha(Buffer.from(`${tag}\n`))]]),
         },
       });
       tree.write(at(".claude/skills/tdd/SKILL.md"), "v0.9.0\n");

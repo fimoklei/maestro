@@ -1,14 +1,10 @@
 import { join, relative, sep } from "node:path";
+import { isSkillContent } from "../skill-content/skill-content";
 import type { CopyEntryFacts, CopyTreeFsPort } from "./copy-tree-fs";
-import { isOperatingSystemFile } from "./operating-system-files";
 import { isWithinRoot } from "./path-containment";
 
 const MAX_FILES = 1000;
 const MAX_BYTES = 50 * 1024 * 1024;
-
-export function isSkippedEntry(name: string): boolean {
-  return name === ".git" || isOperatingSystemFile(name);
-}
 
 export type CopySkillFolderError =
   | "invalid-name"
@@ -109,7 +105,7 @@ export class CopySkillFolder {
       return "copy-failed";
     }
     for (const name of names) {
-      if (isSkippedEntry(name)) {
+      if (!isSkillContent(name)) {
         walk.plan.skipped += 1;
         continue;
       }
@@ -334,7 +330,7 @@ export class CopySkillFolder {
 }
 
 function landsOnSkipped(root: string, target: string): boolean {
-  return relative(root, target).split(sep).some(isSkippedEntry);
+  return !isSkillContent(relative(root, target).split(sep).join("/"));
 }
 
 function isSingleSegment(name: string): boolean {

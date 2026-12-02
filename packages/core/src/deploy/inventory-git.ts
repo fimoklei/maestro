@@ -7,6 +7,11 @@ import { MAESTRO_TAGS } from "../harness/harness-git";
 import type { ReleasedContentReader } from "../harness/released-content";
 import { harnessSkillSubpath } from "../inventory/harness-layout";
 import { ProcessFailedError, stdoutOf } from "../process/run-process";
+import {
+  fileCount,
+  type SkillTree,
+  skillTree,
+} from "../skill-content/skill-content";
 import type { InventoryGitPort } from "./deploy-skill";
 
 export class InventoryGitAdapter implements InventoryGitPort {
@@ -69,7 +74,7 @@ export class InventoryGitAdapter implements InventoryGitPort {
   async readSkillFilesAtTag(
     tag: string,
     name: string,
-  ): Promise<Record<string, string> | null> {
+  ): Promise<SkillTree | null> {
     const root = await this.deps.resolveRoot().catch(() => undefined);
     if (root === undefined) {
       return null;
@@ -77,7 +82,9 @@ export class InventoryGitAdapter implements InventoryGitPort {
     const files = await this.deps.released
       .skillFiles(root, await tagRef(root, tag), name)
       .catch(() => null);
-    return files === null || Object.keys(files).length === 0 ? null : files;
+    if (files === null) return null;
+    const tree = skillTree(Object.entries(files));
+    return fileCount(tree) === 0 ? null : tree;
   }
 
   private async root(): Promise<string> {

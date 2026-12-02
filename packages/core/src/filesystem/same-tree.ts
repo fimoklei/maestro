@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
-import { isSkippedEntry } from "./copy-skill-folder";
+import { isSkillContent } from "../skill-content/skill-content";
 import type { CopyTreeFsPort } from "./copy-tree-fs";
 
 export type SameTreeFs = Pick<FileSystemPort, "readFile" | "listRawEntries"> &
@@ -53,7 +53,7 @@ async function listing(
     ? null
     : entries
         .filter(
-          (entry) => !isSkippedEntry(entry.name) && !exclude.has(entry.name),
+          (entry) => isSkillContent(entry.name) && !exclude.has(entry.name),
         )
         .sort((one, other) => one.name.localeCompare(other.name));
 }

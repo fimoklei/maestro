@@ -1,10 +1,14 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { inMemoryDeployedContent } from "../deploy/deployed-content.fake";
+import {
+  releasedFile,
+  releasedTree,
+  sha,
+} from "../deploy/fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
-import { DeployedContentAdapter } from "../index";
+import { DeployedContentAdapter, skillTree } from "../index";
 import {
   DeployStateReader,
   GlobalDeployStateReader,
@@ -20,17 +24,6 @@ const BOTH_AT_V1_THEN_CLAUDE_AT_V2 = readFileSync(
   new URL("apm.lock.1799-narrowed-global.yaml", FIXTURES),
   "utf8",
 );
-
-const releasedFile = (tag: string, name: string) =>
-  new URL(`fixture-harness/${tag}/.apm/skills/${name}/SKILL.md`, FIXTURES);
-
-const sha = (bytes: Buffer | string) =>
-  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-
-function released(tag: string, name: string): Record<string, string> | null {
-  const file = releasedFile(tag, name);
-  return existsSync(file) ? { "SKILL.md": sha(readFileSync(file)) } : null;
-}
 
 const EDIT = "imported edit\n";
 
@@ -83,8 +76,8 @@ function globalWith(options: {
       inventoryGit: {
         readSkillFilesAtTag: async (tag, name) =>
           tag === "v3.0.0" && typeof options.harness === "string"
-            ? { "SKILL.md": sha(options.harness) }
-            : released(tag, name),
+            ? skillTree([["SKILL.md", sha(options.harness)]])
+            : releasedTree(tag, name),
       },
       workingHarness: async () =>
         options.harness === null ? undefined : HARNESS,

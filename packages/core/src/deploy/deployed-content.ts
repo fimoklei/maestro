@@ -10,6 +10,13 @@ import {
   unreadableCovers,
 } from "../lockfile/lockfile";
 import {
+  compareSkillTrees,
+  fileCount,
+  isSkillContent,
+  type SkillTree,
+  skillTree,
+} from "../skill-content/skill-content";
+import {
   type CopyReading,
   type CopyReadingPort,
   releasesAround,
@@ -27,13 +34,11 @@ import {
   deployToolFolders,
   type SupportedTool,
 } from "./deploy-tools";
-import {
-  classifyDeployedDrift,
-  type DeployedFileHashes,
-} from "./deployed-content-drift";
 import type { DeployedLocation } from "./deployed-location";
 
 class DeployedSubtreeUnreadableError extends Error {}
+
+type DeployedFileHashes = Record<string, string>;
 
 type SubtreeScan = { hashes: DeployedFileHashes; fileCount: number };
 
@@ -89,7 +94,15 @@ export class DeployedContentAdapter
     if (baseline.kind !== "hashes") {
       return "unverifiable";
     }
-    if (classifyDeployedDrift(baseline.hashes, scan.hashes) === "clean") {
+    if (
+      subtrees.every(
+        (subtree) =>
+          compareSkillTrees(
+            subtreeTree(baseline.hashes, subtree),
+            subtreeTree(scan.hashes, subtree),
+          ) === "same",
+      )
+    ) {
       return "clean";
     }
     return (await this.equalsRelease(
@@ -104,7 +117,7 @@ export class DeployedContentAdapter
   }
 
   openReading(input: Parameters<CopyReadingPort["openReading"]>[0]) {
-    const trees = new Map<string, Promise<DeployedFileHashes | null>>();
+    const trees = new Map<string, Promise<SkillTree | null>>();
     const releasedTree = (tag: string, name: string) => {
       const key = `${tag}\0${name}`;
       let tree = trees.get(key);
@@ -120,13 +133,13 @@ export class DeployedContentAdapter
     const holds = async (
       tag: string | undefined,
       name: string,
-      copy: DeployedFileHashes,
+      copy: SkillTree,
     ) => {
       if (tag === undefined) return false;
       const tree = await releasedTree(tag, name);
-      return tree !== null && classifyDeployedDrift(tree, copy) === "clean";
+      return tree !== null && compareSkillTrees(tree, copy) === "same";
     };
-    const working = new Map<string, Promise<DeployedFileHashes | null>>();
+    const working = new Map<string, Promise<SkillTree | null>>();
     const workingTree = (name: string) => {
       let tree = working.get(name);
       if (tree === undefined) {
@@ -142,20 +155,13 @@ export class DeployedContentAdapter
         this.subtrees({ target: input.target, name, tools: [tool] })[0] ?? "";
       try {
         const scan = await this.scanSubtrees(root, [subtree], { hash: true });
-        return {
-          subtree,
-          fileCount: scan.fileCount,
-          copy: stripSubtree(scan.hashes, subtree),
-        };
+        return { subtree, copy: subtreeTree(scan.hashes, subtree) };
       } catch (error) {
         if (error instanceof DeployedSubtreeUnreadableError) return null;
         throw error;
       }
     };
-    const olderReleaseHolding = async (
-      name: string,
-      copy: DeployedFileHashes,
-    ) => {
+    const olderReleaseHolding = async (name: string, copy: SkillTree) => {
       for (const tag of older) {
         if (await holds(tag, name, copy)) return tag;
       }
@@ -168,7 +174,7 @@ export class DeployedContentAdapter
       ): Promise<WrittenReading> => {
         const scanned = await scanCopy(name, tool);
         if (scanned === null) return { kind: "unreadable" };
-        if (scanned.fileCount === 0) return { kind: "missing" };
+        if (fileCount(scanned.copy) === 0) return { kind: "missing" };
         if (
           input.release === undefined ||
           (await releasedTree(input.release, name)) === null
@@ -190,17 +196,16 @@ export class DeployedContentAdapter
         const { subtree, copy } = scanned;
         const baseline = this.baseline(input.lockfile, name, [subtree]);
         if (baseline.kind === "malformed") return { kind: "unreadable" };
-        if (scanned.fileCount === 0) return { kind: "missing" };
+        if (fileCount(copy) === 0) return { kind: "missing" };
         if (await holds(input.release, name, copy)) {
           return { kind: "at-release" };
         }
         if (baseline.kind !== "hashes") return { kind: "unverified" };
-        const recorded = stripSubtree(baseline.hashes, subtree);
-        if (classifyDeployedDrift(recorded, copy) !== "clean") {
+        const recorded = subtreeTree(baseline.hashes, subtree);
+        if (compareSkillTrees(recorded, copy) !== "same") {
           if (await holds(latest, name, copy)) return { kind: "at-release" };
           const harness = await workingTree(name);
-          return harness !== null &&
-            classifyDeployedDrift(harness, copy) === "clean"
+          return harness !== null && compareSkillTrees(harness, copy) === "same"
             ? { kind: "edits-in-harness" }
             : { kind: "local-edits" };
         }
@@ -234,34 +239,30 @@ export class DeployedContentAdapter
     if (scan === null) return false;
     let held = false;
     for (const subtree of subtrees) {
-      const deployed = stripSubtree(scan.hashes, subtree);
+      const deployed = subtreeTree(scan.hashes, subtree);
       if (
-        Object.keys(deployed).length === 0 ||
-        classifyDeployedDrift(
-          stripSubtree(baseline.hashes, subtree),
-          deployed,
-        ) === "clean"
+        fileCount(deployed) === 0 ||
+        compareSkillTrees(subtreeTree(baseline.hashes, subtree), deployed) ===
+          "same"
       ) {
         continue;
       }
-      if (classifyDeployedDrift(harness, deployed) !== "clean") return false;
+      if (compareSkillTrees(harness, deployed) !== "same") return false;
       held = true;
     }
     return held;
   }
 
-  private async readWorkingSkill(
-    name: string,
-  ): Promise<DeployedFileHashes | null> {
+  private async readWorkingSkill(name: string): Promise<SkillTree | null> {
     const root = await this.deps.workingHarness?.().catch(() => undefined);
     if (root === undefined) return null;
     const subtree = harnessSkillSubpath(name);
     const scan = await this.scanSubtrees(root, [subtree], {
       hash: true,
     }).catch(() => null);
-    return scan === null || scan.fileCount === 0
-      ? null
-      : stripSubtree(scan.hashes, subtree);
+    if (scan === null) return null;
+    const tree = subtreeTree(scan.hashes, subtree);
+    return fileCount(tree) === 0 ? null : tree;
   }
 
   async contentDigest(input: {
@@ -300,17 +301,16 @@ export class DeployedContentAdapter
       return false;
     }
     for (const subtree of subtrees) {
-      const deployed = stripSubtree(scan.hashes, subtree);
-      if (Object.keys(deployed).length === 0) {
+      const deployed = subtreeTree(scan.hashes, subtree);
+      if (fileCount(deployed) === 0) {
         continue;
       }
       if (
-        classifyDeployedDrift(stripSubtree(recorded, subtree), deployed) ===
-        "clean"
+        compareSkillTrees(subtreeTree(recorded, subtree), deployed) === "same"
       ) {
         continue;
       }
-      if (classifyDeployedDrift(released, deployed) !== "clean") {
+      if (compareSkillTrees(released, deployed) !== "same") {
         return false;
       }
     }
@@ -474,6 +474,9 @@ export class DeployedContentAdapter
         throw new DeployedSubtreeUnreadableError();
       }
       for (const name of names) {
+        if (!isSkillContent(name)) {
+          continue;
+        }
         const childRel = `${rel}/${name}`;
         const childAbs = resolve(root, childRel);
         if ((await fs.describe(childAbs))?.kind === "directory") {
@@ -524,17 +527,13 @@ function recordsFolder(
   );
 }
 
-function stripSubtree(
-  hashes: DeployedFileHashes,
-  subtree: string,
-): DeployedFileHashes {
-  const stripped: DeployedFileHashes = {};
-  for (const [path, hash] of Object.entries(hashes)) {
-    if (path.startsWith(`${subtree}/`)) {
-      stripped[path.slice(subtree.length + 1)] = hash;
-    }
-  }
-  return stripped;
+function subtreeTree(hashes: DeployedFileHashes, subtree: string): SkillTree {
+  const prefix = `${subtree}/`;
+  return skillTree(
+    Object.entries(hashes)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([path, hash]) => [path.slice(prefix.length), hash] as const),
+  );
 }
 
 function scopeHashesToSubtrees(

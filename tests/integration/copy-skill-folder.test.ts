@@ -135,6 +135,24 @@ describe("CopySkillFolder", () => {
       expect(await readdir(join(destination(), "nested"))).toEqual(["kept.md"]);
     });
 
+    it("omits files apm never deploys at any depth", async () => {
+      await write("SKILL.md", "# skill\n");
+      await write("scripts/tool.py", "print()\n");
+      await write("scripts/tool.pyc", "bytecode\n");
+      await write("scripts/__pycache__/tool.cpython-314.pyc", "bytecode\n");
+      await write(".apm-pin", "{}\n");
+
+      expect(await copy()).toMatchObject({ ok: true, skipped: 3 });
+
+      expect((await readdir(destination())).sort()).toEqual([
+        "SKILL.md",
+        "scripts",
+      ]);
+      expect(await readdir(join(destination(), "scripts"))).toEqual([
+        "tool.py",
+      ]);
+    });
+
     it("counts an operating-system file with the .git entries it skips", async () => {
       await write("SKILL.md", "# skill\n");
       await write(".git/config", "[core]\n");

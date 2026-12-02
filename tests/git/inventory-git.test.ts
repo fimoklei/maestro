@@ -10,6 +10,7 @@ import {
   HarnessGitAdapter,
   InventoryGitAdapter,
   ReleasedContentReader,
+  skillTree,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -173,11 +174,41 @@ describe("InventoryGitAdapter", () => {
 
       await expect(
         adapter().readSkillFilesAtTag("v0.2.0", "tdd"),
-      ).resolves.toEqual({
-        "SKILL.md": sha(SKILL_MD),
-        "reference.md": sha("how to drive the loop\n"),
-        "scripts/run.sh": sha("#!/bin/sh\n"),
-      });
+      ).resolves.toEqual(
+        skillTree(
+          Object.entries({
+            "SKILL.md": sha(SKILL_MD),
+            "reference.md": sha("how to drive the loop\n"),
+            "scripts/run.sh": sha("#!/bin/sh\n"),
+          }),
+        ),
+      );
+    });
+
+    it("leaves out the bytecode and operating-system files a release tracks", async () => {
+      const skill = join(root, ".apm", "skills", "tdd");
+      await mkdir(join(skill, "scripts", "__pycache__"), { recursive: true });
+      await writeFile(join(skill, "scripts", "tool.py"), "print()\n", "utf8");
+      await writeFile(
+        join(skill, "scripts", "__pycache__", "tool.cpython-314.pyc"),
+        "bytecode\n",
+        "utf8",
+      );
+      await writeFile(join(skill, ".DS_Store"), "junk\n", "utf8");
+      await git("add", "-f", ".");
+      await git("commit", "-m", "track noise");
+      await git("tag", "v0.2.0");
+
+      await expect(
+        adapter().readSkillFilesAtTag("v0.2.0", "tdd"),
+      ).resolves.toEqual(
+        skillTree(
+          Object.entries({
+            "SKILL.md": sha(SKILL_MD),
+            "scripts/tool.py": sha("print()\n"),
+          }),
+        ),
+      );
     });
 
     it("reads the release's content, never the working tree's", async () => {
@@ -189,7 +220,7 @@ describe("InventoryGitAdapter", () => {
 
       await expect(
         adapter().readSkillFilesAtTag("v0.1.0", "tdd"),
-      ).resolves.toEqual({ "SKILL.md": sha(SKILL_MD) });
+      ).resolves.toEqual(skillTree([["SKILL.md", sha(SKILL_MD)]]));
     });
 
     // A release published from Maestro is pushed, never tagged locally; the
@@ -205,7 +236,9 @@ describe("InventoryGitAdapter", () => {
 
       await expect(
         adapter().readSkillFilesAtTag("v0.2.0", "tdd"),
-      ).resolves.toEqual({ "SKILL.md": sha("released elsewhere\n") });
+      ).resolves.toEqual(
+        skillTree([["SKILL.md", sha("released elsewhere\n")]]),
+      );
     });
 
     it("answers null for a tag the clone does not have", async () => {

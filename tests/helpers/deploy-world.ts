@@ -1,7 +1,12 @@
 // The production composition over one in-memory disk, with an apm that moves
 // the manifest, the lockfile and the deployed copies the way the real one does.
 import { createHash } from "node:crypto";
-import type { ApmDriverPort, DeployTarget, SupportedTool } from "@maestro/core";
+import {
+  type ApmDriverPort,
+  type DeployTarget,
+  type SupportedTool,
+  skillTree,
+} from "@maestro/core";
 import type {
   DeploySkillDriverResult,
   ResolveLatestTagResult,
@@ -295,10 +300,15 @@ export function deployWorld(
         skillDivergesFromTag: async () => state.divergedFromTag,
         readSkillFilesAtTag: async (_tag, name) =>
           state.releasedFiles === "as-installed"
-            ? {
-                "SKILL.md": `sha256:${sha256(Buffer.from(skillManifest(name)))}`,
-              }
-            : state.releasedFiles,
+            ? skillTree([
+                [
+                  "SKILL.md",
+                  `sha256:${sha256(Buffer.from(skillManifest(name)))}`,
+                ],
+              ])
+            : state.releasedFiles === null
+              ? null
+              : skillTree(Object.entries(state.releasedFiles)),
       }),
     },
   });
