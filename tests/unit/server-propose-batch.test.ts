@@ -672,10 +672,10 @@ describe("a finished run", () => {
     editMixed(harness);
     const { runId } = await proposeBatch(app, MIXED);
 
-    vi.setSystemTime(new Date("2026-12-02T12:04:00Z"));
+    vi.setSystemTime(new Date("2026-12-02T12:09:00Z"));
     expect((await readRun(app, runId as string)).status).toBe(200);
 
-    vi.setSystemTime(new Date("2026-12-02T12:05:01Z"));
+    vi.setSystemTime(new Date("2026-12-02T12:10:01Z"));
     expect((await readRun(app, runId as string)).status).toBe(404);
   });
 });

@@ -13,6 +13,7 @@ import {
   proposeBatchNotice,
   proposeBatchTitle,
 } from "./propose-batch-copy";
+import { ProgressReadFailed } from "./use-harness";
 
 // The approved Propose changes words, as exact strings.
 describe("Propose changes copy", () => {
@@ -104,6 +105,16 @@ describe("Propose changes copy", () => {
       "The prompt is kept until the next release.",
     ]);
     expect(deletionsKept(0, 0)).toEqual([]);
+  });
+
+  it("states a progress read that failed or timed out", () => {
+    expect(proposeBatchNotice(new ProgressReadFailed())).toEqual({
+      level: "error",
+      label: "Couldn't read the progress of these changes",
+      message:
+        "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
+      detail: "The Maestro server didn't respond.",
+    });
   });
 
   it("refuses a second batch with the batch's own control", () => {

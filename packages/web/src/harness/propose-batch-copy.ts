@@ -11,6 +11,7 @@ import {
   promoteHeadings,
   STALE_NEXT_RELEASE,
 } from "./notice-copy";
+import { ProgressReadFailed } from "./use-harness";
 
 // Propose changes, the selection bar's action on rows under Pending proposal.
 export const PROPOSE_CHANGES = "Propose changes";
@@ -133,8 +134,15 @@ const NO_REPORT = {
   message: `Some changes may already be proposed. Select ${CLOSE}, then select ${rereadLabel("Harness")} to see each one.`,
 } as const;
 
-export const progressReadFailedNotice: NoticeContent = NO_REPORT;
+const progressReadFailedNotice: NoticeContent = {
+  level: "error",
+  label: "Couldn't read the progress of these changes",
+  message: NO_REPORT.message,
+  detail: "The Maestro server didn't respond.",
+};
 
-/** Why the batch ran no item. */
+/** Why the batch ran no item, or why its progress could not be read. */
 export const proposeBatchNotice = (error: unknown): NoticeContent | null =>
-  noticeFromTable(batchHeadings, error, NO_REPORT);
+  error instanceof ProgressReadFailed
+    ? progressReadFailedNotice
+    : noticeFromTable(batchHeadings, error, NO_REPORT);

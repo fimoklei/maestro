@@ -2,7 +2,6 @@
 // that reaches the remote and replaces it.
 
 import type {
-  BatchItemOutcome,
   BatchReport,
   BatchRequest,
   HarnessChange,
@@ -31,18 +30,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { HttpError, requestJson } from "../api/http";
 import {
   fetchInventoryPrimitives,
   INVENTORY_KEY,
 } from "../inventory/use-inventory";
-import { ACTIONS } from "../ui/busy-copy";
-import type { NoticeContent } from "../ui/notice";
-import {
-  progressReadFailedNotice,
-  proposeBatchNotice,
-} from "./propose-batch-copy";
 
 // Every Harness read shares this prefix, so a re-point drops them together.
 export const HARNESS_QUERIES = ["harness"] as const;
@@ -361,40 +354,41 @@ async function readRunProgress(
   }
 }
 
-type ProposeRunPhase = "idle" | "running" | "report" | "failed";
+export class ProgressReadFailed extends Error {}
 
-export type ProposeRun = {
-  phase: ProposeRunPhase;
-  outcomes: readonly BatchItemOutcome[];
-  report: BatchReport | null;
-  failure: NoticeContent | null;
-  start: (items: BatchRequest[]) => void;
-  reset: () => void;
+type RunEnd = {
+  resolve: (report: BatchReport) => void;
+  reject: (error: ProgressReadFailed) => void;
 };
 
-export function useProposeRun(report: (words: string) => void): ProposeRun {
+export function useProposeRun() {
   const queryClient = useQueryClient();
   const [runId, setRunId] = useState<string | null>(null);
-  const ended = () => {
-    report("");
-    void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
-  };
-  const begin = useMutation({
-    mutationFn: (items: BatchRequest[]) =>
-      requestJson<{ runId: string }>("/api/harness/promote/batch", {
-        method: "POST",
-        body: JSON.stringify({ items }),
-      }),
+  const end = useRef<RunEnd | null>(null);
+  const mutation = useMutation({
+    mutationFn: async (items: BatchRequest[]) => {
+      const started = await requestJson<{ runId: string }>(
+        "/api/harness/promote/batch",
+        { method: "POST", body: JSON.stringify({ items }) },
+      );
+      return new Promise<BatchReport>((resolve, reject) => {
+        end.current = { resolve, reject };
+        setRunId(started.runId);
+      });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
+    },
   });
   const progress = useQuery({
     queryKey: ["harness", "propose-run", runId] as const,
     queryFn: async ({ signal }) => {
       try {
         const read = await readRunProgress(runId ?? "", signal);
-        if (read.report !== null) ended();
+        if (read.report !== null) end.current?.resolve(read.report);
         return read;
       } catch (error) {
-        ended();
+        end.current?.reject(new ProgressReadFailed());
         throw error;
       }
     },
@@ -405,38 +399,16 @@ export function useProposeRun(report: (words: string) => void): ProposeRun {
       query.state.status === "error" || query.state.data?.report != null
         ? false
         : PROGRESS_POLL_MS,
+    refetchIntervalInBackground: true,
   });
 
-  const failure = begin.isError
-    ? proposeBatchNotice(begin.error)
-    : progress.isError
-      ? progressReadFailedNotice
-      : null;
-  const finished = progress.data?.report ?? null;
-  const phase: ProposeRunPhase =
-    failure !== null
-      ? "failed"
-      : finished !== null
-        ? "report"
-        : begin.isPending || runId !== null
-          ? "running"
-          : "idle";
-
   return {
-    phase,
+    mutation,
     outcomes: progress.data?.outcomes ?? [],
-    report: finished,
-    failure,
-    start: (items) => {
-      report(ACTIONS.propose.busy);
-      begin.mutate(items, {
-        onSuccess: (started) => setRunId(started.runId),
-        onError: ended,
-      });
-    },
     reset: () => {
+      end.current = null;
       setRunId(null);
-      begin.reset();
+      mutation.reset();
     },
   };
 }

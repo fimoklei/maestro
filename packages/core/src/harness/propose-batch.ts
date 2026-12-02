@@ -59,7 +59,7 @@ export type ProposeBatchStart =
   | { ok: true; runId: string }
   | { ok: false; error: ProposeBatchError };
 
-const FINISHED_RUN_KEPT_MS = 5 * 60_000;
+const FINISHED_RUN_KEPT_MS = 10 * 60_000;
 
 type Run = RunProgress & { endedAt: number | null };
 

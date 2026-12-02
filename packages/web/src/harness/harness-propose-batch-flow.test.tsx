@@ -504,12 +504,17 @@ describe("proposing several changes from the selection bar", () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(
-      await within(dialog).findByText("No report from Maestro"),
+      await within(dialog).findByText(
+        "Couldn't read the progress of these changes",
+      ),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
         "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
       ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("The Maestro server didn't respond."),
     ).toBeInTheDocument();
     const reads = calls.filter((call) => call === PROGRESS_READ).length;
     await vi.advanceTimersByTimeAsync(5000);
@@ -538,7 +543,9 @@ describe("proposing several changes from the selection bar", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(
-      await within(dialog).findByText("No report from Maestro"),
+      await within(dialog).findByText(
+        "Couldn't read the progress of these changes",
+      ),
     ).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Proposing…" }),
