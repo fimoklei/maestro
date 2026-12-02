@@ -6,8 +6,8 @@ export function classifyDeployedDrift(
   lockHashes: DeployedFileHashes,
   liveHashes: DeployedFileHashes,
 ): DeployedDrift {
-  const lockPaths = Object.keys(lockHashes);
-  const livePaths = Object.keys(liveHashes);
+  const lockPaths = Object.keys(lockHashes).filter(apmDeploys);
+  const livePaths = Object.keys(liveHashes).filter(apmDeploys);
 
   for (const path of lockPaths) {
     if (liveHashes[path] !== lockHashes[path]) {
@@ -21,3 +21,8 @@ export function classifyDeployedDrift(
   }
   return "clean";
 }
+
+const PYTHON_BYTECODE = /\.py[co]$/;
+
+const apmDeploys = (path: string): boolean =>
+  !path.split("/").includes("__pycache__") && !PYTHON_BYTECODE.test(path);
