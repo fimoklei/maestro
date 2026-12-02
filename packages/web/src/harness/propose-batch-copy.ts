@@ -1,5 +1,9 @@
 import type { ProposeBatchError } from "@maestro/core";
-import { CREATE_RELEASE, rereadLabel } from "../ui/control-labels";
+import {
+  CREATE_PULL_REQUEST,
+  CREATE_RELEASE,
+  rereadLabel,
+} from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
@@ -11,7 +15,8 @@ import {
   promoteHeadings,
   STALE_NEXT_RELEASE,
 } from "./notice-copy";
-import { ProgressReadFailed } from "./use-harness";
+import { STAGE_NAMES } from "./stage-copy";
+import { GitHubUnreadAfterRestart, ProgressReadFailed } from "./use-harness";
 
 // Propose changes, the selection bar's action on rows under Pending proposal.
 export const PROPOSE_CHANGES = "Propose changes";
@@ -39,6 +44,12 @@ export const PULL_REQUEST_MISSING = "Pull request missing";
 export const PULL_REQUEST_MISSING_DETAIL =
   "The proposal branch is on GitHub without a pull request. Create one on GitHub, or create it from its row on the Harness screen.";
 export const CREATE_PULL_REQUEST_ON_GITHUB = "Create pull request on GitHub";
+export const RESTARTED_PULL_REQUEST_MISSING_DETAIL = `The proposal branch is on GitHub without a pull request. On the Harness screen, select ${CREATE_PULL_REQUEST} in the menu.`;
+
+export const restartedNote = (count: number) =>
+  count === 1
+    ? `Maestro restarted before this change was proposed. Select it again under ${STAGE_NAMES["pending-proposal"]}.`
+    : `Maestro restarted before these changes were proposed. Select them again under ${STAGE_NAMES["pending-proposal"]}.`;
 
 const NO_GH_CAUSE =
   "Maestro opens pull requests through gh, and gh isn't available.";
@@ -141,8 +152,18 @@ const progressReadFailedNotice: NoticeContent = {
   detail: "The Maestro server didn't respond.",
 };
 
-/** Why the batch ran no item, or why its progress could not be read. */
-export const proposeBatchNotice = (error: unknown): NoticeContent | null =>
-  error instanceof ProgressReadFailed
-    ? progressReadFailedNotice
-    : noticeFromTable(batchHeadings, error, NO_REPORT);
+const gitHubUnreadAfterRestartNotice: NoticeContent = {
+  level: "error",
+  label: "Couldn't read GitHub",
+  message: `Select ${CLOSE}, then select ${rereadLabel("Harness")}.`,
+  detail: "Maestro restarted and couldn't read GitHub.",
+};
+
+/** Why the batch ran no item, why its progress could not be read, or why a restart left no Report. */
+export const proposeBatchNotice = (error: unknown): NoticeContent | null => {
+  if (error instanceof ProgressReadFailed) return progressReadFailedNotice;
+  if (error instanceof GitHubUnreadAfterRestart) {
+    return gitHubUnreadAfterRestartNotice;
+  }
+  return noticeFromTable(batchHeadings, error, NO_REPORT);
+};

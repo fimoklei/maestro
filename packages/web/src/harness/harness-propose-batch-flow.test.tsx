@@ -2,6 +2,8 @@ import type {
   BatchItemOutcome,
   BatchProposal,
   BatchReport,
+  HarnessStageRow,
+  HarnessState,
   PrimitiveRef,
   RunProgress,
 } from "@maestro/core";
@@ -123,6 +125,58 @@ const proposeChanges = () =>
   within(screen.getByRole("group", { name: /selected$/ })).getByRole("button", {
     name: "Propose changes",
   });
+
+const ELEVEN_NAMES = [
+  "code-review",
+  "tdd",
+  "lint-rules",
+  "release-notes",
+  "deploy",
+  "debugging",
+  "refactor",
+  "security-review",
+  "api-design",
+  "docs",
+  "triage",
+] as const;
+
+const ELEVEN_PROPOSALS = ELEVEN_NAMES.map((name) =>
+  row("pending-proposal", name, "not-yet-proposed", { change: "addition" }),
+);
+
+const FETCHED: HarnessState = {
+  ...RELEASED,
+  freshness: { outcome: "fetched", lastFetchedAt: HARNESS_NOW.toISOString() },
+};
+
+const ELEVEN = withStages(FETCHED, { proposal: ELEVEN_PROPOSALS });
+
+const afterRestart = ({ review }: { review: HarnessStageRow[] }) =>
+  withStages(FETCHED, {
+    proposal: ELEVEN_PROPOSALS.filter(
+      (each) => !review.some((moved) => moved.name === each.name),
+    ),
+    review,
+  });
+
+const reviewRow = (name: string, number: number) =>
+  row("pending-review", name, "waiting-for-review", {
+    change: "addition",
+    requests: [pullRequest(number, name)],
+  });
+
+const firstOfEleven: PrimitiveRef = { type: "skill", name: ELEVEN_NAMES[0] };
+
+const NO_SUCH_RUN = { status: 404, body: { error: "no-such-run" } };
+
+async function proposeEleven() {
+  await userEvent.click(
+    await screen.findByRole("checkbox", {
+      name: "Select all under Pending proposal",
+    }),
+  );
+  await userEvent.click(proposeChanges());
+}
 
 async function tickThree() {
   await screen.findByRole("checkbox", { name: "Select code-review skill" });
@@ -550,6 +604,142 @@ describe("proposing several changes from the selection bar", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Proposing…" }),
     ).toBeNull();
+  });
+
+  it("rebuilds the Report from the Harness when Maestro restarted mid-batch, and stops reading", async () => {
+    stepTimers();
+    const calls = stubHarnessServer({
+      read: { body: ELEVEN },
+      refresh: {
+        body: ELEVEN,
+        retry: {
+          body: afterRestart({
+            review: [
+              reviewRow(ELEVEN_NAMES[0], 26),
+              reviewRow(ELEVEN_NAMES[1], 27),
+            ],
+          }),
+        },
+      },
+      batch: { progress: [runningAfter([], firstOfEleven), NO_SUCH_RUN] },
+    });
+    renderHarness();
+    await proposeEleven();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 11 changes",
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(
+      await within(dialog).findByRole("heading", {
+        name: "Proposed 2 of 11 changes",
+      }),
+    ).toBeInTheDocument();
+    const proposed = within(dialog).getByRole("region", {
+      name: "Proposed · 2",
+    });
+    for (const number of [26, 27]) {
+      expect(
+        within(proposed).getByRole("link", {
+          name: `Pull request #${number}, opens in a new tab`,
+        }),
+      ).toBeInTheDocument();
+    }
+    const failed = within(dialog).getByRole("region", {
+      name: "Not proposed · 9",
+    });
+    expect(within(failed).getAllByRole("listitem")).toHaveLength(9);
+    expect(
+      within(failed).getByText(
+        "Maestro restarted before these changes were proposed. Select them again under Pending proposal.",
+      ),
+    ).toBeVisible();
+    expect(within(failed).queryByText("Change not proposed")).toBeNull();
+    const reads = calls.filter((call) => call === PROGRESS_READ).length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(reads);
+  });
+
+  it("sends a branch a restart left without a pull request to Create pull request", async () => {
+    stepTimers();
+    stubHarnessServer({
+      read: { body: ELEVEN },
+      refresh: {
+        body: ELEVEN,
+        retry: {
+          body: afterRestart({
+            review: [
+              row("pending-review", ELEVEN_NAMES[0], "pull-request-missing", {
+                change: "addition",
+              }),
+            ],
+          }),
+        },
+      },
+      batch: { progress: [NO_SUCH_RUN] },
+    });
+    renderHarness();
+    await proposeEleven();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 11 changes",
+    });
+
+    const missing = await within(dialog).findByRole("region", {
+      name: "Pull request missing · 1",
+    });
+    expect(
+      within(missing).getByText(
+        "The proposal branch is on GitHub without a pull request. On the Harness screen, select Create pull request in the menu.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("heading", { name: "Pushed 1 of 11 changes" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("region", { name: "Not proposed · 10" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no Report when GitHub could not be read after the restart, and lets the dialog close", async () => {
+    stepTimers();
+    const unread = afterRestart({
+      review: [reviewRow(ELEVEN_NAMES[0], 26)],
+    });
+    stubHarnessServer({
+      read: { body: ELEVEN },
+      refresh: {
+        body: ELEVEN,
+        retry: {
+          body: {
+            ...unread,
+            stages: { ...unread.stages, review: { outcome: "unknown" } },
+          } satisfies HarnessState,
+        },
+      },
+      batch: { progress: [NO_SUCH_RUN] },
+    });
+    renderHarness();
+    await proposeEleven();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 11 changes",
+    });
+
+    expect(
+      await within(dialog).findByText("Couldn't read GitHub"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Select Close, then select Re-read Harness."),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Maestro restarted and couldn't read GitHub."),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
+    ).toBeNull();
+    const footer = within(dialog).getAllByRole("button", { name: "Close" });
+    await userEvent.click(footer[footer.length - 1] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("states a refusal of the whole batch in the dialog", async () => {

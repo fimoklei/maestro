@@ -12,8 +12,10 @@ import {
   proposeBatchHeading,
   proposeBatchNotice,
   proposeBatchTitle,
+  RESTARTED_PULL_REQUEST_MISSING_DETAIL,
+  restartedNote,
 } from "./propose-batch-copy";
-import { ProgressReadFailed } from "./use-harness";
+import { GitHubUnreadAfterRestart, ProgressReadFailed } from "./use-harness";
 
 // The approved Propose changes words, as exact strings.
 describe("Propose changes copy", () => {
@@ -114,6 +116,30 @@ describe("Propose changes copy", () => {
       message:
         "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
       detail: "The Maestro server didn't respond.",
+    });
+  });
+
+  it("sends the changes a restart left unproposed back to Pending proposal, for one and several", () => {
+    expect(restartedNote(1)).toBe(
+      "Maestro restarted before this change was proposed. Select it again under Pending proposal.",
+    );
+    expect(restartedNote(9)).toBe(
+      "Maestro restarted before these changes were proposed. Select them again under Pending proposal.",
+    );
+  });
+
+  it("sends a row a restart left without a pull request to its menu", () => {
+    expect(RESTARTED_PULL_REQUEST_MISSING_DETAIL).toBe(
+      "The proposal branch is on GitHub without a pull request. On the Harness screen, select Create pull request in the menu.",
+    );
+  });
+
+  it("states a restart after which GitHub could not be read", () => {
+    expect(proposeBatchNotice(new GitHubUnreadAfterRestart())).toEqual({
+      level: "error",
+      label: "Couldn't read GitHub",
+      message: "Select Close, then select Re-read Harness.",
+      detail: "Maestro restarted and couldn't read GitHub.",
     });
   });
 
