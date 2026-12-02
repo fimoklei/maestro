@@ -12,6 +12,7 @@ import {
   htmlElement,
   jsonResponse,
   noCategories,
+  noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
 import { chooseFilesSource } from "./harness-flow-fixture";
@@ -44,6 +45,8 @@ function stubServer(options: {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       const categories = noCategories(input);
       if (categories !== null) return categories;
       if (url === "/api/harness/prompt/check") {

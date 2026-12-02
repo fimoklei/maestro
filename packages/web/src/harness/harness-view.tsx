@@ -67,6 +67,7 @@ import {
 } from "./notice-copy";
 import { harnessPromptReadNotice } from "./prompt-copy";
 import { ProposeBatchAction } from "./propose-batch-action";
+import { ReattachedProposeRun } from "./reattached-propose-run";
 import { ReleaseDialog, type ReleasePlanLoad } from "./release-dialog";
 import { type RowActionHandlers, rowItems } from "./row-actions";
 import { rowConfirmations } from "./row-confirmations";
@@ -89,6 +90,7 @@ import {
   usePublishRelease,
   useRefreshHarness,
   useReleasePlan,
+  useRunningProposeRun,
 } from "./use-harness";
 import { useHarnessPresses } from "./use-harness-presses";
 
@@ -173,6 +175,15 @@ export function HarnessView({
       },
     );
   };
+
+  const runningRun = useRunningProposeRun().data ?? null;
+  const { openUnlessStanding } = dialog;
+  const reattached = useRef<string | null>(null);
+  useEffect(() => {
+    if (runningRun === null || reattached.current === runningRun.runId) return;
+    reattached.current = runningRun.runId;
+    openUnlessStanding("propose-run", runningRun);
+  }, [runningRun, openUnlessStanding]);
 
   const presses = useHarnessPresses(state, table, dialog);
   const editing = useEditPromptOpening((opened) =>
@@ -567,6 +578,14 @@ export function HarnessView({
                   open(proposalRow({ type: "prompt", name }));
                 }}
                 onClose={() => dialog.close("edit-prompt")}
+              />
+            ),
+            "propose-run": (attached) => (
+              <ReattachedProposeRun
+                attached={attached}
+                origin={context.origin}
+                screen={table}
+                onClose={() => dialog.close("propose-run")}
               />
             ),
             ...rowConfirmations(presses, state.origin),

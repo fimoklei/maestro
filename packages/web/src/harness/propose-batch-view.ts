@@ -46,11 +46,19 @@ export const batchRequest = (item: BatchItem): BatchRequest =>
     ? {
         type: item.type,
         name: item.name,
+        change: item.change,
         // The confirmation blocks a deletion without a tree, so the empty
         // one never leaves; the server would refuse it as stale.
         seenRemoteTree: item.seenRemoteTree ?? "",
       }
-    : { type: item.type, name: item.name };
+    : { type: item.type, name: item.name, change: item.change };
+
+export const batchItemOf = (request: BatchRequest): BatchItem => ({
+  type: request.type,
+  name: request.name,
+  change: request.change,
+  seenRemoteTree: request.change === "deletion" ? request.seenRemoteTree : null,
+});
 
 // Items under their Change word, in the Change column's order; empty
 // groups are dropped.

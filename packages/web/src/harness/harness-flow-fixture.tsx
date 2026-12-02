@@ -138,6 +138,7 @@ export function stubHarnessServer(options: {
     body?: unknown;
     heldUntil?: Promise<void>;
     progress?: ProgressAnswer[];
+    running?: boolean;
   };
   batches?: Record<string, unknown>[];
   // `retry` answers every call after the first.
@@ -300,6 +301,11 @@ export function stubHarnessServer(options: {
           promoted = true;
         }
         return jsonResponse(back.body, back.status);
+      }
+      if (url === "/api/harness/promote/batch" && init?.method !== "POST") {
+        return jsonResponse({
+          runId: options.batch?.running === true ? BATCH_RUN_ID : null,
+        });
       }
       if (url === "/api/harness/promote/batch") {
         options.batches?.push(JSON.parse(String(init?.body)));

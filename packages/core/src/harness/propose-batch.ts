@@ -4,6 +4,7 @@ import type { HarnessFetchGate } from "./harness-fetch-gate";
 import { type PrimitiveRef, primitiveKey } from "./harness-primitive";
 import type { PrimitiveEntryFs } from "./harness-primitive-dir";
 import type { HarnessReviewPort } from "./harness-review-port";
+import type { HarnessChange } from "./harness-stages";
 import { type PullRequestOutcome, readOriginFacts } from "./proposal-request";
 import {
   hashOf,
@@ -14,12 +15,14 @@ import {
 } from "./propose-item";
 import type { HarnessGitPort } from "./read-harness-state";
 
-export type BatchRequest = PrimitiveRef & { seenRemoteTree?: string };
+type Deletion = PrimitiveRef & { change: "deletion"; seenRemoteTree: string };
 
-type Deletion = PrimitiveRef & { seenRemoteTree: string };
+export type BatchRequest =
+  | (PrimitiveRef & { change: Exclude<HarnessChange, "deletion"> })
+  | Deletion;
 
 const isDeletion = (item: BatchRequest): item is Deletion =>
-  item.seenRemoteTree !== undefined;
+  item.change === "deletion";
 
 export type BatchItemError =
   | "invalid-skill"
@@ -43,6 +46,7 @@ export type BatchReport = {
 };
 
 export type RunProgress = {
+  items: BatchRequest[];
   outcomes: BatchItemOutcome[];
   running: PrimitiveRef | null;
   report: BatchReport | null;
@@ -116,10 +120,18 @@ export class ProposeBatch {
       return "no-such-run";
     }
     return {
+      items: run.items,
       outcomes: [...run.outcomes],
       running: run.running,
       report: run.report,
     };
+  }
+
+  running(): string | null {
+    for (const [runId, run] of this.runs) {
+      if (run.endedAt === null) return runId;
+    }
+    return null;
   }
 
   private dropFinished() {
@@ -149,6 +161,7 @@ export class ProposeBatch {
   ) {
     const queue = distinct(items);
     const run: Run = {
+      items: queue,
       outcomes: [],
       running: null,
       report: null,

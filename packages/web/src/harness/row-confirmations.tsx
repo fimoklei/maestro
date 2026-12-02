@@ -13,7 +13,7 @@ type Presses = ReturnType<typeof useHarnessPresses>;
 
 type RowConfirmation = Exclude<
   keyof HarnessDialogPayloads,
-  "release" | "import-skills" | "import-prompts" | "edit-prompt"
+  "release" | "import-skills" | "import-prompts" | "edit-prompt" | "propose-run"
 >;
 
 export function rowConfirmations(

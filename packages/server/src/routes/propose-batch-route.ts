@@ -24,6 +24,12 @@ export function registerProposeBatchRoute(
     return c.json({ runId: started.runId }, 202);
   });
 
+  app.get("/api/harness/promote/batch", (c) =>
+    c.json({ runId: deps.proposeBatch.running() }, 200, {
+      "cache-control": "no-store",
+    }),
+  );
+
   app.get("/api/harness/promote/batch/:runId", (c) => {
     const progress = deps.proposeBatch.read(c.req.param("runId"));
     if (progress === "no-such-run") {

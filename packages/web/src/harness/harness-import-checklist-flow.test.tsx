@@ -2,7 +2,11 @@ import type { ImportPromptCheck, SkillFolderScan } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 import { chooseFilesSource, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -33,6 +37,8 @@ function stubServer() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       if (url === "/api/folder-chooser") {
         return jsonResponse(
           init?.method === "POST"

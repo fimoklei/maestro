@@ -16,7 +16,11 @@ import { type StubReview, stubReview } from "../helpers/stub-review";
 
 const HARNESS = "/harness";
 
-type Ref = { type: "skill" | "prompt"; name: string };
+type Ref = {
+  type: "skill" | "prompt";
+  name: string;
+  change: "addition" | "edit";
+};
 
 // One released commit everywhere; each test then edits the working clone.
 const world = (options: { review?: StubReview } = {}) => {
@@ -62,6 +66,11 @@ const readRun = async (app: App, runId: string) => {
   return { status: response.status, text: await response.text() };
 };
 
+const readRunning = async (app: App) => {
+  const response = await app.request("/api/harness/promote/batch");
+  return { status: response.status, body: await response.json() };
+};
+
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const proposeBatch = async (app: App, items: unknown) => {
@@ -82,9 +91,9 @@ const proposeBatch = async (app: App, items: unknown) => {
 
 // The edits and additions most tests propose: two skills and a prompt.
 const MIXED: Ref[] = [
-  { type: "skill", name: "tdd" },
-  { type: "skill", name: "code-review" },
-  { type: "prompt", name: "pr-review" },
+  { type: "skill", name: "tdd", change: "edit" },
+  { type: "skill", name: "code-review", change: "addition" },
+  { type: "prompt", name: "pr-review", change: "edit" },
 ];
 
 const editMixed = (harness: InMemoryHarnessGit) => {
@@ -192,6 +201,7 @@ describe("POST /api/harness/promote/batch", () => {
     const first = await readRun(app, runId);
     expect(first.status).toBe(200);
     expect(JSON.parse(first.text)).toEqual({
+      items: MIXED,
       outcomes: [],
       running: { type: "skill", name: "tdd" },
       report: null,
@@ -267,7 +277,7 @@ describe("POST /api/harness/promote/batch", () => {
 
     const { status, report } = await proposeBatch(app, [
       ...MIXED,
-      { type: "skill", name: "lint-fix" },
+      { type: "skill", name: "lint-fix", change: "edit" },
     ]);
 
     expect(status).toBe(202);
@@ -431,8 +441,8 @@ describe("POST /api/harness/promote/batch", () => {
     editMixed(harness);
 
     const { report } = await proposeBatch(app, [
-      { type: "skill", name: "Not A Slug" },
-      { type: "skill", name: "tdd" },
+      { type: "skill", name: "Not A Slug", change: "addition" },
+      { type: "skill", name: "tdd", change: "edit" },
     ]);
 
     expect(report).toMatchObject({
@@ -509,7 +519,7 @@ describe("POST /api/harness/promote/batch refusing the whole batch", () => {
 
     const { status, text } = await proposeBatch(app, [
       ...MIXED,
-      { type: "agent", name: "tdd" },
+      { type: "agent", name: "tdd", change: "edit" },
     ]);
 
     expect(status).toBe(400);
@@ -518,7 +528,7 @@ describe("POST /api/harness/promote/batch refusing the whole batch", () => {
       message:
         "Nothing was proposed. Reload the page, then propose the changes again.",
       detail:
-        'The request carries a non-empty items array, each item a type and a name, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, seenRemoteTree?: string }[] }.',
+        'The request carries a non-empty items array, each item a type, a name and a change, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, change: string, seenRemoteTree?: string }[] }.',
     });
     expect(harness.pushed).toEqual([]);
   });
@@ -533,6 +543,7 @@ const deleteLintFix = (harness: InMemoryHarnessGit) => {
 const LINT_FIX_DELETION = {
   type: "skill",
   name: "lint-fix",
+  change: "deletion",
   seenRemoteTree: LINT_FIX_SEEN,
 };
 
@@ -548,7 +559,7 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
     harness.tip = "moved";
 
     const { status, text } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
@@ -576,7 +587,7 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
     );
 
     const { status, report } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
@@ -606,7 +617,7 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
     });
 
     const { status, report } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
@@ -649,12 +660,43 @@ describe("a batch of ten", () => {
 
     const { outcomes, report } = await proposeBatch(
       app,
-      names.map((name) => ({ type: "skill", name })),
+      names.map((name) => ({ type: "skill", name, change: "addition" })),
     );
 
     expect(outcomes).toHaveLength(10);
     expect(report).toMatchObject({ failed: [] });
     expect(harness.pushed).toHaveLength(10);
+  });
+});
+
+describe("GET /api/harness/promote/batch", () => {
+  it("names the running run until it ends, then none", async () => {
+    const { app, harness } = world();
+    editMixed(harness);
+    let release: () => void = () => {};
+    harness.fetchHold = new Promise((resolve) => {
+      release = resolve;
+    });
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: { runId: null },
+    });
+
+    const started = await startBatch(app, MIXED);
+    const { runId } = JSON.parse(started.text) as { runId: string };
+
+    expect(await readRunning(app)).toEqual({ status: 200, body: { runId } });
+    release();
+    harness.fetchHold = null;
+    let progress = JSON.parse((await readRun(app, runId)).text) as Progress;
+    while (progress.report === null) {
+      await settle();
+      progress = JSON.parse((await readRun(app, runId)).text);
+    }
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: { runId: null },
+    });
   });
 });
 

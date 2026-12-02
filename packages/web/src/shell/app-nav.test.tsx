@@ -8,7 +8,12 @@ import {
   globalAnswer,
   stubServer,
 } from "../deploy-state/deploy-state-test-helpers";
-import { jsonResponse, noCategories, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noCategories,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 import { AppRoutes } from "./app-router";
 
 afterEach(() => {
@@ -38,6 +43,7 @@ function stubEmptyServer() {
     vi.fn(
       async (input: RequestInfo | URL) =>
         noCategories(input) ??
+        noRunningProposeRun(input) ??
         (String(input).startsWith("/api/harness")
           ? jsonResponse(HARNESS_STATE, 200)
           : jsonResponse(
@@ -54,6 +60,8 @@ function stubConfiguredServer() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       const none = noCategories(input);
       if (none) return none;
       if (url.startsWith("/api/inventory/config")) {

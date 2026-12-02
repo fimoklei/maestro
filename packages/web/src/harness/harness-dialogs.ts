@@ -4,6 +4,7 @@ import type {
   PrimitiveRef,
 } from "@maestro/core";
 import type { OpenedPrompt } from "./use-edit-prompt-flow";
+import type { RunningProposeRun } from "./use-harness";
 
 type RestoreTarget = PrimitiveRef & {
   path: string;
@@ -47,4 +48,5 @@ export type HarnessDialogPayloads = {
   discard: DiscardTarget;
   withdraw: WithdrawTarget;
   "release-withdrawal": ReleaseWithdrawalTarget;
+  "propose-run": RunningProposeRun;
 };

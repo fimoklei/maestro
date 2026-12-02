@@ -1,7 +1,11 @@
 import type { HarnessStageRow, HarnessState } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 import { HarnessView } from "./harness-view";
 
 const HARNESS: HarnessState = {
@@ -60,7 +64,10 @@ describe("Harness import flow", () => {
   it("opens the skill Import local edits landed, as its Pending proposal", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse(IMPORTED_HARNESS)),
+      vi.fn(
+        async (input: RequestInfo | URL) =>
+          noRunningProposeRun(input) ?? jsonResponse(IMPORTED_HARNESS),
+      ),
     );
     renderWithQuery(
       <HarnessView

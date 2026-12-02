@@ -1,6 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 import { RELEASED, row, withStages } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -17,17 +21,19 @@ describe("the row the Harness screen is sent to open", () => {
   it("opens the row in the stage it names, not the Pending proposal of the same name", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse(
-          withStages(RELEASED, {
-            proposal: [
-              row("pending-proposal", "pr-check", "not-yet-proposed", prompt),
-            ],
-            release: [
-              row("pending-release", "pr-check", "not-yet-released", prompt),
-            ],
-          }),
-        ),
+      vi.fn(
+        async (input: RequestInfo | URL) =>
+          noRunningProposeRun(input) ??
+          jsonResponse(
+            withStages(RELEASED, {
+              proposal: [
+                row("pending-proposal", "pr-check", "not-yet-proposed", prompt),
+              ],
+              release: [
+                row("pending-release", "pr-check", "not-yet-released", prompt),
+              ],
+            }),
+          ),
       ),
     );
     renderWithQuery(

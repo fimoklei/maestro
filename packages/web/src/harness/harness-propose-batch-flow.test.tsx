@@ -2,6 +2,7 @@ import type {
   BatchItemOutcome,
   BatchProposal,
   BatchReport,
+  BatchRequest,
   PrimitiveRef,
   RunProgress,
 } from "@maestro/core";
@@ -51,6 +52,25 @@ const RELEASE_NOTES: PrimitiveRef = { type: "prompt", name: "release-notes" };
 const TDD: PrimitiveRef = { type: "skill", name: "tdd" };
 const OLD_DEPLOY: PrimitiveRef = { type: "skill", name: "old-deploy" };
 
+const REQUESTS: Record<string, BatchRequest> = {
+  "code-review": { ...CODE_REVIEW, change: "addition" },
+  "release-notes": { ...RELEASE_NOTES, change: "addition" },
+  tdd: { ...TDD, change: "edit" },
+  "old-deploy": {
+    ...OLD_DEPLOY,
+    change: "deletion",
+    seenRemoteTree: OLD_DEPLOY_TREE,
+  },
+};
+
+const requestOf = (ref: PrimitiveRef): BatchRequest => {
+  const request = REQUESTS[ref.name];
+  if (request === undefined) throw new Error(`no request for ${ref.name}`);
+  return request;
+};
+
+const THREE = [CODE_REVIEW, RELEASE_NOTES, TDD].map(requestOf);
+
 const proposal = (ref: PrimitiveRef, number: number): BatchProposal => ({
   ...ref,
   branch: `maestro/${ref.type === "prompt" ? "prompt." : ""}${ref.name}`,
@@ -77,6 +97,7 @@ const finished = (
     progress: [
       {
         body: {
+          items: outcomesOf(report).map(requestOf),
           outcomes: outcomesOf(report),
           running: null,
           report,
@@ -90,7 +111,7 @@ const runningAfter = (
   outcomes: BatchItemOutcome[],
   running: PrimitiveRef,
 ): { body: RunProgress } => ({
-  body: { outcomes, running, report: null },
+  body: { items: THREE, outcomes, running, report: null },
 });
 
 const landed = (ref: PrimitiveRef, number: number): BatchItemOutcome => ({
@@ -160,9 +181,7 @@ describe("proposing several changes from the selection bar", () => {
       }),
     ).toBeInTheDocument();
     expect(batches).toHaveLength(1);
-    expect(batches[0]?.items).toEqual(
-      expect.arrayContaining([CODE_REVIEW, RELEASE_NOTES, TDD]),
-    );
+    expect(batches[0]?.items).toEqual(expect.arrayContaining(THREE));
     expect(batches[0]?.items).toHaveLength(3);
     const proposed = within(dialog).getByRole("region", {
       name: "Proposed · 3",
@@ -648,12 +667,7 @@ describe("proposing several changes from the selection bar", () => {
     });
     expect(batches).toHaveLength(1);
     expect(batches[0]?.items).toEqual(
-      expect.arrayContaining([
-        CODE_REVIEW,
-        RELEASE_NOTES,
-        TDD,
-        { ...OLD_DEPLOY, seenRemoteTree: OLD_DEPLOY_TREE },
-      ]),
+      expect.arrayContaining([...THREE, requestOf(OLD_DEPLOY)]),
     );
     expect(batches[0]?.items).toHaveLength(4);
   });
@@ -724,5 +738,77 @@ describe("proposing several changes from the selection bar", () => {
     await userEvent.click(confirm);
 
     expect(batches).toEqual([]);
+  });
+});
+
+describe("reopening a run after a reload", () => {
+  it("reopens the dialog on a running run with its progress so far, then follows it to the Report", async () => {
+    stepTimers();
+    const midway = runningAfter([landed(CODE_REVIEW, 101)], RELEASE_NOTES);
+    stubHarnessServer({
+      read: { body: PENDING },
+      batch: {
+        running: true,
+        progress: [
+          midway,
+          midway,
+          ...finished({
+            proposed: [
+              proposal(CODE_REVIEW, 101),
+              proposal(RELEASE_NOTES, 102),
+              proposal(TDD, 12),
+            ],
+            failed: [],
+          }).progress,
+        ],
+      },
+    });
+
+    renderHarness();
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 3 changes",
+    });
+    expect(
+      await within(dialog).findByRole("link", {
+        name: "Pull request #101, opens in a new tab",
+      }),
+    ).toBeInTheDocument();
+    const spinning = (name: string) =>
+      within(dialog)
+        .getByText(name)
+        .closest("li")
+        ?.querySelector("[data-spinner]") ?? null;
+    expect(spinning("release-notes")).not.toBeNull();
+    expect(spinning("code-review")).toBeNull();
+    expect(
+      within(dialog).getByRole("group", { name: "Added · 2" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("group", { name: "Changed · 1" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Proposing…" }),
+    ).toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(
+      await within(dialog).findByRole("heading", {
+        name: "Proposed 3 of 3 changes",
+      }),
+    ).toBeInTheDocument();
+    const footer = within(dialog).getAllByRole("button", { name: "Close" });
+    await userEvent.click(footer[footer.length - 1] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("opens no dialog when no run is going", async () => {
+    stubHarnessServer({ read: { body: PENDING } });
+
+    renderHarness();
+
+    await screen.findByRole("checkbox", { name: "Select code-review skill" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

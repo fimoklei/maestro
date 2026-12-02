@@ -361,19 +361,27 @@ type RunEnd = {
   reject: (error: ProgressReadFailed) => void;
 };
 
+export type ProposeRunSource = { start: BatchRequest[] } | { follow: string };
+
+const startRun = async (items: BatchRequest[]) =>
+  (
+    await requestJson<{ runId: string }>("/api/harness/promote/batch", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    })
+  ).runId;
+
 export function useProposeRun() {
   const queryClient = useQueryClient();
   const [runId, setRunId] = useState<string | null>(null);
   const end = useRef<RunEnd | null>(null);
   const mutation = useMutation({
-    mutationFn: async (items: BatchRequest[]) => {
-      const started = await requestJson<{ runId: string }>(
-        "/api/harness/promote/batch",
-        { method: "POST", body: JSON.stringify({ items }) },
-      );
+    mutationFn: async (source: ProposeRunSource) => {
+      const started =
+        "follow" in source ? source.follow : await startRun(source.start);
       return new Promise<BatchReport>((resolve, reject) => {
         end.current = { resolve, reject };
-        setRunId(started.runId);
+        setRunId(started);
       });
     },
     onSettled: () => {
@@ -411,6 +419,24 @@ export function useProposeRun() {
       mutation.reset();
     },
   };
+}
+
+export type RunningProposeRun = { runId: string; progress: RunProgress };
+
+export function useRunningProposeRun() {
+  return useQuery({
+    queryKey: ["harness", "running-propose-run"] as const,
+    queryFn: async ({ signal }): Promise<RunningProposeRun | null> => {
+      const { runId } = await requestJson<{ runId: string | null }>(
+        "/api/harness/promote/batch",
+        { signal },
+      );
+      if (runId === null) return null;
+      return { runId, progress: await readRunProgress(runId, signal) };
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
 }
 
 // The number the row showed is a claim: the server rechecks it against a fresh

@@ -31,7 +31,7 @@ export function ProposeBatchAction({
 
   const propose = (sent: readonly BatchItem[]) => {
     setStarted(true);
-    write.run(sent.map(batchRequest));
+    write.run({ start: sent.map(batchRequest) });
   };
   const start = () => {
     const sent = [...chosen];

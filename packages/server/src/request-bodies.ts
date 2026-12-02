@@ -202,10 +202,17 @@ const listSubjectShape = { type: z.literal("categories") };
 export const proposeBatchBodySchema = z.object({
   items: z
     .array(
-      z.object({
-        ...primitiveRefShape,
-        seenRemoteTree: z.string().optional(),
-      }),
+      z.union([
+        z.object({
+          ...primitiveRefShape,
+          change: z.enum(["addition", "edit", "rename"]),
+        }),
+        z.object({
+          ...primitiveRefShape,
+          change: z.literal("deletion"),
+          seenRemoteTree: z.string(),
+        }),
+      ]),
     )
     .min(1),
 }) satisfies z.ZodType<{ items: BatchRequest[] }>;
@@ -264,7 +271,7 @@ export const PROPOSE_BATCH_BODY: RequestShape = {
   message:
     "Nothing was proposed. Reload the page, then propose the changes again.",
   detail:
-    'The request carries a non-empty items array, each item a type and a name, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, seenRemoteTree?: string }[] }.',
+    'The request carries a non-empty items array, each item a type, a name and a change, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, change: string, seenRemoteTree?: string }[] }.',
 };
 
 export const PROPOSAL_CREATE_BODY: RequestShape = {

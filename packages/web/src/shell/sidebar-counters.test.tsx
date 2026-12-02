@@ -12,6 +12,7 @@ import { stageRow } from "../harness/stage-row-fixture";
 import {
   expectDescription,
   jsonResponse,
+  noRunningProposeRun,
   renderWithQuery,
   shownTooltip,
 } from "../test-utils";
@@ -57,6 +58,8 @@ function stubServer({
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       if (url.startsWith("/api/inventory/config")) {
         return jsonResponse(
           { inventoryPath: "/home/me/harness", githubRepository: null },
