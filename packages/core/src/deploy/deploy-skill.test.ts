@@ -1693,6 +1693,27 @@ describe("DeploySkill.executeBatch", () => {
     expect(deployed).toEqual([]);
   });
 
+  it("refuses over local edits in a skill that stays, before apm.yml or the record change", async () => {
+    const { deps, deployed, world } = buildDeps({
+      inventory: skills("tdd", "docs"),
+      deployedContent: editedCopies({ docs: "diverged" }),
+    });
+    world.seed({ release: "v0.5.1", skills: ["docs"] });
+    const manifest = world.files.get("/target/apm.yml");
+
+    const report = await new DeploySkill(deps).executeBatch({
+      names: ["tdd"],
+      target: repo("/registered/repo"),
+    });
+
+    expect(report.attention.map((row) => [row.name, row.error])).toEqual([
+      ["tdd", "deployed-diverged-from-lock"],
+    ]);
+    expect(deployed).toEqual([]);
+    expect(world.files.get("/target/apm.yml")).toBe(manifest);
+    expect(await world.operations.read("/registered/repo")).toBeNull();
+  });
+
   it("installs nothing while a deployed copy outside the batch holds edits", async () => {
     const { deps, deployed, world } = buildDeps({
       inventory: skills("tdd", "review", "docs"),

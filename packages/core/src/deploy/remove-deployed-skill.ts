@@ -1,5 +1,6 @@
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import type { SelectionWriter } from "./apply-selection";
+import type { ConsentedCopy } from "./copy-set-aside";
 import type {
   ApmDriverPort,
   DeployedContentPort,
@@ -8,29 +9,35 @@ import type {
 } from "./deploy-skill";
 import {
   type GlobalLayout,
-  globalFolderPath,
   SUPPORTED_TOOLS,
   type SupportedTool,
 } from "./deploy-tools";
 import type { DeployedRefLookup } from "./deployed-ref";
-import {
-  formerClaudeRootsHolding,
-  formerFolderPath,
-} from "./former-claude-folders";
+import { formerClaudeRootsHolding } from "./former-claude-folders";
 import type { GitOrigin } from "./git-origin";
 import { type BlockingCopy, blockingCopies } from "./held-copies";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
+  type CopyFinding,
   type CopyVerdict,
+  consentedCopies,
+  copiesOf,
+  handMadeIn,
   handMadeMet,
   type LocalCopyCheck,
   LocalCopyGuard,
   linkedIn,
 } from "./local-copy-guard";
 import { isValidSkillSlug } from "./package-ref";
+import {
+  globalFolderChecks,
+  type RemoveCheck,
+  repoCheck,
+} from "./remove-check";
 import { RemoveConsentIssuer } from "./remove-consent";
 import { type EditedFolders, editedFolders } from "./remove-edited-folders";
-import { probeReport, probeTarget } from "./remove-probe";
+import { probeReport } from "./remove-probe";
+import { SelectionWritePlan } from "./selection-write-plan";
 import type { WriteReport } from "./write-report";
 
 export type DeployedRefPort = {
@@ -71,39 +78,13 @@ export type RemoveDeployedSkillError =
   | "remove-timed-out-unrecorded"
   | "remove-failed";
 
-export type RemoveWarning = "cannot-verify-local-edits" | "check-did-not-run";
-
 const GUARD_REFUSALS: Partial<Record<CopyVerdict, RemoveDeployedSkillError>> = {
   "local-edits": "deployed-diverged-from-lock",
   unreadable: "deployed-unreadable",
   "lockfile-malformed": "lockfile-malformed",
 };
 
-const GUARD_WARNINGS: Partial<Record<CopyVerdict, RemoveWarning>> = {
-  unverified: "cannot-verify-local-edits",
-  unreadable: "check-did-not-run",
-  "lockfile-malformed": "check-did-not-run",
-};
-
-export type RemoveToolCheck = {
-  tool: SupportedTool;
-  path: string;
-  detected: boolean;
-  former?: true;
-  warning: RemoveWarning | null;
-};
-
-export type RemoveCheck =
-  | { scope: "repo"; warning: RemoveWarning | null }
-  | { scope: "global"; tools: readonly RemoveToolCheck[] };
-
-const repoCheck = (verdict: CopyVerdict): RemoveCheck => ({
-  scope: "repo",
-  warning: GUARD_WARNINGS[verdict] ?? null,
-});
-
-const soleVerdictOrUnreadable = (copies: LocalCopyCheck): CopyVerdict =>
-  copies.findings[0]?.verdict ?? "unreadable";
+type RootSelection = { release: string; previous: readonly string[] };
 
 export type RemovePreflightError =
   | "unsupported-primitive-type"
@@ -222,11 +203,13 @@ export class RemoveDeployedSkill {
 
   private readonly consent = new RemoveConsentIssuer();
   private readonly copyGuard: Pick<LocalCopyGuard, "check" | "admits">;
+  private readonly plan: SelectionWritePlan;
 
   constructor(deps: RemoveDeployedSkill["deps"]) {
     this.deps = deps;
     this.copyGuard =
       deps.copyGuard ?? new LocalCopyGuard({ content: deps.deployedContent });
+    this.plan = new SelectionWritePlan(this.copyGuard);
   }
 
   async preflight(
@@ -255,7 +238,7 @@ export class RemoveDeployedSkill {
         input,
         scope,
         lookup?.ok === true ? lookup.version : undefined,
-        await this.keptBeside(input.target, input.name),
+        await this.rootSelection(input.target),
       );
       if (!priced.ok) {
         return priced;
@@ -263,7 +246,11 @@ export class RemoveDeployedSkill {
       return {
         ok: true,
         check: priced.check,
-        receipt: this.consent.receipt(input, priced.check),
+        receipt: this.consent.receipt(
+          input,
+          priced.check,
+          priced.copies.digest,
+        ),
       };
     } catch {
       return { ok: false, error: "preflight-failed" };
@@ -274,16 +261,27 @@ export class RemoveDeployedSkill {
     input: RemoveDeployedSkillInput,
     scope: ResolvedScope & { ok: true },
     release: string | undefined,
-    kept: readonly string[],
+    root: RootSelection | null,
   ): Promise<Priced> {
-    const copies = await this.runCheck(
-      input,
-      scope,
-      release,
-      kept.length === 0,
+    const kept =
+      root === null ? [] : root.previous.filter((name) => name !== input.name);
+    const all =
+      root === null || kept.length === 0
+        ? await this.runCheck(input, scope, release)
+        : await this.plan.copies({
+            write: "remove",
+            target: input.target,
+            current: root.previous,
+            desired: kept,
+            release: root.release,
+            ...(scope.scope === "global" ? { tools: scope.detected } : {}),
+          });
+    const copies = copiesOf(all, [input.name]);
+    const keptFindings = all.findings.filter(
+      (finding) => finding.name !== input.name,
     );
     const linked = linkedIn(
-      this.copyGuard.admits({ write: "remove", target: input.target }, copies),
+      this.copyGuard.admits({ write: "remove", target: input.target }, all),
     );
     if (
       linked === undefined &&
@@ -299,12 +297,7 @@ export class RemoveDeployedSkill {
         ),
       };
     }
-    const editedKept = await this.editedKeptCopies(
-      input.target,
-      scope,
-      kept,
-      release,
-    );
+    const editedKept = this.keptWith(keptFindings, "local-edits");
     if (editedKept.length > 0) {
       return {
         ok: false,
@@ -312,92 +305,45 @@ export class RemoveDeployedSkill {
         blockingCopies: editedKept,
       };
     }
-    const check: RemoveCheck =
-      scope.scope === "repo"
-        ? repoCheck(soleVerdictOrUnreadable(copies))
+    const keptUnverified = this.keptWith(keptFindings, "unverified").map(
+      ({ name, folders }) => ({ name, folders }),
+    );
+    const check: RemoveCheck = {
+      ...(scope.scope === "repo"
+        ? repoCheck(copies)
         : {
             scope: "global",
-            tools: await this.folderChecks(input, scope.detected, copies),
-          };
-    return { ok: true, copies, check, ...(linked ? { linked } : {}) };
+            tools: await globalFolderChecks(
+              this.deps,
+              input,
+              scope.detected,
+              copies,
+            ),
+          }),
+      ...(keptUnverified.length === 0 ? {} : { keptUnverified }),
+    };
+    return { ok: true, copies: all, check, ...(linked ? { linked } : {}) };
   }
 
-  private async folderChecks(
-    input: RemoveDeployedSkillInput,
-    detected: readonly SupportedTool[],
-    copies: LocalCopyCheck,
-  ): Promise<RemoveToolCheck[]> {
-    const lockfile = await this.deps.deployedContent.readLockfile(input.target);
-    const checks: RemoveToolCheck[] = [];
-    for (const finding of copies.findings) {
-      if (finding.tool === null) {
-        continue;
-      }
-      if (finding.deployRoot !== undefined) {
-        checks.push({
-          tool: finding.tool,
-          path: formerFolderPath(finding.deployRoot),
-          detected: false,
-          former: true,
-          warning: GUARD_WARNINGS[finding.verdict] ?? null,
-        });
-        continue;
-      }
-      const isDetected = detected.includes(finding.tool);
-      if (
-        !isDetected &&
-        (await probeTarget(
-          this.deps.deployedContent,
-          input.target,
-          lockfile,
-          input.name,
-          [finding.tool],
-        )) === "removed"
-      ) {
-        continue;
-      }
-      checks.push({
-        tool: finding.tool,
-        path: globalFolderPath(finding.tool, this.deps.globalLayout()),
-        detected: isDetected,
-        warning: GUARD_WARNINGS[finding.verdict] ?? null,
-      });
-    }
-    return checks;
-  }
-
-  private async keptBeside(
+  private async rootSelection(
     target: DeployTarget,
-    name: string,
-  ): Promise<string[]> {
+  ): Promise<RootSelection | null> {
     const origin = (await this.deps.harnessOrigin?.()) ?? null;
     const current =
       origin === null
         ? undefined
         : await this.deps.selection?.readTarget(target, origin);
     return current?.kind === "root"
-      ? current.deployed.filter((each) => each !== name)
-      : [];
+      ? { release: current.release, previous: current.deployed }
+      : null;
   }
 
-  private async editedKeptCopies(
-    target: DeployTarget,
-    scope: ResolvedScope & { ok: true },
-    kept: readonly string[],
-    release: string | undefined,
-  ): Promise<BlockingCopy[]> {
-    if (kept.length === 0) {
-      return [];
-    }
-    const check = await this.copyGuard.check({
-      write: "remove",
-      target,
-      names: kept,
-      ...(scope.scope === "global" ? { tools: scope.detected } : {}),
-      ...(release === undefined ? {} : { release }),
-    });
+  private keptWith(
+    findings: readonly CopyFinding[],
+    verdict: "local-edits" | "unverified",
+  ): BlockingCopy[] {
     return blockingCopies(
-      check.findings.filter((finding) => finding.verdict === "local-edits"),
+      findings.filter((finding) => finding.verdict === verdict),
       this.deps.globalLayout(),
     );
   }
@@ -419,23 +365,16 @@ export class RemoveDeployedSkill {
     input: RemoveDeployedSkillInput,
     scope: ResolvedScope & { ok: true },
     release: string | undefined,
-    namedUninstall: boolean,
   ): Promise<LocalCopyCheck> {
     const tools =
       scope.scope === "repo"
         ? undefined
-        : namedUninstall
-          ? [
-              ...scope.detected,
-              ...SUPPORTED_TOOLS.filter(
-                (tool) => !scope.detected.includes(tool),
-              ),
-            ]
-          : scope.detected;
+        : [
+            ...scope.detected,
+            ...SUPPORTED_TOOLS.filter((tool) => !scope.detected.includes(tool)),
+          ];
     const formerClaudeRoots =
-      scope.scope === "global" && namedUninstall
-        ? await this.formerClaudeRoots(input)
-        : [];
+      scope.scope === "global" ? await this.formerClaudeRoots(input) : [];
     return await this.copyGuard.check({
       write: "remove",
       target: input.target,
@@ -629,7 +568,12 @@ export class RemoveDeployedSkill {
           ? plan.previous.filter((each) => each !== input.name)
           : [];
 
-      const priced = await this.price(input, scope, version, rest);
+      const priced = await this.price(
+        input,
+        scope,
+        version,
+        plan.kind === "root" ? plan : null,
+      );
       if (!priced.ok) {
         return priced;
       }
@@ -640,12 +584,12 @@ export class RemoveDeployedSkill {
           linked: priced.linked,
         };
       }
-      const metBefore = await handMadeMet(this.copyGuard, {
-        write: "remove",
-        target,
-        names: rest,
-        ...(detected === undefined ? {} : { tools: detected }),
-      });
+      const metBefore = handMadeIn(
+        this.copyGuard.admits(
+          { write: "remove", target },
+          copiesOf(priced.copies, rest),
+        ),
+      );
       if (metBefore !== undefined) {
         return {
           ok: false,
@@ -664,6 +608,7 @@ export class RemoveDeployedSkill {
         !this.consent.accepts(
           consentScope,
           priced.check,
+          priced.copies.digest,
           input.confirmedRemovalReceipt,
         )
       ) {
@@ -671,13 +616,23 @@ export class RemoveDeployedSkill {
           ok: false,
           error: "cost-not-acknowledged",
           check: priced.check,
-          receipt: this.consent.receipt(consentScope, priced.check),
+          receipt: this.consent.receipt(
+            consentScope,
+            priced.check,
+            priced.copies.digest,
+          ),
         };
       }
 
       const failure =
         plan.kind === "root"
-          ? await this.narrowSelection(plan, input, lockKey, detected)
+          ? await this.narrowSelection(
+              plan,
+              input,
+              lockKey,
+              detected,
+              consentedCopies(priced.copies.findings),
+            )
           : await this.uninstallPackage(target, plan.ref);
       if (failure === "destination-symlinked") {
         const linked = await this.deps.deployedContent.linkedDestination({
@@ -754,6 +709,7 @@ export class RemoveDeployedSkill {
     input: RemoveDeployedSkillInput,
     lockKey: string,
     detected: readonly SupportedTool[] | undefined,
+    consented: readonly ConsentedCopy[],
   ): Promise<RemoveDeployedSkillError | null> {
     const applied = await plan.selection.apply({
       target: input.target,
@@ -764,7 +720,7 @@ export class RemoveDeployedSkill {
       previous: plan.previous,
       desired: plan.previous.filter((name) => name !== input.name),
       ...(detected === undefined ? {} : { tools: detected }),
-      consented: [],
+      consented,
     });
     if (applied.ok) {
       return null;

@@ -252,7 +252,7 @@ describe("GroupedList read-only", () => {
           key: "acme",
           name: "acme-api",
           value: "v1.0.0",
-          sentence: "Nothing recorded — may lose work",
+          sentence: "Nothing recorded. May lose work.",
         },
       ],
     },
@@ -269,7 +269,7 @@ describe("GroupedList read-only", () => {
     const cost = screen.getByRole("group", { name: "Loses work · 1" });
     expect(cost).toHaveTextContent("acme-api");
     expect(cost).toHaveTextContent("v1.0.0");
-    expect(cost).toHaveTextContent("Nothing recorded — may lose work");
+    expect(cost).toHaveTextContent("Nothing recorded. May lose work.");
     expect(cost).toHaveAttribute("id", "cost");
     expect(
       screen.getByRole("group", { name: "Can't be removed · 1" }),

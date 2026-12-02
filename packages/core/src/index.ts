@@ -50,15 +50,18 @@ export { InventoryGitAdapter } from "./deploy/inventory-git";
 export { LocalCopyGuard } from "./deploy/local-copy-guard";
 export { isValidSkillSlug } from "./deploy/package-ref";
 export { RecordedPackageAdapter } from "./deploy/recorded-package";
+export type {
+  KeptUnverifiedCopy,
+  RemoveCheck,
+  RemoveToolCheck,
+  RemoveWarning,
+} from "./deploy/remove-check";
 export {
   type BulkRemoveReport,
   type BulkRemoveTarget,
-  type RemoveCheck,
   RemoveDeployedSkill,
   type RemoveDeployedSkillError,
   type RemovePreflightError,
-  type RemoveToolCheck,
-  type RemoveWarning,
 } from "./deploy/remove-deployed-skill";
 export {
   type PendingOperation,

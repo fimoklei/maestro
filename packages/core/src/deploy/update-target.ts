@@ -16,7 +16,6 @@ import type { GitOrigin } from "./git-origin";
 import { GLOBAL_LOCK_KEY, type InFlightLocks } from "./in-flight-locks";
 import {
   type CopyBlock,
-  consentedCopies,
   copyKeys,
   handMadeField,
   handMadeMet,
@@ -25,6 +24,10 @@ import {
   linkedField,
 } from "./local-copy-guard";
 import type { PlaceReader } from "./place-reading";
+import {
+  type SelectionChange,
+  SelectionWritePlan,
+} from "./selection-write-plan";
 import { ConsentSigner } from "./signed-consent";
 import type { TargetSelection } from "./target-selection";
 import {
@@ -166,9 +169,11 @@ export class UpdateTarget {
   };
 
   private readonly signer = new ConsentSigner();
+  private readonly plan: SelectionWritePlan;
 
   constructor(deps: UpdateTarget["deps"]) {
     this.deps = deps;
+    this.plan = new SelectionWritePlan(deps.copyGuard);
   }
 
   async preview(input: {
@@ -240,20 +245,19 @@ export class UpdateTarget {
         return { ok: false, error: "inventory-origin-unavailable" };
       }
       const guarded = { write: "update", target: input.target } as const;
-      const admitted = this.deps.copyGuard.admits(
-        guarded,
+      const admitted = this.plan.decide(
+        changeOf(scope),
         scope.copies,
         input.confirmedCopyReceipt,
       );
       if (!admitted.ok) {
+        const { refusal } = admitted;
         return {
           ok: false,
-          error: COPY_ERRORS[admitted.blocked],
-          ...linkedField(admitted),
-          ...handMadeField(admitted),
-          ...(admitted.receipt === null
-            ? {}
-            : { copyReceipt: admitted.receipt }),
+          error: COPY_ERRORS[refusal.blocked],
+          ...linkedField(refusal),
+          ...handMadeField(refusal),
+          ...(refusal.receipt === null ? {} : { copyReceipt: refusal.receipt }),
         };
       }
 
@@ -272,7 +276,7 @@ export class UpdateTarget {
         previous: scope.current,
         desired: scope.desired,
         ...(scope.tools.length === 0 ? {} : { tools: scope.tools }),
-        consented: consentedCopies(scope.copies.findings),
+        consented: admitted.consented,
       });
       if (
         !applied.ok &&
@@ -425,17 +429,17 @@ export class UpdateTarget {
       ...added,
     ];
 
-    const copies = await this.deps.copyGuard.check({
+    const change = {
       write: "update",
       target,
-      names: [...state.selection, ...added],
-      ...toolScope,
+      current: state.selection,
+      desired,
       release: latest.name,
-    });
-    const decision = this.deps.copyGuard.admits(
-      { write: "update", target },
-      copies,
-    );
+      ...toolScope,
+    } as const;
+    const copies = await this.plan.copies(change);
+    const planned = this.plan.decide(change, copies, undefined);
+    const decision = planned.ok ? planned : planned.refusal;
     if (!decision.ok && decision.blocked === "linked") {
       return {
         ok: false,
@@ -542,6 +546,15 @@ export class UpdateTarget {
       : new Map(skills.map((skill) => [skill.name, skill.treeHash]));
   }
 }
+
+const changeOf = (scope: UpdateScope): SelectionChange => ({
+  write: "update",
+  target: scope.target,
+  current: scope.current,
+  desired: scope.desired,
+  release: scope.chosenRelease,
+  ...(scope.tools.length === 0 ? {} : { tools: scope.tools }),
+});
 
 function whereRecorded(state: RepoState, onRelease: boolean | null): RepoState {
   if (state !== "written" || onRelease === true) {

@@ -9,6 +9,7 @@ import { Report } from "../ui/report";
 
 import { CHECKING_LOCAL_EDITS, WRITES_TO } from "./deploy-state-copy";
 import type { DeployStateNotice } from "./notice-copy";
+import { keptUnverifiedNotice } from "./remove-edits-notice-copy";
 import {
   REMOVAL_TARGETS,
   REMOVE_KEEPS,
@@ -84,6 +85,8 @@ export function RemoveSkillDialog({
     preflight.check.kind === "unanswered" &&
     preflight.check.warning === "checking";
   const refused = preflight.kind === "refused";
+  const keptUnverified =
+    preflight.kind === "offered" ? (preflight.keptUnverified ?? []) : [];
   // At most one failure: a refusal comes before confirm, an error after it.
   const failure: NoticeContent | null =
     error !== null
@@ -126,6 +129,15 @@ export function RemoveSkillDialog({
           />
           <p className="m-0 font-ui text-gray-11 text-meta">{REMOVE_KEEPS}</p>
         </div>
+        {keptUnverified.length === 0 || restated !== null ? null : (
+          <Notice
+            trigger="load"
+            notice={{
+              ...keptUnverifiedNotice(keptUnverified),
+              level: "warning",
+            }}
+          />
+        )}
         {/* Amber: nothing failed or was deleted, the price went up. It carries
             the confirm, so the footer offers none. */}
         {restated === null ? null : (

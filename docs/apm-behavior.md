@@ -234,6 +234,20 @@ whole sequence (issue #957). Captures: `apm-957-*.txt`,
 - **An edited copy refuses the removal before anything is deleted.** With one
   deployed file edited locally the uninstall exits 1 with no success marker;
   every file, `apm.yml` and the lockfile stay as they were (§ Remove).
+- **An Unverified copy of a skill that stays fails the install once it
+  differs from the release.** Measured on 0.39.1 (2026-12-02, #2041), global
+  root package `v0.6.0` with `caveman` and `tdd`, `-g -t claude`,
+  `caveman`'s hashes dropped from `deployed_file_hashes` (and its
+  `deployments[]` `content_hash` set to null, or not: same outcome), then
+  `skills:` rewritten and the same names installed. With `caveman`'s
+  `SKILL.md` edited, narrowing to `caveman`, adding `prototype` and a
+  same-Selection re-install all exit 1 with `Skipped
+  .claude/skills/caveman/SKILL.md: no trustworthy local deployment baseline`
+  and `No install transaction changes were committed.`: disk and lockfile
+  stay, but the `apm.yml` already written keeps the new `skills:`. Unedited,
+  the same installs succeed and record `caveman`'s hashes again. Maestro
+  cannot tell the two apart, so an Unverified copy in the Selection blocks
+  every write until consent sets it aside.
 
 ### A batch install
 

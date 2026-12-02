@@ -14,6 +14,7 @@ function buildUseCase(
   copy: CopyStates | ((name: string) => CopyStates) = "clean",
 ) {
   const world = selectionWorld();
+  const copies = copiesIn(copy);
   const deps = {
     registry: { isRegistered: async () => true },
     deployedRef: {
@@ -23,7 +24,7 @@ function buildUseCase(
       }),
     },
     deployedContent: {
-      ...copiesIn(copy).content,
+      ...copies.content,
     },
     apm: { removeSkill: async () => ({ ok: true as const }) },
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
@@ -33,7 +34,7 @@ function buildUseCase(
     selection: world.writer,
     harnessOrigin: async () => ({ host: "github.com", ownerRepo: HARNESS }),
   };
-  return { world, remove: new RemoveDeployedSkill(deps), deps };
+  return { world, remove: new RemoveDeployedSkill(deps), deps, copies };
 }
 
 async function removeConfirmed(
@@ -311,6 +312,127 @@ describe("RemoveDeployedSkill refusing a copy with local edits", () => {
     const refusal = { ok: false, error: "deployed-diverged-from-lock" };
     expect(await remove.preflight(request)).toEqual(refusal);
     expect(await remove.execute(request)).toEqual(refusal);
+    expect(world.calls).toEqual([]);
+  });
+});
+
+describe("RemoveDeployedSkill over an Unverified copy of a skill that stays", () => {
+  const request = { type: "skill", name: "caveman", target };
+  const keptUnverified = (name: string): CopyStates =>
+    name === "prototype" ? "unverifiable" : "clean";
+  const seeded = (copy?: Parameters<typeof buildUseCase>[0]) => {
+    const useCase = buildUseCase(copy);
+    useCase.world.seed({ release: "v0.6.0", skills: ["caveman", "prototype"] });
+    return useCase;
+  };
+
+  it("names the copy it sets aside in the removal it prices", async () => {
+    const { remove } = seeded(keptUnverified);
+
+    expect(await remove.preflight(request)).toEqual({
+      ok: true,
+      check: {
+        scope: "repo",
+        warning: null,
+        keptUnverified: [{ name: "prototype", folders: [] }],
+      },
+      receipt: expect.any(String),
+    });
+  });
+
+  it("changes nothing before the reader consents to setting the copy aside", async () => {
+    const { world, remove } = seeded(keptUnverified);
+    const manifest = world.files.get("/target/apm.yml");
+
+    expect(await remove.execute(request)).toMatchObject({
+      ok: false,
+      error: "cost-not-acknowledged",
+    });
+    expect(world.calls).toEqual([]);
+    expect(world.files.get("/target/apm.yml")).toBe(manifest);
+    expect(await world.operations.read("/repo")).toBeNull();
+  });
+
+  it("narrows the selection on consent and names the set-aside copy in the operation record", async () => {
+    const { world, remove } = seeded(keptUnverified);
+    world.landsOnly(["caveman", "prototype"]);
+
+    await removeConfirmed(remove, "caveman");
+
+    expect(world.calls).toEqual([
+      {
+        command: "install",
+        target,
+        ref: `${ROOT}#v0.6.0`,
+        skills: ["prototype"],
+      },
+    ]);
+    expect(await world.operations.read("/repo")).toMatchObject({
+      setAside: [
+        expect.objectContaining({ name: "prototype", tool: "claude" }),
+        expect.objectContaining({ name: "prototype", tool: "codex" }),
+      ],
+    });
+  });
+
+  it("refuses a receipt that priced the copy before it lost its record", async () => {
+    const { world, remove, copies } = seeded();
+    const priced = await remove.preflight(request);
+    copies.setCopy(target, "prototype", "unverifiable");
+
+    expect(
+      await remove.execute({
+        ...request,
+        confirmedRemovalReceipt: priced.ok ? priced.receipt : undefined,
+      }),
+    ).toMatchObject({ ok: false, error: "cost-not-acknowledged" });
+    expect(world.calls).toEqual([]);
+  });
+
+  it("refuses a receipt once the set-aside copy changed after the check", async () => {
+    const { world, remove, copies } = seeded(keptUnverified);
+    const priced = await remove.preflight(request);
+    copies.editFile(
+      `${copies.treeRoot(target)}/.claude/skills/prototype/SKILL.md`,
+      "prototype, edited after the check\n",
+    );
+
+    expect(
+      await remove.execute({
+        ...request,
+        confirmedRemovalReceipt: priced.ok ? priced.receipt : undefined,
+      }),
+    ).toMatchObject({ ok: false, error: "cost-not-acknowledged" });
+    expect(world.calls).toEqual([]);
+  });
+
+  it("names the Global folders of the copy it sets aside", async () => {
+    const { remove } = seeded((name) =>
+      name === "prototype" ? { claude: "unverifiable" } : "clean",
+    );
+
+    const priced = await remove.preflight({
+      ...request,
+      target: { kind: "global" },
+    });
+
+    expect(priced).toMatchObject({
+      ok: true,
+      check: {
+        keptUnverified: [{ name: "prototype", folders: ["~/.claude/skills"] }],
+      },
+    });
+  });
+
+  it("refuses before any write when a skill that stays cannot be read", async () => {
+    const { world, remove } = seeded((name) =>
+      name === "prototype" ? "unreadable" : "clean",
+    );
+
+    expect(await removeConfirmed(remove, "caveman")).toEqual({
+      ok: false,
+      error: "deployed-unreadable",
+    });
     expect(world.calls).toEqual([]);
   });
 });

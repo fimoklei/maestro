@@ -163,7 +163,7 @@ export const ReadOnly: Story = {
             key: "acme-api",
             name: "acme-api",
             value: "v1.0.0",
-            sentence: "Nothing recorded — may lose work",
+            sentence: "Nothing recorded. May lose work.",
           },
         ],
       },

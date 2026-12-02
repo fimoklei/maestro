@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DeployTarget } from "./deploy-skill";
+import type { RemoveCheck } from "./remove-check";
 import { RemoveConsentIssuer } from "./remove-consent";
-import type { RemoveCheck } from "./remove-deployed-skill";
 
 const GLOBAL: DeployTarget = { kind: "global" };
 const REPO: DeployTarget = { kind: "repo", repoPath: "/repo" };
@@ -51,28 +51,33 @@ describe("RemoveConsentIssuer receipts", () => {
   it("accepts back the receipt it minted for the same skill, target and cost", () => {
     const consent = issuer();
 
-    expect(consent.accepts(scope, CLEAN, consent.receipt(scope, CLEAN))).toBe(
-      true,
-    );
+    expect(
+      consent.accepts(scope, CLEAN, null, consent.receipt(scope, CLEAN, null)),
+    ).toBe(true);
   });
 
   it("refuses a request that carries no receipt at all", () => {
-    expect(issuer().accepts(scope, CLEAN, undefined)).toBe(false);
+    expect(issuer().accepts(scope, CLEAN, null, undefined)).toBe(false);
   });
 
   it("refuses a receipt a caller merely guessed", () => {
-    expect(issuer().accepts(scope, CLEAN, "a".repeat(64))).toBe(false);
+    expect(issuer().accepts(scope, CLEAN, null, "a".repeat(64))).toBe(false);
   });
 
   it("refuses a receipt that is not even token-shaped", () => {
-    expect(issuer().accepts(scope, CLEAN, "not-hex")).toBe(false);
+    expect(issuer().accepts(scope, CLEAN, null, "not-hex")).toBe(false);
   });
 
   it("refuses a token-shaped prefix of the receipt it minted", () => {
     const consent = issuer();
 
     expect(
-      consent.accepts(scope, CLEAN, consent.receipt(scope, CLEAN).slice(0, 8)),
+      consent.accepts(
+        scope,
+        CLEAN,
+        null,
+        consent.receipt(scope, CLEAN, null).slice(0, 8),
+      ),
     ).toBe(false);
   });
 
@@ -83,7 +88,8 @@ describe("RemoveConsentIssuer receipts", () => {
       consent.accepts(
         scope,
         CLEAN,
-        consent.receipt({ ...scope, name: "jobs" }, CLEAN),
+        null,
+        consent.receipt({ ...scope, name: "jobs" }, CLEAN, null),
       ),
     ).toBe(false);
   });
@@ -95,7 +101,8 @@ describe("RemoveConsentIssuer receipts", () => {
       consent.accepts(
         scope,
         CLEAN,
-        consent.receipt({ ...scope, target: REPO }, CLEAN),
+        null,
+        consent.receipt({ ...scope, target: REPO }, CLEAN, null),
       ),
     ).toBe(false);
   });
@@ -104,7 +111,12 @@ describe("RemoveConsentIssuer receipts", () => {
     const consent = issuer();
 
     expect(
-      consent.accepts(scope, UNVERIFIABLE, consent.receipt(scope, CLEAN)),
+      consent.accepts(
+        scope,
+        UNVERIFIABLE,
+        null,
+        consent.receipt(scope, CLEAN, null),
+      ),
     ).toBe(false);
   });
 
@@ -116,7 +128,12 @@ describe("RemoveConsentIssuer receipts", () => {
     };
 
     expect(
-      consent.accepts(scope, reordered, consent.receipt(scope, CLEAN)),
+      consent.accepts(
+        scope,
+        reordered,
+        null,
+        consent.receipt(scope, CLEAN, null),
+      ),
     ).toBe(true);
   });
 
@@ -130,13 +147,23 @@ describe("RemoveConsentIssuer receipts", () => {
     };
 
     expect(
-      consent.accepts(scope, reachesUndetected, consent.receipt(scope, CLEAN)),
+      consent.accepts(
+        scope,
+        reachesUndetected,
+        null,
+        consent.receipt(scope, CLEAN, null),
+      ),
     ).toBe(false);
   });
 
   it("refuses a receipt minted by another instance", () => {
-    expect(issuer().accepts(scope, CLEAN, issuer().receipt(scope, CLEAN))).toBe(
-      false,
-    );
+    expect(
+      issuer().accepts(
+        scope,
+        CLEAN,
+        null,
+        issuer().receipt(scope, CLEAN, null),
+      ),
+    ).toBe(false);
   });
 });

@@ -80,7 +80,7 @@ describe("removing a deployed skill from a row", () => {
         name: /removal targets/i,
       });
       expect(
-        within(region).getAllByText("Nothing recorded — may lose work"),
+        within(region).getAllByText("Nothing recorded. May lose work."),
       ).toHaveLength(2);
       const [, init] = preflightCalls(fetchMock)[0] as [string, RequestInit];
       expect(JSON.parse(String(init.body))).toEqual({

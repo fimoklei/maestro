@@ -52,6 +52,29 @@ describe("removePreflightView", () => {
     });
   });
 
+  describe("when a skill that stays has an Unverified copy", () => {
+    it("carries the copies the removal sets aside", () => {
+      expect(
+        removePreflightView({
+          ...answered,
+          data: {
+            check: {
+              scope: "global",
+              tools: [],
+              keptUnverified: [
+                { name: "prototype", folders: ["~/.claude/skills"] },
+              ],
+            },
+          },
+        }),
+      ).toEqual({
+        kind: "offered",
+        check: { kind: "per-folder", folders: [] },
+        keptUnverified: [{ name: "prototype", folders: ["~/.claude/skills"] }],
+      });
+    });
+  });
+
   describe("when the global scope answered", () => {
     const globalAnswer = (tools: RemoveToolCheck[]) =>
       removePreflightView({

@@ -153,7 +153,7 @@ describe("removing a deployed skill from a row", () => {
       await within(dialog).findByText(/A copy changed after the check/),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Nothing recorded — may lose work"),
+      within(dialog).getByText("Nothing recorded. May lose work."),
     ).toBeInTheDocument();
 
     // Still the first offer, not a retry: nothing was removed.
@@ -175,7 +175,7 @@ describe("removing a deployed skill from a row", () => {
     const dialog = await openRemoveDialog();
 
     expect(
-      await within(dialog).findByText("Nothing recorded — may lose work"),
+      await within(dialog).findByText("Nothing recorded. May lose work."),
     ).toBeInTheDocument();
   });
 
@@ -236,7 +236,7 @@ describe("removing a deployed skill from a row", () => {
       const dialog = await openRemoveDialog();
 
       expect(
-        await within(dialog).findByText("Check didn't run — may lose work"),
+        await within(dialog).findByText("Check didn't run. May lose work."),
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: CONFIRM })).toBeEnabled();
     });
