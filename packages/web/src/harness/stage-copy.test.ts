@@ -701,7 +701,7 @@ describe("the detail pane's sentence", () => {
     [
       "pull-request-missing",
       { requests: [] },
-      "The proposal branch is on GitHub without a pull request. You can create a pull request for it.",
+      "The proposal branch is on GitHub without a pull request. Select Create pull request.",
     ],
     [
       "proposal-closed",

@@ -317,7 +317,7 @@ export function paneDetailSentence(
         ? `You edited this ${noun} after preparing its proposal. You can update the proposal with your edits.`
         : `You edited this ${noun} after pull request ${first(row)}. You can update the proposal with your edits.`;
     case "pull-request-missing":
-      return "The proposal branch is on GitHub without a pull request. You can create a pull request for it.";
+      return `The proposal branch is on GitHub without a pull request. Select ${CREATE_PULL_REQUEST}.`;
     case "proposal-closed": {
       const [closed] = row.requests;
       if (
