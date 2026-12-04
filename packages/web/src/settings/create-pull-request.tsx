@@ -3,6 +3,7 @@ import {
   type PullRequestMode,
   pullRequestName,
   pullRequestNotice,
+  pullRequestPreviewNotice,
 } from "../categories/pull-request-copy";
 import {
   useCategoriesProposalPreview,
@@ -47,7 +48,7 @@ export function CreatePullRequest({
     failure: (error) => pullRequestNotice(error, update, closed),
   });
   const failure = preview.isError
-    ? pullRequestNotice(preview.error, update, closed)
+    ? pullRequestPreviewNotice(preview.error, update, closed)
     : (write.failure ??
       (create.data?.pullRequest.state === "missing"
         ? PULL_REQUEST_NOT_OPENED

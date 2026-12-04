@@ -18,6 +18,7 @@ import {
   PULL_REQUEST_ROW,
   pullRequestDeletes,
   pullRequestNotice,
+  pullRequestPreviewNotice,
   pullRequestRow,
   pullRequestUnreadable,
   SAME_AS_NEXT_RELEASE,
@@ -359,6 +360,25 @@ describe("the Create pull request dialog", () => {
       label: "Pull request not confirmed",
       message:
         "The Maestro server didn't respond, so the pull request may already be open. Select Close, then check the Harness screen.",
+    });
+  });
+
+  it("states a comparison the server never answered, for create and update", () => {
+    expect(
+      pullRequestPreviewNotice(new TypeError("fetch failed"), null, null),
+    ).toEqual({
+      level: "error",
+      label: "Couldn't compare with the next release",
+      message: "Select Close, then select Create pull request again.",
+      detail: "The Maestro server didn't respond.",
+    });
+    expect(
+      pullRequestPreviewNotice(new TypeError("fetch failed"), 45, null),
+    ).toEqual({
+      level: "error",
+      label: "Couldn't compare with pull request #45",
+      message: "Select Close, then select Update pull request again.",
+      detail: "The Maestro server didn't respond.",
     });
   });
 
