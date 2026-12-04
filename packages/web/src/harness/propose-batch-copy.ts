@@ -1,5 +1,9 @@
 import type { ProposeBatchError } from "@maestro/core";
-import { CREATE_RELEASE, rereadLabel } from "../ui/control-labels";
+import {
+  CREATE_PULL_REQUEST,
+  CREATE_RELEASE,
+  rereadLabel,
+} from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
@@ -11,7 +15,7 @@ import {
   promoteHeadings,
   STALE_NEXT_RELEASE,
 } from "./notice-copy";
-import { BatchReportMissing } from "./use-harness";
+import { STAGE_NAMES } from "./stage-copy";
 
 // Propose changes, the selection bar's action on rows under Pending proposal.
 export const PROPOSE_CHANGES = "Propose changes";
@@ -36,9 +40,16 @@ export const PROPOSED = "Proposed";
 export const PROPOSED_NOTE = `Review and merge each pull request on GitHub. Then select ${CREATE_RELEASE}.`;
 // A pushed branch whose pull request did not open: its next step, per row.
 export const PULL_REQUEST_MISSING = "Pull request missing";
-export const PULL_REQUEST_MISSING_DETAIL =
-  "The proposal branch is on GitHub without a pull request. Create one on GitHub, or create it from its row on the Harness screen.";
+const BRANCH_WITHOUT_PULL_REQUEST =
+  "The proposal branch is on GitHub without a pull request.";
+export const PULL_REQUEST_MISSING_DETAIL = `${BRANCH_WITHOUT_PULL_REQUEST} Create one on GitHub, or create it from its row on the Harness screen.`;
 export const CREATE_PULL_REQUEST_ON_GITHUB = "Create pull request on GitHub";
+export const RESTARTED_PULL_REQUEST_MISSING_DETAIL = `${BRANCH_WITHOUT_PULL_REQUEST} On the Harness screen, select ${CREATE_PULL_REQUEST} in the menu.`;
+
+export const restartedNote = (count: number) =>
+  count === 1
+    ? `Maestro restarted before this change was proposed. Select it again under ${STAGE_NAMES["pending-proposal"]}.`
+    : `Maestro restarted before these changes were proposed. Select them again under ${STAGE_NAMES["pending-proposal"]}.`;
 
 const NO_GH_CAUSE =
   "Maestro opens pull requests through gh, and gh isn't available.";
@@ -128,14 +139,26 @@ const batchHeadings: NoticeTable<ProposeBatchError> = {
   },
 };
 
-const NO_REPORT = {
+export const NO_REPORT: NoticeContent = {
   level: "error",
   label: "No report from Maestro",
   message: `Some changes may already be proposed. Select ${CLOSE}, then select ${rereadLabel("Harness")} to see each one.`,
-} as const;
+};
 
-/** Why the batch ran no item, or why its report never came. */
+export const progressReadFailedNotice: NoticeContent = {
+  level: "error",
+  label: "Couldn't read the progress of these changes",
+  message: `Some changes may already be proposed. Select ${CLOSE}, then select ${rereadLabel("Harness")}.`,
+  detail: "The Maestro server didn't respond.",
+};
+
+export const gitHubUnreadAfterRestartNotice: NoticeContent = {
+  level: "error",
+  label: "Couldn't read GitHub",
+  message: `Select ${CLOSE}, then select ${rereadLabel("Harness")}.`,
+  detail: "Maestro restarted and couldn't read GitHub.",
+};
+
+/** Why the batch ran no item. */
 export const proposeBatchNotice = (error: unknown): NoticeContent | null =>
-  error instanceof BatchReportMissing
-    ? NO_REPORT
-    : noticeFromTable(batchHeadings, error, NO_REPORT);
+  noticeFromTable(batchHeadings, error, NO_REPORT);

@@ -35,6 +35,13 @@ export const noCategories = (input: RequestInfo | URL): Response | null =>
     ? jsonResponse({ categories: [], assignments: [] })
     : null;
 
+export const noRunningProposeRun = (
+  input: RequestInfo | URL,
+): Response | null =>
+  String(input) === "/api/harness/promote/batch"
+    ? jsonResponse({ running: null })
+    : null;
+
 // A fresh client per render with the cockpit's own read rules (#1037).
 // Passed as `wrapper` so the provider survives `rerender`. A dialog rendered
 // without its table screen reports into nothing; a screen brings its region.

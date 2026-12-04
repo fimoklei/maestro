@@ -1,7 +1,7 @@
 // Propose changes over HTTP: the composition over the in-memory Harness, each
-// item its own branch and pull request, streamed as each one finishes.
-import type { ReviewRequest } from "@maestro/core";
-import { describe, expect, it } from "vitest";
+// item its own branch and pull request, followed as a run the server owns.
+import type { BatchItemOutcome, ReviewRequest, RunEnd } from "@maestro/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   InMemoryHarnessGit,
   treeHash,
@@ -12,7 +12,11 @@ import { type StubReview, stubReview } from "../helpers/stub-review";
 
 const HARNESS = "/harness";
 
-type Ref = { type: "skill" | "prompt"; name: string };
+type Ref = {
+  type: "skill" | "prompt";
+  name: string;
+  change: "addition" | "edit";
+};
 
 // One released commit everywhere; each test then edits the working clone.
 const world = (options: { review?: StubReview } = {}) => {
@@ -36,37 +40,56 @@ const world = (options: { review?: StubReview } = {}) => {
   return { app, harness, review, env };
 };
 
-// Every line the response streamed, parsed.
-const proposeBatch = async (
-  app: ReturnType<typeof world>["app"],
-  items: unknown,
-) => {
+type App = ReturnType<typeof world>["app"];
+
+type Progress = {
+  outcomes: BatchItemOutcome[];
+  running: { type: string; name: string } | null;
+  end: RunEnd | null;
+};
+
+const startBatch = async (app: App, items: unknown) => {
   const response = await app.request("/api/harness/promote/batch", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ items }),
   });
-  const text = await response.text();
-  const lines =
-    response.status === 200
-      ? text
-          .split("\n")
-          .filter((line) => line !== "")
-          .map((line) => JSON.parse(line))
-      : [];
-  return { status: response.status, text, lines };
+  return { status: response.status, text: await response.text() };
 };
 
-const reportOf = (lines: unknown[]) => {
-  const last = lines.at(-1) as { report?: unknown } | undefined;
-  return last?.report;
+const readRun = async (app: App, runId: string) => {
+  const response = await app.request(`/api/harness/promote/batch/${runId}`);
+  return { status: response.status, text: await response.text() };
+};
+
+const readRunning = async (app: App) => {
+  const response = await app.request("/api/harness/promote/batch");
+  return { status: response.status, body: await response.json() };
+};
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const proposeBatch = async (app: App, items: unknown) => {
+  const started = await startBatch(app, items);
+  if (started.status !== 202) {
+    return { ...started, runId: undefined, outcomes: [], report: undefined };
+  }
+  const { runId } = JSON.parse(started.text) as { runId: string };
+  for (let read = 0; read < 1000; read += 1) {
+    const progress = JSON.parse((await readRun(app, runId)).text) as Progress;
+    if (progress.end?.outcome === "reported") {
+      return { ...started, runId, ...progress, report: progress.end.report };
+    }
+    await settle();
+  }
+  throw new Error("the run never reported");
 };
 
 // The edits and additions most tests propose: two skills and a prompt.
 const MIXED: Ref[] = [
-  { type: "skill", name: "tdd" },
-  { type: "skill", name: "code-review" },
-  { type: "prompt", name: "pr-review" },
+  { type: "skill", name: "tdd", change: "edit" },
+  { type: "skill", name: "code-review", change: "addition" },
+  { type: "prompt", name: "pr-review", change: "edit" },
 ];
 
 const editMixed = (harness: InMemoryHarnessGit) => {
@@ -100,9 +123,9 @@ describe("POST /api/harness/promote/batch", () => {
     const { app, harness, review } = world();
     editMixed(harness);
 
-    const { status, lines } = await proposeBatch(app, MIXED);
+    const { status, report } = await proposeBatch(app, MIXED);
 
-    expect(status).toBe(200);
+    expect(status).toBe(202);
     expect(
       harness.pushed.map(({ type, name, kind }) => [type, name, kind]),
     ).toEqual([
@@ -115,7 +138,7 @@ describe("POST /api/harness/promote/batch", () => {
       "Add skill: code-review",
       "Edit prompt: pr-review",
     ]);
-    expect(reportOf(lines)).toEqual({
+    expect(report).toEqual({
       proposed: [
         {
           type: "skill",
@@ -159,17 +182,52 @@ describe("POST /api/harness/promote/batch", () => {
     });
   });
 
-  it("streams each item's outcome as it finishes, then the report", async () => {
+  it("answers the start before the items finish, and reads each finished item and the running one", async () => {
     const { app, harness } = world();
     editMixed(harness);
+    let release: () => void = () => {};
+    harness.fetchHold = new Promise((resolve) => {
+      release = resolve;
+    });
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const started = await startBatch(app, MIXED);
 
+    expect(started.status).toBe(202);
+    const { runId } = JSON.parse(started.text) as { runId: string };
+    const first = await readRun(app, runId);
+    expect(first.status).toBe(200);
+    expect(JSON.parse(first.text)).toEqual({
+      items: MIXED,
+      outcomes: [],
+      running: { type: "skill", name: "tdd" },
+      before: expect.objectContaining({ outcome: "read" }),
+      end: null,
+    });
+    expect(harness.pushed).toEqual([]);
+
+    release();
+    harness.fetchHold = null;
+    let progress: Progress = JSON.parse(first.text);
+    while (progress.end === null) {
+      await settle();
+      progress = JSON.parse((await readRun(app, runId)).text);
+    }
     expect(
-      lines.map((line) =>
-        "item" in line ? `${line.item.name}: ${line.item.ok}` : "report",
-      ),
-    ).toEqual(["tdd: true", "code-review: true", "pr-review: true", "report"]);
+      progress.outcomes.map((outcome) => `${outcome.name}: ${outcome.ok}`),
+    ).toEqual(["tdd: true", "code-review: true", "pr-review: true"]);
+    expect(progress.running).toBeNull();
+  });
+
+  it("answers 404 for a run it does not know", async () => {
+    const { app } = world();
+
+    const { status, text } = await readRun(
+      app,
+      "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+    );
+
+    expect(status).toBe(404);
+    expect(JSON.parse(text)).toEqual({ error: "no-such-run" });
   });
 
   it("refuses nothing when a teammate merges another skill during the batch", async () => {
@@ -194,10 +252,10 @@ describe("POST /api/harness/promote/batch", () => {
       },
     );
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const { report } = await proposeBatch(app, MIXED);
 
     expect(harness.tip).toBe("merged-lint");
-    expect(reportOf(lines)).toMatchObject({ failed: [] });
+    expect(report).toMatchObject({ failed: [] });
     expect(harness.pushed.map(({ name }) => name)).toEqual([
       "tdd",
       "code-review",
@@ -214,12 +272,12 @@ describe("POST /api/harness/promote/batch", () => {
       "prompt.pr-review": "push-failed",
     };
 
-    const { status, lines } = await proposeBatch(app, [
+    const { status, report } = await proposeBatch(app, [
       ...MIXED,
-      { type: "skill", name: "lint-fix" },
+      { type: "skill", name: "lint-fix", change: "edit" },
     ]);
 
-    expect(status).toBe(200);
+    expect(status).toBe(202);
     expect(harness.pushed.map(({ name }) => name)).toEqual([
       "code-review",
       "lint-fix",
@@ -228,7 +286,7 @@ describe("POST /api/harness/promote/batch", () => {
       "maestro/code-review",
       "maestro/lint-fix",
     ]);
-    expect(reportOf(lines)).toMatchObject({
+    expect(report).toMatchObject({
       proposed: [{ name: "code-review" }, { name: "lint-fix" }],
       failed: [
         {
@@ -269,14 +327,14 @@ describe("POST /api/harness/promote/batch", () => {
     });
     harness.pushOutcomes = {};
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const { report } = await proposeBatch(app, MIXED);
 
     expect(review.created.map((each) => each.head)).toEqual([
       "maestro/code-review",
       "maestro/prompt.pr-review",
       "maestro/tdd",
     ]);
-    expect(reportOf(lines)).toMatchObject({
+    expect(report).toMatchObject({
       proposed: [
         { name: "tdd", pullRequest: { state: "opened", number: 103 } },
         { name: "code-review", pullRequest: { state: "updated", number: 101 } },
@@ -293,15 +351,15 @@ describe("POST /api/harness/promote/batch", () => {
     // stays without one.
     review.answerWrite({ ok: false, error: "unavailable" });
 
-    const { status, lines } = await proposeBatch(app, MIXED);
+    const { status, report } = await proposeBatch(app, MIXED);
 
-    expect(status).toBe(200);
+    expect(status).toBe(202);
     expect(harness.pushed.map(({ name }) => name)).toEqual([
       "tdd",
       "code-review",
       "pr-review",
     ]);
-    expect(reportOf(lines)).toEqual({
+    expect(report).toEqual({
       proposed: [
         expect.objectContaining({
           name: "tdd",
@@ -333,10 +391,10 @@ describe("POST /api/harness/promote/batch", () => {
     const { app, harness } = world({ review });
     editMixed(harness);
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const { report } = await proposeBatch(app, MIXED);
 
     expect(harness.pushed).toHaveLength(3);
-    expect(reportOf(lines)).toMatchObject({ gh: "absent" });
+    expect(report).toMatchObject({ gh: "absent" });
   });
 
   it("says gh was available when it answered but opened no pull request", async () => {
@@ -344,9 +402,9 @@ describe("POST /api/harness/promote/batch", () => {
     editMixed(harness);
     review.answerWrite({ ok: false, error: "failed" });
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const { report } = await proposeBatch(app, MIXED);
 
-    expect(reportOf(lines)).toMatchObject({ gh: "available" });
+    expect(report).toMatchObject({ gh: "available" });
   });
 
   it("refuses an item that waits on another contributor's open proposal, and proposes the rest", async () => {
@@ -359,13 +417,13 @@ describe("POST /api/harness/promote/batch", () => {
     const { app, harness } = world({ review });
     editMixed(harness);
 
-    const { lines } = await proposeBatch(app, MIXED);
+    const { report } = await proposeBatch(app, MIXED);
 
     expect(harness.pushed.map(({ name }) => name)).toEqual([
       "code-review",
       "pr-review",
     ]);
-    expect(reportOf(lines)).toMatchObject({
+    expect(report).toMatchObject({
       failed: [
         {
           error: "proposed-by-other",
@@ -379,12 +437,12 @@ describe("POST /api/harness/promote/batch", () => {
     const { app, harness } = world();
     editMixed(harness);
 
-    const { lines } = await proposeBatch(app, [
-      { type: "skill", name: "Not A Slug" },
-      { type: "skill", name: "tdd" },
+    const { report } = await proposeBatch(app, [
+      { type: "skill", name: "Not A Slug", change: "addition" },
+      { type: "skill", name: "tdd", change: "edit" },
     ]);
 
-    expect(reportOf(lines)).toMatchObject({
+    expect(report).toMatchObject({
       proposed: [{ name: "tdd" }],
       failed: [
         {
@@ -458,7 +516,7 @@ describe("POST /api/harness/promote/batch refusing the whole batch", () => {
 
     const { status, text } = await proposeBatch(app, [
       ...MIXED,
-      { type: "agent", name: "tdd" },
+      { type: "agent", name: "tdd", change: "edit" },
     ]);
 
     expect(status).toBe(400);
@@ -467,7 +525,7 @@ describe("POST /api/harness/promote/batch refusing the whole batch", () => {
       message:
         "Nothing was proposed. Reload the page, then propose the changes again.",
       detail:
-        'The request carries a non-empty items array, each item a type and a name, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, seenRemoteTree?: string }[] }.',
+        'The request carries a non-empty items array, each item a type, a name and a change, and a seenRemoteTree for a deletion: { items: { type: "skill" | "prompt", name: string, change: string, seenRemoteTree?: string }[] }.',
     });
     expect(harness.pushed).toEqual([]);
   });
@@ -482,6 +540,7 @@ const deleteLintFix = (harness: InMemoryHarnessGit) => {
 const LINT_FIX_DELETION = {
   type: "skill",
   name: "lint-fix",
+  change: "deletion",
   seenRemoteTree: LINT_FIX_SEEN,
 };
 
@@ -497,7 +556,7 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
     harness.tip = "moved";
 
     const { status, text } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
@@ -524,14 +583,14 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
       },
     );
 
-    const { status, lines } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+    const { status, report } = await proposeBatch(app, [
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
-    expect(status).toBe(200);
+    expect(status).toBe(202);
     expect(harness.pushed.map(({ name }) => name)).toEqual(["code-review"]);
-    expect(reportOf(lines)).toMatchObject({
+    expect(report).toMatchObject({
       proposed: [{ name: "code-review" }],
       failed: [
         {
@@ -554,13 +613,13 @@ describe("POST /api/harness/promote/batch with a deletion", () => {
       harness.tip = "merged-tdd";
     });
 
-    const { status, lines } = await proposeBatch(app, [
-      { type: "skill", name: "code-review" },
+    const { status, report } = await proposeBatch(app, [
+      { type: "skill", name: "code-review", change: "addition" },
       LINT_FIX_DELETION,
     ]);
 
-    expect(status).toBe(200);
-    expect(reportOf(lines)).toMatchObject({ failed: [] });
+    expect(status).toBe(202);
+    expect(report).toMatchObject({ failed: [] });
     expect(harness.pushed.map(({ name, kind }) => [name, kind])).toEqual([
       ["code-review", "addition"],
       ["lint-fix", "deletion"],
@@ -596,13 +655,224 @@ describe("a batch of ten", () => {
       ...Object.fromEntries(names.map((name) => [name, `# ${name}`])),
     };
 
-    const { lines } = await proposeBatch(
+    const { outcomes, report } = await proposeBatch(
       app,
-      names.map((name) => ({ type: "skill", name })),
+      names.map((name) => ({ type: "skill", name, change: "addition" })),
     );
 
-    expect(lines.filter((line) => "item" in line)).toHaveLength(10);
-    expect(reportOf(lines)).toMatchObject({ failed: [] });
+    expect(outcomes).toHaveLength(10);
+    expect(report).toMatchObject({ failed: [] });
     expect(harness.pushed).toHaveLength(10);
+  });
+});
+
+const restartReport = async (app: App, body: unknown) => {
+  const response = await app.request(
+    "/api/harness/promote/batch/restart-report",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  return { status: response.status, body: await response.json() };
+};
+
+const TDD_REQUEST = openRequest({ number: 45 });
+
+describe("the open pull requests a run started with", () => {
+  it("come with the start answer and with every progress read", async () => {
+    const review = stubReview({
+      outcome: "read",
+      complete: true,
+      limit: 100,
+      requests: [TDD_REQUEST],
+    });
+    const { app, harness } = world({ review });
+    editMixed(harness);
+    const before = {
+      outcome: "read",
+      known: [
+        { type: "skill", name: "tdd", numbers: [45] },
+        { type: "skill", name: "code-review", numbers: [] },
+        { type: "prompt", name: "pr-review", numbers: [] },
+      ],
+    };
+
+    const started = await startBatch(app, MIXED);
+
+    const answer = JSON.parse(started.text);
+    expect(answer.progress.before).toEqual(before);
+    const read = JSON.parse((await readRun(app, answer.runId)).text);
+    expect(read.before).toEqual(before);
+  });
+});
+
+describe("POST /api/harness/promote/batch/restart-report", () => {
+  it("counts only a pull request the run opened as proposed", async () => {
+    const review = stubReview({
+      outcome: "read",
+      complete: true,
+      limit: 100,
+      requests: [
+        TDD_REQUEST,
+        openRequest({
+          number: 101,
+          url: "https://github.com/acme/harness/pull/101",
+          headBranch: "maestro/code-review",
+          title: "Add skill: code-review",
+        }),
+      ],
+    });
+    const { app, harness } = world({ review });
+    editMixed(harness);
+
+    const answer = await restartReport(app, {
+      items: [
+        { type: "skill", name: "tdd" },
+        { type: "skill", name: "code-review" },
+      ],
+      before: {
+        outcome: "read",
+        known: [
+          { type: "skill", name: "tdd", numbers: [45] },
+          { type: "skill", name: "code-review", numbers: [] },
+        ],
+      },
+    });
+
+    expect(answer).toEqual({
+      status: 200,
+      body: {
+        outcome: "read",
+        proposed: [
+          {
+            type: "skill",
+            name: "code-review",
+            pullRequest: {
+              number: 101,
+              url: "https://github.com/acme/harness/pull/101",
+            },
+          },
+        ],
+        missing: [],
+        notProposed: [{ type: "skill", name: "tdd" }],
+      },
+    });
+  });
+
+  it("answers that GitHub was not read when it could not be", async () => {
+    const { app, harness } = world({
+      review: stubReview({ outcome: "unavailable", reason: "no-gh" }),
+    });
+    editMixed(harness);
+
+    const answer = await restartReport(app, {
+      items: [{ type: "skill", name: "tdd" }],
+      before: {
+        outcome: "read",
+        known: [{ type: "skill", name: "tdd", numbers: [] }],
+      },
+    });
+
+    expect(answer).toEqual({
+      status: 200,
+      body: { outcome: "github-unread" },
+    });
+  });
+});
+
+describe("a run whose item throws", () => {
+  it("stays readable and reads as failed, and no longer runs", async () => {
+    const crashing: StubReview = {
+      ...stubReview(),
+      createRequest: async () => {
+        throw new Error("gh crashed");
+      },
+    };
+    const { app, harness } = world({ review: crashing });
+    editMixed(harness);
+
+    const started = await startBatch(app, MIXED);
+    const { runId } = JSON.parse(started.text) as { runId: string };
+    let read = await readRun(app, runId);
+    for (let tries = 0; tries < 100 && read.status === 200; tries += 1) {
+      if (JSON.parse(read.text).end !== null) break;
+      await settle();
+      read = await readRun(app, runId);
+    }
+
+    expect(read.status).toBe(200);
+    expect(JSON.parse(read.text)).toMatchObject({
+      running: null,
+      end: { outcome: "failed" },
+    });
+    expect((await readRunning(app)).body).toEqual({ running: null });
+  });
+});
+
+describe("GET /api/harness/promote/batch", () => {
+  it("names the running run with its progress until it ends, then none", async () => {
+    const { app, harness } = world();
+    editMixed(harness);
+    let release: () => void = () => {};
+    harness.fetchHold = new Promise((resolve) => {
+      release = resolve;
+    });
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: { running: null },
+    });
+
+    const started = await startBatch(app, MIXED);
+    const { runId } = JSON.parse(started.text) as { runId: string };
+
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: {
+        running: {
+          runId,
+          progress: expect.objectContaining({
+            items: MIXED,
+            outcomes: [],
+            running: { type: "skill", name: "tdd" },
+            end: null,
+          }),
+        },
+      },
+    });
+    release();
+    harness.fetchHold = null;
+    let progress = JSON.parse((await readRun(app, runId)).text) as Progress;
+    while (progress.end === null) {
+      await settle();
+      progress = JSON.parse((await readRun(app, runId)).text);
+    }
+    expect(await readRunning(app)).toEqual({
+      status: 200,
+      body: { running: null },
+    });
+  });
+});
+
+describe("a finished run", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("stays readable for a while after it ends, then drops", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-02T12:00:00Z"),
+    });
+    const { app, harness } = world();
+    editMixed(harness);
+    const { runId } = await proposeBatch(app, MIXED);
+
+    vi.setSystemTime(new Date("2026-12-02T12:09:00Z"));
+    expect((await readRun(app, runId as string)).status).toBe(200);
+
+    vi.setSystemTime(new Date("2026-12-02T12:10:01Z"));
+    expect((await readRun(app, runId as string)).status).toBe(404);
   });
 });

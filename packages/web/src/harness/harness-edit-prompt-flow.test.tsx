@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   jsonResponse,
+  noRunningProposeRun,
   openFootMenu,
   renderWithQuery,
   sentence,
@@ -62,6 +63,8 @@ function stubServer(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       if (url === "/api/harness/prompt/read") {
         return readRefusal === undefined
           ? jsonResponse(WORKING)

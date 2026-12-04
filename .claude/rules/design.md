@@ -201,7 +201,8 @@ Pick the form from this table. Add no other form, and no banner.
   select-all.
 - Drop what only describes the copy, such as files left out or file counts.
   Put what the reader must act on in the new row's detail pane.
-- Open no dialog, alert or toast on load.
+- Open no dialog, alert or toast on load. One exception: a Propose changes
+  run still going reopens its dialog, with its progress so far.
 
 **Waiting and freshness.**
 - Show nothing under 1 s. Show the spinner in the pressed control at once for a

@@ -431,16 +431,17 @@ export function composeUseCases(ports: UseCasePorts) {
     ),
     // Holds the promotion's lock for the whole batch, so no single proposal
     // runs between two of its items.
-    proposeBatch: droppingOutdated(
-      new ProposeBatch({
-        resolveRoot: harnessRoot,
-        fs,
-        git: harnessGit,
-        fetchGate: harnessFetchGate,
-        locks: harnessPromoteLocks,
-        review: reviewGate.writes,
-      }),
-    ),
+    proposeBatch: new ProposeBatch({
+      resolveRoot: harnessRoot,
+      fs,
+      git: harnessGit,
+      fetchGate: harnessFetchGate,
+      locks: harnessPromoteLocks,
+      review: reviewGate.writes,
+      harness,
+      now: () => new Date(),
+      dropOutdated: () => apm.dropAll(),
+    }),
     // Shares the promotion's lock: an edit and a removal from one fetched tip would race.
     promoteDeletion: droppingOutdated(
       new PromoteDeletion({

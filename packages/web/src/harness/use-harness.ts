@@ -2,10 +2,6 @@
 // that reaches the remote and replaces it.
 
 import type {
-  BatchItemOutcome,
-  BatchLine,
-  BatchReport,
-  BatchRequest,
   HarnessChange,
   HarnessPrimitiveType,
   HarnessStageRow,
@@ -31,7 +27,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { HttpError, requestJson, requestJsonLines } from "../api/http";
+import { HttpError, requestJson } from "../api/http";
 import {
   fetchInventoryPrimitives,
   INVENTORY_KEY,
@@ -45,12 +41,13 @@ export const DELETION_CHECK_KEY = ["harness", "deletion-check"] as const;
 
 // Gated for callers without a connected Harness yet — the endpoint 409s until
 // one is set, and the sidebar reads it on every screen.
+export const harnessStateQuery = queryOptions({
+  queryKey: HARNESS_KEY,
+  queryFn: () => requestJson<HarnessState>("/api/harness"),
+});
+
 export function useHarness({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    queryKey: HARNESS_KEY,
-    queryFn: () => requestJson<HarnessState>("/api/harness"),
-    enabled,
-  });
+  return useQuery({ ...harnessStateQuery, enabled });
 }
 
 // Fetched only while the dialog is open: a stale plan would price a release the
@@ -329,34 +326,6 @@ export function usePromotePrimitive() {
         body: JSON.stringify(request),
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
-    },
-  });
-}
-
-/** The stream broke off before its report: which items landed is unknown. */
-export class BatchReportMissing extends Error {}
-
-// One request for the whole batch. Each item's outcome reaches `onItem` as it
-// finishes; the report closes the stream.
-export function useProposeBatch(onItem: (outcome: BatchItemOutcome) => void) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (items: BatchRequest[]): Promise<BatchReport> => {
-      const ended: { report?: BatchReport } = {};
-      await requestJsonLines<BatchLine>(
-        "/api/harness/promote/batch",
-        { method: "POST", body: JSON.stringify({ items }) },
-        (line) => {
-          if ("report" in line) ended.report = line.report;
-          else onItem(line.item);
-        },
-      );
-      if (ended.report === undefined) throw new BatchReportMissing();
-      return ended.report;
-    },
-    // A batch that broke off may still have pushed some items.
-    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
     },
   });

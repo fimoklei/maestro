@@ -771,12 +771,11 @@ const ON_DIALOG: Row[] = [
         ]}
         origin="acme/harness"
         // A deletion asks first; once running, the confirmation is past.
-        confirming={!running}
-        outcomes={[]}
-        running={running}
-        report={null}
-        failure={null}
-        onConfirm={() => {}}
+        step={
+          running
+            ? { phase: "running", outcomes: [] }
+            : { phase: "confirming", onConfirm: () => {} }
+        }
         onClose={onClose}
       />
     ),

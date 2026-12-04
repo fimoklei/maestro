@@ -3,6 +3,7 @@ import type {
   HarnessStageRow,
   PrimitiveRef,
 } from "@maestro/core";
+import type { BatchItem } from "./propose-batch-view";
 import type { OpenedPrompt } from "./use-edit-prompt-flow";
 
 type RestoreTarget = PrimitiveRef & {
@@ -47,4 +48,5 @@ export type HarnessDialogPayloads = {
   discard: DiscardTarget;
   withdraw: WithdrawTarget;
   "release-withdrawal": ReleaseWithdrawalTarget;
+  "propose-run": readonly BatchItem[];
 };

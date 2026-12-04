@@ -383,7 +383,7 @@ describe("Harness home base", () => {
     const heldUntil = new Promise<void>((resolve) => {
       releaseRead = resolve;
     });
-    stubHarnessServer({
+    const calls = stubHarnessServer({
       read: { body: RELEASED, heldUntil },
       refresh: {
         body: {
@@ -403,7 +403,11 @@ describe("Harness home base", () => {
       ).toBeInTheDocument(),
     );
     releaseRead();
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        calls.filter((call) => !call.endsWith("/api/harness/promote/batch")),
+      ).toHaveLength(2),
+    );
     expect(
       within(await stripFacts()).getByText("4 min ago"),
     ).toBeInTheDocument();

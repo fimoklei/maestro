@@ -4,6 +4,7 @@ import type { HarnessFetchGate } from "./harness-fetch-gate";
 import { type PrimitiveRef, primitiveKey } from "./harness-primitive";
 import type { PrimitiveEntryFs } from "./harness-primitive-dir";
 import type { HarnessReviewPort } from "./harness-review-port";
+import type { HarnessChange } from "./harness-stages";
 import { type PullRequestOutcome, readOriginFacts } from "./proposal-request";
 import {
   hashOf,
@@ -12,14 +13,22 @@ import {
   proposeChange,
   proposeDeletion,
 } from "./propose-item";
-import type { HarnessGitPort } from "./read-harness-state";
+import type { HarnessGitPort, HarnessStateResult } from "./read-harness-state";
+import {
+  type PullRequestsBefore,
+  pullRequestsBefore,
+  type RestartReport,
+  reportFromHarness,
+} from "./restart-report";
 
-export type BatchRequest = PrimitiveRef & { seenRemoteTree?: string };
+type Deletion = PrimitiveRef & { change: "deletion"; seenRemoteTree: string };
 
-type Deletion = PrimitiveRef & { seenRemoteTree: string };
+export type BatchRequest =
+  | (PrimitiveRef & { change: Exclude<HarnessChange, "deletion"> })
+  | Deletion;
 
 const isDeletion = (item: BatchRequest): item is Deletion =>
-  item.seenRemoteTree !== undefined;
+  item.change === "deletion";
 
 export type BatchItemError =
   | "invalid-skill"
@@ -42,7 +51,17 @@ export type BatchReport = {
   gh: "available" | "absent";
 };
 
-export type BatchLine = { item: BatchItemOutcome } | { report: BatchReport };
+export type RunEnd =
+  | { outcome: "reported"; report: BatchReport }
+  | { outcome: "failed" };
+
+export type RunProgress = {
+  items: BatchRequest[];
+  outcomes: BatchItemOutcome[];
+  running: PrimitiveRef | null;
+  before: PullRequestsBefore;
+  end: RunEnd | null;
+};
 
 export type ProposeBatchError =
   | "not-configured"
@@ -51,9 +70,23 @@ export type ProposeBatchError =
   | "confirmation-stale"
   | "promote-in-progress";
 
-export type ProposeBatchResult =
-  | { ok: true; report: BatchReport }
+export type ProposeBatchStart =
+  | ({ ok: true } & RunningProposeRun)
   | { ok: false; error: ProposeBatchError };
+
+export type RunningProposeRun = { runId: string; progress: RunProgress };
+
+const FINISHED_RUN_KEPT_MS = 10 * 60_000;
+
+type Run = RunProgress & { endedAt: number | null };
+
+const progressOf = (run: Run): RunProgress => ({
+  items: run.items,
+  outcomes: [...run.outcomes],
+  running: run.running,
+  before: run.before,
+  end: run.end,
+});
 
 export class ProposeBatch {
   private readonly deps: {
@@ -63,38 +96,120 @@ export class ProposeBatch {
     fetchGate: Pick<HarnessFetchGate, "fetchFresh" | "invalidate">;
     locks: InFlightLocks;
     review: HarnessReviewPort;
+    harness: {
+      execute: () => Promise<HarnessStateResult>;
+      refresh: () => Promise<HarnessStateResult>;
+    };
+    now: () => Date;
+    dropOutdated: () => void;
   };
+
+  private readonly runs = new Map<string, Run>();
 
   constructor(deps: ProposeBatch["deps"]) {
     this.deps = deps;
   }
 
-  async execute(
-    items: readonly BatchRequest[],
-    onItem: (outcome: BatchItemOutcome) => void,
-  ): Promise<ProposeBatchResult> {
+  async start(items: readonly BatchRequest[]): Promise<ProposeBatchStart> {
     const root = await this.deps.resolveRoot();
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const run = await this.deps.locks.run(root, async () => {
-      const facts = await readOriginFacts(this.deps.git, root);
-      if (!facts.ok && facts.error === "no-usable-origin") {
-        return { ok: false as const, error: facts.error };
-      }
-      const refusal = await this.deletionsRefusal(root, items);
-      if (refusal !== null) {
-        return { ok: false as const, error: refusal };
-      }
-      const outcomes: BatchItemOutcome[] = [];
-      for (const item of distinct(items)) {
-        const outcome = await this.proposeOne(root, item);
-        outcomes.push(outcome);
-        onItem(outcome);
-      }
-      return { ok: true as const, report: reportOf(outcomes) };
+    return new Promise<ProposeBatchStart>((answer, fail) => {
+      const accept = (run: Run) => {
+        const runId = crypto.randomUUID();
+        this.runs.set(runId, run);
+        answer({ ok: true, runId, progress: progressOf(run) });
+      };
+      this.deps.locks
+        .run(root, async () => {
+          const refusal = await this.refusal(root, items);
+          if (refusal !== null) {
+            answer({ ok: false, error: refusal });
+            return;
+          }
+          await this.propose(root, items, accept);
+        })
+        .then((locked) => {
+          if (!locked.ok) answer({ ok: false, error: "promote-in-progress" });
+        }, fail)
+        .finally(() => this.deps.dropOutdated());
     });
-    return run.ok ? run.value : { ok: false, error: "promote-in-progress" };
+  }
+
+  read(runId: string): RunProgress | "no-such-run" {
+    this.dropFinished();
+    const run = this.runs.get(runId);
+    return run === undefined ? "no-such-run" : progressOf(run);
+  }
+
+  running(): RunningProposeRun | null {
+    for (const [runId, run] of this.runs) {
+      if (run.endedAt === null) return { runId, progress: progressOf(run) };
+    }
+    return null;
+  }
+
+  async restartReport(
+    selected: readonly PrimitiveRef[],
+    before: PullRequestsBefore,
+  ): Promise<RestartReport> {
+    const read = await this.deps.harness.refresh();
+    return read.ok
+      ? reportFromHarness(selected, before, read.state)
+      : { outcome: "github-unread" };
+  }
+
+  private dropFinished() {
+    const now = this.deps.now().getTime();
+    for (const [runId, run] of this.runs) {
+      if (run.endedAt !== null && now - run.endedAt > FINISHED_RUN_KEPT_MS) {
+        this.runs.delete(runId);
+      }
+    }
+  }
+
+  private async refusal(
+    root: string,
+    items: readonly BatchRequest[],
+  ): Promise<ProposeBatchError | null> {
+    const facts = await readOriginFacts(this.deps.git, root);
+    if (!facts.ok && facts.error === "no-usable-origin") {
+      return facts.error;
+    }
+    return await this.deletionsRefusal(root, items);
+  }
+
+  private async propose(
+    root: string,
+    items: readonly BatchRequest[],
+    accept: (run: Run) => void,
+  ) {
+    const queue = distinct(items);
+    const read = await this.deps.harness.execute().catch(() => null);
+    const run: Run = {
+      items: queue,
+      outcomes: [],
+      running: null,
+      before: pullRequestsBefore(
+        queue.map(({ type, name }) => ({ type, name })),
+        read?.ok === true ? read.state : null,
+      ),
+      end: null,
+      endedAt: null,
+    };
+    accept(run);
+    try {
+      for (const item of queue) {
+        run.running = { type: item.type, name: item.name };
+        run.outcomes.push(await this.proposeOne(root, item));
+      }
+      run.end = { outcome: "reported", report: reportOf(run.outcomes) };
+    } catch {
+      run.end = { outcome: "failed" };
+    }
+    run.running = null;
+    run.endedAt = this.deps.now().getTime();
   }
 
   private async deletionsRefusal(
