@@ -1,8 +1,5 @@
 # Coding standards
 
-The entrypoint for writing and reviewing code: the gates, the architecture, the
-checks, and which file in `.claude/rules/` holds the rules for each task.
-
 - **TDD (`/tdd`) is blocking for code changes:** no Edit or Write to code
   without RED first. Docs-only changes are exempt.
 - **UI work is done after a browser check** (the `verify-ui` skill).
@@ -58,7 +55,6 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 - Outside-world access (filesystem, `apm` CLI, git) sits behind a **port** (an interface) in `core`.
 - Pure logic depends on the port, not the concrete adapter.
 - Adapters live in `core`, not `server`.
-- Test split (`testing.md`): pure logic → sibling unit tests; adapters → `tests/integration/`.
 
 ### Validation
 
@@ -68,7 +64,6 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 - Derive a validated shape's type from its schema (`z.infer`; `z.input` or
   `z.output` when a transform changes the shape). Never keep a hand-written
   twin type.
-- Untrusted-input specifics → `security.md`.
 - A cast on a copy table or a notice needs a test that renders its result.
 
 ### Function signatures
@@ -86,6 +81,9 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Shipped strings use no retired screen word | `copy-guard` in `pnpm lint` |
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
+| Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
+| No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
+| Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
@@ -95,15 +93,12 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 
 Run from the repo root:
 
-- `pnpm test:affected` while building: the tests of the three cheap lanes that
-  the uncommitted work reaches, selected as the commit gate selects them.
-  After merging branches, `pnpm test:affected --since origin/main`.
-  `pnpm test:loop` runs those three lanes whole; `pnpm test` runs all four.
+- `pnpm test:affected` while building; after merging branches,
+  `pnpm test:affected --since origin/main`.
 - CI runs the full suite on the pull request, so skip `pnpm test` and
   `pnpm verify` locally unless asked, also when a change reaches every lane
   (`vitest.config.ts`, a test helper): push and read CI. A sub-agent brief
   repeats this line instead of naming its own test commands.
-- Lint fails on formatting → `pnpm format`.
 
 ## Adding a rule
 

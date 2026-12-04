@@ -49,16 +49,6 @@ Write copy one screen at a time, with every state of that screen in view.
 6. Check the whole screen against the term table: an action has the same verb
    in its row name, its sentence, its button, its tooltip and its dialog.
 
-The copy is done when every changed string has a row in the term-table check,
-has passed the three questions, and states only traced facts.
-
-```text
-Term table
-  Action or thing            Word                   Shows in
-  Open a pull request        Create pull request    button, row sentence, dialog title, confirm
-  Send new changes to it     Update pull request    button, row sentence
-```
-
 ## Principles
 
 1. **Name the result of an action.** A control label is a verb with its
@@ -121,9 +111,8 @@ Term table
   none.
 - Write sentence case: a capital for the first word, for a `GLOSSARY.md` name
   and for a control label named in a sentence.
-- Contract a negative: `couldn't`, `doesn't`, `can't`, `isn't`, `wasn't`,
-  `won't`.
-- `scripts/copy-guard.mjs` lists the words and marks this register leaves out.
+- `scripts/copy-guard.mjs` refuses the words and marks this register leaves
+  out, such as uncontracted negatives.
 
 ## Forms
 
@@ -131,19 +120,14 @@ Term table
 |---|---|---|
 | Notice | A failure or a block. A band shows one notice: the one that blocks most. Notices with the same action become one notice that lists each part in `detail`. The heading names what the product could not do, or the step that fixes it. The body gives the next step available, and the cause when the reader needs it | `Couldn't read Harness categories` |
 | Detail sentence | Useful cause or recovery context in one or two sentences | `Pull request #45 was closed without merging. Select Reopen proposal to continue it.` |
-| Hover card | The status reason in one sentence, then the read age | `2 of 5 deployed skills changed in v1.4.0.` |
 | Status chip | The word `GLOSSARY.md` gives the reading. A new word is short, has no verb and enters `GLOSSARY.md` first | `Not yet proposed`, `Behind` |
 | Control label | Verb plus object, naming the result. One word where the row or dialog beside it names the object; the accessible name then carries the object. A control that acts on more than its own row says how far in words | `Create pull request`; `Copy` in the row `Copy Harness categories`; `Remove from all 3 targets` |
 | Row sentence | One or two sentences beside a row's control: what the control does, then what it leaves alone | `Copies the Harness categories into your list. Your list stays as it is when the Harness changes.` |
 | Blocked control | A button keeps its plain label, and its tooltip is one short command that says what to do first. Where a row sentence sits beside the button, that sentence says in this state what to do first; add no separate cause line (`design.md`). A menu item keeps its plain label and no cause | `Create pull request`, beside it `Add or copy at least one category before creating a pull request.`, tooltip `Add a category.` |
 | Group header meta | The fact, no routine read age | `Compared with the next release` |
 | Empty state | `No {things} yet`, then one short sentence that says how to begin. It names the first step, and leaves out a route that applies only under a condition | `Add a category or copy categories from the Harness.` |
-| Busy label | `{Verb}ing…`, the verb of the control's own label, no object | `Deploying…` |
 | Tooltip cause | A blocked button's tooltip and description: one short command that says what to do first, or the cause when the reader can do nothing. The detail belongs in the sentence beside the button | `Add a category.`; `Wait for pull request #46.` |
-| Status announcement | Start: the busy label. End: `{Done word} {name}.` A failure is the notice, a toast replaces the end | `Deployed tdd.` |
-| Loading text | `Loading the {screen name}…` — heard, not seen; visible only inside a dialog | `Loading the Skills…` |
 | Dialog | Title and confirm button share a verb with the control that opens the dialog. A dialog that acts on a subject the reader already chose titles `{Verb} {name}`, or `{Verb} {object} for {name}` where the verb carries its own object; where the control label ends in a phrase, wrap the name inside it: `Withdraw {name} from release`. A dialog that asks the reader to choose the subject titles `{Verb} a {thing}`. Confirm button `{Verb} {thing}`. The body states what changes, then what stays | `Delete {skill}` / `Delete skill`; `Withdraw proposal for {skill}` / `Withdraw proposal`; `Withdraw {skill} from release` / `Withdraw from release`; `Add a category` / `Add category`; `Your targets keep the skill until you update them.` |
-| Field | Visible label naming the value; a hint adds what a label cannot | `Folder path` |
 | Accessible name | Visible words first, in the same order (`design.md`) | `Skills table` |
 | Request-shape message | `Nothing was {done}. Reload the page, then {do it} again.` Its `detail` names the expected shape for a developer; never show it in the cockpit | see `packages/server/src/request-bodies.ts` |
 
@@ -152,11 +136,6 @@ Term table
 Each pair is a shipped or drafted string and its fix. Match the right-hand form.
 
 ```text
-Control label: names the gesture, not the result
-  Weak    Upload
-  Better  Create pull request
-          Update pull request   (while the reader's pull request is open)
-
 Row sentence: a process told in fragments
   Weak    Opens a pull request. If the curator merges it, your list becomes the
           Harness categories.
@@ -196,14 +175,6 @@ Notice: the outcome alone hides the next step
   Better  Local changes in deployed files
           The skill wasn't removed. Its files changed after deployment.
           Deploy again to restore the released files. Then remove the skill.
-
-Detail sentence: an internal word for what the reader deployed
-  Weak    Part of the selection is not on disk.
-  Better  Some deployed skills are missing from the target.
-
-Notice: the control is named with Press
-  Weak    Press Retry check to read GitHub again.
-  Better  Select Re-read Harness to read GitHub again.
 
 Detail sentence: cause without the next step
   Weak    The proposal branch is pushed, but no pull request opens it.

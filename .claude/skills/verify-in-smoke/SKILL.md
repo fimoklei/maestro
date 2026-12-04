@@ -17,7 +17,7 @@ Each worktree serves on its own pair of ports, derived from its path — there i
 
 Under `pnpm smoke`, vite listens on `[::1]` only. → Open the `localhost` URL `pnpm cockpit:url` prints; `127.0.0.1:<web port>` is refused while the stack is up.
 
-Owning it at start does not settle it. → Run `pnpm smoke:check` before each screenshot; it re-asks who holds *this* worktree's two ports — including the one the browser renders from — and seeds nothing, so it is safe to repeat. It also measures every table screen at several panel widths, with a detail pane open, and names each table wider than its scroll container.
+Owning it at start does not settle it. → Run `pnpm smoke:check` before each screenshot; it re-asks who holds *this* worktree's two ports — including the one the browser renders from — and seeds nothing, so it is safe to repeat. It also names each table wider than its panel.
 
 ## Wrong session: leaked browser state
 

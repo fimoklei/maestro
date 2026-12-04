@@ -5,8 +5,6 @@ paths:
 
 # Frontend conventions
 
-React 19, TypeScript, Vite, **Tailwind v4 + shadcn/ui**. The layer boundary lives in `CODING_STANDARDS.md` → Architecture.
-
 ## Server-state vs UI-state — the core split
 
 - **Server-state** (inventory, deploy-state, registry) is owned by **TanStack Query**, never `useState`. After any mutation, invalidate the affected query — that is how panels update without a manual reload.
@@ -16,12 +14,9 @@ React 19, TypeScript, Vite, **Tailwind v4 + shadcn/ui**. The layer boundary live
 - Re-read unasked only on open, plus Deploy-state's rows on tab return.
 - Show no status before the server confirms it. Lock only what the server
   locks.
-- Announce a write's success through the shared write action
-  (`ui/use-write-action.ts`); never call the toast directly.
 
 ## Data-fetching
 
-- One thin HTTP module wraps `fetch`, returns typed data, throws on non-2xx.
 - Define each server resource once with `queryOptions` in a per-feature
   factory: key and `queryFn` together. Pass that object to `useQuery`,
   `prefetchQuery` and `invalidateQueries`. Components never call `fetch`.
@@ -47,14 +42,9 @@ React 19, TypeScript, Vite, **Tailwind v4 + shadcn/ui**. The layer boundary live
   system outside React.
 - Add `useMemo`, `useCallback` or `memo` only for a measured cost, or for a
   reference that a dependency array or a memoized child needs.
-- Co-locate a component's pure helpers and its sibling unit test.
-- A new dialog, table screen, named sentence or server code can fail a
-  contract test you did not touch: `docs/agents/codebase-map.md` → Contract
-  tests.
 
 ## Styling & components
 
-- **Tokens are the source of truth** (CSS variables via Tailwind v4 `@theme`). Never hard-coded values.
 - Use only the colour utilities `styles/theme.css` maps (`bg-gray-1` … `bg-gray-12`, plus the blue, green, amber and red steps it lists). happy-dom renders without CSS, so an invalid utility such as `bg-app` passes every test.
 - **shadcn/ui components are owned:** copied into the repo and restyled to our tokens. No externally-themed component library (MUI/Mantine).
 - New components land with a Storybook story.
@@ -62,7 +52,7 @@ React 19, TypeScript, Vite, **Tailwind v4 + shadcn/ui**. The layer boundary live
 
 ## Stories (Storybook)
 
-A story is documentation, not a test (behaviour → `.test.tsx`, see `testing.md`). CI verifies the catalogue via `build-storybook`.
+A story is documentation, not a test; behaviour goes in the sibling `.test.tsx`.
 
 - **Presentational only.** No data-fetching, no Query, no live hooks; server data comes through `args`. No `QueryClientProvider`.
 - **Tokens apply in stories too.** No hard-coded colours. Inline `style` only for layout scaffolding.

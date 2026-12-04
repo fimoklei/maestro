@@ -18,10 +18,8 @@ the empty-repository captures are in
 
 ## Origin URL
 
-- Show and identify an origin by its configured URL,
-  `git config --get remote.origin.url` (`readConfiguredGitOriginUrl`).
 - Use `git remote get-url origin` only for where git will connect: it applies
-  `insteadOf` rewrites.
+  `insteadOf` rewrites. Identify an origin by its configured URL.
 
 ## Default branch and `origin/HEAD`
 
@@ -30,10 +28,6 @@ the empty-repository captures are in
   an empty repository and exits 0.
 - Expect `origin/HEAD` to be absent on a clone of an empty repository, and
   after its first push.
-- Run `remote set-head origin --auto` only straight after a fetch that
-  succeeded; against an unreachable remote it blocks for a minute. Everywhere
-  else, tests included, set `origin/HEAD` from local refs with `symbolic-ref`
-  (`setOriginHead`).
 
 ## Test remotes
 
@@ -41,8 +35,6 @@ the empty-repository captures are in
   push to the same branch only. On a first push of another branch into an
   empty repository, GitHub makes that branch the default; a bare remote leaves
   `HEAD` dangling.
-- Give a temp clone an offline `github.com` origin with
-  `url.<local path>.insteadOf <github url>`.
 - Redirect apm's GitHub installs offline through the
   `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>` channel
   (`scripts/fixture-harness.mjs`). apm's `GIT_CONFIG_GLOBAL=/dev/null` leaves

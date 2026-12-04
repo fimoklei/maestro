@@ -220,4 +220,45 @@ describe("lint rules", () => {
       lint("packages/web/src/HarnessView.tsx", "export const a = 1;\n"),
     ).toContain("useFilenamingConvention");
   });
+  it("refuses a focused or skipped test", () => {
+    const output = lint(
+      "packages/core/src/probe.test.ts",
+      'import { it } from "vitest";\nit.only("a", () => {});\nit.skip("b", () => {});\n',
+    );
+
+    expect(output).toContain("lint/suspicious/noFocusedTests");
+    expect(output).toContain("lint/suspicious/noSkippedTests");
+  });
+
+  it("refuses a test that mocks a module of this repo", () => {
+    const message = "Test through the module's real collaborators";
+
+    expect(
+      lint(
+        "packages/web/src/harness/probe.test.tsx",
+        'import { vi } from "vitest";\nvi.mock("./harness-view-model", () => ({}));\n',
+      ),
+    ).toContain(message);
+    expect(
+      lint(
+        "packages/core/src/probe.test.ts",
+        'import { vi } from "vitest";\nvi.mock("../deploy/apm-cli-driver");\n',
+      ),
+    ).toContain(message);
+    expect(
+      lint(
+        "packages/core/src/probe.test.ts",
+        'import { vi } from "vitest";\nvi.mock("node:fs");\n',
+      ),
+    ).not.toContain(message);
+  });
+
+  it("lets a web test stand in for the width only a browser measures", () => {
+    expect(
+      lint(
+        "packages/web/src/ui/probe.test.tsx",
+        'import { vi } from "vitest";\nvi.mock("./use-width-rem", () => ({ useWidthRem: () => 26 }));\n',
+      ),
+    ).not.toContain("Test through the module's real collaborators");
+  });
 });
