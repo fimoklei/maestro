@@ -28,6 +28,8 @@ import { harnessStateQuery } from "./use-harness";
 
 const PROGRESS_POLL_MS = 1000;
 const PROGRESS_READ_TIMEOUT_MS = 5000;
+const FAILED_READ_POLL_MS = 2000;
+const FAILED_READ_GRACE_MS = 30_000;
 
 export type ProposeRunEnd =
   | { kind: "ran"; report: BatchReport }
@@ -94,18 +96,32 @@ const hasEnded = (read: RunRead | undefined) =>
   read !== undefined &&
   (read.kind === "restarted" || read.progress.end !== null);
 
-const proposeRunQuery = (run: RunningProposeRun | null) =>
-  queryOptions({
+type FollowedRun = { run: RunningProposeRun; since: number };
+
+const pollAfter = (
+  state: { status: string; data: RunRead | undefined; dataUpdatedAt: number },
+  since: number,
+): number | false => {
+  if (hasEnded(state.data)) return false;
+  if (state.status !== "error") return PROGRESS_POLL_MS;
+  const lastAnswer = Math.max(state.dataUpdatedAt, since);
+  return Date.now() - lastAnswer < FAILED_READ_GRACE_MS
+    ? FAILED_READ_POLL_MS
+    : false;
+};
+
+const proposeRunQuery = (followed: FollowedRun | null) => {
+  const run = followed?.run ?? null;
+  return queryOptions({
     queryKey: ["harness", "propose-run", run?.runId ?? null] as const,
     queryFn: run === null ? skipToken : ({ signal }) => readRun(run, signal),
     staleTime: 0,
     gcTime: 0,
     refetchInterval: (query) =>
-      query.state.status === "error" || hasEnded(query.state.data)
-        ? false
-        : PROGRESS_POLL_MS,
+      followed === null ? false : pollAfter(query.state, followed.since),
     refetchIntervalInBackground: true,
   });
+};
 
 const startRun = async (items: BatchRequest[]) =>
   await requestJson<RunningProposeRun>("/api/harness/promote/batch", {
@@ -136,10 +152,15 @@ function phaseOf(read: RunRead | undefined, run: RunningProposeRun) {
 
 export function useProposeRun(report: (write: string) => void) {
   const queryClient = useQueryClient();
-  const [followed, setFollowed] = useState<RunningProposeRun | null>(null);
+  const [attached, setAttached] = useState<FollowedRun | null>(null);
   const start = useMutation({ mutationFn: startRun });
-  const run = followed ?? start.data ?? null;
-  const read = useQuery(proposeRunQuery(run));
+  const followed: FollowedRun | null =
+    attached ??
+    (start.data === undefined
+      ? null
+      : { run: start.data, since: start.submittedAt });
+  const run = followed?.run ?? null;
+  const read = useQuery(proposeRunQuery(followed));
 
   const phase: ProposeRunPhase | null = start.isError
     ? {
@@ -154,14 +175,15 @@ export function useProposeRun(report: (write: string) => void) {
         ? { phase: "failed", failure: progressReadFailedNotice }
         : phaseOf(read.data, run);
 
-  const ended = phase !== null && phase.phase !== "running";
+  const endedAs =
+    phase === null || phase.phase === "running" ? null : phase.phase;
   useEffect(() => {
-    if (!ended) return;
+    if (endedAs === null) return;
     report("");
     void queryClient.invalidateQueries({
       queryKey: harnessStateQuery.queryKey,
     });
-  }, [ended, report, queryClient]);
+  }, [endedAs, report, queryClient]);
 
   return {
     phase,
@@ -169,12 +191,12 @@ export function useProposeRun(report: (write: string) => void) {
       report(ACTIONS.propose.busy);
       start.mutate(items);
     },
-    follow: (attached: RunningProposeRun) => {
+    follow: (running: RunningProposeRun) => {
       report(ACTIONS.propose.busy);
-      setFollowed(attached);
+      setAttached({ run: running, since: Date.now() });
     },
     reset: () => {
-      setFollowed(null);
+      setAttached(null);
       start.reset();
     },
   };

@@ -102,7 +102,10 @@ export function Dialog({
   const { phase, action } = run;
   const running = phase === "running" || phase === "running-in-body";
   const leave = phase === "outcome" || failure !== null ? CLOSE : CANCEL;
-  const lone = phase === "outcome" && action === null;
+  const lone =
+    action === null &&
+    failure?.action === undefined &&
+    (phase === "outcome" || failure !== null);
   const danger = action?.tone === "danger";
   // One primary per view: a failure's own action takes it.
   const variant = danger

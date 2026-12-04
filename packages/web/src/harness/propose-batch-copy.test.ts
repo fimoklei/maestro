@@ -116,7 +116,7 @@ describe("Propose changes copy", () => {
       level: "error",
       label: "Couldn't read the progress of these changes",
       message:
-        "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
+        "Some changes may already be proposed. Select Close, then select Re-read Harness.",
       detail: "The Maestro server didn't respond.",
     });
   });

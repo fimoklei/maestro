@@ -148,7 +148,7 @@ export const NO_REPORT: NoticeContent = {
 export const progressReadFailedNotice: NoticeContent = {
   level: "error",
   label: "Couldn't read the progress of these changes",
-  message: NO_REPORT.message,
+  message: `Some changes may already be proposed. Select ${CLOSE}, then select ${rereadLabel("Harness")}.`,
   detail: "The Maestro server didn't respond.",
 };
 

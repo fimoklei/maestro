@@ -622,7 +622,7 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeVisible();
   });
 
-  it("states a failed progress read in a notice, stops reading, and lets the dialog close", async () => {
+  it("states a failed progress read in a notice, keeps reading for 30 s, then stops, and lets the dialog close", async () => {
     stepTimers();
     const calls = stubHarnessServer({
       read: { body: PENDING },
@@ -646,15 +646,22 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "Some changes may already be proposed. Select Close, then select Re-read Harness to see each one.",
+        "Some changes may already be proposed. Select Close, then select Re-read Harness.",
       ),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText("The Maestro server didn't respond."),
     ).toBeInTheDocument();
-    const reads = calls.filter((call) => call === PROGRESS_READ).length;
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(reads);
+    const readsAtNotice = calls.filter((call) => call === PROGRESS_READ).length;
+    await vi.advanceTimersByTimeAsync(30_000);
+    const readsAfterGrace = calls.filter(
+      (call) => call === PROGRESS_READ,
+    ).length;
+    expect(readsAfterGrace).toBeGreaterThan(readsAtNotice);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls.filter((call) => call === PROGRESS_READ)).toHaveLength(
+      readsAfterGrace,
+    );
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -686,6 +693,59 @@ describe("proposing several changes from the selection bar", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Proposing…" }),
     ).toBeNull();
+  });
+
+  it("replaces the failed-read notice with the restart Report once Maestro answers again", async () => {
+    stepTimers();
+    const calls = stubHarnessServer({
+      read: { body: ELEVEN },
+      batch: {
+        progress: [
+          runningAfter([], firstOfEleven),
+          "fails",
+          "fails",
+          NO_SUCH_RUN,
+        ],
+        restartReport: {
+          body: restarted({
+            proposed: [
+              opened(ELEVEN_NAMES[0], 26),
+              opened(ELEVEN_NAMES[1], 27),
+            ],
+            notProposed: ELEVEN_NAMES.slice(2).map(skillNamed),
+          }),
+        },
+      },
+    });
+    renderHarness();
+    await proposeEleven();
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 11 changes",
+    });
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(
+      await within(dialog).findByText(
+        "Couldn't read the progress of these changes",
+      ),
+    ).toBeInTheDocument();
+    const harnessReads = () =>
+      calls.filter((call) => call === "GET /api/harness").length;
+    const harnessReadsAtNotice = harnessReads();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(
+      await within(dialog).findByRole("heading", {
+        name: "Proposed 2 of 11 changes",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("Couldn't read the progress of these changes"),
+    ).toBeNull();
+    await waitFor(() =>
+      expect(harnessReads()).toBeGreaterThan(harnessReadsAtNotice),
+    );
   });
 
   it("asks the server for the Report when Maestro restarted mid-batch, and stops reading", async () => {
