@@ -44,19 +44,6 @@ roadmaps, sub-steps, and grill altitudes.
 - **Small work** — improving what already exists: bug fixes, polish, redesigning
   a screen, chores. A tracker issue is enough, however many sub-issues it grows.
 
-## Where things live
-
-- **`docs/jobs.md`** — the bet, the themes and out of scope. The only planning
-  doc.
-- **Tracker** (GitHub Issues) — everything volatile: jobs and their lanes, spec
-  issues, sub-issues, ideas.
-- **`docs/brief.md`** — why the product exists.
-- **`GLOSSARY.md`** — the glossary.
-- **`docs/adr/`** — binding decisions.
-- **`.claude/rules/`** — how agents work in this repo.
-- **`PRODUCT.md`** / **`DESIGN.md`** — the design-facing summaries agents read
-  before building UI. Summaries only; see the conflict rule.
-
 ## Conflict rule
 
 When documents disagree: `docs/jobs.md` (what we bet on) → accepted ADRs (what was
@@ -68,13 +55,3 @@ flag, do not guess.
 system in `.impeccable/design.json`, shipped as
 `packages/web/src/styles/tokens.css` (ADR-0033). Both rank below their source, so a stale
 summary never overrules the original.
-
-## The five terms
-
-- **Job** — progress a user wants to make; the unit of work and of scope.
-- **Board** — the `job` issues and their lanes: NOW / NEXT / LATER / DONE.
-- **Loop** — one spec's path from grill to ship; a job closes when its need is met.
-- **Grill** — the interview that designs one spec of a job before anything is
-  built.
-- **Spec issue** — the grill's output: one tracker issue (`/to-spec`) sliced
-  into sub-issues.

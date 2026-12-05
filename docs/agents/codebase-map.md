@@ -14,8 +14,8 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   `~/harness`; `MAESTRO_SMOKE_INVENTORY=<path>` names another.
 - **The operator's running cockpit** comes from the main checkout, not this
   worktree: run `pnpm cockpit:url` there (`git worktree list` names it).
-- **Adapter wiring** (which real class backs a port): `realDeps()` in
-  `packages/server/src/app.ts`. Routes: `packages/server/src/routes/<feature>-routes.ts`;
+- **Adapter wiring** (which real class backs a port): `nodeUseCasePorts()` in
+  `packages/core/src/node-use-case-ports.ts`. Routes: `packages/server/src/routes/<feature>-routes.ts`;
   the Harness reads, refresh and release in `harness-routes.ts`, every other
   Harness write (promote, delete, withdraw, proposal, import, prompt) in
   `harness-authoring-routes.ts`. Screen paths: `packages/web/src/shell/screens.tsx`.
@@ -47,7 +47,7 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
 - **Harness row and pane actions**, in `packages/web/src/`: a row menu's
   actions in `harness/row-actions.ts` (labels in `ui/control-labels.ts`), the
   presses in `harness/use-harness-presses.ts` (writes through
-  `ui/use-write-action.ts`), the dialogs in `harness/harness-dialogs.tsx` (words
+  `ui/use-write-action.ts`), the dialogs in `harness/harness-dialogs.ts` (words
   in `harness/dialog-copy.ts`, `ui/busy-copy.ts`, `harness/notice-copy.ts`),
   the pane buttons in `ui/foot-actions.tsx` and `ui/gated-button.tsx`. Flow
   tests build on `harness/harness-flow-fixture.tsx`.

@@ -344,6 +344,19 @@ describe("copy guard", () => {
     expect(findOffenders(root)).toEqual([]);
   });
 
+  it("refuses You can in a detail pane's paragraph, which names its foot control", () => {
+    const sentence =
+      'export const a = "You can update this target to v1.2.0.";\nexport const b = "You can\'t undo this.";\n';
+    plant("packages/web/src/harness/stage-copy.ts", sentence);
+    plant("packages/web/src/deploy-state/release-head-copy.ts", sentence);
+    plant("packages/web/src/categories/pull-request-copy.ts", sentence);
+
+    expect(findOffenders(root)).toEqual([
+      "packages/web/src/deploy-state/release-head-copy.ts:1: You can",
+      "packages/web/src/harness/stage-copy.ts:1: You can",
+    ]);
+  });
+
   it("runs as a command: silent exit 0 on a clean tree, exit 1 and one line per offender", () => {
     const run = () =>
       spawnSync(process.execPath, [guard, root], { encoding: "utf8" });

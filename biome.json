@@ -45,7 +45,9 @@
         "noUndeclaredDependencies": "error"
       },
       "suspicious": {
-        "noExplicitAny": "error"
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
       },
       "nursery": {
         "useExhaustiveSwitchCases": "error"
@@ -101,6 +103,10 @@
         "packages/web/src/**/*-cell.tsx"
       ],
       "plugins": ["./biome-plugins/no-title-in-table-cell.grit"]
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx"],
+      "plugins": ["./biome-plugins/no-mock-of-own-module.grit"]
     },
     {
       "includes": ["packages/core/src/**/*.test.ts"],
