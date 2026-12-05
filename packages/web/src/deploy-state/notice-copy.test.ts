@@ -625,9 +625,9 @@ describe("a linked tool folder", () => {
     linked: { kind: "tool-folder", path: FOLDER },
   });
   const DETAIL =
-    "Copy the skills from the folder the link points to into the new folder, so your tools keep every skill.";
+    "First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.";
   const replace = (outcome: string, again: string) =>
-    `${outcome} Replace the link at ${FOLDER} with a real folder that contains the same skills, ${again}`;
+    `${outcome} Replace the link ${FOLDER} with a real folder, ${again}`;
 
   it.each([
     [
@@ -647,12 +647,12 @@ describe("a linked tool folder", () => {
     [
       "update preview",
       updatePreviewNotice(linked),
-      replace("Nothing was written.", "then select Update target again."),
+      replace("Nothing was changed.", "then select Update target again."),
     ],
     [
       "update run",
       updateNotice(linked),
-      replace("Nothing was written.", "then select Update target again."),
+      replace("Nothing was changed.", "then select Update target again."),
     ],
     [
       "remove",
@@ -716,19 +716,21 @@ describe("a hand-made skill folder", () => {
       error: "hand-made-skill-folder",
       handMade,
     });
-  const one = (outcome: string, subject: string, again: string) =>
-    `${outcome} The folder ${ONE} has the same name as ${subject}, but Maestro didn't put it there. Give it a unique name or move it out of your tools' skills folders, ${again}`;
-  const many = (outcome: string, subject: string, again: string) =>
-    `${outcome} The folders ${ONE} and ${TWO} have the same names as ${subject}, but Maestro didn't put them there. Give each folder a unique name or move it out of your tools' skills folders, ${again}`;
-  const fallback = (outcome: string, subject: string, again: string) =>
-    `${outcome} A folder that Maestro didn't put in your tools' skills folders has the same name as ${subject}. Give it a unique name or move it out of those folders, ${again}`;
+  const one = (outcome: string, _subject: string, again: string) =>
+    `${outcome} Rename or move the folder ${ONE}, ${again}`;
+  const many = (outcome: string, _subject: string, again: string) =>
+    `${outcome} Rename or move the folders ${ONE} and ${TWO}, ${again}`;
+  const fallback = (outcome: string, _subject: string, again: string) =>
+    `${outcome} Rename or move the folder that has the skill's name in your tools' skills folders, ${again}`;
   const DEPLOY_DETAIL =
-    "Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.";
+    "Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.";
+  const UPDATE_DETAIL =
+    "Maestro didn't create this folder, and it has the same name as a deployed skill.";
   const REMOVE_DETAIL =
-    "Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.";
+    "Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.";
   const DEPLOYING = ["Nothing was deployed.", "then deploy again."] as const;
   const UPDATING = [
-    "Nothing was written.",
+    "Nothing was changed.",
     "then select Update target again.",
   ] as const;
   const REMOVING = [
@@ -753,13 +755,13 @@ describe("a hand-made skill folder", () => {
       "update preview",
       updatePreviewNotice(refused(ONE)),
       one(UPDATING[0], "a deployed skill", UPDATING[1]),
-      undefined,
+      UPDATE_DETAIL,
     ],
     [
       "update run",
       updateNotice(refused(ONE)),
       one(UPDATING[0], "a deployed skill", UPDATING[1]),
-      undefined,
+      UPDATE_DETAIL,
     ],
     [
       "remove",
@@ -785,7 +787,7 @@ describe("a hand-made skill folder", () => {
         "a deployed skill",
         "then select Retry update again.",
       ),
-      undefined,
+      UPDATE_DETAIL,
     ],
     [
       "retry removal",
@@ -803,7 +805,7 @@ describe("a hand-made skill folder", () => {
       expect(readNotice(notice)).toEqual({
         label: "Hand-made skill folder",
         message,
-        ...(detail === undefined ? {} : { detail }),
+        detail,
       });
       expect(machineValues(notice.message)).toEqual([ONE]);
     },
@@ -836,6 +838,9 @@ describe("a hand-made skill folder", () => {
     ],
   ])("names every folder in one notice (%s)", (_, notice, message) => {
     expect(plainText(notice.message)).toBe(message);
+    expect(notice.detail).toMatch(
+      /^Maestro didn't create these folders, and they have the same names as /,
+    );
     expect(machineValues(notice.message)).toEqual([ONE, TWO]);
   });
 
@@ -867,6 +872,9 @@ describe("a hand-made skill folder", () => {
   ])("still says what to do without a path (%s)", (_, notice, message) => {
     expect(notice.label).toBe("Hand-made skill folder");
     expect(plainText(notice.message)).toBe(message);
+    expect(notice.detail).toMatch(
+      /^Maestro didn't create this folder, and it has the same name as /,
+    );
   });
 
   it("never offers a recovery button in a bulk run", () => {

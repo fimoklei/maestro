@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, sentence } from "../test-utils";
+import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
@@ -91,178 +91,165 @@ function showGlobal(
   );
 }
 
+const bandRows = () =>
+  within(screen.getAllByRole("list")[0] as HTMLElement).getAllByRole(
+    "listitem",
+  );
+const rowOf = (name: string) =>
+  bandRows().find(
+    (item) => within(item).queryByText(name, { exact: true }) !== null,
+  ) as HTMLElement;
+const follows = (a: Node, b: Node) =>
+  (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+const AT_RISK = {
+  localEdits: {
+    discard: [{ name: "tdd", tool: "codex" }],
+    unverified: [{ name: "jobs", tool: "claude" }],
+  },
+  copyReceipt: "b".repeat(64),
+} satisfies Partial<UpdatePreview>;
+
 describe("UpdateTargetDialog on Global", () => {
-  it("titles the dialog Update Global", () => {
+  it("titles the dialog Update Global and names the folders it writes", () => {
     showGlobal();
 
-    expect(
+    expectDescription(
       screen.getByRole("dialog", { name: "Update Global" }),
-    ).toBeInTheDocument();
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
+    );
+    expect(screen.queryByRole("group", { name: "Writes to" })).toBeNull();
   });
 
-  const writesTo = () => screen.getByRole("group", { name: "Writes to" });
-
-  it("lists every folder Global writes under Writes to", () => {
-    showGlobal();
-
-    expect(
-      within(writesTo())
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toStrictEqual(["~/.claude/skills", "~/.agents/skills"]);
-  });
-
-  it("mutes a folder Global does not write and names its undetected tool", () => {
+  it("names the tool of a folder Global does not write as not detected", () => {
     showGlobal({}, [CLAUDE_FOLDER, { ...CODEX_FOLDER, detected: false }]);
 
-    const [claude, codex] = within(writesTo()).getAllByRole("listitem");
-    expect(
-      within(codex as HTMLElement).getByText("~/.agents/skills").parentElement,
-    ).toHaveClass("text-gray-11");
-    expect(
-      within(codex as HTMLElement).getByText(
-        "Codex not detected · not written",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(claude as HTMLElement).getByText("~/.claude/skills").parentElement,
-    ).not.toHaveClass("text-gray-11");
+    expectDescription(
+      screen.getByRole("dialog"),
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex isn't detected.",
+    );
   });
 
-  it("shows one release line, one summary and one skill list", () => {
-    showGlobal();
+  it("nests each consent under its skill, named by its folder, unchecked", () => {
+    showGlobal(AT_RISK);
 
-    expect(
-      screen.getAllByText(sentence("release v0.3.2 → v0.3.4")),
-    ).toHaveLength(1);
-    expect(
-      screen.getAllByText("Updates 2 skills, removes 1, leaves 3 unchanged."),
-    ).toHaveLength(1);
-    expect(screen.getAllByText("tdd")).toHaveLength(1);
-  });
-
-  it("puts Local edits on top, then Writes to, then the changes", () => {
-    showGlobal({
-      localEdits: {
-        discard: [{ name: "tdd", tool: "codex" }],
-        unverified: [],
-      },
-      copyReceipt: "b".repeat(64),
+    const discard = within(rowOf("tdd")).getByRole("checkbox", {
+      name: "Discard local edits in ~/.agents/skills",
     });
-
-    const localEdits = screen.getByRole("heading", { name: "Local edits" });
-    const changed = screen.getByRole("heading", { name: "Changed" });
-    const follows = (a: Node, b: Node) =>
-      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(follows(localEdits, writesTo())).toBe(true);
-    expect(follows(writesTo(), changed)).toBe(true);
-    expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-    ).toStrictEqual([
-      "Local edits",
-      "Changed",
-      "Removed by this release",
-      "Unchanged (3)",
-      "New in this release (1)",
-    ]);
-  });
-
-  it("names the folder of each copy at risk by its path, never its tool", () => {
-    showGlobal({
-      localEdits: {
-        discard: [{ name: "tdd", tool: "codex" }],
-        unverified: [{ name: "jobs", tool: "claude" }],
-      },
-      copyReceipt: "b".repeat(64),
+    const overwrite = within(rowOf("jobs")).getByRole("checkbox", {
+      name: "Overwrite unverified copy in ~/.claude/skills",
     });
-
-    expect(
-      screen.getByRole("checkbox", {
-        name: "Discard local edits for tdd in ~/.agents/skills",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", {
-        name: "Overwrite unverified copy for jobs in ~/.claude/skills",
-      }),
-    ).toBeInTheDocument();
+    expect(discard).not.toBeChecked();
+    expect(overwrite).not.toBeChecked();
+    expectDescription(discard, "Replaces the edits with release v0.3.4.");
+    expectDescription(overwrite, "Maestro couldn't verify this copy.");
+    expect(screen.queryByRole("heading", { name: "Local edits" })).toBeNull();
     expect(screen.queryByText(/Codex|Claude Code/)).toBeNull();
   });
 });
 
 describe("UpdateTargetDialog on a repository", () => {
-  it("lists no Writes to", () => {
+  it("states the change and the release, and names no folder", () => {
     show();
 
-    expect(screen.queryByRole("group", { name: "Writes to" })).toBeNull();
-    expect(screen.queryByText("Writes to")).toBeNull();
-  });
-});
-
-describe("UpdateTargetDialog", () => {
-  it("names the target in its title and the act in its confirm", () => {
-    show();
-
-    expect(screen.getByRole("dialog", { name: "Update harness" })).toBeTruthy();
-    expect(confirmButton()).toBeTruthy();
+    expectDescription(
+      screen.getByRole("dialog", { name: "Update harness" }),
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
+    );
+    expect(screen.queryByText(/Writes to/)).toBeNull();
   });
 
-  it("opens with the size of the change", () => {
-    show();
-
-    expect(
-      screen.getByText("Updates 2 skills, removes 1, leaves 3 unchanged."),
-    ).toBeTruthy();
-  });
-
-  it("counts one skill in the singular, and keeps the sentence where nothing changes", () => {
-    show({ counts: { changed: 1, removed: 0, unchanged: 0 } });
-    expect(
-      screen.getByText("Updates 1 skill, removes 0, leaves 0 unchanged."),
-    ).toBeTruthy();
-    cleanup();
-
-    show({ counts: { changed: 0, removed: 0, unchanged: 5 } });
-    expect(
-      screen.getByText("Updates 0 skills, removes 0, leaves 5 unchanged."),
-    ).toBeTruthy();
-  });
-
-  it("names the release the target moves to", () => {
-    show();
-
-    const move = screen.getByText(sentence("release v0.3.2 → v0.3.4"));
-    // #1458: only the versions are mono; the words stay Geist.
-    expect(move).not.toHaveClass("font-mono");
-    expect(within(move).getByText("v0.3.4")).toHaveClass("font-mono");
-  });
-
-  it("renders the sections it has, in the fixed order", () => {
+  it("names a consent by its tool, or by what it does alone", () => {
     show({
-      addedByThisDeploy: [row("brief")],
-      localEdits: { discard: [{ name: "tdd", tool: null }], unverified: [] },
+      localEdits: {
+        discard: [{ name: "tdd", tool: "codex" }],
+        unverified: [{ name: "jobs", tool: null }],
+      },
       copyReceipt: "b".repeat(64),
     });
 
     expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-    ).toStrictEqual([
-      "Local edits",
-      "Added by this deploy",
-      "Changed",
-      "Removed by this release",
-      "Unchanged (3)",
-      "New in this release (1)",
+      within(rowOf("tdd")).getByRole("checkbox", {
+        name: "Discard local edits in Codex",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf("jobs")).getByRole("checkbox", {
+        name: "Overwrite unverified copy",
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("UpdateTargetDialog", () => {
+  it("names the act in its confirm", () => {
+    show();
+
+    expect(confirmButton()).toBeTruthy();
+  });
+
+  it("counts one skill in the singular, and keeps the sentence where nothing changes", () => {
+    show({ counts: { changed: 1, removed: 0, unchanged: 0 } });
+    expectDescription(
+      screen.getByRole("dialog"),
+      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
+    );
+    cleanup();
+
+    show({ counts: { changed: 0, removed: 0, unchanged: 5 } });
+    expectDescription(
+      screen.getByRole("dialog"),
+      "Updates 0 skills, removes 0, leaves 5 unchanged. Release v0.3.2 → v0.3.4.",
+    );
+  });
+
+  it("sets only the versions in mono", () => {
+    show();
+
+    const move = screen.getByText(sentence(/Release v0\.3\.2 → v0\.3\.4\./));
+    expect(move).not.toHaveClass("font-mono");
+    expect(within(move).getByText("v0.3.4")).toHaveClass("font-mono");
+  });
+
+  it("lists each skill the update touches as one row with its change badge", () => {
+    show({ addedByThisDeploy: [row("brief")] });
+
+    expect(bandRows().map((item) => item.textContent)).toStrictEqual([
+      "briefAdded by this deploy",
+      "tddChanged",
+      "jobsChanged",
+      "reviewRemoved by this release",
     ]);
   });
 
-  it("folds Unchanged and New in this release behind their counts", () => {
-    show();
+  it("lifts an unchanged skill with a consent into the list", () => {
+    show({
+      localEdits: { discard: [{ name: "grill", tool: null }], unverified: [] },
+      copyReceipt: "b".repeat(64),
+    });
 
-    const folded = screen
-      .getAllByRole("group")
-      .map((group) => (group as HTMLDetailsElement).open);
-    expect(folded).toStrictEqual([false, false]);
+    expect(within(rowOf("grill")).getByText("Unchanged")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Unchanged (2)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("folds Unchanged and New in this release below the list, then the closing sentence", () => {
+    show({
+      localEdits: { discard: [{ name: "tdd", tool: null }], unverified: [] },
+      copyReceipt: "b".repeat(64),
+    });
+
+    const folds = screen.getAllByRole("group") as HTMLDetailsElement[];
+    expect(folds.map((fold) => fold.open)).toStrictEqual([false, false]);
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toStrictEqual(["Unchanged (3)", "New in this release (1)"]);
+    const keep = screen.getByText(
+      "To keep the edits instead, cancel this update and select Import local edits.",
+    );
+    expect(follows(rowOf("review"), folds[0] as Node)).toBe(true);
+    expect(follows(folds[1] as Node, keep)).toBe(true);
   });
 
   it("links a changed and a new skill to its folder at the chosen release", () => {
@@ -301,7 +288,7 @@ describe("UpdateTargetDialog", () => {
     expect(within(section).getByText("not added")).toBeTruthy();
   });
 
-  it("leaves the selected skills to the sections, never a second list", () => {
+  it("leaves the selected skills to the list, never a second list", () => {
     show();
 
     expect(screen.queryByText(/^Selected skills after/)).toBeNull();
@@ -316,11 +303,10 @@ describe("UpdateTargetDialog", () => {
       selection: { current: ["review"], desired: [] },
     });
 
-    expect(
-      screen.getByText(
-        "This release removes every selected skill. The target will become Empty.",
-      ),
-    ).toBeTruthy();
+    expectDescription(
+      screen.getByRole("dialog"),
+      "Updates 0 skills, removes 1, leaves 0 unchanged. Release v0.3.2 → v0.3.4. This release removes every selected skill. The target will become Empty.",
+    );
   });
 
   it("badges a release that touches nothing selected and still offers the confirm", () => {
@@ -352,17 +338,15 @@ describe("UpdateTargetDialog", () => {
     });
 
     const held = () => screen.getByRole("button", { name: "Update target" });
-    expectTooltipCause(held(), "To update this target, check every box above.");
+    expectTooltipCause(held(), "Check every box.");
     await user.click(held());
     expect(onConfirm).not.toHaveBeenCalled();
     await user.click(
-      screen.getByRole("checkbox", { name: "Discard local edits for tdd" }),
+      screen.getByRole("checkbox", { name: "Discard local edits" }),
     );
     expect(held()).toHaveAttribute("aria-disabled", "true");
     await user.click(
-      screen.getByRole("checkbox", {
-        name: "Overwrite unverified copy for jobs",
-      }),
+      screen.getByRole("checkbox", { name: "Overwrite unverified copy" }),
     );
     expect(confirmButton()).not.toHaveAttribute("aria-disabled");
 
@@ -392,7 +376,7 @@ describe("UpdateTargetDialog", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("checkbox", { name: "Discard local edits for tdd" }),
+      screen.getByRole("checkbox", { name: "Discard local edits" }),
     );
     fireEvent.pointerDown(document.body);
     fireEvent.click(document.body);
@@ -406,52 +390,6 @@ describe("UpdateTargetDialog", () => {
     for (const name of ["tdd", "review"]) {
       expect(screen.getByText(name, { exact: true })).toHaveClass("font-ui");
     }
-  });
-
-  it("says what each copy at risk costs", () => {
-    show({
-      localEdits: {
-        discard: [{ name: "tdd", tool: null }],
-        unverified: [{ name: "jobs", tool: null }],
-      },
-      copyReceipt: "b".repeat(64),
-    });
-
-    expect(
-      screen.getByText(
-        sentence(
-          "tdd has local edits. This update replaces them with release v0.3.4.",
-        ),
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        sentence("jobs couldn't be verified. This update overwrites it."),
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("checkbox", {
-        name: "Discard local edits for tdd",
-      }),
-    ).toBeTruthy();
-  });
-
-  it("names importing as the way to keep the work, beside discarding it", () => {
-    show({
-      localEdits: { discard: [{ name: "tdd", tool: null }], unverified: [] },
-      copyReceipt: "b".repeat(64),
-    });
-
-    const keep = screen.getByText(
-      "To keep the edits instead, cancel this update and select Import local edits.",
-    );
-    // Cause first, then the step: the consent precedes the way out.
-    const consent = screen.getByRole("checkbox", {
-      name: "Discard local edits for tdd",
-    });
-    expect(
-      consent.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("names what is loading while the preview is read", () => {

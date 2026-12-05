@@ -4,7 +4,6 @@ import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
-import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
 import { DeletionDialog } from "./harness/deletion-dialog";
 import { ReleaseDialog } from "./harness/release-dialog";
 
@@ -47,15 +46,10 @@ const PLAIN: Record<string, Record<string, string>> = {
   },
   "deploy-state/update-target-copy.ts": {
     "`Update ${target}`": "dialog title",
-    "`${row.name} in ${toolDisplayName(row.tool)}`": "checkbox label",
-    "`${row.name} in ${folder.path}`": "checkbox label",
+    "`${row.name} in ${toolDisplayName(row.tool)}`": "report row name",
   },
   "deploy-state/update-target-dialog.tsx": {
     '`${row.name}:${row.tool ?? ""}`': "key",
-    "`${DISCARD_LOCAL_EDITS} for ${copyAtRiskName(row, folders)}`":
-      "checkbox label",
-    "`${OVERWRITE_UNVERIFIED} for ${copyAtRiskName(row, folders)}`":
-      "checkbox label",
   },
   "deploy-state/use-deploy-state.ts": {
     "`/api/deploy-state?repo=${encodeURIComponent(repo)}`": "request URL",
@@ -154,9 +148,6 @@ const PLAIN_MACHINE: Record<string, Record<string, string>> = {
   },
   "ui/dialog.tsx": {
     "`${title} ${version}`": "accessible name",
-  },
-  "deploy-state/update-target-copy.ts": {
-    "`${row.name} in ${folder.path}`": "checkbox label",
   },
 };
 
@@ -411,39 +402,6 @@ const SURFACES: {
   names: string[];
   render: () => ReactElement;
 }[] = [
-  {
-    surface: "Update target: what each copy at risk costs",
-    names: ["tdd", "jobs"],
-    render: () => (
-      <UpdateTargetDialog
-        targetName="harness"
-        folders={null}
-        preview={{
-          release: "v0.3.2",
-          chosenRelease: "v0.3.4",
-          counts: { changed: 0, removed: 0, unchanged: 2 },
-          addedByThisDeploy: [],
-          changed: [],
-          removed: [],
-          unchanged: ["tdd", "jobs"],
-          newInRelease: [],
-          localEdits: {
-            discard: [{ name: "tdd", tool: null }],
-            unverified: [{ name: "jobs", tool: null }],
-          },
-          selection: { current: ["tdd", "jobs"], desired: ["tdd", "jobs"] },
-          copyReceipt: "b".repeat(64),
-          token: "a".repeat(64),
-        }}
-        blocked={false}
-        isLoading={false}
-        error={null}
-        isRunning={false}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
-      />
-    ),
-  },
   {
     surface: "Import local edits: an empty target",
     names: ["…/me/project"],

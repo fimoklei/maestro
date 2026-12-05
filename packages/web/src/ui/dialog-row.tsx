@@ -27,9 +27,11 @@ export function DialogRow({
   name: ReactNode;
   trailing: ReactNode;
   under: ReactNode;
-  consent: DialogRowConsent | null;
+  consent: DialogRowConsent | readonly DialogRowConsent[] | null;
   tone: StatusFamily;
 }) {
+  const consents =
+    consent === null ? [] : "label" in consent ? [consent] : consent;
   return (
     <li id={id} className={cn("flex min-w-0 flex-col", LIST_TOKENS[tone].fill)}>
       <div className="flex min-h-dialog-row min-w-0 flex-col justify-center gap-y-tight px-dialog py-tight">
@@ -44,7 +46,10 @@ export function DialogRow({
           <div className={cn(lead !== null && "pl-6")}>{under}</div>
         )}
       </div>
-      {consent === null ? null : <Consent consent={consent} />}
+      {consents.map((held, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the consents keep their order
+        <Consent key={index} consent={held} />
+      ))}
     </li>
   );
 }

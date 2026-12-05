@@ -8,13 +8,13 @@ const removeLink = (path: string, again: string) =>
   phrase`Run ${machine(`rm ${path}`)} and ${again}`;
 
 const replaceLink = (path: string, again: string) =>
-  phrase`Replace the link at ${machine(path)} with a real folder that contains the same skills, ${again}`;
+  phrase`Replace the link ${machine(path)} with a real folder, ${again}`;
 
 export const unnamedLink = (again: string) =>
   `One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, ${again}`;
 
 const TOOL_FOLDER_KEEPS_SKILLS =
-  "Copy the skills from the folder the link points to into the new folder, so your tools keep every skill.";
+  "First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.";
 
 const LINK_TARGET_SURVIVES =
   "Deleting the link doesn't delete the folder it points to.";
