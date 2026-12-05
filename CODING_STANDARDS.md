@@ -78,7 +78,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | A commit that removes a test case says why (`Tests-removed:`) | commit gate |
 | Code comments cite no ADR, story ID, home path or workshop document | `comment-guard` in `pnpm lint` |
 | No file gains a comment line; a drop is locked into the baseline | `comment-ratchet` in `pnpm lint` |
-| Shipped strings use no retired screen word | `copy-guard` in `pnpm lint` |
+| Shipped strings use no retired screen word; a detail pane's paragraph never says `You can` | `copy-guard` in `pnpm lint` |
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
