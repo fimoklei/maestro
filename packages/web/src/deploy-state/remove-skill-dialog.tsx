@@ -113,9 +113,7 @@ export function RemoveSkillDialog({
     : [];
 
   const body =
-    report !== null ? (
-      <Report heading={report.heading} groups={report.groups} />
-    ) : ledgered ? (
+    report !== null ? null : ledgered ? (
       <>
         <div className="flex flex-col gap-tight">
           {/* Not a live region: the rows below already announce themselves. */}
@@ -179,14 +177,16 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
-      description={null}
+      description={report === null ? null : `${report.heading}.`}
       {...run}
       failure={failure}
       describedBy={
         ledgered ? [leadInId, ...rows.map((row) => row.id)].join(" ") : null
       }
       fieldsChanged={false}
-      band={null}
+      band={
+        report === null ? null : <Report lead={null} groups={report.groups} />
+      }
       below={null}
       onClose={onCancel}
     >

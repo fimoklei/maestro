@@ -1016,7 +1016,7 @@ describe("SkillsView — detail pane", () => {
     ).toBe(true);
     expect(
       await within(dialog).findAllByText(
-        sentence("Deployed 1 of 1 skill to Global"),
+        sentence("Deployed 1 of 1 skill to Global."),
       ),
     ).not.toHaveLength(0);
   });

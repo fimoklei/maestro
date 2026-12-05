@@ -247,32 +247,6 @@ function SkillGroups({ preview }: { preview: UpdatePreview }) {
   );
 }
 
-function UpdateReport({
-  report,
-  preview,
-}: {
-  report: UpdateReportView;
-  preview: UpdatePreview;
-}) {
-  const writtenTo =
-    report.lines === null ? null : (
-      <FoldList legend={WRITTEN_TO} lines={report.lines} />
-    );
-  if (report.heading === null) {
-    return writtenTo;
-  }
-  return (
-    <>
-      <Report
-        heading={report.heading}
-        lead={writtenTo}
-        groups={report.groups}
-      />
-      <SkillGroups preview={preview} />
-    </>
-  );
-}
-
 // Prices an Update, asks for consent, and states what landed. The host owns the request.
 export function UpdateTargetDialog({
   targetName,
@@ -381,17 +355,32 @@ export function UpdateTargetDialog({
     outcome: report !== null,
   });
 
+  const writtenTo =
+    report?.lines == null ? null : (
+      <FoldList legend={WRITTEN_TO} lines={report.lines} />
+    );
+  const reported =
+    report !== null && preview !== null && report.heading !== null
+      ? { heading: report.heading, groups: report.groups, preview }
+      : null;
+
   return (
     <Dialog
       title={heading}
       version={null}
-      description={null}
+      description={reported === null ? null : `${reported.heading}.`}
       {...run}
       failure={failure}
       describedBy={preview === null ? null : leadInId}
       fieldsChanged={consented.length > 0}
-      band={null}
-      below={null}
+      band={
+        reported === null ? null : (
+          <Report lead={writtenTo} groups={reported.groups} />
+        )
+      }
+      below={
+        reported === null ? null : <SkillGroups preview={reported.preview} />
+      }
       onClose={onCancel}
     >
       {preview !== null && report === null ? (
@@ -407,7 +396,9 @@ export function UpdateTargetDialog({
         </div>
       ) : null}
       {report !== null && preview !== null ? (
-        <UpdateReport report={report} preview={preview} />
+        reported === null ? (
+          writtenTo
+        ) : null
       ) : preview === null ? (
         isLoading ? (
           <StatusLine>{LOADING_PREVIEW}</StatusLine>

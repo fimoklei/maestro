@@ -10,6 +10,7 @@ import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import {
   chooseDeployTarget,
   expectTooltipCause,
+  findReportSummary,
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
@@ -127,9 +128,7 @@ describe("BulkDeployAction", () => {
     await deploy();
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Deployed 2 of 2 skills to Global",
-      }),
+      await screen.findByText("Deployed 2 of 2 skills to Global."),
     ).toBeVisible();
     const fetchMock = fetch as ReturnType<typeof vi.fn>;
     const [, init] = fetchMock.mock.calls.find(
@@ -168,15 +167,13 @@ describe("BulkDeployAction", () => {
     const dialog = await deploy();
 
     expect(
-      await within(dialog).findByRole("heading", {
-        name: "Deployed 3 of 3 skills to Global",
-      }),
+      await within(dialog).findByText("Deployed 3 of 3 skills to Global."),
     ).toBeVisible();
     expect(
       within(dialog)
-        .getAllByRole("heading", { level: 4 })
+        .getAllByRole("heading", { level: 3 })
         .map((group) => group.textContent),
-    ).toEqual(["Already up to date · 1", "✓Deployed · 2"]);
+    ).toEqual(["Already up to date · 1", "Deployed · 2"]);
     const rows = within(dialog)
       .getAllByRole("listitem")
       .map((row) => row.textContent);
@@ -198,9 +195,7 @@ describe("BulkDeployAction", () => {
     await deploy();
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Deployed 2 of 2 skills to Global",
-      }),
+      await screen.findByText("Deployed 2 of 2 skills to Global."),
     ).toBeVisible();
     const fetchMock = fetch as ReturnType<typeof vi.fn>;
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain(
@@ -237,7 +232,7 @@ describe("BulkDeployAction", () => {
     );
 
     const dialog = await deploy();
-    await within(dialog).findByRole("heading", { level: 3 });
+    await findReportSummary(dialog);
     const row = (name: string) =>
       within(dialog)
         .getAllByRole("listitem")
@@ -290,7 +285,7 @@ describe("BulkDeployAction", () => {
     );
 
     const dialog = await deploy();
-    await within(dialog).findByRole("heading", { level: 3 });
+    await findReportSummary(dialog);
     const [tdd, review] = within(dialog).getAllByRole("listitem");
 
     expect(tdd).toHaveTextContent(
@@ -390,9 +385,7 @@ describe("BulkDeployAction", () => {
       within(dialog).queryByRole("button", { name: "Deploy review again" }),
     ).toBeNull();
     expect(
-      within(dialog).getByRole("heading", {
-        name: "Deployed 2 of 2 skills to Global",
-      }),
+      within(dialog).getByText("Deployed 2 of 2 skills to Global."),
     ).toBeVisible();
     expect(screen.getByRole("dialog")).toBe(dialog);
     expect(screen.queryByText(/Deployed review/)).toBeNull();
@@ -622,9 +615,7 @@ describe("BulkDeployAction", () => {
     await deploy();
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Deployed 1 of 1 skill to Global",
-      }),
+      await screen.findByText("Deployed 1 of 1 skill to Global."),
     ).toBeVisible();
   });
 
@@ -663,7 +654,7 @@ describe("BulkDeployAction", () => {
 
     await deploy(/Projects\/maestro$/);
 
-    const heading = await screen.findByRole("heading", { level: 3 });
+    const heading = await findReportSummary(screen.getByRole("dialog"));
     expect(heading).toHaveTextContent("…/Projects/maestro");
     expect(heading).not.toHaveTextContent("/Users/m/Projects/maestro");
   });
@@ -833,9 +824,7 @@ describe("BulkDeployAction", () => {
 
     answer?.();
     expect(
-      await within(dialog).findByRole("heading", {
-        name: "Deployed 1 of 1 skill to Global",
-      }),
+      await within(dialog).findByText("Deployed 1 of 1 skill to Global."),
     ).toBeVisible();
     const buttons = within(dialog).getAllByRole("button");
     expect(buttons.at(-1)).toBe(footerClose(dialog));
@@ -872,9 +861,7 @@ describe("BulkDeployAction", () => {
       const onSelectionSpent = renderSpending();
 
       const dialog = await deploy();
-      await within(dialog).findByRole("heading", {
-        name: "Deployed 1 of 1 skill to Global",
-      });
+      await within(dialog).findByText("Deployed 1 of 1 skill to Global.");
       expect(onSelectionSpent).not.toHaveBeenCalled();
 
       await userEvent.click(footerClose(dialog));
@@ -890,7 +877,7 @@ describe("BulkDeployAction", () => {
       const onSelectionSpent = renderSpending();
 
       const dialog = await deploy();
-      await within(dialog).findByRole("heading", { level: 3 });
+      await findReportSummary(dialog);
       await userEvent.click(footerClose(dialog));
 
       expect(onSelectionSpent).toHaveBeenCalled();
@@ -962,15 +949,15 @@ describe("BulkDeployAction", () => {
     const dialog = await deploy();
 
     // A skipped skill reached the target; a failed line counts every name in it.
-    expect(
-      await within(dialog).findByRole("heading", { level: 3 }),
-    ).toHaveTextContent("Deployed 2 of 5 skills to Global");
-    const groups = within(dialog).getAllByRole("heading", { level: 4 });
+    expect(await findReportSummary(dialog)).toHaveTextContent(
+      "Deployed 2 of 5 skills to Global",
+    );
+    const groups = within(dialog).getAllByRole("heading", { level: 3 });
     expect(groups.map((group) => group.textContent)).toEqual([
-      "✕Failed · 2",
-      "⚠Attention · 1",
+      "Failed · 2",
+      "Attention · 1",
       "Already up to date · 1",
-      "✓Deployed · 1",
+      "Deployed · 1",
     ]);
     expect(within(dialog).getByText("tdd, caveman")).toBeVisible();
   });

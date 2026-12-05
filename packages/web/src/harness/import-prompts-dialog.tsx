@@ -91,7 +91,14 @@ export function ImportPromptsDialog({
     <Dialog
       title={IMPORT_PROMPTS}
       version={null}
-      description={null}
+      description={
+        report === null
+          ? null
+          : `${importPromptsReportHeading(
+              report.outcomes.filter((outcome) => outcome.imported).length,
+              report.outcomes.length,
+            )}.`
+      }
       {...run}
       failure={
         report === null ? (pasted.failure ?? importPromptsNotice(error)) : null
@@ -99,53 +106,52 @@ export function ImportPromptsDialog({
       // Every field states its own hint and its own refusal beside it.
       describedBy={null}
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
-      band={null}
+      band={
+        report === null ? null : (
+          <Report
+            lead={null}
+            groups={[
+              ...report.unsavedCategories,
+              {
+                tone: "failed",
+                label: NOT_IMPORTED,
+                rows: report.outcomes.flatMap((outcome) =>
+                  outcome.imported
+                    ? []
+                    : [
+                        {
+                          name: outcome.name,
+                          detail: PROMPT_FILE_REFUSALS[outcome.refusal],
+                        },
+                      ],
+                ),
+              },
+              {
+                tone: "good",
+                label: IMPORTED,
+                note: IMPORTED_NEXT_STEP,
+                rows: report.outcomes.flatMap((outcome) =>
+                  outcome.imported
+                    ? [
+                        {
+                          name: outcome.name,
+                          change:
+                            CHANGE_WORD[
+                              outcome.mode === "update" ? "edit" : "addition"
+                            ],
+                        },
+                      ]
+                    : [],
+                ),
+              },
+            ]}
+          />
+        )
+      }
       below={null}
       onClose={close}
     >
-      {report !== null ? (
-        <Report
-          heading={importPromptsReportHeading(
-            report.outcomes.filter((outcome) => outcome.imported).length,
-            report.outcomes.length,
-          )}
-          groups={[
-            ...report.unsavedCategories,
-            {
-              tone: "failed",
-              label: NOT_IMPORTED,
-              rows: report.outcomes.flatMap((outcome) =>
-                outcome.imported
-                  ? []
-                  : [
-                      {
-                        name: outcome.name,
-                        detail: PROMPT_FILE_REFUSALS[outcome.refusal],
-                      },
-                    ],
-              ),
-            },
-            {
-              tone: "good",
-              label: IMPORTED,
-              note: IMPORTED_NEXT_STEP,
-              rows: report.outcomes.flatMap((outcome) =>
-                outcome.imported
-                  ? [
-                      {
-                        name: outcome.name,
-                        change:
-                          CHANGE_WORD[
-                            outcome.mode === "update" ? "edit" : "addition"
-                          ],
-                      },
-                    ]
-                  : [],
-              ),
-            },
-          ]}
-        />
-      ) : (
+      {report !== null ? null : (
         <>
           <SegmentedControl
             label={PROMPT_SOURCE_LABEL}

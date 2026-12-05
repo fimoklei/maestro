@@ -183,6 +183,16 @@ export function expectDescription(element: HTMLElement, text: string): void {
 }
 
 /** Matches the element whose whole text reads `text`, names set apart or not. */
+export const findReportSummary = (dialog: HTMLElement): Promise<HTMLElement> =>
+  within(dialog).findByText(
+    (_, element) =>
+      element?.getAttribute("role") === "status" &&
+      element.id !== "" &&
+      (dialog.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .includes(element.id),
+  );
+
 export const sentence = (text: string | RegExp) => {
   const reads = (element: Element) =>
     typeof text === "string"

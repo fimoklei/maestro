@@ -219,9 +219,7 @@ export function reportGroups(
     {
       tone: "attention",
       label: PULL_REQUEST_MISSING,
-      // Without gh the lead states every row's next step once.
-      calm: noGh,
-      // The closing step stays when no Proposed group draws to carry it.
+      // The description states the next step once a Proposed group draws.
       ...(opened.length === 0 ? { note: PROPOSED_NOTE } : {}),
       rows: missing.map((each) => ({
         name: each.name,
@@ -233,7 +231,6 @@ export function reportGroups(
     {
       tone: "good",
       label: PROPOSED,
-      note: PROPOSED_NOTE,
       rows: opened.map(({ each, request }) => ({
         name: each.name,
         change: changeOf(each),
@@ -276,7 +273,6 @@ export function restartedReportGroups(
     {
       tone: "good",
       label: PROPOSED,
-      note: PROPOSED_NOTE,
       rows: report.proposed.map((each) => ({
         name: each.name,
         change: changeOf(each),

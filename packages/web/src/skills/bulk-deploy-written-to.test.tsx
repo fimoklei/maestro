@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import {
   chooseDeployTarget,
+  findReportSummary,
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
@@ -127,7 +128,7 @@ async function deployToGlobal() {
     return button;
   });
   await userEvent.click(run);
-  await within(dialog).findByRole("heading", { level: 3 });
+  await findReportSummary(dialog);
   return dialog;
 }
 
@@ -219,7 +220,7 @@ describe("Global deploy Report: Written to", () => {
 
     const dialog = await deployToGlobal();
 
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 1 of 2 skills to Global",
     );
     const fold = within(writtenTo(dialog)).getByRole("button", {
@@ -236,9 +237,9 @@ describe("Global deploy Report: Written to", () => {
     );
     expect(
       within(dialog)
-        .getAllByRole("heading", { level: 4 })
+        .getAllByRole("heading", { level: 3 })
         .map((group) => group.textContent),
-    ).toEqual(["✓Deployed · 1"]);
+    ).toEqual(["Deployed · 1"]);
     const footer = within(dialog).getByRole("button", { name: "Retry deploy" });
     expect(footer).toBeVisible();
 
@@ -264,7 +265,7 @@ describe("Global deploy Report: Written to", () => {
         "✓~/.agents/skills2 skills deployed",
       ]),
     );
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 2 of 2 skills to Global",
     );
     expect(
@@ -292,7 +293,7 @@ describe("Global deploy Report: Written to", () => {
         within(dialog).queryByRole("button", { name: "Retry deploy" }),
       ).not.toBeInTheDocument(),
     );
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 1 of 2 skills to Global",
     );
   });

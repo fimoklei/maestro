@@ -20,8 +20,7 @@ type Story = StoryObj<typeof meta>;
 // Worst first: Failed, Attention, Already up to date, Deployed.
 export const Partial: Story = {
   args: {
-    heading:
-      "Deployed to maestro · 1 failed · 1 attention · 3 deployed · 1 skipped",
+    lead: null,
     groups: [
       {
         tone: "failed",
@@ -83,7 +82,7 @@ const proposed = (name: string, change: string, number: number) => ({
 // in its pull request.
 export const Proposed: Story = {
   args: {
-    heading: "Proposed 7 of 9 changes",
+    lead: null,
     groups: [
       {
         tone: "failed",
@@ -112,7 +111,6 @@ export const Proposed: Story = {
       {
         tone: "good",
         label: "Proposed",
-        note: "Review and merge each pull request on GitHub. Then select Create a release.",
         rows: [
           proposed("code-review", "Added", 214),
           proposed("commit-message", "Added", 215),
@@ -130,7 +128,7 @@ export const Proposed: Story = {
 // Nothing needed the reader: only the group that happened is drawn.
 export const Clean: Story = {
   args: {
-    heading: "Deployed to maestro · 3 deployed",
+    lead: null,
     groups: [
       {
         tone: "good",

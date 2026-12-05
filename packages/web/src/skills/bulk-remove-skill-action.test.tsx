@@ -8,6 +8,7 @@ import { DeployStateView } from "../deploy-state/deploy-state-view";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import {
   expectTooltipCause,
+  findReportSummary,
   htmlElement,
   jsonResponse,
   renderWithQuery,
@@ -200,7 +201,7 @@ describe("BulkRemoveRun", () => {
     await userEvent.click(confirm);
 
     expect(
-      await screen.findByRole("heading", { name: "Removed from 2 targets" }),
+      await screen.findByText("Removed from 2 targets."),
     ).toBeInTheDocument();
     await userEvent.click(closeButton());
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -354,7 +355,7 @@ describe("BulkRemoveRun", () => {
     });
     await waitFor(() => expect(confirm).toBeEnabled());
     await userEvent.click(confirm);
-    await screen.findByRole("heading", { name: /^Removed from/ });
+    await screen.findByText(/^Removed from/);
     await userEvent.click(closeButton());
 
     expect(await screen.findByText("Empty")).toBeInTheDocument();
@@ -448,7 +449,7 @@ describe("BulkRemoveRun", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /outcome is unrecorded/i,
     );
-    expect(screen.queryByRole("heading", { name: /^Removed from/ })).toBeNull();
+    expect(screen.queryByText(/^Removed from/)).toBeNull();
     // Looking comes before another run: no confirm beside the notice.
     expect(footerLabels()).toEqual(["Close"]);
     await userEvent.click(closeButton());
@@ -478,7 +479,7 @@ describe("BulkRemoveRun", () => {
       "Nothing was removed anywhere. Confirm the removal again.",
     );
     expect(alert).toHaveTextContent("The Maestro server refused the request.");
-    expect(screen.queryByRole("heading", { name: /^Removed from/ })).toBeNull();
+    expect(screen.queryByText(/^Removed from/)).toBeNull();
     expect(
       screen.getByText("1 target without local edits"),
     ).toBeInTheDocument();
@@ -497,7 +498,7 @@ describe("BulkRemoveRun", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Outcome unknown",
     );
-    expect(screen.queryByRole("heading", { name: /^Removed from/ })).toBeNull();
+    expect(screen.queryByText(/^Removed from/)).toBeNull();
   });
 
   it("names every target the run left behind, worst class first, with its reason", async () => {
@@ -515,10 +516,7 @@ describe("BulkRemoveRun", () => {
     await userEvent.click(await answered("Remove from 3 targets"));
 
     expect(
-      await screen.findByRole("heading", {
-        level: 3,
-        name: "Removed from 1 of 3 targets",
-      }),
+      await screen.findByText("Removed from 1 of 3 targets."),
     ).toBeInTheDocument();
     // The title keeps the skill; the Report's heading carries the result.
     expect(
@@ -529,9 +527,9 @@ describe("BulkRemoveRun", () => {
     ).toBeInTheDocument();
     expect(
       screen
-        .getAllByRole("heading", { level: 4 })
+        .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["✕Failed · 1", "✕Refused · 1", "✓Removed · 1"]);
+    ).toEqual(["Failed · 1", "Refused · 1", "Removed · 1"]);
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("/dev/acme-apiTarget busy");
     expect(dialog).toHaveTextContent(
@@ -571,13 +569,10 @@ describe("BulkRemoveRun", () => {
     await userEvent.click(await answered("Remove from 2 targets"));
 
     expect(
-      await screen.findByRole("heading", {
-        level: 3,
-        name: "Removed from 2 targets",
-      }),
+      await screen.findByText("Removed from 2 targets."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { level: 4, name: /^✕?(Failed|Refused)/ }),
+      screen.queryByRole("heading", { level: 3, name: /^(Failed|Refused)/ }),
     ).toBeNull();
     expect(screen.getByRole("dialog")).not.toHaveTextContent(PINNED_NEXT);
   });
@@ -597,10 +592,7 @@ describe("BulkRemoveRun", () => {
     await userEvent.click(await answered("Remove from 1 target"));
 
     expect(
-      await screen.findByRole("heading", {
-        level: 3,
-        name: "Removed from 1 target",
-      }),
+      await screen.findByText("Removed from 1 target."),
     ).toBeInTheDocument();
   });
 
@@ -641,7 +633,7 @@ describe("BulkRemoveRun", () => {
     renderAction([GLOBAL, ACME_WEB, ACME_API, LEGACY]);
     await openDialog();
     await userEvent.click(await answered("Remove from 4 targets"));
-    await screen.findByRole("heading", { level: 3 });
+    await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
@@ -678,7 +670,7 @@ describe("BulkRemoveRun", () => {
     renderAction([GLOBAL]);
     await openDialog();
     await userEvent.click(await answered("Remove from 1 target"));
-    await screen.findByRole("heading", { level: 3 });
+    await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("globalinvented-later");
@@ -706,7 +698,7 @@ describe("BulkRemoveRun", () => {
     renderAction([GLOBAL, ACME_WEB, ACME_API]);
     await openDialog();
     await userEvent.click(await answered("Remove from 3 targets"));
-    await screen.findByRole("heading", { level: 3 });
+    await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(LOCAL_CHANGES_NEXT);
@@ -1081,7 +1073,7 @@ const footerLabels = () =>
 // The report group whose status heading starts with the given word.
 const groupUnder = (status: string) =>
   screen
-    .getByRole("heading", { level: 4, name: new RegExp(`^${status}`) })
+    .getByRole("heading", { level: 3, name: new RegExp(`^${status}`) })
     .closest("section") as HTMLElement;
 
 // The footer's Close, not the header's ✕ of the same name.

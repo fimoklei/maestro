@@ -350,10 +350,7 @@ describe("Deploy-state — Update target on a repository", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(
       within(skillSection(dialog, "Changed")).getByText("tdd"),
@@ -389,10 +386,7 @@ describe("Deploy-state — Update target on the global target", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)).toEqual([
       "✓~/.claude/skillsAt v0.3.5",
@@ -431,21 +425,13 @@ describe("Deploy-state — Update target on the global target", () => {
     renderDeployState();
 
     const dialog = await confirmUpdate("Global");
-    await within(dialog).findByRole("heading", {
-      level: 3,
-      name: "Updated to v0.3.5",
-    });
+    await within(dialog).findByText("Updated to v0.3.5.");
 
     expect(
       within(dialog)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual([
-      "Updated to v0.3.5",
-      "Changed",
-      "Removed by this release",
-      "Unchanged (1)",
-    ]);
+    ).toEqual(["Changed", "Removed by this release", "Unchanged (1)"]);
     expect(within(dialog).queryByText("Updated")).toBeNull();
     expect(
       within(dialog).getByText("Unchanged (1)").closest("details"),
@@ -514,10 +500,7 @@ describe("Deploy-state — Update target on the global target", () => {
       ),
     );
 
-    await within(dialog).findByRole("heading", {
-      level: 3,
-      name: "Not every skill reached v0.3.5",
-    });
+    await within(dialog).findByText("Not every skill reached v0.3.5.");
     expect(writtenToLines(dialog)).toEqual([
       "✓~/.claude/skillsAt v0.3.5",
       "✕~/.agents/skills1 skill not updated" +
@@ -570,10 +553,7 @@ describe("Deploy-state — Update target on the global target", () => {
     );
 
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)[0]).toBe("✓~/.claude/skillsAt v0.3.5");
     expect(
@@ -604,7 +584,7 @@ describe("Deploy-state — Update target on the global target", () => {
       "?~/.claude/skillsNot confirmed",
       "?~/.agents/skillsNot confirmed",
     ]);
-    expect(within(dialog).queryByRole("heading", { level: 3 })).toBeNull();
+    expect(within(dialog).queryByText(/^Updated to/)).toBeNull();
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
     ).toBeNull();
@@ -739,10 +719,7 @@ describe("Deploy-state — Update target on the global target", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(
       within(skillSection(dialog, "Changed")).getByText("tdd"),

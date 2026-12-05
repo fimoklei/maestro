@@ -100,14 +100,32 @@ export function BulkDeployDialog({
     <Dialog
       title={bulkDeployTitle(count)}
       version={null}
-      description={null}
+      description={report === null ? null : `${report.heading}.`}
       {...run}
       // A failed request never reads as zeroed counts: those would claim a
       // clean run nobody saw (#292).
       failure={report === null ? failure : reportFailure}
       describedBy={null}
       fieldsChanged={fieldsChanged}
-      band={null}
+      band={
+        report === null ? null : (
+          <Report
+            lead={
+              report.notice === null && report.writtenTo === null ? null : (
+                <>
+                  {report.notice === null ? null : (
+                    <Notice trigger="user-action" notice={report.notice} />
+                  )}
+                  {report.writtenTo === null ? null : (
+                    <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
+                  )}
+                </>
+              )
+            }
+            groups={report.groups}
+          />
+        )
+      }
       below={null}
       onClose={onClose}
     >
@@ -131,22 +149,7 @@ export function BulkDeployDialog({
             <GroupedList groups={[writesTo]} checklist={null} live={null} />
           )}
         </div>
-      ) : (
-        <Report
-          heading={report.heading}
-          lead={
-            <>
-              {report.notice === null ? null : (
-                <Notice trigger="user-action" notice={report.notice} />
-              )}
-              {report.writtenTo === null ? null : (
-                <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
-              )}
-            </>
-          }
-          groups={report.groups}
-        />
-      )}
+      ) : null}
     </Dialog>
   );
 }

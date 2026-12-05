@@ -134,47 +134,53 @@ export function ImportLocalEditsDialog({
     <Dialog
       title={importLocalEditsTitle(targetName)}
       version={null}
-      description={null}
+      description={
+        outcomes === null
+          ? null
+          : `${importReportHeading(
+              outcomes.filter((row) => row.refusal === null).length,
+              outcomes.length,
+            )}.`
+      }
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={checksChanged}
-      band={null}
+      band={
+        outcomes === null ? null : (
+          <Report
+            lead={null}
+            groups={[
+              {
+                tone: "failed",
+                label: NOT_IMPORTED,
+                rows: outcomes.flatMap((row) =>
+                  row.refusal === null
+                    ? []
+                    : [
+                        {
+                          name: row.name,
+                          detail: localEditsRefusal({ refusal: row.refusal }),
+                        },
+                      ],
+                ),
+              },
+              {
+                tone: "good",
+                label: IMPORTED,
+                note: IMPORTED_NEXT_STEP,
+                rows: outcomes
+                  .filter((row) => row.refusal === null)
+                  .map((row) => ({ name: row.name })),
+              },
+            ]}
+          />
+        )
+      }
       below={null}
       onClose={onCancel}
     >
-      {outcomes !== null ? (
-        <Report
-          heading={importReportHeading(
-            outcomes.filter((row) => row.refusal === null).length,
-            outcomes.length,
-          )}
-          groups={[
-            {
-              tone: "failed",
-              label: NOT_IMPORTED,
-              rows: outcomes.flatMap((row) =>
-                row.refusal === null
-                  ? []
-                  : [
-                      {
-                        name: row.name,
-                        detail: localEditsRefusal({ refusal: row.refusal }),
-                      },
-                    ],
-              ),
-            },
-            {
-              tone: "good",
-              label: IMPORTED,
-              note: IMPORTED_NEXT_STEP,
-              rows: outcomes
-                .filter((row) => row.refusal === null)
-                .map((row) => ({ name: row.name })),
-            },
-          ]}
-        />
-      ) : skills === null ? (
+      {outcomes !== null ? null : skills === null ? (
         failure === null ? (
           <StatusLine>{CHECKING_LOCAL_EDITS}</StatusLine>
         ) : null

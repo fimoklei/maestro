@@ -192,9 +192,7 @@ describe("Harness import prompts flow", () => {
     );
 
     expect(
-      await within(dialog).findByRole("heading", {
-        name: "Imported 2 of 2 prompts",
-      }),
+      await within(dialog).findByText("Imported 2 of 2 prompts."),
     ).toBeVisible();
     expect(server.imports).toEqual([
       {
@@ -249,9 +247,7 @@ describe("Harness import prompts flow", () => {
       within(dialog).getByRole("button", { name: "Import prompt" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 1 prompt",
-    });
+    await within(dialog).findByText("Imported 1 of 1 prompt.");
     expect(server.imports[0]?.prompts).toMatchObject([
       {
         name: "review-pr",
@@ -296,9 +292,7 @@ describe("Harness import prompts flow", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Import prompt" }),
     );
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 1 prompt",
-    });
+    await within(dialog).findByText("Imported 1 of 1 prompt.");
     expect(server.imports[0]?.prompts.map(({ name }) => name)).toEqual([
       "release-notes",
     ]);
@@ -339,9 +333,7 @@ describe("Harness import prompts flow", () => {
       within(dialog).getByRole("button", { name: "Import 2 prompts" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 2 of 2 prompts",
-    });
+    await within(dialog).findByText("Imported 2 of 2 prompts.");
     expect(
       server.imports[0]?.prompts.map(({ name, replace }) => [name, replace]),
     ).toEqual([
@@ -369,9 +361,7 @@ describe("Harness import prompts flow", () => {
       within(dialog).getByRole("button", { name: "Import prompt" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 1 prompt",
-    });
+    await within(dialog).findByText("Imported 1 of 1 prompt.");
     expect(server.imports[0]?.prompts.map(({ name }) => name)).toEqual([
       "release-notes",
     ]);
@@ -433,9 +423,7 @@ describe("Harness import prompts flow", () => {
       within(dialog).getByRole("button", { name: "Import 2 prompts" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 2 prompts",
-    });
+    await within(dialog).findByText("Imported 1 of 2 prompts.");
     const failed = within(dialog).getByRole("region", {
       name: "Not imported · 1",
     });

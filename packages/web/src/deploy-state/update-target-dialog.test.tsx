@@ -499,7 +499,7 @@ describe("UpdateTargetDialog", () => {
 describe("UpdateTargetDialog outcome", () => {
   const reportGroup = (label: string) =>
     screen
-      .getByRole("heading", { level: 4, name: new RegExp(`^${label}`) })
+      .getByRole("heading", { level: 3, name: new RegExp(`^${label}`) })
       .closest("section") as HTMLElement;
 
   const showOutcome = (
@@ -546,12 +546,10 @@ describe("UpdateTargetDialog outcome", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual([
-      "Updated to v0.3.4",
-      "Changed",
-      "Removed by this release",
-      "Unchanged (3)",
-    ]);
+    ).toEqual(["Changed", "Removed by this release", "Unchanged (3)"]);
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      "Updated to v0.3.4.",
+    );
     expect(screen.queryByText("Updated")).toBeNull();
     expect(screen.queryByText(/New in this release/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Update target" })).toBeNull();

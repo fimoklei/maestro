@@ -142,51 +142,57 @@ export function ImportSkillsDialog({
     <Dialog
       title={IMPORT_SKILLS}
       version={null}
-      description={null}
+      description={
+        outcomes === null
+          ? null
+          : `${importReportHeading(
+              outcomes.filter((row) => row.refusal === null).length,
+              outcomes.length,
+            )}.`
+      }
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={sourceText !== ""}
-      band={null}
+      band={
+        outcomes === null ? null : (
+          <Report
+            lead={null}
+            groups={[
+              ...(report?.unsavedCategories ?? []),
+              {
+                tone: "failed",
+                label: NOT_IMPORTED,
+                rows: outcomes.flatMap((row) =>
+                  row.refusal === null
+                    ? []
+                    : [
+                        {
+                          name: shownName(row),
+                          detail: skillFolderRefusal(row.refusal),
+                        },
+                      ],
+                ),
+              },
+              {
+                tone: "good",
+                label: IMPORTED,
+                note: IMPORTED_NEXT_STEP,
+                rows: outcomes
+                  .filter((row) => row.refusal === null)
+                  .map(({ name, replaces }) => ({
+                    name,
+                    change: CHANGE_WORD[replaces ? "edit" : "addition"],
+                  })),
+              },
+            ]}
+          />
+        )
+      }
       below={null}
       onClose={onClose}
     >
-      {outcomes !== null ? (
-        <Report
-          heading={importReportHeading(
-            outcomes.filter((row) => row.refusal === null).length,
-            outcomes.length,
-          )}
-          groups={[
-            ...(report?.unsavedCategories ?? []),
-            {
-              tone: "failed",
-              label: NOT_IMPORTED,
-              rows: outcomes.flatMap((row) =>
-                row.refusal === null
-                  ? []
-                  : [
-                      {
-                        name: shownName(row),
-                        detail: skillFolderRefusal(row.refusal),
-                      },
-                    ],
-              ),
-            },
-            {
-              tone: "good",
-              label: IMPORTED,
-              note: IMPORTED_NEXT_STEP,
-              rows: outcomes
-                .filter((row) => row.refusal === null)
-                .map(({ name, replaces }) => ({
-                  name,
-                  change: CHANGE_WORD[replaces ? "edit" : "addition"],
-                })),
-            },
-          ]}
-        />
-      ) : (
+      {outcomes !== null ? null : (
         <>
           <div className="flex flex-col gap-inline">
             {/* Scanned right after a pick, and once a typed path is left. */}

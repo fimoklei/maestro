@@ -93,7 +93,7 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
-      description={null}
+      description={done === null ? null : `${done.heading}.`}
       {...run}
       failure={
         failure === null
@@ -107,13 +107,16 @@ export function BulkRemoveDialog({
       }
       describedBy={described === "" ? null : described}
       fieldsChanged={false}
-      band={null}
+      band={
+        done === null ? null : (
+          <Report lead={null} groups={reportGroups(done)} />
+        )
+      }
       below={null}
       onClose={onCancel}
     >
-      {done !== null ? (
-        <Report heading={done.heading} groups={reportGroups(done)} />
-      ) : failure?.kind === "outcome-unknown" ? null : grouped === null ? (
+      {done !== null ? null : failure?.kind ===
+        "outcome-unknown" ? null : grouped === null ? (
         <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
       ) : (
         // Stays through the run and beside a failure: it is what the confirm

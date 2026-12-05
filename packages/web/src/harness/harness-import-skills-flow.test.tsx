@@ -193,9 +193,7 @@ describe("Harness import of several skills", () => {
       within(dialog).getByRole("button", { name: "Import 2 skills" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 2 of 2 skills",
-    });
+    await within(dialog).findByText("Imported 2 of 2 skills.");
     expect(imports).toEqual([
       {
         source: FOLDER,
@@ -240,9 +238,7 @@ describe("Harness import of several skills", () => {
       within(dialog).getByRole("button", { name: "Import 2 skills" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 2 skills",
-    });
+    await within(dialog).findByText("Imported 1 of 2 skills.");
     expect(imports).toEqual([
       {
         source: FOLDER,
@@ -358,9 +354,7 @@ describe("Harness import of several skills", () => {
       within(dialog).getByRole("button", { name: "Import skill" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Imported 1 of 1 skill",
-    });
+    await within(dialog).findByText("Imported 1 of 1 skill.");
     expect(imports).toEqual([
       { source: FOLDER, entries: [{ entry: "tdd", replace: false }] },
     ]);
