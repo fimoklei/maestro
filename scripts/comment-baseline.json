@@ -410,7 +410,7 @@
   "packages/web/src/skills/bulk-deploy-update-entrance.test.tsx": 4,
   "packages/web/src/skills/bulk-deploy-written-to.test.tsx": 2,
   "packages/web/src/skills/bulk-remove-dialog-view.ts": 15,
-  "packages/web/src/skills/bulk-remove-dialog.tsx": 18,
+  "packages/web/src/skills/bulk-remove-dialog.tsx": 16,
   "packages/web/src/skills/bulk-remove-report-view.ts": 23,
   "packages/web/src/skills/bulk-remove-skill-action.test.tsx": 47,
   "packages/web/src/skills/bulk-remove-skill-action.tsx": 11,

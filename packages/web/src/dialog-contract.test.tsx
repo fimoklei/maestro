@@ -1511,6 +1511,35 @@ describe("every dialog", () => {
   });
 });
 
+const WHAT_CHANGES: { file: string; sentence: string }[] = [
+  {
+    file: "deploy-state/remove-skill-dialog.tsx",
+    sentence:
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+  },
+  {
+    file: "registry/unregister-dialog.tsx",
+    sentence:
+      "Maestro stops tracking this folder and no longer shows it on Deploy-state.",
+  },
+];
+
+describe.each(WHAT_CHANGES)("$file", ({ file, sentence }) => {
+  it("states what changes as its description, before any other body text", () => {
+    const row = ON_DIALOG.find((entry) => entry.file === file);
+    if (row === undefined) throw new Error(`${file} is not in the guard table`);
+    render(row.render({ running: false, onClose: vi.fn() }));
+
+    const dialog = screen.getByRole("dialog");
+    const [first] = (dialog.getAttribute("aria-describedby") ?? "").split(" ");
+    const description = htmlElement(document.getElementById(first ?? ""));
+    expect(description.textContent).toBe(sentence);
+    expect(bodyTextAfter(screen.getByRole("heading", { level: 2 }))[0]).toBe(
+      sentence,
+    );
+  });
+});
+
 /** A dialog that adds a row, run on its screen up to a successful add. */
 type AddsARow = {
   file: string;

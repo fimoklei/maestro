@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { htmlElement, sentence } from "../test-utils";
+import { expectDescription, htmlElement, sentence } from "../test-utils";
 import {
   type FakeRegistry,
   REGISTER,
@@ -155,12 +155,11 @@ describe("Repositories", () => {
 
     const dialog = await chooseUnregister("…/me/old-site");
 
-    expect(dialog).toHaveTextContent(
+    expectDescription(
+      dialog,
       "Maestro stops tracking this folder and no longer shows it on Deploy-state.",
     );
-    expect(dialog).toHaveTextContent(
-      "Maestro doesn't change this folder or anything deployed in it.",
-    );
+    expect(dialog).not.toHaveTextContent(/Maestro doesn't change this folder/);
     await waitFor(() =>
       expect(
         within(dialog).getByRole("button", { name: "Cancel" }),

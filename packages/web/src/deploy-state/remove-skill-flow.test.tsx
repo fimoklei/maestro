@@ -248,16 +248,19 @@ describe("RemoveSkillFlow", () => {
       expect(name).toHaveAttribute("title", "/Users/me/project");
     });
 
-    it("introduces the ledger with one lead-in and states what stays", async () => {
+    it("introduces the ledger with one heading, after what the removal changes", async () => {
       renderFlow();
       await answered();
 
-      expect(screen.getByText("Removes the skill from:")).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "The Harness keeps the skill. To add it back, select Deploy skill.",
-        ),
+        screen.getByRole("heading", {
+          level: 3,
+          name: "Removes the skill from:",
+        }),
       ).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+        /^The skill is only removed from these targets\. To add it back, select Deploy skill\. Removes the skill from:/,
+      );
     });
 
     // No per-tool remove: apm's uninstall has no -t, so rows have nothing to press.
@@ -870,7 +873,9 @@ describe("RemoveSkillFlow", () => {
       for (const name of [CLAUDE_PATH, AGENTS_PATH]) {
         expect(screen.getByText(name).className).toContain("font-mono");
       }
-      expect(screen.getByText("Writes to").className).toContain("font-ui");
+      expect(
+        screen.getByRole("heading", { level: 3, name: "Writes to" }).className,
+      ).toContain("font-ui");
       expect(
         screen.getByText("Nothing recorded. May lose work.").className,
       ).toContain("font-ui");
@@ -880,7 +885,10 @@ describe("RemoveSkillFlow", () => {
       renderFlow();
       await answered();
 
-      const leadIn = screen.getByText("Removes the skill from:");
+      const leadIn = screen.getByRole("heading", {
+        level: 3,
+        name: "Removes the skill from:",
+      });
       const name = screen.getByText("…/me/project");
       expect(name.className).not.toContain("font-mono");
       expect(stepOf(name)).toBeGreaterThanOrEqual(0);
