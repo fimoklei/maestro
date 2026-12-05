@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { REGISTER_REPOSITORY } from "../ui/control-labels";
 import { Dialog } from "../ui/dialog";
 import { PathField } from "../ui/path-field";
@@ -32,13 +31,11 @@ export function RegisterRepositoryDialog({
   onRegister: () => void;
   onClose: () => void;
 }) {
-  const promiseId = useId();
-
   return (
     <Dialog
       title={REGISTER_TITLE}
       version={null}
-      description={null}
+      description={WRITE_PROMISE}
       phase={phase}
       action={{
         label: REGISTER_REPOSITORY,
@@ -49,7 +46,7 @@ export function RegisterRepositoryDialog({
       }}
       // The refusal belongs to the field and is stated beside it.
       failure={null}
-      describedBy={promiseId}
+      describedBy={null}
       fieldsChanged={path !== ""}
       band={null}
       below={null}
@@ -68,9 +65,6 @@ export function RegisterRepositoryDialog({
         autoComplete="off"
         spellCheck={false}
       />
-      <p id={promiseId} className="m-0 text-gray-11">
-        {WRITE_PROMISE}
-      </p>
     </Dialog>
   );
 }

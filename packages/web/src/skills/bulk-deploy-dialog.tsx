@@ -6,6 +6,8 @@ import { Dialog, dialogRun } from "../ui/dialog";
 import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
 import { Notice, type NoticeContent } from "../ui/notice";
+import type { Copy } from "../ui/phrase";
+import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { Select, type SelectOption } from "../ui/select";
 import {
@@ -24,6 +26,7 @@ export function BulkDeployDialog({
   selected,
   skills,
   writesTo,
+  description,
   onSelect,
   unavailable,
   fieldsChanged,
@@ -42,6 +45,7 @@ export function BulkDeployDialog({
   skills: readonly GroupedListGroup[];
   /** The folders a Global deploy writes; null for a repository or before a choice. */
   writesTo: GroupedListGroup | null;
+  description: Copy | null;
   onSelect: (value: string) => void;
   /** The sentence that says why no deploy can run; `null` when it can. */
   unavailable: string | null;
@@ -100,36 +104,42 @@ export function BulkDeployDialog({
     <Dialog
       title={bulkDeployTitle(count)}
       version={null}
-      description={null}
+      description={
+        report === null && description !== null ? (
+          <PhraseText copy={description} />
+        ) : null
+      }
       {...run}
       // A failed request never reads as zeroed counts: those would claim a
       // clean run nobody saw (#292).
       failure={report === null ? failure : reportFailure}
       describedBy={null}
       fieldsChanged={fieldsChanged}
-      band={null}
+      band={
+        report === null ? (
+          <GroupedList
+            groups={writesTo === null ? skills : [...skills, writesTo]}
+            checklist={null}
+            live={null}
+          />
+        ) : null
+      }
       below={null}
       onClose={onClose}
     >
       {report === null ? (
-        <div className="flex flex-col gap-cell">
-          <div className="flex flex-col gap-tight">
-            <span id={labelId} className="font-medium text-row">
-              {BULK_DEPLOY_TARGET}
-            </span>
-            <Select
-              labelledBy={labelId}
-              value={selected}
-              placeholder={CHOOSE_A_TARGET}
-              options={targets}
-              disabled={busy}
-              onValueChange={onSelect}
-            />
-          </div>
-          <GroupedList groups={skills} checklist={null} live={null} />
-          {writesTo === null ? null : (
-            <GroupedList groups={[writesTo]} checklist={null} live={null} />
-          )}
+        <div className="flex flex-col gap-tight">
+          <span id={labelId} className="font-medium text-row">
+            {BULK_DEPLOY_TARGET}
+          </span>
+          <Select
+            labelledBy={labelId}
+            value={selected}
+            placeholder={CHOOSE_A_TARGET}
+            options={targets}
+            disabled={busy}
+            onValueChange={onSelect}
+          />
         </div>
       ) : (
         <Report

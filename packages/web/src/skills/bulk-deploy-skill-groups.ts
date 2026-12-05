@@ -1,6 +1,6 @@
 import type { GroupedListGroup } from "../ui/grouped-list";
 import type { BulkDeployPlan } from "./plan-bulk-deploy";
-import { toDeployLegend, UP_TO_DATE_NOTE, upToDateLegend } from "./skills-copy";
+import { toDeployLegend, upToDateLegend } from "./skills-copy";
 
 const rows = (names: readonly string[]) =>
   names.map((name) => ({ key: name, name }));
@@ -30,7 +30,6 @@ export function bulkDeploySkillGroups(
     {
       tone: "neutral",
       legend: upToDateLegend(plan.skippedClean.length),
-      note: UP_TO_DATE_NOTE,
       rows: rows(plan.skippedClean),
     },
   ];

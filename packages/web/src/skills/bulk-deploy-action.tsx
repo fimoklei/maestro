@@ -53,6 +53,7 @@ import { globalToolTargets, repoTarget } from "./deployment-target-rows";
 import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
+  bulkDeployDescription,
   bulkDeployDidNotRun,
   DEPLOY_SKILLS,
   globalOptionLabel,
@@ -273,6 +274,11 @@ export function BulkDeployRun({
       ]}
       selected={selected}
       skills={bulkDeploySkillGroups(stagedNames, preview)}
+      description={
+        preview === null || chosenRun === null
+          ? null
+          : bulkDeployDescription(preview.toDeploy.length, chosenRun.label)
+      }
       writesTo={
         isGlobal && globalDeployState.data
           ? writesToGroup(globalDeployState.data.folders)
