@@ -1,5 +1,4 @@
 import type { CopyMode, CopyPreview } from "@maestro/core";
-import { useId } from "react";
 import {
   COPY_CATEGORIES,
   COPY_HARNESS_CATEGORIES,
@@ -46,7 +45,6 @@ export function CopyHarnessCategoriesDialog({
   onCopy: () => void;
   onClose: () => void;
 }) {
-  const introId = useId();
   const facts = preview?.modes[preview.choice ? mode : "add"];
   const warning = facts === undefined ? null : replaceWarning(facts);
   const run = dialogRun({
@@ -68,40 +66,17 @@ export function CopyHarnessCategoriesDialog({
     <Dialog
       title={COPY_HARNESS_CATEGORIES}
       version={null}
-      description={null}
+      description={
+        preview === null ? null : (
+          <PhraseText copy={copyIntro(preview.tag, preview.count)} />
+        )
+      }
       {...run}
       failure={failure}
-      describedBy={preview === null ? null : introId}
+      describedBy={null}
       fieldsChanged={false}
-      band={null}
-      below={null}
-      onClose={onClose}
-    >
-      {preview === null || facts === undefined ? (
-        failure === null ? (
-          <StatusLine>{LOADING_CATEGORIES}</StatusLine>
-        ) : null
-      ) : (
-        <>
-          <p id={introId} className="m-0 text-gray-11">
-            <PhraseText copy={copyIntro(preview.tag, preview.count)} />
-          </p>
-          {preview.skipped === 0 ? null : (
-            <p className="m-0 font-ui text-gray-11 text-meta">
-              {copySkipped(preview.skipped)}
-            </p>
-          )}
-          {preview.choice ? (
-            <OptionRadios
-              options={MODES.map((value) => ({
-                value,
-                ...COPY_MODE_COPY[value],
-              }))}
-              value={mode}
-              onChange={onModeChange}
-              disabled={busy}
-            />
-          ) : null}
+      band={
+        preview === null || facts === undefined ? null : (
           <GroupedList
             groups={GROUPS.map((group) => ({
               tone: "neutral",
@@ -134,7 +109,37 @@ export function CopyHarnessCategoriesDialog({
             checklist={null}
             live={null}
           />
+        )
+      }
+      below={
+        preview === null || facts === undefined ? null : (
           <Notice trigger="load" notice={warning} />
+        )
+      }
+      onClose={onClose}
+    >
+      {preview === null || facts === undefined ? (
+        failure === null ? (
+          <StatusLine>{LOADING_CATEGORIES}</StatusLine>
+        ) : null
+      ) : (
+        <>
+          {preview.skipped === 0 ? null : (
+            <p className="m-0 font-ui text-gray-11 text-meta">
+              {copySkipped(preview.skipped)}
+            </p>
+          )}
+          {preview.choice ? (
+            <OptionRadios
+              options={MODES.map((value) => ({
+                value,
+                ...COPY_MODE_COPY[value],
+              }))}
+              value={mode}
+              onChange={onModeChange}
+              disabled={busy}
+            />
+          ) : null}
         </>
       )}
     </Dialog>

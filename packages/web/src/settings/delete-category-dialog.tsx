@@ -1,4 +1,3 @@
-import { useId } from "react";
 import {
   DELETE_CATEGORY,
   deleteCategoryTitle,
@@ -35,13 +34,18 @@ export function DeleteCategoryDialog({
   onDelete: () => void;
   onClose: () => void;
 }) {
-  const bodyId = useId();
   const empty = category.skills + category.prompts === 0;
   return (
     <Dialog
       title={deleteCategoryTitle(category.name)}
       version={null}
-      description={null}
+      description={
+        empty ? (
+          <PhraseText copy={emptyCategoryDeleted(category.name)} />
+        ) : (
+          deleteMoves(category.skills, category.prompts)
+        )
+      }
       phase={busy ? "running" : "idle"}
       action={{
         label: DELETE_CATEGORY,
@@ -51,19 +55,12 @@ export function DeleteCategoryDialog({
         onRun: onDelete,
       }}
       failure={failure}
-      describedBy={bodyId}
+      describedBy={null}
       fieldsChanged={moveTo !== null}
       band={null}
       below={null}
       onClose={onClose}
     >
-      <p id={bodyId} className="m-0 text-gray-11">
-        {empty ? (
-          <PhraseText copy={emptyCategoryDeleted(category.name)} />
-        ) : (
-          deleteMoves(category.skills, category.prompts)
-        )}
-      </p>
       {empty ? null : (
         <MoveToField
           exclude={category.name}

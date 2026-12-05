@@ -1562,3 +1562,50 @@ describe.each(ADDS_A_ROW)("$file", ({ add, row }) => {
     });
   });
 });
+
+describe.each([
+  {
+    file: "settings/add-category-dialog.tsx",
+    render: () => addCategoryDialog("Docs"),
+    description: null,
+  },
+  {
+    file: "settings/rename-category-dialog.tsx",
+    render: () => renameCategoryDialog("Design"),
+    description: null,
+  },
+  {
+    file: "settings/set-location-dialog.tsx",
+    render: () => setLocationDialog("/home/me/harness"),
+    description: null,
+  },
+  {
+    file: "settings/delete-category-dialog.tsx",
+    render: () => deleteCategoryDialog(),
+    description:
+      "Its 3 skills and 2 prompts move to the category you choose. They stay in the Harness.",
+  },
+  {
+    file: "settings/create-pull-request-dialog.tsx",
+    render: () => createPullRequestDialog(DELETES_A_CATEGORY),
+    description:
+      "This creates a pull request on GitHub that replaces the Harness categories with your list.",
+  },
+  {
+    file: "settings/copy-harness-categories-dialog.tsx",
+    render: () => copyCategoriesDialog(COPY_PREVIEW),
+    description: "Harness release v1.5.0 has 1 category.",
+  },
+])("$file states what it changes under its title", (row) => {
+  it("as the description slot, or has none", () => {
+    render(row.render());
+
+    const dialog = screen.getByRole("dialog");
+    if (row.description === null) {
+      expect(dialog).not.toHaveAccessibleDescription();
+    } else {
+      expect(dialog).toHaveAccessibleDescription(row.description);
+    }
+    expect(sourceOf(row.file)).toMatch(/describedBy=\{null\}/);
+  });
+});
