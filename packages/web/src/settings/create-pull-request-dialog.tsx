@@ -3,7 +3,6 @@ import type {
   CategoriesProposalPreview,
   CategoryCount,
 } from "@maestro/core";
-import { useId } from "react";
 import { NO_ITEMS } from "../categories/categories-copy";
 import {
   ADDED_TO_HARNESS,
@@ -124,7 +123,6 @@ export function CreatePullRequestDialog({
   onCreate: () => void;
   onClose: () => void;
 }) {
-  const bodyId = useId();
   const texts = textsFor(update);
   const difference =
     preview?.kind === "update" || preview?.kind === "after-close"
@@ -157,7 +155,7 @@ export function CreatePullRequestDialog({
     <Dialog
       title={texts.title}
       version={null}
-      description={null}
+      description={bodyless || difference?.kind === "unchanged" ? null : body}
       {...dialogRun({
         source: creatable
           ? {
@@ -172,43 +170,41 @@ export function CreatePullRequestDialog({
         outcome: !creatable && (preview !== null || failure !== null),
       })}
       failure={failure}
-      describedBy={
-        difference?.kind === "unchanged" || body === null ? null : bodyId
-      }
+      describedBy={null}
       fieldsChanged={false}
-      band={null}
-      below={null}
+      band={
+        bodyless || difference?.kind !== "changes" ? null : (
+          <GroupedList
+            groups={groupsOf(difference, texts.legends)}
+            checklist={null}
+            live={null}
+          />
+        )
+      }
+      below={
+        bodyless ||
+        deletes === null ||
+        difference?.kind === "unchanged" ? null : (
+          <Notice trigger="load" notice={deletes} />
+        )
+      }
       onClose={onClose}
     >
       {bodyless ? null : (
-        <div className="flex flex-col gap-panel">
+        <>
           {difference?.kind === "unchanged" ? (
             <Notice trigger="load" notice={texts.same} />
-          ) : body === null ? null : (
-            <p id={bodyId} className="m-0 text-gray-11">
-              {body}
-            </p>
-          )}
+          ) : null}
           {preview === null ? <StatusLine>{texts.comparing}</StatusLine> : null}
           {difference?.kind === "uncompared" ? (
             <Notice trigger="load" notice={texts.unreadable} />
           ) : null}
           {difference?.kind === "changes" ? (
-            <>
-              <p className="m-0 font-ui text-gray-11 text-meta">
-                {texts.compared}
-              </p>
-              <GroupedList
-                groups={groupsOf(difference, texts.legends)}
-                checklist={null}
-                live={null}
-              />
-            </>
+            <p className="m-0 font-ui text-gray-11 text-meta">
+              {texts.compared}
+            </p>
           ) : null}
-          {deletes === null || difference?.kind === "unchanged" ? null : (
-            <Notice trigger="load" notice={deletes} />
-          )}
-        </div>
+        </>
       )}
     </Dialog>
   );

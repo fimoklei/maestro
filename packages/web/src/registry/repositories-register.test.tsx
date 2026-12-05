@@ -62,6 +62,11 @@ describe("Register repository", () => {
     const dialog = await openDialog();
 
     expect(dialog).toHaveAccessibleDescription("Registering changes no files.");
+    expect(
+      within(dialog)
+        .getByText("Registering changes no files.")
+        .compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it.each([
