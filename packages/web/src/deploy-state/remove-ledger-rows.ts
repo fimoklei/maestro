@@ -65,8 +65,8 @@ export function removeLedgerLeadIn(type: DeployableType): string {
   return `Removes the ${REMOVED_THING[type]} from:`;
 }
 
-// What a removal leaves alone, and the way back.
-export const REMOVE_KEEPS = `The Harness keeps the skill. To add it back, select ${DEPLOY_SKILL}.`;
+// What a removal reaches, and the way back.
+export const REMOVE_ONLY_FROM_TARGETS = `The skill is only removed from these targets. To add it back, select ${DEPLOY_SKILL}.`;
 
 type RemoveTargetState = "removed" | "not-removed" | "unknown";
 

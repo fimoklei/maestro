@@ -52,6 +52,13 @@ its row, on amber 3 with an amber 7 rule, unchecked. Show one band per dialog;
 in Publish release the version step fills the band and the Pending release
 table runs full-bleed on the panel below it.
 
+**Choice cards.** Offer a choice among a few steps that each produce a value,
+such as Publish release's version step, as `ChoiceCards` in the band: a
+fieldset headed like a group, one card per option on gray 1 with a gray 7
+border, a native radio and the option's word over its value in mono, the
+chosen card bordered in gray 12. Cards share the row and wrap at a narrow
+width. A sentence about the choice sits under the cards in `meta`, gray 11.
+
 **Menus from a control.** In a dialog, float the category menu from the
 control that opens it with `AnchoredFloat`, as Linear does: 4px under the
 control, flipped above it where the space below runs out, scrolling inside
