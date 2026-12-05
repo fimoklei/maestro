@@ -9,6 +9,7 @@ import {
   type Phrase,
   phrase,
 } from "../ui/phrase";
+import { joinNames } from "./join-names";
 import { toolDisplayName } from "./tool-presentation";
 
 export const CHECK_EVERY_BOX = "Check every box.";
@@ -29,16 +30,22 @@ export function updateDescription({
   from,
   to,
   writesTo,
+  notDetected,
 }: {
   counts: { changed: number; removed: number; unchanged: number };
   from: string;
   to: string;
   writesTo: readonly string[] | null;
+  notDetected: readonly string[];
 }): Phrase {
   const move = phrase`${countingSentence(counts)} Release ${machine(from)} → ${machine(to)}.`;
-  return writesTo === null || writesTo.length === 0
-    ? move
-    : phrase`${move} Writes to ${machineList(writesTo)}.`;
+  const writes =
+    writesTo === null || writesTo.length === 0
+      ? move
+      : phrase`${move} Writes to ${machineList(writesTo)}.`;
+  if (notDetected.length === 0) return writes;
+  const verb = notDetected.length === 1 ? "isn't" : "aren't";
+  return phrase`${writes} ${joinNames(notDetected)} ${verb} detected.`;
 }
 
 // The fixed order the dialog renders; Unchanged and New in this release are folded.

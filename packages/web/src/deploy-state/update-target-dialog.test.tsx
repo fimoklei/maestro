@@ -121,12 +121,12 @@ describe("UpdateTargetDialog on Global", () => {
     expect(screen.queryByRole("group", { name: "Writes to" })).toBeNull();
   });
 
-  it("leaves a folder Global does not write out of the description", () => {
+  it("names the tool of a folder Global does not write as not detected", () => {
     showGlobal({}, [CLAUDE_FOLDER, { ...CODEX_FOLDER, detected: false }]);
 
     expectDescription(
       screen.getByRole("dialog"),
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills.",
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex isn't detected.",
     );
   });
 

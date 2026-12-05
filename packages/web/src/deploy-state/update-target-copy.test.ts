@@ -69,7 +69,12 @@ describe("the Update target description", () => {
   const releases = { from: "v0.3.2", to: "v0.3.4" };
 
   it("states the change and the release move on a repository", () => {
-    const copy = updateDescription({ counts, ...releases, writesTo: null });
+    const copy = updateDescription({
+      counts,
+      ...releases,
+      writesTo: null,
+      notDetected: [],
+    });
     expect(plainText(copy)).toBe(
       "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
     );
@@ -81,6 +86,7 @@ describe("the Update target description", () => {
       counts,
       ...releases,
       writesTo: ["~/.claude/skills", "~/.agents/skills"],
+      notDetected: [],
     });
     expect(plainText(copy)).toBe(
       "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
@@ -100,15 +106,51 @@ describe("the Update target description", () => {
           counts,
           ...releases,
           writesTo: ["~/.claude/skills"],
+          notDetected: [],
         }),
       ),
     ).toBe(
       "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills.",
     );
     expect(
-      plainText(updateDescription({ counts, ...releases, writesTo: [] })),
+      plainText(
+        updateDescription({
+          counts,
+          ...releases,
+          writesTo: [],
+          notDetected: [],
+        }),
+      ),
     ).toBe(
       "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
+    );
+  });
+
+  it("names each tool Global skips because it isn't detected", () => {
+    const writesTo = ["~/.claude/skills"];
+    expect(
+      plainText(
+        updateDescription({
+          counts,
+          ...releases,
+          writesTo,
+          notDetected: ["Codex"],
+        }),
+      ),
+    ).toBe(
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex isn't detected.",
+    );
+    expect(
+      plainText(
+        updateDescription({
+          counts,
+          ...releases,
+          writesTo,
+          notDetected: ["Codex", "Cursor"],
+        }),
+      ),
+    ).toBe(
+      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex and Cursor aren't detected.",
     );
   });
 
@@ -119,6 +161,7 @@ describe("the Update target description", () => {
           counts: { changed: 1, removed: 0, unchanged: 0 },
           ...releases,
           writesTo: null,
+          notDetected: [],
         }),
       ),
     ).toBe(
@@ -130,6 +173,7 @@ describe("the Update target description", () => {
           counts: { changed: 0, removed: 0, unchanged: 5 },
           ...releases,
           writesTo: null,
+          notDetected: [],
         }),
       ),
     ).toBe(

@@ -23,6 +23,7 @@ import { StatusBadge } from "../ui/status-badge";
 import { StatusLine } from "../ui/status-line";
 import { reading } from "../ui/status-reading";
 import type { DeployStateNotice } from "./notice-copy";
+import { toolDisplayName } from "./tool-presentation";
 import {
   type UpdateRunView,
   unconfirmedLines,
@@ -478,6 +479,11 @@ export function UpdateTargetDialog({
               folders?.flatMap((folder) =>
                 folder.detected && folder.former !== true ? [folder.path] : [],
               ) ?? null,
+            notDetected: (folders ?? []).flatMap((folder) =>
+              !folder.detected && folder.former !== true
+                ? [toolDisplayName(folder.tool)]
+                : [],
+            ),
           });
           return preview.selection.desired.length === 0
             ? phrase`${changes} ${BECOMES_EMPTY}`
