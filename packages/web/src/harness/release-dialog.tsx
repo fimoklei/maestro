@@ -119,6 +119,8 @@ export function ReleaseDialog({
               : `${leadId}-block`
       }
       fieldsChanged={chosenStep !== null}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {load.kind === "loading" ? (

@@ -52,6 +52,8 @@ export function RenameCategoryDialog({
       failure={failure}
       describedBy={null}
       fieldsChanged={name !== category.name}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <Field

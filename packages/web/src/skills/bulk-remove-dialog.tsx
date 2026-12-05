@@ -107,6 +107,8 @@ export function BulkRemoveDialog({
       }
       describedBy={described === "" ? null : described}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onCancel}
     >
       {done !== null ? (

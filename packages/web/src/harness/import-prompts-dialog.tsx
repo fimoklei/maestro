@@ -99,6 +99,8 @@ export function ImportPromptsDialog({
       // Every field states its own hint and its own refusal beside it.
       describedBy={null}
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
+      band={null}
+      below={null}
       onClose={close}
     >
       {report !== null ? (

@@ -53,6 +53,8 @@ export function DeleteCategoryDialog({
       failure={failure}
       describedBy={bodyId}
       fieldsChanged={moveTo !== null}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p id={bodyId} className="m-0 text-gray-11">

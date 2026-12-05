@@ -7,7 +7,7 @@ const meta = {
   component: GroupedList,
   decorators: [
     (Story) => (
-      <div className="flex w-full max-w-[608px] flex-col gap-cell">
+      <div className="flex w-full max-w-[560px] flex-col border-edge border-y bg-gray-2">
         <Story />
       </div>
     ),

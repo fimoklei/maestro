@@ -176,6 +176,8 @@ export function CreatePullRequestDialog({
         difference?.kind === "unchanged" || body === null ? null : bodyId
       }
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {bodyless ? null : (

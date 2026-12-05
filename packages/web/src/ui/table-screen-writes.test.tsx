@@ -130,6 +130,8 @@ function PlantDialog({
       failure={write.failure}
       describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p className="m-0">A plum goes in the orchard.</p>

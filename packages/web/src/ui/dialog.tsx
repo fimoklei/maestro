@@ -76,8 +76,10 @@ export type DialogProps = DialogRun & {
   describedBy: string | null;
   fieldsChanged: boolean;
   onClose: () => void;
-  /** `null`: no body, as when a failure is all the dialog has to say. */
+  /** The fields; `null` with no band and nothing below it: no body, as when a failure is all the dialog has to say. */
   children: ReactNode;
+  band: ReactNode;
+  below: ReactNode;
 };
 
 export function Dialog({
@@ -89,6 +91,8 @@ export function Dialog({
   fieldsChanged,
   onClose,
   children,
+  band,
+  below,
   ...run
 }: DialogProps) {
   const { phase, action } = run;
@@ -107,7 +111,8 @@ export function Dialog({
       : "quiet";
   const failureId = useId();
   const descriptionId = useId();
-  const bodyless = children === null;
+  const bodyless = children === null && band === null && below === null;
+  const bandLast = below === null && failure === null;
   const hasDescription = description !== null && description !== undefined;
   const describers =
     bodyless && failure !== null
@@ -258,6 +263,17 @@ export function Dialog({
                 )}
               >
                 {children}
+                {band === null ? null : (
+                  <div
+                    className={cn(
+                      "-mx-dialog flex min-w-0 flex-col border-edge border-y bg-gray-2",
+                      bandLast && "-mb-dialog border-b-0",
+                    )}
+                  >
+                    {band}
+                  </div>
+                )}
+                {below}
                 <div
                   ref={failureRef}
                   // Out of flow while empty, so it adds no gap under the body.

@@ -107,6 +107,8 @@ export function BulkDeployDialog({
       failure={report === null ? failure : reportFailure}
       describedBy={null}
       fieldsChanged={fieldsChanged}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {report === null ? (

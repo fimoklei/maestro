@@ -147,6 +147,8 @@ export function ImportSkillsDialog({
       failure={failure}
       describedBy={null}
       fieldsChanged={sourceText !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {outcomes !== null ? (

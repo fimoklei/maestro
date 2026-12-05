@@ -51,6 +51,8 @@ export function RegisterRepositoryDialog({
       failure={null}
       describedBy={promiseId}
       fieldsChanged={path !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <PathField

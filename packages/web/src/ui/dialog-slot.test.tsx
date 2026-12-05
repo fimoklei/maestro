@@ -27,6 +27,8 @@ function RenameDialog({
       failure={null}
       describedBy={null}
       fieldsChanged={name !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <label>
@@ -51,6 +53,8 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
       failure={null}
       describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p>Removes the row.</p>
@@ -107,6 +111,8 @@ function RowRemoveDialog({
       failure={null}
       describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p>Removes the row.</p>

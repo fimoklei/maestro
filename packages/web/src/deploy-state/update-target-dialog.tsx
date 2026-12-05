@@ -390,6 +390,8 @@ export function UpdateTargetDialog({
       failure={failure}
       describedBy={preview === null ? null : leadInId}
       fieldsChanged={consented.length > 0}
+      band={null}
+      below={null}
       onClose={onCancel}
     >
       {preview !== null && report === null ? (

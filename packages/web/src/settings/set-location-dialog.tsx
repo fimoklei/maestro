@@ -52,6 +52,8 @@ export function SetLocationDialog({
       // The field states its own hint; a refusal is announced as an alert.
       describedBy={null}
       fieldsChanged={path !== initialPath.current}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <PathField

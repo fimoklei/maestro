@@ -40,6 +40,8 @@ const renderDialog = (overrides: Overrides = {}) =>
       describedBy={null}
       fieldsChanged={false}
       onClose={vi.fn()}
+      band={null}
+      below={null}
       {...overrides}
     >
       {overrides.children ?? <p>Body sentence.</p>}
@@ -81,6 +83,8 @@ function Host() {
           description={null}
           describedBy={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={() => setOpen(false)}
         >
           <p>Body sentence.</p>
@@ -144,6 +148,8 @@ describe("Dialog", () => {
           description={<>Restores research to the release.</>}
           describedBy="lead-in"
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={vi.fn()}
         >
           <p>Body sentence.</p>
@@ -154,6 +160,32 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
       "Restores research to the release. Lead-in sentence.",
     );
+  });
+
+  it("renders its fields, then the band, then what sits below the band, then the notice", () => {
+    renderDialog({
+      band: <p>Band row.</p>,
+      below: <p>Closing sentence.</p>,
+      failure: {
+        level: "error",
+        label: "Skill has staged changes",
+        message: "Nothing was restored.",
+      },
+    });
+
+    const order = [
+      screen.getByText("Body sentence."),
+      screen.getByText("Band row."),
+      screen.getByText("Closing sentence."),
+      screen.getByRole("alert"),
+    ];
+    for (const [earlier, later] of order
+      .slice(0, -1)
+      .map((node, index) => [node, order[index + 1] as HTMLElement])) {
+      expect(earlier?.compareDocumentPosition(later as HTMLElement)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
   });
 
   it("is modal", () => {
@@ -403,6 +435,8 @@ describe("Dialog", () => {
           description={null}
           describedBy={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={vi.fn()}
         >
           {null}
@@ -506,6 +540,8 @@ describe("Dialog", () => {
           description={null}
           describedBy={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={vi.fn()}
         >
           <p>Body sentence.</p>

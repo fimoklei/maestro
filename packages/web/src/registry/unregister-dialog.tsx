@@ -40,6 +40,8 @@ export function UnregisterDialog({
       failure={failure}
       describedBy={bodyId}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <div id={bodyId} className="flex flex-col gap-cell">

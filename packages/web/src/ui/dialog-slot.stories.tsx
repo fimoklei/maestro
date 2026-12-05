@@ -12,6 +12,8 @@ const frame = (title: string, body: string) => (
     failure={null}
     describedBy={null}
     fieldsChanged={false}
+    band={null}
+    below={null}
     onClose={() => {}}
   >
     <p className="m-0">{body}</p>

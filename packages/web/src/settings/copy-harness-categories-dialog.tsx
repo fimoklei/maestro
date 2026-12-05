@@ -73,6 +73,8 @@ export function CopyHarnessCategoriesDialog({
       failure={failure}
       describedBy={preview === null ? null : introId}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {preview === null || facts === undefined ? (

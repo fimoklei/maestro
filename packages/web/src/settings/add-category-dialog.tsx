@@ -43,6 +43,8 @@ export function AddCategoryDialog({
       failure={failure}
       describedBy={null}
       fieldsChanged={name !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <Field

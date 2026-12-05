@@ -762,6 +762,8 @@ describe("TableScreen", () => {
             failure={null}
             describedBy={null}
             fieldsChanged={false}
+            band={null}
+            below={null}
             onClose={() => {}}
           >
             {null}

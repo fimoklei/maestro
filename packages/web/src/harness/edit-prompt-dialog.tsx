@@ -73,6 +73,8 @@ export function EditPromptDialog({
       failure={failure}
       describedBy={changesId}
       fieldsChanged={changed}
+      band={null}
+      below={null}
       onClose={close}
     >
       <dl className="m-0">

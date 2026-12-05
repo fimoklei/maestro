@@ -7,13 +7,15 @@ import {
   useState,
 } from "react";
 import { cn } from "./cn";
+import { DialogGroupHeading } from "./dialog-group-heading";
+import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { FOCUS_RING } from "./focus-ring";
 import { Icon } from "./icon";
 import { MachineValue } from "./machine-value";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
 
 // A dialog's rows grouped by status family: a checklist, or a read-only
-// preflight in the same legend, edge and row style. A failed group holds what
+// preflight in the same heading and row style. A failed group holds what
 // cannot run. A read-only list may add fixed right-hand slots; its groups fold.
 
 type GroupedListRow = {
@@ -119,10 +121,11 @@ export function GroupedList(
             />
           ));
   // Named apart, or a reader hears identical regions.
+  const groups = "flex min-w-0 flex-col divide-y divide-divider";
   return live === null ? (
-    list
+    <div className={groups}>{list}</div>
   ) : (
-    <div role="status" aria-label={live}>
+    <div role="status" aria-label={live} className={groups}>
       {list}
     </div>
   );
@@ -137,60 +140,52 @@ function FoldingGroup({
 }) {
   const [open, setOpen] = useState(!group.folded);
   const listId = useId();
-  const { edge } = LIST_TOKENS[group.tone];
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-tight">
-      <legend className="p-0">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={() => setOpen(!open)}
-          className={cn(
-            "-ml-tight inline-flex min-h-6 cursor-pointer items-center gap-tight rounded-control pr-tight font-ui text-meta hover:bg-gray-4",
-            STATUS_TOKENS[group.tone].ink,
-            FOCUS_RING,
-          )}
-        >
-          <Icon of={open ? ChevronDown : ChevronRight} />
-          {group.legend}
-        </button>
-      </legend>
-      <ul
-        id={listId}
-        hidden={!open}
-        className={cn(
-          "m-0 list-none flex-col overflow-hidden rounded-control border p-0",
-          open && "flex",
-          edge,
-        )}
-      >
-        {group.rows.map((row, index) => (
-          <li
-            key={row.key}
+    <div className="min-w-0">
+      <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+        <legend className="flex h-row w-full items-end px-dialog pb-tight">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen(!open)}
             className={cn(
-              "flex min-h-row items-center gap-x-inline px-cell py-tight",
-              LIST_TOKENS[group.tone].fill,
-              index < group.rows.length - 1 && cn("border-b", edge),
+              "-ml-tight inline-flex min-h-6 cursor-pointer items-center gap-tight rounded-control pr-tight font-medium font-ui text-gray-11 text-meta hover:bg-gray-4",
+              FOCUS_RING,
             )}
           >
-            <span className="min-w-0 flex-1 truncate text-gray-12 text-row">
-              {row.name}
-            </span>
-            {slots.map((width, slot) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: a slot is its position
-                key={slot}
-                className="flex-none truncate text-gray-11 text-meta"
-                style={{ width: `calc(var(--spacing) * ${width})` }}
-              >
-                {row.slots[slot]}
-              </span>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </fieldset>
+            <Icon of={open ? ChevronDown : ChevronRight} />
+            {group.legend}
+          </button>
+        </legend>
+        <ul
+          id={listId}
+          hidden={!open}
+          className={cn(DIALOG_LIST, !open && "hidden")}
+        >
+          {group.rows.map((row) => (
+            <DialogRow
+              key={row.key}
+              lead={null}
+              name={<span className="block truncate">{row.name}</span>}
+              trailing={slots.map((width, slot) => (
+                <span
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a slot is its position
+                  key={slot}
+                  className="flex-none truncate font-normal text-gray-11 text-meta"
+                  style={{ width: `calc(var(--spacing) * ${width})` }}
+                >
+                  {row.slots[slot]}
+                </span>
+              ))}
+              under={null}
+              consent={null}
+              tone={group.tone}
+            />
+          ))}
+        </ul>
+      </fieldset>
+    </div>
   );
 }
 
@@ -206,130 +201,141 @@ function Group({
   const id = useId();
   // Refused, not disabled: the box stays focusable so its reason is heard.
   const refused = group.tone === "failed";
-  const { edge } = LIST_TOKENS[group.tone];
   return (
-    <fieldset id={group.id} className="m-0 flex min-w-0 flex-col gap-tight">
-      {group.legend === null ? null : (
-        <legend
-          className={cn("font-ui text-meta", STATUS_TOKENS[group.tone].ink)}
-        >
-          {group.legend}
-        </legend>
-      )}
-      {group.note === undefined ? null : (
-        <p className="m-0 font-ui text-gray-11 text-meta">{group.note}</p>
-      )}
-      <ul
-        className={cn(
-          "m-0 flex list-none flex-col overflow-hidden rounded-control border p-0",
-          edge,
-        )}
+    <div className="min-w-0">
+      <fieldset
+        id={group.id}
+        className="m-0 flex min-w-0 flex-col border-0 p-0"
       >
-        {group.rows.map((row, index) => {
-          const tone = row.tone ?? group.tone;
-          const marked = row.tone !== undefined && row.tone !== group.tone;
-          const boxId = `${id}-box-${index}`;
-          const sentenceId = `${id}-sentence-${index}`;
-          const lead =
-            checklist !== null ? (
-              <input
-                ref={takesFocus && index === 0 ? checklist.firstBox : undefined}
-                id={boxId}
-                type="checkbox"
-                aria-describedby={
-                  row.sentence === undefined ? undefined : sentenceId
+        {group.legend === null ? null : (
+          <DialogGroupHeading
+            as="legend"
+            label={group.legend}
+            count={null}
+            dot={null}
+          />
+        )}
+        {group.note === undefined ? null : (
+          <p className="m-0 px-dialog pb-tight font-ui text-gray-11 text-meta">
+            {group.note}
+          </p>
+        )}
+        <ul className={DIALOG_LIST}>
+          {group.rows.map((row, index) => {
+            const tone = row.tone ?? group.tone;
+            const marked = row.tone !== undefined && row.tone !== group.tone;
+            const boxId = `${id}-box-${index}`;
+            const sentenceId = `${id}-sentence-${index}`;
+            const lead =
+              checklist !== null ? (
+                <input
+                  ref={
+                    takesFocus && index === 0 ? checklist.firstBox : undefined
+                  }
+                  id={boxId}
+                  type="checkbox"
+                  aria-describedby={
+                    row.sentence === undefined ? undefined : sentenceId
+                  }
+                  {...(refused
+                    ? {
+                        "aria-disabled": "true" as const,
+                        className: "size-4 cursor-not-allowed opacity-50",
+                        checked: false,
+                        readOnly: true,
+                        onClick: (event: MouseEvent) => event.preventDefault(),
+                      }
+                    : {
+                        className:
+                          "size-4 shrink-0 cursor-pointer accent-gray-12",
+                        checked: checklist.checked.has(row.key),
+                        disabled: checklist.isRunning,
+                        onChange: () => checklist.onToggle(row.key),
+                      })}
+                />
+              ) : marked ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "font-mono text-meta",
+                    STATUS_TOKENS[tone].mark,
+                  )}
+                >
+                  {LIST_TOKENS[tone].glyph}
+                </span>
+              ) : null;
+            // A name with its full text on hover stays on one line; any other
+            // wraps, since a sentence beside it keeps at least 40% of the row.
+            const nameClass = cn(
+              "block min-w-0 text-row",
+              row.title === undefined ? "wrap-break-word" : "truncate",
+              row.muted ? "text-gray-11" : "text-gray-12",
+            );
+            const name = row.machineName ? (
+              <MachineValue>{row.name}</MachineValue>
+            ) : (
+              row.name
+            );
+            const control =
+              row.control === undefined || refused ? null : (
+                <span className="ml-auto flex h-6 flex-none items-center">
+                  {row.control}
+                </span>
+              );
+            const trailing =
+              row.sentence === undefined &&
+              row.value === undefined &&
+              control === null ? null : (
+                <>
+                  {row.sentence === undefined ? null : (
+                    <p
+                      id={sentenceId}
+                      className={cn(
+                        // A path in the sentence has no break point of its own.
+                        "m-0 min-w-[40%] flex-1 text-right font-ui text-meta wrap-anywhere",
+                        LIST_TOKENS[tone].sentence,
+                      )}
+                    >
+                      {row.sentence}
+                    </p>
+                  )}
+                  {row.value === undefined ? null : (
+                    <span className="ml-auto break-all text-right text-gray-11 text-meta">
+                      <MachineValue>{row.value}</MachineValue>
+                    </span>
+                  )}
+                  {control}
+                </>
+              );
+            return (
+              <DialogRow
+                key={row.key}
+                id={row.id}
+                lead={lead}
+                name={
+                  checklist !== null ? (
+                    <label
+                      htmlFor={boxId}
+                      className={cn(nameClass, !refused && "cursor-pointer")}
+                      title={row.title}
+                    >
+                      {name}
+                    </label>
+                  ) : (
+                    <span className={nameClass} title={row.title}>
+                      {name}
+                    </span>
+                  )
                 }
-                {...(refused
-                  ? {
-                      "aria-disabled": "true" as const,
-                      className: "size-4 cursor-not-allowed opacity-50",
-                      checked: false,
-                      readOnly: true,
-                      onClick: (event: MouseEvent) => event.preventDefault(),
-                    }
-                  : {
-                      className:
-                        "size-4 shrink-0 cursor-pointer accent-gray-12",
-                      checked: checklist.checked.has(row.key),
-                      disabled: checklist.isRunning,
-                      onChange: () => checklist.onToggle(row.key),
-                    })}
+                trailing={trailing}
+                under={row.choice ?? null}
+                consent={null}
+                tone={tone}
               />
-            ) : marked ? (
-              <span
-                aria-hidden="true"
-                className={cn("font-mono text-meta", STATUS_TOKENS[tone].mark)}
-              >
-                {LIST_TOKENS[tone].glyph}
-              </span>
-            ) : null;
-          // A name with its full text on hover stays on one line; any other
-          // wraps, since a sentence beside it keeps at least 40% of the row.
-          const nameClass = cn(
-            "min-w-0 text-row",
-            row.title === undefined ? "wrap-break-word" : "truncate",
-            row.muted ? "text-gray-11" : "text-gray-12",
-          );
-          const name = row.machineName ? (
-            <MachineValue>{row.name}</MachineValue>
-          ) : (
-            row.name
-          );
-          return (
-            <li
-              key={row.key}
-              id={row.id}
-              className={cn(
-                "flex min-h-row flex-col justify-center gap-y-tight px-cell py-tight",
-                LIST_TOKENS[tone].fill,
-                index < group.rows.length - 1 && cn("border-b", edge),
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-x-inline">
-                {lead}
-                {checklist !== null ? (
-                  <label
-                    htmlFor={boxId}
-                    className={cn(nameClass, !refused && "cursor-pointer")}
-                    title={row.title}
-                  >
-                    {name}
-                  </label>
-                ) : (
-                  <span className={nameClass} title={row.title}>
-                    {name}
-                  </span>
-                )}
-                {row.sentence === undefined ? null : (
-                  <p
-                    id={sentenceId}
-                    className={cn(
-                      // A path in the sentence has no break point of its own.
-                      "m-0 min-w-[40%] flex-1 text-right font-ui text-meta wrap-anywhere",
-                      LIST_TOKENS[tone].sentence,
-                    )}
-                  >
-                    {row.sentence}
-                  </p>
-                )}
-                {row.value === undefined ? null : (
-                  <span className="ml-auto break-all text-right text-gray-11 text-meta">
-                    <MachineValue>{row.value}</MachineValue>
-                  </span>
-                )}
-                {row.control === undefined || refused ? null : (
-                  <span className="ml-auto flex h-6 flex-none items-center">
-                    {row.control}
-                  </span>
-                )}
-              </div>
-              {row.choice === undefined ? null : (
-                <div className={cn(lead !== null && "pl-6")}>{row.choice}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </fieldset>
+            );
+          })}
+        </ul>
+      </fieldset>
+    </div>
   );
 }

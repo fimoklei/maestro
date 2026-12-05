@@ -1,0 +1,38 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { DialogTable } from "./dialog-table";
+
+const meta = {
+  title: "Shell/DialogTable",
+  component: DialogTable,
+  decorators: [
+    (Story) => (
+      <div className="flex w-full max-w-[560px] flex-col px-dialog">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    label: "Pending release",
+    placement: "panel",
+    columns: [
+      { name: "Skill", width: null },
+      { name: "Change", width: 24 },
+      { name: "Author", width: 18 },
+    ],
+    rows: [
+      { key: "research", cells: ["research", "Added", "Grace"] },
+      { key: "tdd", cells: ["tdd", "Changed", "Ada"] },
+      {
+        key: "test-first",
+        cells: ["tdd-legacy → test-first", "Renamed", "Ada"],
+      },
+      { key: "grilling", cells: ["grilling", "Deleted", "Linus"] },
+    ],
+  },
+} satisfies Meta<typeof DialogTable>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const OnThePanel: Story = {};

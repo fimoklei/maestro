@@ -139,6 +139,8 @@ export function ImportLocalEditsDialog({
       failure={failure}
       describedBy={null}
       fieldsChanged={checksChanged}
+      band={null}
+      below={null}
       onClose={onCancel}
     >
       {outcomes !== null ? (

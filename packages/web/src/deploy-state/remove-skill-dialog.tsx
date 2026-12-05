@@ -186,6 +186,8 @@ export function RemoveSkillDialog({
         ledgered ? [leadInId, ...rows.map((row) => row.id)].join(" ") : null
       }
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onCancel}
     >
       {body}

@@ -125,6 +125,8 @@ export function ProposeBatchDialog({
       }
       describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {confirming ? (

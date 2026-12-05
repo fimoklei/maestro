@@ -72,6 +72,8 @@ export function HarnessConfirmation({
         changes !== null ? changesId : loadNotice !== null ? noticeId : null
       }
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       {changes === null ? null : (
