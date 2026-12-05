@@ -105,7 +105,9 @@ export function BulkDeployDialog({
       title={bulkDeployTitle(count)}
       version={null}
       description={
-        report === null && description !== null ? (
+        report !== null ? (
+          `${report.heading}.`
+        ) : description !== null ? (
           <PhraseText copy={description} />
         ) : null
       }
@@ -122,7 +124,23 @@ export function BulkDeployDialog({
             checklist={null}
             live={null}
           />
-        ) : null
+        ) : (
+          <Report
+            lead={
+              report.notice === null && report.writtenTo === null ? null : (
+                <>
+                  {report.notice === null ? null : (
+                    <Notice trigger="user-action" notice={report.notice} />
+                  )}
+                  {report.writtenTo === null ? null : (
+                    <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
+                  )}
+                </>
+              )
+            }
+            groups={report.groups}
+          />
+        )
       }
       below={null}
       onClose={onClose}
@@ -141,22 +159,7 @@ export function BulkDeployDialog({
             onValueChange={onSelect}
           />
         </div>
-      ) : (
-        <Report
-          heading={report.heading}
-          lead={
-            <>
-              {report.notice === null ? null : (
-                <Notice trigger="user-action" notice={report.notice} />
-              )}
-              {report.writtenTo === null ? null : (
-                <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
-              )}
-            </>
-          }
-          groups={report.groups}
-        />
-      )}
+      ) : null}
     </Dialog>
   );
 }

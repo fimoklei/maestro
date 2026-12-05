@@ -199,6 +199,11 @@ const restarted = (
   >,
 ): RestartReport => ({ outcome: "read", missing: [], ...report });
 
+// The Report's summary opens the dialog's description.
+const summaryOf = (summary: string) => new RegExp(`^${summary}\\.`);
+const findSummary = (dialog: HTMLElement, summary: string) =>
+  waitFor(() => expect(dialog).toHaveAccessibleDescription(summaryOf(summary)));
+
 const NO_SUCH_RUN = { status: 404, body: { error: "no-such-run" } };
 
 async function proposeEleven() {
@@ -240,11 +245,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Proposed 3 of 3 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Proposed 3 of 3 changes");
     expect(batches).toHaveLength(1);
     expect(batches[0]?.items).toEqual(expect.arrayContaining(THREE));
     expect(batches[0]?.items).toHaveLength(3);
@@ -260,11 +261,9 @@ describe("proposing several changes from the selection bar", () => {
     }
     expect(within(proposed).getAllByText("Added")).toHaveLength(2);
     expect(within(proposed).getByText("Changed")).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(
-        "Review and merge each pull request on GitHub. Then select Create a release.",
-      ),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      "Proposed 3 of 3 changes. Review and merge each pull request on GitHub. Then select Create a release.",
+    );
   });
 
   it("keeps the Report after the re-read moves every proposed row out of Pending proposal", async () => {
@@ -302,9 +301,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 3 of 3 changes",
-    });
+    await findSummary(dialog, "Proposed 3 of 3 changes");
     await waitFor(() =>
       expect(
         screen.queryByRole("group", { name: /selected$/, hidden: true }),
@@ -314,9 +311,9 @@ describe("proposing several changes from the selection bar", () => {
     expect(screen.getByRole("dialog", { name: "Propose 3 changes" })).toBe(
       dialog,
     );
-    expect(
-      within(dialog).getByRole("heading", { name: "Proposed 3 of 3 changes" }),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      summaryOf("Proposed 3 of 3 changes"),
+    );
   });
 
   it("keeps the dialog open while the batch runs, then clears the selection once closed", async () => {
@@ -360,9 +357,7 @@ describe("proposing several changes from the selection bar", () => {
     expect(screen.getByRole("dialog")).toBe(dialog);
 
     release();
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 2 of 2 changes",
-    });
+    await findSummary(dialog, "Proposed 2 of 2 changes");
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);
 
@@ -423,9 +418,7 @@ describe("proposing several changes from the selection bar", () => {
         name: "Pull request #12, opens in a new tab",
       }),
     ).toBeNull();
-    expect(
-      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
-    ).toBeNull();
+    expect(dialog).not.toHaveAccessibleDescription(/^Proposed \d/);
     for (const region of document.querySelectorAll(
       '[role="status"], [aria-live]',
     )) {
@@ -435,16 +428,10 @@ describe("proposing several changes from the selection bar", () => {
     await vi.advanceTimersByTimeAsync(1000);
     await waitFor(() => expect(spinning("tdd")).not.toBeNull());
     expect(spinning("release-notes")).toBeNull();
-    expect(
-      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
-    ).toBeNull();
+    expect(dialog).not.toHaveAccessibleDescription(/^Proposed \d/);
 
     await vi.advanceTimersByTimeAsync(1000);
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Proposed 2 of 3 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Proposed 2 of 3 changes");
     await waitFor(() => expect(statusRegion()).toBe(""));
     const reads = calls.filter((call) => call === PROGRESS_READ).length;
     await vi.advanceTimersByTimeAsync(5000);
@@ -469,9 +456,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 1 of 3 changes",
-    });
+    await findSummary(dialog, "Proposed 1 of 3 changes");
     const failed = within(dialog).getByRole("region", {
       name: "Not proposed · 2",
     });
@@ -506,9 +491,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 1 of 3 changes",
-    });
+    await findSummary(dialog, "Proposed 1 of 3 changes");
     const missing = within(dialog).getByRole("region", {
       name: "Pull request missing · 2",
     });
@@ -555,11 +538,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Pushed 3 of 3 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Pushed 3 of 3 changes");
     expect(
       within(dialog).getAllByRole("link", {
         name: "Create pull request on GitHub",
@@ -592,9 +571,7 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
-    await within(dialog).findByRole("heading", {
-      name: "Pushed 3 of 3 changes",
-    });
+    await findSummary(dialog, "Pushed 3 of 3 changes");
     expect(within(dialog).getByText("Pull requests not opened")).toBeVisible();
     expect(
       within(dialog).getByText(
@@ -732,11 +709,7 @@ describe("proposing several changes from the selection bar", () => {
 
     await vi.advanceTimersByTimeAsync(10_000);
 
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Proposed 2 of 11 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Proposed 2 of 11 changes");
     expect(
       within(dialog).queryByText("Couldn't read the progress of these changes"),
     ).toBeNull();
@@ -772,11 +745,7 @@ describe("proposing several changes from the selection bar", () => {
 
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Proposed 2 of 11 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Proposed 2 of 11 changes");
     expect(restartReports).toEqual([
       { items: ELEVEN_NAMES.map(skillNamed), before: NONE_BEFORE },
     ]);
@@ -834,9 +803,7 @@ describe("proposing several changes from the selection bar", () => {
       name: "Propose 11 changes",
     });
 
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 11 of 11 changes",
-    });
+    await findSummary(dialog, "Proposed 11 of 11 changes");
     await waitFor(() =>
       expect(
         screen.queryByRole("group", { name: /selected$/, hidden: true }),
@@ -846,11 +813,9 @@ describe("proposing several changes from the selection bar", () => {
     expect(screen.getByRole("dialog", { name: "Propose 11 changes" })).toBe(
       dialog,
     );
-    expect(
-      within(dialog).getByRole("heading", {
-        name: "Proposed 11 of 11 changes",
-      }),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      summaryOf("Proposed 11 of 11 changes"),
+    );
   });
 
   it("sends a branch a restart left without a pull request to Create pull request", async () => {
@@ -883,9 +848,9 @@ describe("proposing several changes from the selection bar", () => {
         "The proposal branch is on GitHub without a pull request. On the Harness screen, select Create pull request in the menu.",
       ),
     ).toBeVisible();
-    expect(
-      within(dialog).getByRole("heading", { name: "Pushed 1 of 11 changes" }),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      summaryOf("Pushed 1 of 11 changes"),
+    );
     expect(
       within(dialog).getByRole("region", { name: "Not proposed · 10" }),
     ).toBeInTheDocument();
@@ -915,9 +880,7 @@ describe("proposing several changes from the selection bar", () => {
     expect(
       within(dialog).getByText("Maestro restarted and couldn't read GitHub."),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
-    ).toBeNull();
+    expect(dialog).not.toHaveAccessibleDescription(/^Proposed \d/);
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -959,9 +922,7 @@ describe("proposing several changes from the selection bar", () => {
       ),
     ).toBeInTheDocument();
     expect(restartReports).toEqual([]);
-    expect(
-      within(dialog).queryByRole("heading", { name: /^Proposed \d/ }),
-    ).toBeNull();
+    expect(dialog).not.toHaveAccessibleDescription(/^Proposed \d/);
   });
 
   it("states a refusal of the whole batch in the dialog", async () => {
@@ -978,9 +939,7 @@ describe("proposing several changes from the selection bar", () => {
       name: "Propose 3 changes",
     });
     expect(await within(dialog).findByText("Harness busy")).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("heading", { name: /^Proposed/ }),
-    ).toBeNull();
+    expect(dialog).not.toHaveAccessibleDescription(/^Proposed/);
   });
 
   it("asks first when the selection holds a deletion, with Deleted last and the others folded", async () => {
@@ -1002,15 +961,9 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 4 changes",
     });
-    // The origin is set apart in its own element, so the paragraph is matched whole.
-    expect(
-      within(dialog).getByText(
-        (_, element) =>
-          element?.tagName === "P" &&
-          element.textContent ===
-            "1 change deletes a skill from acme/harness when merged.",
-      ),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      "1 change deletes a skill from acme/harness when merged. Each change gets its own pull request. Your targets keep the skill until you update the targets to the new release.",
+    );
     expect(
       within(dialog).getByRole("button", { name: "Added · 2" }),
     ).toHaveAttribute("aria-expanded", "false");
@@ -1055,9 +1008,7 @@ describe("proposing several changes from the selection bar", () => {
       within(dialog).getByRole("button", { name: "Propose 4 changes" }),
     );
 
-    await within(dialog).findByRole("heading", {
-      name: "Proposed 2 of 4 changes",
-    });
+    await findSummary(dialog, "Proposed 2 of 4 changes");
     expect(batches).toHaveLength(1);
     expect(batches[0]?.items).toEqual(
       expect.arrayContaining([...THREE, requestOf(OLD_DEPLOY)]),
@@ -1186,11 +1137,7 @@ describe("reopening a run after a reload", () => {
 
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(
-      await within(dialog).findByRole("heading", {
-        name: "Proposed 3 of 3 changes",
-      }),
-    ).toBeInTheDocument();
+    await findSummary(dialog, "Proposed 3 of 3 changes");
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -20,6 +20,9 @@ import { REGISTER_STEP } from "./deploy-state-copy";
 import { REASON } from "./reason-copy";
 import { DISCARD_LOCAL_EDITS } from "./update-target-copy";
 
+export const IMPORT_LOCAL_EDITS_DESCRIPTION =
+  "Copies the edits into your clone, under Pending proposal.";
+
 export const importLocalEditsTitle = (target: string): string =>
   `${IMPORT_LOCAL_EDITS} from ${target}`;
 
@@ -75,7 +78,13 @@ export const importReportHeading = (landed: number, asked: number): string =>
 export const NOT_IMPORTED = "Not imported";
 export const IMPORTED = "Imported";
 // Shared by every import that lands rows under Pending proposal.
-export const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+
+export const importReportDescription = (
+  heading: string,
+  landed: number,
+): string =>
+  landed === 0 ? `${heading}.` : `${heading}. ${IMPORTED_NEXT_STEP}`;
 
 const NOT_CHECKED = {
   label: "Local edits not checked",

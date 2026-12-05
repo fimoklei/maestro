@@ -1,11 +1,19 @@
 import * as Radix from "@radix-ui/react-dialog";
-import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
+import {
+  isValidElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { CANCEL, CLOSE } from "./dialog-copy";
 import { GatedButton } from "./gated-button";
 import { Notice, type NoticeContent } from "./notice";
+import { Report } from "./report";
 import { ScreenFocusContext } from "./screen-focus";
 
 // Radix owns the portal, focus trap, focus return and scroll lock (#997); this
@@ -114,6 +122,7 @@ export function Dialog({
   const bodyless = children === null && band === null && below === null;
   const bandLast = below === null && failure === null;
   const hasDescription = description !== null && description !== undefined;
+  const announced = isValidElement(band) && band.type === Report;
   const describers =
     bodyless && failure !== null
       ? [failureId]
@@ -231,7 +240,9 @@ export function Dialog({
               </h2>
               {hasDescription ? (
                 <div
+                  key={announced ? "report" : "body"}
                   id={descriptionId}
+                  role={announced ? "status" : undefined}
                   className="font-ui text-gray-11 text-prose"
                 >
                   {description}

@@ -188,20 +188,26 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
-      description={ledgered ? REMOVE_ONLY_FROM_TARGETS : null}
+      description={
+        report !== null
+          ? `${report.heading}.`
+          : ledgered
+            ? REMOVE_ONLY_FROM_TARGETS
+            : null
+      }
       {...run}
       failure={failure}
       describedBy={
         ledgered ? [leadInId, ...rows.map((row) => row.id)].join(" ") : null
       }
       fieldsChanged={false}
-      band={band}
+      band={
+        report === null ? band : <Report lead={null} groups={report.groups} />
+      }
       below={below}
       onClose={onCancel}
     >
-      {report === null ? null : (
-        <Report heading={report.heading} groups={report.groups} />
-      )}
+      {null}
     </Dialog>
   );
 }

@@ -38,6 +38,9 @@ export const proposeBatchHeading = (
 export const NOT_PROPOSED = "Not proposed";
 export const PROPOSED = "Proposed";
 export const PROPOSED_NOTE = `Review and merge each pull request on GitHub. Then select ${CREATE_RELEASE}.`;
+
+export const proposeReportDescription = (summary: string, opened: boolean) =>
+  opened ? `${summary}. ${PROPOSED_NOTE}` : `${summary}.`;
 // A pushed branch whose pull request did not open: its next step, per row.
 export const PULL_REQUEST_MISSING = "Pull request missing";
 const BRANCH_WITHOUT_PULL_REQUEST =
@@ -115,8 +118,8 @@ export const deletionsKept = (skills: number, prompts: number): string[] => [
     : [
         plural(
           prompts,
-          "The prompt is kept until the next release.",
-          "The prompts are kept until the next release.",
+          "The prompt stays in Prompts until you create a release.",
+          "The prompts stay in Prompts until you create a release.",
         ),
       ]),
 ];

@@ -97,7 +97,7 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
-      description={null}
+      description={done === null ? null : `${done.heading}.`}
       {...run}
       failure={
         failure === null
@@ -112,8 +112,10 @@ export function BulkRemoveDialog({
       describedBy={described === "" ? null : described}
       fieldsChanged={false}
       band={
-        listed === null ||
-        listed.cost.length + listed.refused.length === 0 ? null : (
+        done !== null ? (
+          <Report lead={null} groups={reportGroups(done)} />
+        ) : listed === null ||
+          listed.cost.length + listed.refused.length === 0 ? null : (
           <GroupedList
             groups={[
               {
@@ -157,9 +159,9 @@ export function BulkRemoveDialog({
       }
       onClose={onCancel}
     >
-      {done !== null ? (
-        <Report heading={done.heading} groups={reportGroups(done)} />
-      ) : failure?.kind === "outcome-unknown" || grouped !== null ? null : (
+      {done !== null ||
+      failure?.kind === "outcome-unknown" ||
+      grouped !== null ? null : (
         <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
       )}
     </Dialog>

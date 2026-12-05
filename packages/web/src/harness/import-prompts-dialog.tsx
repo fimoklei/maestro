@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import {
   IMPORTED,
-  IMPORTED_NEXT_STEP,
+  importReportDescription,
   NOT_IMPORTED,
 } from "../deploy-state/import-local-edits-copy";
 import { Button } from "../ui/button";
@@ -15,6 +15,7 @@ import { importChecklistRows } from "./import-checklist-rows";
 import {
   CHOOSE_FILES,
   CHOOSE_FILES_FIRST,
+  IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsNotice,
   importPromptsReportHeading,
@@ -65,6 +66,8 @@ export function ImportPromptsDialog({
         }
       : group,
   );
+  const landed =
+    report?.outcomes.filter((outcome) => outcome.imported).length ?? 0;
   const run = dialogRun({
     source:
       report === null
@@ -91,7 +94,14 @@ export function ImportPromptsDialog({
     <Dialog
       title={IMPORT_PROMPTS}
       version={null}
-      description={null}
+      description={
+        report === null
+          ? IMPORT_PROMPTS_DESCRIPTION
+          : importReportDescription(
+              importPromptsReportHeading(landed, report.outcomes.length),
+              landed,
+            )
+      }
       {...run}
       failure={
         report === null ? (pasted.failure ?? importPromptsNotice(error)) : null
@@ -99,53 +109,64 @@ export function ImportPromptsDialog({
       // Every field states its own hint and its own refusal beside it.
       describedBy={null}
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
-      band={null}
+      band={
+        report === null ? (
+          listed ? (
+            <GroupedList
+              groups={listGroups}
+              checklist={{
+                checked,
+                onToggle: toggle,
+                isRunning: running,
+                firstBox: null,
+              }}
+              live={null}
+            />
+          ) : null
+        ) : (
+          <Report
+            lead={null}
+            groups={[
+              ...report.unsavedCategories,
+              {
+                tone: "failed",
+                label: NOT_IMPORTED,
+                rows: report.outcomes.flatMap((outcome) =>
+                  outcome.imported
+                    ? []
+                    : [
+                        {
+                          name: outcome.name,
+                          detail: PROMPT_FILE_REFUSALS[outcome.refusal],
+                        },
+                      ],
+                ),
+              },
+              {
+                tone: "good",
+                label: IMPORTED,
+                rows: report.outcomes.flatMap((outcome) =>
+                  outcome.imported
+                    ? [
+                        {
+                          name: outcome.name,
+                          change:
+                            CHANGE_WORD[
+                              outcome.mode === "update" ? "edit" : "addition"
+                            ],
+                        },
+                      ]
+                    : [],
+                ),
+              },
+            ]}
+          />
+        )
+      }
       below={null}
       onClose={close}
     >
-      {report !== null ? (
-        <Report
-          heading={importPromptsReportHeading(
-            report.outcomes.filter((outcome) => outcome.imported).length,
-            report.outcomes.length,
-          )}
-          groups={[
-            ...report.unsavedCategories,
-            {
-              tone: "failed",
-              label: NOT_IMPORTED,
-              rows: report.outcomes.flatMap((outcome) =>
-                outcome.imported
-                  ? []
-                  : [
-                      {
-                        name: outcome.name,
-                        detail: PROMPT_FILE_REFUSALS[outcome.refusal],
-                      },
-                    ],
-              ),
-            },
-            {
-              tone: "good",
-              label: IMPORTED,
-              note: IMPORTED_NEXT_STEP,
-              rows: report.outcomes.flatMap((outcome) =>
-                outcome.imported
-                  ? [
-                      {
-                        name: outcome.name,
-                        change:
-                          CHANGE_WORD[
-                            outcome.mode === "update" ? "edit" : "addition"
-                          ],
-                      },
-                    ]
-                  : [],
-              ),
-            },
-          ]}
-        />
-      ) : (
+      {report !== null ? null : (
         <>
           <SegmentedControl
             label={PROMPT_SOURCE_LABEL}
@@ -189,18 +210,6 @@ export function ImportPromptsDialog({
               </Button>
             </div>
           )}
-          {listed ? (
-            <GroupedList
-              groups={listGroups}
-              checklist={{
-                checked,
-                onToggle: toggle,
-                isRunning: running,
-                firstBox: null,
-              }}
-              live={null}
-            />
-          ) : null}
         </>
       )}
     </Dialog>

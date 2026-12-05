@@ -136,7 +136,9 @@ describe("Import skills' Category per row", () => {
 
     await user.click(dialog.getByRole("button", { name: "Import 2 skills" }));
 
-    await dialog.findByRole("heading", { name: "Imported 2 of 2 skills" });
+    await dialog.findByText(
+      "Imported 2 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       {
         items: [{ type: "skill", name: "code-review" }],
@@ -165,7 +167,9 @@ describe("Import skills' Category per row", () => {
 
     await user.click(dialog.getByRole("button", { name: "Import skill" }));
 
-    await dialog.findByRole("heading", { name: "Imported 1 of 1 skill" });
+    await dialog.findByText(
+      "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([]);
   });
 
@@ -182,7 +186,9 @@ describe("Import skills' Category per row", () => {
     await user.click(dialog.getByRole("checkbox", { name: "review" }));
     await user.click(dialog.getByRole("button", { name: "Import skill" }));
 
-    await dialog.findByRole("heading", { name: "Imported 1 of 1 skill" });
+    await dialog.findByText(
+      "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([]);
   });
 
@@ -200,7 +206,9 @@ describe("Import skills' Category per row", () => {
     expect(categoryOf(dialog, "tdd")).toHaveTextContent("Docs");
     await user.click(dialog.getByRole("button", { name: "Import 3 skills" }));
 
-    await dialog.findByRole("heading", { name: "Imported 3 of 3 skills" });
+    await dialog.findByText(
+      "Imported 3 of 3 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       {
         items: [

@@ -309,32 +309,6 @@ function SkillGroups({ preview }: { preview: UpdatePreview }) {
   );
 }
 
-function UpdateReport({
-  report,
-  preview,
-}: {
-  report: UpdateReportView;
-  preview: UpdatePreview;
-}) {
-  const writtenTo =
-    report.lines === null ? null : (
-      <FoldList legend={WRITTEN_TO} lines={report.lines} />
-    );
-  if (report.heading === null) {
-    return writtenTo;
-  }
-  return (
-    <>
-      <Report
-        heading={report.heading}
-        lead={writtenTo}
-        groups={report.groups}
-      />
-      <SkillGroups preview={preview} />
-    </>
-  );
-}
-
 // Prices an Update, asks for consent, and states what landed. The host owns the request.
 export function UpdateTargetDialog({
   targetName,
@@ -491,23 +465,35 @@ export function UpdateTargetDialog({
         })()}
       />
     );
+  const writtenTo =
+    report?.lines == null ? null : (
+      <FoldList legend={WRITTEN_TO} lines={report.lines} />
+    );
+  const reported =
+    report !== null && preview !== null && report.heading !== null
+      ? { heading: report.heading, groups: report.groups, preview }
+      : null;
 
   return (
     <Dialog
       title={heading}
       version={null}
-      description={description}
+      description={reported === null ? description : `${reported.heading}.`}
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={consented.length > 0}
       band={
-        band === null || band.rows.length === 0 ? null : (
+        reported !== null ? (
+          <Report lead={writtenTo} groups={reported.groups} />
+        ) : band === null || band.rows.length === 0 ? null : (
           <SkillBand rows={band.rows} consentsOf={consentsOf} />
         )
       }
       below={
-        preview === null || band === null ? null : (
+        reported !== null ? (
+          <SkillGroups preview={reported.preview} />
+        ) : preview === null || band === null ? null : (
           <Folds
             preview={preview}
             unchanged={band.unchanged}
@@ -518,7 +504,9 @@ export function UpdateTargetDialog({
       onClose={onCancel}
     >
       {report !== null && preview !== null ? (
-        <UpdateReport report={report} preview={preview} />
+        reported === null ? (
+          writtenTo
+        ) : null
       ) : preview === null ? (
         isLoading ? (
           <StatusLine>{LOADING_PREVIEW}</StatusLine>

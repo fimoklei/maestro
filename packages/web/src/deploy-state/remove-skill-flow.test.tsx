@@ -425,7 +425,7 @@ describe("RemoveSkillFlow", () => {
       502,
     );
     const groupOf = (name: string) =>
-      screen.getByText(name).closest("section")?.querySelector("h4")
+      screen.getByText(name).closest("section")?.querySelector("h3")
         ?.textContent;
 
     const renderPartialFailure = (preflight = cleanTools("claude", "codex")) =>
@@ -440,10 +440,7 @@ describe("RemoveSkillFlow", () => {
       await fail();
 
       expect(
-        screen.getByRole("heading", {
-          level: 3,
-          name: "Removed from 1 of 2 folders",
-        }),
+        screen.getByText("Removed from 1 of 2 folders."),
       ).toBeInTheDocument();
       expect(screen.queryByText("Writes to")).toBeNull();
     });
@@ -452,8 +449,8 @@ describe("RemoveSkillFlow", () => {
       renderPartialFailure();
       await fail();
 
-      expect(groupOf(AGENTS_PATH)).toBe("✕Not removed · 1");
-      expect(groupOf(CLAUDE_PATH)).toBe("✓Removed · 1");
+      expect(groupOf(AGENTS_PATH)).toBe("Not removed · 1");
+      expect(groupOf(CLAUDE_PATH)).toBe("Removed · 1");
       expect(
         screen.getAllByRole("listitem").map((row) => row.textContent),
       ).toEqual([AGENTS_PATH, CLAUDE_PATH]);
@@ -471,7 +468,7 @@ describe("RemoveSkillFlow", () => {
       });
       await fail();
 
-      expect(groupOf("…/me/project")).toBe("⚠Outcome unknown · 1");
+      expect(groupOf("…/me/project")).toBe("Outcome unknown · 1");
     });
 
     it("drops the cost it named before the attempt", async () => {

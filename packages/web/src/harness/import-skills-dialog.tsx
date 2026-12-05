@@ -5,8 +5,8 @@ import type {
 } from "@maestro/core";
 import {
   IMPORTED,
-  IMPORTED_NEXT_STEP,
   importConfirmLabel,
+  importReportDescription,
   importReportHeading,
   NO_SKILL_QUALIFIES,
   NOT_IMPORTED,
@@ -25,6 +25,7 @@ import type { ImportRow } from "./import-checklist-groups";
 import { importChecklistRows } from "./import-checklist-rows";
 import {
   folderBlockerNotice,
+  IMPORT_SKILLS_DESCRIPTION,
   IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
   NO_SKILL_FOLDERS,
@@ -99,6 +100,7 @@ export function ImportSkillsDialog({
   onImport: () => void;
 }) {
   const outcomes = report?.outcomes ?? null;
+  const landed = (outcomes ?? []).filter((row) => row.refusal === null);
   const rows = checklist.rows ?? [];
   const ready = rows.filter((row) => row.refusal === null);
   const count = checklist.checked.size;
@@ -142,51 +144,71 @@ export function ImportSkillsDialog({
     <Dialog
       title={IMPORT_SKILLS}
       version={null}
-      description={null}
+      description={
+        outcomes === null
+          ? IMPORT_SKILLS_DESCRIPTION
+          : importReportDescription(
+              importReportHeading(landed.length, outcomes.length),
+              landed.length,
+            )
+      }
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={sourceText !== ""}
-      band={null}
-      below={null}
-      onClose={onClose}
-    >
-      {outcomes !== null ? (
-        <Report
-          heading={importReportHeading(
-            outcomes.filter((row) => row.refusal === null).length,
-            outcomes.length,
-          )}
-          groups={[
-            ...(report?.unsavedCategories ?? []),
-            {
-              tone: "failed",
-              label: NOT_IMPORTED,
-              rows: outcomes.flatMap((row) =>
-                row.refusal === null
-                  ? []
-                  : [
-                      {
-                        name: shownName(row),
-                        detail: skillFolderRefusal(row.refusal),
-                      },
-                    ],
-              ),
-            },
-            {
-              tone: "good",
-              label: IMPORTED,
-              note: IMPORTED_NEXT_STEP,
-              rows: outcomes
-                .filter((row) => row.refusal === null)
-                .map(({ name, replaces }) => ({
+      band={
+        outcomes === null ? (
+          rows.length === 0 ? null : (
+            <GroupedList
+              groups={importChecklistRows(
+                checklist,
+                skillFolderRefusal,
+                isRunning,
+              )}
+              checklist={{
+                checked: checklist.checked,
+                onToggle: checklist.toggle,
+                isRunning,
+                firstBox: null,
+              }}
+              live={null}
+            />
+          )
+        ) : (
+          <Report
+            lead={null}
+            groups={[
+              ...(report?.unsavedCategories ?? []),
+              {
+                tone: "failed",
+                label: NOT_IMPORTED,
+                rows: outcomes.flatMap((row) =>
+                  row.refusal === null
+                    ? []
+                    : [
+                        {
+                          name: shownName(row),
+                          detail: skillFolderRefusal(row.refusal),
+                        },
+                      ],
+                ),
+              },
+              {
+                tone: "good",
+                label: IMPORTED,
+                rows: landed.map(({ name, replaces }) => ({
                   name,
                   change: CHANGE_WORD[replaces ? "edit" : "addition"],
                 })),
-            },
-          ]}
-        />
-      ) : (
+              },
+            ]}
+          />
+        )
+      }
+      below={null}
+      onClose={onClose}
+    >
+      {outcomes !== null ? null : (
         <>
           <div className="flex flex-col gap-inline">
             {/* Scanned right after a pick, and once a typed path is left. */}
@@ -211,22 +233,6 @@ export function ImportSkillsDialog({
           {load.kind === "loading" ? (
             <StatusLine>{READING_FOLDER}</StatusLine>
           ) : null}
-          {rows.length === 0 ? null : (
-            <GroupedList
-              groups={importChecklistRows(
-                checklist,
-                skillFolderRefusal,
-                isRunning,
-              )}
-              checklist={{
-                checked: checklist.checked,
-                onToggle: checklist.toggle,
-                isRunning,
-                firstBox: null,
-              }}
-              live={null}
-            />
-          )}
         </>
       )}
     </Dialog>

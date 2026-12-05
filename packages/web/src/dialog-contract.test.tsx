@@ -1543,6 +1543,105 @@ describe.each(WHAT_CHANGES)("$file", ({ file, sentence }) => {
   });
 });
 
+const IMPORTED_NEXT =
+  "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.";
+
+describe.each([
+  {
+    file: "deploy-state/import-local-edits-dialog.tsx",
+    landed: () =>
+      importLocalEditsDialog({
+        outcomes: [
+          { name: "tdd", refusal: null },
+          { name: "review", refusal: "harness-copy-uncommitted" },
+        ],
+      }),
+    landedSummary: "Imported 1 of 2 skills.",
+    none: () =>
+      importLocalEditsDialog({
+        outcomes: [{ name: "review", refusal: "harness-copy-uncommitted" }],
+      }),
+    noneSummary: "Imported 0 of 1 skill.",
+  },
+  {
+    file: "harness/import-skills-dialog.tsx",
+    landed: () =>
+      importSkillsDialog({
+        report: {
+          outcomes: [
+            { entry: "tdd", name: "tdd", refusal: null, replaces: false },
+            {
+              entry: "lint",
+              name: "lint",
+              refusal: "name-taken",
+              replaces: false,
+            },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    landedSummary: "Imported 1 of 2 skills.",
+    none: () =>
+      importSkillsDialog({
+        report: {
+          outcomes: [
+            {
+              entry: "lint",
+              name: "lint",
+              refusal: "name-taken",
+              replaces: false,
+            },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    noneSummary: "Imported 0 of 1 skill.",
+  },
+  {
+    file: "harness/import-prompts-dialog.tsx",
+    landed: () =>
+      importPromptsDialog({
+        report: {
+          outcomes: [
+            { name: "release-notes", imported: true, mode: "add" },
+            { name: "standup", imported: false, refusal: "prompt-taken" },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    landedSummary: "Imported 1 of 2 prompts.",
+    none: () =>
+      importPromptsDialog({
+        report: {
+          outcomes: [
+            { name: "standup", imported: false, refusal: "prompt-taken" },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    noneSummary: "Imported 0 of 1 prompt.",
+  },
+])("$file Report", (row) => {
+  it("states the summary, then the next step, as its description only", () => {
+    render(row.landed());
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      `${row.landedSummary} ${IMPORTED_NEXT}`,
+    );
+    expect(screen.getAllByText(IMPORTED_NEXT, { exact: false })).toHaveLength(
+      1,
+    );
+  });
+
+  it("states the summary alone when nothing landed", () => {
+    render(row.none());
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      row.noneSummary,
+    );
+  });
+});
+
 /** A dialog that adds a row, run on its screen up to a successful add. */
 type AddsARow = {
   file: string;
@@ -1600,6 +1699,21 @@ describe.each([
     file: "settings/add-category-dialog.tsx",
     render: () => addCategoryDialog("Docs"),
     description: null,
+  },
+  {
+    file: "deploy-state/import-local-edits-dialog.tsx",
+    render: () => importLocalEditsDialog({}),
+    description: "Copies the edits into your clone, under Pending proposal.",
+  },
+  {
+    file: "harness/import-skills-dialog.tsx",
+    render: () => importSkillsDialog({}),
+    description: "Copies the skills into your clone, under Pending proposal.",
+  },
+  {
+    file: "harness/import-prompts-dialog.tsx",
+    render: () => importPromptsDialog({}),
+    description: "Adds the prompts to your clone, under Pending proposal.",
   },
   {
     file: "settings/rename-category-dialog.tsx",
