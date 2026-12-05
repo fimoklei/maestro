@@ -179,7 +179,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
   });

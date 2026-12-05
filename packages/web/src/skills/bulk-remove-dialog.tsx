@@ -93,7 +93,7 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
-      width={640}
+      description={null}
       {...run}
       failure={
         failure === null

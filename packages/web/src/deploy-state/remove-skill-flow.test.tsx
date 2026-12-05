@@ -337,7 +337,10 @@ describe("RemoveSkillFlow", () => {
       const busy = await removing();
       expect(busy).toHaveAttribute("aria-disabled", "true");
       expect(busy).not.toHaveTextContent("tdd");
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("cannot be dismissed with Escape", async () => {
@@ -573,7 +576,7 @@ describe("RemoveSkillFlow", () => {
       expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
     });
 
-    it("describes ✕ by the panel's busy label while that confirm runs", async () => {
+    it("describes the leave control by the panel's busy label while that confirm runs", async () => {
       const first = restated();
       let attempts = 0;
       renderFlow({
@@ -590,8 +593,7 @@ describe("RemoveSkillFlow", () => {
 
       await waitFor(() =>
         expectTooltipCause(
-          // The header ✕ comes first; the leave control is the last Close.
-          screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement,
+          screen.getByRole("button", { name: /^(Cancel|Close)$/ }),
           "Removing…",
         ),
       );
@@ -957,7 +959,7 @@ describe("RemoveSkillFlow", () => {
 
       expect(
         screen.getAllByRole("button").map((control) => control.textContent),
-      ).toEqual(["", "Close"]);
+      ).toEqual(["Close"]);
       await userEvent.click(footerClose());
       expect(onCancel).toHaveBeenCalledTimes(1);
     });

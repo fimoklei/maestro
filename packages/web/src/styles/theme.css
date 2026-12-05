@@ -99,11 +99,12 @@
   --spacing-control: 2rem;
   --spacing-control-row: 1.5rem;
 
-  /* the 4px base, six steps, no half steps → p-cell / gap-inline / mt-section */
+  /* the 4px base, seven steps, no half steps → p-cell / gap-inline / mt-section */
   --spacing-tight: 0.25rem;
   --spacing-inline: 0.5rem;
   --spacing-cell: 0.75rem;
   --spacing-panel: 1rem;
+  --spacing-dialog: 1.25rem;
   --spacing-section: 1.5rem;
   --spacing-page: 2rem;
 

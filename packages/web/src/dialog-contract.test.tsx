@@ -1282,8 +1282,6 @@ const OPENS_A_DIALOG =
 const RENDERS_A_FIELD =
   /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
-// Only a Report or a checklist needs the wide dialog.
-const SHOWS_REPORT_OR_CHECKLIST = /from "\.\.\/ui\/report"|checklist=\{\{/;
 
 // Radix registers its outside listener on the next tick, and dismisses on
 // pointerdown.
@@ -1384,33 +1382,36 @@ describe("every dialog", () => {
     ).toEqual(withNotice);
   });
 
-  it("opens at 640px only where a Report or a checklist can show", () => {
-    const widths = ON_DIALOG.map((row) => ({
-      file: row.file,
-      width: /width=\{(\d+)\}/.exec(sourceOf(row.file))?.[1],
-    }));
+  it("opens at the one width, choosing none of its own", () => {
+    const withWidth = ON_DIALOG.filter((row) =>
+      /\bwidth=\{/.test(sourceOf(row.file)),
+    ).map((row) => row.file);
 
-    expect(widths).toEqual(
-      ON_DIALOG.map((row) => ({
-        file: row.file,
-        width: SHOWS_REPORT_OR_CHECKLIST.test(sourceOf(row.file))
-          ? "640"
-          : "480",
-      })),
-    );
+    expect(withWidth).toEqual([]);
   });
 
   describe.each(ON_DIALOG)("$file", (row) => {
-    it("has a heading and a ✕ Close", async () => {
+    it("has a heading, no ✕, and one leave control that closes it", async () => {
       const onClose = vi.fn();
       render(row.render({ running: false, onClose }));
 
       expect(
         screen.getByRole("heading", { level: 2, name: row.heading }),
       ).toBeInTheDocument();
-      await userEvent.click(
-        screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement,
-      );
+      const [leave, ...more] = screen.getAllByRole("button", {
+        name: /^(Cancel|Close)$/,
+      });
+      expect(more).toEqual([]);
+      await userEvent.click(leave as HTMLElement);
+
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("closes on Escape while idle", async () => {
+      const onClose = vi.fn();
+      render(row.render({ running: false, onClose }));
+
+      await userEvent.keyboard("{Escape}");
 
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -1422,10 +1423,9 @@ describe("every dialog", () => {
       await userEvent.keyboard("{Escape}");
 
       expect(onClose).not.toHaveBeenCalled();
-      expectTooltipCause(
-        screen.getByRole("button", { name: "Close" }),
-        /^\S.*…$/,
-      );
+      const leave = screen.getByRole("button", { name: /^(Cancel|Close)$/ });
+      expect(leave).toHaveAttribute("aria-disabled", "true");
+      expectTooltipCause(leave, /^\S.*…$/);
     });
 
     it.runIf(/tone: "danger"/.test(sourceOf(row.file)))(

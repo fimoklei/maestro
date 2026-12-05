@@ -188,7 +188,7 @@ Pick the form from this table. Add no other form, and no banner.
   its Report follows in the same dialog.
 - Build every dialog on `Dialog`: one width, 560px, top-aligned at 96px; in
   a window too low for it the offset goes and the whole dialog scrolls. Use a
-  gray 1 panel. Put the title in the body, `text-heading` semibold in gray 12,
+  gray 1 panel with `p-dialog` (20px) padding. Put the title in the body, `text-heading` semibold in gray 12,
   with no header band and no ✕; Escape and the leave control close it. Put the
   description 8px under it: one or two sentences in gray 11, the dialog's
   `aria-describedby`. End with a footer band on gray 2 with a top border, the

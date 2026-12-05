@@ -134,7 +134,7 @@ export function ImportLocalEditsDialog({
     <Dialog
       title={importLocalEditsTitle(targetName)}
       version={null}
-      width={640}
+      description={null}
       {...run}
       failure={failure}
       describedBy={null}

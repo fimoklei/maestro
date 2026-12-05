@@ -6,7 +6,7 @@ const frame = (title: string, body: string) => (
   <Dialog
     title={title}
     version={null}
-    width={480}
+    description={null}
     phase="idle"
     action={null}
     failure={null}

@@ -100,7 +100,7 @@ export function BulkDeployDialog({
     <Dialog
       title={bulkDeployTitle(count)}
       version={null}
-      width={640}
+      description={null}
       {...run}
       // A failed request never reads as zeroed counts: those would claim a
       // clean run nobody saw (#292).

@@ -7,7 +7,6 @@ const meta = {
   args: {
     title: "Update target",
     version: null,
-    width: 480,
     phase: "idle",
     action: {
       label: "Update target",
@@ -17,6 +16,7 @@ const meta = {
       onRun: () => {},
     },
     failure: null,
+    description: null,
     describedBy: null,
     fieldsChanged: false,
     onClose: () => {},
@@ -74,5 +74,5 @@ export const Failure: Story = {
 
 // Once an outcome shows and nothing is left to run, Close is the one step.
 export const Outcome: Story = {
-  args: { width: 640, phase: "outcome", action: null },
+  args: { phase: "outcome", action: null },
 };

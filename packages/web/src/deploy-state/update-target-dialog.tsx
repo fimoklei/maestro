@@ -385,7 +385,7 @@ export function UpdateTargetDialog({
     <Dialog
       title={heading}
       version={null}
-      width={640}
+      description={null}
       {...run}
       failure={failure}
       describedBy={preview === null ? null : leadInId}

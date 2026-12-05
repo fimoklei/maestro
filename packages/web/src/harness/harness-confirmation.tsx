@@ -57,7 +57,7 @@ export function HarnessConfirmation({
     <Dialog
       title={title}
       version={null}
-      width={480}
+      description={null}
       phase={running ? "running" : "idle"}
       action={{
         label: action.label,

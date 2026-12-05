@@ -414,7 +414,11 @@
       },
       "panel": {
         "value": "1rem",
-        "purpose": "The inner edge of a panel or a dialog."
+        "purpose": "The inner edge of a panel."
+      },
+      "dialog": {
+        "value": "1.25rem",
+        "purpose": "The inner edge of a dialog's title, body and footer."
       },
       "section": {
         "value": "1.5rem",

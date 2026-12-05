@@ -1,13 +1,10 @@
 import * as Radix from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { CANCEL, CLOSE } from "./dialog-copy";
 import { GatedButton } from "./gated-button";
-import { Icon } from "./icon";
-import { IconButton } from "./icon-button";
 import { Notice, type NoticeContent } from "./notice";
 import { ScreenFocusContext } from "./screen-focus";
 
@@ -16,12 +13,6 @@ import { ScreenFocusContext } from "./screen-focus";
 
 // The leave control a destructive dialog opens its focus on.
 const CANCEL_MARK = "data-dialog-cancel";
-
-// Tailwind reads whole class names, so each is written out.
-const WIDTH = {
-  480: "max-w-[480px]",
-  640: "max-w-[640px]",
-} as const;
 
 type DialogAction = {
   label: string;
@@ -37,7 +28,7 @@ type DialogAction = {
 /**
  * The phase and the footer action together. A write runs from the footer
  * action, or, with no footer action, from a control in the body whose busy
- * label the ✕ gives as its cause while it runs.
+ * label the leave control gives as its cause while it runs.
  */
 export type DialogRun =
   | { phase: "idle" | "running" | "outcome"; action: DialogAction }
@@ -78,9 +69,10 @@ export type DialogProps = DialogRun & {
   title: string;
   /** The one mono part, appended to the title. */
   version: string | null;
-  width: 480 | 640;
   /** Stated directly above the footer. */
   failure: NoticeContent | null;
+  /** Set under the title; the dialog's accessible description. */
+  description: ReactNode;
   describedBy: string | null;
   fieldsChanged: boolean;
   onClose: () => void;
@@ -91,8 +83,8 @@ export type DialogProps = DialogRun & {
 export function Dialog({
   title,
   version,
-  width,
   failure,
+  description,
   describedBy,
   fieldsChanged,
   onClose,
@@ -114,7 +106,21 @@ export function Dialog({
       ? "primary"
       : "quiet";
   const failureId = useId();
+  const descriptionId = useId();
   const bodyless = children === null;
+  const hasDescription = description !== null && description !== undefined;
+  const describers =
+    bodyless && failure !== null
+      ? [failureId]
+      : [hasDescription ? descriptionId : null, describedBy].filter(
+          (id) => id !== null,
+        );
+  const busyLabel =
+    run.phase === "running-in-body"
+      ? run.busyLabel
+      : run.phase === "running"
+        ? ACTIONS[run.action.verb].busy
+        : null;
 
   // Below a long body a new failure would sit out of view; focus stays put.
   const failureRef = useRef<HTMLDivElement>(null);
@@ -138,150 +144,174 @@ export function Dialog({
       }}
     >
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-50 bg-backdrop" />
-        <Radix.Content
-          ref={panelRef}
-          aria-modal="true"
-          aria-label={version === null ? title : `${title} ${version}`}
-          aria-describedby={
-            (bodyless && failure !== null ? failureId : describedBy) ??
-            undefined
-          }
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            // The cockpit's Select is a combobox button; the native select
-            // Radix hides beside it for form submits is skipped.
-            const target = danger
-              ? `[${CANCEL_MARK}]`
-              : "input:not([disabled]), textarea:not([disabled]), select:not([disabled]):not([aria-hidden]), [role=combobox]:not([disabled])";
-            const landing =
-              panelRef.current?.querySelector<HTMLElement>(target);
-            // Opened by mouse, Cancel would otherwise take focus unseen.
-            (landing ?? panelRef.current)?.focus({ focusVisible: danger });
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // A close that sent the reader on — a pane that took focus — keeps
-            // them there; only a lost focus goes back to the opener.
-            const active = document.activeElement;
-            const lost =
-              active === null ||
-              active === document.body ||
-              panelRef.current?.contains(active) === true;
-            if (!lost) return;
-            // An opener that left with its row, or never stood (a ⋮ item that
-            // opened a pane and this dialog), leaves it to the screen.
-            const opener = openerRef.current;
-            if (
-              opener instanceof HTMLElement &&
-              opener !== document.body &&
-              opener.isConnected
-            ) {
-              opener.focus();
-            } else {
-              screenFocus?.();
+        <Radix.Overlay className="fixed inset-0 z-50 overflow-y-auto bg-backdrop">
+          <Radix.Content
+            ref={panelRef}
+            aria-modal="true"
+            aria-label={version === null ? title : `${title} ${version}`}
+            aria-describedby={
+              describers.length === 0 ? undefined : describers.join(" ")
             }
-          }}
-          onEscapeKeyDown={(event) => {
-            // An open menu in the body, such as the category menu, takes
-            // Escape for itself; the dialog stays.
-            const target = event.target;
-            if (
-              target instanceof Element &&
-              target.closest('[role="combobox"][aria-expanded="true"]')
-            ) {
+            onOpenAutoFocus={(event) => {
               event.preventDefault();
-            }
-          }}
-          onInteractOutside={(event) => {
-            // A click outside must not discard typed work.
-            if (running || fieldsChanged) event.preventDefault();
-          }}
-          className={cn(
-            // Top-aligned, not centred: a growing dialog keeps its header
-            // still. Capped, so a long body scrolls instead of pushing the
-            // footer off the screen.
-            "-translate-x-1/2 fixed top-24 left-1/2 z-50 flex max-h-[calc(100vh-9rem)] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-float border border-gray-7 bg-gray-2 shadow-float outline-none",
-            WIDTH[width],
-          )}
-        >
-          <div className="flex h-12 shrink-0 items-center justify-between gap-inline border-edge border-b pr-cell pl-panel">
-            <h2 className="m-0 truncate font-semibold font-ui text-gray-12 text-heading">
-              {title}
-              {version === null ? null : (
-                <>
-                  {" "}
-                  <span className="font-mono">{version}</span>
-                </>
-              )}
-            </h2>
-            <IconButton
-              label={CLOSE}
-              variant="ghost"
-              unavailable={
-                run.phase === "running-in-body"
-                  ? run.busyLabel
-                  : run.phase === "running"
-                    ? ACTIONS[run.action.verb].busy
-                    : undefined
-              }
-              onClick={onClose}
-            >
-              <Icon of={X} />
-            </IconButton>
-          </div>
-          {/* One form, so Enter in a field runs the action. */}
-          <form
-            className="flex min-h-0 flex-col"
-            onSubmit={(event) => {
+              // The cockpit's Select is a combobox button; the native select
+              // Radix hides beside it for form submits is skipped.
+              const target = danger
+                ? `[${CANCEL_MARK}]`
+                : "input:not([disabled]), textarea:not([disabled]), select:not([disabled]):not([aria-hidden]), [role=combobox]:not([disabled])";
+              const landing =
+                panelRef.current?.querySelector<HTMLElement>(target);
+              // Opened by mouse, Cancel would otherwise take focus unseen.
+              (landing ?? panelRef.current)?.focus({ focusVisible: danger });
+            }}
+            onCloseAutoFocus={(event) => {
               event.preventDefault();
-              // aria-disabled does not stop Enter from submitting, so the
-              // refusal lives here.
-              if (action !== null && !running && action.unavailable === null) {
-                action.onRun();
+              // A close that sent the reader on — a pane that took focus — keeps
+              // them there; only a lost focus goes back to the opener.
+              const active = document.activeElement;
+              const lost =
+                active === null ||
+                active === document.body ||
+                panelRef.current?.contains(active) === true;
+              if (!lost) return;
+              // An opener that left with its row, or never stood (a ⋮ item that
+              // opened a pane and this dialog), leaves it to the screen.
+              const opener = openerRef.current;
+              if (
+                opener instanceof HTMLElement &&
+                opener !== document.body &&
+                opener.isConnected
+              ) {
+                opener.focus();
+              } else {
+                screenFocus?.();
               }
             }}
+            onEscapeKeyDown={(event) => {
+              // An open menu in the body, such as the category menu, takes
+              // Escape for itself; the dialog stays.
+              const target = event.target;
+              if (
+                target instanceof Element &&
+                target.closest('[role="combobox"][aria-expanded="true"]')
+              ) {
+                event.preventDefault();
+              }
+            }}
+            onInteractOutside={(event) => {
+              // A click outside must not discard typed work.
+              if (running || fieldsChanged) event.preventDefault();
+            }}
+            className={cn(
+              // Top-aligned, not centred: a growing dialog keeps its title still.
+              // Capped, so a long body scrolls and the footer stays on screen.
+              "mx-auto mt-24 mb-panel flex max-h-[calc(100vh-7rem)] w-[calc(100%-2rem)] max-w-[560px] flex-col overflow-hidden rounded-float border border-gray-7 bg-gray-1 shadow-float outline-none",
+              "[@media(max-height:30rem)]:mt-panel [@media(max-height:30rem)]:max-h-none [@media(max-height:30rem)]:overflow-visible",
+            )}
           >
-            {/* Only the footer stays outside the scroll, so a tall failure at
-                200% zoom never pushes it off the panel. */}
             <div
               className={cn(
-                "flex min-h-0 flex-col gap-cell overflow-y-auto font-ui text-gray-12 text-prose",
-                bodyless && failure === null ? null : "p-panel",
+                "flex shrink-0 flex-col gap-inline px-dialog pt-dialog",
+                bodyless && failure === null ? "pb-dialog" : null,
               )}
             >
-              {children}
+              <h2 className="m-0 break-words font-semibold font-ui text-gray-12 text-heading">
+                {title}
+                {version === null ? null : (
+                  <>
+                    {" "}
+                    <span className="font-mono">{version}</span>
+                  </>
+                )}
+              </h2>
+              {hasDescription ? (
+                <div
+                  id={descriptionId}
+                  className="font-ui text-gray-11 text-prose"
+                >
+                  {description}
+                </div>
+              ) : null}
+            </div>
+            {/* One form, so Enter in a field runs the action. */}
+            <form
+              className="flex min-h-0 flex-col"
+              onSubmit={(event) => {
+                event.preventDefault();
+                // aria-disabled does not stop Enter from submitting, so the
+                // refusal lives here.
+                if (
+                  action !== null &&
+                  !running &&
+                  action.unavailable === null
+                ) {
+                  action.onRun();
+                }
+              }}
+            >
+              {/* Only the footer stays outside the scroll, so a tall failure at
+                200% zoom never pushes it off the panel. */}
               <div
-                ref={failureRef}
-                // Out of flow while empty, so it adds no gap under the body.
-                className={failure === null ? "sr-only" : undefined}
+                className={cn(
+                  "flex min-h-0 flex-col gap-cell overflow-y-auto overflow-x-hidden font-ui text-gray-12 text-prose",
+                  bodyless && failure === null ? null : "p-dialog",
+                )}
               >
-                <Notice id={failureId} trigger="user-action" notice={failure} />
+                {children}
+                <div
+                  ref={failureRef}
+                  // Out of flow while empty, so it adds no gap under the body.
+                  className={failure === null ? "sr-only" : undefined}
+                >
+                  <Notice
+                    id={failureId}
+                    trigger="user-action"
+                    notice={failure}
+                  />
+                </div>
               </div>
-            </div>
-            <div className="flex shrink-0 items-center justify-between gap-inline border-edge border-t px-panel py-cell">
-              <Button
-                variant={lone ? "primary" : "quiet"}
-                className={lone ? "ml-auto" : undefined}
-                disabled={running}
-                {...{ [CANCEL_MARK]: "" }}
-                onClick={onClose}
-              >
-                {leave}
-              </Button>
-              {action === null ? null : (
-                <ActionButton
-                  action={action}
-                  variant={variant}
-                  running={running}
+              <div className="flex shrink-0 items-center justify-between gap-inline border-edge border-t bg-gray-2 px-dialog py-cell">
+                <LeaveButton
+                  label={leave}
+                  busyLabel={busyLabel}
+                  lone={lone}
+                  onClose={onClose}
                 />
-              )}
-            </div>
-          </form>
-        </Radix.Content>
+                {action === null ? null : (
+                  <ActionButton
+                    action={action}
+                    variant={variant}
+                    running={running}
+                  />
+                )}
+              </div>
+            </form>
+          </Radix.Content>
+        </Radix.Overlay>
       </Radix.Portal>
     </Radix.Root>
   );
+}
+
+function LeaveButton({
+  label,
+  busyLabel,
+  lone,
+  onClose,
+}: {
+  label: string;
+  busyLabel: string | null;
+  lone: boolean;
+  onClose: () => void;
+}) {
+  const props = {
+    variant: lone ? "primary" : "quiet",
+    className: lone ? "ml-auto" : undefined,
+    [CANCEL_MARK]: "",
+    onClick: onClose,
+  } as const;
+  if (busyLabel === null) return <Button {...props}>{label}</Button>;
+  return <GatedButton {...props} label={label} unavailable={busyLabel} />;
 }
 
 // Submits the form, which owns the refusals; it never runs the action itself.

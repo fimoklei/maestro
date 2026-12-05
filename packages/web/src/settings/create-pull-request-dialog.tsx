@@ -157,7 +157,7 @@ export function CreatePullRequestDialog({
     <Dialog
       title={texts.title}
       version={null}
-      width={480}
+      description={null}
       {...dialogRun({
         source: creatable
           ? {

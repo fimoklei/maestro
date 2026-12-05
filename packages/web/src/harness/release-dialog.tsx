@@ -78,7 +78,7 @@ export function ReleaseDialog({
     <Dialog
       title={`${PUBLISH_RELEASE} for ${repoName}`}
       version={null}
-      width={480}
+      description={null}
       phase={publishing ? "running" : "idle"}
       // It pushes a tag to GitHub, so it is confirmed like a deletion.
       action={{

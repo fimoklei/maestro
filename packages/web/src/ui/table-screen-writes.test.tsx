@@ -117,7 +117,7 @@ function PlantDialog({
     <Dialog
       title="Plant fruit"
       version={null}
-      width={480}
+      description={null}
       phase={write.phase}
       action={{
         label: "Plant fruit",
@@ -167,7 +167,7 @@ describe("a write on a table screen", () => {
     expect(region()).toHaveTextContent("Deploying…");
     expect(
       within(dialog()).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     expect(dialog()).toBeInTheDocument();
   });

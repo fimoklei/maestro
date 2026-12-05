@@ -28,7 +28,7 @@ export function UnregisterDialog({
     <Dialog
       title={unregisterTitle(name)}
       version={null}
-      width={480}
+      description={null}
       phase={phase}
       action={{
         label: UNREGISTER_REPOSITORY,

@@ -68,7 +68,7 @@ export function CopyHarnessCategoriesDialog({
     <Dialog
       title={COPY_HARNESS_CATEGORIES}
       version={null}
-      width={480}
+      description={null}
       {...run}
       failure={failure}
       describedBy={preview === null ? null : introId}

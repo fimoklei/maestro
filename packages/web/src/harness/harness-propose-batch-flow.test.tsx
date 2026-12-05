@@ -354,11 +354,8 @@ describe("proposing several changes from the selection bar", () => {
       within(dialog).getByRole("group", { name: "Changed · 1" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: "Close" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBe(dialog);
 

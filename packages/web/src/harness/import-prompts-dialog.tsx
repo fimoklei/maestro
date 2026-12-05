@@ -91,7 +91,7 @@ export function ImportPromptsDialog({
     <Dialog
       title={IMPORT_PROMPTS}
       version={null}
-      width={640}
+      description={null}
       {...run}
       failure={
         report === null ? (pasted.failure ?? importPromptsNotice(error)) : null

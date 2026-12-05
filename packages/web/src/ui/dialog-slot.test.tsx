@@ -21,7 +21,7 @@ function RenameDialog({
     <Dialog
       title="Rename"
       version={null}
-      width={480}
+      description={null}
       phase="idle"
       action={null}
       failure={null}
@@ -45,7 +45,7 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       title="Remove"
       version={null}
-      width={480}
+      description={null}
       phase="idle"
       action={null}
       failure={null}
@@ -101,7 +101,7 @@ function RowRemoveDialog({
     <Dialog
       title={`Remove ${name}`}
       version={null}
-      width={480}
+      description={null}
       phase="idle"
       action={null}
       failure={null}

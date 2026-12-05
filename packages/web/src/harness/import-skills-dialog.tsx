@@ -142,7 +142,7 @@ export function ImportSkillsDialog({
     <Dialog
       title={IMPORT_SKILLS}
       version={null}
-      width={640}
+      description={null}
       {...run}
       failure={failure}
       describedBy={null}

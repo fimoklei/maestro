@@ -182,11 +182,9 @@ describe("BulkDeployAction routing into the Update preview", () => {
     await userEvent.click(
       await within(update).findByRole("button", { name: "Update target" }),
     );
-    // The header's ✕, then the footer's Close.
-    const [, close] = await within(update).findAllByRole("button", {
-      name: "Close",
-    });
-    await userEvent.click(close as HTMLElement);
+    await userEvent.click(
+      await within(update).findByRole("button", { name: "Close" }),
+    );
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(onSelectionSpent).toHaveBeenCalled();

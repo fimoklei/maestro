@@ -179,7 +179,7 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
-      width={640}
+      description={null}
       {...run}
       failure={failure}
       describedBy={

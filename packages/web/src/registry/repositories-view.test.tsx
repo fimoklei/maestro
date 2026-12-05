@@ -225,7 +225,7 @@ describe("Repositories", () => {
     expect(statusRegion()).toHaveTextContent("Unregistering…");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: /^Close/ }),
+      within(dialog).getByRole("button", { name: "Cancel" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 

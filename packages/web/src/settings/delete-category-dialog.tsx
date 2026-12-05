@@ -41,7 +41,7 @@ export function DeleteCategoryDialog({
     <Dialog
       title={deleteCategoryTitle(category.name)}
       version={null}
-      width={480}
+      description={null}
       phase={busy ? "running" : "idle"}
       action={{
         label: DELETE_CATEGORY,

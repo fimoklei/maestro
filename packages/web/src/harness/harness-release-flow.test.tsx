@@ -307,7 +307,9 @@ describe("Harness release", () => {
     await userEvent.click(release);
     expect(await releasingAsLoaded()).toHaveTextContent(/^v1\.3\.0$/);
 
-    await userEvent.click(screen.getByRole("button", { name: /close/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /^(cancel|close)$/i }),
+    );
     await userEvent.click(release);
 
     // A plan is a snapshot of one moment. The delta may have moved since, so

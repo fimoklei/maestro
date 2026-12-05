@@ -40,7 +40,7 @@ export function RenameCategoryDialog({
     <Dialog
       title={renameCategoryTitle(category.name)}
       version={null}
-      width={480}
+      description={null}
       phase={busy ? "running" : "idle"}
       action={{
         label: RENAME_CATEGORY,

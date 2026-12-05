@@ -451,7 +451,10 @@ describe("row density", () => {
   const designJson = JSON.parse(
     readFileSync(resolve(SRC_DIR, "../../../.impeccable/design.json"), "utf8"),
   ) as {
-    extensions: { densityMeta: Record<string, { value: string }> };
+    extensions: {
+      densityMeta: Record<string, { value: string }>;
+      spacingMeta: Record<string, { value: string }>;
+    };
   };
 
   it.each([
@@ -460,5 +463,10 @@ describe("row density", () => {
   ])("--spacing-%s is %s in design.json and theme.css", (name, value) => {
     expect(designJson.extensions.densityMeta[name]?.value).toBe(value);
     expect(themeCss).toMatch(new RegExp(`--spacing-${name}:\\s*${value};`));
+  });
+
+  it("--spacing-dialog is 1.25rem in design.json and theme.css", () => {
+    expect(designJson.extensions.spacingMeta.dialog?.value).toBe("1.25rem");
+    expect(themeCss).toMatch(/--spacing-dialog:\s*1\.25rem;/);
   });
 });

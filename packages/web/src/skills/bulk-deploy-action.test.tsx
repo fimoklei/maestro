@@ -504,7 +504,7 @@ describe("BulkDeployAction", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expectTooltipCause(
-      within(dialog).getByRole("button", { name: "Close" }),
+      within(dialog).getByRole("button", { name: /^(Cancel|Close)$/ }),
       "Deploying…",
     );
 
@@ -827,7 +827,7 @@ describe("BulkDeployAction", () => {
     ).toHaveAttribute("aria-busy", "true");
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 

@@ -113,7 +113,7 @@ export function ProposeBatchDialog({
     <Dialog
       title={proposeBatchTitle(items.length)}
       version={null}
-      width={640}
+      description={null}
       {...run}
       // Without gh, one warning above the footer gives every row's next step.
       failure={

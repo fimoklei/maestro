@@ -104,7 +104,10 @@ describe("RestoreDialog", () => {
       "aria-disabled",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("states a refusal inside the dialog", () => {

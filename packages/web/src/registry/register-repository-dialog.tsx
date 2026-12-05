@@ -38,7 +38,7 @@ export function RegisterRepositoryDialog({
     <Dialog
       title={REGISTER_TITLE}
       version={null}
-      width={480}
+      description={null}
       phase={phase}
       action={{
         label: REGISTER_REPOSITORY,
