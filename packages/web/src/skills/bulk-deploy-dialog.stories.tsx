@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
+import { bulkDeployDescription } from "./skills-copy";
 
 const meta = {
   title: "Skills/BulkDeployDialog",
@@ -23,6 +24,7 @@ const meta = {
       },
     ],
     writesTo: null,
+    description: null,
     onSelect: () => {},
     unavailable: null,
     fieldsChanged: false,
@@ -46,6 +48,7 @@ export const PickTarget: Story = {
 export const TargetChosen: Story = {
   args: {
     selected: "/Users/m/Projects/maestro",
+    description: bulkDeployDescription(2, "maestro"),
     skills: [
       {
         tone: "neutral",
@@ -58,7 +61,6 @@ export const TargetChosen: Story = {
       {
         tone: "neutral",
         legend: "Already up to date · 1",
-        note: "Deploy skips these skills.",
         rows: [{ key: "wayfinder", name: "wayfinder" }],
       },
     ],
@@ -69,6 +71,7 @@ export const TargetChosen: Story = {
 export const GlobalChosen: Story = {
   args: {
     selected: "global",
+    description: bulkDeployDescription(3, "Global"),
     writesTo: {
       tone: "neutral",
       legend: "Writes to",
@@ -281,6 +284,7 @@ export const GlobalReportHeldByLocalEdits: Story = {
 export const LongList: Story = {
   args: {
     selected: "/Users/m/Projects/maestro",
+    description: bulkDeployDescription(12, "maestro"),
     skills: [
       {
         tone: "neutral",
@@ -293,7 +297,6 @@ export const LongList: Story = {
       {
         tone: "neutral",
         legend: "Already up to date · 1",
-        note: "Deploy skips these skills.",
         rows: [{ key: "wayfinder", name: "wayfinder" }],
       },
     ],

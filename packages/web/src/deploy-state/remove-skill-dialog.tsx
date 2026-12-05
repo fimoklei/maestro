@@ -3,6 +3,7 @@ import { useId } from "react";
 import { ACTIONS } from "../ui/busy-copy";
 import { REMOVE_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
+import { DialogGroupHeading } from "../ui/dialog-group-heading";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
 import { Notice, type NoticeContent } from "../ui/notice";
 import { Report } from "../ui/report";
@@ -12,7 +13,7 @@ import type { DeployStateNotice } from "./notice-copy";
 import { keptUnverifiedNotice } from "./remove-edits-notice-copy";
 import {
   REMOVAL_TARGETS,
-  REMOVE_KEEPS,
+  REMOVE_ONLY_FROM_TARGETS,
   type RemoveDialogTarget,
   type RemoveLedgerRow,
   removeLedgerLeadIn,
@@ -112,22 +113,32 @@ export function RemoveSkillDialog({
       }))
     : [];
 
-  const body =
-    report !== null ? null : ledgered ? (
+  const band = ledgered ? (
+    <>
+      {/* Not a live region: the rows below already announce themselves. */}
+      <div id={leadInId}>
+        <DialogGroupHeading
+          as="h3"
+          label={
+            target.kind === "global" ? WRITES_TO : removeLedgerLeadIn("skill")
+          }
+          count={null}
+          dot={null}
+        />
+      </div>
+      <GroupedList
+        groups={ledgerGroup(rows, target)}
+        checklist={null}
+        live={REMOVAL_TARGETS}
+      />
+    </>
+  ) : null;
+
+  const keptShown = ledgered && keptUnverified.length > 0 && restated === null;
+  const below =
+    !keptShown && !(ledgered && restated !== null) ? null : (
       <>
-        <div className="flex flex-col gap-tight">
-          {/* Not a live region: the rows below already announce themselves. */}
-          <span id={leadInId} className="font-ui text-gray-11 text-meta">
-            {target.kind === "global" ? WRITES_TO : removeLedgerLeadIn("skill")}
-          </span>
-          <GroupedList
-            groups={ledgerGroup(rows, target)}
-            checklist={null}
-            live={REMOVAL_TARGETS}
-          />
-          <p className="m-0 font-ui text-gray-11 text-meta">{REMOVE_KEEPS}</p>
-        </div>
-        {keptUnverified.length === 0 || restated !== null ? null : (
+        {!keptShown ? null : (
           <Notice
             trigger="load"
             notice={{
@@ -153,7 +164,7 @@ export function RemoveSkillDialog({
           />
         )}
       </>
-    ) : null;
+    );
 
   const run = dialogRun({
     source:
@@ -177,7 +188,13 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
-      description={report === null ? null : `${report.heading}.`}
+      description={
+        report !== null
+          ? `${report.heading}.`
+          : ledgered
+            ? REMOVE_ONLY_FROM_TARGETS
+            : null
+      }
       {...run}
       failure={failure}
       describedBy={
@@ -185,12 +202,12 @@ export function RemoveSkillDialog({
       }
       fieldsChanged={false}
       band={
-        report === null ? null : <Report lead={null} groups={report.groups} />
+        report === null ? band : <Report lead={null} groups={report.groups} />
       }
-      below={null}
+      below={below}
       onClose={onCancel}
     >
-      {body}
+      {null}
     </Dialog>
   );
 }

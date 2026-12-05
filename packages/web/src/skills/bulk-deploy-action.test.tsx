@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import {
   chooseDeployTarget,
+  expectDescription,
   expectTooltipCause,
   findReportSummary,
   jsonResponse,
@@ -1376,8 +1377,17 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
       name: "Already up to date · 1",
     });
     expect(within(stays).getByText("tdd")).toBeVisible();
-    expect(within(stays).getByText("Deploy skips these skills.")).toBeVisible();
+    expectDescription(
+      dialog,
+      "Deploys 2 skills to Global. Deploy skips skills that are already up to date.",
+    );
+    expect(within(stays).queryByText(/skips/)).not.toBeInTheDocument();
     const changes = groupNamed(dialog, "To deploy · 2");
+    expect(
+      within(dialog)
+        .getByRole("combobox", { name: "Target" })
+        .compareDocumentPosition(changes) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(within(changes).getByText("review")).toBeVisible();
     expect(within(changes).getByText("grilling")).toBeVisible();
     // A behind skill is a deploy, never an update or a move to the latest.

@@ -657,7 +657,7 @@ const ON_DIALOG: Row[] = [
       releaseDialog({ kind: "loading" }, { running, onClose }),
     changed: async (onClose) => {
       render(releaseDialog({ kind: "ready", plan: PLAN }, { onClose }));
-      await userEvent.click(screen.getByRole("button", { name: "Major" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Major" }));
     },
     emptyForm: null,
     loading: {
@@ -795,6 +795,7 @@ const ON_DIALOG: Row[] = [
         selected="global"
         skills={[]}
         writesTo={null}
+        description={null}
         onSelect={vi.fn()}
         unavailable={null}
         fieldsChanged={false}
@@ -815,6 +816,7 @@ const ON_DIALOG: Row[] = [
           selected="global"
           skills={[]}
           writesTo={null}
+          description={null}
           onSelect={vi.fn()}
           unavailable={null}
           fieldsChanged={true}
@@ -841,6 +843,7 @@ const ON_DIALOG: Row[] = [
             selected="global"
             skills={[]}
             writesTo={null}
+            description={null}
             onSelect={vi.fn()}
             unavailable={null}
             fieldsChanged={true}
@@ -1280,7 +1283,7 @@ const OPENS_A_DIALOG =
 
 // What the reader can change in a dialog.
 const RENDERS_A_FIELD =
-  /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{/;
+  /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
 
 // Radix registers its outside listener on the next tick, and dismisses on
@@ -1511,6 +1514,35 @@ describe("every dialog", () => {
   });
 });
 
+const WHAT_CHANGES: { file: string; sentence: string }[] = [
+  {
+    file: "deploy-state/remove-skill-dialog.tsx",
+    sentence:
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+  },
+  {
+    file: "registry/unregister-dialog.tsx",
+    sentence:
+      "Maestro stops tracking this folder and no longer shows it on Deploy-state.",
+  },
+];
+
+describe.each(WHAT_CHANGES)("$file", ({ file, sentence }) => {
+  it("states what changes as its description, before any other body text", () => {
+    const row = ON_DIALOG.find((entry) => entry.file === file);
+    if (row === undefined) throw new Error(`${file} is not in the guard table`);
+    render(row.render({ running: false, onClose: vi.fn() }));
+
+    const dialog = screen.getByRole("dialog");
+    const [first] = (dialog.getAttribute("aria-describedby") ?? "").split(" ");
+    const description = htmlElement(document.getElementById(first ?? ""));
+    expect(description.textContent).toBe(sentence);
+    expect(bodyTextAfter(screen.getByRole("heading", { level: 2 }))[0]).toBe(
+      sentence,
+    );
+  });
+});
+
 /** A dialog that adds a row, run on its screen up to a successful add. */
 type AddsARow = {
   file: string;
@@ -1560,5 +1592,52 @@ describe.each(ADDS_A_ROW)("$file", ({ add, row }) => {
         ),
       ).toHaveTextContent(row);
     });
+  });
+});
+
+describe.each([
+  {
+    file: "settings/add-category-dialog.tsx",
+    render: () => addCategoryDialog("Docs"),
+    description: null,
+  },
+  {
+    file: "settings/rename-category-dialog.tsx",
+    render: () => renameCategoryDialog("Design"),
+    description: null,
+  },
+  {
+    file: "settings/set-location-dialog.tsx",
+    render: () => setLocationDialog("/home/me/harness"),
+    description: null,
+  },
+  {
+    file: "settings/delete-category-dialog.tsx",
+    render: () => deleteCategoryDialog(),
+    description:
+      "Its 3 skills and 2 prompts move to the category you choose. They stay in the Harness.",
+  },
+  {
+    file: "settings/create-pull-request-dialog.tsx",
+    render: () => createPullRequestDialog(DELETES_A_CATEGORY),
+    description:
+      "This creates a pull request on GitHub that replaces the Harness categories with your list.",
+  },
+  {
+    file: "settings/copy-harness-categories-dialog.tsx",
+    render: () => copyCategoriesDialog(COPY_PREVIEW),
+    description: "Harness release v1.5.0 has 1 category.",
+  },
+])("$file states what it changes under its title", (row) => {
+  it("as the description slot, or has none", () => {
+    render(row.render());
+
+    const dialog = screen.getByRole("dialog");
+    if (row.description === null) {
+      expect(dialog).not.toHaveAccessibleDescription();
+    } else {
+      expect(dialog).toHaveAccessibleDescription(row.description);
+    }
+    expect(sourceOf(row.file)).toMatch(/describedBy=\{null\}/);
   });
 });

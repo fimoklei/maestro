@@ -49,6 +49,10 @@ export function BulkRemoveDialog({
   // control would rerun a removal already made or unseen.
   const confirmOffered = report === null || report.kind === "never-started";
 
+  // Stays through the run and beside a failure: it is what the confirm acts on.
+  const listed =
+    done !== null || failure?.kind === "outcome-unknown" ? null : grouped;
+
   const dialogId = useId();
   const cleanId = `${dialogId}-clean`;
   const costId = `${dialogId}-cost`;
@@ -108,27 +112,17 @@ export function BulkRemoveDialog({
       describedBy={described === "" ? null : described}
       fieldsChanged={false}
       band={
-        done === null ? null : (
+        done !== null ? (
           <Report lead={null} groups={reportGroups(done)} />
-        )
-      }
-      below={null}
-      onClose={onCancel}
-    >
-      {done !== null ? null : failure?.kind ===
-        "outcome-unknown" ? null : grouped === null ? (
-        <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
-      ) : (
-        // Stays through the run and beside a failure: it is what the confirm
-        // acts on.
-        <>
+        ) : listed === null ||
+          listed.cost.length + listed.refused.length === 0 ? null : (
           <GroupedList
             groups={[
               {
                 tone: "attention",
-                legend: `${LIST_TOKENS.attention.glyph} Loses work · ${grouped.cost.length}`,
+                legend: `${LIST_TOKENS.attention.glyph} Loses work · ${listed.cost.length}`,
                 id: costId,
-                rows: grouped.cost.map((row) => ({
+                rows: listed.cost.map((row) => ({
                   key: row.label,
                   name: row.label,
                   value: row.version,
@@ -137,12 +131,12 @@ export function BulkRemoveDialog({
               },
               {
                 tone: "failed",
-                legend: `${LIST_TOKENS.failed.glyph} Can't be removed · ${grouped.refused.length}`,
-                ...(grouped.refusedNote === null
+                legend: `${LIST_TOKENS.failed.glyph} Can't be removed · ${listed.refused.length}`,
+                ...(listed.refusedNote === null
                   ? {}
-                  : { note: grouped.refusedNote }),
+                  : { note: listed.refusedNote }),
                 id: refusedId,
-                rows: grouped.refused.map((row) => ({
+                rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
                   sentence: row.reason,
@@ -152,15 +146,23 @@ export function BulkRemoveDialog({
             checklist={null}
             live={null}
           />
-          {/* Above the footer, as every dialog's notice sits. */}
-          {grouped.clean === null ? null : (
-            <Notice
-              trigger="load"
-              id={cleanId}
-              notice={{ level: "success", ...grouped.clean }}
-            />
-          )}
-        </>
+        )
+      }
+      below={
+        listed === null || listed.clean === null ? null : (
+          <Notice
+            trigger="load"
+            id={cleanId}
+            notice={{ level: "success", ...listed.clean }}
+          />
+        )
+      }
+      onClose={onCancel}
+    >
+      {done !== null ||
+      failure?.kind === "outcome-unknown" ||
+      grouped !== null ? null : (
+        <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
       )}
     </Dialog>
   );

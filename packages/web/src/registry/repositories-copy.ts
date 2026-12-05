@@ -117,5 +117,3 @@ export const unregisterTitle = (name: string) => `${UNREGISTER} ${name}`;
 export const UNREGISTER_REPOSITORY = "Unregister repository";
 export const UNREGISTER_WHAT_STOPS =
   "Maestro stops tracking this folder and no longer shows it on Deploy-state.";
-export const UNREGISTER_WHAT_STAYS =
-  "Maestro doesn't change this folder or anything deployed in it.";

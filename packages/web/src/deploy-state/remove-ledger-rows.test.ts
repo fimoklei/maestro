@@ -1,6 +1,7 @@
 import type { ReportSkillState, WriteReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import {
+  REMOVE_ONLY_FROM_TARGETS,
   type RemoveDialogTarget,
   removeLedgerLeadIn,
   removeLedgerRows,
@@ -294,6 +295,12 @@ describe("removeLedgerRows", () => {
         ).heading,
       ).toBe("Removed from 1 of 1 target");
     });
+  });
+
+  it("says the removal reaches only these targets, and the way back", () => {
+    expect(REMOVE_ONLY_FROM_TARGETS).toBe(
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+    );
   });
 
   describe("removeLedgerLeadIn", () => {

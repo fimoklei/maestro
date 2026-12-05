@@ -51,13 +51,12 @@ export function HarnessConfirmation({
   loadNotice: NoticeContent | null;
   onClose: () => void;
 }) {
-  const changesId = useId();
   const noticeId = useId();
   return (
     <Dialog
       title={title}
       version={null}
-      description={null}
+      description={changes === null ? null : <PhraseText copy={changes} />}
       phase={running ? "running" : "idle"}
       action={{
         label: action.label,
@@ -68,24 +67,22 @@ export function HarnessConfirmation({
       }}
       failure={failure}
       // The load notice says what the press does where no sentence does.
-      describedBy={
-        changes !== null ? changesId : loadNotice !== null ? noticeId : null
-      }
+      describedBy={changes === null && loadNotice !== null ? noticeId : null}
       fieldsChanged={false}
       band={null}
-      below={null}
+      below={
+        <>
+          {stays === null ? null : (
+            <p className="m-0 text-gray-11">
+              <PhraseText copy={stays} />
+            </p>
+          )}
+          {checking === null ? null : <StatusLine>{checking}</StatusLine>}
+          <Notice trigger="load" notice={loadNotice} id={noticeId} />
+        </>
+      }
       onClose={onClose}
     >
-      {changes === null ? null : (
-        <p className="m-0" id={changesId}>
-          <PhraseText copy={changes} />
-        </p>
-      )}
-      {stays === null ? null : (
-        <p className="m-0 text-gray-11">
-          <PhraseText copy={stays} />
-        </p>
-      )}
       <Card padded>
         <dl className="flex flex-wrap gap-x-panel gap-y-cell">
           <Fact label={rowWords(type).Noun} value={name} wrap machine={false} />
@@ -94,8 +91,6 @@ export function HarnessConfirmation({
           ))}
         </dl>
       </Card>
-      {checking === null ? null : <StatusLine>{checking}</StatusLine>}
-      <Notice trigger="load" notice={loadNotice} id={noticeId} />
     </Dialog>
   );
 }
