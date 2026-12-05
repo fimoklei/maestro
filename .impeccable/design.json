@@ -305,6 +305,12 @@
         "foreground": ["gray-12", "gray-11"],
         "background": ["green-3", "amber-3", "red-3"],
         "floor": 4.5
+      },
+      {
+        "name": "Checkbox border and focus ring on a consent row",
+        "foreground": ["gray-9", "blue-9"],
+        "background": ["amber-3"],
+        "floor": 3
       }
     ],
     "typographyMeta": {
@@ -374,7 +380,11 @@
     "densityMeta": {
       "row": {
         "value": "2rem",
-        "purpose": "Table row, table header, list row, navigation item. 20px line plus 6px above and below."
+        "purpose": "Table row, table header, sub-list row, navigation item. 20px line plus 6px above and below."
+      },
+      "dialog-row": {
+        "value": "2.5rem",
+        "purpose": "A list or checklist row in a dialog's band. 20px line plus 10px above and below."
       },
       "control-in-row": {
         "value": "1.5rem",
@@ -588,7 +598,7 @@
       "The neutral role is named gray and its values are slate; five scales in total and no sixth.",
       "The documented foreground and background pairs are the allowlist, each measured at its own floor in both themes.",
       "Geist and Geist Mono, five sizes in rem, weights 400, 500 and 600.",
-      "One fixed density: every row is 32px, and Skills shows at least 18 rows at 1440x900.",
+      "Two row heights: a table row is 32px and Skills shows at least 18 rows at 1440x900; a row in a dialog's band is 40px.",
       "Only what floats moves, by opacity alone."
     ],
     "rules": [
@@ -600,7 +610,7 @@
       "Give fields and checkboxes a gray 9 border. Draw a panel, band, dialog or secondary-button border on edge, and a row separator on divider; a floating layer keeps gray 7.",
       "Put a link on gray 1 or 2 only.",
       "Use Geist Mono for a machine value and nothing else: version, tag, path, ref, hash.",
-      "Keep a row to one line at 32px, and put no button in it.",
+      "Keep a row to one line, 32px in a table or sub-list and 40px in a dialog's band, and put no button in a table row.",
       "Use the one shadow for a menu, a popover or a dialog, and nowhere else."
     ],
     "dos": [

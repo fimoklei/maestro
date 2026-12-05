@@ -445,3 +445,20 @@ const INK = { good: "text-green-11" };`),
     expect(offenders).toEqual([]);
   });
 });
+
+describe("row density", () => {
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const designJson = JSON.parse(
+    readFileSync(resolve(SRC_DIR, "../../../.impeccable/design.json"), "utf8"),
+  ) as {
+    extensions: { densityMeta: Record<string, { value: string }> };
+  };
+
+  it.each([
+    ["row", "2rem"],
+    ["dialog-row", "2.5rem"],
+  ])("--spacing-%s is %s in design.json and theme.css", (name, value) => {
+    expect(designJson.extensions.densityMeta[name]?.value).toBe(value);
+    expect(themeCss).toMatch(new RegExp(`--spacing-${name}:\\s*${value};`));
+  });
+});

@@ -39,6 +39,19 @@ change comes from `ui/`, or the handoff names the new one and why no existing
 module fits. When none fits, measure what Vercel and Linear do; add
 the new pattern to this section before building it.
 
+**Lists in a dialog.** Run a dialog's list full-bleed in one band: edge to
+edge of the panel, on gray 2, with an edge border above and below; put no
+label or sentence in the panel margin. Give each row `h-dialog-row` (40px): the
+name in Geist medium, a divider between rows, no vertical line or frame, and at
+most one trailing value (a badge, a link or a `meta` text). Give a list no
+column headers; rows with two or more values each are a table, with one 32px
+header row of column names in `meta`, gray 11. Head a group with its name and
+count in `meta`, gray 11, with no background or rule; a Report's group heading
+adds its status dot. Put a consent row, one that runs at a cost, directly under
+its row, on amber 3 with an amber 7 rule, unchecked. Show one band per dialog;
+in Publish release the version step fills the band and the Pending release
+table runs full-bleed on the panel below it.
+
 **Menus from a control.** In a dialog, float the category menu from the
 control that opens it with `AnchoredFloat`, as Linear does: 4px under the
 control, flipped above it where the space below runs out, scrolling inside
@@ -95,6 +108,11 @@ a press beside it, with focus back on the control.
   explaining the state, the notice, then the sub-list. A fact is a label in
   slate 11 `meta` beside a short value, in a two-column grid. A sub-list row is
   32px: mark, name, machine value, ⋮.
+- Build every dialog body in one order: the description (what changes, and
+  the run's next step when it has one), fields on the panel, the band, folds
+  and the closing sentence below the band, then a notice above the footer for
+  a failure or a warning only. State each fact once per dialog. Give a form a
+  description only when it states what the title and field leave out.
 - Fold a sub-list's rows with `SubListGroup`: the list's last item, one 32px
   button in the Tab order with the chevron in the mark slot, then the label
   and its count in `text-gray-11`. Name it `{label}, {count}`; `aria-expanded`
@@ -150,8 +168,8 @@ Pick the form from this table. Add no other form, and no banner.
 | Busy | Spinner | The pressed button, the row's ⋮ icon, or the re-read control |
 | Success in view: the row changed in place and shown, or its detail pane open | The row's new status, or the new row after an add, plus the done sentence in the status region | The row |
 | Success not in view: the row, or an item under it, left; a Filter or a collapsed group hides it, or the result is on the clipboard or GitHub | Toast with the done sentence, success only, no action | The screen the write ends on |
-| Confirmation | Dialog, 480px | Top-aligned at 96px |
-| Outcome of a run in a dialog | Report in the dialog that ran the action, 640px, worst group first | The dialog stays open |
+| Confirmation | Dialog, 560px | Top-aligned at 96px |
+| Outcome of a run in a dialog | Report in the dialog that ran the action, 560px, worst group first; the summary and the run's next step are the description | The dialog stays open |
 
 - Pick a write's success form by first match: the dialog keeps its Report →
   the Report alone; the result stays in view → the row; else → a toast.
@@ -166,32 +184,37 @@ Pick the form from this table. Add no other form, and no banner.
   danger button. Propose change, Deploy and Update run without one. A dialog that collects input is a
   form.
 - Treat proposing a deletion as Delete: confirm it, alone or in a batch. A
-  batch without a deletion runs at once. Open a batch confirmation at 640px,
-  since its Report follows in the same dialog.
-- Build every dialog on `Dialog`. Use two dialog widths, 480 and 640,
-  top-aligned at 96px. Give it a 48px header with the title and a close
-  control, and a footer with the leave control leading and the action
-  trailing. Label the leave control `Cancel` before the action runs and
-  `Close` once an outcome or failure shows; a lone `Close` is primary.
-- Describe a confirmation by its "what changes" sentence.
+  batch without a deletion runs at once. Open a batch confirmation at 560px;
+  its Report follows in the same dialog.
+- Build every dialog on `Dialog`: one width, 560px, top-aligned at 96px; in
+  a window too low for it the offset goes and the whole dialog scrolls. Use a
+  gray 1 panel. Put the title in the body, `text-heading` semibold in gray 12,
+  with no header band and no ✕; Escape and the leave control close it. Put the
+  description 8px under it: one or two sentences in gray 11, the dialog's
+  `aria-describedby`. End with a footer band on gray 2 with a top border, the
+  leave control leading and the action trailing. Label the leave control
+  `Cancel` before the action runs and `Close` once an outcome or failure
+  shows; a lone `Close` is primary. Keep the title, description and footer
+  in place and scroll only the body, never sideways.
 - Block the action when a check before the press fails and the write needs
   its result; state the failure as the dialog's failure. When the check is
   advisory, warn in the body and let the action run.
 - Open focus on Cancel in a destructive dialog, on the first field in a form,
   else on the panel. Return focus to the control that opened it; after an
   add, to the new row.
-- Block every way of closing a dialog while its action runs. Ignore a click
-  outside once a field has changed.
+- Block every way of closing a dialog while its action runs: the leave
+  control stays focusable with `aria-disabled`, its tooltip the busy label.
+  Ignore a click outside once a field has changed.
 - Keep the dialog border gray 7; status shows in the content, never the
-  border. Open a dialog that can show a Report at 640px.
+  border. Open a dialog that can show a Report at 560px.
 - Close a dialog that adds a row, such as Register repository, once the
   add succeeds. Keep no success notice in it and offer
   no "add another" control. Show the new row in its natural place with its
   status. On a screen with a detail pane, select the row and open its pane.
-- Build a checklist in a dialog as a 640px form. Give each group a
-  `fieldset`: a legend in `meta` with its count over a bordered list of
-  32px rows, each a native checkbox plus the name. Check what can run by
-  default; put a row that runs at a cost in an amber group, unchecked. Show a
+- Build a checklist in a dialog as a form with its list in the band. Give
+  each group a `fieldset`: a legend in `meta` with its count over 40px rows,
+  each a native checkbox plus the name. Check what can run by default; put a
+  consent row under the row it belongs to, unchecked. Show a
   row that cannot run with an `aria-disabled` checkbox, still focusable. Keep
   a row to one line: its cost or reason follows the name in slate 11 `meta`,
   right-aligned, and wraps only when long. A row may end in one 24px control
