@@ -39,7 +39,9 @@ export const toDeployLegend = (count: number): string => `To deploy · ${count}`
 export const upToDateLegend = (count: number): string =>
   `Already up to date · ${count}`;
 export const bulkDeployDescription = (count: number, target: string): Copy =>
-  phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
+  count === 0
+    ? phrase`Every skill is already up to date on ${named(target)}.`
+    : phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
 
 // The bulk Remove dialog's title (#1436), in one and many.
 export const bulkRemoveTitle = (skillName: string, count: number): string =>

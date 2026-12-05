@@ -31,10 +31,20 @@ describe("the Deploy skills description", () => {
   const read = (count: number, target: string) =>
     plainText(bulkDeployDescription(count, target));
 
-  it("counts the skills the deploy sends, in zero, one and many", () => {
-    expect(read(0, "maestro")).toBe(
-      "Deploys 0 skills to maestro. Deploy skips skills that are already up to date.",
+  it("says every skill is already up to date when the deploy sends none", () => {
+    const description = bulkDeployDescription(0, "maestro");
+
+    expect(plainText(description)).toBe(
+      "Every skill is already up to date on maestro.",
     );
+    expect(description).toEqual(
+      expect.objectContaining({
+        parts: expect.arrayContaining([{ kind: "name", text: "maestro" }]),
+      }),
+    );
+  });
+
+  it("counts the skills the deploy sends, in one and many", () => {
     expect(read(1, "maestro")).toBe(
       "Deploys 1 skill to maestro. Deploy skips skills that are already up to date.",
     );

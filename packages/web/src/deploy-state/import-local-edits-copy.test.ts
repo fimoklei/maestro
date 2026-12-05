@@ -35,7 +35,7 @@ describe("Import local edits copy", () => {
   it("states the differing copies block and its radio group", () => {
     expect(copiesDifferLegend(1)).toBe("⚠ Copies differ · 1");
     expect(copiesDifferLegend(2)).toBe("⚠ Copies differ · 2");
-    expect(COPIES_DIFFER_LINE).toBe("The copies differ. Select one to import.");
+    expect(COPIES_DIFFER_LINE).toBe("Select a copy to import.");
     expect(COPY_TO_IMPORT).toBe("Copy to import");
     expect(MERGE_COPIES_LINE).toBe(
       "To keep all edits, merge them into one folder yourself. Then cancel, select Re-read Deploy-state and select Import local edits again.",
@@ -64,7 +64,7 @@ describe("Import local edits copy", () => {
   it("names the group that undoes newer Harness changes and its release", () => {
     expect(undoesNewerLegend(2)).toBe("⚠ Undoes newer Harness changes · 2");
     expect(plainText(undoesNewerLine("v1.4.0"))).toBe(
-      "Deployed from release v1.4.0. Importing undoes newer Harness changes to this skill.",
+      "Deployed from release v1.4.0.",
     );
     expect(machineValues(undoesNewerLine("v1.4.0"))).toEqual(["v1.4.0"]);
   });

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { REMOVE_ONLY_FROM_TARGETS } from "../deploy-state/remove-ledger-rows";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList } from "../ui/grouped-list";
 import { Notice } from "../ui/notice";
@@ -97,7 +98,13 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
-      description={done === null ? null : `${done.heading}.`}
+      description={
+        done !== null
+          ? `${done.heading}.`
+          : failure?.kind === "outcome-unknown"
+            ? null
+            : REMOVE_ONLY_FROM_TARGETS
+      }
       {...run}
       failure={
         failure === null

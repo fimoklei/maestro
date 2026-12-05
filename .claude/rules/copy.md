@@ -230,9 +230,4 @@ Row sentence: a negative that reads stilted
 Remove dialog: what stays instead of how far the removal reaches
   Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
   Approved  The skill is only removed from these targets. To add it back,
-            select Deploy skill.
-
-Propose changes: a vague moment for a deleted prompt
-  Rejected  The prompt is kept until the next release.
-  Approved  The prompt stays in Prompts until you create a release.
-```
+            select Deploy skill.```

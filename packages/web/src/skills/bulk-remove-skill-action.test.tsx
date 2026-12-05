@@ -794,7 +794,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
       "true",
     );
     expect(dialog).toHaveAccessibleDescription(
-      /2 targets without local edits\s*Only the deployed files are removed\./,
+      /^The skill is only removed from these targets\. To add it back, select Deploy skill\.\s*2 targets without local edits\s*Only the deployed files are removed\./,
     );
     expect(screen.queryByText(/Loses work/)).toBeNull();
     expect(screen.queryByText(/Can't be removed/)).toBeNull();
@@ -835,9 +835,8 @@ describe("BulkRemoveRun — once the checks answer", () => {
     });
     expect(within(refused).queryByText(/^v\d/)).toBeNull();
     // Only local changes have a way out the reader can take here and now.
-    expect(screen.getByRole("dialog")).not.toHaveTextContent(
-      /Select Deploy skill/,
-    );
+    expect(refused).not.toHaveTextContent(/select Deploy skill/i);
+    expect(cost).not.toHaveTextContent(/select Deploy skill/i);
     // Nothing in a destructive dialog may look like a button.
     expect(footerLabels()).toEqual([
       "Cancel",
@@ -848,7 +847,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
     const described = (
       screen.getByRole("dialog").getAttribute("aria-describedby") ?? ""
     ).split(" ");
-    expect(described).toHaveLength(3);
+    expect(described).toHaveLength(4);
     for (const id of described) {
       expect(document.getElementById(id)).not.toBeNull();
     }

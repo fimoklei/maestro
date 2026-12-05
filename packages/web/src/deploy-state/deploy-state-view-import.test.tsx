@@ -241,9 +241,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     const description = document.getElementById(
       box.getAttribute("aria-describedby") ?? "",
     );
-    expect(description).toHaveTextContent(
-      /^Deployed from release v0\.3\.5\. Importing undoes newer Harness changes to this skill\.$/,
-    );
+    expect(description).toHaveTextContent(/^Deployed from release v0\.3\.5\.$/);
     expect(
       within(dialog).getByRole("group", { name: "Can be imported · 1" }),
     ).toBeInTheDocument();

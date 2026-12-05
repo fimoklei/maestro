@@ -43,7 +43,7 @@ export const REPLACES_LINE = "Replaces the one in the Harness";
 export const copiesDifferLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Copies differ · ${count}`;
 
-export const COPIES_DIFFER_LINE = "The copies differ. Select one to import.";
+export const COPIES_DIFFER_LINE = "Select a copy to import.";
 export const COPY_TO_IMPORT = "Copy to import";
 export const MERGE_COPIES_LINE = `To keep all edits, merge them into one folder yourself. Then cancel, select ${rereadLabel("Deploy-state")} and select ${IMPORT_LOCAL_EDITS} again.`;
 export const UNSELECTED_COPIES_LINE = `Copies you don't select stay as they are. ${UPDATE_TARGET} replaces them only if you check ${DISCARD_LOCAL_EDITS}.`;
@@ -61,7 +61,7 @@ export const undoesNewerLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Undoes newer Harness changes · ${count}`;
 
 export const undoesNewerLine = (release: string): Phrase =>
-  phrase`Deployed from release ${machine(release)}. Importing undoes newer Harness changes to this skill.`;
+  phrase`Deployed from release ${machine(release)}.`;
 
 // `undoing` counts the checked skills that undo newer Harness changes.
 export const importConfirmLabel = (count: number, undoing: number): string => {

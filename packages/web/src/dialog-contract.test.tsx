@@ -1521,6 +1521,11 @@ const WHAT_CHANGES: { file: string; sentence: string }[] = [
       "The skill is only removed from these targets. To add it back, select Deploy skill.",
   },
   {
+    file: "skills/bulk-remove-dialog.tsx",
+    sentence:
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+  },
+  {
     file: "registry/unregister-dialog.tsx",
     sentence:
       "Maestro stops tracking this folder and no longer shows it on Deploy-state.",

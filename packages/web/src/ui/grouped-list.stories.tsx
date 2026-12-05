@@ -37,8 +37,7 @@ export const Checklist: Story = {
           {
             key: "grill",
             name: "grill",
-            sentence:
-              "Deployed from release v0.3.1. Importing undoes newer Harness changes to this skill.",
+            sentence: "Deployed from release v0.3.1.",
           },
         ],
       },

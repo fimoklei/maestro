@@ -255,11 +255,11 @@ describe("RemoveSkillFlow", () => {
       expect(
         screen.getByRole("heading", {
           level: 3,
-          name: "Removes the skill from:",
+          name: "Targets · 1",
         }),
       ).toBeInTheDocument();
       expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-        /^The skill is only removed from these targets\. To add it back, select Deploy skill\. Removes the skill from:/,
+        /^The skill is only removed from these targets\. To add it back, select Deploy skill\. Targets · 1/,
       );
     });
 
@@ -884,7 +884,7 @@ describe("RemoveSkillFlow", () => {
 
       const leadIn = screen.getByRole("heading", {
         level: 3,
-        name: "Removes the skill from:",
+        name: "Targets · 1",
       });
       const name = screen.getByText("…/me/project");
       expect(name.className).not.toContain("font-mono");
@@ -909,7 +909,7 @@ describe("RemoveSkillFlow", () => {
       renderFlow();
       await answered();
 
-      expect(describedBy()).toContain("Removes the skill from:");
+      expect(describedBy()).toContain("Targets · 1");
       expect(describedBy()).toContain("…/me/project");
       for (const id of describedIds()) {
         expect(document.getElementById(id)).not.toBeNull();
@@ -954,7 +954,7 @@ describe("RemoveSkillFlow", () => {
 
       const dialog = screen.getByRole("dialog");
       expect(screen.queryAllByRole("listitem")).toEqual([]);
-      expect(screen.queryByText("Removes the skill from:")).toBeNull();
+      expect(screen.queryByText(/^Targets ·/)).toBeNull();
       expect(dialog).not.toHaveTextContent(/couldn't check this copy/i);
       expect(dialog).not.toHaveTextContent(/deploy it again/i);
     });
@@ -988,7 +988,7 @@ describe("RemoveSkillFlow", () => {
 
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveTextContent("Writes to");
-      expect(dialog).not.toHaveTextContent("Removes the skill from:");
+      expect(dialog).not.toHaveTextContent(/Targets ·/);
       expect(dialog).not.toHaveTextContent(/Claude Code|Codex/);
     });
 

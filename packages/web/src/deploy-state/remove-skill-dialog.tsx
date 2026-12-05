@@ -16,9 +16,9 @@ import {
   REMOVE_ONLY_FROM_TARGETS,
   type RemoveDialogTarget,
   type RemoveLedgerRow,
-  removeLedgerLeadIn,
   removeLedgerRows,
   removeOutcomeReport,
+  removeTargetsHeading,
   removeTitle,
 } from "./remove-ledger-rows";
 import type { RemovePreflightView } from "./remove-preflight-view";
@@ -120,7 +120,9 @@ export function RemoveSkillDialog({
         <DialogGroupHeading
           as="h3"
           label={
-            target.kind === "global" ? WRITES_TO : removeLedgerLeadIn("skill")
+            target.kind === "global"
+              ? WRITES_TO
+              : removeTargetsHeading(rows.length)
           }
           count={null}
           dot={null}
