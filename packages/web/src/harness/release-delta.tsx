@@ -1,20 +1,24 @@
 import type { HarnessChange, PendingMovement } from "@maestro/core";
-import { GroupedList } from "../ui/grouped-list";
-import { SubListHeading } from "../ui/sub-list-heading";
+import { DialogGroupHeading } from "../ui/dialog-group-heading";
+import { DialogTable } from "../ui/dialog-table";
 import { CHANGE_WORD } from "./change-words";
-import { CATEGORIES_NAME, rowWords } from "./item-words";
+import { CATEGORIES_NAME } from "./item-words";
 import { STAGE_NAMES } from "./stage-copy";
 
-// The dialog's group order.
-const GROUPS: readonly HarnessChange[] = [
+// The table's row order.
+const ORDER: readonly HarnessChange[] = [
   "addition",
   "edit",
   "rename",
   "deletion",
 ];
 
-// Type, then Author, in spacing steps: 88px and 80px.
-const SLOTS = [22, 20];
+// Change, then Author, in spacing steps: 80px each.
+const COLUMNS = [
+  { name: "Name", width: null },
+  { name: "Change", width: 20 },
+  { name: "Author", width: 20 },
+] as const;
 
 // The list under the Name its Harness row shows; core names it by its type.
 const movementName = (movement: PendingMovement): string => {
@@ -27,26 +31,35 @@ const movementName = (movement: PendingMovement): string => {
 };
 
 export function ReleaseDelta({ movements }: { movements: PendingMovement[] }) {
-  const groups = GROUPS.map((change) => {
-    const rows = movements.filter((movement) => movement.change === change);
-    return {
-      tone: "neutral" as const,
-      legend: `${CHANGE_WORD[change]} · ${rows.length}`,
-      rows: rows.map((movement) => ({
+  const label = STAGE_NAMES["pending-release"];
+  const rows = ORDER.flatMap((change) =>
+    movements
+      .filter((movement) => movement.change === change)
+      .map((movement) => ({
         key: `${movement.type}:${movement.name}`,
-        name: movementName(movement),
-        slots: [rowWords(movement.type).Noun, movement.author ?? "Unknown"],
+        cells: [
+          movementName(movement),
+          CHANGE_WORD[movement.change],
+          movement.author ?? "Unknown",
+        ],
       })),
-    };
-  });
+  );
   return (
-    <section className="flex flex-col gap-inline">
-      <SubListHeading
-        label={STAGE_NAMES["pending-release"]}
-        count={movements.length}
-        headingRef={null}
+    <section className="flex min-w-0 flex-col">
+      <div className="-mx-dialog">
+        <DialogGroupHeading
+          as="h3"
+          label={label}
+          count={movements.length}
+          dot={null}
+        />
+      </div>
+      <DialogTable
+        label={label}
+        placement="panel"
+        columns={COLUMNS}
+        rows={rows}
       />
-      <GroupedList groups={groups} checklist={null} slots={SLOTS} live={null} />
     </section>
   );
 }

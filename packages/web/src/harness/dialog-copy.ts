@@ -194,6 +194,12 @@ export const UNPROPOSED_UNKNOWN_NOTICE: NoticeContent = {
   detail: "Maestro couldn't compare your clone with the proposal branch.",
 };
 
+export const releaseDescription = (
+  defaultBranch: string,
+  version: string,
+): Phrase =>
+  phrase`Tags the newest commit on ${machine(defaultBranch)} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;
+
 export const NO_CHANGE_SINCE_RELEASE =
   "No change has merged since the latest release.";
 

@@ -657,7 +657,7 @@ const ON_DIALOG: Row[] = [
       releaseDialog({ kind: "loading" }, { running, onClose }),
     changed: async (onClose) => {
       render(releaseDialog({ kind: "ready", plan: PLAN }, { onClose }));
-      await userEvent.click(screen.getByRole("button", { name: "Major" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Major" }));
     },
     emptyForm: null,
     loading: {
@@ -1280,7 +1280,7 @@ const OPENS_A_DIALOG =
 
 // What the reader can change in a dialog.
 const RENDERS_A_FIELD =
-  /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{/;
+  /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
 
 // Radix registers its outside listener on the next tick, and dismisses on
