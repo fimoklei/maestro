@@ -25,7 +25,6 @@ function RenameDialog({
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={name !== ""}
       band={null}
       below={null}
@@ -51,7 +50,6 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={false}
       band={null}
       below={null}
@@ -109,7 +107,6 @@ function RowRemoveDialog({
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={false}
       band={null}
       below={null}

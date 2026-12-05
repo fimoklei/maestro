@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { REMOVE_ONLY_FROM_TARGETS } from "../deploy-state/remove-ledger-rows";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList } from "../ui/grouped-list";
@@ -54,23 +53,6 @@ export function BulkRemoveDialog({
   const listed =
     done !== null || failure?.kind === "outcome-unknown" ? null : grouped;
 
-  const dialogId = useId();
-  const cleanId = `${dialogId}-clean`;
-  const costId = `${dialogId}-cost`;
-  const refusedId = `${dialogId}-refused`;
-
-  // The weighing is described; the Report and the failure announce themselves.
-  const described =
-    grouped === null || done !== null
-      ? ""
-      : [
-          grouped.clean === null ? null : cleanId,
-          grouped.cost.length === 0 ? null : costId,
-          grouped.refused.length === 0 ? null : refusedId,
-        ]
-          .filter((id) => id !== null)
-          .join(" ");
-
   // A run starts only from the confirm, so it keeps the confirm while it runs.
   const offered = confirmOffered || isRemoving;
   const run = dialogRun({
@@ -116,7 +98,6 @@ export function BulkRemoveDialog({
               detail: failure.detail,
             }
       }
-      describedBy={described === "" ? null : described}
       fieldsChanged={false}
       band={
         done !== null ? (
@@ -128,7 +109,6 @@ export function BulkRemoveDialog({
               {
                 tone: "attention",
                 legend: `${LIST_TOKENS.attention.glyph} Loses work · ${listed.cost.length}`,
-                id: costId,
                 rows: listed.cost.map((row) => ({
                   key: row.label,
                   name: row.label,
@@ -142,7 +122,6 @@ export function BulkRemoveDialog({
                 ...(listed.refusedNote === null
                   ? {}
                   : { note: listed.refusedNote }),
-                id: refusedId,
                 rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
@@ -159,7 +138,6 @@ export function BulkRemoveDialog({
         listed === null || listed.clean === null ? null : (
           <Notice
             trigger="load"
-            id={cleanId}
             notice={{ level: "success", ...listed.clean }}
           />
         )

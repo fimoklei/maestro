@@ -1,5 +1,5 @@
 import type { HarnessStageRow } from "@maestro/core";
-import { type ComponentProps, useId } from "react";
+import type { ComponentProps } from "react";
 import type { ActionKey } from "../ui/busy-copy";
 import { Card } from "../ui/card";
 import { Dialog } from "../ui/dialog";
@@ -51,7 +51,6 @@ export function HarnessConfirmation({
   loadNotice: NoticeContent | null;
   onClose: () => void;
 }) {
-  const noticeId = useId();
   return (
     <Dialog
       title={title}
@@ -66,8 +65,6 @@ export function HarnessConfirmation({
         onRun: action.run,
       }}
       failure={failure}
-      // The load notice says what the press does where no sentence does.
-      describedBy={changes === null && loadNotice !== null ? noticeId : null}
       fieldsChanged={false}
       band={null}
       below={
@@ -78,7 +75,7 @@ export function HarnessConfirmation({
             </p>
           )}
           {checking === null ? null : <StatusLine>{checking}</StatusLine>}
-          <Notice trigger="load" notice={loadNotice} id={noticeId} />
+          <Notice trigger="load" notice={loadNotice} />
         </>
       }
       onClose={onClose}

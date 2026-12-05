@@ -50,7 +50,6 @@ export function SetLocationDialog({
       // The scaffold offer's own action steps the footer action down.
       failure={notice}
       // The field states its own hint; a refusal is announced as an alert.
-      describedBy={null}
       fieldsChanged={path !== initialPath.current}
       band={null}
       below={null}

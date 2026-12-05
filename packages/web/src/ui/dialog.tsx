@@ -81,7 +81,6 @@ export type DialogProps = DialogRun & {
   failure: NoticeContent | null;
   /** Set under the title; the dialog's accessible description. */
   description: ReactNode;
-  describedBy: string | null;
   fieldsChanged: boolean;
   onClose: () => void;
   /** The fields; `null` with no band and nothing below it: no body, as when a failure is all the dialog has to say. */
@@ -95,7 +94,6 @@ export function Dialog({
   version,
   failure,
   description,
-  describedBy,
   fieldsChanged,
   onClose,
   children,
@@ -123,12 +121,12 @@ export function Dialog({
   const bandLast = below === null && failure === null;
   const hasDescription = description !== null && description !== undefined;
   const announced = isValidElement(band) && band.type === Report;
-  const describers =
+  const describedBy =
     bodyless && failure !== null
-      ? [failureId]
-      : [hasDescription ? descriptionId : null, describedBy].filter(
-          (id) => id !== null,
-        );
+      ? failureId
+      : hasDescription
+        ? descriptionId
+        : undefined;
   const busyLabel =
     run.phase === "running-in-body"
       ? run.busyLabel
@@ -163,9 +161,7 @@ export function Dialog({
             ref={panelRef}
             aria-modal="true"
             aria-label={version === null ? title : `${title} ${version}`}
-            aria-describedby={
-              describers.length === 0 ? undefined : describers.join(" ")
-            }
+            aria-describedby={describedBy}
             onOpenAutoFocus={(event) => {
               event.preventDefault();
               // The cockpit's Select is a combobox button; the native select

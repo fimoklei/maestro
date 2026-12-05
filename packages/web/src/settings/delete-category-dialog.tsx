@@ -55,7 +55,6 @@ export function DeleteCategoryDialog({
         onRun: onDelete,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={moveTo !== null}
       band={null}
       below={null}

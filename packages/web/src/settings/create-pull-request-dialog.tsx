@@ -170,7 +170,6 @@ export function CreatePullRequestDialog({
         outcome: !creatable && (preview !== null || failure !== null),
       })}
       failure={failure}
-      describedBy={null}
       fieldsChanged={false}
       band={
         bodyless || difference?.kind !== "changes" ? null : (

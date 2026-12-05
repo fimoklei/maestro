@@ -46,7 +46,6 @@ export function RegisterRepositoryDialog({
       }}
       // The refusal belongs to the field and is stated beside it.
       failure={null}
-      describedBy={null}
       fieldsChanged={path !== ""}
       band={null}
       below={null}

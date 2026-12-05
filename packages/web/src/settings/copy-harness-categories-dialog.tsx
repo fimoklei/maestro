@@ -73,7 +73,6 @@ export function CopyHarnessCategoriesDialog({
       }
       {...run}
       failure={failure}
-      describedBy={null}
       fieldsChanged={false}
       band={
         preview === null || facts === undefined ? null : (

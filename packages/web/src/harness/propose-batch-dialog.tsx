@@ -137,7 +137,6 @@ export function ProposeBatchDialog({
             ? notInNextReleaseNotice(untreed)
             : failure
       }
-      describedBy={null}
       fieldsChanged={false}
       band={
         confirming ? (

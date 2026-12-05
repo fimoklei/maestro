@@ -37,7 +37,6 @@ const renderDialog = (overrides: Overrides = {}) =>
       action={action()}
       failure={null}
       description={null}
-      describedBy={null}
       fieldsChanged={false}
       onClose={vi.fn()}
       band={null}
@@ -81,7 +80,6 @@ function Host() {
           })}
           failure={null}
           description={null}
-          describedBy={null}
           fieldsChanged={false}
           band={null}
           below={null}
@@ -135,33 +133,6 @@ describe("Dialog", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("is described by its description and the element the caller names together", () => {
-    render(
-      <>
-        <p id="lead-in">Lead-in sentence.</p>
-        <Dialog
-          title="Restore research"
-          version={null}
-          phase="idle"
-          action={action()}
-          failure={null}
-          description={<>Restores research to the release.</>}
-          describedBy="lead-in"
-          fieldsChanged={false}
-          band={null}
-          below={null}
-          onClose={vi.fn()}
-        >
-          <p>Body sentence.</p>
-        </Dialog>
-      </>,
-    );
-
-    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-      "Restores research to the release. Lead-in sentence.",
-    );
-  });
-
   it("renders its fields, then the band, then what sits below the band, then the notice", () => {
     renderDialog({
       band: <p>Band row.</p>,
@@ -194,14 +165,7 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 
-  it("is described by the element the caller names, and by nothing else", () => {
-    const { unmount } = renderDialog({ describedBy: "lead-in" });
-    expect(screen.getByRole("dialog")).toHaveAttribute(
-      "aria-describedby",
-      "lead-in",
-    );
-    unmount();
-
+  it("is described by nothing without a description", () => {
     renderDialog();
     expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
   });
@@ -433,7 +397,6 @@ describe("Dialog", () => {
           action={null}
           failure={failure}
           description={null}
-          describedBy={null}
           fieldsChanged={false}
           band={null}
           below={null}
@@ -538,7 +501,6 @@ describe("Dialog", () => {
           action={action()}
           failure={null}
           description={null}
-          describedBy={null}
           fieldsChanged={false}
           band={null}
           below={null}

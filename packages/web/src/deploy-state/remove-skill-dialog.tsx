@@ -1,5 +1,4 @@
 import type { WriteReport } from "@maestro/core";
-import { useId } from "react";
 import { ACTIONS } from "../ui/busy-copy";
 import { REMOVE_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
@@ -26,7 +25,7 @@ import type { RemovePreflightView } from "./remove-preflight-view";
 // No per-folder remove: apm's uninstall has no -t, and faking one orphans
 // the other folders' files.
 const ledgerGroup = (
-  rows: readonly (RemoveLedgerRow & { id: string })[],
+  rows: readonly RemoveLedgerRow[],
   target: RemoveDialogTarget,
 ): GroupedListGroup[] => [
   {
@@ -45,7 +44,6 @@ const ledgerGroup = (
           : { machineName: true, muted: row.folder.muted }),
         sentence: sentence.length === 0 ? undefined : sentence.join(" · "),
         tone: row.drift ? "attention" : undefined,
-        id: row.id,
       };
     }),
   },
@@ -100,34 +98,22 @@ export function RemoveSkillDialog({
       ? removeOutcomeReport(target, outcome)
       : null;
 
-  // One id per row: a reference list joins with spaces, text in one element
-  // does not reliably.
-  const dialogId = useId();
-  const leadInId = `${dialogId}-lead-in`;
   // No ledger after a refusal, or after a failure: the report, if any, replaces it.
   const ledgered = !refused && error === null;
-  const rows = ledgered
-    ? removeLedgerRows(target, preflight.check).map((row, index) => ({
-        ...row,
-        id: `${dialogId}-target-${index}`,
-      }))
-    : [];
+  const rows = ledgered ? removeLedgerRows(target, preflight.check) : [];
 
   const band = ledgered ? (
     <>
-      {/* Not a live region: the rows below already announce themselves. */}
-      <div id={leadInId}>
-        <DialogGroupHeading
-          as="h3"
-          label={
-            target.kind === "global"
-              ? WRITES_TO
-              : removeTargetsHeading(rows.length)
-          }
-          count={null}
-          dot={null}
-        />
-      </div>
+      <DialogGroupHeading
+        as="h3"
+        label={
+          target.kind === "global"
+            ? WRITES_TO
+            : removeTargetsHeading(rows.length)
+        }
+        count={null}
+        dot={null}
+      />
       <GroupedList
         groups={ledgerGroup(rows, target)}
         checklist={null}
@@ -199,9 +185,6 @@ export function RemoveSkillDialog({
       }
       {...run}
       failure={failure}
-      describedBy={
-        ledgered ? [leadInId, ...rows.map((row) => row.id)].join(" ") : null
-      }
       fieldsChanged={false}
       band={
         report === null ? band : <Report lead={null} groups={report.groups} />

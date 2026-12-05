@@ -34,7 +34,6 @@ export function UnregisterDialog({
         onRun: onConfirm,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={false}
       band={null}
       below={null}

@@ -128,7 +128,6 @@ function PlantDialog({
           write.run("plum", { onSuccess: (_data, name) => onPlanted(name) }),
       }}
       failure={write.failure}
-      describedBy={null}
       fieldsChanged={false}
       band={null}
       below={null}

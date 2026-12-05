@@ -10,7 +10,6 @@ const frame = (title: string, body: string) => (
     phase="idle"
     action={null}
     failure={null}
-    describedBy={null}
     fieldsChanged={false}
     band={null}
     below={null}

@@ -107,7 +107,6 @@ export function ImportPromptsDialog({
         report === null ? (pasted.failure ?? importPromptsNotice(error)) : null
       }
       // Every field states its own hint and its own refusal beside it.
-      describedBy={null}
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
       band={
         report === null ? (

@@ -259,7 +259,7 @@ describe("RemoveSkillFlow", () => {
         }),
       ).toBeInTheDocument();
       expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-        /^The skill is only removed from these targets\. To add it back, select Deploy skill\. Targets · 1/,
+        "The skill is only removed from these targets. To add it back, select Deploy skill.",
       );
     });
 
@@ -895,39 +895,6 @@ describe("RemoveSkillFlow", () => {
     });
   });
 
-  describe("what it announces with the question", () => {
-    const describedIds = () =>
-      (screen.getByRole("dialog").getAttribute("aria-describedby") ?? "").split(
-        " ",
-      );
-    const describedBy = () =>
-      describedIds()
-        .map((id) => document.getElementById(id)?.textContent ?? "")
-        .join(" ");
-
-    it("reads the lead-in and then every target, pointing at nothing off screen", async () => {
-      renderFlow();
-      await answered();
-
-      expect(describedBy()).toContain("Targets · 1");
-      expect(describedBy()).toContain("…/me/project");
-      for (const id of describedIds()) {
-        expect(document.getElementById(id)).not.toBeNull();
-      }
-    });
-
-    it("carries the whole tool set on the global path", async () => {
-      renderFlow({
-        target: GLOBAL_TARGET,
-        preflight: cleanTools("claude", "codex"),
-      });
-      await answered();
-
-      expect(describedBy()).toContain(CLAUDE_PATH);
-      expect(describedBy()).toContain(AGENTS_PATH);
-    });
-  });
-
   describe("when the check came back refused", () => {
     const refusedOn = async (target: Target = REPO_TARGET) => {
       const rendered = renderFlow({ target, preflight: REFUSED });
@@ -1099,21 +1066,6 @@ describe("RemoveSkillFlow", () => {
 
       expect(screen.getAllByRole("listitem")).toHaveLength(2);
       expect(screen.getByRole("dialog").className).not.toContain("drift");
-    });
-
-    it("describes the dialog with every target row", async () => {
-      renderFlow({
-        target: GLOBAL_TARGET,
-        preflight: cleanTools("claude", "codex"),
-      });
-      await answered();
-
-      const describedBy = screen
-        .getByRole("dialog")
-        .getAttribute("aria-describedby");
-      for (const row of screen.getAllByRole("listitem")) {
-        expect(describedBy?.split(" ")).toContain(row.id);
-      }
     });
   });
 

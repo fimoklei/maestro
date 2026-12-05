@@ -19,7 +19,6 @@ const meta = {
     },
     failure: null,
     description: null,
-    describedBy: null,
     fieldsChanged: false,
     onClose: () => {},
     band: null,

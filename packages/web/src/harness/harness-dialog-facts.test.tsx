@@ -169,30 +169,6 @@ describe("Harness confirmation facts", () => {
       );
     });
 
-    it("describes a proposed deletion over an open pull request by what the press does instead", async () => {
-      stubHarnessServer({
-        read: {
-          body: withStages(ON_DISK, {
-            proposal: [
-              served({
-                change: "deletion",
-                remoteTree: "abc123",
-                requests: [pullRequest(45, "prompt.notes")],
-              }),
-            ],
-          }),
-        },
-      });
-      renderHarness();
-
-      const dialog = await press(/^propose change$/i);
-
-      expectDescription(
-        dialog,
-        "Pull request #45 will delete notes instead fimoklei opened it to propose changes to notes. Delete prompt replaces those changes with the deletion.",
-      );
-    });
-
     it("describes a deletion in the clone by what it removes", async () => {
       stubHarnessServer({
         read: {

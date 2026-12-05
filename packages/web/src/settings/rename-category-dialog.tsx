@@ -50,7 +50,6 @@ export function RenameCategoryDialog({
         onRun: onRename,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={name !== category.name}
       band={null}
       below={null}

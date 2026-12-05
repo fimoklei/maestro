@@ -154,7 +154,6 @@ export function ImportSkillsDialog({
       }
       {...run}
       failure={failure}
-      describedBy={null}
       fieldsChanged={sourceText !== ""}
       band={
         outcomes === null ? (

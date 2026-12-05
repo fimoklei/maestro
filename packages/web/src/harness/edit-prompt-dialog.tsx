@@ -69,7 +69,6 @@ export function EditPromptDialog({
         outcome,
       })}
       failure={failure}
-      describedBy={null}
       fieldsChanged={changed}
       band={null}
       below={null}

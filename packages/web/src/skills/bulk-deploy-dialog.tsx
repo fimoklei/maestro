@@ -115,7 +115,6 @@ export function BulkDeployDialog({
       // A failed request never reads as zeroed counts: those would claim a
       // clean run nobody saw (#292).
       failure={report === null ? failure : reportFailure}
-      describedBy={null}
       fieldsChanged={fieldsChanged}
       band={
         report === null ? (

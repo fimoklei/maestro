@@ -43,7 +43,6 @@ const renderInDialog = () =>
       action={null}
       failure={null}
       description={SUMMARY}
-      describedBy={null}
       fieldsChanged={false}
       onClose={vi.fn()}
       band={<Report lead={null} groups={GROUPS} />}

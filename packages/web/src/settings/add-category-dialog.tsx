@@ -41,7 +41,6 @@ export function AddCategoryDialog({
         onRun: onAdd,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={name !== ""}
       band={null}
       below={null}

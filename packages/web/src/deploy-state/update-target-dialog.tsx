@@ -481,7 +481,6 @@ export function UpdateTargetDialog({
       description={reported === null ? description : `${reported.heading}.`}
       {...run}
       failure={failure}
-      describedBy={null}
       fieldsChanged={consented.length > 0}
       band={
         reported !== null ? (

@@ -794,7 +794,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
       "true",
     );
     expect(dialog).toHaveAccessibleDescription(
-      /^The skill is only removed from these targets\. To add it back, select Deploy skill\.\s*2 targets without local edits\s*Only the deployed files are removed\./,
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
     );
     expect(screen.queryByText(/Loses work/)).toBeNull();
     expect(screen.queryByText(/Can't be removed/)).toBeNull();
@@ -843,15 +843,6 @@ describe("BulkRemoveRun — once the checks answer", () => {
       "Remove from 3 targets · 2 may lose work",
     ]);
     expect(screen.queryByRole("link")).toBeNull();
-    // The cost is read out with the question, not found afterwards.
-    const described = (
-      screen.getByRole("dialog").getAttribute("aria-describedby") ?? ""
-    ).split(" ");
-    expect(described).toHaveLength(4);
-    for (const id of described) {
-      expect(document.getElementById(id)).not.toBeNull();
-    }
-
     await userEvent.click(confirm);
     await waitFor(() =>
       expect(calls.some((call) => call.url.endsWith("/remove/bulk"))).toBe(

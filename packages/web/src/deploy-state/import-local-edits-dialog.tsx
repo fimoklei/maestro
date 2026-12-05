@@ -149,7 +149,6 @@ export function ImportLocalEditsDialog({
       }
       {...run}
       failure={failure}
-      describedBy={null}
       fieldsChanged={checksChanged}
       band={
         outcomes !== null ? (

@@ -1,5 +1,5 @@
 import type { ReleasePlan, SemverStep } from "@maestro/core";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { NOT_RELEASED_YET, ORIGIN_FACT } from "../ui/band-copy";
 import { loadingText } from "../ui/busy-copy";
 import { ChoiceCards } from "../ui/choice-cards";
@@ -66,7 +66,6 @@ export function ReleaseDialog({
         ].join("@")
       : null;
   const [shownPlanId, setShownPlanId] = useState(planId);
-  const blockId = useId();
   // The origin's last path segment; the card names the whole origin.
   const repoName = origin.slice(origin.lastIndexOf("/") + 1);
   if (planId !== shownPlanId) {
@@ -119,13 +118,6 @@ export function ReleaseDialog({
           ? null
           : (publishError ?? (load.kind === "error" ? load.notice : null))
       }
-      // A plan blocked with changes has no version; the notice that states
-      // its block describes it.
-      describedBy={
-        plan !== null && plan.delta.length > 0 && plan.blocked !== null
-          ? blockId
-          : null
-      }
       fieldsChanged={chosenStep !== null}
       band={
         plan === null || step === null || plan.blocked !== null ? null : (
@@ -146,12 +138,7 @@ export function ReleaseDialog({
       }
       below={
         plan === null ? null : (
-          <PlanBelow
-            origin={origin}
-            plan={plan}
-            inFlight={inFlight}
-            blockId={blockId}
-          />
+          <PlanBelow origin={origin} plan={plan} inFlight={inFlight} />
         )
       }
       onClose={onClose}
@@ -167,12 +154,10 @@ function PlanBelow({
   origin,
   plan,
   inFlight,
-  blockId,
 }: {
   origin: string;
   plan: ReleasePlan;
   inFlight: readonly string[];
-  blockId: string;
 }) {
   return (
     <>
@@ -189,7 +174,6 @@ function PlanBelow({
       </dl>
       {plan.blocked === "root-skill-file" ? (
         <Notice
-          id={blockId}
           trigger="load"
           notice={rootSkillFileNotice(plan.defaultBranch)}
         />
