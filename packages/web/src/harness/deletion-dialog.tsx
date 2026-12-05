@@ -60,9 +60,7 @@ export function DeletionDialog({
   const byMode =
     mode.kind === "propose"
       ? {
-          // The open request's warning says what this press does instead.
-          changes:
-            mode.openRequest === null ? copy.proposes(mode.origin) : null,
+          changes: copy.proposes(mode.origin),
           stays: copy.keeps(name),
           facts: [
             { label: BRANCH_FACT, value: mode.branch },

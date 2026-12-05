@@ -55,6 +55,7 @@ export function HarnessConfirmation({
     <Dialog
       title={title}
       version={null}
+      announce={false}
       description={changes === null ? null : <PhraseText copy={changes} />}
       phase={running ? "running" : "idle"}
       action={{

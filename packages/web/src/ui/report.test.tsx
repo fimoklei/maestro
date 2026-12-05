@@ -33,12 +33,12 @@ const GROUPS = [
 const SUMMARY =
   "Proposed 1 of 1 change. Review and merge each pull request on GitHub. Then select Create a release.";
 
-// A Report lands in its dialog's band once the run answers.
 const renderInDialog = () =>
   render(
     <Dialog
       title="Propose 1 change"
       version={null}
+      announce={true}
       phase="outcome"
       action={null}
       failure={null}

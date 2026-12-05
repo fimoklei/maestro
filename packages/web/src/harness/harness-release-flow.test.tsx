@@ -17,7 +17,6 @@ import {
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
-// The version step's chosen card; its description is the version it produces.
 const chosenStep = () => screen.getByRole("radio", { checked: true });
 const chosenStepLoaded = async () => {
   await screen.findByRole("group", { name: "Version step" });

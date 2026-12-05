@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { DialogGroupHeading } from "./dialog-group-heading";
 
 type DialogTableColumn = {
   name: string;
@@ -15,25 +16,34 @@ const EDGE = "first:pl-dialog last:pr-dialog";
 
 export function DialogTable({
   label,
+  heading,
   placement,
   columns,
   rows,
 }: {
   label: string;
+  heading: { label: string; count: number } | null;
   placement: "band" | "panel";
   columns: readonly DialogTableColumn[];
   rows: readonly DialogTableRow[];
 }) {
   return (
-    <div
-      className={cn(
-        "min-w-0",
-        placement === "panel" && "-mx-dialog border-edge border-y",
+    <div className={cn("min-w-0", placement === "panel" && "-mx-dialog")}>
+      {heading === null ? null : (
+        <DialogGroupHeading
+          as="h3"
+          label={heading.label}
+          count={heading.count}
+          dot={null}
+          fold={null}
+        />
       )}
-    >
       <table
         aria-label={label}
-        className="w-full table-fixed border-collapse font-ui"
+        className={cn(
+          "w-full table-fixed border-collapse font-ui",
+          placement === "panel" && "border-edge border-y",
+        )}
       >
         <colgroup>
           {columns.map((column) => (

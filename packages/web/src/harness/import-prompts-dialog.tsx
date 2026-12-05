@@ -94,6 +94,7 @@ export function ImportPromptsDialog({
     <Dialog
       title={IMPORT_PROMPTS}
       version={null}
+      announce={report !== null}
       description={
         report === null
           ? IMPORT_PROMPTS_DESCRIPTION

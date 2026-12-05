@@ -27,7 +27,13 @@ export function ChoiceCards<V extends string>({
   const id = useId();
   return (
     <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0 pb-panel">
-      <DialogGroupHeading as="legend" label={label} count={null} dot={null} />
+      <DialogGroupHeading
+        as="legend"
+        label={label}
+        count={null}
+        dot={null}
+        fold={null}
+      />
       <div className="flex flex-wrap gap-inline px-dialog">
         {options.map((option) => {
           const chosen = option.value === value;

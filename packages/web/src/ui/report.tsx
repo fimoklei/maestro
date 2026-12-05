@@ -11,10 +11,6 @@ import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
 
-// What one action did to several primitives, worst group first, run in the
-// dialog's band. The summary and the run's next step are the dialog's
-// description, which the dialog announces once a Report shows.
-
 type ReportTone = Exclude<StatusFamily, "unknown">;
 
 type ReportRow = {
@@ -44,7 +40,6 @@ export type ReportRowAction = {
 
 export type ReportGroup = {
   tone: ReportTone;
-  /** The group's status word. The count and the family's dot are drawn beside it. */
   label: string;
   /** One sentence for the whole group, such as its next step, after its rows. */
   note?: string;
@@ -54,7 +49,6 @@ export type ReportGroup = {
 // Worst first: the reader meets what needs them before what went well.
 const ORDER: ReportTone[] = ["failed", "attention", "neutral", "good"];
 
-// A group that needs the reader states each row's reason under its name.
 const UNDER: Record<ReportTone, boolean> = {
   failed: true,
   attention: true,
@@ -66,7 +60,6 @@ export function Report({
   lead,
   groups,
 }: {
-  /** Drawn before the groups, such as the places written to; null for none. */
   lead: ReactNode;
   groups: readonly ReportGroup[];
 }) {
@@ -101,6 +94,7 @@ function Group({ group }: { group: ReportGroup }) {
         label={group.label}
         count={count}
         dot={group.tone}
+        fold={null}
       />
       <ul className={DIALOG_LIST}>
         {group.rows.map((row) => (
@@ -129,7 +123,7 @@ function Group({ group }: { group: ReportGroup }) {
               </>
             }
             under={under ? <Reason row={row} /> : null}
-            consent={null}
+            consent={[]}
             tone="neutral"
           />
         ))}
@@ -143,7 +137,6 @@ function Group({ group }: { group: ReportGroup }) {
   );
 }
 
-// A failed or attention row's reason, then its notice, under its name.
 function Reason({ row }: { row: ReportRow }) {
   if (row.detail === undefined && row.notice === undefined) return null;
   return (

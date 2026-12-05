@@ -169,6 +169,30 @@ describe("Harness confirmation facts", () => {
       );
     });
 
+    it("describes a proposed deletion over an open pull request by what it pushes", async () => {
+      stubHarnessServer({
+        read: {
+          body: withStages(ON_DISK, {
+            proposal: [
+              served({
+                change: "deletion",
+                remoteTree: "abc123",
+                requests: [pullRequest(45, "prompt.notes")],
+              }),
+            ],
+          }),
+        },
+      });
+      renderHarness();
+
+      const dialog = await press(/^propose change$/i);
+
+      expectDescription(
+        dialog,
+        "Delete prompt proposes this deletion to github.com/acme/harness for review.",
+      );
+    });
+
     it("describes a deletion in the clone by what it removes", async () => {
       stubHarnessServer({
         read: {

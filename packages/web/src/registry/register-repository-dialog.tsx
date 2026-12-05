@@ -35,6 +35,7 @@ export function RegisterRepositoryDialog({
     <Dialog
       title={REGISTER_TITLE}
       version={null}
+      announce={false}
       description={WRITE_PROMISE}
       phase={phase}
       action={{

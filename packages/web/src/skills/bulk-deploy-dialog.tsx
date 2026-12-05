@@ -104,6 +104,7 @@ export function BulkDeployDialog({
     <Dialog
       title={bulkDeployTitle(count)}
       version={null}
+      announce={report !== null}
       description={
         report !== null ? (
           `${report.heading}.`

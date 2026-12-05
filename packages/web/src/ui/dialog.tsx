@@ -1,19 +1,11 @@
 import * as Radix from "@radix-ui/react-dialog";
-import {
-  isValidElement,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-} from "react";
+import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { CANCEL, CLOSE } from "./dialog-copy";
 import { GatedButton } from "./gated-button";
 import { Notice, type NoticeContent } from "./notice";
-import { Report } from "./report";
 import { ScreenFocusContext } from "./screen-focus";
 
 // Radix owns the portal, focus trap, focus return and scroll lock (#997); this
@@ -33,11 +25,6 @@ type DialogAction = {
   onRun: () => void;
 };
 
-/**
- * The phase and the footer action together. A write runs from the footer
- * action, or, with no footer action, from a control in the body whose busy
- * label the leave control gives as its cause while it runs.
- */
 export type DialogRun =
   | { phase: "idle" | "running" | "outcome"; action: DialogAction }
   | {
@@ -77,13 +64,12 @@ export type DialogProps = DialogRun & {
   title: string;
   /** The one mono part, appended to the title. */
   version: string | null;
+  announce: boolean;
   /** Stated directly above the footer. */
   failure: NoticeContent | null;
-  /** Set under the title; the dialog's accessible description. */
   description: ReactNode;
   fieldsChanged: boolean;
   onClose: () => void;
-  /** The fields; `null` with no band and nothing below it: no body, as when a failure is all the dialog has to say. */
   children: ReactNode;
   band: ReactNode;
   below: ReactNode;
@@ -92,6 +78,7 @@ export type DialogProps = DialogRun & {
 export function Dialog({
   title,
   version,
+  announce,
   failure,
   description,
   fieldsChanged,
@@ -120,7 +107,6 @@ export function Dialog({
   const bodyless = children === null && band === null && below === null;
   const bandLast = below === null && failure === null;
   const hasDescription = description !== null && description !== undefined;
-  const announced = isValidElement(band) && band.type === Report;
   const describedBy =
     bodyless && failure !== null
       ? failureId
@@ -213,10 +199,8 @@ export function Dialog({
               if (running || fieldsChanged) event.preventDefault();
             }}
             className={cn(
-              // Top-aligned, not centred: a growing dialog keeps its title still.
-              // Capped, so a long body scrolls and the footer stays on screen.
-              "mx-auto mt-24 mb-panel flex max-h-[calc(100vh-7rem)] w-[calc(100%-2rem)] max-w-[560px] flex-col overflow-hidden rounded-float border border-gray-7 bg-gray-1 shadow-float outline-none",
-              "[@media(max-height:30rem)]:mt-panel [@media(max-height:30rem)]:max-h-none [@media(max-height:30rem)]:overflow-visible",
+              "mx-auto mt-24 mb-panel flex max-h-[calc(100vh-7rem)] w-[calc(100%-2rem)] max-w-dialog-frame flex-col overflow-hidden rounded-float border border-gray-7 bg-gray-1 shadow-float outline-none",
+              "short-window:mt-panel short-window:max-h-none short-window:overflow-visible",
             )}
           >
             <div
@@ -236,9 +220,9 @@ export function Dialog({
               </h2>
               {hasDescription ? (
                 <div
-                  key={announced ? "report" : "body"}
+                  key={announce ? "report" : "body"}
                   id={descriptionId}
-                  role={announced ? "status" : undefined}
+                  role={announce ? "status" : undefined}
                   className="font-ui text-gray-11 text-prose"
                 >
                   {description}

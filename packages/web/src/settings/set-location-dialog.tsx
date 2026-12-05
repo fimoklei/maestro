@@ -38,6 +38,7 @@ export function SetLocationDialog({
     <Dialog
       title={SET_LOCATION}
       version={null}
+      announce={false}
       description={null}
       phase={busy ? "running" : "idle"}
       action={{

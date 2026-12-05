@@ -20,7 +20,7 @@ const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
         name="tdd"
         trailing={null}
         under={null}
-        consent={null}
+        consent={[]}
         tone="neutral"
         {...props}
       />
@@ -35,7 +35,7 @@ describe("DialogRow", () => {
   });
 
   it("draws its consent directly under the row, unchecked, its cost as the box's description", () => {
-    row({ trailing: <span>Changed</span>, consent: consent() });
+    row({ trailing: <span>Changed</span>, consent: [consent()] });
 
     const box = screen.getByRole("checkbox", {
       name: "Discard local edits in ~/.claude/skills",
@@ -72,7 +72,7 @@ describe("DialogRow", () => {
 
   it("hands a press on the consent box to its owner", async () => {
     const onToggle = vi.fn();
-    row({ consent: consent({ onToggle }) });
+    row({ consent: [consent({ onToggle })] });
 
     await userEvent.click(screen.getByRole("checkbox"));
 
@@ -80,7 +80,7 @@ describe("DialogRow", () => {
   });
 
   it("holds the consent box while the action runs", () => {
-    row({ consent: consent({ disabled: true }) });
+    row({ consent: [consent({ disabled: true })] });
 
     expect(screen.getByRole("checkbox")).toBeDisabled();
   });

@@ -63,7 +63,6 @@ describe("Harness deletion proposal", () => {
     expect(
       within(dialog).getByRole("button", { name: /^delete skill$/i }),
     ).toBeVisible();
-    // Remove names a target's deployed copy (#1370).
     expect(dialog.textContent ?? "").toContain(
       "Your targets keep the skill until you update the targets to the new release.",
     );

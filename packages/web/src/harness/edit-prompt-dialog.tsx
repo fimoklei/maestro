@@ -54,6 +54,7 @@ export function EditPromptDialog({
     <Dialog
       title={editPromptTitle(draft.name)}
       version={null}
+      announce={false}
       description={EDIT_CHANGES}
       {...dialogRun({
         source: outcome

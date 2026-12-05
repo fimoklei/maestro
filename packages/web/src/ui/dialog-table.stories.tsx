@@ -6,13 +6,14 @@ const meta = {
   component: DialogTable,
   decorators: [
     (Story) => (
-      <div className="flex w-full max-w-[560px] flex-col px-dialog">
+      <div className="flex w-full max-w-dialog-frame flex-col px-dialog">
         <Story />
       </div>
     ),
   ],
   args: {
     label: "Pending release",
+    heading: { label: "Pending release", count: 4 },
     placement: "panel",
     columns: [
       { name: "Skill", width: null },

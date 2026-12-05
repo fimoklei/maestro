@@ -6,12 +6,12 @@ const meta = {
   component: DialogGroupHeading,
   decorators: [
     (Story) => (
-      <div className="flex w-full max-w-[560px] flex-col border-edge border-y bg-gray-2">
+      <div className="flex w-full max-w-dialog-frame flex-col border-edge border-y bg-gray-2">
         <Story />
       </div>
     ),
   ],
-  args: { as: "h3", label: "To deploy", count: 2, dot: null },
+  args: { as: "h3", label: "To deploy", count: 2, dot: null, fold: null },
 } satisfies Meta<typeof DialogGroupHeading>;
 
 export default meta;

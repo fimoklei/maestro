@@ -96,6 +96,7 @@
   /* density → h-row / h-dialog-row / h-control / h-control-row */
   --spacing-row: 2rem;
   --spacing-dialog-row: 2.5rem;
+  --container-dialog-frame: 35rem;
   --spacing-control: 2rem;
   --spacing-control-row: 1.5rem;
 
@@ -121,6 +122,8 @@
   /* the sidebar folds into a 48px bar below this width */
   --breakpoint-sidebar: 1024px;
 }
+
+@custom-variant short-window (@media (max-height: 30rem));
 
 @layer base {
   html,

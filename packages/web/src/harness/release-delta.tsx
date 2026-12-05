@@ -1,11 +1,10 @@
 import type { HarnessChange, PendingMovement } from "@maestro/core";
-import { DialogGroupHeading } from "../ui/dialog-group-heading";
 import { DialogTable } from "../ui/dialog-table";
 import { CHANGE_WORD } from "./change-words";
+import { PENDING_RELEASE_COLUMNS } from "./dialog-copy";
 import { CATEGORIES_NAME } from "./item-words";
 import { STAGE_NAMES } from "./stage-copy";
 
-// The table's row order.
 const ORDER: readonly HarnessChange[] = [
   "addition",
   "edit",
@@ -13,14 +12,12 @@ const ORDER: readonly HarnessChange[] = [
   "deletion",
 ];
 
-// Change, then Author, in spacing steps: 80px each.
 const COLUMNS = [
-  { name: "Name", width: null },
-  { name: "Change", width: 20 },
-  { name: "Author", width: 20 },
-] as const;
+  { name: PENDING_RELEASE_COLUMNS.name, width: null },
+  { name: PENDING_RELEASE_COLUMNS.change, width: 20 },
+  { name: PENDING_RELEASE_COLUMNS.author, width: 20 },
+];
 
-// The list under the Name its Harness row shows; core names it by its type.
 const movementName = (movement: PendingMovement): string => {
   if (movement.type === "categories") {
     return CATEGORIES_NAME;
@@ -45,21 +42,12 @@ export function ReleaseDelta({ movements }: { movements: PendingMovement[] }) {
       })),
   );
   return (
-    <section className="flex min-w-0 flex-col">
-      <div className="-mx-dialog">
-        <DialogGroupHeading
-          as="h3"
-          label={label}
-          count={movements.length}
-          dot={null}
-        />
-      </div>
-      <DialogTable
-        label={label}
-        placement="panel"
-        columns={COLUMNS}
-        rows={rows}
-      />
-    </section>
+    <DialogTable
+      label={label}
+      heading={{ label, count: movements.length }}
+      placement="panel"
+      columns={COLUMNS}
+      rows={rows}
+    />
   );
 }

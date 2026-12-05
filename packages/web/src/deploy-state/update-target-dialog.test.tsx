@@ -484,7 +484,11 @@ describe("UpdateTargetDialog outcome", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Changed", "Removed by this release", "Unchanged (3)"]);
+    ).toEqual(["Changed · 2", "Removed by this release · 1", "Unchanged (3)"]);
+    expect(within(reportGroup("Changed")).getByText("jobs")).toBeVisible();
+    expect(
+      within(reportGroup("Removed by this release")).getByText("review"),
+    ).toBeVisible();
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
       "Updated to v0.3.4.",
     );
@@ -508,11 +512,18 @@ describe("UpdateTargetDialog outcome", () => {
       />,
     );
 
-    expect(
-      screen
-        .getByRole("heading", { level: 3, name: "Deployed" })
-        .closest("section"),
-    ).toHaveTextContent("wizard");
+    expect(within(reportGroup("Deployed")).getByText("wizard")).toBeVisible();
+  });
+
+  it("states a failed skill once, under Failed and not under Changed", () => {
+    showOutcome([
+      { name: "tdd", tool: null, state: "not-updated" },
+      { name: "jobs", tool: null, state: "written" },
+    ]);
+
+    expect(within(reportGroup("Failed")).getByText("tdd")).toBeVisible();
+    expect(within(reportGroup("Changed")).queryByText("tdd")).toBeNull();
+    expect(within(reportGroup("Changed")).getByText("jobs")).toBeVisible();
   });
 
   it("names the tool of a failing row where the tools disagree", () => {

@@ -6,13 +6,11 @@ import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
 import { ReleaseDialog } from "./release-dialog";
 
-// The version step's chosen card.
 const chosenStep = () => screen.getByRole("radio", { checked: true });
 
 const releaseSentence = (version: string) =>
   `Tags the newest commit on main as ${version} on GitHub. Your targets keep their skills until you update them.`;
 
-// A change's row in the Pending release table.
 const row = (name: string) => {
   const item = screen.getByText(name).closest("tr");
   if (item === null) throw new Error(`${name} has no row`);
@@ -125,7 +123,6 @@ describe("ReleaseDialog", () => {
     );
   });
 
-  // No default-branch fact (#1731): the description names the branch once.
   it("names the previous tag and exact revision, and no branch fact", () => {
     renderReady();
 

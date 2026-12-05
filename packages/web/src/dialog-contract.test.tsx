@@ -120,6 +120,19 @@ const PLAN: ReleasePlan = {
   blocked: null,
 };
 
+const ROOT_SKILL_FILE_PLAN: ReleasePlanLoad = {
+  kind: "ready",
+  plan: { ...PLAN, blocked: "root-skill-file" },
+};
+
+const OPEN_REQUEST_DELETION: DeletionMode = {
+  kind: "propose",
+  origin: "fimoklei/harness",
+  branch: "maestro/research",
+  seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
+  openRequest: { number: 45, author: "Grace" },
+};
+
 const PREVIEW: UpdatePreview = {
   release: "v0.3.2",
   chosenRelease: "v0.3.4",
@@ -678,6 +691,10 @@ const ON_DIALOG: Row[] = [
             },
           }),
       },
+      {
+        label: "SKILL.md at the Harness root",
+        render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
+      },
     ],
   },
   {
@@ -699,14 +716,7 @@ const ON_DIALOG: Row[] = [
     notices: [
       {
         label: "Pull request #45 will delete research instead",
-        render: () =>
-          deletionDialog({
-            kind: "propose",
-            origin: "fimoklei/harness",
-            branch: "maestro/research",
-            seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
-            openRequest: { number: 45, author: "Grace" },
-          }),
+        render: () => deletionDialog(OPEN_REQUEST_DELETION),
       },
       {
         label: "Uncommitted changes in research",
@@ -1306,7 +1316,7 @@ function expectDescriptionBeforeLists() {
 
 // What the reader can change in a dialog.
 const RENDERS_A_FIELD =
-  /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{|\bconsent=\{(?!null\})/;
+  /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{|\bconsent=\{(?!\[\]\})/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
 
 // Radix registers its outside listener on the next tick, and dismisses on
@@ -1551,6 +1561,15 @@ describe("every dialog", () => {
       },
     );
 
+    it.runIf(/tone: "danger"/.test(sourceOf(row.file))).each(row.notices)(
+      "states what changes beside the $label notice",
+      ({ render: renderNotice }) => {
+        render(renderNotice());
+
+        expectDescriptionBeforeLists();
+      },
+    );
+
     it.each(row.notices)(
       "states the $label notice above the footer",
       ({ label, render: renderNotice }) => {
@@ -1566,39 +1585,75 @@ describe("every dialog", () => {
   });
 });
 
-const WHAT_CHANGES: { file: string; sentence: string }[] = [
+const onDialog = (file: string) => () => {
+  const row = ON_DIALOG.find((entry) => entry.file === file);
+  if (row === undefined) throw new Error(`${file} is not in the guard table`);
+  return row.render({ running: false, onClose: vi.fn() });
+};
+
+const WHAT_CHANGES: {
+  file: string;
+  state: string;
+  render: () => ReactElement;
+  sentence: string;
+}[] = [
   {
     file: "deploy-state/remove-skill-dialog.tsx",
+    state: "confirming",
+    render: onDialog("deploy-state/remove-skill-dialog.tsx"),
     sentence:
       "The skill is only removed from these targets. To add it back, select Deploy skill.",
   },
   {
     file: "skills/bulk-remove-dialog.tsx",
+    state: "confirming",
+    render: onDialog("skills/bulk-remove-dialog.tsx"),
     sentence:
       "The skill is only removed from these targets. To add it back, select Deploy skill.",
   },
   {
     file: "registry/unregister-dialog.tsx",
+    state: "confirming",
+    render: onDialog("registry/unregister-dialog.tsx"),
     sentence:
       "Maestro stops tracking this folder and no longer shows it on Deploy-state.",
   },
+  {
+    file: "harness/deletion-dialog.tsx",
+    state: "over an open pull request",
+    render: () => deletionDialog(OPEN_REQUEST_DELETION),
+    sentence:
+      "Delete skill proposes this deletion to fimoklei/harness for review.",
+  },
+  {
+    file: "harness/release-dialog.tsx",
+    state: "blocked by a root SKILL.md",
+    render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
+    sentence:
+      "Tags the newest commit on main as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
+  },
 ];
 
-describe.each(WHAT_CHANGES)("$file", ({ file, sentence }) => {
-  it("states what changes as its description, before any other body text", () => {
-    const row = ON_DIALOG.find((entry) => entry.file === file);
-    if (row === undefined) throw new Error(`${file} is not in the guard table`);
-    render(row.render({ running: false, onClose: vi.fn() }));
+describe.each(WHAT_CHANGES)(
+  "$file, $state",
+  ({ render: renderState, sentence }) => {
+    it("states what changes as its description, before any other body text", () => {
+      render(renderState());
 
-    const dialog = screen.getByRole("dialog");
-    const [first] = (dialog.getAttribute("aria-describedby") ?? "").split(" ");
-    const description = htmlElement(document.getElementById(first ?? ""));
-    expect(description.textContent).toBe(sentence);
-    expect(bodyTextAfter(screen.getByRole("heading", { level: 2 }))[0]).toBe(
-      sentence,
-    );
-  });
-});
+      const dialog = screen.getByRole("dialog");
+      const [first] = (dialog.getAttribute("aria-describedby") ?? "").split(
+        " ",
+      );
+      const description = htmlElement(document.getElementById(first ?? ""));
+      expect(description.textContent).toBe(sentence);
+      const [firstText = ""] = bodyTextAfter(
+        screen.getByRole("heading", { level: 2 }),
+      );
+      expect(firstText).not.toBe("");
+      expect(sentence.startsWith(firstText)).toBe(true);
+    });
+  },
+);
 
 const IMPORTED_NEXT =
   "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.";

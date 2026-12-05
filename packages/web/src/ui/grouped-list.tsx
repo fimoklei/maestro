@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   type MouseEvent,
   type ReactNode,
@@ -9,14 +8,8 @@ import {
 import { cn } from "./cn";
 import { DialogGroupHeading } from "./dialog-group-heading";
 import { DIALOG_LIST, DialogRow } from "./dialog-row";
-import { FOCUS_RING } from "./focus-ring";
-import { Icon } from "./icon";
 import { MachineValue } from "./machine-value";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
-
-// A dialog's rows grouped by status family: a checklist, or a read-only
-// preflight in the same heading and row style. A failed group holds what
-// cannot run. A read-only list may add fixed right-hand slots; its groups fold.
 
 type GroupedListRow = {
   /** What the checked set holds for this row. */
@@ -143,21 +136,13 @@ function FoldingGroup({
   return (
     <div className="min-w-0">
       <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
-        <legend className="flex h-row w-full items-end px-dialog pb-tight">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={listId}
-            onClick={() => setOpen(!open)}
-            className={cn(
-              "-ml-tight inline-flex min-h-6 cursor-pointer items-center gap-tight rounded-control pr-tight font-medium font-ui text-gray-11 text-meta hover:bg-gray-4",
-              FOCUS_RING,
-            )}
-          >
-            <Icon of={open ? ChevronDown : ChevronRight} />
-            {group.legend}
-          </button>
-        </legend>
+        <DialogGroupHeading
+          as="legend"
+          label={group.legend}
+          count={null}
+          dot={null}
+          fold={{ open, controls: listId, onToggle: () => setOpen(!open) }}
+        />
         <ul
           id={listId}
           hidden={!open}
@@ -179,7 +164,7 @@ function FoldingGroup({
                 </span>
               ))}
               under={null}
-              consent={null}
+              consent={[]}
               tone={group.tone}
             />
           ))}
@@ -213,6 +198,7 @@ function Group({
             label={group.legend}
             count={null}
             dot={null}
+            fold={null}
           />
         )}
         {group.note === undefined ? null : (
@@ -329,7 +315,7 @@ function Group({
                 }
                 trailing={trailing}
                 under={row.choice ?? null}
-                consent={null}
+                consent={[]}
                 tone={tone}
               />
             );

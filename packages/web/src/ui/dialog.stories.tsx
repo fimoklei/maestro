@@ -9,6 +9,7 @@ const meta = {
   args: {
     title: "Update target",
     version: null,
+    announce: false,
     phase: "idle",
     action: {
       label: "Update target",
@@ -137,6 +138,7 @@ export const WithTableBelow: Story = {
     below: (
       <DialogTable
         label="Pending release"
+        heading={{ label: "Pending release", count: 2 }}
         placement="panel"
         columns={[
           { name: "Skill", width: null },

@@ -56,7 +56,6 @@ export const REMOVAL_TARGETS = "Removal targets";
 export const removeTargetsHeading = (count: number): string =>
   `Targets · ${count}`;
 
-// What a removal reaches, and the way back.
 export const REMOVE_ONLY_FROM_TARGETS = `The skill is only removed from these targets. To add it back, select ${DEPLOY_SKILL}.`;
 
 type RemoveTargetState = "removed" | "not-removed" | "unknown";

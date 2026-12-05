@@ -219,7 +219,6 @@ export function reportGroups(
     {
       tone: "attention",
       label: PULL_REQUEST_MISSING,
-      // The description states the next step once a Proposed group draws.
       ...(opened.length === 0 ? { note: PROPOSED_NOTE } : {}),
       rows: missing.map((each) => ({
         name: each.name,

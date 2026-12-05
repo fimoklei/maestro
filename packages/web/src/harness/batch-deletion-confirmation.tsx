@@ -6,8 +6,6 @@ import {
 } from "./propose-batch-copy";
 import type { BatchItem } from "./propose-batch-view";
 
-// The confirmation's description: what the deletions delete, that each change
-// gets its own pull request, then what keeps each deleted type, skills first.
 export function BatchDeletionDescription({
   items,
   origin,

@@ -230,4 +230,5 @@ Row sentence: a negative that reads stilted
 Remove dialog: what stays instead of how far the removal reaches
   Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
   Approved  The skill is only removed from these targets. To add it back,
-            select Deploy skill.```
+            select Deploy skill.
+```

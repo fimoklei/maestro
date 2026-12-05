@@ -756,6 +756,7 @@ describe("TableScreen", () => {
           <Dialog
             title="Peel pear"
             version={null}
+            announce={false}
             description={null}
             phase="idle"
             action={null}

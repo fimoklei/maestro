@@ -39,6 +39,7 @@ export function DeleteCategoryDialog({
     <Dialog
       title={deleteCategoryTitle(category.name)}
       version={null}
+      announce={false}
       description={
         empty ? (
           <PhraseText copy={emptyCategoryDeleted(category.name)} />

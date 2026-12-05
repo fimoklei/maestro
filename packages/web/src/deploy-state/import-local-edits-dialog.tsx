@@ -137,6 +137,7 @@ export function ImportLocalEditsDialog({
     <Dialog
       title={importLocalEditsTitle(targetName)}
       version={null}
+      announce={outcomes !== null}
       description={
         outcomes !== null
           ? importReportDescription(

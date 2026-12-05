@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { DialogGroupHeading } from "./dialog-group-heading";
 
 describe("DialogGroupHeading", () => {
@@ -11,6 +12,7 @@ describe("DialogGroupHeading", () => {
           label="Not proposed"
           count={1}
           dot="failed"
+          fold={null}
         />
       </fieldset>,
     );
@@ -27,11 +29,37 @@ describe("DialogGroupHeading", () => {
         label="To deploy · 2"
         count={null}
         dot={null}
+        fold={null}
       />,
     );
 
     expect(
       screen.getByRole("heading", { level: 3, name: "To deploy · 2" }),
     ).toBeInTheDocument();
+  });
+
+  it("folds its group from a button that names it", async () => {
+    const onToggle = vi.fn();
+    render(
+      <fieldset>
+        <DialogGroupHeading
+          as="legend"
+          label="Added · 2"
+          count={null}
+          dot={null}
+          fold={{ open: true, controls: "rows", onToggle }}
+        />
+      </fieldset>,
+    );
+
+    const fold = screen.getByRole("button", { name: "Added · 2" });
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(fold).toHaveAttribute("aria-controls", "rows");
+    expect(
+      screen.getByRole("group", { name: "Added · 2" }),
+    ).toBeInTheDocument();
+    await userEvent.click(fold);
+
+    expect(onToggle).toHaveBeenCalledOnce();
   });
 });

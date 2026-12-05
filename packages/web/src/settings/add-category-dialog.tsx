@@ -31,6 +31,7 @@ export function AddCategoryDialog({
     <Dialog
       title={ADD_A_CATEGORY}
       version={null}
+      announce={false}
       description={null}
       phase={busy ? "running" : "idle"}
       action={{

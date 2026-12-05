@@ -144,6 +144,7 @@ export function ImportSkillsDialog({
     <Dialog
       title={IMPORT_SKILLS}
       version={null}
+      announce={outcomes !== null}
       description={
         outcomes === null
           ? IMPORT_SKILLS_DESCRIPTION

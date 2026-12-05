@@ -13,7 +13,7 @@ type Step = (typeof OPTIONS)[number]["value"];
 function InBand() {
   const [value, setValue] = useState<Step>("major");
   return (
-    <div className="max-w-[560px] border-edge border-y bg-gray-2">
+    <div className="max-w-dialog-frame border-edge border-y bg-gray-2">
       <ChoiceCards
         label="Version step"
         options={OPTIONS}

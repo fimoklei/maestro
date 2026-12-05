@@ -199,7 +199,6 @@ const restarted = (
   >,
 ): RestartReport => ({ outcome: "read", missing: [], ...report });
 
-// The Report's summary opens the dialog's description.
 const summaryOf = (summary: string) => new RegExp(`^${summary}\\.`);
 const findSummary = (dialog: HTMLElement, summary: string) =>
   waitFor(() => expect(dialog).toHaveAccessibleDescription(summaryOf(summary)));

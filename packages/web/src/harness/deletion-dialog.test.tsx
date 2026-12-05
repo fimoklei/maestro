@@ -147,12 +147,13 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("drops the sentence about proposing the deletion", () => {
+    it("keeps the sentence about proposing the deletion as its description", () => {
       renderDialog({ mode: OVER_OPEN_REQUEST });
 
-      expect(
-        screen.queryByText(/proposes this deletion/),
-      ).not.toBeInTheDocument();
+      expectDescription(
+        screen.getByRole("dialog"),
+        "Delete skill proposes this deletion to fimoklei/harness for review.",
+      );
       expect(
         screen.getByText(/^Your targets keep the skill until/),
       ).toBeInTheDocument();
@@ -493,9 +494,6 @@ describe("DeletionDialog", () => {
           ),
         ),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/proposes this deletion/),
-      ).not.toBeInTheDocument();
     });
   });
 });

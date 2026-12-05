@@ -155,6 +155,7 @@ export function CreatePullRequestDialog({
     <Dialog
       title={texts.title}
       version={null}
+      announce={false}
       description={bodyless || difference?.kind === "unchanged" ? null : body}
       {...dialogRun({
         source: creatable

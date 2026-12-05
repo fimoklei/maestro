@@ -49,7 +49,6 @@ export function BulkRemoveDialog({
   // control would rerun a removal already made or unseen.
   const confirmOffered = report === null || report.kind === "never-started";
 
-  // Stays through the run and beside a failure: it is what the confirm acts on.
   const listed =
     done !== null || failure?.kind === "outcome-unknown" ? null : grouped;
 
@@ -80,6 +79,7 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
+      announce={done !== null}
       description={
         done !== null
           ? `${done.heading}.`

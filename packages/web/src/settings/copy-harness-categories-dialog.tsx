@@ -66,6 +66,7 @@ export function CopyHarnessCategoriesDialog({
     <Dialog
       title={COPY_HARNESS_CATEGORIES}
       version={null}
+      announce={false}
       description={
         preview === null ? null : (
           <PhraseText copy={copyIntro(preview.tag, preview.count)} />

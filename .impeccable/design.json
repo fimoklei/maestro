@@ -386,6 +386,10 @@
         "value": "2.5rem",
         "purpose": "A list or checklist row in a dialog's band. 20px line plus 10px above and below."
       },
+      "dialog-frame": {
+        "value": "35rem",
+        "purpose": "The one dialog width, 560px, narrowed only by a window under it."
+      },
       "control-in-row": {
         "value": "1.5rem",
         "purpose": "Button, field or checkbox inside a row. WCAG 2.2 2.5.8 floor, never smaller."
@@ -517,6 +521,10 @@
       {
         "name": "design-width",
         "value": "1440px"
+      },
+      {
+        "name": "short-window",
+        "value": "30rem"
       }
     ]
   },

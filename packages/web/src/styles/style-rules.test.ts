@@ -454,6 +454,7 @@ describe("row density", () => {
     extensions: {
       densityMeta: Record<string, { value: string }>;
       spacingMeta: Record<string, { value: string }>;
+      breakpoints: { name: string; value: string }[];
     };
   };
 
@@ -463,6 +464,23 @@ describe("row density", () => {
   ])("--spacing-%s is %s in design.json and theme.css", (name, value) => {
     expect(designJson.extensions.densityMeta[name]?.value).toBe(value);
     expect(themeCss).toMatch(new RegExp(`--spacing-${name}:\\s*${value};`));
+  });
+
+  it("--container-dialog-frame is 35rem in design.json and theme.css", () => {
+    expect(designJson.extensions.densityMeta["dialog-frame"]?.value).toBe(
+      "35rem",
+    );
+    expect(themeCss).toMatch(/--container-dialog-frame:\s*35rem;/);
+  });
+
+  it("the short-window variant starts under 30rem in design.json and theme.css", () => {
+    expect(designJson.extensions.breakpoints).toContainEqual({
+      name: "short-window",
+      value: "30rem",
+    });
+    expect(themeCss).toMatch(
+      /@custom-variant short-window \(@media \(max-height: 30rem\)\);/,
+    );
   });
 
   it("--spacing-dialog is 1.25rem in design.json and theme.css", () => {

@@ -33,6 +33,7 @@ const renderDialog = (overrides: Overrides = {}) =>
     <Dialog
       title="Restore research"
       version={null}
+      announce={false}
       phase="idle"
       action={action()}
       failure={null}
@@ -70,6 +71,7 @@ function Host() {
         <Dialog
           title="Import a skill"
           version={null}
+          announce={false}
           phase="idle"
           action={action({
             label: "Import skill",
@@ -393,6 +395,7 @@ describe("Dialog", () => {
         <Dialog
           title="Remove tdd"
           version={null}
+          announce={false}
           phase="outcome"
           action={null}
           failure={failure}
@@ -497,6 +500,7 @@ describe("Dialog", () => {
         <Dialog
           title="Restore research"
           version={null}
+          announce={false}
           phase="idle"
           action={action()}
           failure={null}
@@ -547,5 +551,19 @@ describe("Dialog", () => {
     );
 
     expect(onRun).toHaveBeenCalledOnce();
+  });
+
+  it("announces its description once the caller marks it an outcome", () => {
+    renderDialog({ description: "Proposed 1 of 1 change.", announce: true });
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Proposed 1 of 1 change.",
+    );
+  });
+
+  it("keeps its description out of the status region otherwise", () => {
+    renderDialog({ description: "Restores the folder." });
+
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

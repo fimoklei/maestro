@@ -7,6 +7,7 @@ describe("DialogTable", () => {
     render(
       <DialogTable
         label="Pending release"
+        heading={{ label: "Pending release", count: 2 }}
         placement="panel"
         columns={[
           { name: "Skill", width: null },
@@ -29,6 +30,14 @@ describe("DialogTable", () => {
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
     ).toEqual(["Skill", "Change", "Author"]);
+  });
+
+  it("heads the table with its group's name and count", () => {
+    table();
+
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Pending release · 2" }),
+    ).toBeInTheDocument();
   });
 
   it("shows each row's values under their columns, in order", () => {

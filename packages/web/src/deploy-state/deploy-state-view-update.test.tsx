@@ -116,9 +116,7 @@ async function confirmUpdate(target: string) {
 
 // A skill section of the Report, found by its heading.
 const skillSection = (dialog: HTMLElement, label: string) =>
-  within(dialog)
-    .getByRole("heading", { level: 3, name: label })
-    .closest("section") as HTMLElement;
+  within(dialog).getByRole("region", { name: new RegExp(`^${label} · `) });
 
 // Global's per-folder outcome: Claude Code's folder, and Codex's when written.
 const foldersAt = (
@@ -431,7 +429,7 @@ describe("Deploy-state — Update target on the global target", () => {
       within(dialog)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Changed", "Removed by this release", "Unchanged (1)"]);
+    ).toEqual(["Changed · 1", "Removed by this release · 1", "Unchanged (1)"]);
     expect(within(dialog).queryByText("Updated")).toBeNull();
     expect(
       within(dialog).getByText("Unchanged (1)").closest("details"),

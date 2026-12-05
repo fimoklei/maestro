@@ -47,6 +47,12 @@ export const inFlightNotice = (
         message: phrase`These skills and prompts have newer changes that aren't merged: ${namedList(names)}.`,
       };
 
+export const PENDING_RELEASE_COLUMNS = {
+  name: "Name",
+  change: "Change",
+  author: "Author",
+} as const;
+
 export const ROOT_SKILL_FILE = "SKILL.md at the Harness root";
 const ROOT_SKILL_FILE_CAUSE =
   "Every target would get the whole Harness as one skill.";

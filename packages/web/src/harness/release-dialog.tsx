@@ -79,16 +79,17 @@ export function ReleaseDialog({
     <Dialog
       title={`${PUBLISH_RELEASE} for ${repoName}`}
       version={null}
+      announce={false}
       description={
         plan === null || step === null ? null : plan.delta.length === 0 ? (
           EMPTY_RELEASE_PLAN[
             plan.previousTag === null ? "unreleased" : "released"
           ]
-        ) : plan.blocked === null ? (
+        ) : (
           <PhraseText
             copy={releaseDescription(plan.defaultBranch, plan.versions[step])}
           />
-        ) : null
+        )
       }
       phase={publishing ? "running" : "idle"}
       // It pushes a tag to GitHub, so it is confirmed like a deletion.
@@ -130,8 +131,6 @@ export function ReleaseDialog({
             }))}
             value={step}
             onChange={setChosenStep}
-            // Maestro's proposal is a fact about the delta, so it stands
-            // unchanged beside whatever the author picks.
             note={phrase`Suggested: ${machine(plan.versions[plan.proposedStep])}. ${plan.reason}`}
           />
         )

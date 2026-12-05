@@ -121,6 +121,7 @@ export function ProposeBatchDialog({
     <Dialog
       title={proposeBatchTitle(items.length)}
       version={null}
+      announce={!confirming && ended !== null}
       description={
         confirming ? (
           <BatchDeletionDescription items={items} origin={origin} />

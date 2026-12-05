@@ -117,6 +117,7 @@ function PlantDialog({
     <Dialog
       title="Plant fruit"
       version={null}
+      announce={false}
       description={null}
       phase={write.phase}
       action={{

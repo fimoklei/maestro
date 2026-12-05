@@ -7,7 +7,7 @@ const meta = {
   component: DialogRow,
   decorators: [
     (Story) => (
-      <div className="flex w-full max-w-[560px] flex-col border-edge border-y bg-gray-2">
+      <div className="flex w-full max-w-dialog-frame flex-col border-edge border-y bg-gray-2">
         <Story />
       </div>
     ),
@@ -17,7 +17,7 @@ const meta = {
     name: "tdd",
     trailing: null,
     under: null,
-    consent: null,
+    consent: [],
     tone: "neutral",
   },
   render: (args) => (
@@ -42,14 +42,16 @@ export const WithTrailingValue: Story = {
 export const WithConsent: Story = {
   args: {
     trailing: <span className="text-gray-11 text-meta">Changed</span>,
-    consent: {
-      label: "Discard local edits in ~/.claude/skills",
-      sentence:
-        "tdd has local edits. This update replaces them with release v0.3.4.",
-      checked: false,
-      disabled: false,
-      onToggle: () => {},
-    },
+    consent: [
+      {
+        label: "Discard local edits in ~/.claude/skills",
+        sentence:
+          "tdd has local edits. This update replaces them with release v0.3.4.",
+        checked: false,
+        disabled: false,
+        onToggle: () => {},
+      },
+    ],
   },
 };
 
@@ -57,7 +59,13 @@ export const Groups: Story = {
   render: () => (
     <>
       <section>
-        <DialogGroupHeading as="h3" label="To deploy" count={2} dot={null} />
+        <DialogGroupHeading
+          as="h3"
+          label="To deploy"
+          count={2}
+          dot={null}
+          fold={null}
+        />
         <ul className={DIALOG_LIST}>
           {["grilling", "prototype"].map((name) => (
             <DialogRow
@@ -66,7 +74,7 @@ export const Groups: Story = {
               name={name}
               trailing={null}
               under={null}
-              consent={null}
+              consent={[]}
               tone="neutral"
             />
           ))}
@@ -78,6 +86,7 @@ export const Groups: Story = {
           label="Already up to date"
           count={1}
           dot={null}
+          fold={null}
         />
         <ul className={DIALOG_LIST}>
           <DialogRow
@@ -85,7 +94,7 @@ export const Groups: Story = {
             name="wayfinder"
             trailing={null}
             under={null}
-            consent={null}
+            consent={[]}
             tone="neutral"
           />
         </ul>
@@ -103,6 +112,7 @@ export const ReportGroups: Story = {
           label="Not proposed"
           count={1}
           dot="failed"
+          fold={null}
         />
         <ul className={DIALOG_LIST}>
           <DialogRow
@@ -110,13 +120,19 @@ export const ReportGroups: Story = {
             name="commit-message"
             trailing={null}
             under={null}
-            consent={null}
+            consent={[]}
             tone="neutral"
           />
         </ul>
       </section>
       <section className="border-divider border-t">
-        <DialogGroupHeading as="h3" label="Proposed" count={2} dot="good" />
+        <DialogGroupHeading
+          as="h3"
+          label="Proposed"
+          count={2}
+          dot="good"
+          fold={null}
+        />
         <ul className={DIALOG_LIST}>
           {[
             "code-review",
@@ -132,7 +148,7 @@ export const ReportGroups: Story = {
                 </span>
               }
               under={null}
-              consent={null}
+              consent={[]}
               tone="neutral"
             />
           ))}

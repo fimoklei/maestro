@@ -6,7 +6,6 @@ import {
   unregisterTitle,
 } from "./repositories-copy";
 
-// What stops, as the description. The host owns the mutation.
 export function UnregisterDialog({
   name,
   phase,
@@ -24,6 +23,7 @@ export function UnregisterDialog({
     <Dialog
       title={unregisterTitle(name)}
       version={null}
+      announce={false}
       description={UNREGISTER_WHAT_STOPS}
       phase={phase}
       action={{

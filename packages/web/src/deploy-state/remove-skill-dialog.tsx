@@ -113,6 +113,7 @@ export function RemoveSkillDialog({
         }
         count={null}
         dot={null}
+        fold={null}
       />
       <GroupedList
         groups={ledgerGroup(rows, target)}
@@ -176,6 +177,7 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
+      announce={report !== null}
       description={
         report !== null
           ? `${report.heading}.`
