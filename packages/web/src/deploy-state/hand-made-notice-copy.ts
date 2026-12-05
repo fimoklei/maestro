@@ -34,23 +34,26 @@ export const WRITE_REFUSAL_STEPS: Record<
   readonly [outcome: string, again: string]
 > = {
   deploy: ["Nothing was deployed.", "then deploy again."],
-  update: ["Nothing was written.", UPDATE_AGAIN],
+  update: ["Nothing was changed.", UPDATE_AGAIN],
   remove: ["Nothing was removed.", `then select ${REMOVE_SKILL} again.`],
 };
 
-const detailOf = (write: HandMadeWrite) => {
-  const detail = REINSTALLS[write];
-  return detail === undefined ? {} : { detail };
+const detailOf = (write: HandMadeWrite, many: boolean): string => {
+  const matched = many
+    ? `Maestro didn't create these folders, and they have the same names as ${MATCHED[write].many}.`
+    : `Maestro didn't create this folder, and it has the same name as ${MATCHED[write].one}.`;
+  const reinstalls = REINSTALLS[write];
+  return reinstalls === undefined ? matched : `${matched} ${reinstalls}`;
 };
 
 export function handMadeFallback(
   write: HandMadeWrite,
   outcome: string,
   again: string,
-): { message: string; detail?: string } {
+): { message: string; detail: string } {
   return {
-    message: `${outcome} A folder that Maestro didn't put in your tools' skills folders has the same name as ${MATCHED[write].one}. Give it a unique name or move it out of those folders, ${again}`,
-    ...detailOf(write),
+    message: `${outcome} Rename or move the folder that has the skill's name in your tools' skills folders, ${again}`,
+    detail: detailOf(write, false),
   };
 }
 
@@ -68,9 +71,9 @@ export function handMadeNotice(
     label: LABEL,
     message:
       rest.length === 0
-        ? phrase`${outcome} The folder ${machine(only)} has the same name as ${MATCHED[write].one}, but Maestro didn't put it there. Give it a unique name or move it out of your tools' skills folders, ${again}`
-        : phrase`${outcome} The folders ${machineList([only, ...rest])} have the same names as ${MATCHED[write].many}, but Maestro didn't put them there. Give each folder a unique name or move it out of your tools' skills folders, ${again}`,
-    ...detailOf(write),
+        ? phrase`${outcome} Rename or move the folder ${machine(only)}, ${again}`
+        : phrase`${outcome} Rename or move the folders ${machineList([only, ...rest])}, ${again}`,
+    detail: detailOf(write, rest.length > 0),
   };
 }
 

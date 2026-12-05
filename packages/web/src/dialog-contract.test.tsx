@@ -913,7 +913,7 @@ const ON_DIALOG: Row[] = [
     changed: async (onClose) => {
       render(updateDialog({ preview: PREVIEW, onCancel: onClose }));
       await userEvent.click(
-        screen.getByRole("checkbox", { name: /Discard local edits for tdd/ }),
+        screen.getByRole("checkbox", { name: /^Discard local edits/ }),
       );
     },
     emptyForm: null,
@@ -1280,7 +1280,7 @@ const OPENS_A_DIALOG =
 
 // What the reader can change in a dialog.
 const RENDERS_A_FIELD =
-  /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{/;
+  /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{|\bconsent=\{(?!null\})/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
 
 // Radix registers its outside listener on the next tick, and dismisses on

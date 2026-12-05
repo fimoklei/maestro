@@ -3,19 +3,23 @@ import type {
   UpdatePreview,
   UpdateSkillRow,
 } from "@maestro/core";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ACTIONS } from "../ui/busy-copy";
 import { cn } from "../ui/cn";
 import { UPDATE_TARGET } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
+import {
+  DIALOG_LIST,
+  DialogRow,
+  type DialogRowConsent,
+} from "../ui/dialog-row";
 import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GitHubMarkLink } from "../ui/github-mark-link";
-import { GroupedList } from "../ui/grouped-list";
 import type { NoticeContent } from "../ui/notice";
+import { phrase } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { StatusBadge } from "../ui/status-badge";
-import { STATUS_TOKENS } from "../ui/status-family";
 import { StatusLine } from "../ui/status-line";
 import { reading } from "../ui/status-reading";
 import type { DeployStateNotice } from "./notice-copy";
@@ -30,31 +34,27 @@ import {
   BECOMES_EMPTY,
   CHANGED,
   CHECK_EVERY_BOX,
-  copyAtRiskName,
-  countingSentence,
-  DISCARD_LOCAL_EDITS,
+  type ConsentKind,
+  consentLabel,
+  consentPlace,
+  consentSentence,
   foldedHeading,
   KEEP_WORK_BY_IMPORTING,
   LOADING_PREVIEW,
-  LOCAL_EDITS,
-  localEditsSentence,
   NEW_IN_THIS_RELEASE,
   NO_CONTENT_CHANGES,
   NOT_ADDED,
-  OVERWRITE_UNVERIFIED,
   REMOVED_BY_THIS_RELEASE,
   RETRY_UPDATE,
-  releaseMoveLine,
   UNCHANGED,
   UPDATE_INCOMPLETE,
   UPDATE_INCOMPLETE_SENTENCE,
-  unverifiedSentence,
+  updateDescription,
   updateDialogTitle,
 } from "./update-target-copy";
-import { writesToGroup } from "./writes-to-group";
-import { WRITTEN_TO } from "./written-to-copy";
+import { type GlobalFolderRef, WRITTEN_TO } from "./written-to-copy";
 
-type WritesToFolder = Parameters<typeof writesToGroup>[0][number];
+type WritesToFolder = GlobalFolderRef;
 
 // The same grain the guard reads at, so one checkbox never stands for two copies (#952).
 const consentKey = (row: CopyConsentRow) => `${row.name}:${row.tool ?? ""}`;
@@ -82,23 +82,14 @@ function SectionHeading({
 
 function Section({
   heading,
-  signal = false,
   children,
 }: {
   heading: string;
-  signal?: boolean;
   children: ReactNode;
 }) {
   return (
     <section className="grid grid-cols-1 gap-x-panel gap-y-tight py-cell sm:grid-cols-[10.5rem_1fr]">
-      <h3
-        className={cn(
-          "font-ui text-meta leading-5",
-          signal ? STATUS_TOKENS.attention.ink : "text-gray-11",
-        )}
-      >
-        {heading}
-      </h3>
+      <h3 className="font-ui text-gray-11 text-meta leading-5">{heading}</h3>
       <div className="flex min-w-0 flex-col gap-inline">{children}</div>
     </section>
   );
@@ -174,6 +165,76 @@ function SkillRows({
             focusable={true}
           />
         </li>
+      ))}
+    </ul>
+  );
+}
+
+type BandSkill = {
+  name: string;
+  url: string | null | undefined;
+  change: string;
+};
+
+function bandSkills(preview: UpdatePreview, atRisk: ReadonlySet<string>) {
+  const listed: BandSkill[] = [
+    ...preview.addedByThisDeploy.map((row) => ({
+      ...row,
+      change: ADDED_BY_THIS_DEPLOY,
+    })),
+    ...preview.changed.map((row) => ({ ...row, change: CHANGED })),
+    ...preview.removed.map((name) => ({
+      name,
+      url: undefined,
+      change: REMOVED_BY_THIS_RELEASE,
+    })),
+  ];
+  const lifted = preview.unchanged.filter(
+    (name) => atRisk.has(name) && !listed.some((row) => row.name === name),
+  );
+  return {
+    rows: [
+      ...listed,
+      ...lifted.map((name) => ({ name, url: undefined, change: UNCHANGED })),
+    ],
+    unchanged: preview.unchanged.filter((name) => !lifted.includes(name)),
+  };
+}
+
+function SkillBand({
+  rows,
+  consentsOf,
+}: {
+  rows: readonly BandSkill[];
+  consentsOf: (name: string) => DialogRowConsent[];
+}) {
+  return (
+    <ul className={DIALOG_LIST}>
+      {rows.map((row) => (
+        <DialogRow
+          key={row.name}
+          lead={null}
+          name={
+            <span className="inline-flex items-center gap-tight font-ui">
+              {row.name}
+              {row.url === undefined ? null : (
+                <GitHubMarkLink
+                  page={
+                    row.url === null
+                      ? undefined
+                      : { kind: "link", url: row.url }
+                  }
+                  name={row.name}
+                  focusable={true}
+                />
+              )}
+            </span>
+          }
+          trailing={<StatusBadge reading={reading(row.change, "neutral")} />}
+          under={null}
+          consent={consentsOf(row.name)}
+          tone="neutral"
+        />
       ))}
     </ul>
   );
@@ -307,20 +368,26 @@ export function UpdateTargetDialog({
 }) {
   // Never leaves the screen: the server acts on the preview's receipt (#952).
   const [consented, setConsented] = useState<readonly string[]>([]);
-  const dialogId = useId();
-  const leadInId = `${dialogId}-lead-in`;
 
   const heading = updateDialogTitle(targetName);
   const report =
     preview && outcome ? reportOf(outcome, preview, folders, incomplete) : null;
   // Global's folders state an unfinished update, and Retry update sits in the footer.
   const byFolder = outcome != null && outcome.kind !== "skills";
-  const required =
+  const atRisk: { kind: ConsentKind; row: CopyConsentRow }[] =
     preview === null
       ? []
-      : [...preview.localEdits.discard, ...preview.localEdits.unverified].map(
-          consentKey,
-        );
+      : [
+          ...preview.localEdits.discard.map((row) => ({
+            kind: "discard" as const,
+            row,
+          })),
+          ...preview.localEdits.unverified.map((row) => ({
+            kind: "unverified" as const,
+            row,
+          })),
+        ];
+  const required = atRisk.map(({ row }) => consentKey(row));
   const consentComplete = required.every((key) => consented.includes(key));
   const noContentChanges =
     preview !== null &&
@@ -381,139 +448,114 @@ export function UpdateTargetDialog({
     outcome: report !== null,
   });
 
+  const band =
+    preview === null || report !== null
+      ? null
+      : bandSkills(preview, new Set(atRisk.map(({ row }) => row.name)));
+  const consentsOf = (name: string): DialogRowConsent[] =>
+    preview === null
+      ? []
+      : atRisk
+          .filter(({ row }) => row.name === name)
+          .map(({ kind, row }) => ({
+            label: consentLabel(kind, consentPlace(row, folders)),
+            sentence: (
+              <PhraseText copy={consentSentence(kind, preview.chosenRelease)} />
+            ),
+            checked: consented.includes(consentKey(row)),
+            disabled: isRunning,
+            onToggle: () => toggle(consentKey(row)),
+          }));
+  const description =
+    preview === null || report !== null ? null : (
+      <PhraseText
+        copy={(() => {
+          const changes = updateDescription({
+            counts: preview.counts,
+            from: preview.release,
+            to: preview.chosenRelease,
+            writesTo:
+              folders?.flatMap((folder) =>
+                folder.detected && folder.former !== true ? [folder.path] : [],
+              ) ?? null,
+          });
+          return preview.selection.desired.length === 0
+            ? phrase`${changes} ${BECOMES_EMPTY}`
+            : changes;
+        })()}
+      />
+    );
+
   return (
     <Dialog
       title={heading}
       version={null}
-      description={null}
+      description={description}
       {...run}
       failure={failure}
-      describedBy={preview === null ? null : leadInId}
+      describedBy={null}
       fieldsChanged={consented.length > 0}
-      band={null}
-      below={null}
+      band={
+        band === null || band.rows.length === 0 ? null : (
+          <SkillBand rows={band.rows} consentsOf={consentsOf} />
+        )
+      }
+      below={
+        preview === null || band === null ? null : (
+          <Folds
+            preview={preview}
+            unchanged={band.unchanged}
+            keepEdits={preview.localEdits.discard.length > 0}
+          />
+        )
+      }
       onClose={onCancel}
     >
-      {preview !== null && report === null ? (
-        <div className="flex items-center justify-between gap-inline">
-          <p className="m-0 font-ui text-gray-11 text-meta">
-            <PhraseText
-              copy={releaseMoveLine(preview.release, preview.chosenRelease)}
-            />
-          </p>
-          {noContentChanges ? (
-            <StatusBadge reading={reading(NO_CONTENT_CHANGES, "neutral")} />
-          ) : null}
-        </div>
-      ) : null}
       {report !== null && preview !== null ? (
         <UpdateReport report={report} preview={preview} />
       ) : preview === null ? (
         isLoading ? (
           <StatusLine>{LOADING_PREVIEW}</StatusLine>
         ) : null
-      ) : (
-        <>
-          <div className="flex flex-col gap-tight">
-            <p id={leadInId} className="m-0">
-              {countingSentence(preview.counts)}
-            </p>
-            {preview.selection.desired.length === 0 ? (
-              <p className="m-0 text-gray-11">{BECOMES_EMPTY}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col divide-y divide-divider border-divider border-y empty:hidden">
-            {required.length > 0 ? (
-              <Section heading={LOCAL_EDITS} signal={true}>
-                {/* Each copy carries its own consent, never a set of them. */}
-                <GroupedList
-                  groups={[
-                    {
-                      tone: "attention",
-                      legend: null,
-                      rows: [
-                        ...preview.localEdits.discard.map((row) => ({
-                          key: consentKey(row),
-                          name: `${DISCARD_LOCAL_EDITS} for ${copyAtRiskName(row, folders)}`,
-                          sentence: (
-                            <PhraseText
-                              copy={localEditsSentence(
-                                row.name,
-                                preview.chosenRelease,
-                              )}
-                            />
-                          ),
-                        })),
-                        ...preview.localEdits.unverified.map((row) => ({
-                          key: consentKey(row),
-                          name: `${OVERWRITE_UNVERIFIED} for ${copyAtRiskName(row, folders)}`,
-                          sentence: (
-                            <PhraseText copy={unverifiedSentence(row.name)} />
-                          ),
-                        })),
-                      ],
-                    },
-                  ]}
-                  checklist={{
-                    checked: new Set(consented),
-                    onToggle: toggle,
-                    isRunning,
-                    firstBox: null,
-                  }}
-                  live={null}
-                />
-                {preview.localEdits.discard.length > 0 ? (
-                  <p className="m-0 text-gray-11">{KEEP_WORK_BY_IMPORTING}</p>
-                ) : null}
-              </Section>
-            ) : null}
-            {folders === null ? null : (
-              <div className="py-cell">
-                <GroupedList
-                  groups={[writesToGroup(folders)]}
-                  checklist={null}
-                  live={null}
-                />
-              </div>
-            )}
-            {preview.addedByThisDeploy.length > 0 ? (
-              <Section heading={ADDED_BY_THIS_DEPLOY}>
-                <SkillRows rows={preview.addedByThisDeploy} inline={true} />
-              </Section>
-            ) : null}
-            {preview.changed.length > 0 ? (
-              <Section heading={CHANGED}>
-                <SkillRows rows={preview.changed} inline={true} />
-              </Section>
-            ) : null}
-            {preview.removed.length > 0 ? (
-              <Section heading={REMOVED_BY_THIS_RELEASE}>
-                <NameList names={preview.removed} inline={true} />
-              </Section>
-            ) : null}
-          </div>
-          <div className="flex flex-col gap-inline empty:hidden">
-            {preview.unchanged.length > 0 ? (
-              <FoldedSection
-                heading={UNCHANGED}
-                count={preview.unchanged.length}
-              >
-                <NameList names={preview.unchanged} />
-              </FoldedSection>
-            ) : null}
-            {preview.newInRelease.length > 0 ? (
-              <FoldedSection
-                heading={NEW_IN_THIS_RELEASE}
-                count={preview.newInRelease.length}
-                note={NOT_ADDED}
-              >
-                <SkillRows rows={preview.newInRelease} />
-              </FoldedSection>
-            ) : null}
-          </div>
-        </>
-      )}
+      ) : noContentChanges ? (
+        <div>
+          <StatusBadge reading={reading(NO_CONTENT_CHANGES, "neutral")} />
+        </div>
+      ) : null}
     </Dialog>
+  );
+}
+
+function Folds({
+  preview,
+  unchanged,
+  keepEdits,
+}: {
+  preview: UpdatePreview;
+  unchanged: readonly string[];
+  keepEdits: boolean;
+}) {
+  if (unchanged.length === 0 && preview.newInRelease.length === 0 && !keepEdits)
+    return null;
+  return (
+    <div className="flex flex-col gap-inline">
+      {unchanged.length > 0 ? (
+        <FoldedSection heading={UNCHANGED} count={unchanged.length}>
+          <NameList names={unchanged} />
+        </FoldedSection>
+      ) : null}
+      {preview.newInRelease.length > 0 ? (
+        <FoldedSection
+          heading={NEW_IN_THIS_RELEASE}
+          count={preview.newInRelease.length}
+          note={NOT_ADDED}
+        >
+          <SkillRows rows={preview.newInRelease} />
+        </FoldedSection>
+      ) : null}
+      {keepEdits ? (
+        <p className="m-0 text-gray-11 text-meta">{KEEP_WORK_BY_IMPORTING}</p>
+      ) : null}
+    </div>
   );
 }

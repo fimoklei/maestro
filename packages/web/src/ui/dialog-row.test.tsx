@@ -50,6 +50,26 @@ describe("DialogRow", () => {
     );
   });
 
+  it("draws one consent per copy under the row, in order", () => {
+    row({
+      consent: [
+        consent(),
+        consent({ label: "Discard local edits in ~/.agents/skills" }),
+      ],
+    });
+
+    expect(
+      within(screen.getByRole("listitem"))
+        .getAllByRole("checkbox")
+        .map((box) => box.closest("label, div")?.textContent),
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Discard local edits in ~/.agents/skills",
+      }),
+    ).not.toBeChecked();
+  });
+
   it("hands a press on the consent box to its owner", async () => {
     const onToggle = vi.fn();
     row({ consent: consent({ onToggle }) });

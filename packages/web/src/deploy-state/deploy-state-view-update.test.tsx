@@ -8,7 +8,7 @@ import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hoverOpen, jsonResponse } from "../test-utils";
+import { hoverOpen, jsonResponse, sentence } from "../test-utils";
 import {
   findRow,
   globalAnswer,
@@ -253,7 +253,7 @@ describe("Deploy-state — Update target on a repository", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Linked skill folder" +
-        `Nothing was written. Run rm ${linkedPath} and then select Update target again.` +
+        `Nothing was changed. Run rm ${linkedPath} and then select Update target again.` +
         "Deleting the link doesn't delete the folder it points to.",
     );
   });
@@ -462,7 +462,7 @@ describe("Deploy-state — Update target on the global target", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens Update Global listing the folders the read names under Writes to", async () => {
+  it("opens Update Global naming the folders the read says it writes", async () => {
     stubUpdate(Promise.resolve(jsonResponse({})), {
       before: { global: globalAt("v0.3.4", ["claude"]) },
       after: { global: globalAt("v0.3.4", ["claude"]) },
@@ -474,13 +474,10 @@ describe("Deploy-state — Update target on the global target", () => {
       within(pane).getByRole("button", { name: /^Update target/ }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Update Global" });
-    const writesTo = await within(dialog).findByRole("group", {
-      name: "Writes to",
-    });
-    const [claude, codex] = within(writesTo).getAllByRole("listitem");
-    expect(claude).toHaveTextContent(/^~\/\.claude\/skills$/);
-    expect(codex).toHaveTextContent("~/.agents/skills");
-    expect(codex).toHaveTextContent("Codex not detected · not written");
+    await within(dialog).findByText(
+      sentence(/ Writes to ~\/\.claude\/skills\.$/),
+    );
+    expect(dialog).not.toHaveTextContent("~/.agents/skills");
   });
 
   it("names the folder an incomplete update left behind and puts Retry update in the footer", async () => {
