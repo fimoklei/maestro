@@ -156,7 +156,9 @@ describe("Import prompts — Paste text", () => {
     await user.type(text, "Be brief.");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText("Imported 1 of 1 prompt.");
+    await within(dialog).findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(imports).toEqual([
       [
         {
@@ -233,7 +235,9 @@ describe("Import prompts — Paste text", () => {
     await fillPrompt(user, dialog, "review-pr");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText("Imported 1 of 1 prompt.");
+    await within(dialog).findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -254,7 +258,9 @@ describe("Import prompts — Paste text", () => {
     await user.type(field(dialog, "Name"), "review-pr");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText("Imported 1 of 1 prompt.");
+    await within(dialog).findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -289,7 +295,9 @@ describe("Import prompts — Paste text", () => {
     await user.click(box);
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText("Imported 1 of 1 prompt.");
+    await within(dialog).findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(imports.map((prompts) => prompts.map((p) => p.replace))).toEqual([
       [true],
     ]);

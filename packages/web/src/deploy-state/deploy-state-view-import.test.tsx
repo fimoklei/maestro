@@ -346,11 +346,9 @@ describe("Deploy-state — Import local edits on a repository", () => {
       name: "Imported · 1",
     });
     expect(within(imported).getByText("code-review")).toBeInTheDocument();
-    expect(
-      within(imported).getByText(
-        "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-      ),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(
       within(dialog)
         .getAllByRole("button")

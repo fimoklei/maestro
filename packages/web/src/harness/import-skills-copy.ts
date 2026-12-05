@@ -17,6 +17,8 @@ import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { harnessHeadings } from "./notice-copy";
 
+export const IMPORT_SKILLS_DESCRIPTION =
+  "Copies the skills into your clone, under Pending proposal.";
 export const IMPORT_SKILLS_HINT =
   "Choose a skill folder, or a folder of skill folders.";
 export const IMPORT_SKILLS_PLACEHOLDER = "/path/to/skills";

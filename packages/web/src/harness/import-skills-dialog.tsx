@@ -5,8 +5,8 @@ import type {
 } from "@maestro/core";
 import {
   IMPORTED,
-  IMPORTED_NEXT_STEP,
   importConfirmLabel,
+  importReportDescription,
   importReportHeading,
   NO_SKILL_QUALIFIES,
   NOT_IMPORTED,
@@ -25,6 +25,7 @@ import type { ImportRow } from "./import-checklist-groups";
 import { importChecklistRows } from "./import-checklist-rows";
 import {
   folderBlockerNotice,
+  IMPORT_SKILLS_DESCRIPTION,
   IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
   NO_SKILL_FOLDERS,
@@ -99,6 +100,7 @@ export function ImportSkillsDialog({
   onImport: () => void;
 }) {
   const outcomes = report?.outcomes ?? null;
+  const landed = (outcomes ?? []).filter((row) => row.refusal === null);
   const rows = checklist.rows ?? [];
   const ready = rows.filter((row) => row.refusal === null);
   const count = checklist.checked.size;
@@ -144,18 +146,35 @@ export function ImportSkillsDialog({
       version={null}
       description={
         outcomes === null
-          ? null
-          : `${importReportHeading(
-              outcomes.filter((row) => row.refusal === null).length,
-              outcomes.length,
-            )}.`
+          ? IMPORT_SKILLS_DESCRIPTION
+          : importReportDescription(
+              importReportHeading(landed.length, outcomes.length),
+              landed.length,
+            )
       }
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={sourceText !== ""}
       band={
-        outcomes === null ? null : (
+        outcomes === null ? (
+          rows.length === 0 ? null : (
+            <GroupedList
+              groups={importChecklistRows(
+                checklist,
+                skillFolderRefusal,
+                isRunning,
+              )}
+              checklist={{
+                checked: checklist.checked,
+                onToggle: checklist.toggle,
+                isRunning,
+                firstBox: null,
+              }}
+              live={null}
+            />
+          )
+        ) : (
           <Report
             lead={null}
             groups={[
@@ -177,13 +196,10 @@ export function ImportSkillsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
-                note: IMPORTED_NEXT_STEP,
-                rows: outcomes
-                  .filter((row) => row.refusal === null)
-                  .map(({ name, replaces }) => ({
-                    name,
-                    change: CHANGE_WORD[replaces ? "edit" : "addition"],
-                  })),
+                rows: landed.map(({ name, replaces }) => ({
+                  name,
+                  change: CHANGE_WORD[replaces ? "edit" : "addition"],
+                })),
               },
             ]}
           />
@@ -217,22 +233,6 @@ export function ImportSkillsDialog({
           {load.kind === "loading" ? (
             <StatusLine>{READING_FOLDER}</StatusLine>
           ) : null}
-          {rows.length === 0 ? null : (
-            <GroupedList
-              groups={importChecklistRows(
-                checklist,
-                skillFolderRefusal,
-                isRunning,
-              )}
-              checklist={{
-                checked: checklist.checked,
-                onToggle: checklist.toggle,
-                isRunning,
-                firstBox: null,
-              }}
-              live={null}
-            />
-          )}
         </>
       )}
     </Dialog>

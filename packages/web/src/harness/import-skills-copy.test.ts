@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import {
   folderBlockerNotice,
+  IMPORT_SKILLS_DESCRIPTION,
   IMPORT_SKILLS_HINT,
   importSkillsNotice,
   importSkillsScanNotice,
@@ -11,6 +12,12 @@ import {
 } from "./import-skills-copy";
 
 describe("Import skills copy", () => {
+  it("states what the import changes", () => {
+    expect(IMPORT_SKILLS_DESCRIPTION).toBe(
+      "Copies the skills into your clone, under Pending proposal.",
+    );
+  });
+
   it.each([
     [
       "empty-description",

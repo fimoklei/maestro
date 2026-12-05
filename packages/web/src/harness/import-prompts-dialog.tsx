@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import {
   IMPORTED,
-  IMPORTED_NEXT_STEP,
+  importReportDescription,
   NOT_IMPORTED,
 } from "../deploy-state/import-local-edits-copy";
 import { Button } from "../ui/button";
@@ -15,6 +15,7 @@ import { importChecklistRows } from "./import-checklist-rows";
 import {
   CHOOSE_FILES,
   CHOOSE_FILES_FIRST,
+  IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsNotice,
   importPromptsReportHeading,
@@ -65,6 +66,8 @@ export function ImportPromptsDialog({
         }
       : group,
   );
+  const landed =
+    report?.outcomes.filter((outcome) => outcome.imported).length ?? 0;
   const run = dialogRun({
     source:
       report === null
@@ -93,11 +96,11 @@ export function ImportPromptsDialog({
       version={null}
       description={
         report === null
-          ? null
-          : `${importPromptsReportHeading(
-              report.outcomes.filter((outcome) => outcome.imported).length,
-              report.outcomes.length,
-            )}.`
+          ? IMPORT_PROMPTS_DESCRIPTION
+          : importReportDescription(
+              importPromptsReportHeading(landed, report.outcomes.length),
+              landed,
+            )
       }
       {...run}
       failure={
@@ -107,7 +110,20 @@ export function ImportPromptsDialog({
       describedBy={null}
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
       band={
-        report === null ? null : (
+        report === null ? (
+          listed ? (
+            <GroupedList
+              groups={listGroups}
+              checklist={{
+                checked,
+                onToggle: toggle,
+                isRunning: running,
+                firstBox: null,
+              }}
+              live={null}
+            />
+          ) : null
+        ) : (
           <Report
             lead={null}
             groups={[
@@ -129,7 +145,6 @@ export function ImportPromptsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
-                note: IMPORTED_NEXT_STEP,
                 rows: report.outcomes.flatMap((outcome) =>
                   outcome.imported
                     ? [
@@ -195,18 +210,6 @@ export function ImportPromptsDialog({
               </Button>
             </div>
           )}
-          {listed ? (
-            <GroupedList
-              groups={listGroups}
-              checklist={{
-                checked,
-                onToggle: toggle,
-                isRunning: running,
-                firstBox: null,
-              }}
-              live={null}
-            />
-          ) : null}
         </>
       )}
     </Dialog>

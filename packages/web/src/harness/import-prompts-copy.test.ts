@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import {
+  IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsNotice,
   importPromptsReportHeading,
@@ -10,6 +11,12 @@ import {
 } from "./import-prompts-copy";
 
 describe("import prompts copy", () => {
+  it("states what the import changes", () => {
+    expect(IMPORT_PROMPTS_DESCRIPTION).toBe(
+      "Adds the prompts to your clone, under Pending proposal.",
+    );
+  });
+
   it("counts the checked prompts in the confirm", () => {
     expect(importPromptsConfirm(0)).toBe("Import prompts");
     expect(importPromptsConfirm(1)).toBe("Import prompt");

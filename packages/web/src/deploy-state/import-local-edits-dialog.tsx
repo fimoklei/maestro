@@ -16,10 +16,11 @@ import {
   canBeImportedLegend,
   cannotBeImportedLegend,
   copiesDifferLegend,
+  IMPORT_LOCAL_EDITS_DESCRIPTION,
   IMPORTED,
-  IMPORTED_NEXT_STEP,
   importConfirmLabel,
   importLocalEditsTitle,
+  importReportDescription,
   importReportHeading,
   MERGE_COPIES_LINE,
   NO_LOCAL_EDITS,
@@ -108,6 +109,8 @@ export function ImportLocalEditsDialog({
   // hide its busy label.
   const offered =
     isRunning || (outcomes === null && !empty && failure === null);
+  const landed = (outcomes ?? []).filter((row) => row.refusal === null);
+  const listing = outcomes === null && skills !== null && !empty;
   const run = dialogRun({
     source: offered
       ? {
@@ -135,19 +138,21 @@ export function ImportLocalEditsDialog({
       title={importLocalEditsTitle(targetName)}
       version={null}
       description={
-        outcomes === null
-          ? null
-          : `${importReportHeading(
-              outcomes.filter((row) => row.refusal === null).length,
-              outcomes.length,
-            )}.`
+        outcomes !== null
+          ? importReportDescription(
+              importReportHeading(landed.length, outcomes.length),
+              landed.length,
+            )
+          : listing
+            ? IMPORT_LOCAL_EDITS_DESCRIPTION
+            : null
       }
       {...run}
       failure={failure}
       describedBy={null}
       fieldsChanged={checksChanged}
       band={
-        outcomes === null ? null : (
+        outcomes !== null ? (
           <Report
             lead={null}
             groups={[
@@ -168,32 +173,13 @@ export function ImportLocalEditsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
-                note: IMPORTED_NEXT_STEP,
-                rows: outcomes
-                  .filter((row) => row.refusal === null)
-                  .map((row) => ({ name: row.name })),
+                rows: landed.map((row) => ({ name: row.name })),
               },
             ]}
           />
-        )
-      }
-      below={null}
-      onClose={onCancel}
-    >
-      {outcomes !== null ? null : skills === null ? (
-        failure === null ? (
-          <StatusLine>{CHECKING_LOCAL_EDITS}</StatusLine>
-        ) : null
-      ) : empty ? (
-        <EmptyState
-          title={NO_LOCAL_EDITS}
-          description={noLocalEditsLine(targetName)}
-          headingLevel={3}
-        />
-      ) : (
-        <>
-          {differing.length === 0 ? null : (
-            <>
+        ) : listing ? (
+          <div className="flex min-w-0 flex-col divide-y divide-divider">
+            {differing.length === 0 ? null : (
               <GroupedList
                 groups={[
                   {
@@ -229,45 +215,64 @@ export function ImportLocalEditsDialog({
                 checklist={null}
                 live={null}
               />
-              <p className="m-0 font-ui text-gray-11 text-meta">
-                {MERGE_COPIES_LINE}
-              </p>
-              <p className="m-0 font-ui text-gray-11 text-meta">
-                {UNSELECTED_COPIES_LINE}
-              </p>
-            </>
-          )}
-          <GroupedList
-            groups={[
-              {
-                tone: "neutral",
-                legend: canBeImportedLegend(eligible.length),
-                rows: eligible.map(({ name }) => ({ key: name, name })),
-              },
-              {
-                tone: "attention",
-                legend: undoesNewerLegend(flagged.length),
-                rows: flagged.map(({ name, release }) => ({
-                  key: name,
-                  name,
-                  sentence: <PhraseText copy={undoesNewerLine(release)} />,
-                })),
-              },
-              {
-                tone: "failed",
-                legend: cannotBeImportedLegend(refused.length),
-                rows: refused.map(({ name, refusal }) => ({
-                  key: name,
-                  name,
-                  sentence: localEditsRefusal({ refusal }),
-                })),
-              },
-            ]}
-            checklist={{ checked, onToggle, isRunning, firstBox }}
-            live={null}
-          />
-        </>
-      )}
+            )}
+            <GroupedList
+              groups={[
+                {
+                  tone: "neutral",
+                  legend: canBeImportedLegend(eligible.length),
+                  rows: eligible.map(({ name }) => ({ key: name, name })),
+                },
+                {
+                  tone: "attention",
+                  legend: undoesNewerLegend(flagged.length),
+                  rows: flagged.map(({ name, release }) => ({
+                    key: name,
+                    name,
+                    sentence: <PhraseText copy={undoesNewerLine(release)} />,
+                  })),
+                },
+                {
+                  tone: "failed",
+                  legend: cannotBeImportedLegend(refused.length),
+                  rows: refused.map(({ name, refusal }) => ({
+                    key: name,
+                    name,
+                    sentence: localEditsRefusal({ refusal }),
+                  })),
+                },
+              ]}
+              checklist={{ checked, onToggle, isRunning, firstBox }}
+              live={null}
+            />
+          </div>
+        ) : null
+      }
+      below={
+        listing && differing.length > 0 ? (
+          <>
+            <p className="m-0 font-ui text-gray-11 text-meta">
+              {MERGE_COPIES_LINE}
+            </p>
+            <p className="m-0 font-ui text-gray-11 text-meta">
+              {UNSELECTED_COPIES_LINE}
+            </p>
+          </>
+        ) : null
+      }
+      onClose={onCancel}
+    >
+      {outcomes !== null ? null : skills === null ? (
+        failure === null ? (
+          <StatusLine>{CHECKING_LOCAL_EDITS}</StatusLine>
+        ) : null
+      ) : empty ? (
+        <EmptyState
+          title={NO_LOCAL_EDITS}
+          description={noLocalEditsLine(targetName)}
+          headingLevel={3}
+        />
+      ) : null}
     </Dialog>
   );
 }
