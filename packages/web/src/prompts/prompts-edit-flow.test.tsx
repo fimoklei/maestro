@@ -17,7 +17,12 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
-import { jsonResponse, renderWithQuery, sentence } from "../test-utils";
+import {
+  jsonResponse,
+  noRunningProposeRun,
+  renderWithQuery,
+  sentence,
+} from "../test-utils";
 import { PromptsPanel } from "./prompts-panel";
 
 // Edit prompt starts on Prompts and lands on the Harness view (#1675).
@@ -102,6 +107,8 @@ function stubServer(options: {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       if (url.startsWith("/api/inventory/primitives")) {
         return jsonResponse({
           primitives: options.prompts ?? [PR_REVIEW],

@@ -12,6 +12,7 @@ import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
 import {
   jsonResponse,
+  noRunningProposeRun,
   openFootMenu,
   renderWithQuery,
   sentence,
@@ -83,6 +84,8 @@ function stubServer(options: { harness?: Answer; check?: Answer }) {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       if (url.startsWith("/api/inventory/primitives")) {
         return jsonResponse({
           primitives: [PR_REVIEW, BAD_NAME],

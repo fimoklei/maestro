@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../shell/app-router";
-import { jsonResponse, noCategories, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noCategories,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -44,6 +49,8 @@ function stubServer() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       const none = noCategories(input);
       if (none) return none;
       if (url.startsWith("/api/inventory/config")) {
@@ -124,6 +131,8 @@ describe("connect gate", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const running = noRunningProposeRun(input);
+        if (running !== null) return running;
         const none = noCategories(input);
         if (none) return none;
         if (url.startsWith("/api/inventory/config")) {
@@ -178,6 +187,8 @@ describe("connect gate", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const running = noRunningProposeRun(input);
+        if (running !== null) return running;
         const none = noCategories(input);
         if (none) return none;
         if (url.startsWith("/api/inventory/config")) {
@@ -269,6 +280,8 @@ describe("connect gate", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const running = noRunningProposeRun(input);
+        if (running !== null) return running;
         const none = noCategories(input);
         if (none) return none;
         if (url.startsWith("/api/inventory/config")) {
@@ -350,6 +363,8 @@ describe("connect gate", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const running = noRunningProposeRun(input);
+        if (running !== null) return running;
         const none = noCategories(input);
         if (none) return none;
         if (url.startsWith("/api/inventory/config")) {
@@ -437,6 +452,8 @@ describe("connect gate", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        const running = noRunningProposeRun(input);
+        if (running !== null) return running;
         const none = noCategories(input);
         if (none) return none;
         if (url.startsWith("/api/inventory/config")) {

@@ -10,6 +10,7 @@ import {
   expectDescription,
   jsonResponse,
   noCategories,
+  noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
 import { RELEASED } from "./harness-flow-fixture";
@@ -64,6 +65,8 @@ function stubServer(options: {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       const categories = noCategories(input);
       if (categories !== null) return categories;
       if (url === "/api/folder-chooser") {

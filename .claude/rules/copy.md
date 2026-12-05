@@ -33,16 +33,17 @@ Write copy one screen at a time, with every state of that screen in view.
    with the one word it gets and every place that word shows. Before a word
    enters the table, grep `packages/web/src/ui/control-labels.ts` and
    `GLOSSARY.md` for it. When the word already names another action or thing,
-   choose a different word or give the conflict to the author as an open
+   choose a different word or give the conflict to the operator as an open
    question.
 3. Write every text of every state from the term table. Write a sentence that
    holds a count as a whole sentence for zero, for one and for many, and check
    it with the longest realistic name.
-4. Read each text as the reader meets it: in its place on the screen, with the
-   texts around it. It reads as natural English that a well-made app prints,
-   in whole sentences, with no telegram fragments and no stilted negatives.
-5. Ask the three questions of each text. Rewrite until each answer is yes, or
-   the question does not apply to that text.
+4. Read each text aloud as the reader meets it: in its place on the screen,
+   with the texts around it. It reads as the short, plain English a
+   well-made app prints, in whole sentences, and matches the Approved side of
+   Calibration.
+5. Ask the three questions of the screen as a whole. Each text answers the
+   one its job needs; the texts around it answer the rest.
    - Does the reader understand what this means?
    - Does the reader know what the action changes?
    - Does the reader know what is possible next?
@@ -72,7 +73,7 @@ Write copy one screen at a time, with every state of that screen in view.
 9. **Keep what clarifies a choice or a consequence; cut the rest.** Use plain
    words and the active voice.
 10. **Promise only what the product does.** An unknown cause, recovery or route
-    stays out of the text and goes to the author as an open question.
+    stays out of the text and goes to the operator as an open question.
 11. **Keep text that already works.** Rewrite for understanding, consistency or
     usability. Taste alone is no reason.
 
@@ -97,7 +98,7 @@ Write copy one screen at a time, with every state of that screen in view.
   `packages/web/src` for the control, status or thing the sentence names. Reuse
   a shipped sentence with the same meaning word for word when it passes the
   three questions. When it fails, write a new one and report the shipped one to
-  the author, who files a tracker issue for it.
+  the operator, who files a tracker issue for it.
 - Approved sentences live in the copy module's sibling test as exact strings.
   Add a new sentence there; change an existing one there.
 - When you retire a screen word, add the old word to `scripts/copy-guard.mjs`.
@@ -133,74 +134,76 @@ Write copy one screen at a time, with every state of that screen in view.
 
 ## Calibration
 
-Each pair is a shipped or drafted string and its fix. Match the right-hand form.
+The operator's own corrections: each pair is a text the operator rejected
+and the text the operator approved. Before writing, read them all and match the
+right-hand form. When the operator corrects a text, add the pair here in the
+same change.
 
 ```text
-Row sentence: a process told in fragments
-  Weak    Opens a pull request. If the curator merges it, your list becomes the
-          Harness categories.
-  Better  Propose your categories for the connected Harness. This creates a pull
-          request for review.
+Register dialog: a tail that tells the reader what they see
+  Rejected  Already registered. It is in the list below.
+  Approved  Already registered.
+
+Deploy dialog: a stilted verb
+  Rejected  Deploy leaves these skills as they are.
+  Approved  Deploy skips these skills.
+
+Import report: an odd verb
+  Rejected  The Harness now holds a skill with this name.
+  Approved  The Harness already contains a skill with this name.
+
+Remove dialog: a process told in a clause chain
+  Rejected  Removing a skill also rewrites the skills that stay, and that
+            would replace their edits.
+  Approved  Removing a skill also redeploys existing skills. This would
+            overwrite the edits.
+
+Remove dialog: a pair of sentences that circle the point
+  Rejected  This removes the link only. The folder it points at stays where
+            it is.
+  Approved  Deleting the link doesn't delete the folder it points to.
+
+Notice: an indirect instruction
+  Rejected  Let the change finish, then select Propose change again.
+  Approved  Wait for the change to finish, then select Propose change again.
+
+Notice: the cause first, the step last
+  Rejected  Release v1.5.0 contains changes. Select Copy to see them.
+  Approved  Select Copy to see what changed in release v1.5.0.
+
+Detail pane: an offer instead of the step
+  Rejected  You can create a pull request for it.
+  Approved  Select Create pull request.
+
+Report note: a phrase taken from the spec
+  Rejected  Maestro restarted during the run, so the reasons these changes
+            weren't proposed are lost. They're still under Pending proposal.
+            Select them there, then select Propose changes again.
+  Approved  Maestro restarted before these changes were proposed. Select them
+            again under Pending proposal.
+
+Notice detail: developer slang
+  Rejected  Maestro restarted during the run, and GitHub couldn't be read to
+            see what landed.
+  Approved  Maestro restarted and couldn't read GitHub.
+
+Notice: a purpose clause the step already implies
+  Rejected  Select Close, then select Re-read Harness to see each one.
+  Approved  Select Close, then select Re-read Harness.
+
+Report detail: a lead-in and a location in internal words
+  Rejected  To open one, select Create pull request in its row menu on the
+            Harness screen.
+  Approved  On the Harness screen, select Create pull request in the menu.
+
+Dialog: reassurance nobody asked for
+  Rejected  How to copy / What happens to your categories / Your categories
+            stay as they are.
+  Approved  (removed)
 
 Row sentence: a negative that reads stilted
-  Weak    Copies them into your categories. Your list does not follow the
-          Harness afterwards.
-  Better  Copies the Harness categories into your list. Your list stays as it is
-          when the Harness changes.
-
-Blocked control: the sentence beside it still describes the action
-  Weak    Uploads your categories to the connected Harness.
-  Better  Add or copy at least one category before creating a pull request.
-
-Dialog: the title has no verb, so it differs from the control and the confirm
-  Weak    Release acme/team-harness     (opened by Create a release,
-                                         confirmed by Publish release)
-  Better  Publish release for acme/team-harness
-
-Empty state: says what will appear, not how to begin
-  Weak    Categories appear here.
-  Better  Add a category or copy categories from the Harness.
-
-Notice: a clipped heading and a body that sends the reader to a control
-  Weak    Harness categories not read
-          The categories file in v1.5.0 has an error. Select Upload to open a
-          pull request with your categories.
-  Better  Couldn't read Harness categories
-          The categories file in Harness release v1.5.0 contains an error. You
-          can still propose your own categories for review.
-
-Notice: the outcome alone hides the next step
-  Weak    Local edits in the deployed copy
-          Nothing was removed.
-  Better  Local changes in deployed files
-          The skill wasn't removed. Its files changed after deployment.
-          Deploy again to restore the released files. Then remove the skill.
-
-Detail sentence: cause without the next step
-  Weak    The proposal branch is pushed, but no pull request opens it.
-  Better  The proposal branch is on GitHub without a pull request.
-          Select Create pull request to open one.
-
-Status chip: the word disagrees with what happened
-  Weak    Pull request missing   (shown after the pull request was merged)
-  Better  Proposal merged
-
-Tooltip cause: repeats the sentence beside the button
-  Weak    mira has pull request #46 open for the Harness categories. Wait until
-          it is merged or closed.
-  Better  Wait for pull request #46.
-
-Tooltip cause: names the state, not what to do first
-  Weak    Maestro detected no tool for Global on this machine.
-  Better  Install Claude Code or Codex and start it once to deploy skills
-          globally.
-
-Detail sentence: clipped fragments instead of one joined sentence
-  Weak    code-review waits too. One deploy writes every Global skill at once.
-  Better  Global skills deploy together, so local edits to commit-message
-          also prevented code-review from being deployed.
-
-Detail sentence: a filler word that reads stilted
-  Weak    Restore or delete the copy there yourself.
-  Better  Delete the copy yourself.
+  Rejected  Copies the Harness categories into your list once. Later changes
+            in the Harness do not reach your list.
+  Approved  Copies the Harness categories into your list. Your list stays as
+            it is when the Harness changes.
 ```

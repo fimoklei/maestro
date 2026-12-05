@@ -164,13 +164,14 @@ export type {
   ReviewWriteOutcome,
   ViewerRead,
 } from "./harness/harness-review-port";
-export type {
-  HarnessChange,
-  HarnessStage,
-  HarnessStageRead,
-  HarnessStageRow,
-  ReviewRequestLink,
-  StageStatus,
+export {
+  HARNESS_CHANGES,
+  type HarnessChange,
+  type HarnessStage,
+  type HarnessStageRead,
+  type HarnessStageRow,
+  type ReviewRequestLink,
+  type StageStatus,
 } from "./harness/harness-stages";
 export {
   ImportLocalEdits,
@@ -225,11 +226,13 @@ export type { ProposalSubject } from "./harness/proposal-subject";
 export type {
   BatchItemError,
   BatchItemOutcome,
-  BatchLine,
   BatchProposal,
   BatchReport,
   BatchRequest,
   ProposeBatchError,
+  RunEnd,
+  RunningProposeRun,
+  RunProgress,
 } from "./harness/propose-batch";
 export type { SemverStep } from "./harness/propose-release-version";
 export {
@@ -254,6 +257,10 @@ export {
   type HarnessSkillTree,
   ReleasedContentReader,
 } from "./harness/released-content";
+export type {
+  PullRequestsBefore,
+  RestartReport,
+} from "./harness/restart-report";
 export {
   Restore,
   type RestoreError,

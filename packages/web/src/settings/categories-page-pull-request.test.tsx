@@ -381,6 +381,29 @@ describe("the Create pull request dialog", () => {
     ).toBeNull();
   });
 
+  it("states a comparison the server never answered without claiming a pull request", async () => {
+    stubServer({
+      rows: [{ state: "start" }],
+      preview: () => Promise.reject(new TypeError("fetch failed")),
+    });
+    renderPage();
+
+    const dialog = await openDialog();
+
+    expect(
+      await within(dialog).findByText("Couldn't compare with the next release"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "Select Close, then select Create pull request again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("The Maestro server didn't respond."),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/may already be open/)).toBeNull();
+  });
+
   it("creates the pull request, closes, and the row states where it stands", async () => {
     const { posts } = stubServer({
       rows: [

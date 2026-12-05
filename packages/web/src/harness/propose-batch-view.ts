@@ -24,7 +24,10 @@ import {
   PROPOSED_NOTE,
   PULL_REQUEST_MISSING,
   PULL_REQUEST_MISSING_DETAIL,
+  RESTARTED_PULL_REQUEST_MISSING_DETAIL,
+  restartedNote,
 } from "./propose-batch-copy";
+import type { ProposeRunEnd } from "./use-propose-run";
 
 /**
  * An item as the reader ticked it: what it is, what it changes, and for a
@@ -46,11 +49,19 @@ export const batchRequest = (item: BatchItem): BatchRequest =>
     ? {
         type: item.type,
         name: item.name,
+        change: item.change,
         // The confirmation blocks a deletion without a tree, so the empty
         // one never leaves; the server would refuse it as stale.
         seenRemoteTree: item.seenRemoteTree ?? "",
       }
-    : { type: item.type, name: item.name };
+    : { type: item.type, name: item.name, change: item.change };
+
+export const batchItemOf = (request: BatchRequest): BatchItem => ({
+  type: request.type,
+  name: request.name,
+  change: request.change,
+  seenRemoteTree: request.change === "deletion" ? request.seenRemoteTree : null,
+});
 
 // Items under their Change word, in the Change column's order; empty
 // groups are dropped.
@@ -227,6 +238,49 @@ export function reportGroups(
         name: each.name,
         change: changeOf(each),
         pullRequest: request,
+      })),
+    },
+  ];
+}
+
+type RestartedReport = Extract<ProposeRunEnd, { kind: "restarted" }>["report"];
+
+export function restartedReportGroups(
+  report: RestartedReport,
+  items: readonly BatchItem[],
+): ReportGroup[] {
+  const changeOf = (ref: PrimitiveRef) => {
+    const item = items.find((each) => keyOf(each) === keyOf(ref));
+    return item === undefined ? undefined : CHANGE_WORD[item.change];
+  };
+  return [
+    {
+      tone: "failed",
+      label: NOT_PROPOSED,
+      note: restartedNote(report.notProposed.length),
+      rows: report.notProposed.map((ref) => ({
+        name: ref.name,
+        change: changeOf(ref),
+      })),
+    },
+    {
+      tone: "attention",
+      label: PULL_REQUEST_MISSING,
+      ...(report.proposed.length === 0 ? { note: PROPOSED_NOTE } : {}),
+      rows: report.missing.map((ref) => ({
+        name: ref.name,
+        change: changeOf(ref),
+        detail: RESTARTED_PULL_REQUEST_MISSING_DETAIL,
+      })),
+    },
+    {
+      tone: "good",
+      label: PROPOSED,
+      note: PROPOSED_NOTE,
+      rows: report.proposed.map((each) => ({
+        name: each.name,
+        change: changeOf(each),
+        pullRequest: each.pullRequest,
       })),
     },
   ];

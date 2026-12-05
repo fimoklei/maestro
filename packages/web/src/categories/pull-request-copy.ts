@@ -381,6 +381,27 @@ const headings = (
   };
 };
 
+const comparisonUnanswered = (update: number | null): NoticeContent => ({
+  level: "error",
+  label:
+    update === null
+      ? "Couldn't compare with the next release"
+      : `Couldn't compare with pull request #${update}`,
+  message: `Select ${CLOSE}, then select ${PULL_REQUEST_LABEL[update === null ? "create" : "update"]} again.`,
+  detail: "The Maestro server didn't respond.",
+});
+
+export const pullRequestPreviewNotice = (
+  error: unknown,
+  update: number | null,
+  closed: number | null,
+): NoticeContent | null =>
+  noticeFromTable(
+    headings(update, closed),
+    error,
+    comparisonUnanswered(update),
+  );
+
 /** Why the dialog could not compare, create or update; never a claim about GitHub it cannot make. */
 export const pullRequestNotice = (
   error: unknown,

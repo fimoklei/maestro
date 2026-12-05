@@ -329,6 +329,27 @@ describe("Dialog", () => {
       expect(onClose).toHaveBeenCalledOnce();
     });
 
+    it("stands alone as the primary, trailing, once a failure without its own action leaves no action", () => {
+      renderDialog({ phase: "idle", action: null, failure });
+
+      const leave = screen.getAllByRole("button", { name: "Close" }).at(-1);
+      expect(leave).toHaveClass("bg-gray-12", "ml-auto");
+    });
+
+    it("stays quiet beside a failure that carries its own action", () => {
+      renderDialog({
+        phase: "idle",
+        action: null,
+        failure: {
+          ...failure,
+          action: { label: "Re-read Harness", onClick: vi.fn() },
+        },
+      });
+
+      const leave = screen.getAllByRole("button", { name: "Close" }).at(-1);
+      expect(leave).not.toHaveClass("bg-gray-12");
+    });
+
     it("states the failure after the body, directly above the footer", () => {
       renderDialog({ failure });
 

@@ -13,7 +13,11 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import {
+  jsonResponse,
+  noRunningProposeRun,
+  renderWithQuery,
+} from "../test-utils";
 import { RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -46,6 +50,8 @@ function stubServer({
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const running = noRunningProposeRun(input);
+      if (running !== null) return running;
       const body =
         init?.method === "POST" ? JSON.parse(String(init.body)) : null;
       if (url === "/api/harness/prompt/check") {

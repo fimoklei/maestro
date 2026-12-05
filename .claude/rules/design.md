@@ -108,7 +108,8 @@ Pick the form from this table. Add no other form, and no banner.
   advisory, warn in the body and let the action run.
 - Drop what only describes the copy, such as files left out or file counts.
   Put what the reader must act on in the new row's detail pane.
-- Open no dialog, alert or toast on load.
+- Open no dialog, alert or toast on load. One exception: a Propose changes
+  run still going reopens its dialog, with its progress so far.
 
 **Waiting and freshness.**
 - Redesign any action that would take over 10 s. Show no progress bar without

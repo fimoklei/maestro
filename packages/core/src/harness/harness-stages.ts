@@ -56,7 +56,14 @@ type ReviewStatus =
 
 type ReleaseStatus = "not-yet-released";
 
-export type HarnessChange = "addition" | "edit" | "deletion" | "rename";
+export const HARNESS_CHANGES = [
+  "addition",
+  "edit",
+  "deletion",
+  "rename",
+] as const;
+
+export type HarnessChange = (typeof HARNESS_CHANGES)[number];
 
 type ReleaseMovement = SubjectMovement & { change: HarnessChange };
 
