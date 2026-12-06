@@ -63,6 +63,11 @@ export type RestoreGate = { enabled: boolean; commit: string | null };
 const named = (label: string, request: ReviewRequestLink, many: boolean) =>
   many ? `${label} #${request.number}` : label;
 
+export const viewPullRequestLabel = (
+  row: HarnessStageRow,
+  request: ReviewRequestLink,
+) => named("View pull request", request, row.requests.length > 1);
+
 export function rowItems(
   row: HarnessStageRow,
   handlers: RowActionHandlers,
@@ -180,7 +185,7 @@ function stageItems(
       : undefined;
   const many = row.requests.length > 1;
   const links = row.requests.map((request) => ({
-    label: named("View pull request", request, many),
+    label: viewPullRequestLabel(row, request),
     href: request.url,
   }));
   const sole = row.requests.length === 1 ? row.requests[0] : undefined;

@@ -25,7 +25,7 @@ import { type StatusFamily, WARNING_GLYPH } from "../ui/status-family";
 import { reading, type StatusReading } from "../ui/status-reading";
 import { rowWords } from "./item-words";
 import { listOf } from "./notice-copy";
-import { offersDiscard } from "./row-actions";
+import { offersDiscard, viewPullRequestLabel } from "./row-actions";
 
 export const STAGE_NAMES: Record<HarnessStage, string> = {
   "pending-proposal": "Pending proposal",
@@ -266,9 +266,12 @@ export function detailSentence(
       }
       // Only its author reopens it, so the menu offers no Reopen proposal.
       const [closed] = row.requests;
-      return closed?.byOther === true
-        ? phrase`${named(closed.author)}'s pull request ${first(row)} was closed without merging. Select ${PROPOSE_CHANGE} to send your own change.`
-        : `Pull request ${first(row)} was closed without merging. Select Reopen proposal to continue it.`;
+      if (closed?.byOther === true) {
+        return deletion
+          ? phrase`${named(closed.author)}'s pull request ${first(row)} was closed without merging. Select ${viewPullRequestLabel(row, closed)}.`
+          : phrase`${named(closed.author)}'s pull request ${first(row)} was closed without merging. Select ${PROPOSE_CHANGE} to send your own change.`;
+      }
+      return `Pull request ${first(row)} was closed without merging. Select Reopen proposal to continue it.`;
     }
     case "multiple-pull-requests":
       // The row's own link labels are numbered here, so the sentence names
