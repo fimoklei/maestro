@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
+import { BandRow } from "./band";
 import { Button } from "./button";
 import { SelectionBar } from "./selection-bar";
 
@@ -53,6 +54,51 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function CountRollReference() {
+  const [behind, setBehind] = useState(4);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [
+              { word: "Unknown", count: 2, family: "failed" },
+              { word: "Behind", count: behind, family: "attention" },
+            ],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div>
+        <Button
+          variant="quiet"
+          onClick={() => setBehind(behind === 0 ? 4 : behind - 1)}
+        >
+          Update one target
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const CountRoll: Story = {
+  render: () => <CountRollReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "260 ms. Press Update one target: the Behind count rolls, the old figure leaves upward and the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
       },
     },
   },
