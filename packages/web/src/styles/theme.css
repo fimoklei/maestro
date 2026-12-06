@@ -115,8 +115,11 @@
   --motion-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
   --motion-ease-exit: ease-in;
   --motion-row-settle: 1600ms;
+  --motion-row-settle-word: 140ms;
+  --motion-row-settle-dot: 300ms;
   --motion-write-pulse: 1400ms;
   --motion-row-arrive: 240ms;
+  --motion-row-arrive-sequence: 400ms;
   --motion-pane-enter: 220ms;
   --motion-pane-enter-exit: 140ms;
   --motion-count-roll: 260ms;

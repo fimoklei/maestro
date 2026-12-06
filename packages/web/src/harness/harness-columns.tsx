@@ -30,6 +30,9 @@ export type HarnessTableRow = HarnessStageRow & {
   items: FootItem[];
 };
 
+export const rowBusy = (row: HarnessTableRow) =>
+  row.items.some((item) => item.busy !== undefined);
+
 export const rowId = (row: Pick<HarnessStageRow, "stage" | "type" | "name">) =>
   `${row.stage}:${row.type}:${row.name}`;
 
@@ -69,13 +72,19 @@ export const harnessColumns = ({
     {
       ...helper.accessor("reading", {
         header: "Status",
-        cell: ({ row }) => <StatusBadge reading={row.original.reading} />,
+        cell: ({ row }) => (
+          <StatusBadge
+            reading={row.original.reading}
+            busy={rowBusy(row.original)}
+          />
+        ),
         sortFn: (a, b) =>
           readingRank(a.original.reading) - readingRank(b.original.reading),
         // The longest reading, Approved, awaiting merge, fits (#994).
         meta: { width: 62 },
       }),
       card: { keyboard: true, content: statusCardContent(context, freshness) },
+      status: (row) => row.reading,
     },
     helper.display({
       id: "type",
@@ -137,7 +146,7 @@ export const harnessColumns = ({
             movesFocus: false,
           }))}
           tabStop={false}
-          busy={row.original.items.some((item) => item.busy !== undefined)}
+          busy={rowBusy(row.original)}
         />
       ),
       meta: { width: 10 },

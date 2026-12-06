@@ -29,7 +29,7 @@ export function AddCategoryAction({
     report,
     show: "region",
     action: "add",
-    subject: ({ added }) => ({ name: phrase`${named(added)}`, row: added }),
+    subject: ({ added }) => ({ name: phrase`${named(added)}`, rows: [added] }),
     failure: (error) =>
       refusedForName(error)
         ? null

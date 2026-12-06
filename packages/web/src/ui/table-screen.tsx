@@ -24,7 +24,7 @@ import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { StatusRegion } from "./status-region";
-import type { TableScreenState } from "./use-table-screen";
+import { saidInRegion, type TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
 import { ScreenWritesContext } from "./use-write-action";
 import { CLEAR_FILTERS } from "./view-options-copy";
@@ -145,6 +145,20 @@ export function TableScreen<T extends RowData>({
   useLayoutEffect(() => {
     state.inView.current = inView;
   });
+  const [settledFor, setSettledFor] = useState(state.landing);
+  const [settled, setSettled] = useState({
+    rows: [] as readonly string[],
+    cue: 0,
+  });
+  if (state.landing !== null && state.landing !== settledFor) {
+    setSettledFor(state.landing);
+    setSettled({
+      rows: state.landing.flatMap((result) =>
+        saidInRegion(result, inView, state.readFailed) ? result.rows : [],
+      ),
+      cue: settled.cue + 1,
+    });
+  }
   const writes = useMemo(
     () => ({ report: state.report, settle: state.settle }),
     [state.report, state.settle],
@@ -261,7 +275,7 @@ export function TableScreen<T extends RowData>({
             <div
               className={cn(
                 "relative flex min-h-0 min-w-0 flex-1 flex-col",
-                openRow !== null && "@max-[44rem]:hidden",
+                "@max-[44rem]:[&:has(+[data-pane-slot])]:hidden",
               )}
             >
               {outcome == null ? null : (
@@ -305,6 +319,7 @@ export function TableScreen<T extends RowData>({
                     data={visible}
                     getRowId={rowId}
                     loading={state.skeleton}
+                    arriving={state.arriving}
                     skeletonRows={Math.min(rows.length || firstReadRows, 30)}
                     groups={
                       shownGroups === undefined
@@ -333,6 +348,7 @@ export function TableScreen<T extends RowData>({
                     onRowOrderChange={setOrder}
                     selection={selection}
                     subRows={subRows}
+                    settled={settled}
                   />
                   {/* In the scroller: under a short list it follows the last
                       row, under a long one it sticks to the panel's foot. */}
@@ -347,19 +363,19 @@ export function TableScreen<T extends RowData>({
                 </>
               )}
             </div>
-            {openRow !== null && pane !== undefined ? (
-              <DetailPaneSlot>
-                {pane(openRow, {
-                  position:
-                    openIndex === -1
-                      ? null
-                      : { index: openIndex, count: order.length },
-                  onPage: (step) => open(order[openIndex + step] ?? openId),
-                  onClose: () => open(null),
-                  getTriggerElement,
-                })}
-              </DetailPaneSlot>
-            ) : null}
+            <DetailPaneSlot open={openRow !== null && pane !== undefined}>
+              {openRow !== null && pane !== undefined
+                ? pane(openRow, {
+                    position:
+                      openIndex === -1
+                        ? null
+                        : { index: openIndex, count: order.length },
+                    onPage: (step) => open(order[openIndex + step] ?? openId),
+                    onClose: () => open(null),
+                    getTriggerElement,
+                  })
+                : null}
+            </DetailPaneSlot>
           </div>
           {children}
         </Panel>

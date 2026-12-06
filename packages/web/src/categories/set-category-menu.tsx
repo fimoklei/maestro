@@ -45,8 +45,8 @@ export function SetCategoryMenu({
     action: "setCategory",
     subject: () =>
       only === null
-        ? { name: { count: items.length, ...words }, row: null }
-        : { name: only, row: only },
+        ? { name: { count: items.length, ...words }, rows: [] }
+        : { name: only, rows: [only] },
     failure: (error) =>
       assignFailure(error, { type, count: items.length, reread }),
   });

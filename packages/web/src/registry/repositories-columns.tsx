@@ -41,13 +41,16 @@ export const repositoriesColumns = ({
         </span>
       ),
     }),
-    helper.accessor("status", {
-      header: COLUMNS.status,
-      cell: ({ row }) => <StatusBadge reading={row.original.status} />,
-      sortFn: (a, b) =>
-        readingRank(a.original.status) - readingRank(b.original.status),
-      meta: { width: 50 },
-    }),
+    {
+      ...helper.accessor("status", {
+        header: COLUMNS.status,
+        cell: ({ row }) => <StatusBadge reading={row.original.status} />,
+        sortFn: (a, b) =>
+          readingRank(a.original.status) - readingRank(b.original.status),
+        meta: { width: 50 },
+      }),
+      status: (row) => row.status,
+    },
     helper.accessor("path", {
       header: COLUMNS.path,
       cell: ({ row }) => (

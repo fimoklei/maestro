@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DetailPane, type PaneNotice } from "./detail-pane";
+import { DetailPane, DetailPaneSlot, type PaneNotice } from "./detail-pane";
 import { named, phrase } from "./phrase";
 
 type Props = ComponentProps<typeof DetailPane>;
@@ -501,5 +501,92 @@ describe("DetailPane outside press", () => {
       screen.queryByRole("complementary", { name: "tdd detail" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "tdd row" })).toHaveFocus();
+  });
+});
+
+function Slot({ open }: { open: boolean }) {
+  return (
+    <>
+      <button type="button">tdd row</button>
+      <DetailPaneSlot open={open}>
+        {open ? (
+          <DetailPane
+            title="tdd"
+            activeKey="tdd"
+            onClose={() => {}}
+            getTriggerElement={() =>
+              screen.queryByRole("button", { name: "tdd row" })
+            }
+            paragraph={["Test-driven development."]}
+          />
+        ) : null}
+      </DetailPaneSlot>
+    </>
+  );
+}
+
+const slotOf = (text: string) =>
+  screen.queryByText(text)?.closest("[data-motion]");
+
+describe("DetailPaneSlot motion", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("carries pane-enter while the pane is open", () => {
+    render(<Slot open />);
+
+    expect(slotOf("Test-driven development.")).toHaveAttribute(
+      "data-motion",
+      "pane-enter",
+    );
+    expect(slotOf("Test-driven development.")).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+
+  it("keeps the closing pane for its exit, then unmounts it", () => {
+    const { rerender } = render(<Slot open />);
+
+    rerender(<Slot open={false} />);
+
+    expect(slotOf("Test-driven development.")).toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    expect(
+      screen.queryByRole("complementary", { name: "tdd detail" }),
+    ).toBeNull();
+
+    act(() => vi.runAllTimers());
+
+    expect(screen.queryByText("Test-driven development.")).toBeNull();
+  });
+
+  it("returns focus to its row as it starts to close, not once it unmounts", () => {
+    const { rerender } = render(<Slot open />);
+    expect(heading()).toHaveFocus();
+
+    rerender(<Slot open={false} />);
+
+    expect(screen.getByRole("button", { name: "tdd row" })).toHaveFocus();
+  });
+
+  it("unmounts at once under reduced motion", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(prefers-reduced-motion: reduce)",
+          media: query,
+        }) as MediaQueryList,
+    );
+    const { rerender } = render(<Slot open />);
+
+    rerender(<Slot open={false} />);
+
+    expect(screen.queryByText("Test-driven development.")).toBeNull();
   });
 });

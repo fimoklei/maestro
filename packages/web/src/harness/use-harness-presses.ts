@@ -58,7 +58,7 @@ const landsIn =
   (stage: HarnessStage) =>
   (_data: unknown, pressed: ProposalTarget): Subject => ({
     name: pressedName(pressed),
-    row: pressedRow(stage, pressed),
+    rows: [pressedRow(stage, pressed)],
   });
 
 // Only the list's own presses reach the categories row: View pull request,
@@ -125,7 +125,7 @@ export function useHarnessPresses(
       restored.statusRead
         ? {
             name: phrase`${named(restored.name)}`,
-            row: pressedRow("pending-proposal", restored),
+            rows: [pressedRow("pending-proposal", restored)],
           }
         : null,
     failure: (error) =>
@@ -169,10 +169,12 @@ export function useHarnessPresses(
         ? { name: CATEGORIES_NAME, leftItsRow: true }
         : {
             name: withdrawn.name,
-            row: pressedRow("pending-proposal", {
-              type: pressed.type,
-              name: withdrawn.name,
-            }),
+            rows: [
+              pressedRow("pending-proposal", {
+                type: pressed.type,
+                name: withdrawn.name,
+              }),
+            ],
           },
     // A failure shows only in the dialog, so its item stands.
     failure: (error) =>

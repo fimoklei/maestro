@@ -36,7 +36,7 @@ export function DeleteCategoryAction({
     action: "delete",
     subject: (_list, deletion: CategoryDeletion) => ({
       name: phrase`${named(deletion.name)}`,
-      row: null,
+      rows: [],
     }),
     failure: (error) => categoryEditFailure(error, notDeleted),
   });

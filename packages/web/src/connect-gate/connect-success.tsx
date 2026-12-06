@@ -32,7 +32,7 @@ export function ConnectSuccess({
     report: NO_REGION,
     show: "toast",
     action: "copy",
-    subject: () => ({ name: HARNESS_CATEGORIES, row: null }),
+    subject: () => ({ name: HARNESS_CATEGORIES, rows: [] }),
     failure: () => null,
   });
   const [checked, setChecked] = useState(true);

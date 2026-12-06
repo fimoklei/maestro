@@ -53,6 +53,7 @@ type ScreenProps = {
     | "firstReadRows"
     | "selection"
     | "selectionBar"
+    | "subRows"
     | "columns"
     | "children"
   >
@@ -453,6 +454,96 @@ describe("TableScreen", () => {
       act(() => vi.advanceTimersByTime(1));
       expect(within(grid()).getByText("pear")).toBeInTheDocument();
       expect(region()).toHaveTextContent("Fruit loaded.");
+    });
+
+    describe("row arrival", () => {
+      const pearRow = () => within(grid()).getByText("pear").closest("tr");
+
+      it("marks the rows that replace a first read's skeleton, until the sequence ends", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen reading />);
+        act(() => vi.advanceTimersByTime(1300));
+
+        rerender(<FruitScreen />);
+        act(() => vi.advanceTimersByTime(500));
+        expect(pearRow()).toHaveAttribute("data-motion", "row-arrive");
+
+        act(() => vi.advanceTimersByTime(400));
+        expect(pearRow()).not.toHaveAttribute("data-motion");
+      });
+
+      it("marks the rows that replace the skeleton of a pressed Re-read", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen />);
+
+        act(() => reread().click());
+        rerender(<FruitScreen reading />);
+        rerender(<FruitScreen />);
+        act(() => vi.advanceTimersByTime(500));
+
+        expect(pearRow()).toHaveAttribute("data-motion", "row-arrive");
+      });
+
+      it("shows the rows at once after a read nobody pressed, its skeleton shown", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen />);
+
+        rerender(<FruitScreen reading />);
+        act(() => vi.advanceTimersByTime(1300));
+        expect(grid()).toHaveAttribute("aria-busy", "true");
+        rerender(<FruitScreen />);
+        act(() => vi.advanceTimersByTime(500));
+
+        expect(pearRow()).not.toHaveAttribute("data-motion");
+      });
+
+      it("marks a row's sub-rows with the row", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen reading />);
+        act(() => vi.advanceTimersByTime(1300));
+
+        rerender(
+          <FruitScreen
+            subRows={(row) =>
+              row.name === "pear"
+                ? [{ id: "seed", cells: { name: "pear seed" } }]
+                : []
+            }
+          />,
+        );
+        act(() => vi.advanceTimersByTime(500));
+
+        expect(
+          within(grid()).getByText("pear seed").closest("tr"),
+        ).toHaveAttribute("data-motion", "row-arrive");
+      });
+
+      it("shows the rows at once when the table returns after the sequence", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen reading />);
+        act(() => vi.advanceTimersByTime(1300));
+        rerender(<FruitScreen />);
+        act(() => vi.advanceTimersByTime(500));
+        act(() => vi.advanceTimersByTime(400));
+
+        rerender(<FruitScreen shown={() => false} />);
+        rerender(<FruitScreen />);
+
+        expect(pearRow()).not.toHaveAttribute("data-motion");
+      });
+
+      it("shows a first read's rows at once once a later read shows the skeleton", () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<FruitScreen reading />);
+        rerender(<FruitScreen />);
+
+        rerender(<FruitScreen reading />);
+        act(() => vi.advanceTimersByTime(1300));
+        rerender(<FruitScreen />);
+        act(() => vi.advanceTimersByTime(500));
+
+        expect(pearRow()).not.toHaveAttribute("data-motion");
+      });
     });
 
     it("draws the screen's own skeleton count on a first read, a known count after", () => {

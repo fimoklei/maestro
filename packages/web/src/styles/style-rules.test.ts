@@ -415,7 +415,7 @@ ${NO_PREFERENCE} { .b { animation: spin 1s; } }
 describe("named motions", () => {
   const moduleDurations = [
     ...readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").matchAll(
-      /"([a-z-]+)": \{ enter: (\d+)(?:, exit: (\d+))? \}/g,
+      /"([a-z-]+)": \{ enter: (\d+)(?:, exit: (\d+))?(?:, sequence: \d+)? \}/g,
     ),
   ].map(
     ([, name, enter, exit]) =>
@@ -517,6 +517,26 @@ describe("named motions", () => {
     expect(rules).toEqual(["/ui/motion.css: .skeleton-shimmer"]);
   });
 
+  it("write-pulse rings as often as design.json says, three times", () => {
+    const rings = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /\[data-motion="write-pulse"\][^{}]*\{([^{}]*)\}/g,
+      ),
+    ].flatMap((match) =>
+      [
+        ...(match[1] ?? "").matchAll(
+          /animation:[^;]*?\s(\d+|infinite)(?![\w.%-])/g,
+        ),
+      ].map((count) => count[1]),
+    );
+    const iterations = (
+      token("write-pulse") as { iterations?: number } | undefined
+    )?.iterations;
+
+    expect(iterations).toBe(3);
+    expect(rings).toEqual([String(iterations)]);
+  });
+
   it("the motion module takes every duration from a token", () => {
     expect(moduleCss).toBeDefined();
     expect(
@@ -554,6 +574,20 @@ describe("named motions", () => {
     },
   );
 
+  it("row-arrive's whole sequence lasts as long in the module, theme.css and design.json", () => {
+    const sequence = readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").match(
+      /"row-arrive": \{ enter: \d+, sequence: (\d+) \}/,
+    )?.[1];
+    const entry = motionTokens.find(({ name }) => name === "row-arrive") as
+      | { sequence?: string }
+      | undefined;
+
+    expect(Number(sequence)).toBe(ms(entry?.sequence));
+    expect(themeCss).toMatch(
+      new RegExp(`--motion-row-arrive-sequence:\\s*${sequence}ms;`),
+    );
+  });
+
   it.each(["ease-enter", "ease-exit"])(
     "--motion-%s is the easing in design.json",
     (name) => {
@@ -570,6 +604,35 @@ describe("named motions", () => {
 
     expect(offenders).toEqual([]);
   });
+});
+
+describe("row-settle parts", () => {
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const rowSettle = (
+    JSON.parse(
+      readFileSync(
+        resolve(SRC_DIR, "../../../.impeccable/design.json"),
+        "utf8",
+      ),
+    ) as {
+      extensions: {
+        motion: { name: string; parts?: Record<string, string> }[];
+      };
+    }
+  ).extensions.motion.find((entry) => entry.name === "row-settle");
+
+  it.each([
+    ["word", 140],
+    ["dot", 300],
+  ])(
+    "--motion-row-settle-%s lasts %ims in theme.css and design.json",
+    (part, value) => {
+      expect(Number.parseInt(rowSettle?.parts?.[part] ?? "", 10)).toBe(value);
+      expect(themeCss).toMatch(
+        new RegExp(`--motion-row-settle-${part}:\\s*${value}ms;`),
+      );
+    },
+  );
 });
 
 // Light green and amber 11 miss 4.5:1 (#1086), so step 11 colours only a glyph:

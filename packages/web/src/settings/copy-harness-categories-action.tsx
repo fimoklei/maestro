@@ -29,7 +29,7 @@ export function CopyHarnessCategoriesAction({
     report,
     show: "region",
     action: "copy",
-    subject: () => ({ name: HARNESS_CATEGORIES, row: null }),
+    subject: () => ({ name: HARNESS_CATEGORIES, rows: [] }),
     failure: (error) => categoryNotice(error, copyFailed),
   });
   const running = copy.phase === "running";
