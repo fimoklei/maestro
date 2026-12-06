@@ -78,6 +78,7 @@ export type WithdrawalPushOutcome =
   | "refused"
   | "offline"
   | "push-elsewhere"
+  | "clone-not-current"
   | "push-failed";
 
 export type WorktreeAmbiguity =

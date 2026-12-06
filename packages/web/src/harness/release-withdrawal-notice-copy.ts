@@ -77,6 +77,13 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
       message: `Select ${rereadLabel("Harness")}, then ${again}`,
       detail: "GitHub changed after this confirmation.",
     },
+    "clone-not-current": {
+      level: "error",
+      label: "Clone not up to date",
+      message: `Check out the default branch and pull it in your Git tool, then ${again}`,
+      detail:
+        "Your clone's last commit isn't the latest one on the default branch.",
+    },
     "push-refused": {
       level: "error",
       label: "Direct push refused",

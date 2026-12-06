@@ -626,6 +626,12 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     withdrawal: DefaultBranchWithdrawal,
   ): Promise<WithdrawalPushOutcome> {
     this.at(root);
+    if (
+      this.head !== withdrawal.tip &&
+      !this.holdsReleasedCopy(this.head, withdrawal)
+    ) {
+      return "clone-not-current";
+    }
     if (!this.pushesWhereItFetched) {
       return "push-elsewhere";
     }
@@ -659,6 +665,27 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     }
     this.tip = id;
     return "pushed";
+  }
+
+  private holdsReleasedCopy(
+    head: string | null,
+    { source, refs }: DefaultBranchWithdrawal,
+  ): boolean {
+    const atHead = head === null ? null : this.contentAt(head);
+    const released =
+      source === null
+        ? { skills: {}, prompts: {}, files: {} }
+        : this.contentAt(source);
+    if (atHead === null || released === null) {
+      return false;
+    }
+    const held = (content: Content, subject: ProposalSubject) =>
+      subject.type === "categories"
+        ? (content.files[HARNESS_CATEGORIES_FILE] ?? null)
+        : (textOf(content, subject) ?? null);
+    return refs.every(
+      (subject) => held(atHead, subject) === held(released, subject),
+    );
   }
 
   async readWorktreeAmbiguity(root: string): Promise<WorktreeAmbiguity | null> {
