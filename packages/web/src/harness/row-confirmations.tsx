@@ -16,10 +16,7 @@ type RowConfirmation = Exclude<
   "release" | "import-skills" | "import-prompts" | "edit-prompt" | "propose-run"
 >;
 
-export function rowConfirmations(
-  presses: Presses,
-  origin: string,
-): {
+export function rowConfirmations(presses: Presses): {
   [Name in RowConfirmation]: (
     payload: HarnessDialogPayloads[Name],
   ) => ReactNode;
@@ -34,7 +31,7 @@ export function rowConfirmations(
       />
     ),
     deletion: (row) => {
-      const mode = deletionMode(row, origin);
+      const mode = deletionMode(row);
       return mode === null ? null : (
         <DeletionDialog
           type={row.type}
@@ -119,7 +116,6 @@ export function rowConfirmations(
 
 function deletionMode(
   row: HarnessStageRow & PrimitiveRef,
-  origin: string,
 ): Extract<DeletionMode, { kind: "propose" }> | null {
   if (row.change !== "deletion" || row.remoteTree === null) {
     return null;
@@ -127,7 +123,6 @@ function deletionMode(
   const open = row.requests[0];
   return {
     kind: "propose",
-    origin,
     branch: row.branch,
     seenRemoteTree: row.remoteTree,
     openRequest:

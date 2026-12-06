@@ -347,7 +347,7 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
     expect(
       within(dialog).getByText(
         sentence(
-          "Delete skill removes the jobs folder from your clone of acme/harness. The skill stays in acme/harness and in your targets.",
+          "Delete skill removes the jobs folder from your clone of the Harness. The skill stays in the Harness and in your targets.",
         ),
       ),
     ).toBeInTheDocument();

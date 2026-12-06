@@ -135,13 +135,13 @@ describe("a prompt row on the Harness screen", () => {
     expect(
       within(dialog).getByText(
         sentence(
-          "Delete prompt removes the pr-review file from your clone of acme/harness. The prompt stays in acme/harness.",
+          "Delete prompt removes the pr-review file from your clone of the Harness. The prompt stays in the Harness.",
         ),
       ),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        sentence("To also delete it from acme/harness, select Propose change."),
+        sentence("To also delete it from the Harness, select Propose change."),
       ),
     ).toBeInTheDocument();
     expect(

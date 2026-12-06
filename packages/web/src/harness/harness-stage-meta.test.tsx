@@ -40,46 +40,26 @@ const metaOf = async (stage: string, text: string) =>
 // The stage header's meta slot carries at most one reading, never two (#838),
 // and never a routine read age (#1218).
 describe("Harness stage headers", () => {
-  it("names the sole proposal every row was compared with", async () => {
-    stubHarnessServer({
-      read: {
-        body: withStages(FETCHED, { proposal: [proposalRow("tdd", 412)] }),
-      },
-    });
-    renderHarness();
+  it.each([
+    ["a pull request", [proposalRow("tdd", 412)]],
+    ["the next release", [proposalRow("tdd", null)]],
+    [
+      "mixed comparisons",
+      [proposalRow("tdd", 412), proposalRow("caveman", null)],
+    ],
+  ])(
+    "leaves the proposal header without a meta line for %s",
+    async (_, proposal) => {
+      stubHarnessServer({
+        read: { body: withStages(FETCHED, { proposal }) },
+      });
+      renderHarness();
 
-    expect(
-      await metaOf("Pending proposal", "Compared with pull request #412"),
-    ).toBeInTheDocument();
-  });
-
-  it("names the next release when every row was compared with it", async () => {
-    stubHarnessServer({
-      read: {
-        body: withStages(FETCHED, { proposal: [proposalRow("tdd", null)] }),
-      },
-    });
-    renderHarness();
-
-    await metaOf("Pending proposal", "Compared with the next release");
-  });
-
-  it("asserts no single comparison when the rows disagree", async () => {
-    stubHarnessServer({
-      read: {
-        body: withStages(FETCHED, {
-          proposal: [proposalRow("tdd", 412), proposalRow("caveman", null)],
-        }),
-      },
-    });
-    renderHarness();
-
-    const meta = await metaOf(
-      "Pending proposal",
-      "Compared with each change's proposal or the next release",
-    );
-    expect(within(meta).queryByText("main")).toBeNull();
-  });
+      expect(await stageHeader("Pending proposal")).toHaveTextContent(
+        new RegExp(`^Pending proposal ${proposal.length}$`),
+      );
+    },
+  );
 
   it("leaves a routine review read without a meta line", async () => {
     stubHarnessServer({

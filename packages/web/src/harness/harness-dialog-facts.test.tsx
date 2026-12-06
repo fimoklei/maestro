@@ -165,7 +165,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt proposes this deletion to github.com/acme/harness for review.",
+        "Delete prompt proposes this deletion to the Harness for review.",
       );
     });
 
@@ -189,7 +189,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt proposes this deletion to github.com/acme/harness for review.",
+        "Delete prompt proposes this deletion to the Harness for review.",
       );
     });
 
@@ -207,7 +207,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt removes the notes file from your clone of acme/harness. The prompt stays in acme/harness.",
+        "Delete prompt removes the notes file from your clone of the Harness. The prompt stays in the Harness.",
       );
     });
 

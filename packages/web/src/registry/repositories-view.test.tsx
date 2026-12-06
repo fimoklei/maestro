@@ -54,7 +54,7 @@ describe("Repositories", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Register a Git repository to deploy skills to it."),
+      screen.getByText("Register a Git repository to deploy skills."),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: REGISTER })).toHaveLength(2);
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();

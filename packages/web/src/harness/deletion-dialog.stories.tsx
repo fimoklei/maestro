@@ -9,7 +9,6 @@ const meta = {
     name: "old-skill",
     mode: {
       kind: "propose",
-      origin: "fimoklei/harness",
       branch: "maestro/research",
       seenRemoteTree: "9f2c1b7a3d4e5f60718293a4b5c6d7e8f9012345",
       openRequest: null,
@@ -33,7 +32,6 @@ export const LocalOnly: Story = {
   args: {
     mode: {
       kind: "local",
-      origin: "fimoklei/harness",
       screen: "harness",
       path: ".apm/skills/old-skill",
       check: "ready",
@@ -49,7 +47,6 @@ export const StepOne: Story = {
   args: {
     mode: {
       kind: "local",
-      origin: "fimoklei/harness",
       screen: "harness",
       path: ".apm/skills/old-skill",
       check: "ready",
@@ -63,7 +60,6 @@ export const StepOneUncommitted: Story = {
   args: {
     mode: {
       kind: "local",
-      origin: "fimoklei/harness",
       screen: "harness",
       path: ".apm/skills/old-skill",
       check: "ready",
@@ -78,7 +74,6 @@ export const LocalChecking: Story = {
   args: {
     mode: {
       kind: "local",
-      origin: "fimoklei/harness",
       screen: "harness",
       path: ".apm/skills/old-skill",
       check: "checking",
@@ -94,7 +89,6 @@ export const OverOpenRequest: Story = {
   args: {
     mode: {
       kind: "propose",
-      origin: "fimoklei/harness",
       branch: "maestro/research",
       seenRemoteTree: "9f2c1b7a3d4e5f60718293a4b5c6d7e8f9012345",
       openRequest: { number: 45, author: "teammate-login" },
@@ -142,7 +136,6 @@ export const PromptProposal: Story = {
     name: "pr-review",
     mode: {
       kind: "propose",
-      origin: "fimoklei/harness",
       branch: "maestro/prompt.pr-review",
       seenRemoteTree: "9f2c1b7a3d4e5f60718293a4b5c6d7e8f9012345",
       openRequest: null,
@@ -156,7 +149,6 @@ export const PromptFromPrompts: Story = {
     name: "pr-review",
     mode: {
       kind: "local",
-      origin: "fimoklei/harness",
       screen: "prompts",
       path: ".maestro/prompts/pr-review.md",
       check: "ready",

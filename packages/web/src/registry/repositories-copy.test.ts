@@ -111,9 +111,7 @@ describe("the screen's own words", () => {
 
   it("states the empty registry and how to begin", () => {
     expect(EMPTY_TITLE).toBe("No repositories yet");
-    expect(EMPTY_SENTENCE).toBe(
-      "Register a Git repository to deploy skills to it.",
-    );
+    expect(EMPTY_SENTENCE).toBe("Register a Git repository to deploy skills.");
   });
 
   it("says once that registering changes no files", () => {

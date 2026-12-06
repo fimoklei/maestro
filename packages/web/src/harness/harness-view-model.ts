@@ -4,7 +4,7 @@ import type {
   HarnessStageRead,
   HarnessState,
 } from "@maestro/core";
-import { NEXT_RELEASE, NOT_RELEASED_YET } from "../ui/band-copy";
+import { NOT_RELEASED_YET } from "../ui/band-copy";
 import { freshnessLine, OFFLINE, READ_FAILED } from "../ui/freshness";
 import type { NoticeContent } from "../ui/notice";
 import { type Copy, machine, phrase } from "../ui/phrase";
@@ -21,33 +21,8 @@ export type StageSection = {
   read: HarnessStageRead;
 };
 
-// Which ref each row was compared against. More than one distinct answer, or a
-// prepared proposal nobody opened a request for, and the slot names both
-// possibilities instead of asserting a comparison that did not happen (#838).
-const proposalMeta = (read: HarnessStageRead): string | null => {
-  if (read.outcome !== "read") {
-    return "Status unknown";
-  }
-  if (read.rows.length === 0) {
-    return null;
-  }
-  // Null for a prepared proposal with no request to name: it has no reading of
-  // its own, so it falls to the mixed one below rather than inventing a ref.
-  const refs = new Set(
-    read.rows.map((row) =>
-      row.comparison?.kind === "proposal"
-        ? row.comparison.number === null
-          ? null
-          : `pull request #${row.comparison.number}`
-        : NEXT_RELEASE,
-    ),
-  );
-  const [only] = [...refs];
-  if (refs.size === 1 && typeof only === "string") {
-    return `Compared with ${only}`;
-  }
-  return `Compared with each change's proposal or ${NEXT_RELEASE}`;
-};
+const proposalMeta = (read: HarnessStageRead): string | null =>
+  read.outcome === "read" ? null : "Status unknown";
 
 const reviewMeta = (read: HarnessStageRead): string | null => {
   if (read.outcome === "unavailable") {

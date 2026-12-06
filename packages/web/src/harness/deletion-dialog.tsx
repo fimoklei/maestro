@@ -3,7 +3,7 @@ import { BRANCH_FACT } from "../ui/band-copy";
 import type { NoticeContent } from "../ui/notice";
 import {
   DELETION_COPY,
-  deleteFromOrigin,
+  deleteFromHarness,
   deletionTitle,
   NEXT_RELEASE_COMMIT_FACT,
   NEXT_RELEASE_COMMIT_HINT,
@@ -24,14 +24,12 @@ import type { LocalDeletionContext } from "./local-deletion-copy";
 export type DeletionMode =
   | {
       kind: "propose";
-      origin: string;
       branch: string;
       seenRemoteTree: string;
       openRequest: { number: number; author: string } | null;
     }
   | {
       kind: "local";
-      origin: string;
       screen: LocalDeletionContext["screen"];
       path: string;
       check: "checking" | "failed" | "not-in-clone" | "ready";
@@ -60,7 +58,7 @@ export function DeletionDialog({
   const byMode =
     mode.kind === "propose"
       ? {
-          changes: copy.proposes(mode.origin),
+          changes: copy.proposes,
           stays: copy.keeps(name),
           facts: [
             { label: BRANCH_FACT, value: mode.branch },
@@ -81,10 +79,10 @@ export function DeletionDialog({
               // item, and here nothing does.
               { changes: copy.localOnly(name), stays: null, loadNotice: null }
             : {
-                changes: copy.inClone(name, mode.origin),
-                stays: deleteFromOrigin(mode.origin, mode.screen),
+                changes: copy.inClone(name),
+                stays: deleteFromHarness(mode.screen),
                 loadNotice: mode.uncommitted
-                  ? uncommittedNotice(type, name, mode.origin)
+                  ? uncommittedNotice(type, name)
                   : null,
               }),
           facts: [{ label: ITEM_WORDS[type].Holder, value: mode.path }],
