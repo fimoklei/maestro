@@ -12,7 +12,7 @@ export function SettingsPanel({
 }) {
   return (
     <Panel title={title}>
-      <div className="mx-auto flex max-w-[640px] flex-col gap-section px-cell py-panel sidebar:px-panel sidebar:py-page">
+      <div className="mx-auto flex max-w-column flex-col gap-section px-cell py-panel sidebar:px-panel sidebar:py-page">
         {children}
       </div>
     </Panel>

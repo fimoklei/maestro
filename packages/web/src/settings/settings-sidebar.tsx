@@ -29,7 +29,7 @@ export function SettingsSidebar({
     <aside
       aria-label={SETTINGS}
       className={cn(
-        "flex w-[244px] shrink-0 flex-col gap-tight overflow-y-auto p-inline",
+        "flex w-sidebar shrink-0 flex-col gap-tight overflow-y-auto p-inline",
         className,
       )}
     >
@@ -42,7 +42,7 @@ export function SettingsSidebar({
         <div className="flex h-control-row items-center px-inline text-gray-11 text-meta">
           {PERSONAL}
         </div>
-        <nav aria-label={PERSONAL} className="flex flex-col gap-[2px]">
+        <nav aria-label={PERSONAL} className="flex flex-col gap-0.5">
           {pages.map((page) => (
             <NavItem
               key={page.to}

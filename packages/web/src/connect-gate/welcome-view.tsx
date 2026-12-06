@@ -11,7 +11,7 @@ export function WelcomeView() {
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-      <div className="flex max-w-[28rem] flex-col items-center gap-cell">
+      <div className="flex max-w-md flex-col items-center gap-cell">
         <span aria-hidden="true" className="connect-gate-rule" />
         <h1 className="connect-gate-title m-0 font-semibold font-ui text-gray-12 text-title tracking-title">
           {WELCOME_TITLE}

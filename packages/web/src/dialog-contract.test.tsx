@@ -1274,7 +1274,11 @@ const sourceOf = (file: string) => {
 
 // A dialog's source with each component it renders from outside `ui/`, followed
 // through their own imports, so a field moved into a component still counts.
-const renderedSourceOf = (file: string, seen = new Set<string>()): string => {
+const followedSourceOf = (
+  file: string,
+  follows: (path: string) => boolean,
+  seen: Set<string>,
+): string => {
   if (seen.has(file)) return "";
   seen.add(file);
   const text = sourceOf(file);
@@ -1282,11 +1286,18 @@ const renderedSourceOf = (file: string, seen = new Set<string>()): string => {
     ...text.matchAll(/^import (?!type )[^;]*?from "(\.[^"]+)";/gm),
   ]
     .map(([, path]) => join(dirname(file), `${path}.tsx`))
-    .filter((path) => !path.startsWith("ui/") && textOf(path) !== "");
-  return [text, ...components.map((path) => renderedSourceOf(path, seen))].join(
-    "\n",
-  );
+    .filter((path) => follows(path) && textOf(path) !== "");
+  return [
+    text,
+    ...components.map((path) => followedSourceOf(path, follows, seen)),
+  ].join("\n");
 };
+
+const renderedSourceOf = (file: string) =>
+  followedSourceOf(file, (path) => !path.startsWith("ui/"), new Set());
+
+const everySourceOf = (file: string) =>
+  followedSourceOf(file, () => true, new Set());
 
 // Only `Dialog` opens a modal layer.
 const OPENS_A_DIALOG =
@@ -1432,6 +1443,14 @@ describe("every dialog", () => {
     ).map((row) => row.file);
 
     expect(framed).toEqual([]);
+  });
+
+  it("folds a group through DialogGroupHeading, never a native fold", () => {
+    const withNativeFold = ON_DIALOG.filter((row) =>
+      /<(details|summary)\b/.test(everySourceOf(row.file)),
+    ).map((row) => row.file);
+
+    expect(withNativeFold).toEqual([]);
   });
 
   it("opens at the one width, choosing none of its own", () => {

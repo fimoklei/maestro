@@ -17,7 +17,7 @@ export function Sidebar({ className }: { className?: string }) {
     <aside
       aria-label="Navigation"
       className={cn(
-        "flex w-[244px] shrink-0 flex-col gap-panel overflow-y-auto px-cell pt-inline pb-panel",
+        "flex w-sidebar shrink-0 flex-col gap-panel overflow-y-auto px-cell pt-inline pb-panel",
         className,
       )}
     >
@@ -37,7 +37,7 @@ export function Sidebar({ className }: { className?: string }) {
               {group.label}
             </div>
           ) : null}
-          <nav aria-label={group.label} className="flex flex-col gap-[2px]">
+          <nav aria-label={group.label} className="flex flex-col gap-0.5">
             {group.items.map((item) => (
               <NavItem
                 key={item.to}
