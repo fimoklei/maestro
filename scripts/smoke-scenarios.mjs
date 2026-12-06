@@ -27,8 +27,15 @@ import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
 import {
   editCopyByHand,
   forgetRecordedFolder,
+  forgetRecordedHashes,
   putOlderCopy,
 } from "./smoke-copies.mjs";
+import {
+  checkHarnessCategories,
+  HARNESS_CATEGORIES_SCENARIO,
+  HARNESS_CATEGORIES_SUMMARY,
+  releaseHarnessCategories,
+} from "./smoke-harness-categories.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
 
 export { readCockpit, readGlobalCockpit };
@@ -265,6 +272,7 @@ export const SCENARIO_CATALOG = [
     summary:
       "No tool's marker file in the sandbox home and no repository but the other named scenarios': Global detects no tool, and alone it shows No targets yet.",
   },
+  { name: HARNESS_CATEGORIES_SCENARIO, summary: HARNESS_CATEGORIES_SUMMARY },
 ];
 
 export const SCENARIO_NAMES = SCENARIO_CATALOG.map(({ name }) => name);
@@ -425,20 +433,6 @@ export function releaseMirrorProblem({ expected, mirrored }) {
       return `refs/maestro/tags/${tag} is ${mirrored[tag] ?? "missing"}, expected ${commit}`;
   }
   return null;
-}
-
-// Drops one skill's lines from the record's hashes, so its copies have
-// nothing to be checked against.
-function forgetRecordedHashes(lockfilePath, skill) {
-  const recorded = new RegExp(`^ {4}\\S+/skills/${skill}/\\S*: sha256:`);
-  const text = readFileSync(lockfilePath, "utf8");
-  writeFileSync(
-    lockfilePath,
-    text
-      .split("\n")
-      .filter((line) => !recorded.test(line))
-      .join("\n"),
-  );
 }
 
 function mirroredReleases(clone) {
@@ -654,6 +648,8 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   await wipe(api, paths);
 
   const commits = buildFixtureHarness({ fixtureDir, workDir: paths.work });
+  if (names.includes(HARNESS_CATEGORIES_SCENARIO))
+    commits[V2] = releaseHarnessCategories(paths.work);
   publishFixtureRelease({
     workDir: paths.work,
     bareDir: paths.bare,
@@ -736,6 +732,8 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     ])
       if (problem !== null) problems.push(problem);
   }
+  if (names.includes(HARNESS_CATEGORIES_SCENARIO))
+    problems.push(...(await checkHarnessCategories(api)));
   const seeded = scenarios.map(repoOf);
   if (seedsGlobal) seeded.push(paths.home);
   if (names.some((name) => [HARNESS_SCENARIO, OFFLINE_SCENARIO].includes(name)))

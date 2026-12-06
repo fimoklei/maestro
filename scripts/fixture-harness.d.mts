@@ -16,6 +16,11 @@ export function buildFixtureHarness(input: {
   workDir: string;
 }): Record<string, string>;
 
+export function addToLatestRelease(input: {
+  workDir: string;
+  files: Record<string, string>;
+}): string;
+
 export function publishFixtureRelease(input: {
   workDir: string;
   bareDir: string;
