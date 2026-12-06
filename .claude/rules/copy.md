@@ -201,9 +201,18 @@ Dialog: reassurance nobody asked for
             stay as they are.
   Approved  (removed)
 
+Propose changes dialog: a deleted prompt kept until an unnamed event
+  Rejected  The prompt is kept until the next release.
+  Approved  The prompt stays in Prompts until you create a release.
+
 Row sentence: a negative that reads stilted
   Rejected  Copies the Harness categories into your list once. Later changes
             in the Harness do not reach your list.
   Approved  Copies the Harness categories into your list. Your list stays as
             it is when the Harness changes.
+
+Remove dialog: what stays instead of how far the removal reaches
+  Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
+  Approved  The skill is only removed from these targets. To add it back,
+            select Deploy skill.
 ```

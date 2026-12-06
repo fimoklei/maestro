@@ -112,7 +112,7 @@ describe("removing a deployed skill from a row", () => {
     );
     expect(
       screen.getAllByRole("button", { name: "Close" }).at(-1),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("settles the removal when the retry finds nothing left", async () => {

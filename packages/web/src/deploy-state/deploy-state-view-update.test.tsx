@@ -8,7 +8,7 @@ import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hoverOpen, jsonResponse } from "../test-utils";
+import { hoverOpen, jsonResponse, sentence } from "../test-utils";
 import {
   findRow,
   globalAnswer,
@@ -116,9 +116,7 @@ async function confirmUpdate(target: string) {
 
 // A skill section of the Report, found by its heading.
 const skillSection = (dialog: HTMLElement, label: string) =>
-  within(dialog)
-    .getByRole("heading", { level: 3, name: label })
-    .closest("section") as HTMLElement;
+  within(dialog).getByRole("region", { name: new RegExp(`^${label} · `) });
 
 // Global's per-folder outcome: Claude Code's folder, and Codex's when written.
 const foldersAt = (
@@ -253,7 +251,7 @@ describe("Deploy-state — Update target on a repository", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Linked skill folder" +
-        `Nothing was written. Run rm ${linkedPath} and then select Update target again.` +
+        `Nothing was changed. Run rm ${linkedPath} and then select Update target again.` +
         "Deleting the link doesn't delete the folder it points to.",
     );
   });
@@ -350,10 +348,7 @@ describe("Deploy-state — Update target on a repository", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(
       within(skillSection(dialog, "Changed")).getByText("tdd"),
@@ -389,10 +384,7 @@ describe("Deploy-state — Update target on the global target", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)).toEqual([
       "✓~/.claude/skillsAt v0.3.5",
@@ -431,25 +423,17 @@ describe("Deploy-state — Update target on the global target", () => {
     renderDeployState();
 
     const dialog = await confirmUpdate("Global");
-    await within(dialog).findByRole("heading", {
-      level: 3,
-      name: "Updated to v0.3.5",
-    });
+    await within(dialog).findByText("Updated to v0.3.5.");
 
     expect(
       within(dialog)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual([
-      "Updated to v0.3.5",
-      "Changed",
-      "Removed by this release",
-      "Unchanged (1)",
-    ]);
+    ).toEqual(["Changed · 1", "Removed by this release · 1", "Unchanged · 1"]);
     expect(within(dialog).queryByText("Updated")).toBeNull();
     expect(
-      within(dialog).getByText("Unchanged (1)").closest("details"),
-    ).not.toHaveAttribute("open");
+      within(dialog).getByRole("button", { name: "Unchanged · 1" }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("labels Update target by Global, the one target every folder follows", async () => {
@@ -462,7 +446,7 @@ describe("Deploy-state — Update target on the global target", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens Update Global listing the folders the read names under Writes to", async () => {
+  it("opens Update Global naming the folders the read says it writes", async () => {
     stubUpdate(Promise.resolve(jsonResponse({})), {
       before: { global: globalAt("v0.3.4", ["claude"]) },
       after: { global: globalAt("v0.3.4", ["claude"]) },
@@ -474,13 +458,10 @@ describe("Deploy-state — Update target on the global target", () => {
       within(pane).getByRole("button", { name: /^Update target/ }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Update Global" });
-    const writesTo = await within(dialog).findByRole("group", {
-      name: "Writes to",
-    });
-    const [claude, codex] = within(writesTo).getAllByRole("listitem");
-    expect(claude).toHaveTextContent(/^~\/\.claude\/skills$/);
-    expect(codex).toHaveTextContent("~/.agents/skills");
-    expect(codex).toHaveTextContent("Codex not detected · not written");
+    await within(dialog).findByText(
+      sentence(/ Writes to ~\/\.claude\/skills\. Codex isn't detected\.$/),
+    );
+    expect(dialog).not.toHaveTextContent("~/.agents/skills");
   });
 
   it("names the folder an incomplete update left behind and puts Retry update in the footer", async () => {
@@ -514,10 +495,7 @@ describe("Deploy-state — Update target on the global target", () => {
       ),
     );
 
-    await within(dialog).findByRole("heading", {
-      level: 3,
-      name: "Not every skill reached v0.3.5",
-    });
+    await within(dialog).findByText("Not every skill reached v0.3.5.");
     expect(writtenToLines(dialog)).toEqual([
       "✓~/.claude/skillsAt v0.3.5",
       "✕~/.agents/skills1 skill not updated" +
@@ -570,10 +548,7 @@ describe("Deploy-state — Update target on the global target", () => {
     );
 
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)[0]).toBe("✓~/.claude/skillsAt v0.3.5");
     expect(
@@ -604,7 +579,7 @@ describe("Deploy-state — Update target on the global target", () => {
       "?~/.claude/skillsNot confirmed",
       "?~/.agents/skillsNot confirmed",
     ]);
-    expect(within(dialog).queryByRole("heading", { level: 3 })).toBeNull();
+    expect(within(dialog).queryByText(/^Updated to/)).toBeNull();
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
     ).toBeNull();
@@ -739,10 +714,7 @@ describe("Deploy-state — Update target on the global target", () => {
       }),
     );
     expect(
-      await within(dialog).findByRole("heading", {
-        level: 3,
-        name: "Updated to v0.3.5",
-      }),
+      await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(
       within(skillSection(dialog, "Changed")).getByText("tdd"),

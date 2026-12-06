@@ -248,16 +248,19 @@ describe("RemoveSkillFlow", () => {
       expect(name).toHaveAttribute("title", "/Users/me/project");
     });
 
-    it("introduces the ledger with one lead-in and states what stays", async () => {
+    it("introduces the ledger with one heading, after what the removal changes", async () => {
       renderFlow();
       await answered();
 
-      expect(screen.getByText("Removes the skill from:")).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "The Harness keeps the skill. To add it back, select Deploy skill.",
-        ),
+        screen.getByRole("heading", {
+          level: 3,
+          name: "Targets · 1",
+        }),
       ).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+        "The skill is only removed from these targets. To add it back, select Deploy skill.",
+      );
     });
 
     // No per-tool remove: apm's uninstall has no -t, so rows have nothing to press.
@@ -337,7 +340,10 @@ describe("RemoveSkillFlow", () => {
       const busy = await removing();
       expect(busy).toHaveAttribute("aria-disabled", "true");
       expect(busy).not.toHaveTextContent("tdd");
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("cannot be dismissed with Escape", async () => {
@@ -419,7 +425,7 @@ describe("RemoveSkillFlow", () => {
       502,
     );
     const groupOf = (name: string) =>
-      screen.getByText(name).closest("section")?.querySelector("h4")
+      screen.getByText(name).closest("section")?.querySelector("h3")
         ?.textContent;
 
     const renderPartialFailure = (preflight = cleanTools("claude", "codex")) =>
@@ -434,10 +440,7 @@ describe("RemoveSkillFlow", () => {
       await fail();
 
       expect(
-        screen.getByRole("heading", {
-          level: 3,
-          name: "Removed from 1 of 2 folders",
-        }),
+        screen.getByText("Removed from 1 of 2 folders."),
       ).toBeInTheDocument();
       expect(screen.queryByText("Writes to")).toBeNull();
     });
@@ -446,8 +449,8 @@ describe("RemoveSkillFlow", () => {
       renderPartialFailure();
       await fail();
 
-      expect(groupOf(AGENTS_PATH)).toBe("✕Not removed · 1");
-      expect(groupOf(CLAUDE_PATH)).toBe("✓Removed · 1");
+      expect(groupOf(AGENTS_PATH)).toBe("Not removed · 1");
+      expect(groupOf(CLAUDE_PATH)).toBe("Removed · 1");
       expect(
         screen.getAllByRole("listitem").map((row) => row.textContent),
       ).toEqual([AGENTS_PATH, CLAUDE_PATH]);
@@ -465,7 +468,7 @@ describe("RemoveSkillFlow", () => {
       });
       await fail();
 
-      expect(groupOf("…/me/project")).toBe("⚠Outcome unknown · 1");
+      expect(groupOf("…/me/project")).toBe("Outcome unknown · 1");
     });
 
     it("drops the cost it named before the attempt", async () => {
@@ -573,7 +576,7 @@ describe("RemoveSkillFlow", () => {
       expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
     });
 
-    it("describes ✕ by the panel's busy label while that confirm runs", async () => {
+    it("describes the leave control by the panel's busy label while that confirm runs", async () => {
       const first = restated();
       let attempts = 0;
       renderFlow({
@@ -590,8 +593,7 @@ describe("RemoveSkillFlow", () => {
 
       await waitFor(() =>
         expectTooltipCause(
-          // The header ✕ comes first; the leave control is the last Close.
-          screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement,
+          screen.getByRole("button", { name: /^(Cancel|Close)$/ }),
           "Removing…",
         ),
       );
@@ -868,7 +870,9 @@ describe("RemoveSkillFlow", () => {
       for (const name of [CLAUDE_PATH, AGENTS_PATH]) {
         expect(screen.getByText(name).className).toContain("font-mono");
       }
-      expect(screen.getByText("Writes to").className).toContain("font-ui");
+      expect(
+        screen.getByRole("heading", { level: 3, name: "Writes to" }).className,
+      ).toContain("font-ui");
       expect(
         screen.getByText("Nothing recorded. May lose work.").className,
       ).toContain("font-ui");
@@ -878,46 +882,16 @@ describe("RemoveSkillFlow", () => {
       renderFlow();
       await answered();
 
-      const leadIn = screen.getByText("Removes the skill from:");
+      const leadIn = screen.getByRole("heading", {
+        level: 3,
+        name: "Targets · 1",
+      });
       const name = screen.getByText("…/me/project");
       expect(name.className).not.toContain("font-mono");
       expect(stepOf(name)).toBeGreaterThanOrEqual(0);
       expect(stepOf(name)).toBeLessThan(stepOf(leadIn));
       expect(leadIn.className).toContain("text-gray-11");
       expect(name.className).not.toContain("text-gray-11");
-    });
-  });
-
-  describe("what it announces with the question", () => {
-    const describedIds = () =>
-      (screen.getByRole("dialog").getAttribute("aria-describedby") ?? "").split(
-        " ",
-      );
-    const describedBy = () =>
-      describedIds()
-        .map((id) => document.getElementById(id)?.textContent ?? "")
-        .join(" ");
-
-    it("reads the lead-in and then every target, pointing at nothing off screen", async () => {
-      renderFlow();
-      await answered();
-
-      expect(describedBy()).toContain("Removes the skill from:");
-      expect(describedBy()).toContain("…/me/project");
-      for (const id of describedIds()) {
-        expect(document.getElementById(id)).not.toBeNull();
-      }
-    });
-
-    it("carries the whole tool set on the global path", async () => {
-      renderFlow({
-        target: GLOBAL_TARGET,
-        preflight: cleanTools("claude", "codex"),
-      });
-      await answered();
-
-      expect(describedBy()).toContain(CLAUDE_PATH);
-      expect(describedBy()).toContain(AGENTS_PATH);
     });
   });
 
@@ -947,7 +921,7 @@ describe("RemoveSkillFlow", () => {
 
       const dialog = screen.getByRole("dialog");
       expect(screen.queryAllByRole("listitem")).toEqual([]);
-      expect(screen.queryByText("Removes the skill from:")).toBeNull();
+      expect(screen.queryByText(/^Targets ·/)).toBeNull();
       expect(dialog).not.toHaveTextContent(/couldn't check this copy/i);
       expect(dialog).not.toHaveTextContent(/deploy it again/i);
     });
@@ -957,7 +931,7 @@ describe("RemoveSkillFlow", () => {
 
       expect(
         screen.getAllByRole("button").map((control) => control.textContent),
-      ).toEqual(["", "Close"]);
+      ).toEqual(["Close"]);
       await userEvent.click(footerClose());
       expect(onCancel).toHaveBeenCalledTimes(1);
     });
@@ -981,7 +955,7 @@ describe("RemoveSkillFlow", () => {
 
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveTextContent("Writes to");
-      expect(dialog).not.toHaveTextContent("Removes the skill from:");
+      expect(dialog).not.toHaveTextContent(/Targets ·/);
       expect(dialog).not.toHaveTextContent(/Claude Code|Codex/);
     });
 
@@ -1092,21 +1066,6 @@ describe("RemoveSkillFlow", () => {
 
       expect(screen.getAllByRole("listitem")).toHaveLength(2);
       expect(screen.getByRole("dialog").className).not.toContain("drift");
-    });
-
-    it("describes the dialog with every target row", async () => {
-      renderFlow({
-        target: GLOBAL_TARGET,
-        preflight: cleanTools("claude", "codex"),
-      });
-      await answered();
-
-      const describedBy = screen
-        .getByRole("dialog")
-        .getAttribute("aria-describedby");
-      for (const row of screen.getAllByRole("listitem")) {
-        expect(describedBy?.split(" ")).toContain(row.id);
-      }
     });
   });
 

@@ -756,12 +756,14 @@ describe("TableScreen", () => {
           <Dialog
             title="Peel pear"
             version={null}
-            width={480}
+            announce={false}
+            description={null}
             phase="idle"
             action={null}
             failure={null}
-            describedBy={null}
             fieldsChanged={false}
+            band={null}
+            below={null}
             onClose={() => {}}
           >
             {null}

@@ -13,9 +13,11 @@ import {
   FINDING_TEXT,
   inFlightNotice,
   listWithdrawBody,
+  PENDING_RELEASE_COLUMNS,
   RELEASE_WITHDRAWAL_CHECKING,
   RESTORE_KEEPS_PROPOSAL,
   RESTORED_FROM_HINT,
+  releaseDescription,
   releaseWithdrawalBody,
   releaseWithdrawalTitle,
   restoreTitle,
@@ -24,6 +26,24 @@ import {
   withdrawBody,
   withdrawTitle,
 } from "./dialog-copy";
+
+describe("publishing a release", () => {
+  it("states the tag it pushes and that targets keep their skills", () => {
+    expect(plainText(releaseDescription("main", "v2.0.0"))).toBe(
+      "Tags the newest commit on main as v2.0.0 on GitHub. Your targets keep their skills until you update them.",
+    );
+  });
+});
+
+describe("the Pending release table", () => {
+  it("heads its columns Name, Change and Author", () => {
+    expect(PENDING_RELEASE_COLUMNS).toEqual({
+      name: "Name",
+      change: "Change",
+      author: "Author",
+    });
+  });
+});
 
 describe("withdrawing the categories list", () => {
   it("states that the branch goes, with any open pull request, and the categories stay", () => {

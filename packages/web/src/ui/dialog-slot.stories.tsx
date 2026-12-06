@@ -6,12 +6,14 @@ const frame = (title: string, body: string) => (
   <Dialog
     title={title}
     version={null}
-    width={480}
+    announce={false}
+    description={null}
     phase="idle"
     action={null}
     failure={null}
-    describedBy={null}
     fieldsChanged={false}
+    band={null}
+    below={null}
     onClose={() => {}}
   >
     <p className="m-0">{body}</p>

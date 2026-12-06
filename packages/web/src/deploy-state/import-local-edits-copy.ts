@@ -20,6 +20,9 @@ import { REGISTER_STEP } from "./deploy-state-copy";
 import { REASON } from "./reason-copy";
 import { DISCARD_LOCAL_EDITS } from "./update-target-copy";
 
+export const IMPORT_LOCAL_EDITS_DESCRIPTION =
+  "Copies the edits into your clone, under Pending proposal.";
+
 export const importLocalEditsTitle = (target: string): string =>
   `${IMPORT_LOCAL_EDITS} from ${target}`;
 
@@ -40,7 +43,7 @@ export const REPLACES_LINE = "Replaces the one in the Harness";
 export const copiesDifferLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Copies differ · ${count}`;
 
-export const COPIES_DIFFER_LINE = "The copies differ. Select one to import.";
+export const COPIES_DIFFER_LINE = "Select a copy to import.";
 export const COPY_TO_IMPORT = "Copy to import";
 export const MERGE_COPIES_LINE = `To keep all edits, merge them into one folder yourself. Then cancel, select ${rereadLabel("Deploy-state")} and select ${IMPORT_LOCAL_EDITS} again.`;
 export const UNSELECTED_COPIES_LINE = `Copies you don't select stay as they are. ${UPDATE_TARGET} replaces them only if you check ${DISCARD_LOCAL_EDITS}.`;
@@ -58,7 +61,7 @@ export const undoesNewerLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Undoes newer Harness changes · ${count}`;
 
 export const undoesNewerLine = (release: string): Phrase =>
-  phrase`Deployed from release ${machine(release)}. Importing undoes newer Harness changes to this skill.`;
+  phrase`Deployed from release ${machine(release)}.`;
 
 // `undoing` counts the checked skills that undo newer Harness changes.
 export const importConfirmLabel = (count: number, undoing: number): string => {
@@ -75,7 +78,13 @@ export const importReportHeading = (landed: number, asked: number): string =>
 export const NOT_IMPORTED = "Not imported";
 export const IMPORTED = "Imported";
 // Shared by every import that lands rows under Pending proposal.
-export const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+
+export const importReportDescription = (
+  heading: string,
+  landed: number,
+): string =>
+  landed === 0 ? `${heading}.` : `${heading}. ${IMPORTED_NEXT_STEP}`;
 
 const NOT_CHECKED = {
   label: "Local edits not checked",

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import {
   chooseDeployTarget,
+  findReportSummary,
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
@@ -147,7 +148,7 @@ async function deployToGlobal() {
     return button;
   });
   await userEvent.click(run);
-  await within(dialog).findByRole("heading", { level: 3 });
+  await findReportSummary(dialog);
   return dialog;
 }
 
@@ -162,7 +163,7 @@ describe("Global deploy Report: held by local edits", () => {
 
     const dialog = await deployToGlobal();
 
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 0 of 2 skills to Global",
     );
     expect(lines(dialog)).toEqual([
@@ -176,7 +177,7 @@ describe("Global deploy Report: held by local edits", () => {
         "Select Deploy again to replace those edits with the latest release and deploy both skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
-    expect(within(dialog).queryAllByRole("heading", { level: 4 })).toHaveLength(
+    expect(within(dialog).queryAllByRole("heading", { level: 3 })).toHaveLength(
       0,
     );
     expect(
@@ -201,7 +202,7 @@ describe("Global deploy Report: held by local edits", () => {
         "✓~/.agents/skills2 skills deployed",
       ]),
     );
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveTextContent(
+    expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 2 of 2 skills to Global",
     );
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
@@ -242,11 +243,7 @@ describe("Global deploy Report: held by local edits", () => {
       within(dialog).getByRole("button", { name: "Deploy again" }),
     );
 
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("heading", { level: 3 }),
-      ).toHaveTextContent("Deployed 2 of 2 skills to Global"),
-    );
+    await within(dialog).findByText("Deployed 2 of 2 skills to Global.");
     expect(lines(dialog)).toEqual([
       "✓~/.claude/skills2 skills deployed",
       "✓~/.agents/skills2 skills deployed",

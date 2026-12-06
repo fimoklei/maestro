@@ -136,6 +136,12 @@ const PAIRS: readonly Pair[] = [
     foregrounds: ["gray-12", "gray-11"],
     backgrounds: ["green-3", "amber-3", "red-3"],
   },
+  {
+    name: "Checkbox border and focus ring on a consent row: slate 9 / blue 9 vs amber 3",
+    floor: AA_NON_TEXT,
+    foregrounds: ["gray-9", "blue-9"],
+    backgrounds: ["amber-3"],
+  },
 ];
 
 function channel(value: number): number {

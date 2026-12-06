@@ -17,15 +17,10 @@ import {
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
-// The version under the Releasing as label.
-const releasingAs = () => {
-  const value = screen.getByText("Releasing as").nextElementSibling;
-  if (value === null) throw new Error("Releasing as has no value");
-  return value;
-};
-const releasingAsLoaded = async () => {
-  await screen.findByText("Releasing as");
-  return releasingAs();
+const chosenStep = () => screen.getByRole("radio", { checked: true });
+const chosenStepLoaded = async () => {
+  await screen.findByRole("group", { name: "Version step" });
+  return chosenStep();
 };
 
 // Holds the Inventory query open beside the Harness view, so a test can state
@@ -128,7 +123,7 @@ describe("Harness release", () => {
     await userEvent.click(release);
 
     const dialog = await screen.findByRole("dialog");
-    expect(releasingAs()).toHaveTextContent(/^v1\.3\.0$/);
+    expect(chosenStep()).toHaveAccessibleDescription("v1.3.0");
     expect(
       within(dialog).getByText(
         sentence(/Suggested: v1\.3\.0\. A skill was added\./),
@@ -148,8 +143,8 @@ describe("Harness release", () => {
     await waitFor(() => expect(release).toBeEnabled());
     await user.click(release);
     const first = await screen.findByRole("dialog");
-    await within(first).findByText("Releasing as");
-    await user.click(within(first).getByRole("button", { name: /^major$/i }));
+    await within(first).findByRole("group", { name: "Version step" });
+    await user.click(within(first).getByRole("radio", { name: /^major$/i }));
     await user.click(
       within(first).getByRole("button", { name: /^publish release$/i }),
     );
@@ -161,8 +156,8 @@ describe("Harness release", () => {
 
     await user.click(release);
     const again = await screen.findByRole("dialog");
-    await within(again).findByText("Releasing as");
-    expect(releasingAs()).toHaveTextContent(/^v1\.3\.0$/);
+    await within(again).findByRole("group", { name: "Version step" });
+    expect(chosenStep()).toHaveAccessibleDescription("v1.3.0");
     expect(within(again).queryByRole("alert")).toBeNull();
   });
 
@@ -178,7 +173,7 @@ describe("Harness release", () => {
     await waitFor(() => expect(release).toBeEnabled());
     await userEvent.click(release);
     const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByText("Releasing as");
+    await within(dialog).findByRole("group", { name: "Version step" });
     return dialog;
   };
 
@@ -305,9 +300,11 @@ describe("Harness release", () => {
     });
     await waitFor(() => expect(release).toBeEnabled());
     await userEvent.click(release);
-    expect(await releasingAsLoaded()).toHaveTextContent(/^v1\.3\.0$/);
+    expect(await chosenStepLoaded()).toHaveAccessibleDescription("v1.3.0");
 
-    await userEvent.click(screen.getByRole("button", { name: /close/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /^(cancel|close)$/i }),
+    );
     await userEvent.click(release);
 
     // A plan is a snapshot of one moment. The delta may have moved since, so
@@ -663,7 +660,7 @@ describe("Harness release", () => {
       ),
     ).toBeInTheDocument();
     // The numbers the refusal replaced them with, and none of the old ones.
-    expect(releasingAs()).toHaveTextContent(/^v1\.3\.1$/);
+    expect(chosenStep()).toHaveAccessibleDescription("v1.3.1");
     expect(
       within(dialog).getByText("v1.3.0", { selector: "dd" }),
     ).toBeInTheDocument();
@@ -693,16 +690,20 @@ describe("Harness release", () => {
     await waitFor(() => expect(release).toBeEnabled());
     await userEvent.click(release);
     await screen.findByText(sentence(/^Suggested: v1\.3\.0\./));
-    await userEvent.click(screen.getByRole("button", { name: /^major$/i }));
-    expect(await screen.findByText("v2.0.0")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /^major$/i }));
+    expect(chosenStep()).toHaveAccessibleDescription("v2.0.0");
 
     await userEvent.click(
       screen.getByRole("button", { name: /^publish release$/i }),
     );
 
     // Back on the recomputed plan's own proposal, not the old choice's v2.0.0.
-    await waitFor(() => expect(releasingAs()).toHaveTextContent(/^v1\.3\.1$/));
-    expect(screen.queryByText("v2.0.0")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(chosenStep()).toHaveAccessibleDescription("v1.3.1"),
+    );
+    expect(screen.getByRole("dialog")).not.toHaveAccessibleDescription(
+      /v2\.0\.0/,
+    );
   });
 
   it("confirms the recomputed plan without reopening the dialog", async () => {

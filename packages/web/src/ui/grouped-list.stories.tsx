@@ -7,7 +7,7 @@ const meta = {
   component: GroupedList,
   decorators: [
     (Story) => (
-      <div className="flex w-full max-w-[608px] flex-col gap-cell">
+      <div className="flex w-full max-w-dialog-frame flex-col border-edge border-y bg-gray-2">
         <Story />
       </div>
     ),
@@ -37,8 +37,7 @@ export const Checklist: Story = {
           {
             key: "grill",
             name: "grill",
-            sentence:
-              "Deployed from release v0.3.1. Importing undoes newer Harness changes to this skill.",
+            sentence: "Deployed from release v0.3.1.",
           },
         ],
       },

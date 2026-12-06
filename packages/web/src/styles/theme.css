@@ -93,16 +93,19 @@
   --radius-control: 6px;
   --radius-float: 12px;
 
-  /* density → h-row / h-control / h-control-row */
+  /* density → h-row / h-dialog-row / h-control / h-control-row */
   --spacing-row: 2rem;
+  --spacing-dialog-row: 2.5rem;
+  --container-dialog-frame: 35rem;
   --spacing-control: 2rem;
   --spacing-control-row: 1.5rem;
 
-  /* the 4px base, six steps, no half steps → p-cell / gap-inline / mt-section */
+  /* the 4px base, seven steps, no half steps → p-cell / gap-inline / mt-section */
   --spacing-tight: 0.25rem;
   --spacing-inline: 0.5rem;
   --spacing-cell: 0.75rem;
   --spacing-panel: 1rem;
+  --spacing-dialog: 1.25rem;
   --spacing-section: 1.5rem;
   --spacing-page: 2rem;
 
@@ -119,6 +122,8 @@
   /* the sidebar folds into a 48px bar below this width */
   --breakpoint-sidebar: 1024px;
 }
+
+@custom-variant short-window (@media (max-height: 30rem));
 
 @layer base {
   html,

@@ -445,3 +445,46 @@ const INK = { good: "text-green-11" };`),
     expect(offenders).toEqual([]);
   });
 });
+
+describe("row density", () => {
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const designJson = JSON.parse(
+    readFileSync(resolve(SRC_DIR, "../../../.impeccable/design.json"), "utf8"),
+  ) as {
+    extensions: {
+      densityMeta: Record<string, { value: string }>;
+      spacingMeta: Record<string, { value: string }>;
+      breakpoints: { name: string; value: string }[];
+    };
+  };
+
+  it.each([
+    ["row", "2rem"],
+    ["dialog-row", "2.5rem"],
+  ])("--spacing-%s is %s in design.json and theme.css", (name, value) => {
+    expect(designJson.extensions.densityMeta[name]?.value).toBe(value);
+    expect(themeCss).toMatch(new RegExp(`--spacing-${name}:\\s*${value};`));
+  });
+
+  it("--container-dialog-frame is 35rem in design.json and theme.css", () => {
+    expect(designJson.extensions.densityMeta["dialog-frame"]?.value).toBe(
+      "35rem",
+    );
+    expect(themeCss).toMatch(/--container-dialog-frame:\s*35rem;/);
+  });
+
+  it("the short-window variant starts under 30rem in design.json and theme.css", () => {
+    expect(designJson.extensions.breakpoints).toContainEqual({
+      name: "short-window",
+      value: "30rem",
+    });
+    expect(themeCss).toMatch(
+      /@custom-variant short-window \(@media \(max-height: 30rem\)\);/,
+    );
+  });
+
+  it("--spacing-dialog is 1.25rem in design.json and theme.css", () => {
+    expect(designJson.extensions.spacingMeta.dialog?.value).toBe("1.25rem");
+    expect(themeCss).toMatch(/--spacing-dialog:\s*1\.25rem;/);
+  });
+});

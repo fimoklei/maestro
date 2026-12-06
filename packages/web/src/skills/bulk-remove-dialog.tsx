@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { REMOVE_ONLY_FROM_TARGETS } from "../deploy-state/remove-ledger-rows";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList } from "../ui/grouped-list";
 import { Notice } from "../ui/notice";
@@ -49,22 +49,8 @@ export function BulkRemoveDialog({
   // control would rerun a removal already made or unseen.
   const confirmOffered = report === null || report.kind === "never-started";
 
-  const dialogId = useId();
-  const cleanId = `${dialogId}-clean`;
-  const costId = `${dialogId}-cost`;
-  const refusedId = `${dialogId}-refused`;
-
-  // The weighing is described; the Report and the failure announce themselves.
-  const described =
-    grouped === null || done !== null
-      ? ""
-      : [
-          grouped.clean === null ? null : cleanId,
-          grouped.cost.length === 0 ? null : costId,
-          grouped.refused.length === 0 ? null : refusedId,
-        ]
-          .filter((id) => id !== null)
-          .join(" ");
+  const listed =
+    done !== null || failure?.kind === "outcome-unknown" ? null : grouped;
 
   // A run starts only from the confirm, so it keeps the confirm while it runs.
   const offered = confirmOffered || isRemoving;
@@ -93,7 +79,14 @@ export function BulkRemoveDialog({
     <Dialog
       title={bulkRemoveTitle(skillName, targetCount)}
       version={null}
-      width={640}
+      announce={done !== null}
+      description={
+        done !== null
+          ? `${done.heading}.`
+          : failure?.kind === "outcome-unknown"
+            ? null
+            : REMOVE_ONLY_FROM_TARGETS
+      }
       {...run}
       failure={
         failure === null
@@ -105,25 +98,18 @@ export function BulkRemoveDialog({
               detail: failure.detail,
             }
       }
-      describedBy={described === "" ? null : described}
       fieldsChanged={false}
-      onClose={onCancel}
-    >
-      {done !== null ? (
-        <Report heading={done.heading} groups={reportGroups(done)} />
-      ) : failure?.kind === "outcome-unknown" ? null : grouped === null ? (
-        <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
-      ) : (
-        // Stays through the run and beside a failure: it is what the confirm
-        // acts on.
-        <>
+      band={
+        done !== null ? (
+          <Report lead={null} groups={reportGroups(done)} />
+        ) : listed === null ||
+          listed.cost.length + listed.refused.length === 0 ? null : (
           <GroupedList
             groups={[
               {
                 tone: "attention",
-                legend: `${LIST_TOKENS.attention.glyph} Loses work · ${grouped.cost.length}`,
-                id: costId,
-                rows: grouped.cost.map((row) => ({
+                legend: `${LIST_TOKENS.attention.glyph} Loses work · ${listed.cost.length}`,
+                rows: listed.cost.map((row) => ({
                   key: row.label,
                   name: row.label,
                   value: row.version,
@@ -132,12 +118,11 @@ export function BulkRemoveDialog({
               },
               {
                 tone: "failed",
-                legend: `${LIST_TOKENS.failed.glyph} Can't be removed · ${grouped.refused.length}`,
-                ...(grouped.refusedNote === null
+                legend: `${LIST_TOKENS.failed.glyph} Can't be removed · ${listed.refused.length}`,
+                ...(listed.refusedNote === null
                   ? {}
-                  : { note: grouped.refusedNote }),
-                id: refusedId,
-                rows: grouped.refused.map((row) => ({
+                  : { note: listed.refusedNote }),
+                rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
                   sentence: row.reason,
@@ -147,15 +132,22 @@ export function BulkRemoveDialog({
             checklist={null}
             live={null}
           />
-          {/* Above the footer, as every dialog's notice sits. */}
-          {grouped.clean === null ? null : (
-            <Notice
-              trigger="load"
-              id={cleanId}
-              notice={{ level: "success", ...grouped.clean }}
-            />
-          )}
-        </>
+        )
+      }
+      below={
+        listed === null || listed.clean === null ? null : (
+          <Notice
+            trigger="load"
+            notice={{ level: "success", ...listed.clean }}
+          />
+        )
+      }
+      onClose={onCancel}
+    >
+      {done !== null ||
+      failure?.kind === "outcome-unknown" ||
+      grouped !== null ? null : (
+        <StatusLine>{view.kind === "checking" ? view.line : null}</StatusLine>
       )}
     </Dialog>
   );

@@ -1,10 +1,6 @@
 import type { HarnessPrimitiveType } from "@maestro/core";
 import { NEXT_RELEASE } from "../ui/band-copy";
-import {
-  DELETE_LABEL,
-  PROPOSE_CHANGE,
-  UPDATE_TARGET,
-} from "../ui/control-labels";
+import { DELETE_LABEL, PROPOSE_CHANGE } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import { named, type Phrase, phrase } from "../ui/phrase";
 import type { LocalDeletionContext } from "./local-deletion-copy";
@@ -23,8 +19,8 @@ type DeletionWording = {
 
 export const targetsKeepSkills = (count: number): string =>
   count === 1
-    ? `Your targets keep the skill. After the next release, select ${UPDATE_TARGET} for each target on the Deploy-state screen to remove it.`
-    : `Your targets keep the skills. After the next release, select ${UPDATE_TARGET} for each target on the Deploy-state screen to remove them.`;
+    ? "Your targets keep the skill until you update the targets to the new release."
+    : "Your targets keep the skills until you update the targets to the new release.";
 
 export const DELETION_COPY: Record<HarnessPrimitiveType, DeletionWording> = {
   skill: {

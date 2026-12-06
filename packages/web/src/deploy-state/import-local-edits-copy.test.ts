@@ -8,8 +8,9 @@ import {
   COPY_TO_IMPORT,
   cannotBeImportedLegend,
   copiesDifferLegend,
-  IMPORTED_NEXT_STEP,
+  IMPORT_LOCAL_EDITS_DESCRIPTION,
   importConfirmLabel,
+  importReportDescription,
   importReportHeading,
   localEditsCheckNotice,
   localEditsImportNotice,
@@ -34,7 +35,7 @@ describe("Import local edits copy", () => {
   it("states the differing copies block and its radio group", () => {
     expect(copiesDifferLegend(1)).toBe("⚠ Copies differ · 1");
     expect(copiesDifferLegend(2)).toBe("⚠ Copies differ · 2");
-    expect(COPIES_DIFFER_LINE).toBe("The copies differ. Select one to import.");
+    expect(COPIES_DIFFER_LINE).toBe("Select a copy to import.");
     expect(COPY_TO_IMPORT).toBe("Copy to import");
     expect(MERGE_COPIES_LINE).toBe(
       "To keep all edits, merge them into one folder yourself. Then cancel, select Re-read Deploy-state and select Import local edits again.",
@@ -63,9 +64,24 @@ describe("Import local edits copy", () => {
   it("names the group that undoes newer Harness changes and its release", () => {
     expect(undoesNewerLegend(2)).toBe("⚠ Undoes newer Harness changes · 2");
     expect(plainText(undoesNewerLine("v1.4.0"))).toBe(
-      "Deployed from release v1.4.0. Importing undoes newer Harness changes to this skill.",
+      "Deployed from release v1.4.0.",
     );
     expect(machineValues(undoesNewerLine("v1.4.0"))).toEqual(["v1.4.0"]);
+  });
+
+  it("states what the import changes", () => {
+    expect(IMPORT_LOCAL_EDITS_DESCRIPTION).toBe(
+      "Copies the edits into your clone, under Pending proposal.",
+    );
+  });
+
+  it("describes a Report by its summary, then the next step once any item landed", () => {
+    expect(importReportDescription("Imported 0 of 1 skill", 0)).toBe(
+      "Imported 0 of 1 skill.",
+    );
+    expect(importReportDescription("Imported 1 of 2 skills", 1)).toBe(
+      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
   });
 
   it("heads a partial run with what landed of what was asked", () => {
@@ -73,16 +89,13 @@ describe("Import local edits copy", () => {
     expect(importReportHeading(0, 1)).toBe("Imported 0 of 1 skill");
   });
 
-  it("names the refused group, an empty target and the landed skills' next step", () => {
+  it("names the refused group and an empty target", () => {
     expect(cannotBeImportedLegend(2)).toBe("✕ Can't be imported · 2");
     expect(NO_SKILL_QUALIFIES).toBe("You can't import any of these skills.");
     expect(NOTHING_CHECKED).toBe("Check at least one skill.");
     expect(NO_LOCAL_EDITS).toBe("No local edits");
     expect(plainText(noLocalEditsLine("…/me/project"))).toBe(
       "No skill on …/me/project changed after deployment.",
-    );
-    expect(IMPORTED_NEXT_STEP).toBe(
-      "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
     );
   });
 

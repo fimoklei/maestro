@@ -63,14 +63,10 @@ describe("Harness deletion proposal", () => {
     expect(
       within(dialog).getByRole("button", { name: /^delete skill$/i }),
     ).toBeVisible();
-    // Remove names a target's deployed copy, so only the targets' sentence
-    // may use it (#1370).
-    const targets =
-      "select Update target for each target on the Deploy-state screen to remove it.";
-    expect(dialog.textContent ?? "").toContain(targets);
-    expect((dialog.textContent ?? "").replace(targets, "")).not.toMatch(
-      /remov/i,
+    expect(dialog.textContent ?? "").toContain(
+      "Your targets keep the skill until you update the targets to the new release.",
     );
+    expect(dialog.textContent ?? "").not.toMatch(/remov/i);
   });
 
   it("names who opened the open pull request the deletion replaces", async () => {

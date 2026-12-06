@@ -9,7 +9,7 @@ import {
   UPDATE_TARGET,
 } from "../ui/control-labels";
 import type { NoticeCopy } from "../ui/notice";
-import { type Copy, machine, phrase } from "../ui/phrase";
+import { type Copy, machine, named, phrase } from "../ui/phrase";
 import { CLEAR_FILTERS } from "../ui/view-options-copy";
 
 // Empty is an offer, not a failure: the action is the one step that fills the list.
@@ -38,7 +38,10 @@ export const NO_TARGET_CHOSEN = "Choose a target.";
 export const toDeployLegend = (count: number): string => `To deploy · ${count}`;
 export const upToDateLegend = (count: number): string =>
   `Already up to date · ${count}`;
-export const UP_TO_DATE_NOTE = "Deploy skips these skills.";
+export const bulkDeployDescription = (count: number, target: string): Copy =>
+  count === 0
+    ? phrase`Every skill is already up to date on ${named(target)}.`
+    : phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
 
 // The bulk Remove dialog's title (#1436), in one and many.
 export const bulkRemoveTitle = (skillName: string, count: number): string =>

@@ -15,6 +15,7 @@ import {
   proposeBatchHeading,
   proposeBatchNotice,
   proposeBatchTitle,
+  proposeReportDescription,
   RESTARTED_PULL_REQUEST_MISSING_DETAIL,
   restartedNote,
 } from "./propose-batch-copy";
@@ -70,6 +71,21 @@ describe("Propose changes copy", () => {
     expect(proposeBatchHeading(0, 9, 9)).toBe("Pushed 9 of 9 changes");
   });
 
+  it("states the Report's summary, then the next step once a pull request opened", () => {
+    expect(proposeReportDescription("Proposed 3 of 4 changes", true)).toBe(
+      "Proposed 3 of 4 changes. Review and merge each pull request on GitHub. Then select Create a release.",
+    );
+    expect(proposeReportDescription("Proposed 1 of 1 change", true)).toBe(
+      "Proposed 1 of 1 change. Review and merge each pull request on GitHub. Then select Create a release.",
+    );
+    expect(proposeReportDescription("Pushed 9 of 9 changes", false)).toBe(
+      "Pushed 9 of 9 changes.",
+    );
+    expect(proposeReportDescription("Proposed 0 of 9 changes", false)).toBe(
+      "Proposed 0 of 9 changes.",
+    );
+  });
+
   it("names the next step after the proposed items", () => {
     expect(PROPOSED_NOTE).toBe(
       "Review and merge each pull request on GitHub. Then select Create a release.",
@@ -97,16 +113,20 @@ describe("Propose changes copy", () => {
 
   it("says what keeps each deleted kind until the next release", () => {
     expect(deletionsKept(2, 0)).toEqual([
-      "Your targets keep the skills. After the next release, select Update target for each target on the Deploy-state screen to remove them.",
+      "Your targets keep the skills until you update the targets to the new release.",
     ]);
     expect(deletionsKept(1, 0)).toEqual([
-      "Your targets keep the skill. After the next release, select Update target for each target on the Deploy-state screen to remove it.",
+      "Your targets keep the skill until you update the targets to the new release.",
     ]);
     expect(deletionsKept(0, 2)).toEqual([
-      "The prompts are kept until the next release.",
+      "The prompts stay in Prompts until you create a release.",
     ]);
     expect(deletionsKept(0, 1)).toEqual([
-      "The prompt is kept until the next release.",
+      "The prompt stays in Prompts until you create a release.",
+    ]);
+    expect(deletionsKept(1, 1)).toEqual([
+      "Your targets keep the skill until you update the targets to the new release.",
+      "The prompt stays in Prompts until you create a release.",
     ]);
     expect(deletionsKept(0, 0)).toEqual([]);
   });

@@ -169,7 +169,7 @@ describe("Harness confirmation facts", () => {
       );
     });
 
-    it("describes a proposed deletion over an open pull request by what the press does instead", async () => {
+    it("describes a proposed deletion over an open pull request by what it pushes", async () => {
       stubHarnessServer({
         read: {
           body: withStages(ON_DISK, {
@@ -189,7 +189,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Pull request #45 will delete notes instead fimoklei opened it to propose changes to notes. Delete prompt replaces those changes with the deletion.",
+        "Delete prompt proposes this deletion to github.com/acme/harness for review.",
       );
     });
 

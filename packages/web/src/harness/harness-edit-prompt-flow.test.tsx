@@ -277,6 +277,33 @@ describe("Harness — Edit prompt", () => {
     );
   });
 
+  it("says what editing changes under the title, before the Name fact", async () => {
+    stubServer(
+      withStages(FETCHED, {
+        proposal: [prompt("pending-proposal", "not-yet-proposed")],
+      }),
+    );
+    await render();
+    const menu = await openRowMenu("pr-review", "Pending proposal", "prompt");
+
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Edit prompt" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Edit pr-review",
+    });
+
+    const changes =
+      "Editing changes the prompt file in your clone. Prompts shows the released text until you propose the change and release it.";
+    expect(dialog).toHaveAccessibleDescription(changes);
+    expect(
+      within(dialog)
+        .getByText(changes)
+        .compareDocumentPosition(within(dialog).getByText("Name")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("keeps Import skills standing when the prompt's read lands after Import skills opened", async () => {
     stubServer(
       withStages(FETCHED, {

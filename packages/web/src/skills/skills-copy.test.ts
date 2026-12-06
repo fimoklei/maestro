@@ -3,6 +3,7 @@ import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import * as skillsCopy from "./skills-copy";
 import {
+  bulkDeployDescription,
   deployedToLine,
   globalOptionLabel,
   NO_FILTER_MATCH,
@@ -23,6 +24,47 @@ describe("the bulk causes", () => {
     expect(TARGETS_LOADING).toBe("Loading targets…");
     expect(NO_TARGET_CHOSEN).toBe("Choose a target.");
     expect(NO_TARGET_REMOVABLE).toBe("No target can be removed.");
+  });
+});
+
+describe("the Deploy skills description", () => {
+  const read = (count: number, target: string) =>
+    plainText(bulkDeployDescription(count, target));
+
+  it("says every skill is already up to date when the deploy sends none", () => {
+    const description = bulkDeployDescription(0, "maestro");
+
+    expect(plainText(description)).toBe(
+      "Every skill is already up to date on maestro.",
+    );
+    expect(description).toEqual(
+      expect.objectContaining({
+        parts: expect.arrayContaining([{ kind: "name", text: "maestro" }]),
+      }),
+    );
+  });
+
+  it("counts the skills the deploy sends, in one and many", () => {
+    expect(read(1, "maestro")).toBe(
+      "Deploys 1 skill to maestro. Deploy skips skills that are already up to date.",
+    );
+    expect(read(2, "maestro")).toBe(
+      "Deploys 2 skills to maestro. Deploy skips skills that are already up to date.",
+    );
+  });
+
+  it("sets a long target name whole, as a name", () => {
+    const target = "…/clients/acme/a-repository-with-a-very-long-name";
+    const description = bulkDeployDescription(2, target);
+
+    expect(plainText(description)).toBe(
+      "Deploys 2 skills to …/clients/acme/a-repository-with-a-very-long-name. Deploy skips skills that are already up to date.",
+    );
+    expect(description).toEqual(
+      expect.objectContaining({
+        parts: expect.arrayContaining([{ kind: "name", text: target }]),
+      }),
+    );
   });
 });
 

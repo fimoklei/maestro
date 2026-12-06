@@ -58,6 +58,7 @@ import { RenameCategoryDialog } from "./settings/rename-category-dialog";
 import { SetLocationDialog } from "./settings/set-location-dialog";
 import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
 import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
+import { bulkDeployDescription } from "./skills/skills-copy";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
 import type { NoticeContent } from "./ui/notice";
 import type { FolderChooser } from "./ui/use-folder-chooser";
@@ -117,6 +118,19 @@ const PLAN: ReleasePlan = {
   defaultBranch: "main",
   findings: [],
   blocked: null,
+};
+
+const ROOT_SKILL_FILE_PLAN: ReleasePlanLoad = {
+  kind: "ready",
+  plan: { ...PLAN, blocked: "root-skill-file" },
+};
+
+const OPEN_REQUEST_DELETION: DeletionMode = {
+  kind: "propose",
+  origin: "fimoklei/harness",
+  branch: "maestro/research",
+  seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
+  openRequest: { number: 45, author: "Grace" },
 };
 
 const PREVIEW: UpdatePreview = {
@@ -657,7 +671,7 @@ const ON_DIALOG: Row[] = [
       releaseDialog({ kind: "loading" }, { running, onClose }),
     changed: async (onClose) => {
       render(releaseDialog({ kind: "ready", plan: PLAN }, { onClose }));
-      await userEvent.click(screen.getByRole("button", { name: "Major" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Major" }));
     },
     emptyForm: null,
     loading: {
@@ -676,6 +690,10 @@ const ON_DIALOG: Row[] = [
               findings: [{ skill: "broken", problem: "missing-manifest" }],
             },
           }),
+      },
+      {
+        label: "SKILL.md at the Harness root",
+        render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
       },
     ],
   },
@@ -698,14 +716,7 @@ const ON_DIALOG: Row[] = [
     notices: [
       {
         label: "Pull request #45 will delete research instead",
-        render: () =>
-          deletionDialog({
-            kind: "propose",
-            origin: "fimoklei/harness",
-            branch: "maestro/research",
-            seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
-            openRequest: { number: 45, author: "Grace" },
-          }),
+        render: () => deletionDialog(OPEN_REQUEST_DELETION),
       },
       {
         label: "Uncommitted changes in research",
@@ -795,6 +806,7 @@ const ON_DIALOG: Row[] = [
         selected="global"
         skills={[]}
         writesTo={null}
+        description={null}
         onSelect={vi.fn()}
         unavailable={null}
         fieldsChanged={false}
@@ -815,6 +827,7 @@ const ON_DIALOG: Row[] = [
           selected="global"
           skills={[]}
           writesTo={null}
+          description={null}
           onSelect={vi.fn()}
           unavailable={null}
           fieldsChanged={true}
@@ -841,6 +854,7 @@ const ON_DIALOG: Row[] = [
             selected="global"
             skills={[]}
             writesTo={null}
+            description={null}
             onSelect={vi.fn()}
             unavailable={null}
             fieldsChanged={true}
@@ -913,7 +927,7 @@ const ON_DIALOG: Row[] = [
     changed: async (onClose) => {
       render(updateDialog({ preview: PREVIEW, onCancel: onClose }));
       await userEvent.click(
-        screen.getByRole("checkbox", { name: /Discard local edits for tdd/ }),
+        screen.getByRole("checkbox", { name: /^Discard local edits/ }),
       );
     },
     emptyForm: null,
@@ -1278,12 +1292,32 @@ const renderedSourceOf = (file: string, seen = new Set<string>()): string => {
 const OPENS_A_DIALOG =
   /@radix-ui\/react-dialog|role="(alert)?dialog"|aria-modal|<dialog\b/;
 
+const DRAWS_A_FRAME =
+  /\b(bg-backdrop|shadow-float|rounded-float)\b|\bfixed inset-0\b/;
+
+const LISTS = 'ul, ol, table, [role="list"], [role="table"], [role="grid"]';
+
+function expectDescriptionBeforeLists() {
+  const dialog = screen.getByRole("dialog");
+  const [first = ""] = (dialog.getAttribute("aria-describedby") ?? "").split(
+    " ",
+  );
+  const description = document.getElementById(first);
+  expect(description, "the dialog has a description").not.toBeNull();
+  expect(description?.textContent?.trim()).not.toBe("");
+  for (const list of dialog.querySelectorAll(LISTS)) {
+    expect(description?.contains(list)).toBe(false);
+    expect(
+      (description?.compareDocumentPosition(list) ?? 0) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+  }
+}
+
 // What the reader can change in a dialog.
 const RENDERS_A_FIELD =
-  /<(PathField|Field|Select|SegmentedControl)\b|checklist=\{\{/;
+  /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{|\bconsent=\{(?!\[\]\})/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
-// Only a Report or a checklist needs the wide dialog.
-const SHOWS_REPORT_OR_CHECKLIST = /from "\.\.\/ui\/report"|checklist=\{\{/;
 
 // Radix registers its outside listener on the next tick, and dismisses on
 // pointerdown.
@@ -1384,33 +1418,65 @@ describe("every dialog", () => {
     ).toEqual(withNotice);
   });
 
-  it("opens at 640px only where a Report or a checklist can show", () => {
-    const widths = ON_DIALOG.map((row) => ({
-      file: row.file,
-      width: /width=\{(\d+)\}/.exec(sourceOf(row.file))?.[1],
-    }));
+  it("names no describer beside its description", () => {
+    const withDescribedBy = ON_DIALOG.filter((row) =>
+      /\bdescribedBy=/.test(sourceOf(row.file)),
+    ).map((row) => row.file);
 
-    expect(widths).toEqual(
-      ON_DIALOG.map((row) => ({
-        file: row.file,
-        width: SHOWS_REPORT_OR_CHECKLIST.test(sourceOf(row.file))
-          ? "640"
-          : "480",
-      })),
-    );
+    expect(withDescribedBy).toEqual([]);
+  });
+
+  it("draws no frame of its own", () => {
+    const framed = ON_DIALOG.filter((row) =>
+      DRAWS_A_FRAME.test(renderedSourceOf(row.file)),
+    ).map((row) => row.file);
+
+    expect(framed).toEqual([]);
+  });
+
+  it("opens at the one width, choosing none of its own", () => {
+    const withWidth = ON_DIALOG.filter((row) =>
+      /\bwidth=\{/.test(sourceOf(row.file)),
+    ).map((row) => row.file);
+
+    expect(withWidth).toEqual([]);
   });
 
   describe.each(ON_DIALOG)("$file", (row) => {
-    it("has a heading and a ✕ Close", async () => {
+    it("has a heading, no ✕, and one leave control that closes it", async () => {
       const onClose = vi.fn();
       render(row.render({ running: false, onClose }));
 
       expect(
         screen.getByRole("heading", { level: 2, name: row.heading }),
       ).toBeInTheDocument();
-      await userEvent.click(
-        screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement,
-      );
+      const [leave, ...more] = screen.getAllByRole("button", {
+        name: /^(Cancel|Close)$/,
+      });
+      expect(more).toEqual([]);
+      const crosses = within(screen.getByRole("dialog"))
+        .queryAllByRole("button")
+        .filter((button) => /^[✕✖×]$/.test(button.textContent?.trim() ?? ""));
+      expect(crosses).toEqual([]);
+      await userEvent.click(leave as HTMLElement);
+
+      expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it.runIf(row.changed === null)(
+      "states a description before any list, as a confirmation",
+      () => {
+        render(row.render({ running: false, onClose: vi.fn() }));
+
+        expectDescriptionBeforeLists();
+      },
+    );
+
+    it("closes on Escape while idle", async () => {
+      const onClose = vi.fn();
+      render(row.render({ running: false, onClose }));
+
+      await userEvent.keyboard("{Escape}");
 
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -1422,10 +1488,9 @@ describe("every dialog", () => {
       await userEvent.keyboard("{Escape}");
 
       expect(onClose).not.toHaveBeenCalled();
-      expectTooltipCause(
-        screen.getByRole("button", { name: "Close" }),
-        /^\S.*…$/,
-      );
+      const leave = screen.getByRole("button", { name: /^(Cancel|Close)$/ });
+      expect(leave).toHaveAttribute("aria-disabled", "true");
+      expectTooltipCause(leave, /^\S.*…$/);
     });
 
     it.runIf(/tone: "danger"/.test(sourceOf(row.file)))(
@@ -1496,6 +1561,15 @@ describe("every dialog", () => {
       },
     );
 
+    it.runIf(/tone: "danger"/.test(sourceOf(row.file))).each(row.notices)(
+      "states what changes beside the $label notice",
+      ({ render: renderNotice }) => {
+        render(renderNotice());
+
+        expectDescriptionBeforeLists();
+      },
+    );
+
     it.each(row.notices)(
       "states the $label notice above the footer",
       ({ label, render: renderNotice }) => {
@@ -1508,6 +1582,340 @@ describe("every dialog", () => {
         expect(bodyTextAfter(htmlElement(notice))).toEqual([]);
       },
     );
+  });
+});
+
+const onDialog = (file: string) => () => {
+  const row = ON_DIALOG.find((entry) => entry.file === file);
+  if (row === undefined) throw new Error(`${file} is not in the guard table`);
+  return row.render({ running: false, onClose: vi.fn() });
+};
+
+const WHAT_CHANGES: {
+  file: string;
+  state: string;
+  render: () => ReactElement;
+  sentence: string;
+}[] = [
+  {
+    file: "deploy-state/remove-skill-dialog.tsx",
+    state: "confirming",
+    render: onDialog("deploy-state/remove-skill-dialog.tsx"),
+    sentence:
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+  },
+  {
+    file: "skills/bulk-remove-dialog.tsx",
+    state: "confirming",
+    render: onDialog("skills/bulk-remove-dialog.tsx"),
+    sentence:
+      "The skill is only removed from these targets. To add it back, select Deploy skill.",
+  },
+  {
+    file: "registry/unregister-dialog.tsx",
+    state: "confirming",
+    render: onDialog("registry/unregister-dialog.tsx"),
+    sentence:
+      "Maestro stops tracking this folder and no longer shows it on Deploy-state.",
+  },
+  {
+    file: "harness/deletion-dialog.tsx",
+    state: "over an open pull request",
+    render: () => deletionDialog(OPEN_REQUEST_DELETION),
+    sentence:
+      "Delete skill proposes this deletion to fimoklei/harness for review.",
+  },
+  {
+    file: "harness/release-dialog.tsx",
+    state: "blocked by a root SKILL.md",
+    render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
+    sentence:
+      "Tags the newest commit on main as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
+  },
+];
+
+describe.each(WHAT_CHANGES)(
+  "$file, $state",
+  ({ render: renderState, sentence }) => {
+    it("states what changes as its description, before any other body text", () => {
+      render(renderState());
+
+      const dialog = screen.getByRole("dialog");
+      const [first] = (dialog.getAttribute("aria-describedby") ?? "").split(
+        " ",
+      );
+      const description = htmlElement(document.getElementById(first ?? ""));
+      expect(description.textContent).toBe(sentence);
+      const [firstText = ""] = bodyTextAfter(
+        screen.getByRole("heading", { level: 2 }),
+      );
+      expect(firstText).not.toBe("");
+      expect(sentence.startsWith(firstText)).toBe(true);
+    });
+  },
+);
+
+const IMPORTED_NEXT =
+  "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.";
+
+const IMPORT_REPORTS = [
+  {
+    file: "deploy-state/import-local-edits-dialog.tsx",
+    landed: () =>
+      importLocalEditsDialog({
+        outcomes: [
+          { name: "tdd", refusal: null },
+          { name: "review", refusal: "harness-copy-uncommitted" },
+        ],
+      }),
+    landedSummary: "Imported 1 of 2 skills.",
+    none: () =>
+      importLocalEditsDialog({
+        outcomes: [{ name: "review", refusal: "harness-copy-uncommitted" }],
+      }),
+    noneSummary: "Imported 0 of 1 skill.",
+  },
+  {
+    file: "harness/import-skills-dialog.tsx",
+    landed: () =>
+      importSkillsDialog({
+        report: {
+          outcomes: [
+            { entry: "tdd", name: "tdd", refusal: null, replaces: false },
+            {
+              entry: "lint",
+              name: "lint",
+              refusal: "name-taken",
+              replaces: false,
+            },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    landedSummary: "Imported 1 of 2 skills.",
+    none: () =>
+      importSkillsDialog({
+        report: {
+          outcomes: [
+            {
+              entry: "lint",
+              name: "lint",
+              refusal: "name-taken",
+              replaces: false,
+            },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    noneSummary: "Imported 0 of 1 skill.",
+  },
+  {
+    file: "harness/import-prompts-dialog.tsx",
+    landed: () =>
+      importPromptsDialog({
+        report: {
+          outcomes: [
+            { name: "release-notes", imported: true, mode: "add" },
+            { name: "standup", imported: false, refusal: "prompt-taken" },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    landedSummary: "Imported 1 of 2 prompts.",
+    none: () =>
+      importPromptsDialog({
+        report: {
+          outcomes: [
+            { name: "standup", imported: false, refusal: "prompt-taken" },
+          ],
+          unsavedCategories: [],
+        },
+      }),
+    noneSummary: "Imported 0 of 1 prompt.",
+  },
+];
+
+describe.each(IMPORT_REPORTS)("$file Report", (row) => {
+  it("states the summary, then the next step, as its description only", () => {
+    render(row.landed());
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      `${row.landedSummary} ${IMPORTED_NEXT}`,
+    );
+    expect(screen.getAllByText(IMPORTED_NEXT, { exact: false })).toHaveLength(
+      1,
+    );
+  });
+
+  it("states the summary alone when nothing landed", () => {
+    render(row.none());
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      row.noneSummary,
+    );
+  });
+});
+
+const REPORTS: { file: string; render: () => ReactElement }[] = [
+  ...IMPORT_REPORTS.map(({ file, landed }) => ({ file, render: landed })),
+  {
+    file: "harness/propose-batch-dialog.tsx",
+    render: () => (
+      <ProposeBatchDialog
+        items={[
+          { type: "skill", name: "tdd", change: "edit", seenRemoteTree: null },
+        ]}
+        origin="acme/harness"
+        step={{
+          phase: "report",
+          end: {
+            kind: "ran",
+            report: {
+              proposed: [
+                {
+                  type: "skill",
+                  name: "tdd",
+                  branch: "maestro/tdd",
+                  compareUrl: "",
+                  pullRequest: {
+                    state: "opened",
+                    number: 214,
+                    url: "https://github.com/acme/harness/pull/214",
+                  },
+                },
+              ],
+              failed: [],
+              gh: "available",
+            },
+          },
+        }}
+        onClose={vi.fn()}
+      />
+    ),
+  },
+  {
+    file: "skills/bulk-deploy-dialog.tsx",
+    render: () => (
+      <BulkDeployDialog
+        count={2}
+        targets={[{ value: "global", label: "Global" }]}
+        selected="global"
+        skills={[]}
+        writesTo={null}
+        description={null}
+        onSelect={vi.fn()}
+        unavailable={null}
+        fieldsChanged={true}
+        busy={false}
+        failure={null}
+        report={{
+          heading: "Deployed 2 of 2 skills to Global",
+          notice: null,
+          writtenTo: null,
+          groups: [
+            {
+              tone: "good",
+              label: "Deployed",
+              rows: [{ name: "tdd" }, { name: "lint" }],
+            },
+          ],
+          action: null,
+        }}
+        reportFailure={null}
+        onDeploy={vi.fn()}
+        onClose={vi.fn()}
+      />
+    ),
+  },
+  {
+    file: "skills/bulk-remove-dialog.tsx",
+    render: () => (
+      <BulkRemoveDialog
+        skillName="tdd"
+        targetCount={3}
+        view={{ kind: "checking", line: "Checking 3 targets…" }}
+        isRemoving={false}
+        report={{
+          kind: "report",
+          heading: "Removed from 2 of 3 targets",
+          removed: ["/dev/acme-web", "/dev/acme-api"],
+          leftAlone: [
+            {
+              label: "/dev/legacy-etl",
+              outcome: "refused",
+              reason: "Repository not registered",
+            },
+          ],
+          refusedNote: null,
+          failedNote: null,
+        }}
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    ),
+  },
+  {
+    file: "deploy-state/update-target-dialog.tsx",
+    render: () =>
+      updateDialog({
+        preview: PREVIEW,
+        outcome: {
+          kind: "skills",
+          rows: [{ name: "tdd", tool: null, state: "written" }],
+        },
+      }),
+  },
+  {
+    file: "deploy-state/remove-skill-dialog.tsx",
+    render: () => (
+      <RemoveSkillDialog
+        skillName="tdd"
+        version="v0.5.0"
+        target={{
+          kind: "repo",
+          repoPath: "/Users/me/project",
+          name: "…/me/project",
+        }}
+        isRemoving={false}
+        preflight={{
+          kind: "offered",
+          check: { kind: "repo", warning: "none" },
+        }}
+        error={{ label: "Removal failed", message: "Select Close." }}
+        restated={null}
+        outcome={{
+          release: "v0.5.0",
+          places: [
+            {
+              tool: "claude",
+              path: "/Users/me/project/.claude/skills",
+              detected: true,
+              skills: [{ name: "tdd", state: "not-removed" }],
+            },
+          ],
+        }}
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    ),
+  },
+];
+
+describe("every dialog with a Report", () => {
+  it("is in the Report table", () => {
+    const withReport = ON_DIALOG.filter((row) =>
+      /<Report\b/.test(sourceOf(row.file)),
+    ).map((row) => row.file);
+
+    expect(REPORTS.map((row) => row.file).sort()).toEqual(withReport.sort());
+  });
+});
+
+describe.each(REPORTS)("$file, its Report", (row) => {
+  it("states a description before any list", () => {
+    render(row.render());
+
+    expectDescriptionBeforeLists();
   });
 });
 
@@ -1562,3 +1970,136 @@ describe.each(ADDS_A_ROW)("$file", ({ add, row }) => {
     });
   });
 });
+
+const DESCRIPTIONS: {
+  file: string;
+  render: () => ReactElement;
+  description: string | null;
+}[] = [
+  {
+    file: "settings/add-category-dialog.tsx",
+    render: () => addCategoryDialog("Docs"),
+    description: null,
+  },
+  {
+    file: "deploy-state/import-local-edits-dialog.tsx",
+    render: () => importLocalEditsDialog({}),
+    description: "Copies the edits into your clone, under Pending proposal.",
+  },
+  {
+    file: "harness/import-skills-dialog.tsx",
+    render: () => importSkillsDialog({}),
+    description: "Copies the skills into your clone, under Pending proposal.",
+  },
+  {
+    file: "harness/import-prompts-dialog.tsx",
+    render: () => importPromptsDialog({}),
+    description: "Adds the prompts to your clone, under Pending proposal.",
+  },
+  {
+    file: "settings/rename-category-dialog.tsx",
+    render: () => renameCategoryDialog("Design"),
+    description: null,
+  },
+  {
+    file: "settings/set-location-dialog.tsx",
+    render: () => setLocationDialog("/home/me/harness"),
+    description: null,
+  },
+  {
+    file: "settings/delete-category-dialog.tsx",
+    render: () => deleteCategoryDialog(),
+    description:
+      "Its 3 skills and 2 prompts move to the category you choose. They stay in the Harness.",
+  },
+  {
+    file: "settings/create-pull-request-dialog.tsx",
+    render: () => createPullRequestDialog(DELETES_A_CATEGORY),
+    description:
+      "This creates a pull request on GitHub that replaces the Harness categories with your list.",
+  },
+  {
+    file: "settings/copy-harness-categories-dialog.tsx",
+    render: () => copyCategoriesDialog(COPY_PREVIEW),
+    description: "Harness release v1.5.0 has 1 category.",
+  },
+  {
+    file: "harness/release-dialog.tsx",
+    render: () => releaseDialog({ kind: "ready", plan: PLAN }),
+    description:
+      "Tags the newest commit on main as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
+  },
+  {
+    file: "skills/bulk-deploy-dialog.tsx",
+    render: () => (
+      <BulkDeployDialog
+        count={2}
+        targets={[{ value: "maestro", label: "maestro" }]}
+        selected="maestro"
+        skills={[]}
+        writesTo={null}
+        description={bulkDeployDescription(2, "maestro")}
+        onSelect={vi.fn()}
+        unavailable={null}
+        fieldsChanged={true}
+        busy={false}
+        failure={null}
+        report={null}
+        reportFailure={null}
+        onDeploy={vi.fn()}
+        onClose={vi.fn()}
+      />
+    ),
+    description:
+      "Deploys 2 skills to maestro. Deploy skips skills that are already up to date.",
+  },
+  {
+    file: "deploy-state/update-target-dialog.tsx",
+    render: () => updateDialog({ preview: PREVIEW }),
+    description:
+      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
+  },
+  {
+    file: "registry/register-repository-dialog.tsx",
+    render: () => registerDialog("/home/me/acme-web"),
+    description: "Registering changes no files.",
+  },
+  {
+    file: "harness/edit-prompt-dialog.tsx",
+    render: () => editPromptDialog({}),
+    description:
+      "Editing changes the prompt file in your clone. Prompts shows the released text until you propose the change and release it.",
+  },
+];
+
+describe("every dialog with a field", () => {
+  it("declares its description, or that it has none", () => {
+    const declared = DESCRIPTIONS.map((row) => row.file);
+    const forms = ON_DIALOG.filter((row) => row.changed !== null).map(
+      (row) => row.file,
+    );
+
+    expect(forms.filter((file) => !declared.includes(file))).toEqual([]);
+  });
+});
+
+describe.each(DESCRIPTIONS)(
+  "$file states what it changes under its title",
+  (row) => {
+    it("as the description slot, or has none", () => {
+      render(row.render());
+
+      const dialog = screen.getByRole("dialog");
+      if (row.description === null) {
+        expect(dialog).not.toHaveAccessibleDescription();
+      } else {
+        const [first = ""] = (
+          dialog.getAttribute("aria-describedby") ?? ""
+        ).split(" ");
+        expect(document.getElementById(first)?.textContent).toBe(
+          row.description,
+        );
+      }
+    });
+  },
+);

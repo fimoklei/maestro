@@ -1,8 +1,8 @@
 import type { WriteReport } from "@maestro/core";
-import { useId } from "react";
 import { ACTIONS } from "../ui/busy-copy";
 import { REMOVE_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
+import { DialogGroupHeading } from "../ui/dialog-group-heading";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
 import { Notice, type NoticeContent } from "../ui/notice";
 import { Report } from "../ui/report";
@@ -12,12 +12,12 @@ import type { DeployStateNotice } from "./notice-copy";
 import { keptUnverifiedNotice } from "./remove-edits-notice-copy";
 import {
   REMOVAL_TARGETS,
-  REMOVE_KEEPS,
+  REMOVE_ONLY_FROM_TARGETS,
   type RemoveDialogTarget,
   type RemoveLedgerRow,
-  removeLedgerLeadIn,
   removeLedgerRows,
   removeOutcomeReport,
+  removeTargetsHeading,
   removeTitle,
 } from "./remove-ledger-rows";
 import type { RemovePreflightView } from "./remove-preflight-view";
@@ -25,7 +25,7 @@ import type { RemovePreflightView } from "./remove-preflight-view";
 // No per-folder remove: apm's uninstall has no -t, and faking one orphans
 // the other folders' files.
 const ledgerGroup = (
-  rows: readonly (RemoveLedgerRow & { id: string })[],
+  rows: readonly RemoveLedgerRow[],
   target: RemoveDialogTarget,
 ): GroupedListGroup[] => [
   {
@@ -44,7 +44,6 @@ const ledgerGroup = (
           : { machineName: true, muted: row.folder.muted }),
         sentence: sentence.length === 0 ? undefined : sentence.join(" · "),
         tone: row.drift ? "attention" : undefined,
-        id: row.id,
       };
     }),
   },
@@ -99,37 +98,37 @@ export function RemoveSkillDialog({
       ? removeOutcomeReport(target, outcome)
       : null;
 
-  // One id per row: a reference list joins with spaces, text in one element
-  // does not reliably.
-  const dialogId = useId();
-  const leadInId = `${dialogId}-lead-in`;
   // No ledger after a refusal, or after a failure: the report, if any, replaces it.
   const ledgered = !refused && error === null;
-  const rows = ledgered
-    ? removeLedgerRows(target, preflight.check).map((row, index) => ({
-        ...row,
-        id: `${dialogId}-target-${index}`,
-      }))
-    : [];
+  const rows = ledgered ? removeLedgerRows(target, preflight.check) : [];
 
-  const body =
-    report !== null ? (
-      <Report heading={report.heading} groups={report.groups} />
-    ) : ledgered ? (
+  const band = ledgered ? (
+    <>
+      <DialogGroupHeading
+        as="h3"
+        label={
+          target.kind === "global"
+            ? WRITES_TO
+            : removeTargetsHeading(rows.length)
+        }
+        count={null}
+        dot={null}
+        note={null}
+        fold={null}
+      />
+      <GroupedList
+        groups={ledgerGroup(rows, target)}
+        checklist={null}
+        live={REMOVAL_TARGETS}
+      />
+    </>
+  ) : null;
+
+  const keptShown = ledgered && keptUnverified.length > 0 && restated === null;
+  const below =
+    !keptShown && !(ledgered && restated !== null) ? null : (
       <>
-        <div className="flex flex-col gap-tight">
-          {/* Not a live region: the rows below already announce themselves. */}
-          <span id={leadInId} className="font-ui text-gray-11 text-meta">
-            {target.kind === "global" ? WRITES_TO : removeLedgerLeadIn("skill")}
-          </span>
-          <GroupedList
-            groups={ledgerGroup(rows, target)}
-            checklist={null}
-            live={REMOVAL_TARGETS}
-          />
-          <p className="m-0 font-ui text-gray-11 text-meta">{REMOVE_KEEPS}</p>
-        </div>
-        {keptUnverified.length === 0 || restated !== null ? null : (
+        {!keptShown ? null : (
           <Notice
             trigger="load"
             notice={{
@@ -155,7 +154,7 @@ export function RemoveSkillDialog({
           />
         )}
       </>
-    ) : null;
+    );
 
   const run = dialogRun({
     source:
@@ -179,16 +178,24 @@ export function RemoveSkillDialog({
     <Dialog
       title={removeTitle(skillName)}
       version={version}
-      width={640}
+      announce={report !== null}
+      description={
+        report !== null
+          ? `${report.heading}.`
+          : ledgered
+            ? REMOVE_ONLY_FROM_TARGETS
+            : null
+      }
       {...run}
       failure={failure}
-      describedBy={
-        ledgered ? [leadInId, ...rows.map((row) => row.id)].join(" ") : null
-      }
       fieldsChanged={false}
+      band={
+        report === null ? band : <Report lead={null} groups={report.groups} />
+      }
+      below={below}
       onClose={onCancel}
     >
-      {body}
+      {null}
     </Dialog>
   );
 }

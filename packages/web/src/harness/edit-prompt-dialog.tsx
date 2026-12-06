@@ -1,5 +1,4 @@
 import type { PromptFile, PromptPart } from "@maestro/core/prompt-file";
-import { useId } from "react";
 import { CategoryField } from "../categories/category-field";
 import type { HeldCategoryAdd } from "../categories/use-held-category-add";
 import { EDIT_PROMPT } from "../ui/control-labels";
@@ -49,14 +48,14 @@ export function EditPromptDialog({
   categoryAdd: HeldCategoryAdd;
 }) {
   const running = phase === "running";
-  const changesId = useId();
   // Once the write landed without its category, only Close is left.
   const locked = running || outcome;
   return (
     <Dialog
       title={editPromptTitle(draft.name)}
       version={null}
-      width={480}
+      announce={false}
+      description={EDIT_CHANGES}
       {...dialogRun({
         source: outcome
           ? null
@@ -71,16 +70,14 @@ export function EditPromptDialog({
         outcome,
       })}
       failure={failure}
-      describedBy={changesId}
       fieldsChanged={changed}
+      band={null}
+      below={null}
       onClose={close}
     >
       <dl className="m-0">
         <Fact label="Name" value={draft.name} wrap machine={false} />
       </dl>
-      <p id={changesId} className="m-0 text-gray-11">
-        {EDIT_CHANGES}
-      </p>
       <PromptBodyFields
         draft={draft}
         fieldErrors={fieldErrors}

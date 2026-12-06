@@ -47,6 +47,12 @@ export const inFlightNotice = (
         message: phrase`These skills and prompts have newer changes that aren't merged: ${namedList(names)}.`,
       };
 
+export const PENDING_RELEASE_COLUMNS = {
+  name: "Name",
+  change: "Change",
+  author: "Author",
+} as const;
+
 export const ROOT_SKILL_FILE = "SKILL.md at the Harness root";
 const ROOT_SKILL_FILE_CAUSE =
   "Every target would get the whole Harness as one skill.";
@@ -193,6 +199,12 @@ export const UNPROPOSED_UNKNOWN_NOTICE: NoticeContent = {
   message: `${WITHDRAW_PROPOSAL} discards any change you made after proposing. ${KEEP_OUTSIDE_CLONE}`,
   detail: "Maestro couldn't compare your clone with the proposal branch.",
 };
+
+export const releaseDescription = (
+  defaultBranch: string,
+  version: string,
+): Phrase =>
+  phrase`Tags the newest commit on ${machine(defaultBranch)} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;
 
 export const NO_CHANGE_SINCE_RELEASE =
   "No change has merged since the latest release.";

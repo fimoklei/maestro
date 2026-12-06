@@ -33,13 +33,15 @@ const renderDialog = (overrides: Overrides = {}) =>
     <Dialog
       title="Restore research"
       version={null}
-      width={480}
+      announce={false}
       phase="idle"
       action={action()}
       failure={null}
-      describedBy={null}
+      description={null}
       fieldsChanged={false}
       onClose={vi.fn()}
+      band={null}
+      below={null}
       {...overrides}
     >
       {overrides.children ?? <p>Body sentence.</p>}
@@ -69,7 +71,7 @@ function Host() {
         <Dialog
           title="Import a skill"
           version={null}
-          width={480}
+          announce={false}
           phase="idle"
           action={action({
             label: "Import skill",
@@ -79,8 +81,10 @@ function Host() {
             },
           })}
           failure={null}
-          describedBy={null}
+          description={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={() => setOpen(false)}
         >
           <p>Body sentence.</p>
@@ -101,7 +105,7 @@ function Landing() {
 }
 
 describe("Dialog", () => {
-  it("titles the panel, offers a ✕ Close, Cancel and the action", () => {
+  it("titles the panel and offers Cancel and the action, with no ✕", () => {
     renderDialog();
 
     expect(
@@ -110,9 +114,51 @@ describe("Dialog", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Restore research" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(buttons.slice(-2)).toEqual(["Cancel", "Restore skill"]);
+    expect(buttons).toEqual(["Cancel", "Restore skill"]);
+  });
+
+  it("sets its description under the title, before the body, and is described by it", () => {
+    renderDialog({ description: <>Restores research to the release.</> });
+
+    const description = screen.getByText("Restores research to the release.");
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      "Restores research to the release.",
+    );
+    expect(
+      screen
+        .getByRole("heading", { level: 2 })
+        .compareDocumentPosition(description),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      description.compareDocumentPosition(screen.getByText("Body sentence.")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("renders its fields, then the band, then what sits below the band, then the notice", () => {
+    renderDialog({
+      band: <p>Band row.</p>,
+      below: <p>Closing sentence.</p>,
+      failure: {
+        level: "error",
+        label: "Skill has staged changes",
+        message: "Nothing was restored.",
+      },
+    });
+
+    const order = [
+      screen.getByText("Body sentence."),
+      screen.getByText("Band row."),
+      screen.getByText("Closing sentence."),
+      screen.getByRole("alert"),
+    ];
+    for (const [earlier, later] of order
+      .slice(0, -1)
+      .map((node, index) => [node, order[index + 1] as HTMLElement])) {
+      expect(earlier?.compareDocumentPosition(later as HTMLElement)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
   });
 
   it("is modal", () => {
@@ -121,27 +167,9 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 
-  it("is described by the element the caller names, and by nothing else", () => {
-    const { unmount } = renderDialog({ describedBy: "lead-in" });
-    expect(screen.getByRole("dialog")).toHaveAttribute(
-      "aria-describedby",
-      "lead-in",
-    );
-    unmount();
-
+  it("is described by nothing without a description", () => {
     renderDialog();
     expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
-  });
-
-  it("closes from its ✕", async () => {
-    const onClose = vi.fn();
-    renderDialog({ onClose });
-
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement,
-    );
-
-    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("closes on a click outside when nothing runs", async () => {
@@ -154,15 +182,15 @@ describe("Dialog", () => {
   });
 
   it("traps Tab inside the panel", async () => {
-    renderDialog({ phase: "outcome", action: null });
+    renderDialog();
 
-    const [x, close] = screen.getAllByRole("button");
+    const [cancel, confirm] = screen.getAllByRole("button");
     await userEvent.tab();
-    expect(x).toHaveFocus();
+    expect(cancel).toHaveFocus();
     await userEvent.tab();
-    expect(close).toHaveFocus();
+    expect(confirm).toHaveFocus();
     await userEvent.tab();
-    expect(x).toHaveFocus();
+    expect(cancel).toHaveFocus();
   });
 
   describe("once a field has changed", () => {
@@ -228,29 +256,27 @@ describe("Dialog", () => {
   });
 
   describe("while the action runs", () => {
-    it("blocks Escape, a click outside, the ✕ and Cancel", async () => {
+    it("blocks Escape, a click outside and Cancel", async () => {
       const onClose = vi.fn();
       renderDialog({ phase: "running", onClose });
 
       await userEvent.keyboard("{Escape}");
       await clickOutside();
-      await userEvent.click(screen.getByRole("button", { name: "Close" }));
-      const cancel = screen.getByRole("button", { name: "Cancel" });
-      expect(cancel).toBeDisabled();
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("keeps the ✕ named Close and describes it by the busy label", () => {
+    it("keeps Cancel focusable and describes it by the busy label", () => {
       renderDialog({ phase: "running" });
 
-      expectTooltipCause(
-        screen.getByRole("button", { name: "Close" }),
-        "Restoring…",
-      );
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      expect(cancel).not.toBeDisabled();
+      expect(cancel).toHaveAttribute("aria-disabled", "true");
+      expectTooltipCause(cancel, "Restoring…");
     });
 
-    it("describes the ✕ by the busy label of a body control that runs the write", async () => {
+    it("describes Cancel by the busy label of a body control that runs the write", async () => {
       const onClose = vi.fn();
       renderDialog({
         phase: "running-in-body",
@@ -264,14 +290,14 @@ describe("Dialog", () => {
         ),
       });
 
-      const x = screen.getByRole("button", { name: "Close" });
-      expectTooltipCause(x, "Updating…");
-      await userEvent.click(x);
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      expect(cancel).toHaveAttribute("aria-disabled", "true");
+      expectTooltipCause(cancel, "Updating…");
+      await userEvent.click(cancel);
       await userEvent.keyboard("{Escape}");
       await clickOutside();
 
       expect(onClose).not.toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     });
 
     it("puts the spinner and the verb's busy label on the action", async () => {
@@ -322,9 +348,8 @@ describe("Dialog", () => {
       const onClose = vi.fn();
       renderDialog({ phase: "outcome", action: null, onClose });
 
-      // The header's ✕, then the lone Close.
-      expect(footer()).toEqual(["", "Close"]);
-      await userEvent.click(screen.getAllByRole("button")[1] as HTMLElement);
+      expect(footer()).toEqual(["Close"]);
+      await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
       expect(onClose).toHaveBeenCalledOnce();
     });
@@ -370,12 +395,14 @@ describe("Dialog", () => {
         <Dialog
           title="Remove tdd"
           version={null}
-          width={640}
+          announce={false}
           phase="outcome"
           action={null}
           failure={failure}
-          describedBy={null}
+          description={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={vi.fn()}
         >
           {null}
@@ -473,12 +500,14 @@ describe("Dialog", () => {
         <Dialog
           title="Restore research"
           version={null}
-          width={480}
+          announce={false}
           phase="idle"
           action={action()}
           failure={null}
-          describedBy={null}
+          description={null}
           fieldsChanged={false}
+          band={null}
+          below={null}
           onClose={vi.fn()}
         >
           <p>Body sentence.</p>
@@ -522,5 +551,19 @@ describe("Dialog", () => {
     );
 
     expect(onRun).toHaveBeenCalledOnce();
+  });
+
+  it("announces its description once the caller marks it an outcome", () => {
+    renderDialog({ description: "Proposed 1 of 1 change.", announce: true });
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Proposed 1 of 1 change.",
+    );
+  });
+
+  it("keeps its description out of the status region otherwise", () => {
+    renderDialog({ description: "Restores the folder." });
+
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

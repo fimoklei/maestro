@@ -31,7 +31,8 @@ export function AddCategoryDialog({
     <Dialog
       title={ADD_A_CATEGORY}
       version={null}
-      width={480}
+      announce={false}
+      description={null}
       phase={busy ? "running" : "idle"}
       action={{
         label: ADD_CATEGORY,
@@ -41,8 +42,9 @@ export function AddCategoryDialog({
         onRun: onAdd,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={name !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <Field

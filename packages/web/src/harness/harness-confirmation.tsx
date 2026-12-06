@@ -1,5 +1,5 @@
 import type { HarnessStageRow } from "@maestro/core";
-import { type ComponentProps, useId } from "react";
+import type { ComponentProps } from "react";
 import type { ActionKey } from "../ui/busy-copy";
 import { Card } from "../ui/card";
 import { Dialog } from "../ui/dialog";
@@ -51,13 +51,12 @@ export function HarnessConfirmation({
   loadNotice: NoticeContent | null;
   onClose: () => void;
 }) {
-  const changesId = useId();
-  const noticeId = useId();
   return (
     <Dialog
       title={title}
       version={null}
-      width={480}
+      announce={false}
+      description={changes === null ? null : <PhraseText copy={changes} />}
       phase={running ? "running" : "idle"}
       action={{
         label: action.label,
@@ -67,23 +66,21 @@ export function HarnessConfirmation({
         onRun: action.run,
       }}
       failure={failure}
-      // The load notice says what the press does where no sentence does.
-      describedBy={
-        changes !== null ? changesId : loadNotice !== null ? noticeId : null
-      }
       fieldsChanged={false}
+      band={null}
+      below={
+        <>
+          {stays === null ? null : (
+            <p className="m-0 text-gray-11">
+              <PhraseText copy={stays} />
+            </p>
+          )}
+          {checking === null ? null : <StatusLine>{checking}</StatusLine>}
+          <Notice trigger="load" notice={loadNotice} />
+        </>
+      }
       onClose={onClose}
     >
-      {changes === null ? null : (
-        <p className="m-0" id={changesId}>
-          <PhraseText copy={changes} />
-        </p>
-      )}
-      {stays === null ? null : (
-        <p className="m-0 text-gray-11">
-          <PhraseText copy={stays} />
-        </p>
-      )}
       <Card padded>
         <dl className="flex flex-wrap gap-x-panel gap-y-cell">
           <Fact label={rowWords(type).Noun} value={name} wrap machine={false} />
@@ -92,8 +89,6 @@ export function HarnessConfirmation({
           ))}
         </dl>
       </Card>
-      {checking === null ? null : <StatusLine>{checking}</StatusLine>}
-      <Notice trigger="load" notice={loadNotice} id={noticeId} />
     </Dialog>
   );
 }

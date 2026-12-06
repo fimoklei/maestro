@@ -6,16 +6,13 @@ import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
 import { ReleaseDialog } from "./release-dialog";
 
-// The version under the Releasing as label.
-const releasingAs = () => {
-  const value = screen.getByText("Releasing as").nextElementSibling;
-  if (value === null) throw new Error("Releasing as has no value");
-  return value;
-};
+const chosenStep = () => screen.getByRole("radio", { checked: true });
 
-// A change's row in the Pending release list.
+const releaseSentence = (version: string) =>
+  `Tags the newest commit on main as ${version} on GitHub. Your targets keep their skills until you update them.`;
+
 const row = (name: string) => {
-  const item = screen.getByText(name).closest("li");
+  const item = screen.getByText(name).closest("tr");
   if (item === null) throw new Error(`${name} has no row`);
   return item;
 };
@@ -83,7 +80,8 @@ describe("ReleaseDialog", () => {
   it("names the version it would release and why Maestro suggested it", () => {
     renderReady();
 
-    expect(releasingAs()).toHaveTextContent(/^v1\.3\.0$/);
+    expect(chosenStep()).toHaveAccessibleName("Minor");
+    expect(chosenStep()).toHaveAccessibleDescription("v1.3.0");
     expect(
       screen.getByText(sentence(/Suggested: v1\.3\.0\. A skill was added\./)),
     ).toBeInTheDocument();
@@ -98,14 +96,21 @@ describe("ReleaseDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("sets the Releasing as label in the sans face and its version in mono", () => {
+  it("offers each version step as a choice with the version it produces", () => {
     renderReady();
 
-    const label = screen.getByText("Releasing as");
-    expect(label).toHaveClass("font-ui");
-    expect(label).not.toHaveClass("font-mono");
-    expect(label).not.toHaveClass("uppercase");
-    expect(releasingAs()).toHaveClass("font-mono");
+    const step = screen.getByRole("group", { name: "Version step" });
+    expect(
+      within(step)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("value")),
+    ).toEqual(["patch", "minor", "major"]);
+    expect(
+      within(step).getByRole("radio", { name: "Patch" }),
+    ).toHaveAccessibleDescription("v1.2.4");
+    expect(
+      within(step).getByRole("radio", { name: "Major" }),
+    ).toHaveAccessibleDescription("v2.0.0");
   });
 
   it("names the full origin as the card's first fact", () => {
@@ -118,13 +123,12 @@ describe("ReleaseDialog", () => {
     );
   });
 
-  // The release reads as the next release, with no default-branch fact (#1731).
-  it("names the previous tag and exact revision, and no branch", () => {
+  it("names the previous tag and exact revision, and no branch fact", () => {
     renderReady();
 
     expect(screen.getByText("v1.2.3")).toBeInTheDocument();
     expect(screen.queryByText("Default branch")).not.toBeInTheDocument();
-    expect(screen.queryByText("main")).not.toBeInTheDocument();
+    expect(screen.getAllByText("main")).toHaveLength(1);
     // The whole commit, not an abbreviation: a short hash is not the exact
     // revision the tag would point at, and need not be unique (#519).
     expect(
@@ -140,12 +144,12 @@ describe("ReleaseDialog", () => {
     ).toHaveTextContent("Not released yet");
   });
 
-  it("starts with the version card, so the step stays in view above the list", () => {
+  it("starts with the version step, so it stays in view above the table", () => {
     renderReady({
       findings: [{ skill: "broken", problem: "missing-manifest" }],
     });
 
-    const step = screen.getByRole("button", { name: "Major" });
+    const step = screen.getByRole("radio", { name: "Major" });
     const delta = screen.getByRole("heading", {
       level: 3,
       name: /pending release/i,
@@ -165,16 +169,16 @@ describe("ReleaseDialog", () => {
   it("keeps Maestro's proposal readable after the author overrides it", async () => {
     renderReady();
 
-    await userEvent.click(screen.getByRole("button", { name: "Major" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
 
-    expect(screen.getByText("v2.0.0")).toBeInTheDocument();
+    expect(chosenStep()).toHaveAccessibleName("Major");
     // The proposal is a fact about the delta, not about the author's pick.
     expect(
       screen.getByText(sentence(/Suggested: v1\.3\.0\. A skill was added\./)),
     ).toBeInTheDocument();
   });
 
-  it("shows the whole merged delta with each change's type and author", () => {
+  it("shows the whole merged delta as a table of each change and its author", () => {
     renderReady({
       delta: [
         {
@@ -194,14 +198,20 @@ describe("ReleaseDialog", () => {
       ],
     });
 
-    expect(row("research")).toHaveTextContent(/^researchSkillGrace$/);
-    expect(row("review")).toHaveTextContent(/^reviewPromptAda$/);
+    const table = screen.getByRole("table", { name: "Pending release" });
     expect(
-      screen.getByRole("heading", { level: 3, name: /pending release/i }),
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Name", "Change", "Author"]);
+    expect(row("research")).toHaveTextContent(/^researchAddedGrace$/);
+    expect(row("review")).toHaveTextContent(/^reviewChangedAda$/);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Pending release · 2" }),
     ).toBeInTheDocument();
   });
 
-  it("lists a categories-only change as the Categories list under Changed, and suggests a patch", () => {
+  it("lists a categories-only change as Categories, Changed, and suggests a patch", () => {
     renderReady({
       delta: [
         {
@@ -216,11 +226,8 @@ describe("ReleaseDialog", () => {
       reason: "No skill was added, deleted or renamed.",
     });
 
-    expect(row("Categories")).toHaveTextContent(/^CategoriesListAda$/);
-    expect(
-      screen.getByRole("button", { name: "Changed · 1" }),
-    ).toBeInTheDocument();
-    expect(releasingAs()).toHaveTextContent(/^v1\.2\.4$/);
+    expect(row("Categories")).toHaveTextContent(/^CategoriesChangedAda$/);
+    expect(chosenStep()).toHaveAccessibleName("Patch");
   });
 
   // Moved from the retired PendingRelease (#1045).
@@ -241,7 +248,7 @@ describe("ReleaseDialog", () => {
     expect(row("tdd → test-first")).toBeInTheDocument();
   });
 
-  it("groups the delta by its change words, in order, each with its count", () => {
+  it("orders the delta by its change words: added, changed, renamed, deleted", () => {
     renderReady({
       delta: [
         {
@@ -273,55 +280,18 @@ describe("ReleaseDialog", () => {
           name: "research",
           author: "Grace",
         },
-        {
-          type: "prompt",
-          kind: "added",
-          change: "addition",
-          name: "review",
-          author: "Ada",
-        },
       ],
     });
 
-    expect(
-      screen
-        .getAllByRole("group", { name: / · / })
-        .map((group) => within(group).getByRole("button").textContent),
-    ).toEqual(["Added · 2", "Changed · 1", "Renamed · 1", "Deleted · 1"]);
-    expect(
-      within(screen.getByRole("group", { name: "Deleted · 1" })).getByText(
-        "grilling",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("draws no group nothing moved into", () => {
-    renderReady({
-      delta: [
-        {
-          type: "skill",
-          kind: "removed",
-          change: "deletion",
-          name: "grilling",
-          author: "Linus",
-        },
-      ],
-    });
-
-    expect(screen.getAllByRole("group", { name: / · / })).toHaveLength(1);
-    expect(screen.queryByText(/Removed/)).not.toBeInTheDocument();
-  });
-
-  it("folds a group and opens it again", async () => {
-    renderReady();
-    const fold = screen.getByRole("button", { name: "Added · 1" });
-
-    expect(fold).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(fold);
-    expect(screen.getByText("research")).not.toBeVisible();
-    expect(screen.getByText("tdd")).toBeVisible();
-    await userEvent.click(fold);
-    expect(screen.getByText("research")).toBeVisible();
+    const [, ...rows] = within(
+      screen.getByRole("table", { name: "Pending release" }),
+    ).getAllByRole("row");
+    expect(rows.map((item) => item.textContent)).toEqual([
+      "researchAddedGrace",
+      "tddChangedAda",
+      "sort → triageRenamedAda",
+      "grillingDeletedLinus",
+    ]);
   });
 
   it("says plainly that an author is unknown rather than leaving a gap", () => {
@@ -343,27 +313,25 @@ describe("ReleaseDialog", () => {
   it("states an empty plan, and offers no version to release", () => {
     renderReady({ delta: [], blocked: "empty-delta" });
 
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "No change has merged since the latest release. A proposed change can be released once its pull request is merged on GitHub.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Releasing as")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.queryByText(sentence(/^Suggested:/))).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Major" }),
-    ).not.toBeInTheDocument();
     expect(screen.getByText("Origin")).toBeInTheDocument();
     expect(screen.getByText("Previous tag")).toBeInTheDocument();
   });
 
-  it("lets the author pick a different step, and shows that version", async () => {
+  it("lets the author pick a different step, and states that version", async () => {
     renderReady();
 
-    await userEvent.click(screen.getByRole("button", { name: "Major" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
 
-    expect(screen.getByText("v2.0.0")).toBeInTheDocument();
+    expect(chosenStep()).toHaveAccessibleName("Major");
+    expectDescription(screen.getByRole("dialog"), releaseSentence("v2.0.0"));
   });
 
   it("states the structural checks as a warning, one line per broken skill", () => {
@@ -416,7 +384,7 @@ describe("ReleaseDialog", () => {
     const onPublish = vi.fn();
     renderReady({}, { onPublish });
 
-    await userEvent.click(screen.getByRole("button", { name: "Major" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
     await userEvent.click(
       screen.getByRole("button", { name: /^publish release$/i }),
     );
@@ -429,8 +397,8 @@ describe("ReleaseDialog", () => {
     // the next. The recomputed plan's own proposal takes over (#521).
     const onPublish = vi.fn();
     const { rerender } = renderReady({}, { onPublish });
-    await userEvent.click(screen.getByRole("button", { name: "Major" }));
-    expect(screen.getByText("v2.0.0")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
+    expect(chosenStep()).toHaveAccessibleName("Major");
 
     const recomputed: ReleasePlan = {
       ...PLAN,
@@ -529,7 +497,7 @@ describe("ReleaseDialog", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(/the tag wasn't pushed/i);
-    const step = screen.getByRole("button", { name: "Major" });
+    const step = screen.getByRole("radio", { name: "Major" });
     const leave = screen.getAllByRole("button", { name: "Close" }).at(-1);
     expect(
       step.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -540,18 +508,26 @@ describe("ReleaseDialog", () => {
     ).toBeTruthy();
   });
 
-  it("describes itself by the version it would release", () => {
+  it("describes itself by the tag it pushes, under the title", () => {
     renderReady();
 
-    expectDescription(screen.getByRole("dialog"), "Releasing as v1.3.0");
+    const dialog = screen.getByRole("dialog");
+    expectDescription(dialog, releaseSentence("v1.3.0"));
+    expect(
+      within(dialog)
+        .getByText(sentence(releaseSentence("v1.3.0")))
+        .compareDocumentPosition(
+          screen.getByRole("group", { name: "Version step" }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("describes itself by the version of the step the author chose", async () => {
     renderReady();
 
-    await userEvent.click(screen.getByRole("button", { name: "Major" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
 
-    expectDescription(screen.getByRole("dialog"), "Releasing as v2.0.0");
+    expectDescription(screen.getByRole("dialog"), releaseSentence("v2.0.0"));
   });
 
   it("describes an empty plan by its lead sentence", () => {
@@ -574,15 +550,6 @@ describe("ReleaseDialog", () => {
     expectDescription(
       screen.getByRole("dialog"),
       "The next release doesn't contain skills or prompts yet. A skill or prompt can be released once its pull request is merged on GitHub.",
-    );
-  });
-
-  it("describes a plan blocked by a root SKILL.md by the notice that states the block", () => {
-    renderReady({ blocked: "root-skill-file", defaultBranch: "trunk" });
-
-    expectDescription(
-      screen.getByRole("dialog"),
-      "SKILL.md at the Harness root Remove SKILL.md from the root of trunk on GitHub. Select Re-read Harness, then select Create a release again. Every target would get the whole Harness as one skill.",
     );
   });
 

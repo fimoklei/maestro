@@ -91,6 +91,22 @@ describe("RestoreDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("describes itself by what changes, and closes on the open proposal after the facts", () => {
+    renderDialog({ hasRequest: true });
+
+    expectDescription(
+      screen.getByRole("dialog"),
+      "Restore skill brings back the folder from your last local commit. Later changes don't come back.",
+    );
+    expect(
+      screen
+        .getByText(COMMIT)
+        .compareDocumentPosition(
+          screen.getByText("Your proposal remains unchanged."),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("carries no proposal sentence on a row with no request", () => {
     renderDialog();
 
@@ -104,7 +120,10 @@ describe("RestoreDialog", () => {
       "aria-disabled",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("states a refusal inside the dialog", () => {

@@ -1,5 +1,4 @@
 import type { ReportSkillState, WriteReport } from "@maestro/core";
-import type { DeployableType } from "../inventory/type-filter";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import type { ReportGroup } from "../ui/report";
 import { FORMER_CLAUDE_FOLDER, notDetectedNote } from "./deploy-state-copy";
@@ -50,23 +49,14 @@ function statusFor(warning: RemoveRowWarning | null): {
     : { status: WARNING_STATUS[warning], drift: true };
 }
 
-const REMOVED_THING: Record<DeployableType, string> = {
-  skill: "skill",
-  hook: "hook",
-  mcp: "MCP server",
-  bundle: "bundle",
-};
-
 export const removeTitle = (name: string) => `Remove ${name}`;
 
 export const REMOVAL_TARGETS = "Removal targets";
 
-export function removeLedgerLeadIn(type: DeployableType): string {
-  return `Removes the ${REMOVED_THING[type]} from:`;
-}
+export const removeTargetsHeading = (count: number): string =>
+  `Targets · ${count}`;
 
-// What a removal leaves alone, and the way back.
-export const REMOVE_KEEPS = `The Harness keeps the skill. To add it back, select ${DEPLOY_SKILL}.`;
+export const REMOVE_ONLY_FROM_TARGETS = `The skill is only removed from these targets. To add it back, select ${DEPLOY_SKILL}.`;
 
 type RemoveTargetState = "removed" | "not-removed" | "unknown";
 

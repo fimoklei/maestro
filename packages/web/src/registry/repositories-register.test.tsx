@@ -62,6 +62,11 @@ describe("Register repository", () => {
     const dialog = await openDialog();
 
     expect(dialog).toHaveAccessibleDescription("Registering changes no files.");
+    expect(
+      within(dialog)
+        .getByText("Registering changes no files.")
+        .compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it.each([
@@ -228,9 +233,7 @@ describe("Register repository", () => {
       "Not a Git repository. Choose a folder that holds one.",
     );
     await userEvent.click(
-      within(first)
-        .getAllByRole("button", { name: "Close" })
-        .at(-1) as HTMLElement,
+      within(first).getByRole("button", { name: "Cancel" }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -292,7 +295,7 @@ describe("Register repository", () => {
     await userEvent.keyboard("{Escape}");
     fireEvent.pointerDown(document.body);
     await userEvent.click(
-      within(dialog).getByRole("button", { name: /^Close/ }),
+      within(dialog).getByRole("button", { name: "Cancel" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
@@ -300,18 +303,6 @@ describe("Register repository", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-  });
-
-  it("closes from its header's Close control", async () => {
-    stubRegistry({ repos: [] });
-    renderRepositories();
-    const dialog = await openDialog();
-
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /^Close/ }),
-    );
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("closes on Cancel and registers nothing", async () => {

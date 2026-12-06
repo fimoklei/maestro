@@ -179,7 +179,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
   });
@@ -241,9 +241,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     const description = document.getElementById(
       box.getAttribute("aria-describedby") ?? "",
     );
-    expect(description).toHaveTextContent(
-      /^Deployed from release v0\.3\.5\. Importing undoes newer Harness changes to this skill\.$/,
-    );
+    expect(description).toHaveTextContent(/^Deployed from release v0\.3\.5\.$/);
     expect(
       within(dialog).getByRole("group", { name: "Can be imported · 1" }),
     ).toBeInTheDocument();
@@ -346,11 +344,9 @@ describe("Deploy-state — Import local edits on a repository", () => {
       name: "Imported · 1",
     });
     expect(within(imported).getByText("code-review")).toBeInTheDocument();
-    expect(
-      within(imported).getByText(
-        "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-      ),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(
       within(dialog)
         .getAllByRole("button")

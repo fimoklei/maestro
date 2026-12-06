@@ -166,7 +166,9 @@ describe("Import prompts' Category per row", () => {
 
     await user.click(dialog.getByRole("button", { name: "Import 2 prompts" }));
 
-    await dialog.findByRole("heading", { name: "Imported 2 of 2 prompts" });
+    await dialog.findByText(
+      "Imported 2 of 2 prompts. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "release-notes" }], category: "Docs" },
     ]);
@@ -192,7 +194,9 @@ describe("Import prompts' Category per row", () => {
 
     await user.click(dialog.getByRole("button", { name: "Import prompt" }));
 
-    await dialog.findByRole("heading", { name: "Imported 1 of 1 prompt" });
+    await dialog.findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([]);
   });
 
@@ -216,7 +220,9 @@ describe("Import prompts' Category per row", () => {
     await user.click(dialog.getByRole("checkbox", { name: "standup" }));
     await user.click(dialog.getByRole("button", { name: "Import prompt" }));
 
-    await dialog.findByRole("heading", { name: "Imported 1 of 1 prompt" });
+    await dialog.findByText(
+      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+    );
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "standup" }], category: "Code review" },
     ]);

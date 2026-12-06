@@ -21,12 +21,14 @@ function RenameDialog({
     <Dialog
       title="Rename"
       version={null}
-      width={480}
+      announce={false}
+      description={null}
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={name !== ""}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <label>
@@ -45,12 +47,14 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       title="Remove"
       version={null}
-      width={480}
+      announce={false}
+      description={null}
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p>Removes the row.</p>
@@ -101,12 +105,14 @@ function RowRemoveDialog({
     <Dialog
       title={`Remove ${name}`}
       version={null}
-      width={480}
+      announce={false}
+      description={null}
       phase="idle"
       action={null}
       failure={null}
-      describedBy={null}
       fieldsChanged={false}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <p>Removes the row.</p>

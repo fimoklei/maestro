@@ -2,7 +2,7 @@ import type { BatchReport } from "@maestro/core";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList } from "../ui/grouped-list";
 import { Report } from "../ui/report";
-import { BatchDeletionConfirmation } from "./batch-deletion-confirmation";
+import { BatchDeletionDescription } from "./batch-deletion-confirmation";
 import { BatchOutcomeCell } from "./batch-outcome-cell";
 import {
   NOT_IN_NEXT_RELEASE,
@@ -11,9 +11,11 @@ import {
   PROPOSE_CHANGES,
   proposeBatchHeading,
   proposeBatchTitle,
+  proposeReportDescription,
 } from "./propose-batch-copy";
 import {
   type BatchItem,
+  confirmationGroups,
   reportGroups,
   restartedReportGroups,
   runningGroups,
@@ -38,20 +40,23 @@ const endReport = (end: ProposeRunEnd, items: readonly BatchItem[]) => {
   if (end.kind === "restarted") {
     const { proposed, missing } = end.report;
     return {
-      heading: proposeBatchHeading(
-        proposed.length,
-        proposed.length + missing.length,
-        items.length,
+      description: proposeReportDescription(
+        proposeBatchHeading(
+          proposed.length,
+          proposed.length + missing.length,
+          items.length,
+        ),
+        proposed.length > 0,
       ),
       groups: restartedReportGroups(end.report, items),
     };
   }
   const { report } = end;
+  const opened = report.proposed.length - missingOf(report);
   return {
-    heading: proposeBatchHeading(
-      report.proposed.length - missingOf(report),
-      report.proposed.length,
-      items.length,
+    description: proposeReportDescription(
+      proposeBatchHeading(opened, report.proposed.length, items.length),
+      opened > 0,
     ),
     groups: reportGroups(report, items),
   };
@@ -109,11 +114,20 @@ export function ProposeBatchDialog({
     outcome: report !== null,
   });
 
+  const ended = report === null ? null : endReport(report, items);
+
   return (
     <Dialog
       title={proposeBatchTitle(items.length)}
       version={null}
-      width={640}
+      announce={!confirming && ended !== null}
+      description={
+        confirming ? (
+          <BatchDeletionDescription items={items} origin={origin} />
+        ) : (
+          (ended?.description ?? null)
+        )
+      }
       {...run}
       // Without gh, one warning above the footer gives every row's next step.
       failure={
@@ -123,14 +137,18 @@ export function ProposeBatchDialog({
             ? notInNextReleaseNotice(untreed)
             : failure
       }
-      describedBy={null}
       fieldsChanged={false}
-      onClose={onClose}
-    >
-      {confirming ? (
-        <BatchDeletionConfirmation items={items} origin={origin} />
-      ) : report === null ? (
-        failure === null ? (
+      band={
+        confirming ? (
+          <GroupedList
+            groups={confirmationGroups(items)}
+            checklist={null}
+            slots={RUNNING_SLOTS}
+            live={null}
+          />
+        ) : ended !== null ? (
+          <Report lead={null} groups={ended.groups} />
+        ) : failure === null ? (
           <GroupedList
             groups={runningGroups(items, outcomes).map((group) => ({
               ...group,
@@ -147,9 +165,11 @@ export function ProposeBatchDialog({
             live={null}
           />
         ) : null
-      ) : (
-        <Report {...endReport(report, items)} />
-      )}
+      }
+      below={null}
+      onClose={onClose}
+    >
+      {null}
     </Dialog>
   );
 }

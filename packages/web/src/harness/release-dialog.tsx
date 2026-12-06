@@ -1,21 +1,21 @@
 import type { ReleasePlan, SemverStep } from "@maestro/core";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { NOT_RELEASED_YET, ORIGIN_FACT } from "../ui/band-copy";
 import { loadingText } from "../ui/busy-copy";
-import { Card } from "../ui/card";
+import { ChoiceCards } from "../ui/choice-cards";
 import { PUBLISH_RELEASE } from "../ui/control-labels";
 import { Dialog } from "../ui/dialog";
 import { Fact } from "../ui/fact";
 import { Notice, type NoticeContent } from "../ui/notice";
 import { machine, named, phrase } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
-import { SegmentedControl } from "../ui/segmented-control";
 import { StatusLine } from "../ui/status-line";
 import {
   EMPTY_RELEASE_PLAN,
   FINDING_TEXT,
   inFlightNotice,
   ROOT_SKILL_FILE,
+  releaseDescription,
   rootSkillFileNotice,
   skillChecksNotice,
 } from "./dialog-copy";
@@ -29,7 +29,7 @@ export type ReleasePlanLoad =
   | { kind: "error"; notice: NoticeContent }
   | { kind: "ready"; plan: ReleasePlan };
 
-const STEP_SEGMENTS: readonly { value: SemverStep; label: string }[] = [
+const STEPS: readonly { value: SemverStep; label: string }[] = [
   { value: "patch", label: "Patch" },
   { value: "minor", label: "Minor" },
   { value: "major", label: "Major" },
@@ -66,19 +66,31 @@ export function ReleaseDialog({
         ].join("@")
       : null;
   const [shownPlanId, setShownPlanId] = useState(planId);
-  const leadId = useId();
   // The origin's last path segment; the card names the whole origin.
   const repoName = origin.slice(origin.lastIndexOf("/") + 1);
   if (planId !== shownPlanId) {
     setShownPlanId(planId);
     setChosenStep(null);
   }
+  const plan = load.kind === "ready" ? load.plan : null;
+  const step = chosenStep ?? plan?.proposedStep ?? null;
 
   return (
     <Dialog
       title={`${PUBLISH_RELEASE} for ${repoName}`}
       version={null}
-      width={480}
+      announce={false}
+      description={
+        plan === null || step === null ? null : plan.delta.length === 0 ? (
+          EMPTY_RELEASE_PLAN[
+            plan.previousTag === null ? "unreleased" : "released"
+          ]
+        ) : (
+          <PhraseText
+            copy={releaseDescription(plan.defaultBranch, plan.versions[step])}
+          />
+        )
+      }
       phase={publishing ? "running" : "idle"}
       // It pushes a tag to GitHub, so it is confirmed like a deletion.
       action={{
@@ -107,114 +119,60 @@ export function ReleaseDialog({
           ? null
           : (publishError ?? (load.kind === "error" ? load.notice : null))
       }
-      // A plan blocked with changes has no version; the notice that states
-      // its block describes it.
-      describedBy={
-        load.kind !== "ready"
-          ? null
-          : load.plan.delta.length === 0
-            ? leadId
-            : load.plan.blocked === null
-              ? `${leadId}-label ${leadId}-version`
-              : `${leadId}-block`
-      }
       fieldsChanged={chosenStep !== null}
+      band={
+        plan === null || step === null || plan.blocked !== null ? null : (
+          <ChoiceCards
+            label="Version step"
+            options={STEPS.map(({ value, label }) => ({
+              value,
+              label,
+              detail: plan.versions[value],
+            }))}
+            value={step}
+            onChange={setChosenStep}
+            note={phrase`Suggested: ${machine(plan.versions[plan.proposedStep])}. ${plan.reason}`}
+          />
+        )
+      }
+      below={
+        plan === null ? null : (
+          <PlanBelow origin={origin} plan={plan} inFlight={inFlight} />
+        )
+      }
       onClose={onClose}
     >
       {load.kind === "loading" ? (
         <StatusLine>{loadingText("release plan")}</StatusLine>
-      ) : load.kind === "ready" ? (
-        <PlanBody
-          origin={origin}
-          plan={load.plan}
-          inFlight={inFlight}
-          step={chosenStep ?? load.plan.proposedStep}
-          onStepChange={setChosenStep}
-          leadId={leadId}
-        />
       ) : null}
     </Dialog>
   );
 }
 
-// Every version comes from the plan's map, so the browser never re-derives
-// semver.
-function PlanBody({
+function PlanBelow({
   origin,
   plan,
   inFlight,
-  step,
-  onStepChange,
-  leadId,
 }: {
   origin: string;
   plan: ReleasePlan;
   inFlight: readonly string[];
-  step: SemverStep;
-  onStepChange: (step: SemverStep) => void;
-  leadId: string;
 }) {
-  const empty = plan.delta.length === 0;
   return (
     <>
-      <Card padded>
-        <dl className="flex flex-wrap gap-x-panel gap-y-cell">
-          <Fact label={ORIGIN_FACT} value={origin} title={origin} />
-          <Fact
-            label="Previous tag"
-            value={plan.previousTag ?? NOT_RELEASED_YET}
-          />
-          {/* The whole commit: a short hash is not the exact revision, and
-              need not be unique in a repository this size (#519). */}
-          <Fact label="Revision" value={plan.revision} wrap />
-        </dl>
-        {/* A blocked plan has no version to release. */}
-        {plan.blocked !== null ? null : (
-          <div className="mt-panel flex flex-wrap items-end justify-between gap-x-panel gap-y-cell">
-            <div className="flex flex-col gap-tight">
-              <span
-                id={`${leadId}-label`}
-                className="font-ui text-gray-11 text-meta"
-              >
-                Releasing as
-              </span>
-              <span
-                id={`${leadId}-version`}
-                className="font-mono text-gray-12 text-title"
-              >
-                {plan.versions[step]}
-              </span>
-              {/* Maestro's proposal is a fact about the delta, so it stands
-                unchanged beside whatever the author picks. */}
-              <span className="font-ui text-meta text-gray-11">
-                <PhraseText
-                  copy={phrase`Suggested: ${machine(plan.versions[plan.proposedStep])}. ${plan.reason}`}
-                />
-              </span>
-            </div>
-            <SegmentedControl
-              label="Version step"
-              segments={STEP_SEGMENTS}
-              value={step}
-              onChange={onStepChange}
-            />
-          </div>
-        )}
-      </Card>
-      {empty ? (
-        <p id={leadId} className="m-0 text-gray-11">
-          {
-            EMPTY_RELEASE_PLAN[
-              plan.previousTag === null ? "unreleased" : "released"
-            ]
-          }
-        </p>
-      ) : (
-        <ReleaseDelta movements={plan.delta} />
-      )}
+      {plan.delta.length === 0 ? null : <ReleaseDelta movements={plan.delta} />}
+      <dl className="m-0 flex flex-wrap gap-x-panel gap-y-cell">
+        <Fact label={ORIGIN_FACT} value={origin} title={origin} />
+        <Fact
+          label="Previous tag"
+          value={plan.previousTag ?? NOT_RELEASED_YET}
+        />
+        {/* The whole commit: a short hash is not the exact revision, and
+            need not be unique in a repository this size (#519). */}
+        <Fact label="Revision" value={plan.revision} wrap />
+      </dl>
       {plan.blocked === "root-skill-file" ? (
         <Notice
-          id={`${leadId}-block`}
           trigger="load"
           notice={rootSkillFileNotice(plan.defaultBranch)}
         />

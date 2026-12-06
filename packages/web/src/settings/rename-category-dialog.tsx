@@ -40,7 +40,8 @@ export function RenameCategoryDialog({
     <Dialog
       title={renameCategoryTitle(category.name)}
       version={null}
-      width={480}
+      announce={false}
+      description={null}
       phase={busy ? "running" : "idle"}
       action={{
         label: RENAME_CATEGORY,
@@ -50,8 +51,9 @@ export function RenameCategoryDialog({
         onRun: onRename,
       }}
       failure={failure}
-      describedBy={null}
       fieldsChanged={name !== category.name}
+      band={null}
+      below={null}
       onClose={onClose}
     >
       <Field

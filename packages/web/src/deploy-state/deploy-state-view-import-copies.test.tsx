@@ -70,7 +70,7 @@ describe("Deploy-state — Import local edits where Global copies differ", () =>
       name: "⚠ Copies differ · 1",
     });
     expect(
-      within(block).getByText("The copies differ. Select one to import."),
+      within(block).getByText("Select a copy to import."),
     ).toBeInTheDocument();
     const radios = within(
       within(block).getByRole("radiogroup", { name: "Copy to import" }),

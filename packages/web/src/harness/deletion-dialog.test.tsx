@@ -115,7 +115,7 @@ describe("DeletionDialog", () => {
 
     expect(
       screen.getByText(
-        "Your targets keep the skill. After the next release, select Update target for each target on the Deploy-state screen to remove it.",
+        "Your targets keep the skill until you update the targets to the new release.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -147,14 +147,15 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("drops the sentence about proposing the deletion", () => {
+    it("keeps the sentence about proposing the deletion as its description", () => {
       renderDialog({ mode: OVER_OPEN_REQUEST });
 
+      expectDescription(
+        screen.getByRole("dialog"),
+        "Delete skill proposes this deletion to fimoklei/harness for review.",
+      );
       expect(
-        screen.queryByText(/proposes this deletion/),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByText(/^Your targets keep the skill\./),
+        screen.getByText(/^Your targets keep the skill until/),
       ).toBeInTheDocument();
     });
   });
@@ -493,9 +494,6 @@ describe("DeletionDialog", () => {
           ),
         ),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/proposes this deletion/),
-      ).not.toBeInTheDocument();
     });
   });
 });
