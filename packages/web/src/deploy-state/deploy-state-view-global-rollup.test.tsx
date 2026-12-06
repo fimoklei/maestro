@@ -240,7 +240,7 @@ describe("Deploy-state — Global pane paragraph", () => {
     const pane = await openPane("Global");
 
     const behindLine =
-      "1 of 4 deployed skills changed in v0.4.3. Select Update target.";
+      "A deployed skill changed in v0.4.3. Select Update target.";
     expect(paragraphLines(pane, behindLine)).toEqual([behindLine]);
     // #1813: Update target is the foot's primary, never beside a fact.
     const foot = within(pane)

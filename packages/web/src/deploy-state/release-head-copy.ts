@@ -13,7 +13,6 @@ import {
 } from "../ui/control-labels";
 import { ago, NOT_READ_YET } from "../ui/freshness";
 import { type Copy, machine, type Phrase, phrase } from "../ui/phrase";
-import { joinNames } from "./join-names";
 import {
   RETRY_UPDATE,
   UPDATE_INCOMPLETE,
@@ -22,41 +21,56 @@ import {
 } from "./update-target-copy";
 
 // A behind target's reason.
-function behindReason(head: ReleaseHead): Copy {
+type Latest = ReturnType<typeof machine>;
+type ChangesIn = (changed: number, selected: number, latest: Latest) => Copy;
+
+const countedChanges: ChangesIn = (changed, selected, latest) =>
+  changed === 0
+    ? phrase`None of the ${selected} deployed skills changed in ${latest}.`
+    : phrase`${changed} of ${selected} deployed skills changed in ${latest}.`;
+
+const uncountedChanges: ChangesIn = (changed, _selected, latest) =>
+  changed === 0
+    ? phrase`No deployed skill changed in ${latest}.`
+    : changed === 1
+      ? phrase`A deployed skill changed in ${latest}.`
+      : phrase`Deployed skills changed in ${latest}.`;
+
+function reasonFrom(head: ReleaseHead, changesIn: ChangesIn): Copy {
   if (head.latestRelease === null) return LATEST_RELEASE_UNKNOWN;
   const latest = machine(head.latestRelease);
   if (head.changed === null) {
     return phrase`Changes in ${latest} couldn't be read.`;
   }
-  return head.changed === 0
-    ? phrase`None of the ${head.selected} deployed skills changed in ${latest}.`
-    : phrase`${head.changed} of ${head.selected} deployed skills changed in ${latest}.`;
+  return changesIn(head.changed, head.selected, latest);
 }
 
 function behindThen(
   head: ReleaseHead,
-  step: (latest: ReturnType<typeof machine>) => Copy,
+  changesIn: ChangesIn,
+  step: (latest: Latest) => Copy,
 ): Copy {
-  const reason = behindReason(head);
+  const reason = reasonFrom(head, changesIn);
   return head.latestRelease === null
     ? reason
     : phrase`${reason} ${step(machine(head.latestRelease))}`;
 }
 
 export const behindLine = (head: ReleaseHead): Copy =>
-  behindThen(head, () => `Select ${UPDATE_TARGET}.`);
+  behindThen(head, uncountedChanges, () => `Select ${UPDATE_TARGET}.`);
 
 // The reason, then the control that moves the target (design.md → Disclosure).
 export const behindCardLine = (head: ReleaseHead): Copy =>
   behindThen(
     head,
+    countedChanges,
     (latest) =>
       phrase`Select ${UPDATE_TARGET} to move this target to ${latest}.`,
   );
 
 /** A worse reading's reason on a Global that is behind. */
 export const globalBehindLine = (reason: Copy, head: ReleaseHead): Copy =>
-  phrase`${reason} Global is behind: ${behindReason(head)}`;
+  phrase`${reason} Global is behind: ${reasonFrom(head, countedChanges)}`;
 
 export const ON_LATEST_RELEASE = "On the latest release.";
 export const LATEST_RELEASE_UNKNOWN = "Latest release couldn't be read.";
@@ -142,10 +156,7 @@ export function changedFact(head: ReleaseHead): string | null {
   if (head.latestRelease === null || head.latestRelease === head.release) {
     return null;
   }
-  const count = `${head.changed} of ${head.selected} skills`;
-  return head.changedSkills?.length
-    ? `${count}: ${joinNames(head.changedSkills)}`
-    : count;
+  return `${head.changed} of ${head.selected} skills`;
 }
 
 export const latestReleaseFact = (head: ReleaseHead | undefined) =>
