@@ -1,4 +1,5 @@
 import { Toaster, toast } from "sonner";
+import { motionMark } from "./motion";
 import type { Copy } from "./phrase";
 import { PhraseText } from "./phrase-text";
 
@@ -17,24 +18,26 @@ export function showSuccess(sentence: Copy): void {
 /** Mounted once, at the composition root. */
 export function ToastHost() {
   return (
-    <Toaster
-      position="bottom-right"
-      duration={5000}
-      gap={8}
-      icons={{
-        success: (
-          <span aria-hidden="true" className="font-mono text-green-11">
-            ✓
-          </span>
-        ),
-      }}
-      toastOptions={{
-        unstyled: true,
-        classNames: {
-          toast:
-            "flex w-[360px] max-w-full items-start gap-inline rounded-control border border-green-7 bg-green-3 px-cell py-inline font-ui text-green-12 text-row shadow-float",
-        },
-      }}
-    />
+    <div className="contents" {...motionMark("toast-in")}>
+      <Toaster
+        position="bottom-right"
+        duration={5000}
+        gap={8}
+        icons={{
+          success: (
+            <span aria-hidden="true" className="font-mono text-green-11">
+              ✓
+            </span>
+          ),
+        }}
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast:
+              "flex w-[360px] max-w-full items-start gap-inline rounded-control border border-green-7 bg-green-3 px-cell py-inline font-ui text-green-12 text-row shadow-float",
+          },
+        }}
+      />
+    </div>
   );
 }

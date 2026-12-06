@@ -85,3 +85,23 @@
       backwards;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="toast-in"] [data-sonner-toast] {
+    transition:
+      transform var(--motion-toast-in) var(--motion-ease-enter),
+      opacity var(--motion-toast-in) var(--motion-ease-enter),
+      height var(--motion-toast-in) var(--motion-ease-enter);
+  }
+  [data-motion="toast-in"] [data-sonner-toast][data-mounted="false"] {
+    --y: translateY(calc(var(--lift) * -8px));
+  }
+  [data-motion="toast-in"] [data-sonner-toast][data-removed="true"] {
+    transition-duration: var(--motion-toast-in-exit);
+    transition-timing-function: var(--motion-ease-exit);
+  }
+  [data-motion="toast-in"]
+    [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+    --y: translateY(calc(var(--lift) * -8px));
+  }
+}

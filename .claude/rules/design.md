@@ -160,6 +160,7 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - toast-in: a toast appearing and leaving.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**
