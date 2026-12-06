@@ -157,6 +157,63 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "packages/core/src/deploy/deploy-skill.ts",
+        "packages/core/src/deploy/remove-deployed-skill.ts",
+        "packages/core/src/harness/harness-stages.ts",
+        "packages/web/src/ui/data-table.tsx",
+        "packages/web/src/harness/harness-view.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "error",
+            "usePromiseRejectErrors": "error",
+            "noFloatingPromises": "error",
+            "noUselessTypeAssertion": "error",
+            "noUnsafePlusOperands": "error",
+            "noMisusedPromises": "error",
+            "useAwaitThenable": "error",
+            "useStrictBooleanExpressions": "error",
+            "noUnsafeReturn": "error"
+          },
+          "suspicious": {
+            "noUnnecessaryConditions": "error"
+          },
+          "style": {
+            "noNonNullAssertion": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/web/src/ui/data-table.tsx",
+        "packages/web/src/harness/harness-view.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "off",
+            "usePromiseRejectErrors": "off",
+            "noFloatingPromises": "off",
+            "noUselessTypeAssertion": "off",
+            "noUnsafePlusOperands": "off",
+            "noMisusedPromises": "off",
+            "useAwaitThenable": "off",
+            "useStrictBooleanExpressions": "off",
+            "noUnsafeReturn": "off"
+          },
+          "suspicious": {
+            "noUnnecessaryConditions": "off"
+          },
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
     }
   ],
   "plugins": ["./biome-plugins/no-shell-true.grit"]
