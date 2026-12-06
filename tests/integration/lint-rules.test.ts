@@ -253,6 +253,34 @@ describe("lint rules", () => {
     ).not.toContain(message);
   });
 
+  it("refuses a floating promise and an always-true condition in a type-aware module, not elsewhere", () => {
+    const source = [
+      "async function load(): Promise<number> {",
+      "  return 1;",
+      "}",
+      "load();",
+      "export function f(value: string): string {",
+      '  return value ?? "none";',
+      "}",
+      "",
+    ].join("\n");
+    const rules = [
+      "lint/nursery/noFloatingPromises",
+      "lint/suspicious/noUnnecessaryConditions",
+    ];
+
+    for (const module of [
+      "packages/core/src/deploy/deploy-skill.ts",
+      "packages/core/src/deploy/remove-deployed-skill.ts",
+      "packages/core/src/harness/harness-stages.ts",
+    ]) {
+      const output = lint(module, source);
+      for (const rule of rules) expect(output).toContain(rule);
+    }
+    const elsewhere = lint("packages/core/src/deploy/probe.ts", source);
+    for (const rule of rules) expect(elsewhere).not.toContain(rule);
+  });
+
   it("lets a web test stand in for the width only a browser measures", () => {
     expect(
       lint(
