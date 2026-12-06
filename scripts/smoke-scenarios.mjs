@@ -23,6 +23,11 @@ import {
   releasesUpTo,
 } from "./fixture-harness.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
+import {
+  CLOSED_BY_OTHER_SCENARIO,
+  CLOSED_BY_OTHER_SUMMARY,
+  seedClosedByOther,
+} from "./smoke-closed-by-other.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
 import {
   editCopyByHand,
@@ -30,6 +35,7 @@ import {
   forgetRecordedHashes,
   putOlderCopy,
 } from "./smoke-copies.mjs";
+import { ghPullsPath } from "./smoke-gh.mjs";
 import {
   checkHarnessCategories,
   HARNESS_CATEGORIES_SCENARIO,
@@ -37,8 +43,18 @@ import {
   releaseHarnessCategories,
 } from "./smoke-harness-categories.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
+import {
+  mirroredReleases,
+  releaseMirrorProblem,
+  unprefixedHashes,
+} from "./smoke-release-mirror.mjs";
 
-export { readCockpit, readGlobalCockpit };
+export {
+  readCockpit,
+  readGlobalCockpit,
+  releaseMirrorProblem,
+  unprefixedHashes,
+};
 
 const [V1_0, V1_1, V2] = FIXTURE_RELEASES;
 // Between v1.1.0 and v2.0.0 code-review changes, release-notes goes and
@@ -273,6 +289,7 @@ export const SCENARIO_CATALOG = [
       "No tool's marker file in the sandbox home and no repository but the other named scenarios': Global detects no tool, and alone it shows No targets yet.",
   },
   { name: HARNESS_CATEGORIES_SCENARIO, summary: HARNESS_CATEGORIES_SUMMARY },
+  { name: CLOSED_BY_OTHER_SCENARIO, summary: CLOSED_BY_OTHER_SUMMARY },
 ];
 
 export const SCENARIO_NAMES = SCENARIO_CATALOG.map(({ name }) => name);
@@ -401,57 +418,6 @@ export function harnessOfflineMismatch({ freshness }) {
     : `scenario "${OFFLINE_SCENARIO}": the Harness read expected "offline", got ${shown(freshness?.outcome)}`;
 }
 
-/** Files whose recorded hash lacks the `sha256:` prefix every copy check expects. */
-export function unprefixedHashes(lockfileText) {
-  const files = [];
-  let inHashes = false;
-  for (const line of lockfileText.split("\n")) {
-    if (/^ {2}deployed_file_hashes:/.test(line)) {
-      inHashes = true;
-      continue;
-    }
-    const entry = inHashes ? /^ {4}(\S.*?): (\S+)$/.exec(line) : null;
-    if (entry === null) {
-      inHashes = false;
-      continue;
-    }
-    if (!entry[2].startsWith("sha256:")) files.push(entry[1]);
-  }
-  return files;
-}
-
-/** Null when the clone mirrored every fixture release at its commit. */
-export function releaseMirrorProblem({ expected, mirrored }) {
-  if (Object.keys(mirrored).length === 0)
-    return (
-      "the fixture Harness clone holds no releases under refs/maestro/tags: " +
-      "the GIT_CONFIG_* redirect did not reach the cockpit's git, so its fetch " +
-      "went to the empty GitHub name holder. Restart `pnpm smoke` and re-run."
-    );
-  for (const [tag, commit] of Object.entries(expected)) {
-    if (mirrored[tag] !== commit)
-      return `refs/maestro/tags/${tag} is ${mirrored[tag] ?? "missing"}, expected ${commit}`;
-  }
-  return null;
-}
-
-function mirroredReleases(clone) {
-  const out = execFileSync(
-    "git",
-    [
-      "-C",
-      clone,
-      "for-each-ref",
-      "--format=%(refname:lstrip=3) %(objectname)",
-      "refs/maestro/tags",
-    ],
-    { encoding: "utf8" },
-  ).trim();
-  return Object.fromEntries(
-    out === "" ? [] : out.split("\n").map((line) => line.split(" ")),
-  );
-}
-
 /** Where scenario seeding keeps its trees; a run owns every one of them. */
 export function scenarioPaths(sandboxDir) {
   const projects = join(sandboxDir, "home", "Projects");
@@ -491,6 +457,7 @@ async function wipe(api, paths) {
   }
   makeWritable(paths.repos);
   rmSync(paths.repos, { recursive: true, force: true });
+  rmSync(ghPullsPath(paths.sandboxDir), { force: true });
   // The sandbox's global target.
   for (const path of [
     ".apm/apm.yml",
@@ -736,7 +703,12 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     problems.push(...(await checkHarnessCategories(api)));
   const seeded = scenarios.map(repoOf);
   if (seedsGlobal) seeded.push(paths.home);
-  if (names.some((name) => [HARNESS_SCENARIO, OFFLINE_SCENARIO].includes(name)))
+  const harnessScenarios = [
+    HARNESS_SCENARIO,
+    OFFLINE_SCENARIO,
+    CLOSED_BY_OTHER_SCENARIO,
+  ];
+  if (names.some((name) => harnessScenarios.includes(name)))
     seeded.push(paths.clone);
   if (names.includes(NO_TOOLS_SCENARIO)) {
     const mismatch = await seedNoTools(api, {
@@ -758,6 +730,10 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     const mismatch = harnessMismatch(
       await api.post("/api/harness/refresh", {}),
     );
+    if (mismatch !== null) problems.push(mismatch);
+  }
+  if (names.includes(CLOSED_BY_OTHER_SCENARIO)) {
+    const mismatch = await seedClosedByOther(api, paths);
     if (mismatch !== null) problems.push(mismatch);
   }
   // After every other Harness read: from here on no fetch of the clone
