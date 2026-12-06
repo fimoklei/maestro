@@ -49,6 +49,7 @@ import {
   UPDATE_TARGET,
   VIEW_DEPLOY_STATE,
 } from "../ui/control-labels";
+import { placeFocus } from "../ui/focus-origin";
 import { type Reading, readFreshness } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
@@ -465,7 +466,7 @@ export function SkillsView({
                 // The row that opened it is gone, so focus goes to its list.
                 onRemoved={() => {
                   setDialog(null);
-                  requestAnimationFrame(() => listHeading.current?.focus());
+                  requestAnimationFrame(() => placeFocus(listHeading.current));
                 }}
                 onDeleted={(written) => onDeleted(row.name, written)}
               />

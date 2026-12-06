@@ -203,6 +203,40 @@ describe("Repositories", () => {
     );
   });
 
+  describe("after the last repository is unregistered", () => {
+    const unregisterLast = async (
+      confirm: (button: HTMLElement) => Promise<void>,
+    ) => {
+      stubRegistry({
+        repos: [{ path: "/home/me/old-site", status: "folder-missing" }],
+      });
+      renderRepositories();
+      const dialog = await chooseUnregister("…/me/old-site");
+      await confirm(
+        within(dialog).getByRole("button", { name: "Unregister repository" }),
+      );
+      const reread = screen.getByRole("button", {
+        name: "Re-read Repositories",
+      });
+      await waitFor(() => expect(reread).toHaveFocus());
+    };
+
+    it("lands on Re-read without opening its tooltip, confirmed by mouse", async () => {
+      await unregisterLast((button) => userEvent.click(button));
+
+      expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    });
+
+    it("lands on Re-read without opening its tooltip, confirmed by keyboard", async () => {
+      await unregisterLast(async (button) => {
+        button.focus();
+        await userEvent.keyboard("{Enter}");
+      });
+
+      expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    });
+  });
+
   it("shows Unregistering… in the pressed control and cannot be closed while it runs", async () => {
     let release = () => {};
     stubRegistry({

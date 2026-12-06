@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import {
   passTime,
   shownCard,
 } from "../test-utils";
+import { placeFocus } from "./focus-origin";
 import { reading } from "./status-reading";
 import { SubListRow } from "./sub-list-row";
 import { useDismiss } from "./use-dismiss";
@@ -124,6 +125,19 @@ describe("SubListRow", () => {
     expect(await shownCard()).toHaveTextContent(
       /^Local edits\s*v0\.4\.1 → v0\.4\.3\s*Edited here\.$/,
     );
+  });
+
+  it("keeps the card closed when the cockpit places focus on the mark", async () => {
+    renderMarkRow(reading("Behind", "attention"));
+    const mark = screen.getByRole("img", { name: "Behind" });
+
+    act(() => placeFocus(mark));
+
+    expect(mark).toHaveFocus();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(
+      document.querySelector("[data-radix-popper-content-wrapper]"),
+    ).toBeNull();
   });
 
   it("opens the card on hover, holding the whole value where the reading has no line of its own", async () => {

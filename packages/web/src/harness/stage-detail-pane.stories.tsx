@@ -188,7 +188,6 @@ export const ClosedDeletionByOther: Story = {
           requests: [
             { ...pullRequest(52, "wizard"), author: "sanne", byOther: true },
           ],
-          ownsBranch: false,
         }),
       ),
       group: "Pending review",

@@ -1,5 +1,6 @@
 import { type ReactNode, useRef } from "react";
 import { DetailPane, type PaneNotice } from "../ui/detail-pane";
+import { placeFocus } from "../ui/focus-origin";
 import type { FootItem } from "../ui/foot-actions";
 import { GitHubFactLink } from "../ui/github-fact-link";
 import { GitHubMarkLink } from "../ui/github-mark-link";
@@ -174,9 +175,7 @@ export function TargetDetailPane({
                 ),
                 machine: true,
               },
-          changed === null
-            ? null
-            : { label: "Changed", value: changed, fullValue: changed },
+          changed === null ? null : { label: "Changed", value: changed },
           head
             ? {
                 label: "Compared",
@@ -202,7 +201,7 @@ export function TargetDetailPane({
                 row={row}
                 basis={skillsList}
                 headingRef={skillsHeading}
-                onRemoved={() => skillsHeading.current?.focus()}
+                onRemoved={() => placeFocus(skillsHeading.current)}
               />
             </>
           )

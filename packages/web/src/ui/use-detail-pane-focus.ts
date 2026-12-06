@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { placeFocus } from "./focus-origin";
 import { type DismissedBy, useDismiss } from "./use-dismiss";
 
 // No Tab trap: the pane is not a dialog. Keyed on `activeKey`, not mount,
@@ -35,7 +36,7 @@ export function useDetailPaneFocus({
         : selector === null
           ? null
           : paneRef.current?.querySelector<HTMLElement>(selector);
-    target?.focus();
+    placeFocus(target);
     const pane = paneRef.current;
     // A lookup, not a resolved element: the row can remount as a new DOM
     // node while this effect doesn't re-run, so it resolves fresh at close.
@@ -48,7 +49,7 @@ export function useDetailPaneFocus({
         active !== document.body &&
         active.isConnected &&
         pane?.contains(active) !== true;
-      if (!pressedElsewhere) getTriggerElement(activeKey)?.focus();
+      if (!pressedElsewhere) placeFocus(getTriggerElement(activeKey));
     };
   }, [activeKey, getTriggerElement, leaving]);
 

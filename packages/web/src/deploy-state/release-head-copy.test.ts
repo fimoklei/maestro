@@ -66,9 +66,37 @@ describe("behindLine", () => {
     );
   });
 
-  it("names Update target in the pane", () => {
-    expect(plainText(behindLine(head()))).toBe(
-      "2 of 5 deployed skills changed in v0.3.4. Select Update target.",
+  it.each([
+    [
+      "many skills changed",
+      2,
+      "Deployed skills changed in v0.3.4. Select Update target.",
+    ],
+    [
+      "one skill changed",
+      1,
+      "A deployed skill changed in v0.3.4. Select Update target.",
+    ],
+    [
+      "no skill changed",
+      0,
+      "No deployed skill changed in v0.3.4. Select Update target.",
+    ],
+    [
+      "the changes couldn't be read",
+      null,
+      "Changes in v0.3.4 couldn't be read. Select Update target.",
+    ],
+  ])(
+    "states the pane's reason without a count when %s",
+    (_case, changed, text) => {
+      expect(plainText(behindLine(head({ changed })))).toBe(text);
+    },
+  );
+
+  it("states only that the latest release couldn't be read", () => {
+    expect(plainText(behindLine(head({ latestRelease: null })))).toBe(
+      "Latest release couldn't be read.",
     );
   });
 });
@@ -102,6 +130,12 @@ describe("an unfinished operation", () => {
 });
 
 describe("the pane's facts", () => {
+  it("counts the changed skills without naming them", () => {
+    expect(changedFact(head({ changedSkills: ["tdd", "grill"] }))).toBe(
+      "2 of 5 skills",
+    );
+  });
+
   it("counts one extra file as one", () => {
     expect(extraFilesFact(1)).toBe("1 file");
   });

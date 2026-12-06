@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { localEditsRefusal } from "../harness/import-notice-copy";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { EmptyState } from "../ui/empty-state";
+import { placeFocus } from "../ui/focus-origin";
 import { GroupedList } from "../ui/grouped-list";
 import type { NoticeContent } from "../ui/notice";
 import { PhraseText } from "../ui/phrase-text";
@@ -73,7 +74,7 @@ export function ImportLocalEditsDialog({
   const firstRadio = useRef<HTMLInputElement>(null);
   const listed = skills !== null;
   useEffect(() => {
-    if (listed) (firstRadio.current ?? firstBox.current)?.focus();
+    if (listed) placeFocus(firstRadio.current ?? firstBox.current);
   }, [listed]);
   // A skill whose copies differ is imported from the copy selected for it, so
   // it carries no checkbox: Cancel is the way not to import it.

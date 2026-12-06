@@ -1,6 +1,7 @@
 import { Slot } from "@radix-ui/react-slot";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { type ComponentProps, type ReactNode, useId } from "react";
+import { focusWasPlaced } from "./focus-origin";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 
@@ -22,7 +23,12 @@ export function Tooltip({
   return (
     <TooltipPrimitive.Provider delayDuration={400} skipDelayDuration={150}>
       <TooltipPrimitive.Root>
-        <TooltipPrimitive.Trigger asChild>
+        <TooltipPrimitive.Trigger
+          asChild
+          onFocus={(event) => {
+            if (focusWasPlaced(event.currentTarget)) event.preventDefault();
+          }}
+        >
           <TriggerTarget contentId={contentId} detail={detail}>
             {children}
           </TriggerTarget>

@@ -12,6 +12,7 @@ import {
   SEARCH_CATEGORIES,
 } from "./category-menu-copy";
 import { cn } from "./cn";
+import { placeFocus } from "./focus-origin";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { Icon } from "./icon";
 import { Notice, type NoticeContent } from "./notice";
@@ -133,7 +134,7 @@ export function CategoryMenu({
     // The opener toggles the menu itself, so a press on it is not outside.
     const opener =
       document.activeElement === document.body ? null : document.activeElement;
-    field.current?.focus();
+    placeFocus(field.current);
     const onPress = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;

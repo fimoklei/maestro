@@ -15,7 +15,7 @@ import { appendGitConfig, NO_BACKGROUND_GIT } from "./lib/git-config-env.mjs";
 
 // A real, public and empty GitHub repository: apm's install pre-flight only
 // asks the API whether it exists, and a failed redirect finds no tags there.
-const OWNER_REPO = "fimoklei/maestro-fixture-harness";
+export const OWNER_REPO = "fimoklei/maestro-fixture-harness";
 export const FIXTURE_ORIGIN = `https://github.com/${OWNER_REPO}.git`;
 /** The package apm installs it as. */
 export const FIXTURE_PACKAGE = `github.com/${OWNER_REPO}`;
@@ -130,6 +130,16 @@ export function pushUnreleasedChange({ workDir, bareDir, skill }) {
   );
   git(workDir, ["commit", "-q", "-am", `Edit ${skill} after the last release`]);
   git(workDir, ["push", "-q", bareDir, "HEAD:refs/heads/main"]);
+}
+
+export function pushDeletionBranch({ workDir, bareDir, skill }) {
+  git(workDir, ["checkout", "-q", "-b", `maestro/${skill}`, "main"]);
+  git(workDir, ["rm", "-r", "-q", join(".apm", "skills", skill)]);
+  git(workDir, ["commit", "-q", "-m", `Delete ${skill}`]);
+  const head = git(workDir, ["rev-parse", "HEAD"]);
+  git(workDir, ["push", "-q", bareDir, `HEAD:refs/heads/maestro/${skill}`]);
+  git(workDir, ["checkout", "-q", "main"]);
+  return head;
 }
 
 export function pullClone(cloneDir) {

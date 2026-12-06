@@ -30,6 +30,7 @@ import {
   seedSandbox,
   writeSmokeMarker,
 } from "./seed-sandbox.mjs";
+import { ghPullsPath } from "./smoke-gh.mjs";
 import { scenarioPaths } from "./smoke-scenarios.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -196,6 +197,7 @@ function guardGhWrites(env) {
     { mode: 0o755 },
   );
   env.MAESTRO_SMOKE_REAL_GH = realGh;
+  env.MAESTRO_SMOKE_GH_PULLS = ghPullsPath(sandbox);
   env.PATH = `${bin}:${env.PATH}`;
   console.log("[smoke] gh pull-request writes stop in the sandbox");
 }

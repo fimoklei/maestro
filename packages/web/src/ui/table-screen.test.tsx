@@ -56,6 +56,7 @@ type ScreenProps = {
     | "subRows"
     | "columns"
     | "children"
+    | "outcome"
   >
 >;
 
@@ -118,6 +119,26 @@ const region = () =>
     .find((each) => each.classList.contains("sr-only"));
 const grid = () => screen.getByRole("grid", { name: "Fruit table" });
 const reread = () => screen.getByRole("button", { name: "Re-read Fruit" });
+
+function Outcome() {
+  const [shown, setShown] = useState(true);
+  return (
+    <FruitScreen
+      outcome={
+        shown
+          ? {
+              notice: {
+                level: "error",
+                label: "Fruit not planted",
+                message: "Select Plant fruit to try again.",
+              },
+              onDismiss: () => setShown(false),
+            }
+          : null
+      }
+    />
+  );
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -402,6 +423,17 @@ describe("TableScreen", () => {
     act(() => state?.rereadRef.current?.focus());
 
     expect(reread()).toHaveFocus();
+  });
+
+  it("hands focus to Re-read without its tooltip when the reader closes an outcome notice", async () => {
+    render(<Outcome />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Close Fruit not planted" }),
+    );
+
+    expect(reread()).toHaveFocus();
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
   });
 
   it("hands rows a checkbox and floats the screen's selection bar under the table", async () => {
