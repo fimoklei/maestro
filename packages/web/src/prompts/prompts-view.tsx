@@ -186,7 +186,7 @@ export function PromptsView({
     // The copy lands on the clipboard, not in a row.
     subject: (_done, { prompt }) => ({
       name: phrase`${named(prompt.name)}`,
-      row: null,
+      rows: [],
     }),
     // The refusal is the pane's notice.
     failure: () => null,

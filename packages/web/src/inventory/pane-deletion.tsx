@@ -31,7 +31,7 @@ export function PaneDeletion({
     action: "delete",
     subject: () => ({
       name: target.name,
-      row: proposalRow({ type: target.type, name: target.name }),
+      rows: [proposalRow({ type: target.type, name: target.name })],
     }),
     handOver: onDeleted,
     failure: (error) =>

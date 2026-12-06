@@ -83,13 +83,17 @@ export const deployStateColumns = ({
           row.original.status === null ? (
             <StatusSkeleton />
           ) : (
-            <StatusBadge reading={row.original.status} />
+            <StatusBadge
+              reading={row.original.status}
+              busy={row.original.busy}
+            />
           ),
         sortFn: (a, b) =>
           targetRank(a.original.status) - targetRank(b.original.status),
         meta: { width: STATUS_COLUMN_WIDTH },
       }),
       card: { keyboard: true, content: statusCardContent },
+      status: (row) => row.status,
     },
     helper.accessor("release", {
       header: "Release",

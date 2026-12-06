@@ -44,7 +44,7 @@ export function CreatePullRequest({
     subject: ({ pullRequest }) =>
       pullRequest.state === "missing"
         ? null
-        : { name: pullRequestName(pullRequest.number), row: null },
+        : { name: pullRequestName(pullRequest.number), rows: [] },
     failure: (error) => pullRequestNotice(error, update, closed),
   });
   const failure = preview.isError

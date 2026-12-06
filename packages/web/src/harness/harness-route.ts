@@ -74,9 +74,9 @@ function writtenFrom(value: unknown): WriteResult | undefined {
   if (!Array.isArray(parts) || !parts.every(isPart)) return undefined;
   const sentence = { parts };
   if (value.leftItsRow === true) return { sentence, leftItsRow: true };
-  const { row } = value;
-  return row === null || typeof row === "string"
-    ? { sentence, row }
+  const { rows } = value;
+  return Array.isArray(rows) && rows.every((row) => typeof row === "string")
+    ? { sentence, rows }
     : undefined;
 }
 

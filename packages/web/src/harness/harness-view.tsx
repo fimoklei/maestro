@@ -41,7 +41,12 @@ import { useTableScreen } from "../ui/use-table-screen";
 import { useWriteAction, type WriteResult } from "../ui/use-write-action";
 import { cloneSyncNotice } from "./clone-sync-notice";
 import { EditPromptAction } from "./edit-prompt-action";
-import { type HarnessTableRow, harnessColumns, rowId } from "./harness-columns";
+import {
+  type HarnessTableRow,
+  harnessColumns,
+  rowBusy,
+  rowId,
+} from "./harness-columns";
 import type { HarnessDialogPayloads } from "./harness-dialogs";
 import { type OpenPrimitive, proposalRow } from "./harness-route";
 import {
@@ -148,7 +153,7 @@ export function HarnessView({
     screen: table,
     action: "publish",
     subject: (published) =>
-      published.inventoryRefreshed ? { name: published.tag, row: null } : null,
+      published.inventoryRefreshed ? { name: published.tag, rows: [] } : null,
     failure: publishReleaseNotice,
   });
   const rereadInventory = useRereadInventory();
@@ -439,6 +444,7 @@ export function HarnessView({
         },
         labelsBelowRem: LABELS_BELOW_REM,
         countsBelowRem: COUNTS_BELOW_REM,
+        writing: rows.some(rowBusy),
       }}
       rereading={refresh.isPending}
       firstReadRows={8}

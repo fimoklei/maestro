@@ -158,7 +158,9 @@ export function DeployStateView({
     return {
       operation: row.pending,
       subject:
-        row.updateName === null ? null : { name: row.updateName, row: row.id },
+        row.updateName === null
+          ? null
+          : { name: row.updateName, rows: [row.id] },
     };
   });
 
@@ -316,6 +318,7 @@ export function DeployStateView({
             : [],
         labelsBelowRem: LABELS_BELOW_REM,
         countsBelowRem: COUNTS_BELOW_REM,
+        writing: rows.some((row) => row.busy),
       }}
       rereading={screen.reading}
       firstReadRows={8}

@@ -21,6 +21,16 @@
     transform: translateY(4px);
   }
 }
+@keyframes write-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
 @keyframes skeleton-shimmer {
   50% {
     opacity: 0.5;
@@ -60,6 +70,19 @@
     animation: float-rise var(--motion-float-in) var(--motion-ease-enter);
   }
 
+  [data-motion="write-pulse"] {
+    position: relative;
+  }
+  [data-motion="write-pulse"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    opacity: 0;
+    animation: write-pulse var(--motion-write-pulse) ease-out 3;
+  }
+
   .skeleton-shimmer {
     animation: skeleton-shimmer var(--motion-loop) linear infinite;
   }
@@ -83,6 +106,98 @@
     animation: connect-gate-resolve var(--motion-gate-arrival)
       calc(var(--motion-gate-arrival-step) * 3) var(--motion-gate-arrival-ease)
       backwards;
+  }
+}
+
+@keyframes count-roll-out {
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes count-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+[data-motion="count-roll"] {
+  display: inline-grid;
+  clip-path: inset(0);
+}
+[data-motion="count-roll"] > [data-figure] {
+  grid-area: 1 / 1;
+}
+[data-motion="count-roll"] > [data-figure="old"] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="count-roll"] > [data-figure="old"] {
+    visibility: visible;
+    animation: count-roll-out var(--motion-count-roll) var(--motion-ease-enter)
+      forwards;
+  }
+  [data-motion="count-roll"] > [data-figure="new"] {
+    animation: count-roll-in var(--motion-count-roll) var(--motion-ease-enter);
+  }
+}
+
+@keyframes pane-enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes pane-exit {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="pane-enter"][data-state="open"] {
+    animation: pane-enter var(--motion-pane-enter) var(--motion-ease-enter);
+  }
+  [data-motion="pane-enter"][data-state="closed"] {
+    animation: pane-exit var(--motion-pane-enter-exit) var(--motion-ease-exit)
+      forwards;
+  }
+}
+
+/* row-settle: the touched row's status word dips out and back in, its dot
+   shifts colour, and the row glows in its family's step 3, then fades. */
+@keyframes row-settle-glow {
+  from {
+    background-color: var(--settle-glow);
+  }
+}
+@keyframes row-settle-word {
+  50% {
+    color: transparent;
+  }
+}
+
+[data-motion="row-settle"][data-motion-glow="good"] {
+  --settle-glow: var(--green-3);
+}
+[data-motion="row-settle"][data-motion-glow="attention"] {
+  --settle-glow: var(--amber-3);
+}
+[data-motion="row-settle"][data-motion-glow="failed"] {
+  --settle-glow: var(--red-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="row-settle"][data-motion-glow] {
+    animation: row-settle-glow var(--motion-row-settle) ease-out;
+  }
+  [data-motion="row-settle"] [data-status-badge] {
+    animation: row-settle-word calc(var(--motion-row-settle-word) * 2)
+      var(--motion-ease-enter);
+  }
+  [data-motion="row-settle"] [data-status-dot] {
+    transition: background-color var(--motion-row-settle-dot) ease-out;
   }
 }
 
