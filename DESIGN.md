@@ -110,6 +110,7 @@ spacing:
   inline: "0.5rem"
   cell: "0.75rem"
   panel: "1rem"
+  dialog: "1.25rem"
   section: "1.5rem"
   page: "2rem"
 components:
@@ -202,14 +203,15 @@ light.
 **Key Characteristics:**
 
 - Radix Colors 3.0.0 values, unchanged, with light and dark on the same step
-  numbers.
+  numbers. Two page-line tokens, edge and divider, map to a different step per
+  theme.
 - The neutral role is named `gray` and its values are Radix `slate`; five
   scales in total and no sixth.
-- Nineteen documented foreground/background pairs are the allowlist, each
+- Twenty-one documented foreground/background pairs are the allowlist, each
   measured at its own floor in both themes.
 - Geist and Geist Mono, five sizes in rem, weights 400, 500 and 600.
-- One fixed density: every row is 32px, and Skills shows at least 18
-  rows at 1440x900.
+- Two row heights: a table row is 32px and Skills shows at least 18 rows at
+  1440x900; a row in a dialog's band is 40px.
 - Motion comes only from named motions, each tied to a status or the
   operator's action; under reduced motion only the spinner moves.
 
@@ -299,15 +301,22 @@ in rem, so 200% zoom keeps working.
 One frame per screen: sidebar plus panel, the connect gate, or Settings. The
 design width is 1440px; below 1024px the sidebar folds into a 48px bar.
 
-One fixed density: a table row, header, list row and nav item are all 32px
-(20px line plus 6px above and below). A control inside a row is 24px, the WCAG
-2.2 2.5.8 floor; a control in a band, dialog or form is 32px. Skills is
-checked against 18 rows visible at 1440x900.
+One fixed density: a table row, header, sub-list row and nav item are all
+32px (20px line plus 6px above and below). A list or checklist row in a
+dialog's band is 40px (20px line plus 10px above and below). A control inside
+a row is 24px, the WCAG 2.2 2.5.8 floor; a control in a band, dialog or form
+is 32px. Skills is checked against 18 rows visible at 1440x900.
 
-Spacing runs a six-step scale on a 4px base with no half steps, from tight
-(4px, icon beside a word) through inline (8px, between controls), cell (12px,
-table cell and card sides), panel (16px, panel and dialog edge) and section
-(24px, between blocks) to page (32px, screen edge).
+Fixed widths: the sidebar is 244px, the one dialog 560px (narrowed only by a
+window under it), and a single column of sections, in Settings and the connect
+gate, runs at most 640px. An empty state's sentence runs at most 46ch. A
+window shorter than 30rem counts as a short window.
+
+Spacing runs a seven-step scale on a 4px base, from tight (4px, icon beside a
+word) through inline (8px, between controls), cell (12px, table cell and card
+sides), panel (16px, a panel's inner edge), dialog (20px, the inner edge of a
+dialog's title, body and footer) and section (24px, between blocks) to page
+(32px, screen edge).
 
 ## Elevation & Depth
 
@@ -339,9 +348,9 @@ cubic-bezier(0.2, 0.8, 0.2, 1); exits use ease-in.
   right while it fades in, and out 8px.
 - **count-roll** (260ms): a band 2 summary count that changes while shown;
   the old figure leaves upward, the new one enters from below.
-- **float-in** (150ms in, 120ms out): an anchored menu or hover card fades in,
-  moves 4px away from its control and grows from 0.97. The selection bar rises
-  4px with no scale. A dialog never moves.
+- **float-in** (150ms in, 120ms out): an anchored menu, the view options or a
+  hover card fades in, moves 4px away from its control and grows from 0.97.
+  The selection bar rises 4px with no scale. A dialog never moves.
 - **toast-in** (240ms in, 170ms out): a toast rises 8px while it fades in.
 
 A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on

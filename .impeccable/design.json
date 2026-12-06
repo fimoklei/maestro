@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T12:00:00.000Z",
+  "generatedAt": "2026-12-06T21:35:00.000Z",
   "title": "Design System: Maestro",
   "extensions": {
     "colorMeta": {
@@ -543,7 +543,7 @@
           "value": "120ms",
           "easing": "ease-in"
         },
-        "purpose": "An anchored floating layer (row menu, actions menu, category menu, hover card) opening and closing: opacity, translateY 4px away from its control toward the side it opened on, and scale 0.97 to 1 from the control's corner. The selection bar rises 4px with no scale. Never a dialog.",
+        "purpose": "An anchored floating layer (row menu, actions menu, category menu, view options, hover card) opening and closing: opacity, translateY 4px away from its control toward the side it opened on, and scale 0.97 to 1 from the control's corner. The selection bar rises 4px with no scale. Never a dialog.",
         "reducedMotion": "Instant: the end state shows at once."
       },
       {
