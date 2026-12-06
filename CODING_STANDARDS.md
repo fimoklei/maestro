@@ -89,6 +89,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
+| Only `ScrollRegion` makes an element scroll | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → scroll regions) |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |

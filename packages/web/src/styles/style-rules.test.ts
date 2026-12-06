@@ -467,6 +467,19 @@ ${NO_PREFERENCE} { .b { animation: spin 1s; } }
   );
 });
 
+describe("scroll regions", () => {
+  it("only ScrollRegion sets an overflow scroll class", () => {
+    const offenders = files
+      .filter(({ path }) => !path.endsWith(join("ui", "scroll-region.tsx")))
+      .filter(({ source }) =>
+        /\boverflow-(?:[xy]-)?(?:auto|scroll)\b/.test(source),
+      )
+      .map(({ path }) => path.slice(SRC_DIR.length));
+
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("named motions", () => {
   const moduleDurations = [
     ...readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").matchAll(

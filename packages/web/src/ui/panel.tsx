@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScrollRegion } from "./scroll-region";
 
 // Two bands over the one region that scrolls; an empty band is not drawn (#991).
 
@@ -38,14 +39,14 @@ export function Panel({ title, action, band2, children }: PanelProps) {
           {band2}
         </div>
       ) : null}
-      <div
+      <ScrollRegion
         data-testid="panel-content"
         // @container-[size]: a table inside bounds itself to this region's
         // height, sized by the flex column and never by its own contents.
-        className="@container-[size] min-h-0 grow overflow-y-auto"
+        className="@container-[size] grow"
       >
         {children}
-      </div>
+      </ScrollRegion>
     </div>
   );
 }
