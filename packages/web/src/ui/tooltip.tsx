@@ -36,7 +36,9 @@ export function Tooltip({
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             id={contentId}
+            side="bottom"
             sideOffset={6}
+            collisionPadding={8}
             // aria-hidden: the trigger already carries these words as its
             // name and description.
             aria-hidden="true"
