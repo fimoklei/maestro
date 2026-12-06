@@ -76,6 +76,7 @@ export const harnessColumns = ({
         meta: { width: 62 },
       }),
       card: { keyboard: true, content: statusCardContent(context, freshness) },
+      status: (row) => row.reading,
     },
     helper.display({
       id: "type",

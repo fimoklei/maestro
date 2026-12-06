@@ -88,6 +88,7 @@ export const skillsColumns = ({
         meta: { width: STATUS_COLUMN_WIDTH },
       }),
       card: reachCard,
+      status: (row) => row.status,
     },
     helper.accessor("description", {
       header: "Description",

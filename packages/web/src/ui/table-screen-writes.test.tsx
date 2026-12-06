@@ -145,7 +145,7 @@ const region = () =>
     .find((each) => each.classList.contains("sr-only"));
 const dialog = () => screen.getByRole("dialog", { name: "Plant fruit" });
 
-const PLUM: Subject = { name: "plum", row: "plum" };
+const PLUM: Subject = { name: "plum", rows: ["plum"] };
 
 async function startPlanting(answer: Promise<void>, subject: Subject | null) {
   renderWithQuery(<Orchard answer={answer} subject={subject} />);
@@ -190,7 +190,7 @@ describe("a write on a table screen", () => {
 
   it("says a success the reader may miss in a toast, the region silent", async () => {
     const answer = deferred();
-    await startPlanting(answer.promise, { name: "plum", row: null });
+    await startPlanting(answer.promise, { name: "plum", rows: [] });
 
     answer.resolve();
 
@@ -257,6 +257,7 @@ function Grove({
   second = null,
   older = null,
   hidden = () => false,
+  fails = false,
 }: {
   read: Promise<void>;
   after: Tree[] | "failed";
@@ -266,6 +267,7 @@ function Grove({
   /** A failure from an earlier read of another kind, still shown. */
   older?: ReadFailure | null;
   hidden?: (row: Tree) => boolean;
+  fails?: boolean;
 }) {
   const [rows, setRows] = useState(TREES);
   const [reading, setReading] = useState(false);
@@ -276,7 +278,7 @@ function Grove({
     settled: !failed,
     failure: failed ? GROVE_NOT_READ : older,
     readFailed: failed,
-    onReread: () => {},
+    onReread: () => void reread(),
     openOnArrival: null,
   });
   const reread = async () => {
@@ -292,7 +294,7 @@ function Grove({
         state={state}
         action={
           <>
-            <Prune subject={subject} onWritten={reread} />
+            <Prune subject={subject} fails={fails} onWritten={reread} />
             {second === null ? null : (
               <Prune label="Prune again" subject={second} onWritten={reread} />
             )}
@@ -322,14 +324,18 @@ function Grove({
 function Prune({
   label = "Prune",
   subject,
+  fails = false,
   onWritten,
 }: {
   label?: string;
   subject: Subject | null;
+  fails?: boolean;
   onWritten: () => void;
 }) {
   const prune = useMutation({
-    mutationFn: async (_tree: string) => {},
+    mutationFn: async (_tree: string) => {
+      if (fails) throw new Error("refused");
+    },
     onSuccess: onWritten,
   });
   const write = useWriteAction(prune, {
@@ -356,7 +362,7 @@ async function prune(
   return read;
 }
 
-const OAK: Subject = { name: "oak", row: "oak" };
+const OAK: Subject = { name: "oak", rows: ["oak"] };
 
 describe("a write's result, once the read after it lands", () => {
   it("says the done sentence in the region while its row is in view, no toast", async () => {
@@ -431,7 +437,7 @@ describe("a write's result, once the read after it lands", () => {
   it("says it in a toast when the write touches no row", async () => {
     const read = await prune({
       after: TREES,
-      subject: { name: "oak", row: null },
+      subject: { name: "oak", rows: [] },
     });
 
     read.resolve();
@@ -445,7 +451,7 @@ describe("a write's result, once the read after it lands", () => {
   it("counts several items in the toast", async () => {
     const read = await prune({
       after: [],
-      subject: { name: { count: 3, one: "tree", many: "trees" }, row: null },
+      subject: { name: { count: 3, one: "tree", many: "trees" }, rows: [] },
     });
 
     read.resolve();
@@ -459,7 +465,7 @@ describe("a write's result, once the read after it lands", () => {
     const read = await prune({
       after: TREES,
       subject: OAK,
-      second: { name: "elm", row: null },
+      second: { name: "elm", rows: [] },
     });
     await userEvent.click(screen.getByRole("button", { name: "Prune again" }));
 
@@ -489,7 +495,7 @@ describe("a write's result, once the read after it lands", () => {
   it("counts one item in the singular", async () => {
     const read = await prune({
       after: [],
-      subject: { name: { count: 1, one: "tree", many: "trees" }, row: null },
+      subject: { name: { count: 1, one: "tree", many: "trees" }, rows: [] },
     });
 
     read.resolve();
@@ -526,6 +532,104 @@ describe("a write's result, once the read after it lands", () => {
   });
 });
 
+const settleMark = (name: string) =>
+  screen.getByText(name).closest("tr")?.getAttribute("data-motion") ?? null;
+
+describe("row-settle after a write on a table screen", () => {
+  it("marks the touched row once the read after the write lands", async () => {
+    const read = await prune({ after: TREES, subject: OAK });
+    expect(settleMark("oak")).toBeNull();
+
+    read.resolve();
+
+    await waitFor(() => expect(region()).toHaveTextContent("Removed oak."));
+    expect(settleMark("oak")).toBe("row-settle");
+    expect(settleMark("elm")).toBeNull();
+  });
+
+  it("marks every row a batch write touched at once", async () => {
+    const read = await prune({
+      after: TREES,
+      subject: {
+        name: { count: 2, one: "tree", many: "trees" },
+        rows: ["oak", "elm"],
+      },
+    });
+
+    read.resolve();
+
+    await waitFor(() => expect(region()).toHaveTextContent("Removed 2 trees."));
+    expect(settleMark("oak")).toBe("row-settle");
+    expect(settleMark("elm")).toBe("row-settle");
+  });
+
+  it("marks no row when a batch's toast carries it, one of its rows folded away", async () => {
+    const read = await prune(
+      {
+        after: TREES,
+        subject: {
+          name: { count: 2, one: "tree", many: "trees" },
+          rows: ["oak", "elm"],
+        },
+      },
+      () =>
+        userEvent.click(screen.getByRole("button", { name: "Collapse south" })),
+    );
+
+    read.resolve();
+
+    expect(
+      await screen.findByText(sentence("Removed 2 trees.")),
+    ).toBeInTheDocument();
+    expect(settleMark("oak")).toBeNull();
+  });
+
+  it("marks no row when the touched item left its row, a toast saying it", async () => {
+    const read = await prune({
+      after: TREES,
+      subject: { name: "oak", leftItsRow: true },
+    });
+
+    read.resolve();
+
+    expect(
+      await screen.findByText(sentence("Removed oak.")),
+    ).toBeInTheDocument();
+    expect(settleMark("oak")).toBeNull();
+  });
+
+  it("marks no row when the read after the write fails", async () => {
+    const read = await prune({ after: "failed", subject: OAK });
+
+    read.resolve();
+
+    expect(await screen.findByText("Grove not read")).toBeInTheDocument();
+    expect(settleMark("oak")).toBeNull();
+  });
+
+  it("marks no row after a refused write", async () => {
+    const read = await prune({ after: TREES, subject: OAK, fails: true });
+    read.resolve();
+
+    await waitFor(() => expect(region()).toBeEmptyDOMElement());
+    expect(settleMark("oak")).toBeNull();
+  });
+
+  it("marks no row after a read no write asked for", async () => {
+    const read = deferred();
+    renderWithQuery(<Grove read={read.promise} after={TREES} subject={OAK} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Re-read Grove" }),
+    );
+
+    read.resolve();
+
+    expect(await screen.findByText("oak")).toBeInTheDocument();
+    expect(settleMark("oak")).toBeNull();
+    expect(settleMark("elm")).toBeNull();
+  });
+});
+
 // A screen another screen's write ended on: it holds the result it was handed
 // through its first read, with the touched row opened on arrival.
 function Landing({
@@ -533,7 +637,7 @@ function Landing({
   handed,
 }: {
   read: Promise<void>;
-  handed: WriteResult & { row: string | null };
+  handed: WriteResult & { rows: readonly string[] };
 }) {
   const [rows, setRows] = useState<Tree[]>([]);
   const [reading, setReading] = useState(true);
@@ -544,7 +648,7 @@ function Landing({
     failure: null,
     readFailed: false,
     onReread: () => {},
-    openOnArrival: handed.row,
+    openOnArrival: handed.rows[0] ?? null,
   });
   const { settle } = state;
   useEffect(() => {
@@ -580,7 +684,7 @@ describe("a write's result handed to the screen it ends on", () => {
     renderWithQuery(
       <Landing
         read={read.promise}
-        handed={{ sentence: doneSentence("remove", "oak"), row: "oak" }}
+        handed={{ sentence: doneSentence("remove", "oak"), rows: ["oak"] }}
       />,
     );
     expect(region()).not.toHaveTextContent("Removed oak.");

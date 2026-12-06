@@ -39,7 +39,7 @@ export function RenameCategoryAction({
     action: "rename",
     subject: (_list, { to }) => ({
       name: phrase`${named(to.trim())}`,
-      row: to.trim(),
+      rows: [to.trim()],
     }),
     failure: (error) =>
       refusedForName(error) ? null : categoryEditFailure(error, notRenamed),

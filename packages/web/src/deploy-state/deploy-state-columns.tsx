@@ -90,6 +90,7 @@ export const deployStateColumns = ({
         meta: { width: STATUS_COLUMN_WIDTH },
       }),
       card: { keyboard: true, content: statusCardContent },
+      status: (row) => row.status,
     },
     helper.accessor("release", {
       header: "Release",

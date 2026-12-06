@@ -12,6 +12,16 @@ import { useScreenStatus } from "./screen-status";
 import { showSuccess } from "./toast";
 import type { WriteResult } from "./use-write-action";
 
+export const saidInRegion = (
+  result: WriteResult,
+  inView: (row: string) => boolean,
+  readFailed: boolean,
+): result is WriteResult & { rows: readonly string[] } =>
+  !readFailed &&
+  "rows" in result &&
+  result.rows.length > 0 &&
+  result.rows.every(inView);
+
 /** A failed read's words; the table screen adds `Re-read {screen name}`. */
 export type ReadFailure = Omit<NoticeContent, "action">;
 
@@ -27,6 +37,8 @@ export type TableScreenState = {
   settle: (result: WriteResult) => void;
   /** A landed write waits for its read; the screen's own announcements hold back until it is said. */
   settling: boolean;
+  landing: readonly WriteResult[] | null;
+  readFailed: boolean;
   /** Whether a row id is in view now; `TableScreen` keeps it current. */
   inView: RefObject<(row: string) => boolean>;
   /** The row whose detail pane is open. */
@@ -101,12 +113,8 @@ export function useTableScreen({
   useEffect(() => {
     if (pending.length === 0 || reading || status.skeleton) return;
     setPending([]);
-    const shown = pending.filter(
-      (result) =>
-        !readFailed &&
-        "row" in result &&
-        result.row !== null &&
-        inView.current(result.row),
+    const shown: readonly WriteResult[] = pending.filter((result) =>
+      saidInRegion(result, inView.current, readFailed),
     );
     status.report(shown.map((result) => plainText(result.sentence)).join(" "));
     for (const result of pending) {
@@ -120,6 +128,9 @@ export function useTableScreen({
     report: status.report,
     settle,
     settling: pending.length > 0,
+    landing:
+      pending.length === 0 || reading || status.skeleton ? null : pending,
+    readFailed,
     inView,
     openId,
     open: setOpenId,

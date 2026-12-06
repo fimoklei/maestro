@@ -158,7 +158,9 @@ export function DeployStateView({
     return {
       operation: row.pending,
       subject:
-        row.updateName === null ? null : { name: row.updateName, row: row.id },
+        row.updateName === null
+          ? null
+          : { name: row.updateName, rows: [row.id] },
     };
   });
 

@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
 import { Button } from "./button";
+import { createDataTableColumns, DataTable } from "./data-table";
 import { SelectionBar } from "./selection-bar";
+import { StatusBadge } from "./status-badge";
+import { reading, type StatusReading } from "./status-reading";
 
 function FloatInReference() {
   const [replays, setReplays] = useState(0);
@@ -53,6 +56,66 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+type SettlingTarget = { name: string; status: StatusReading };
+
+const SETTLING_COLUMNS = createDataTableColumns<SettlingTarget>((helper) => [
+  {
+    ...helper.accessor("name", { header: "Target" }),
+    name: (row) => row.name,
+  },
+  {
+    ...helper.accessor("status", {
+      header: "Status",
+      cell: ({ row }) => <StatusBadge reading={row.original.status} />,
+    }),
+    status: (row) => row.status,
+  },
+]);
+
+const BEFORE: SettlingTarget[] = [
+  { name: "acme-web", status: reading("Behind", "attention") },
+  { name: "acme-api", status: reading("Behind", "attention") },
+  { name: "Global", status: reading("Not deployed", "neutral") },
+];
+
+const AFTER: SettlingTarget[] = [
+  { name: "acme-web", status: reading("Up to date", "good") },
+  { name: "acme-api", status: reading("Update failed", "failed") },
+  { name: "Global", status: reading("Not deployed", "neutral") },
+];
+
+function RowSettleReference() {
+  const [cue, setCue] = useState(0);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setCue(cue + 1)}>
+          Land the write
+        </Button>
+      </div>
+      <DataTable
+        label="Targets table"
+        columns={SETTLING_COLUMNS}
+        data={cue % 2 === 1 ? AFTER : BEFORE}
+        getRowId={(row) => row.name}
+        settled={{ rows: ["acme-web", "acme-api", "Global"], cue }}
+      />
+    </div>
+  );
+}
+
+export const RowSettle: Story = {
+  render: () => <RowSettleReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Word 140 ms each way, dot 300 ms, glow 1600 ms ease-out. Press Land the write: every touched row settles at once, acme-web glows green, acme-api red, and Global, a Neutral reading, swaps without a glow.",
       },
     },
   },

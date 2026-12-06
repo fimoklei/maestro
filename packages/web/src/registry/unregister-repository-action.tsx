@@ -22,7 +22,7 @@ export function UnregisterRepositoryAction({
     action: "unregister",
     subject: (_data, path) => ({
       name: phrase`${named(repoTargetName(path, paths))}`,
-      row: path,
+      rows: [path],
     }),
     failure: unregisterNotice,
   });

@@ -85,3 +85,39 @@
       backwards;
   }
 }
+
+/* row-settle: the touched row's status word dips out and back in, its dot
+   shifts colour, and the row glows in its family's step 3, then fades. */
+@keyframes row-settle-glow {
+  from {
+    background-color: var(--settle-glow);
+  }
+}
+@keyframes row-settle-word {
+  50% {
+    color: transparent;
+  }
+}
+
+[data-motion="row-settle"][data-motion-glow="good"] {
+  --settle-glow: var(--green-3);
+}
+[data-motion="row-settle"][data-motion-glow="attention"] {
+  --settle-glow: var(--amber-3);
+}
+[data-motion="row-settle"][data-motion-glow="failed"] {
+  --settle-glow: var(--red-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="row-settle"][data-motion-glow] {
+    animation: row-settle-glow var(--motion-row-settle) ease-out;
+  }
+  [data-motion="row-settle"] [data-status-badge] {
+    animation: row-settle-word calc(var(--motion-row-settle-word) * 2)
+      var(--motion-ease-enter);
+  }
+  [data-motion="row-settle"] [data-status-dot] {
+    transition: background-color var(--motion-row-settle-dot) ease-out;
+  }
+}

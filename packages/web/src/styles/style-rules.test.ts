@@ -572,6 +572,35 @@ describe("named motions", () => {
   });
 });
 
+describe("row-settle parts", () => {
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const rowSettle = (
+    JSON.parse(
+      readFileSync(
+        resolve(SRC_DIR, "../../../.impeccable/design.json"),
+        "utf8",
+      ),
+    ) as {
+      extensions: {
+        motion: { name: string; parts?: Record<string, string> }[];
+      };
+    }
+  ).extensions.motion.find((entry) => entry.name === "row-settle");
+
+  it.each([
+    ["word", 140],
+    ["dot", 300],
+  ])(
+    "--motion-row-settle-%s lasts %ims in theme.css and design.json",
+    (part, value) => {
+      expect(Number.parseInt(rowSettle?.parts?.[part] ?? "", 10)).toBe(value);
+      expect(themeCss).toMatch(
+        new RegExp(`--motion-row-settle-${part}:\\s*${value}ms;`),
+      );
+    },
+  );
+});
+
 // Light green and amber 11 miss 4.5:1 (#1086), so step 11 colours only a glyph:
 // aria-hidden, role="img", or a MARK constant.
 const STEP_ELEVEN = /text-(?:green|amber)-11\b/;

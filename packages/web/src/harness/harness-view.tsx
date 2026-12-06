@@ -148,7 +148,7 @@ export function HarnessView({
     screen: table,
     action: "publish",
     subject: (published) =>
-      published.inventoryRefreshed ? { name: published.tag, row: null } : null,
+      published.inventoryRefreshed ? { name: published.tag, rows: [] } : null,
     failure: publishReleaseNotice,
   });
   const rereadInventory = useRereadInventory();

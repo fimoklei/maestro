@@ -7,6 +7,7 @@ export function StatusBadge({ reading }: { reading: StatusReading }) {
   const tokens = STATUS_TOKENS[reading.family];
   return (
     <span
+      data-status-badge
       className={cn(
         "inline-flex h-5 select-none items-center gap-1.5 whitespace-nowrap rounded-chip border px-inline font-medium text-meta",
         tokens.softEdge,
@@ -16,6 +17,7 @@ export function StatusBadge({ reading }: { reading: StatusReading }) {
     >
       <span
         aria-hidden="true"
+        data-status-dot
         className={cn("size-1.5 flex-none rounded-full", tokens.dot)}
       />
       {reading.word}
