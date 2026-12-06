@@ -160,6 +160,9 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - write-pulse: a write running on a row (its ⋮ spins) rings the row's
+    status dot, and band 2's dot while any write on the screen runs; three
+    rings, then still.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

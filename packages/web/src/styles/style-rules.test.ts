@@ -517,6 +517,26 @@ describe("named motions", () => {
     expect(rules).toEqual(["/ui/motion.css: .skeleton-shimmer"]);
   });
 
+  it("write-pulse rings as often as design.json says, three times", () => {
+    const rings = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /\[data-motion="write-pulse"\][^{}]*\{([^{}]*)\}/g,
+      ),
+    ].flatMap((match) =>
+      [
+        ...(match[1] ?? "").matchAll(
+          /animation:[^;]*?\s(\d+|infinite)(?![\w.%-])/g,
+        ),
+      ].map((count) => count[1]),
+    );
+    const iterations = (
+      token("write-pulse") as { iterations?: number } | undefined
+    )?.iterations;
+
+    expect(iterations).toBe(3);
+    expect(rings).toEqual([String(iterations)]);
+  });
+
   it("the motion module takes every duration from a token", () => {
     expect(moduleCss).toBeDefined();
     expect(

@@ -1,9 +1,16 @@
 // Adapted from Spectrum UI (Apache-2.0)
 import { cn } from "./cn";
+import { motionMark } from "./motion";
 import { STATUS_TOKENS } from "./status-family";
 import type { StatusReading } from "./status-reading";
 
-export function StatusBadge({ reading }: { reading: StatusReading }) {
+export function StatusBadge({
+  reading,
+  busy = false,
+}: {
+  reading: StatusReading;
+  busy?: boolean;
+}) {
   const tokens = STATUS_TOKENS[reading.family];
   return (
     <span
@@ -16,6 +23,7 @@ export function StatusBadge({ reading }: { reading: StatusReading }) {
     >
       <span
         aria-hidden="true"
+        {...(busy ? motionMark("write-pulse") : {})}
         className={cn("size-1.5 flex-none rounded-full", tokens.dot)}
       />
       {reading.word}
