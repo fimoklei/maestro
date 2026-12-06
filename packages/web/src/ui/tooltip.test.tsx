@@ -82,6 +82,24 @@ describe("Tooltip", () => {
     });
   });
 
+  it("opens below its trigger, like the cockpit's other floats", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tooltip label="Re-read Fruit">
+        <button type="button" aria-label="Re-read Fruit">
+          ↻
+        </button>
+      </Tooltip>,
+    );
+
+    await user.tab();
+
+    await shownTooltip();
+    expect(
+      document.querySelector("[data-radix-popper-content-wrapper] [data-side]"),
+    ).toHaveAttribute("data-side", "bottom");
+  });
+
   it("adds no description that repeats a label-only tooltip's name", async () => {
     const user = userEvent.setup();
     render(
