@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Trees } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
@@ -189,6 +189,68 @@ describe("BandRow", () => {
     const chip = screen.getByRole("button", { name: "Behind 4" });
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(chip.querySelector("svg")).not.toBeNull();
+  });
+
+  describe("count roll", () => {
+    const rolling = () =>
+      document.querySelectorAll('[data-motion="count-roll"]');
+    const rerenderBand = (
+      rerender: ReturnType<typeof renderBand>["rerender"],
+      value: Band,
+    ) =>
+      rerender(
+        <BandRow band={value}>
+          <button type="button">Re-read</button>
+        </BandRow>,
+      );
+
+    it("rolls a count whose value changes while shown, until the roll ends", () => {
+      vi.useFakeTimers();
+      const { rerender } = renderBand(band(READ, [UNKNOWN, BEHIND]));
+
+      rerenderBand(rerender, band(READ, [UNKNOWN, { ...BEHIND, count: 3 }]));
+
+      expect(rolling()).toHaveLength(1);
+      expect(rolling()[0]?.closest("[data-count]")?.textContent).toContain(
+        "Behind",
+      );
+      act(() => {
+        vi.advanceTimersByTime(260);
+      });
+      expect(rolling()).toHaveLength(0);
+      shown("Unknown 2", "Behind 3");
+      vi.useRealTimers();
+    });
+
+    it("rolls no count on the first render", () => {
+      renderBand(band(READ, [UNKNOWN, BEHIND]));
+
+      expect(rolling()).toHaveLength(0);
+    });
+
+    it("rolls no count that appears or leaves", () => {
+      const { rerender } = renderBand(
+        band(READ, [UNKNOWN, { ...BEHIND, count: 0 }]),
+      );
+
+      rerenderBand(rerender, band(READ, [UNKNOWN, BEHIND]));
+      expect(rolling()).toHaveLength(0);
+      rerenderBand(rerender, band(READ, [{ ...UNKNOWN, count: 0 }, BEHIND]));
+      expect(rolling()).toHaveLength(0);
+      shown("Behind 4");
+    });
+
+    it("names a rolling count by its new figure alone", () => {
+      const filter = { pressed: false, onToggle: () => {} };
+      const { rerender } = renderBand(band(READ, [{ ...BEHIND, filter }]));
+
+      rerenderBand(rerender, band(READ, [{ ...BEHIND, count: 3, filter }]));
+
+      expect(rolling()).toHaveLength(1);
+      expect(
+        screen.getByRole("button", { name: "Behind 3" }),
+      ).toBeInTheDocument();
+    });
   });
 
   it("keeps a count without a filter as plain text", () => {

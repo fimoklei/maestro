@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
+import { BandRow } from "./band";
 import { Button } from "./button";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
@@ -62,6 +63,51 @@ export const FloatIn: Story = {
   },
 };
 
+function CountRollReference() {
+  const [behind, setBehind] = useState(4);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [
+              { word: "Unknown", count: 2, family: "failed" },
+              { word: "Behind", count: behind, family: "attention" },
+            ],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div>
+        <Button
+          variant="quiet"
+          onClick={() => setBehind(behind === 0 ? 4 : behind - 1)}
+        >
+          Update one target
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const CountRoll: Story = {
+  render: () => <CountRollReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "260 ms. Press Update one target: the Behind count rolls, the old figure leaves upward and the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
+      },
+    },
+  },
+};
+
 function PaneEnterReference() {
   const [open, setOpen] = useState(true);
   return (
@@ -98,6 +144,51 @@ export const PaneEnter: Story = {
       description: {
         story:
           "220 ms in, 140 ms out. Close the pane, then press Open the pane: it slides in 14px from the right while it fades in, and slides out 8px while it fades out.",
+      },
+    },
+  },
+};
+
+function WritePulseReference() {
+  const [replays, setReplays] = useState(0);
+  return (
+    <div key={replays} style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setReplays(replays + 1)}>
+          Replay the pulse
+        </Button>
+      </div>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [{ word: "Behind", count: 2, family: "attention" }],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+          writing: true,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div style={{ display: "flex", gap: 16 }}>
+        <StatusBadge reading={reading("Behind", "attention")} busy={true} />
+        <StatusBadge reading={reading("Up to date", "good")} busy={true} />
+        <StatusBadge reading={reading("Failed", "failed")} busy={true} />
+      </div>
+    </div>
+  );
+}
+
+export const WritePulse: Story = {
+  render: () => <WritePulseReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "1400 ms per ring, three rings, ease-out. While a write runs on a row, its status dot sends out a ring from 1 to 3 times its size, fading from 0.7 to 0; band 2's dot does the same while any write on the screen runs. After three rings the dot stands still while the spinner in ⋮ keeps turning. Press Replay to ring again.",
       },
     },
   },

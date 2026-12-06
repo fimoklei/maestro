@@ -160,6 +160,11 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - write-pulse: a write running on a row (its ⋮ spins) rings the row's
+    status dot, and band 2's dot while any write on the screen runs; three
+    rings, then still.
+  - count-roll: a band 2 summary count whose figure changes while shown. A
+    count that appears or leaves does not roll.
   - pane-enter: the detail pane opening and closing. Selecting another row
     while it is open moves nothing.
   - row-settle: a write whose done sentence the status region says, on every

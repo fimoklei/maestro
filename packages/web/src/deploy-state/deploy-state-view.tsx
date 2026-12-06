@@ -318,6 +318,7 @@ export function DeployStateView({
             : [],
         labelsBelowRem: LABELS_BELOW_REM,
         countsBelowRem: COUNTS_BELOW_REM,
+        writing: rows.some((row) => row.busy),
       }}
       rereading={screen.reading}
       firstReadRows={8}
