@@ -373,6 +373,28 @@ describe("WithdrawFromRelease", () => {
     });
   });
 
+  it("withdraws from a clone behind the tip that never got the merged change, leaving HEAD and the author's copy", async () => {
+    const { withdrawal, git, workingHarness } = build({
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { tdd: "merged tdd" } },
+      working: { skills: { tdd: "merged tdd" } },
+      rows: [releaseRow(skillRef("tdd"), "edit")],
+    });
+    git.head = RELEASE;
+    const token = await confirmed(withdrawal, skillRef("tdd"));
+
+    await expect(withdrawal.execute(skillRef("tdd"), token)).resolves.toEqual({
+      ok: true,
+      name: "tdd",
+    });
+    expect(git.head).toBe(RELEASE);
+    expect(git.withdrawals).toHaveLength(1);
+    expect(workingHarness()).toEqual({
+      skills: { tdd: "merged tdd" },
+      prompts: {},
+    });
+  });
+
   describe("a refusal changes nothing", () => {
     const changed = (over: { locks?: InFlightLocks } = {}) => {
       const built = build({
@@ -449,16 +471,17 @@ describe("WithdrawFromRelease", () => {
       },
     );
 
-    it("withdraws from a clone whose HEAD is not the default-branch tip", async () => {
-      const { withdrawal, git } = changed();
+    it("refuses a clone whose HEAD is not the default-branch tip and holds the merged change", async () => {
+      const { withdrawal, git, unchanged } = changed();
       git.commit("commit-local", { tdd: "local commit" }, { parent: MERGED });
       git.head = "commit-local";
       const token = await confirmed(withdrawal, skillRef("tdd"));
 
       await expect(withdrawal.execute(skillRef("tdd"), token)).resolves.toEqual(
-        { ok: true, name: "tdd" },
+        { ok: false, error: "clone-not-current" },
       );
       expect(git.head).toBe("commit-local");
+      await unchanged();
     });
 
     it("refuses a push that would land elsewhere than the fetch", async () => {

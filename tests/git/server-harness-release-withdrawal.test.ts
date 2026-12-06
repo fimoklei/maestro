@@ -1,7 +1,7 @@
 // Withdraw from release pushes one commit to the default branch that puts the
 // latest release's copy back, through the routes and the real git adapter
 // (#1729). The Working Harness keeps the author's copy.
-import { readFile, rm } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -183,6 +183,75 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: "confirmation-stale" });
     expect(await remoteSkill()).toContain("merged after the release");
+  });
+
+  describe("on a clone behind the default branch", () => {
+    const teammate = () => join(stages.base, "teammate");
+
+    const pushFromTeammate = async (name: string, body: string) => {
+      await git(teammate(), "pull", "-q", "origin", "main");
+      await mkdir(join(teammate(), ".apm", "skills", name), {
+        recursive: true,
+      });
+      await writeFile(
+        join(teammate(), ".apm", "skills", name, "SKILL.md"),
+        `---\ndescription: ${body}\n---\n`,
+      );
+      await git(teammate(), "add", "-A");
+      await git(teammate(), "commit", "-qm", `merge ${name}`);
+      await git(teammate(), "push", "-q", "origin", "HEAD:main");
+    };
+
+    const withdrawTdd = async (app: HarnessStagesApp) =>
+      post(app, "/api/harness/release/withdraw", {
+        name: "tdd",
+        confirmation: await confirmationOf(
+          await post(app, "/api/harness/release/withdraw/check", {
+            name: "tdd",
+          }),
+        ),
+      });
+
+    const cloneTeammate = async () => {
+      await git(stages.base, "clone", "-q", stages.remote, teammate());
+      await git(teammate(), "config", "user.email", "mira@example.com");
+      await git(teammate(), "config", "user.name", "Mira");
+    };
+
+    it("withdraws while the clone lacks the merge, and the author's copy survives the next pull", async () => {
+      await cloneTeammate();
+      const app = makeApp();
+      await writeSkill("tdd", "merged after the release");
+      await pushFromTeammate("tdd", "merged after the release");
+      await refresh(app);
+
+      const response = await withdrawTdd(app);
+
+      expect(response.status).toBe(200);
+      expect(await remoteSkill()).toContain("as published");
+      const after = await refresh(app);
+      expect(
+        rowsOf(after.stages.proposal).map((row) => [row.name, row.status]),
+      ).toEqual([["tdd", "not-yet-proposed"]]);
+      expect(rowsOf(after.stages.release)).toEqual([]);
+      await git(stages.root, "pull", "-q", "--ff-only", "origin", "main");
+      expect(await skillText()).toContain("merged after the release");
+    });
+
+    it("refuses while the clone already holds the merged change, and pushes nothing", async () => {
+      await cloneTeammate();
+      const app = makeApp();
+      await pushFromTeammate("tdd", "merged after the release");
+      await git(stages.root, "pull", "-q", "--ff-only", "origin", "main");
+      await pushFromTeammate("grill", "a teammate's skill");
+      await refresh(app);
+
+      const response = await withdrawTdd(app);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "clone-not-current" });
+      expect(await remoteSkill()).toContain("merged after the release");
+    });
   });
 
   it("refuses an item not under Pending release", async () => {

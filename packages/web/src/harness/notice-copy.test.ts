@@ -298,6 +298,7 @@ const SURFACES: Surface[] = [
       "not-pending-release": true,
       "proposal-open": true,
       "confirmation-stale": true,
+      "clone-not-current": true,
       "push-refused": true,
       offline: true,
       "push-elsewhere": true,
@@ -1126,8 +1127,39 @@ describe("Withdraw from release refused on GitHub (#1729)", () => {
         detail: "GitHub changed after this confirmation.",
       },
     ],
+    [
+      "clone-not-current",
+      {
+        level: "error",
+        label: "Clone not up to date",
+        message:
+          "Nothing was withdrawn. Check out the default branch and pull it in your Git tool, then select Withdraw from release again.",
+        detail:
+          "Your clone's last commit isn't the latest one on the default branch.",
+      },
+    ],
   ])("states %s", (code, expected) => {
     expect(notice(code)).toEqual(expected);
+  });
+
+  it("states clone-not-current for the categories list", () => {
+    expect(
+      readNotice(
+        releaseWithdrawalNotice(refusal("clone-not-current"), {
+          type: "categories",
+          name: "Categories",
+          openRequests: [],
+          openByOther: false,
+        }),
+      ),
+    ).toEqual({
+      level: "error",
+      label: "Clone not up to date",
+      message:
+        "Nothing was withdrawn. Check out the default branch and pull it in your Git tool, then select Withdraw from release again.",
+      detail:
+        "Your clone's last commit isn't the latest one on the default branch.",
+    });
   });
 });
 

@@ -112,18 +112,70 @@ describe("withdrawing on the default branch", { timeout: 40_000 }, () => {
     expect(await remoteTip()).toBe(moved);
   });
 
-  it("withdraws from a clone whose HEAD is not the tip, leaving HEAD where it was", async () => {
+  it.each([
+    [
+      "behind the tip",
+      async () => {
+        await writeSkill("grill", "a teammate's skill");
+        await merge("teammate");
+        await git(stages.root, "reset", "-q", "--hard", "HEAD^");
+      },
+    ],
+    [
+      "ahead of the tip with a local commit",
+      async () => {
+        await writeSkill("grill", "local only");
+        await git(stages.root, "add", ".");
+        await git(stages.root, "commit", "-m", "local commit");
+      },
+    ],
+    [
+      "on a feature branch",
+      async () => {
+        await git(stages.root, "checkout", "-q", "-b", "feature");
+        await writeSkill("grill", "feature work");
+        await git(stages.root, "add", ".");
+        await git(stages.root, "commit", "-m", "feature commit");
+      },
+    ],
+  ])("refuses a clone %s and changes nothing", async (_, arrange) => {
     await writeSkill("tdd", "merged after the release");
     await merge("edit tdd");
+    await arrange();
+    await writeSkill("tdd", "edited, never proposed");
     const tip = await remoteTip();
-    await writeSkill("grill", "local only");
-    await git(stages.root, "add", ".");
-    await git(stages.root, "commit", "-m", "local commit");
     const head = await out(stages.root, "rev-parse", "HEAD");
+    const status = await out(stages.root, "status", "--porcelain");
+
+    expect(await withdraw([tdd], { tip })).toBe("clone-not-current");
+    expect(await remoteTip()).toBe(tip);
+    expect(await out(stages.root, "rev-parse", "HEAD")).toBe(head);
+    expect(await out(stages.root, "status", "--porcelain")).toBe(status);
+    expect(await skillText("tdd")).toContain("edited, never proposed");
+  });
+
+  it("withdraws from a clone behind the tip that lacks the merged change, leaving HEAD and the author's copy", async () => {
+    await writeSkill("tdd", "merged after the release");
+    await merge("edit tdd");
+    await git(stages.root, "reset", "-q", "--hard", "HEAD^");
+    await writeSkill("tdd", "merged after the release");
+    const head = await out(stages.root, "rev-parse", "HEAD");
+    const tip = await remoteTip();
 
     expect(await withdraw([tdd], { tip })).toBe("pushed");
     expect(await out(stages.remote, "rev-parse", "main^")).toBe(tip);
     expect(await out(stages.root, "rev-parse", "HEAD")).toBe(head);
+    expect(await skillText("tdd")).toContain("merged after the release");
+  });
+
+  it("withdraws from a clone on the tip with unrelated local changes, keeping them", async () => {
+    await writeSkill("tdd", "merged after the release");
+    await merge("edit tdd");
+    await writeSkill("grill", "local draft");
+
+    expect(await withdraw([tdd])).toBe("pushed");
+    expect(await out(stages.root, "rev-parse", "HEAD")).toBe(await remoteTip());
+    expect(await skillText("grill")).toContain("local draft");
   });
 
   it("reads a push the remote declines as refused, and writes nothing", async () => {

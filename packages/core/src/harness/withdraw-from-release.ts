@@ -25,6 +25,7 @@ export type WithdrawFromReleaseError =
   | "not-pending-release"
   | "proposal-open"
   | "confirmation-stale"
+  | "clone-not-current"
   | "push-refused"
   | "offline"
   | "push-elsewhere"
@@ -47,6 +48,7 @@ const PUSH_ERROR: Record<
   refused: "push-refused",
   offline: "offline",
   "push-elsewhere": "push-elsewhere",
+  "clone-not-current": "clone-not-current",
   "push-failed": "withdraw-failed",
 };
 

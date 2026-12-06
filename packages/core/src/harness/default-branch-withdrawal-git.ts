@@ -12,6 +12,7 @@ import {
 } from "./harness-primitive-git";
 import {
   type ListSubject,
+  type ProposalSubject,
   subjectPath,
   subjectPathspec,
 } from "./proposal-subject";
@@ -48,6 +49,13 @@ export async function withdrawOnDefaultBranch(
   withdrawal: DefaultBranchWithdrawal,
   deps: { pushLandsWhereItFetched: () => Promise<boolean> },
 ): Promise<WithdrawalPushOutcome> {
+  const head = await runGitText(root, ["rev-parse", "HEAD"]);
+  if (
+    head !== withdrawal.tip &&
+    !(await holdsReleasedCopy(root, head, withdrawal))
+  ) {
+    return "clone-not-current";
+  }
   if (!(await deps.pushLandsWhereItFetched())) {
     return "push-elsewhere";
   }
@@ -126,6 +134,26 @@ const follow = async (
   }
 };
 
+const holdsReleasedCopy = async (
+  root: string,
+  head: string | null,
+  { source, refs }: DefaultBranchWithdrawal,
+): Promise<boolean> => {
+  if (head === null) {
+    return false;
+  }
+  for (const subject of refs) {
+    const [atHead, released] = await Promise.all([
+      objectAt(root, head, subject),
+      source === null ? null : objectAt(root, source, subject),
+    ]);
+    if (atHead === undefined || released === undefined || atHead !== released) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const setListBack = async (
   root: string,
   subject: ListSubject,
@@ -138,8 +166,8 @@ const setListBack = async (
     return;
   }
   const [before, after] = await Promise.all([
-    blobAt(root, withdrawn, subject),
-    blobAt(root, commit, subject),
+    objectAt(root, withdrawn, subject),
+    objectAt(root, commit, subject),
   ]);
   if (before === undefined || after === undefined || working !== before) {
     return;
@@ -157,10 +185,10 @@ const setListBack = async (
   ]);
 };
 
-const blobAt = async (
+const objectAt = async (
   root: string,
   ref: string,
-  subject: ListSubject,
+  subject: ProposalSubject,
 ): Promise<string | null | undefined> => {
   const read = await readSubjectObject(root, ref, subject);
   return read === null ? undefined : (read.object?.hash ?? null);
