@@ -516,11 +516,16 @@ describe("Detail sentences", () => {
 
   // Their request is theirs to reopen, so the sentence names the author's own way on.
   it.each([
-    ["an edit", "edit" as const, true],
-    ["a deletion whose folder is gone", "deletion" as const, false],
+    ["an edit", "edit" as const, true, "Propose change"],
+    [
+      "a deletion whose folder is gone",
+      "deletion" as const,
+      false,
+      "View pull request",
+    ],
   ])(
     "names no reopen on another contributor's closed request for %s",
-    (_, change, onDisk) => {
+    (_, change, onDisk, step) => {
       const sentence = plainText(
         detail("proposal-closed", {
           requests: [{ ...request, author: "teammate", byOther: true }],
@@ -529,7 +534,7 @@ describe("Detail sentences", () => {
         }),
       );
 
-      expect(sentence).toMatch(/^teammate's .*Select Propose change/);
+      expect(sentence).toMatch(new RegExp(`^teammate's .*Select ${step}`));
       expect(sentence).not.toMatch(/Reopen proposal/);
     },
   );
@@ -736,15 +741,33 @@ describe("the detail pane's sentence", () => {
     },
   );
 
-  it("keeps the shipped sentence on another contributor's closed deletion, which offers no Propose change", () => {
+  it("names View pull request on another contributor's closed deletion, which offers no Propose change", () => {
     const deletion = pane("proposal-closed", {
       change: "deletion",
       requests: [byOther],
     });
 
-    expect(plainText(paneDetailSentence(deletion, CONTEXT))).toBe(
-      "mira's pull request #45 was closed without merging. Select Propose change to send your own change.",
-    );
+    for (const sentence of [detailSentence, paneDetailSentence]) {
+      expect(plainText(sentence(deletion, CONTEXT))).toBe(
+        "mira's pull request #45 was closed without merging. Select View pull request.",
+      );
+    }
+  });
+
+  it("names the numbered link the menu shows when the closed deletion has several requests", () => {
+    const deletion = pane("proposal-closed", {
+      change: "deletion",
+      requests: [
+        byOther,
+        { ...pullRequest(44), author: "mira", byOther: true },
+      ],
+    });
+
+    for (const sentence of [detailSentence, paneDetailSentence]) {
+      expect(plainText(sentence(deletion, CONTEXT))).toBe(
+        "mira's pull request #45 was closed without merging. Select View pull request #45.",
+      );
+    }
   });
 
   it.each<[StageStatus, Partial<HarnessStageRow>]>([

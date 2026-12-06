@@ -178,3 +178,20 @@ export const ClosedDeletion: Story = {
 export const ClosedDeletionRestored: Story = {
   args: { row: closedDeletion(true) },
 };
+
+export const ClosedDeletionByOther: Story = {
+  args: {
+    row: {
+      ...withMenu(
+        stageRow("pending-review", "wizard", "proposal-closed", {
+          change: "deletion",
+          requests: [
+            { ...pullRequest(52, "wizard"), author: "sanne", byOther: true },
+          ],
+          ownsBranch: false,
+        }),
+      ),
+      group: "Pending review",
+    },
+  },
+};
