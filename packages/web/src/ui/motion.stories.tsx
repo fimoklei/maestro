@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
 import { Button } from "./button";
+import { DetailPane, DetailPaneSlot } from "./detail-pane";
 import { SelectionBar } from "./selection-bar";
 
 function FloatInReference() {
@@ -53,6 +54,47 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function PaneEnterReference() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setOpen(true)}>
+          Open the pane
+        </Button>
+      </div>
+      <div style={{ display: "flex", height: 320 }}>
+        <div style={{ flex: 1 }} />
+        <DetailPaneSlot open={open}>
+          {open ? (
+            <DetailPane
+              title="diagnose"
+              activeKey="diagnose"
+              onClose={() => setOpen(false)}
+              getTriggerElement={() => null}
+              initialFocus={null}
+              facts={[{ label: "Type", value: "Skill" }]}
+              paragraph={["Loop for hard bugs and slow paths."]}
+            />
+          ) : null}
+        </DetailPaneSlot>
+      </div>
+    </div>
+  );
+}
+
+export const PaneEnter: Story = {
+  render: () => <PaneEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "220 ms in, 140 ms out. Close the pane, then press Open the pane: it slides in 14px from the right while it fades in, and slides out 8px while it fades out.",
       },
     },
   },

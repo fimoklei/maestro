@@ -160,6 +160,8 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - pane-enter: the detail pane opening and closing. Selecting another row
+    while it is open moves nothing.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

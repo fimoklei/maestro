@@ -261,7 +261,7 @@ export function TableScreen<T extends RowData>({
             <div
               className={cn(
                 "relative flex min-h-0 min-w-0 flex-1 flex-col",
-                openRow !== null && "@max-[44rem]:hidden",
+                "@max-[44rem]:[&:has(+[data-pane-slot])]:hidden",
               )}
             >
               {outcome == null ? null : (
@@ -347,19 +347,19 @@ export function TableScreen<T extends RowData>({
                 </>
               )}
             </div>
-            {openRow !== null && pane !== undefined ? (
-              <DetailPaneSlot>
-                {pane(openRow, {
-                  position:
-                    openIndex === -1
-                      ? null
-                      : { index: openIndex, count: order.length },
-                  onPage: (step) => open(order[openIndex + step] ?? openId),
-                  onClose: () => open(null),
-                  getTriggerElement,
-                })}
-              </DetailPaneSlot>
-            ) : null}
+            <DetailPaneSlot open={openRow !== null && pane !== undefined}>
+              {openRow !== null && pane !== undefined
+                ? pane(openRow, {
+                    position:
+                      openIndex === -1
+                        ? null
+                        : { index: openIndex, count: order.length },
+                    onPage: (step) => open(order[openIndex + step] ?? openId),
+                    onClose: () => open(null),
+                    getTriggerElement,
+                  })
+                : null}
+            </DetailPaneSlot>
           </div>
           {children}
         </Panel>
