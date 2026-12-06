@@ -86,6 +86,14 @@ export function useHarnessStages() {
     await removeGitTempTree(base);
   });
 
+  const cloneTeammate = async (): Promise<string> => {
+    const dir = join(base, "teammate");
+    await run("git", ["clone", "-q", remote, dir]);
+    await git(dir, "config", "user.email", "mira@example.com");
+    await git(dir, "config", "user.name", "Mira");
+    return dir;
+  };
+
   const makeApp = () =>
     nodeApp(
       { HOME: base, MAESTRO_HOME: base, MAESTRO_INVENTORY_PATH: root },
@@ -142,6 +150,7 @@ export function useHarnessStages() {
       return review;
     },
     writeSkill,
+    cloneTeammate,
     makeApp,
     refresh,
     read,
