@@ -118,3 +118,26 @@
     animation: count-roll-in var(--motion-count-roll) var(--motion-ease-enter);
   }
 }
+
+@keyframes pane-enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes pane-exit {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="pane-enter"][data-state="open"] {
+    animation: pane-enter var(--motion-pane-enter) var(--motion-ease-enter);
+  }
+  [data-motion="pane-enter"][data-state="closed"] {
+    animation: pane-exit var(--motion-pane-enter-exit) var(--motion-ease-exit)
+      forwards;
+  }
+}

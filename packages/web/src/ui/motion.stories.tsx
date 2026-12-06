@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
 import { BandRow } from "./band";
 import { Button } from "./button";
+import { DetailPane, DetailPaneSlot } from "./detail-pane";
 import { SelectionBar } from "./selection-bar";
 
 function FloatInReference() {
@@ -99,6 +100,47 @@ export const CountRoll: Story = {
       description: {
         story:
           "260 ms. Press Update one target: the Behind count rolls, the old figure leaves upward and the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
+      },
+    },
+  },
+};
+
+function PaneEnterReference() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setOpen(true)}>
+          Open the pane
+        </Button>
+      </div>
+      <div style={{ display: "flex", height: 320 }}>
+        <div style={{ flex: 1 }} />
+        <DetailPaneSlot open={open}>
+          {open ? (
+            <DetailPane
+              title="diagnose"
+              activeKey="diagnose"
+              onClose={() => setOpen(false)}
+              getTriggerElement={() => null}
+              initialFocus={null}
+              facts={[{ label: "Type", value: "Skill" }]}
+              paragraph={["Loop for hard bugs and slow paths."]}
+            />
+          ) : null}
+        </DetailPaneSlot>
+      </div>
+    </div>
+  );
+}
+
+export const PaneEnter: Story = {
+  render: () => <PaneEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "220 ms in, 140 ms out. Close the pane, then press Open the pane: it slides in 14px from the right while it fades in, and slides out 8px while it fades out.",
       },
     },
   },

@@ -162,6 +162,8 @@ Pick the form from this table. Add no other form, and no banner.
     appearing. Never a dialog.
   - count-roll: a band 2 summary count whose figure changes while shown. A
     count that appears or leaves does not roll.
+  - pane-enter: the detail pane opening and closing. Selecting another row
+    while it is open moves nothing.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**
