@@ -429,11 +429,11 @@ describe("Deploy-state — Update target on the global target", () => {
       within(dialog)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Changed · 1", "Removed by this release · 1", "Unchanged (1)"]);
+    ).toEqual(["Changed · 1", "Removed by this release · 1", "Unchanged · 1"]);
     expect(within(dialog).queryByText("Updated")).toBeNull();
     expect(
-      within(dialog).getByText("Unchanged (1)").closest("details"),
-    ).not.toHaveAttribute("open");
+      within(dialog).getByRole("button", { name: "Unchanged · 1" }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("labels Update target by Global, the one target every folder follows", async () => {

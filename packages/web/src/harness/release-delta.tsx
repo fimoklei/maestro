@@ -15,7 +15,7 @@ const ORDER: readonly HarnessChange[] = [
 const COLUMNS = [
   { name: PENDING_RELEASE_COLUMNS.name, width: null },
   { name: PENDING_RELEASE_COLUMNS.change, width: 20 },
-  { name: PENDING_RELEASE_COLUMNS.author, width: 20 },
+  { name: PENDING_RELEASE_COLUMNS.author, width: 32 },
 ];
 
 const movementName = (movement: PendingMovement): string => {

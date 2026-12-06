@@ -11,7 +11,7 @@ const meta = {
         kind: "added",
         change: "addition",
         name: "research",
-        author: "Grace",
+        author: "Grace Brewster Murray Hopper",
       },
       {
         type: "skill",
@@ -33,7 +33,7 @@ const meta = {
         kind: "removed",
         change: "deletion",
         name: "grilling",
-        author: "Linus",
+        author: "Maestro fixture",
       },
     ],
   },

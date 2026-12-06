@@ -32,6 +32,7 @@ export function ChoiceCards<V extends string>({
         label={label}
         count={null}
         dot={null}
+        note={null}
         fold={null}
       />
       <div className="flex flex-wrap gap-inline px-dialog">

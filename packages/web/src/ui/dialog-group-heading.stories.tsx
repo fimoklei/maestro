@@ -11,7 +11,14 @@ const meta = {
       </div>
     ),
   ],
-  args: { as: "h3", label: "To deploy", count: 2, dot: null, fold: null },
+  args: {
+    as: "h3",
+    label: "To deploy",
+    count: 2,
+    dot: null,
+    note: null,
+    fold: null,
+  },
 } satisfies Meta<typeof DialogGroupHeading>;
 
 export default meta;

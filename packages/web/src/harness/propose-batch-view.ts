@@ -85,7 +85,7 @@ export const confirmationGroups = (items: readonly BatchItem[]) =>
   byChange(items, (item) => ({
     key: keyOf(item),
     name: item.name,
-    slots: [TYPE_WORD[item.type]],
+    slots: [TYPE_WORD[item.type], null],
   })).map(({ change, ...group }) => ({
     ...group,
     folded: change !== "deletion",

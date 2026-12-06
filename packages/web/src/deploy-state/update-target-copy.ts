@@ -65,9 +65,6 @@ export const [
   NEW_IN_THIS_RELEASE,
 ] = SECTION_HEADINGS;
 
-export const foldedHeading = (heading: string, count: number): string =>
-  `${heading} (${count})`;
-
 export const NOT_ADDED = "not added";
 
 // Maestro's own reading from content hashes, never apm's.

@@ -39,7 +39,6 @@ import {
   consentLabel,
   consentPlace,
   consentSentence,
-  foldedHeading,
   KEEP_WORK_BY_IMPORTING,
   LOADING_PREVIEW,
   NEW_IN_THIS_RELEASE,
@@ -440,14 +439,16 @@ function Folds({
     <div className="flex flex-col gap-inline">
       {unchanged.length > 0 ? (
         <DialogFold
-          heading={foldedHeading(UNCHANGED, unchanged.length)}
+          label={UNCHANGED}
+          count={unchanged.length}
           note={null}
           items={unchanged.map((name) => ({ name, url: null }))}
         />
       ) : null}
       {added.length > 0 ? (
         <DialogFold
-          heading={foldedHeading(NEW_IN_THIS_RELEASE, added.length)}
+          label={NEW_IN_THIS_RELEASE}
+          count={added.length}
           note={NOT_ADDED}
           items={added}
         />

@@ -51,4 +51,12 @@ describe("DialogTable", () => {
     ).toEqual(["research", "Added", "Grace"]);
     expect(second).toHaveTextContent(/^tddChangedAda$/);
   });
+
+  it("keeps a text cell on one line with its full text on hover", () => {
+    table();
+
+    const author = screen.getByRole("cell", { name: "Grace" });
+    expect(author).toHaveAttribute("title", "Grace");
+    expect(author).toHaveClass("truncate");
+  });
 });

@@ -113,6 +113,7 @@ export function RemoveSkillDialog({
         }
         count={null}
         dot={null}
+        note={null}
         fold={null}
       />
       <GroupedList

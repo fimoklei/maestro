@@ -94,6 +94,7 @@ function Group({ group }: { group: ReportGroup }) {
         label={group.label}
         count={count}
         dot={group.tone}
+        note={null}
         fold={null}
       />
       <ul className={DIALOG_LIST}>

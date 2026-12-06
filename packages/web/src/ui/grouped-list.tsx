@@ -141,6 +141,7 @@ function FoldingGroup({
           label={group.legend}
           count={null}
           dot={null}
+          note={null}
           fold={{ open, controls: listId, onToggle: () => setOpen(!open) }}
         />
         <ul
@@ -198,6 +199,7 @@ function Group({
             label={group.legend}
             count={null}
             dot={null}
+            note={null}
             fold={null}
           />
         )}

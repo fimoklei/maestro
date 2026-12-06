@@ -64,6 +64,7 @@ export const Groups: Story = {
           label="To deploy"
           count={2}
           dot={null}
+          note={null}
           fold={null}
         />
         <ul className={DIALOG_LIST}>
@@ -86,6 +87,7 @@ export const Groups: Story = {
           label="Already up to date"
           count={1}
           dot={null}
+          note={null}
           fold={null}
         />
         <ul className={DIALOG_LIST}>
@@ -112,6 +114,7 @@ export const ReportGroups: Story = {
           label="Not proposed"
           count={1}
           dot="failed"
+          note={null}
           fold={null}
         />
         <ul className={DIALOG_LIST}>
@@ -131,6 +134,7 @@ export const ReportGroups: Story = {
           label="Proposed"
           count={2}
           dot="good"
+          note={null}
           fold={null}
         />
         <ul className={DIALOG_LIST}>

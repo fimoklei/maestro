@@ -35,6 +35,7 @@ export function DialogTable({
           label={heading.label}
           count={heading.count}
           dot={null}
+          note={null}
           fold={null}
         />
       )}
@@ -86,8 +87,9 @@ export function DialogTable({
                 <td
                   // biome-ignore lint/suspicious/noArrayIndexKey: a cell is its column
                   key={column}
+                  title={typeof cell === "string" ? cell : undefined}
                   className={cn(
-                    "px-inline py-tight align-middle wrap-break-word",
+                    "truncate px-inline py-tight align-middle",
                     EDGE,
                     column === 0
                       ? "font-medium text-gray-12 text-row"

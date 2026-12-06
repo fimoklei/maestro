@@ -29,7 +29,6 @@ export type ProposeBatchStep =
 // The type and the outcome, in spacing steps: 88px and 72px, as the release
 // dialog and the Harness pull-request column set them.
 const RUNNING_SLOTS = [22, 18];
-const TYPE_SLOT = [22];
 
 const missingOf = (report: BatchReport) =>
   report.proposed.filter((each) => each.pullRequest.state === "missing").length;
@@ -144,7 +143,7 @@ export function ProposeBatchDialog({
           <GroupedList
             groups={confirmationGroups(items)}
             checklist={null}
-            slots={TYPE_SLOT}
+            slots={RUNNING_SLOTS}
             live={null}
           />
         ) : ended !== null ? (

@@ -12,7 +12,8 @@ const meta = {
     ),
   ],
   args: {
-    heading: "Unchanged (3)",
+    label: "Unchanged",
+    count: 3,
     note: null,
     items: [
       { name: "grill", url: null },
@@ -30,7 +31,8 @@ export const Plain: Story = {};
 
 export const WithNoteAndLinks: Story = {
   args: {
-    heading: "New in this release (1)",
+    label: "New in this release",
+    count: 1,
     note: "not added",
     items: [
       {

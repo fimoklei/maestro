@@ -11,12 +11,14 @@ export function DialogGroupHeading({
   label,
   count,
   dot,
+  note,
   fold,
 }: {
   as: "legend" | "h3" | "h4";
   label: string;
   count: number | null;
   dot: StatusFamily | null;
+  note: string | null;
   fold: GroupFold | null;
 }) {
   const name = (
@@ -51,6 +53,12 @@ export function DialogGroupHeading({
           <Icon of={fold.open ? ChevronDown : ChevronRight} />
           {name}
         </button>
+      )}
+      {note === null ? null : (
+        <span className="inline-flex min-h-6 items-center whitespace-pre font-normal">
+          <span aria-hidden="true">· </span>
+          {note}
+        </span>
       )}
     </Tag>
   );

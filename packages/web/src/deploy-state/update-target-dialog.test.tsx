@@ -230,7 +230,7 @@ describe("UpdateTargetDialog", () => {
 
     expect(within(rowOf("grill")).getByText("Unchanged")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 3, name: "Unchanged (2)" }),
+      screen.getByRole("button", { name: "Unchanged · 2" }),
     ).toBeInTheDocument();
   });
 
@@ -240,11 +240,13 @@ describe("UpdateTargetDialog", () => {
       copyReceipt: "b".repeat(64),
     });
 
-    const folds = screen.getAllByRole("group") as HTMLDetailsElement[];
-    expect(folds.map((fold) => fold.open)).toStrictEqual([false, false]);
+    const folds = [
+      screen.getByRole("button", { name: "Unchanged · 3" }),
+      screen.getByRole("button", { name: "New in this release · 1" }),
+    ];
     expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-    ).toStrictEqual(["Unchanged (3)", "New in this release (1)"]);
+      folds.map((fold) => fold.getAttribute("aria-expanded")),
+    ).toStrictEqual(["false", "false"]);
     const keep = screen.getByText(
       "To keep the edits instead, cancel this update and select Import local edits.",
     );
@@ -252,8 +254,11 @@ describe("UpdateTargetDialog", () => {
     expect(follows(folds[1] as Node, keep)).toBe(true);
   });
 
-  it("links a changed and a new skill to its folder at the chosen release", () => {
+  it("links a changed and a new skill to its folder at the chosen release", async () => {
     show();
+    await userEvent.click(
+      screen.getByRole("button", { name: "New in this release · 1" }),
+    );
 
     expect(
       screen
@@ -282,8 +287,8 @@ describe("UpdateTargetDialog", () => {
     show();
 
     const section = screen
-      .getByRole("heading", { level: 3, name: "New in this release (1)" })
-      .closest("details") as HTMLElement;
+      .getByRole("button", { name: "New in this release · 1" })
+      .closest("h3") as HTMLElement;
     expect(within(section).queryByRole("checkbox")).toBeNull();
     expect(within(section).getByText("not added")).toBeTruthy();
   });
@@ -484,7 +489,7 @@ describe("UpdateTargetDialog outcome", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Changed · 2", "Removed by this release · 1", "Unchanged (3)"]);
+    ).toEqual(["Changed · 2", "Removed by this release · 1", "Unchanged · 3"]);
     expect(within(reportGroup("Changed")).getByText("jobs")).toBeVisible();
     expect(
       within(reportGroup("Removed by this release")).getByText("review"),

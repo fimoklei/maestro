@@ -12,6 +12,7 @@ describe("DialogGroupHeading", () => {
           label="Not proposed"
           count={1}
           dot="failed"
+          note={null}
           fold={null}
         />
       </fieldset>,
@@ -29,6 +30,7 @@ describe("DialogGroupHeading", () => {
         label="To deploy · 2"
         count={null}
         dot={null}
+        note={null}
         fold={null}
       />,
     );
@@ -47,6 +49,7 @@ describe("DialogGroupHeading", () => {
           label="Added · 2"
           count={null}
           dot={null}
+          note={null}
           fold={{ open: true, controls: "rows", onToggle }}
         />
       </fieldset>,

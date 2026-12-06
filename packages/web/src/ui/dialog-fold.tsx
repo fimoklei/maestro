@@ -1,28 +1,41 @@
+import { useId, useState } from "react";
+import { DialogGroupHeading } from "./dialog-group-heading";
 import { GitHubMarkLink } from "./github-mark-link";
 
 type DialogFoldItem = { name: string; url: string | null };
 
 export function DialogFold({
-  heading,
+  label,
+  count,
   note,
   items,
 }: {
-  heading: string;
+  label: string;
+  count: number;
   note: string | null;
   items: readonly DialogFoldItem[];
 }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   return (
-    <details className="flex flex-col gap-tight">
-      <summary className="cursor-pointer font-ui text-gray-11 text-meta hover:text-gray-12 motion-safe:transition-colors">
-        <h3 className="inline font-ui text-inherit text-meta">{heading}</h3>
-        {note === null ? null : (
-          <span className="font-ui text-meta">
-            <span aria-hidden="true"> · </span>
-            <span>{note}</span>
-          </span>
-        )}
-      </summary>
-      <ul className="m-0 flex list-none flex-col gap-tight p-0 pt-tight">
+    <div className="-mx-dialog flex min-w-0 flex-col">
+      <DialogGroupHeading
+        as="h3"
+        label={label}
+        count={count}
+        dot={null}
+        note={note}
+        fold={{ open, controls: listId, onToggle: () => setOpen(!open) }}
+      />
+      <ul
+        id={listId}
+        hidden={!open}
+        className={
+          open
+            ? "m-0 flex list-none flex-col gap-tight px-dialog pt-tight pb-0"
+            : "hidden"
+        }
+      >
         {items.map((item) => (
           <li
             key={item.name}
@@ -39,6 +52,6 @@ export function DialogFold({
           </li>
         ))}
       </ul>
-    </details>
+    </div>
   );
 }
