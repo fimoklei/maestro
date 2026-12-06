@@ -2423,3 +2423,259 @@ describe("DeploySkill's Report of every place", () => {
     });
   });
 });
+
+describe("DeploySkill's rare failure paths", () => {
+  const skills = (...names: string[]) => ({
+    read: async () => ({
+      ok: true as const,
+      primitives: names.map((name) => ({
+        type: "skill" as const,
+        name,
+        description: name,
+        path: `.apm/skills/${name}`,
+        pendingRelease: null,
+      })),
+      unreadTypes: [],
+    }),
+  });
+  const reviewLink = {
+    kind: "skill-folder" as const,
+    path: "/registered/repo/.claude/skills/review",
+  };
+
+  it("reports a deploy that did not start when the repository path cannot be resolved", async () => {
+    const { deps, deployed } = buildDeps({
+      canonicalPath: async () => {
+        throw new Error("realpath failed");
+      },
+    });
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({ ok: false, error: "deploy-not-started" });
+    expect(deployed).toEqual([]);
+  });
+
+  it("deploys without a Report when the places cannot be read back", async () => {
+    const { deps } = buildDeps({
+      outcomes: { read: () => Promise.reject(new Error("disk gone")) },
+    });
+    const deploy = new DeploySkill(deps);
+
+    const single = await deploy.execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+    const batch = await deploy.executeBatch({
+      names: ["tdd"],
+      target: repo("/registered/repo"),
+    });
+
+    expect(single).toEqual({
+      ok: true,
+      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+    });
+    expect(batch).toEqual({
+      target: repo("/registered/repo"),
+      deployed: [{ name: "tdd", version: "v0.5.1" }],
+      attention: [],
+      failed: [],
+    });
+  });
+
+  it("refuses a new skill while a link sits in a deployed skill's folder, before apm", async () => {
+    const { deps, deployed, world } = buildDeps({
+      inventory: skills("tdd", "review"),
+      deployedContent: withLinks(async ({ name }) =>
+        name === "review" ? reviewLink : null,
+      ),
+    });
+    world.seed({ release: "v0.5.1", skills: ["review"] });
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "destination-symlinked",
+      linked: reviewLink,
+    });
+    expect(deployed).toEqual([]);
+  });
+
+  it("refuses a new skill while a hand-made folder sits under a deployed skill, before apm", async () => {
+    const none = deployedCopies([]).content;
+    const { deps, deployed, world } = buildDeps({
+      inventory: skills("tdd", "review"),
+      deployedContent: {
+        readLockfile: (target) => none.readLockfile(target),
+        classify: async (input) =>
+          input.name === "review" ? "hand-made" : none.classify(input),
+        contentDigest: (input) => none.contentDigest(input),
+        linkedDestination: async () => null,
+        handMadeFolders: async ({ name }) =>
+          name === "review" ? ["/registered/repo/.claude/skills/review"] : [],
+      },
+    });
+    world.seed({ release: "v0.5.1", skills: ["review"] });
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "hand-made-skill-folder",
+      handMade: ["/registered/repo/.claude/skills/review"],
+    });
+    expect(deployed).toEqual([]);
+  });
+
+  it("ignores a held row for a skill an earlier check refused", async () => {
+    let divergent: readonly string[] = [];
+    const { deps, deployed } = buildDeps({
+      inventory: skills("tdd", "review"),
+      deployedContent: editedCopies({ tdd: "diverged" }),
+      inventoryGit: {
+        skillExistsAtTag: async () => true,
+        skillDivergesFromTag: async (_tag, name) => divergent.includes(name),
+        readSkillFilesAtTag: async () => null,
+      },
+    });
+    const deploy = new DeploySkill(deps);
+    const held = await deploy.executeBatch({
+      names: ["tdd"],
+      target: repo("/registered/repo"),
+    });
+    divergent = ["review"];
+
+    const report = await deploy.deployAgain({
+      target: repo("/registered/repo"),
+      held: [
+        {
+          name: "tdd",
+          confirmedCopyReceipt: held.attention[0]?.copyReceipt ?? "",
+        },
+        { name: "review", confirmedCopyReceipt: "stale" },
+      ],
+    });
+
+    expect(report.deployed).toEqual([{ name: "tdd", version: "v0.5.1" }]);
+    expect(report.failed).toEqual([
+      { error: "local-diverged-from-tag", names: ["review"] },
+    ]);
+    expect(deployed.map((call) => call.skills)).toEqual([["tdd"]]);
+  });
+
+  it("holds a row without a receipt when its copy reads clean after the install", async () => {
+    const edited = editedCopies({ review: "diverged" });
+    let installs: readonly unknown[] = [];
+    const { deps, deployed } = buildDeps({
+      inventory: skills("tdd", "review"),
+      deployedContent: {
+        readLockfile: (target) => edited.readLockfile(target),
+        classify: async (input) =>
+          installs.length > 0 ? "clean" : edited.classify(input),
+        contentDigest: (input) => edited.contentDigest(input),
+        linkedDestination: async () => null,
+        handMadeFolders: async () => [],
+      },
+    });
+    const deploy = new DeploySkill(deps);
+    installs = deployed;
+
+    const report = await deploy.executeBatch({
+      names: ["tdd", "review"],
+      target: repo("/registered/repo"),
+    });
+
+    expect(report.deployed).toEqual([{ name: "tdd", version: "v0.5.1" }]);
+    expect(report.attention).toEqual([
+      {
+        name: "review",
+        error: "deployed-diverged-from-lock",
+        forceable: true,
+      },
+    ]);
+  });
+
+  it("reports a failed deploy when the pending operation cannot be read after a failure", async () => {
+    const { deps } = buildDeps({
+      apm: {
+        resolveLatestTag: async () => ({ ok: false, reason: "failed" }),
+        deploySkill: async () => ({ ok: true }),
+      },
+    });
+    const pending = deps.selection.pending.bind(deps.selection);
+    let reads = 0;
+    deps.selection.pending = async (key) => {
+      reads += 1;
+      if (reads > 1) {
+        throw new Error("config unreadable");
+      }
+      return pending(key);
+    };
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({ ok: false, error: "deploy-failed" });
+  });
+
+  it("classifies an unmanaged conflict with no hand-made folder by the operation it left", async () => {
+    const { deps, world } = buildDeps();
+    world.refuseWith({ ok: false, reason: "unmanaged-conflict" });
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({ ok: false, error: "deploy-failed" });
+  });
+
+  it("names a link that appears only once the install runs", async () => {
+    let installs: readonly unknown[] = [];
+    const { deps, deployed, world } = buildDeps({
+      deployedContent: withLinks(async () =>
+        installs.length > 0
+          ? {
+              kind: "skill-folder",
+              path: "/registered/repo/.claude/skills/tdd",
+            }
+          : null,
+      ),
+    });
+    installs = deployed;
+    world.refuseWith({ ok: false, reason: "destination-symlinked" });
+
+    const result = await new DeploySkill(deps).execute({
+      type: "skill",
+      name: "tdd",
+      target: repo("/registered/repo"),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "destination-symlinked",
+      linked: {
+        kind: "skill-folder",
+        path: "/registered/repo/.claude/skills/tdd",
+      },
+    });
+  });
+});
