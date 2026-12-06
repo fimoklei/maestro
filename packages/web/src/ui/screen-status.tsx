@@ -12,6 +12,7 @@ export type ScreenStatus = {
   /** Into the one status region: a busy label, a done sentence, or "" for silence. */
   report: (write: string) => void;
   announcement: string;
+  arrival: number | null;
 };
 
 // A screen's read side: skeleton timing and its one status region. The table
@@ -43,6 +44,7 @@ export function useScreenStatus({
     },
     report: setWrite,
     announcement: busy ?? announcement,
+    arrival: skeleton.arrival,
   };
 }
 

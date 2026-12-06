@@ -85,3 +85,21 @@
       backwards;
   }
 }
+
+@keyframes row-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="row-arrive"] {
+    animation: row-arrive var(--motion-row-arrive) var(--motion-ease-enter)
+      calc(
+        (var(--motion-row-arrive-sequence) - var(--motion-row-arrive)) *
+        var(--row-arrive-at, 0)
+      )
+      backwards;
+  }
+}

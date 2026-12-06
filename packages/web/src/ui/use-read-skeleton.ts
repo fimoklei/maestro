@@ -7,13 +7,27 @@ export function useReadSkeleton(reading: boolean): {
   visible: boolean;
   /** The reader pressed Re-read: show the skeleton now, not after 1.3 s. */
   press: () => void;
+  arrival: number | null;
 } {
   const [visible, setVisible] = useState(false);
+  const [arrival, setArrival] = useState<number | null>(null);
   const shownAt = useRef(0);
+  const asked = useRef(true);
 
   const show = useCallback(() => {
     shownAt.current = Date.now();
     setVisible(true);
+  }, []);
+
+  const press = useCallback(() => {
+    asked.current = true;
+    show();
+  }, [show]);
+
+  const hide = useCallback(() => {
+    setVisible(false);
+    if (asked.current) setArrival((count) => (count ?? 0) + 1);
+    asked.current = false;
   }, []);
 
   useEffect(() => {
@@ -24,13 +38,14 @@ export function useReadSkeleton(reading: boolean): {
     if (!reading && visible) {
       const remaining = shownAt.current + HOLD_MS - Date.now();
       if (remaining <= 0) {
-        setVisible(false);
+        hide();
         return;
       }
-      const timer = setTimeout(() => setVisible(false), remaining);
+      const timer = setTimeout(hide, remaining);
       return () => clearTimeout(timer);
     }
-  }, [reading, visible, show]);
+    if (!reading) asked.current = false;
+  }, [reading, visible, show, hide]);
 
-  return { visible, press: show };
+  return { visible, press, arrival };
 }

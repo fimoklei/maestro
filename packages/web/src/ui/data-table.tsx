@@ -35,6 +35,7 @@ import { GridCell } from "./grid-cell";
 import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { lastInputWasPointer } from "./input-modality";
+import { rowArriveMark } from "./motion";
 import {
   ACTIONS_COLUMN_ID,
   type RowMenuControl,
@@ -143,6 +144,7 @@ export interface DataTableProps<T extends RowData> {
   /** Skeleton rows in the table's own shape replace the data. */
   loading?: boolean;
   skeletonRows?: number;
+  arriving?: boolean;
   /** Rows under a header per group, each header naming its count. */
   groups?: DataTableGroups<T>;
   /** The row ids in the order shown, after sorting and grouping. */
@@ -166,6 +168,7 @@ export function DataTable<T extends RowData>({
   columnVisibility,
   loading = false,
   skeletonRows = 12,
+  arriving = false,
   groups,
   onRowOrderChange,
   subRows,
@@ -413,6 +416,7 @@ export function DataTable<T extends RowData>({
     const boxed = selection !== undefined && hasBox(row.original);
     const isSelected = selection?.selected.has(id) ?? false;
     const isOpen = id === openRowId;
+    const arrive = arriving ? rowArriveMark(index, rows.length) : undefined;
     const menu: RowMenuControl = {
       open: menuRow === id,
       onOpenChange: (open) => {
@@ -425,6 +429,7 @@ export function DataTable<T extends RowData>({
       <RowMenuControlContext.Provider key={id} value={menu}>
         <tr
           id={rowDomId(index)}
+          {...arrive}
           aria-selected={boxed ? isSelected : undefined}
           aria-current={isOpen || undefined}
           data-active={gridFocused && index === active ? true : undefined}
@@ -517,6 +522,7 @@ export function DataTable<T extends RowData>({
             columnIds={leafColumns.map((column) => column.id)}
             withCheckbox={selection !== undefined}
             parentOpen={isOpen}
+            arrive={arrive}
           />
         )}
       </RowMenuControlContext.Provider>

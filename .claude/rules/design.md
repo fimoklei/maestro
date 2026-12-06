@@ -160,6 +160,8 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - row-arrive: the rows that replace the skeleton after a pressed Re-read or
+    a screen's first read. Never after a read nobody pressed.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

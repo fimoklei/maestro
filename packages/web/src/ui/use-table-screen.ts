@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { rereadLabel } from "./control-labels";
+import { useRowArrive } from "./motion";
 import type { NoticeContent } from "./notice";
 import { plainText } from "./phrase";
 import { useScreenStatus } from "./screen-status";
@@ -41,6 +42,7 @@ export type TableScreenState = {
   reading: boolean;
   settled: boolean;
   skeleton: boolean;
+  arriving: boolean;
   notice: NoticeContent | null;
   announcement: string;
 };
@@ -95,6 +97,7 @@ export function useTableScreen({
       ? null
       : { ...failure, action: { label: rereadLabel(name), onClick: reread } };
   const status = useScreenStatus({ name, reading, notice, busy: null });
+  const arriving = useRowArrive(status.arrival);
   // After the status region's own effect, so a read's announcement landing in
   // the same commit does not drop the done sentence.
   // biome-ignore lint/correctness/useExhaustiveDependencies: status.report is a state setter
@@ -130,6 +133,7 @@ export function useTableScreen({
     reading,
     settled,
     skeleton: status.skeleton,
+    arriving,
     notice,
     announcement: status.announcement,
   };

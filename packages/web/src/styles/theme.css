@@ -117,6 +117,7 @@
   --motion-row-settle: 1600ms;
   --motion-write-pulse: 1400ms;
   --motion-row-arrive: 240ms;
+  --motion-row-arrive-sequence: 400ms;
   --motion-pane-enter: 220ms;
   --motion-pane-enter-exit: 140ms;
   --motion-count-roll: 260ms;

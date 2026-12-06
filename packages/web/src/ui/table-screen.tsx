@@ -305,6 +305,7 @@ export function TableScreen<T extends RowData>({
                     data={visible}
                     getRowId={rowId}
                     loading={state.skeleton}
+                    arriving={state.arriving}
                     skeletonRows={Math.min(rows.length || firstReadRows, 30)}
                     groups={
                       shownGroups === undefined

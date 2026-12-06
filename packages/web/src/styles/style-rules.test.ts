@@ -554,6 +554,20 @@ describe("named motions", () => {
     },
   );
 
+  it("row-arrive's whole sequence lasts as long in the module, theme.css and design.json", () => {
+    const sequence = readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").match(
+      /const ROW_ARRIVE_SEQUENCE = (\d+);/,
+    )?.[1];
+    const entry = motionTokens.find(({ name }) => name === "row-arrive") as
+      | { sequence?: string }
+      | undefined;
+
+    expect(Number(sequence)).toBe(ms(entry?.sequence));
+    expect(themeCss).toMatch(
+      new RegExp(`--motion-row-arrive-sequence:\\s*${sequence}ms;`),
+    );
+  });
+
   it.each(["ease-enter", "ease-exit"])(
     "--motion-%s is the easing in design.json",
     (name) => {
