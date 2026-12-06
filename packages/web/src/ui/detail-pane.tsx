@@ -18,6 +18,7 @@ import { useMotionExit } from "./motion";
 import { Notice, type NoticeContent } from "./notice";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
+import { ScrollRegion } from "./scroll-region";
 import { useDetailPaneFocus } from "./use-detail-pane-focus";
 
 // Where a screen puts its pane (#1065, #1456): beside the table at every
@@ -204,7 +205,7 @@ export function DetailPane({
         </IconButton>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto p-panel">
+        <ScrollRegion className="flex-1 p-panel">
           {shown.length > 0 ? (
             <FactList size="row">
               {shown.map((fact) => (
@@ -294,7 +295,7 @@ export function DetailPane({
             </div>
           ) : null}
           {subList ? <div className="mt-section">{subList}</div> : null}
-        </div>
+        </ScrollRegion>
         {footMenu === null ? null : (
           // Over the content, never past it: a short pane scrolls the menu's list.
           <div className="pointer-events-none absolute inset-x-panel inset-y-tight z-30 flex flex-col justify-end *:pointer-events-auto">

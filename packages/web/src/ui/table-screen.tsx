@@ -25,6 +25,7 @@ import { Notice, type NoticeContent } from "./notice";
 import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
+import { ScrollRegion } from "./scroll-region";
 import { StatusRegion } from "./status-region";
 import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
@@ -301,8 +302,7 @@ export function TableScreen<T extends RowData>({
                 </div>
               )}
               {showTable ? (
-                // biome-ignore lint/a11y/noStaticElementInteractions: it only notes where focus stands; the grid inside is the control
-                <div
+                <ScrollRegion
                   aria-busy={state.reading || undefined}
                   onFocus={() => {
                     focusInTable.current = true;
@@ -312,7 +312,7 @@ export function TableScreen<T extends RowData>({
                     if (event.relatedTarget !== null)
                       focusInTable.current = false;
                   }}
-                  className="min-h-0 flex-1 overflow-auto"
+                  className="flex-1"
                 >
                   <DataTable
                     ref={gridRef}
@@ -359,7 +359,7 @@ export function TableScreen<T extends RowData>({
                   {/* In the scroller: under a short list it follows the last
                       row, under a long one it sticks to the panel's foot. */}
                   {selectionBar}
-                </div>
+                </ScrollRegion>
               ) : (
                 <>
                   {emptyState === undefined ? null : (

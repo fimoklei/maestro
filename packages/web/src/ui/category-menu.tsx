@@ -16,6 +16,7 @@ import { placeFocus } from "./focus-origin";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { Icon } from "./icon";
 import { Notice, type NoticeContent } from "./notice";
+import { ScrollRegion } from "./scroll-region";
 
 /** A press leaves focus where it landed; Escape and a pick return it. */
 export type MenuClosedBy = "escape" | "press" | "picked";
@@ -212,12 +213,12 @@ export function CategoryMenu({
           <Notice trigger="user-action" notice={failure} />
         </div>
       )}
-      <div
+      <ScrollRegion
         id={listId}
         role="listbox"
         aria-label={label}
         // A long list scrolls inside the menu, never past the panel.
-        className="flex max-h-64 min-h-0 flex-col overflow-y-auto"
+        className="flex max-h-64 flex-col"
       >
         {options.map((option, index) => {
           const selected = isCurrent(option, current);
@@ -269,7 +270,7 @@ export function CategoryMenu({
             </Fragment>
           );
         })}
-      </div>
+      </ScrollRegion>
     </fieldset>
   );
 }

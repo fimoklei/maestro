@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { cn } from "../ui/cn";
 import { NavItem } from "../ui/nav-item";
+import { ScrollRegion } from "../ui/scroll-region";
 import { HarnessButton } from "./harness-button";
 import { LogoLink } from "./logo-link";
 import { SCREEN_GROUPS } from "./screens";
@@ -14,10 +15,11 @@ export function Sidebar({ className }: { className?: string }) {
   const counters = useSidebarCounters();
 
   return (
-    <aside
+    <ScrollRegion
+      as="aside"
       aria-label="Navigation"
       className={cn(
-        "flex w-sidebar shrink-0 flex-col gap-panel overflow-y-auto px-cell pt-inline pb-panel",
+        "flex w-sidebar shrink-0 flex-col gap-panel px-cell pt-inline pb-panel",
         className,
       )}
     >
@@ -51,6 +53,6 @@ export function Sidebar({ className }: { className?: string }) {
           </nav>
         </div>
       ))}
-    </aside>
+    </ScrollRegion>
   );
 }

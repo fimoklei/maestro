@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import { cn } from "../ui/cn";
 import { Icon } from "../ui/icon";
 import { NavItem } from "../ui/nav-item";
+import { ScrollRegion } from "../ui/scroll-region";
 import { BACK_TO_APP, PERSONAL, SETTINGS } from "./settings-copy";
 import type { SettingsPage, SettingsPageSignal } from "./settings-pages";
 
@@ -26,10 +27,11 @@ export function SettingsSidebar({
   className?: string;
 }) {
   return (
-    <aside
+    <ScrollRegion
+      as="aside"
       aria-label={SETTINGS}
       className={cn(
-        "flex w-sidebar shrink-0 flex-col gap-tight overflow-y-auto p-inline",
+        "flex w-sidebar shrink-0 flex-col gap-tight p-inline",
         className,
       )}
     >
@@ -54,6 +56,6 @@ export function SettingsSidebar({
           ))}
         </nav>
       </div>
-    </aside>
+    </ScrollRegion>
   );
 }

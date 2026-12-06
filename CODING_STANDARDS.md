@@ -90,6 +90,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
+| Only `ScrollRegion` makes an element scroll | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → scroll regions) |
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
