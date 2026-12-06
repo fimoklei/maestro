@@ -173,6 +173,8 @@ Pick the form from this table. Add no other form, and no banner.
   Display in band 2, icon-only; a row's actions in its ⋮ menu and at the foot
   of its detail pane; actions on a selection in the floating selection bar.
 - Put no button in a table row. A link to an external page may sit in one.
+- Open every anchored float (tooltip, hover card, menu, select) below its
+  control.
 - Link a row's own GitHub page from a `GitHub` column: GitHub's mark in slate
   11, named `View {name} on GitHub`, mouse only; the same destination is a ⋮
   item for the keyboard. No GitHub page: empty cell. In a fact, link the value.

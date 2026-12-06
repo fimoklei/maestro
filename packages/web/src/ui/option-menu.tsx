@@ -79,6 +79,7 @@ export function OptionMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           {...motionMark("float-in")}
+          side="bottom"
           align="end"
           sideOffset={4}
           className="z-50 min-w-44 rounded-float border border-gray-7 bg-gray-2 p-tight shadow-float"

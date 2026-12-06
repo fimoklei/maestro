@@ -51,6 +51,7 @@ export function Select({
       <RadixSelect.Portal>
         <RadixSelect.Content
           position="popper"
+          side="bottom"
           align="end"
           sideOffset={4}
           className="z-50 min-w-[var(--radix-select-trigger-width)] rounded-float border border-gray-7 bg-gray-2 p-tight shadow-float"

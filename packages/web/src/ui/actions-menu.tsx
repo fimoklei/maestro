@@ -79,6 +79,7 @@ export function ActionsMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           {...motionMark("float-in")}
+          side="bottom"
           align={fitTrigger ? "start" : "end"}
           sideOffset={4}
           onCloseAutoFocus={(event) => {

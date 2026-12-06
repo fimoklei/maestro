@@ -2,7 +2,13 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { expectDescription, shownTooltip } from "../test-utils";
+import {
+  expectDescription,
+  expectNoFloat,
+  floatHolding,
+  floatSide,
+  shownTooltip,
+} from "../test-utils";
 import { placeFocus } from "./focus-origin";
 import { link, machine, phrase } from "./phrase";
 import { Tooltip } from "./tooltip";
@@ -55,8 +61,7 @@ describe("Tooltip", () => {
       act(() => placeFocus(trigger));
 
       expect(trigger).toHaveFocus();
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+      expectNoFloat();
     });
 
     it("still opens on hover", async () => {
@@ -94,10 +99,7 @@ describe("Tooltip", () => {
 
     await user.tab();
 
-    await shownTooltip();
-    expect(
-      document.querySelector("[data-radix-popper-content-wrapper] [data-side]"),
-    ).toHaveAttribute("data-side", "bottom");
+    expect(floatSide(floatHolding(await shownTooltip()))).toBe("bottom");
   });
 
   it("adds no description that repeats a label-only tooltip's name", async () => {

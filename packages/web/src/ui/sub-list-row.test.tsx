@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   expectDescription,
+  expectNoFloat,
   fakeTimeouts,
   hoverOpen,
   passTime,
@@ -134,10 +135,7 @@ describe("SubListRow", () => {
     act(() => placeFocus(mark));
 
     expect(mark).toHaveFocus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(
-      document.querySelector("[data-radix-popper-content-wrapper]"),
-    ).toBeNull();
+    expectNoFloat();
   });
 
   it("opens the card on hover, holding the whole value where the reading has no line of its own", async () => {
