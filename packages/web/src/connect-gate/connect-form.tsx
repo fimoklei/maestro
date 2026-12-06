@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useId, useRef } from "react";
 import { previewCloneChild } from "../shell/clone-destination-preview";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
+import { placeFocus } from "../ui/focus-origin";
 import { Notice, type NoticeContent } from "../ui/notice";
 import { PathField } from "../ui/path-field";
 import { StatusLine } from "../ui/status-line";
@@ -63,11 +64,11 @@ export function ConnectForm({
   // the sentence: the host rebuilds the notice each render.
   const refusal = notice?.level === "error" ? notice.message : null;
   useEffect(() => {
-    if (refusal !== null) pathRef.current?.focus();
+    if (refusal !== null) placeFocus(pathRef.current);
   }, [refusal]);
   const cloneRefusal = cloneOpen ? (cloneNotice?.message ?? null) : null;
   useEffect(() => {
-    if (cloneRefusal !== null) cloneRef.current?.focus();
+    if (cloneRefusal !== null) placeFocus(cloneRef.current);
   }, [cloneRefusal]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

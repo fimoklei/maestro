@@ -535,7 +535,6 @@
   "packages/web/src/ui/inline-machine-value.tsx": 2,
   "packages/web/src/ui/inline-name.stories.tsx": 1,
   "packages/web/src/ui/inline-name.tsx": 2,
-  "packages/web/src/ui/input-modality.ts": 3,
   "packages/web/src/ui/logo.test.tsx": 1,
   "packages/web/src/ui/machine-value.stories.tsx": 1,
   "packages/web/src/ui/machine-value.tsx": 1,

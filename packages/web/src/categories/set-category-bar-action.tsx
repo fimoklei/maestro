@@ -4,6 +4,7 @@ import { Button } from "../ui/button";
 import type { MenuClosedBy } from "../ui/category-menu";
 import { cn } from "../ui/cn";
 import { SET_CATEGORY } from "../ui/control-labels";
+import { placeFocus } from "../ui/focus-origin";
 import { ScreenFocusContext } from "../ui/screen-focus";
 import { SetCategoryMenu } from "./set-category-menu";
 
@@ -44,7 +45,7 @@ export function SetCategoryBarAction({
       // The bar leaves with the selection, so focus goes back to the screen.
       screenFocus?.();
       onSelectionSpent();
-    } else if (via !== "press") button.current?.focus();
+    } else if (via !== "press") placeFocus(button.current);
   };
   useLayoutEffect(() => {
     const element = menu.current;

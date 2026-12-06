@@ -25,6 +25,7 @@ import {
   IMPORT_SKILLS,
 } from "../ui/control-labels";
 import { DialogSlot } from "../ui/dialog-slot";
+import { placeFocus } from "../ui/focus-origin";
 import { useFreshnessLine } from "../ui/freshness";
 import { GatedButton } from "../ui/gated-button";
 import { GitHubMark } from "../ui/github-mark-link";
@@ -730,7 +731,7 @@ function Notices({
     const next = candidates.find(
       (each) => each !== shown && each.notice !== null,
     );
-    if (next?.clear === undefined) rereadRef.current?.focus();
+    if (next?.clear === undefined) placeFocus(rereadRef.current);
     clear?.();
   };
   // The region outlives its content, so a read that failed on open is

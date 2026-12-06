@@ -1,6 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { type ReactNode, useRef } from "react";
 import { cn } from "./cn";
+import { placeFocus } from "./focus-origin";
 import { motionMark } from "./motion";
 
 /**
@@ -41,7 +42,7 @@ export function AnchoredFloat({
           collisionPadding={16}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            anchorBox.current?.querySelector("button")?.focus();
+            placeFocus(anchorBox.current?.querySelector("button"));
           }}
           onEscapeKeyDown={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
