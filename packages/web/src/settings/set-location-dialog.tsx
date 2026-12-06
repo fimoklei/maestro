@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Dialog } from "../ui/dialog";
+import { placeFocus } from "../ui/focus-origin";
 import type { NoticeContent } from "../ui/notice";
 import { PathField } from "../ui/path-field";
 import type { FolderChooser } from "../ui/use-folder-chooser";
@@ -31,7 +32,7 @@ export function SetLocationDialog({
   // A refused set hands focus back to the field to fix (#214).
   const refusal = notice?.level === "error" ? notice.label : null;
   useEffect(() => {
-    if (refusal !== null) fieldRef.current?.focus();
+    if (refusal !== null) placeFocus(fieldRef.current);
   }, [refusal]);
 
   return (

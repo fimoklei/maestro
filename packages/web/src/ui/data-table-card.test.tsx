@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { focusByKeyboard, sentence } from "../test-utils";
 import { createDataTableColumns, DataTable } from "./data-table";
+import { placeFocus } from "./focus-origin";
 import { reading } from "./status-reading";
 
 type Seed = { name: string; ripe: boolean };
@@ -170,6 +171,18 @@ describe("DataTable — a declared card", () => {
     // A press elsewhere, such as a detail pane's ✕, hands focus back to the grid.
     fireEvent.pointerDown(document.body, { pointerType: "mouse" });
     act(() => grid().focus());
+    expect(screen.queryByText("The pear is Ripe.")).toBeNull();
+
+    fireEvent.keyDown(grid(), { key: "ArrowDown" });
+    expect(screen.getByText("The apple is Green.")).toBeInTheDocument();
+  });
+
+  it("keeps the keyboard card closed when the cockpit places focus after a key, until a key moves the cursor", () => {
+    renderSeeds();
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    act(() => placeFocus(grid()));
+    expect(grid()).toHaveFocus();
     expect(screen.queryByText("The pear is Ripe.")).toBeNull();
 
     fireEvent.keyDown(grid(), { key: "ArrowDown" });

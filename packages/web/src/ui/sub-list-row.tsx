@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ActionsMenuItem } from "./actions-menu";
 import { cn } from "./cn";
 import { DataTableCard } from "./data-table-card";
+import { focusWasPlaced } from "./focus-origin";
 import { MachineValue } from "./machine-value";
 import { type Copy, plainText } from "./phrase";
 import { RowMenu } from "./row-menu";
@@ -141,7 +142,9 @@ function Mark({ mark, value }: { mark: RowMark | null; value: SubListValue }) {
             }
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a hover card trigger, so its reading opens from the keyboard too (#1068)
             tabIndex={0}
-            onFocus={() => setFocused(true)}
+            onFocus={(event) =>
+              setFocused(!focusWasPlaced(event.currentTarget))
+            }
             onBlur={() => setFocused(false)}
           >
             {mark.glyph}

@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn";
+import { placeFocus } from "./focus-origin";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 
@@ -29,7 +30,7 @@ export function SearchBox({
   const shown = !compact || open;
 
   useEffect(() => {
-    if (compact && open) field.current?.focus();
+    if (compact && open) placeFocus(field.current);
   }, [compact, open]);
 
   return (
@@ -67,7 +68,7 @@ export function SearchBox({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={(event) => {
-            if (compact && event.key === "Escape") opener.current?.focus();
+            if (compact && event.key === "Escape") placeFocus(opener.current);
           }}
           placeholder={label}
           className="h-control w-full rounded-control border border-gray-9 bg-gray-1 pr-inline pl-7 font-ui text-gray-12 text-row placeholder:text-gray-11"

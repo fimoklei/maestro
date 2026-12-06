@@ -4,6 +4,7 @@ import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { CANCEL, CLOSE } from "./dialog-copy";
+import { placeFocus } from "./focus-origin";
 import { GatedButton } from "./gated-button";
 import { Notice, type NoticeContent } from "./notice";
 import { ScreenFocusContext } from "./screen-focus";
@@ -158,7 +159,7 @@ export function Dialog({
               const landing =
                 panelRef.current?.querySelector<HTMLElement>(target);
               // Opened by mouse, Cancel would otherwise take focus unseen.
-              (landing ?? panelRef.current)?.focus({ focusVisible: danger });
+              placeFocus(landing ?? panelRef.current, { focusVisible: danger });
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -178,7 +179,7 @@ export function Dialog({
                 opener !== document.body &&
                 opener.isConnected
               ) {
-                opener.focus();
+                placeFocus(opener);
               } else {
                 screenFocus?.();
               }

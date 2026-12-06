@@ -32,10 +32,14 @@ import { keyHint } from "./data-table-copy";
 import { DataTableName } from "./data-table-name";
 import { type DataTableSubRow, DataTableSubRows } from "./data-table-sub-row";
 import { fitColumns } from "./fit-columns";
+import {
+  focusWasPlaced,
+  lastInputWasPointer,
+  placeFocus,
+} from "./focus-origin";
 import { GridCell } from "./grid-cell";
 import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
-import { lastInputWasPointer } from "./input-modality";
 import { rowArriveMark, rowSettleMark, useMotionCue } from "./motion";
 import {
   ACTIONS_COLUMN_ID,
@@ -261,7 +265,7 @@ export function DataTable<T extends RowData>({
   const restoreFocus = () => {
     if (!menuOpenedByKey.current) return false;
     menuOpenedByKey.current = false;
-    document.getElementById(gridId)?.focus();
+    placeFocus(document.getElementById(gridId));
     return true;
   };
   const openActiveMenu = () => {
@@ -576,7 +580,9 @@ export function DataTable<T extends RowData>({
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return;
           setGridFocused(true);
-          setKeyboardFocus(!lastInputWasPointer());
+          setKeyboardFocus(
+            !lastInputWasPointer() && !focusWasPlaced(event.currentTarget),
+          );
         }}
         onBlur={(event) => {
           if (event.target === event.currentTarget) setGridFocused(false);

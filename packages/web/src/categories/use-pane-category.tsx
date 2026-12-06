@@ -1,6 +1,7 @@
 import type { CategoryList, HarnessPrimitiveType } from "@maestro/core";
 import { useRef, useState } from "react";
 import type { MenuClosedBy } from "../ui/category-menu";
+import { placeFocus } from "../ui/focus-origin";
 import type { FootItem } from "../ui/foot-actions";
 import { SetCategoryMenu } from "./set-category-menu";
 
@@ -23,7 +24,7 @@ export function usePaneCategory({
   const button = useRef<HTMLButtonElement>(null);
   const close = (via: MenuClosedBy) => {
     setOpen(false);
-    if (via !== "press") button.current?.focus();
+    if (via !== "press") placeFocus(button.current);
   };
   return {
     /** Set category is offered once the categories are read. */

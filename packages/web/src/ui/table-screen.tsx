@@ -17,6 +17,7 @@ import { rereadLabel } from "./control-labels";
 import { DataTable, type DataTableProps, type RowGroups } from "./data-table";
 import { DetailPaneSlot } from "./detail-pane";
 import { EmptyState, type EmptyStateProps } from "./empty-state";
+import { placeFocus } from "./focus-origin";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 import { useMotionCue } from "./motion";
@@ -212,15 +213,16 @@ export function TableScreen<T extends RowData>({
   const focusInTable = useRef(false);
   const toRow = useRef(() => {});
   toRow.current = () =>
-    (showTable && visible.length > 0
-      ? gridRef.current
-      : state.rereadRef.current
-    )?.focus();
+    placeFocus(
+      showTable && visible.length > 0
+        ? gridRef.current
+        : state.rereadRef.current,
+    );
   const refocus = useCallback(() => {
     const heading = frameRef.current?.querySelector<HTMLElement>(
       "[data-pane-heading]",
     );
-    if (heading) heading.focus();
+    if (heading) placeFocus(heading);
     else toRow.current();
   }, []);
   const shownIds = visible.map(rowId).join("\n");
@@ -230,7 +232,7 @@ export function TableScreen<T extends RowData>({
     visible.some((row) => rowId(row) === state.addedId);
   useEffect(() => {
     if (!addedShown) return;
-    gridRef.current?.focus();
+    placeFocus(gridRef.current);
     state.markAdded(null);
   }, [addedShown, state.markAdded]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: fires when the shown rows change
@@ -285,7 +287,7 @@ export function TableScreen<T extends RowData>({
                     notice={outcome.notice}
                     onDismiss={() => {
                       // Nothing follows it: focus goes to Re-read.
-                      state.rereadRef.current?.focus();
+                      placeFocus(state.rereadRef.current);
                       outcome.onDismiss();
                     }}
                   />

@@ -5,6 +5,7 @@ import { CategoryPicker } from "../categories/category-picker";
 import type { HeldCategoryAdd } from "../categories/use-held-category-add";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import { cn } from "../ui/cn";
+import { placeFocus } from "../ui/focus-origin";
 import { FOCUS_RING } from "../ui/focus-ring";
 import { HOVER_TRANSITION } from "../ui/hover-transition";
 import { Icon } from "../ui/icon";
@@ -67,11 +68,11 @@ export function MoveToField({
           onPick={(picked) => {
             onChange(picked);
             setOpen(false);
-            button.current?.focus();
+            placeFocus(button.current);
           }}
           onClose={(via) => {
             setOpen(false);
-            if (via === "escape") button.current?.focus();
+            if (via === "escape") placeFocus(button.current);
           }}
         />
       ) : null}

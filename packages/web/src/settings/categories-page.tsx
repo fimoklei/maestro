@@ -17,6 +17,7 @@ import {
   useHarnessCategories,
 } from "../categories/use-categories";
 import { EmptyState } from "../ui/empty-state";
+import { placeFocus } from "../ui/focus-origin";
 import { GatedButton } from "../ui/gated-button";
 import { Icon } from "../ui/icon";
 import { IconButton } from "../ui/icon-button";
@@ -67,7 +68,7 @@ export function CategoriesPage() {
   // dialog has handed focus back.
   useEffect(() => {
     if (selected === null) return;
-    const frame = requestAnimationFrame(() => selectedRef.current?.focus());
+    const frame = requestAnimationFrame(() => placeFocus(selectedRef.current));
     return () => cancelAnimationFrame(frame);
   }, [selected]);
 
@@ -86,7 +87,7 @@ export function CategoriesPage() {
         "li button[aria-haspopup]",
       ) ?? [];
     const stood = menus[deletedAt.current] ?? menus[menus.length - 1];
-    (stood ?? rereadRef.current)?.focus();
+    placeFocus(stood ?? rereadRef.current);
   };
 
   const list = categories.data?.categories ?? [];
