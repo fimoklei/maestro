@@ -9,6 +9,18 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 
+export function forgetRecordedHashes(lockfilePath, skill) {
+  const recorded = new RegExp(`^ {4}\\S+/skills/${skill}/\\S*: sha256:`);
+  const text = readFileSync(lockfilePath, "utf8");
+  writeFileSync(
+    lockfilePath,
+    text
+      .split("\n")
+      .filter((line) => !recorded.test(line))
+      .join("\n"),
+  );
+}
+
 export function editCopyByHand(skillDir) {
   appendFileSync(
     join(skillDir, "SKILL.md"),

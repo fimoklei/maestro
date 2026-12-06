@@ -18,6 +18,8 @@ and zoom the change touches, and each state you could not reach.
    - `smoke:ready` waits up to 60 s for the cockpit and prints its URL: run it
      straight after `pnpm smoke`, with no wait loop.
    - A newer or older release after seeding → `pnpm smoke:release <tag>`.
+   - A dialog change → `pnpm smoke:dialogs`: it seeds, opens and screenshots
+     every dialog in both themes.
    - A state no scenario seeds, or a write's answer the dialog never asks
      for → stub the route before the action, its body always read from a
      file: `ab network route "<route glob>" --body "$(cat <file>.json)"`;
