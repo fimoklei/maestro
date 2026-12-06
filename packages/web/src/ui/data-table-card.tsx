@@ -52,7 +52,7 @@ export function DataTableCard({
           content.value === undefined ? null : (
             <div className="flex items-center gap-inline">
               {content.reading === undefined ? null : (
-                <StatusBadge reading={content.reading} />
+                <StatusBadge reading={content.reading} busy={false} />
               )}
               {content.value}
             </div>

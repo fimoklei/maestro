@@ -27,6 +27,7 @@ const band = (outcome: "fetched" | null): Band => ({
   facts: [],
   labelsBelowRem: 0,
   countsBelowRem: 0,
+  writing: false,
 });
 
 const placeLine = (key: string) =>

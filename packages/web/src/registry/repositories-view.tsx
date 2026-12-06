@@ -128,6 +128,7 @@ export function RepositoriesView() {
         },
         labelsBelowRem: LABELS_BELOW_REM,
         countsBelowRem: COUNTS_BELOW_REM,
+        writing: false,
       }}
       rereading={screen.reading}
       firstReadRows={8}

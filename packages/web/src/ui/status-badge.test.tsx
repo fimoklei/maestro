@@ -3,19 +3,40 @@ import { describe, expect, it } from "vitest";
 import { StatusBadge } from "./status-badge";
 import { reading } from "./status-reading";
 
+const badgeOf = (word: string) => {
+  const badge = screen
+    .getByText(word)
+    .closest<HTMLElement>("[data-status-badge]");
+  if (badge === null) throw new Error(`no badge for ${word}`);
+  return badge;
+};
+
 describe("StatusBadge", () => {
   it("states the status as a word, readable without colour", () => {
-    render(<StatusBadge reading={reading("Behind", "attention")} />);
+    render(
+      <StatusBadge reading={reading("Behind", "attention")} busy={false} />,
+    );
 
     expect(screen.getByText("Behind")).toBeInTheDocument();
   });
 
-  it("marks the family with a dot, kept out of the name", () => {
-    const { container } = render(
-      <StatusBadge reading={reading("Unknown", "unknown")} />,
+  it("sets the word apart from the dot, so a settling row fades only the word", () => {
+    render(
+      <StatusBadge reading={reading("Behind", "attention")} busy={false} />,
     );
 
-    const dot = screen.getByText("Unknown").firstElementChild;
+    expect(screen.getByText("Behind")).not.toBe(badgeOf("Behind"));
+    expect(screen.getByText("Behind")).not.toContainElement(
+      badgeOf("Behind").firstElementChild as HTMLElement,
+    );
+  });
+
+  it("marks the family with a dot, kept out of the name", () => {
+    const { container } = render(
+      <StatusBadge reading={reading("Unknown", "unknown")} busy={false} />,
+    );
+
+    const dot = badgeOf("Unknown").firstElementChild;
     expect(dot).toHaveAttribute("aria-hidden", "true");
     expect(dot).toHaveClass("size-1.5", "rounded-full");
     expect(container).toHaveTextContent(/^Unknown$/);
@@ -55,9 +76,9 @@ describe("StatusBadge", () => {
   ] as const)(
     "gives a %s reading its family's fill, soft border and dot",
     (family, word, badgeClasses, dotClass) => {
-      render(<StatusBadge reading={reading(word, family)} />);
+      render(<StatusBadge reading={reading(word, family)} busy={false} />);
 
-      const badge = screen.getByText(word);
+      const badge = badgeOf(word);
       expect(badge).toHaveClass("border", "px-inline", ...badgeClasses);
       expect(badge.firstElementChild).toHaveClass(dotClass);
     },

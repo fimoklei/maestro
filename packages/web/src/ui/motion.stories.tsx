@@ -67,6 +67,7 @@ function RowArriveReference() {
         data={SKILLS}
         getRowId={(row) => row.name}
         arriving
+        settled={null}
       />
     </div>
   );
@@ -131,6 +132,7 @@ function CountRollReference() {
           facts: [],
           labelsBelowRem: 0,
           countsBelowRem: 0,
+          writing: false,
         }}
       >
         {null}
@@ -255,7 +257,9 @@ const SETTLING_COLUMNS = createDataTableColumns<SettlingTarget>((helper) => [
   {
     ...helper.accessor("status", {
       header: "Status",
-      cell: ({ row }) => <StatusBadge reading={row.original.status} />,
+      cell: ({ row }) => (
+        <StatusBadge reading={row.original.status} busy={false} />
+      ),
     }),
     status: (row) => row.status,
   },
@@ -271,6 +275,7 @@ const AFTER: SettlingTarget[] = [
   { name: "acme-web", status: reading("Up to date", "good") },
   { name: "acme-api", status: reading("Update failed", "failed") },
   { name: "Global", status: reading("Not deployed", "neutral") },
+  { name: "acme-docs", status: reading("Up to date", "good") },
 ];
 
 function RowSettleReference() {
@@ -287,7 +292,12 @@ function RowSettleReference() {
         columns={SETTLING_COLUMNS}
         data={cue % 2 === 1 ? AFTER : BEFORE}
         getRowId={(row) => row.name}
-        settled={{ rows: ["acme-web", "acme-api", "Global"], cue }}
+        arriving={false}
+        settled={
+          cue === 0
+            ? null
+            : { rows: ["acme-web", "acme-api", "Global", "acme-docs"], cue }
+        }
       />
     </div>
   );
@@ -299,7 +309,7 @@ export const RowSettle: Story = {
     docs: {
       description: {
         story:
-          "Word 140 ms each way, dot 300 ms, glow 1600 ms ease-out. Press Land the write: every touched row settles at once, acme-web glows green, acme-api red, and Global, a Neutral reading, swaps without a glow.",
+          "Word 140 ms each way, dot 300 ms, glow 1600 ms ease-out. Press Land the write: every touched row settles at once, acme-web glows green, acme-api red, acme-docs, a row the write added, glows green as it appears, and Global, a Neutral reading, swaps without a glow. The status word dips by opacity, not colour.",
       },
     },
   },

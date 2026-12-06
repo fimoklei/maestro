@@ -38,6 +38,8 @@ function renderTable(
 ) {
   return render(
     <DataTable
+      arriving={false}
+      settled={null}
       label="Fruit table"
       columns={withMenu()}
       data={fruits}

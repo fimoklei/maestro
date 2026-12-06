@@ -625,7 +625,10 @@ function groupMeta(section: StageSection | undefined) {
       <PhraseText copy={section.meta} />
     )
   ) : (
-    <StatusBadge reading={reading(plainText(section.meta ?? ""), "unknown")} />
+    <StatusBadge
+      reading={reading(plainText(section.meta ?? ""), "unknown")}
+      busy={false}
+    />
   );
 }
 

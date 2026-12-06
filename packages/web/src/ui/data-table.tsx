@@ -36,7 +36,7 @@ import { GridCell } from "./grid-cell";
 import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { lastInputWasPointer } from "./input-modality";
-import { rowArriveMark, useMotionCue } from "./motion";
+import { rowArriveMark, rowSettleMark, useMotionCue } from "./motion";
 import {
   ACTIONS_COLUMN_ID,
   type RowMenuControl,
@@ -147,14 +147,14 @@ export interface DataTableProps<T extends RowData> {
   /** Skeleton rows in the table's own shape replace the data. */
   loading?: boolean;
   skeletonRows?: number;
-  arriving?: boolean;
+  arriving: boolean;
   /** Rows under a header per group, each header naming its count. */
   groups?: DataTableGroups<T>;
   /** The row ids in the order shown, after sorting and grouping. */
   onRowOrderChange?: (ids: string[]) => void;
   /** Read-only rows drawn under a row; the cursor and a click pass them by. */
   subRows?: (row: T) => readonly DataTableSubRow[];
-  settled?: { rows: readonly string[]; cue: number };
+  settled: { rows: readonly string[]; cue: number } | null;
   ref?: Ref<HTMLTableElement>;
 }
 
@@ -172,7 +172,7 @@ export function DataTable<T extends RowData>({
   columnVisibility,
   loading = false,
   skeletonRows = 12,
-  arriving = false,
+  arriving,
   groups,
   onRowOrderChange,
   subRows,
@@ -424,7 +424,7 @@ export function DataTable<T extends RowData>({
     const boxed = selection !== undefined && hasBox(row.original);
     const isSelected = selection?.selected.has(id) ?? false;
     const isOpen = id === openRowId;
-    const arrive = arriving ? rowArriveMark(index, rows.length) : undefined;
+    const arriveMark = arriving ? rowArriveMark(index, rows.length) : undefined;
     const menu: RowMenuControl = {
       open: menuRow === id,
       onOpenChange: (open) => {
@@ -437,9 +437,9 @@ export function DataTable<T extends RowData>({
       <RowMenuControlContext.Provider key={id} value={menu}>
         <SettlingRow
           cue={settled?.rows.includes(id) ? settled.cue : null}
-          family={statusOf?.(row.original)?.family}
+          family={statusOf?.(row.original)?.family ?? null}
           id={rowDomId(index)}
-          {...arrive}
+          {...arriveMark}
           aria-selected={boxed ? isSelected : undefined}
           aria-current={isOpen || undefined}
           data-active={gridFocused && index === active ? true : undefined}
@@ -532,7 +532,7 @@ export function DataTable<T extends RowData>({
             columnIds={leafColumns.map((column) => column.id)}
             withCheckbox={selection !== undefined}
             parentOpen={isOpen}
-            arrive={arrive}
+            arriveMark={arriveMark}
           />
         )}
       </RowMenuControlContext.Provider>
@@ -735,8 +735,9 @@ function SettlingRow({
   cue,
   family,
   ...props
-}: ComponentProps<"tr"> & { cue: number | null; family?: StatusFamily }) {
-  return <tr {...props} {...useMotionCue("row-settle", cue, family)} />;
+}: ComponentProps<"tr"> & { cue: number | null; family: StatusFamily | null }) {
+  const glowing = useMotionCue("row-settle", cue);
+  return <tr {...props} {...(glowing ? rowSettleMark(family) : {})} />;
 }
 
 function CardCell<T>({

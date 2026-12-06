@@ -14,7 +14,9 @@ const columns = createDataTableColumns<Repo>((helper) => [
   helper.accessor("path", { header: "Folder path" }),
   helper.accessor("status", {
     header: "Status",
-    cell: ({ row }) => <StatusBadge reading={row.original.status} />,
+    cell: ({ row }) => (
+      <StatusBadge reading={row.original.status} busy={false} />
+    ),
     meta: { className: "w-50" },
   }),
 ]);
@@ -84,6 +86,7 @@ function Screen({
                 },
                 labelsBelowRem: 0,
                 countsBelowRem: 0,
+                writing: false,
               }
             : undefined
         }

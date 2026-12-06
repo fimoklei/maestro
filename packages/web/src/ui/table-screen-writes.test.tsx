@@ -3,8 +3,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { afterEach, describe, expect, it } from "vitest";
-import { renderWithQuery, sentence } from "../test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  fakeTimeouts,
+  passTime,
+  renderWithQuery,
+  sentence,
+} from "../test-utils";
 import { doneSentence } from "./busy-copy";
 import { createDataTableColumns } from "./data-table";
 import { DetailPane } from "./detail-pane";
@@ -156,7 +161,10 @@ async function startPlanting(answer: Promise<void>, subject: Subject | null) {
 }
 
 // The toast store outlives a render.
-afterEach(() => toast.dismiss());
+afterEach(() => {
+  toast.dismiss();
+  vi.useRealTimers();
+});
 
 describe("a write on a table screen", () => {
   it("spins the pressed control, says its busy label and blocks closing while it runs", async () => {
@@ -550,6 +558,33 @@ describe("row-settle after a write on a table screen", () => {
     await waitFor(() => expect(region()).toHaveTextContent("Removed oak."));
     expect(settleMark("oak")).toBe("row-settle");
     expect(settleMark("elm")).toBeNull();
+  });
+
+  it("marks a row the write added, once the read shows it", async () => {
+    const read = await prune({
+      after: [...TREES, { name: "ash", grove: "north" }],
+      subject: { name: "ash", rows: ["ash"] },
+    });
+
+    read.resolve();
+
+    await waitFor(() => expect(region()).toHaveTextContent("Removed ash."));
+    expect(settleMark("ash")).toBe("row-settle");
+  });
+
+  it("marks no row a fold brings back once the glow has run", async () => {
+    fakeTimeouts();
+    const read = await prune({ after: TREES, subject: OAK });
+    read.resolve();
+    await waitFor(() => expect(region()).toHaveTextContent("Removed oak."));
+    passTime(1600);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Collapse north" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Expand north" }));
+
+    expect(settleMark("oak")).toBeNull();
   });
 
   it("marks every row a batch write touched at once", async () => {

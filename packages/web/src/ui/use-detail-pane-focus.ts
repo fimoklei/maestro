@@ -22,9 +22,9 @@ export function useDetailPaneFocus({
   const initialFocusRef = useRef(initialFocus);
   initialFocusRef.current = initialFocus;
   const dismissedByRef = useRef<DismissedBy | null>(null);
-  const returnFocusRef = useRef(() => {});
 
   useEffect(() => {
+    if (leaving) return;
     // Here, not in the child's autoFocus: an effect re-runs after React's
     // development remount, which would otherwise hand focus back to the table.
     dismissedByRef.current = null;
@@ -39,10 +39,7 @@ export function useDetailPaneFocus({
     const pane = paneRef.current;
     // A lookup, not a resolved element: the row can remount as a new DOM
     // node while this effect doesn't re-run, so it resolves fresh at close.
-    let returned = false;
-    const returnFocus = () => {
-      if (returned) return;
-      returned = true;
+    return () => {
       // A press that closed the pane on another control leaves focus there.
       const active = document.activeElement;
       const pressedElsewhere =
@@ -53,13 +50,7 @@ export function useDetailPaneFocus({
         pane?.contains(active) !== true;
       if (!pressedElsewhere) getTriggerElement(activeKey)?.focus();
     };
-    returnFocusRef.current = returnFocus;
-    return returnFocus;
-  }, [activeKey, getTriggerElement]);
-
-  useEffect(() => {
-    if (leaving) returnFocusRef.current();
-  }, [leaving]);
+  }, [activeKey, getTriggerElement, leaving]);
 
   useDismiss({
     containerRef: paneRef,

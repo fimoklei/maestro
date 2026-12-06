@@ -19,12 +19,13 @@ import { DetailPaneSlot } from "./detail-pane";
 import { EmptyState, type EmptyStateProps } from "./empty-state";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { useMotionCue } from "./motion";
 import { Notice, type NoticeContent } from "./notice";
 import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { StatusRegion } from "./status-region";
-import { saidInRegion, type TableScreenState } from "./use-table-screen";
+import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
 import { ScreenWritesContext } from "./use-write-action";
 import { CLEAR_FILTERS } from "./view-options-copy";
@@ -145,20 +146,19 @@ export function TableScreen<T extends RowData>({
   useLayoutEffect(() => {
     state.inView.current = inView;
   });
-  const [settledFor, setSettledFor] = useState(state.landing);
-  const [settled, setSettled] = useState({
-    rows: [] as readonly string[],
-    cue: 0,
-  });
-  if (state.landing !== null && state.landing !== settledFor) {
-    setSettledFor(state.landing);
-    setSettled({
-      rows: state.landing.flatMap((result) =>
-        saidInRegion(result, inView, state.readFailed) ? result.rows : [],
-      ),
-      cue: settled.cue + 1,
-    });
+  const [glowedWrites, setGlowedWrites] = useState<LandedWrites | null>(null);
+  const [glow, setGlow] = useState<{
+    rows: readonly string[];
+    cue: number | null;
+  }>({ rows: [], cue: null });
+  if (state.landedWrites !== null && state.landedWrites !== glowedWrites) {
+    setGlowedWrites(state.landedWrites);
+    const rows = state.landedWrites
+      .inRegion(inView)
+      .flatMap((result) => ("rows" in result ? result.rows : []));
+    if (rows.length > 0) setGlow({ rows, cue: (glow.cue ?? 0) + 1 });
   }
+  const glowing = useMotionCue("row-settle", glow.cue);
   const writes = useMemo(
     () => ({ report: state.report, settle: state.settle }),
     [state.report, state.settle],
@@ -348,7 +348,11 @@ export function TableScreen<T extends RowData>({
                     onRowOrderChange={setOrder}
                     selection={selection}
                     subRows={subRows}
-                    settled={settled}
+                    settled={
+                      glowing && glow.cue !== null
+                        ? { rows: glow.rows, cue: glow.cue }
+                        : null
+                    }
                   />
                   {/* In the scroller: under a short list it follows the last
                       row, under a long one it sticks to the panel's foot. */}

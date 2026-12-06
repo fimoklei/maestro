@@ -13,7 +13,7 @@ const meta = {
     content: <p className="m-0">Deployed to 2 targets</p>,
     children: (
       <span>
-        <StatusBadge reading={reading("Up to date", "good")} />
+        <StatusBadge reading={reading("Up to date", "good")} busy={false} />
       </span>
     ),
   },

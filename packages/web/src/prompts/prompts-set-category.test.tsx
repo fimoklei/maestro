@@ -197,7 +197,7 @@ describe("Set category on Prompts", () => {
       ).toBeInTheDocument();
     });
 
-    it("sets one category on every selected prompt, says so in a toast and clears the selection", async () => {
+    it("sets one category on every selected prompt, says so in the status region and clears the selection", async () => {
       const posts = stubServer();
       renderPanel();
       await select("standup", "pr-review");
@@ -218,9 +218,10 @@ describe("Set category on Prompts", () => {
         ],
         category: "Writing",
       });
-      expect(
-        await screen.findByText("Category set for 2 prompts."),
-      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(statusRegion()).toHaveTextContent("Category set for 2 prompts."),
+      );
+      expect(document.querySelector("[data-sonner-toast]")).toBeNull();
       await waitFor(() => expect(screen.queryByText("2 selected")).toBeNull());
       expect(
         screen.getByRole("checkbox", { name: "Select standup" }),

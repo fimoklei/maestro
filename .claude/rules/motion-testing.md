@@ -1,6 +1,19 @@
 ---
 paths:
   - "packages/web/src/ui/motion*"
+  - "packages/web/src/styles/style-rules.test.ts"
+  - "packages/web/src/ui/data-table-settle.test.tsx"
+  - "packages/web/src/ui/table-screen*.test.tsx"
+  - "packages/web/src/table-screen-contract.test.tsx"
+  - "packages/web/src/ui/band.test.tsx"
+  - "packages/web/src/ui/detail-pane.test.tsx"
+  - "packages/web/src/ui/toast.test.tsx"
+  - "packages/web/src/ui/anchored-float.test.tsx"
+  - "packages/web/src/ui/actions-menu.test.tsx"
+  - "packages/web/src/ui/option-menu.test.tsx"
+  - "packages/web/src/ui/hover-card.test.tsx"
+  - "packages/web/src/ui/selection-bar.test.tsx"
+  - "packages/web/src/ui/status-badge.test.tsx"
 ---
 
 # Motion tests

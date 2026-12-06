@@ -80,7 +80,7 @@ export const skillsColumns = ({
           return status === null ? (
             <StatusSkeleton />
           ) : (
-            <StatusBadge reading={status} />
+            <StatusBadge reading={status} busy={false} />
           );
         },
         sortFn: (a, b) =>

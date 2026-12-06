@@ -162,6 +162,7 @@ const ORCHARD: Band = {
   },
   labelsBelowRem: 0,
   countsBelowRem: 0,
+  writing: false,
 };
 
 const SEARCH = "Search the fruit";
@@ -309,6 +310,7 @@ describe("TableScreen", () => {
             summary: ORCHARD.summary,
             labelsBelowRem: 0,
             countsBelowRem: 0,
+            writing: false,
           }}
         />,
       );

@@ -45,7 +45,7 @@ export function ImportLocalEditsAction({
         ? { name: one.name, rows: [proposalRow(skillRef(one.name))] }
         : {
             name: { count: landed.length, one: "skill", many: "skills" },
-            rows: [],
+            rows: landed.map((row) => proposalRow(skillRef(row.name))),
           };
     },
     handOver: (written, { outcomes: landed }) => {

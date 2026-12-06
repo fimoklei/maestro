@@ -597,6 +597,50 @@ describe("named motions", () => {
     },
   );
 
+  it("the named motions' keyframes animate opacity, transform and the glow's background only", () => {
+    const animated = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /@keyframes ([a-z-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g,
+      ),
+    ]
+      .filter(([, name]) => !name?.startsWith("connect-gate-"))
+      .flatMap(([, name, body]) =>
+        [...(body ?? "").matchAll(/([a-z-]+):/g)].map(
+          ([, property]) => `${name}: ${property}`,
+        ),
+      )
+      .filter(
+        (entry) =>
+          !/: (?:opacity|transform)$/.test(entry) &&
+          entry !== "row-settle-glow: background-color",
+      );
+
+    expect(animated).toEqual([]);
+  });
+
+  it("motion.css takes every easing from a token", () => {
+    const literal = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /(?:animation|transition)[a-z-]*:([^;{}]*)/g,
+      ),
+    ].flatMap(
+      ([, value]) =>
+        (value ?? "").match(
+          /(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear|cubic-bezier\([^)]*\)|steps\([^)]*\))(?![\w-])/g,
+        ) ?? [],
+    );
+
+    expect(literal).toEqual([]);
+  });
+
+  it.each(
+    [...themeCss.matchAll(/--motion-([a-z-]+)-ease:\s*([^;]+);/g)].map(
+      ([, name, easing]) => [name ?? "", easing ?? ""] as const,
+    ),
+  )("--motion-%s-ease is %s's easing in design.json", (name, easing) => {
+    expect(token(name)?.easing).toBe(easing);
+  });
+
   it("no file but the motion module marks an element's motion", () => {
     const offenders = outsideModule([...files, ...cssFiles])
       .filter(({ source }) => source.includes("data-motion="))

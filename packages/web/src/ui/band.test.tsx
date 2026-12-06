@@ -30,6 +30,7 @@ const band = (
   summary: { freshness, healthy: "In sync", counts },
   labelsBelowRem: 60,
   countsBelowRem: 20,
+  writing: false,
 });
 
 const renderBand = (value: Band) =>

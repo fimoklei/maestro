@@ -117,7 +117,9 @@
   --motion-row-settle: 1600ms;
   --motion-row-settle-word: 140ms;
   --motion-row-settle-dot: 300ms;
+  --motion-row-settle-ease: ease-out;
   --motion-write-pulse: 1400ms;
+  --motion-write-pulse-ease: ease-out;
   --motion-row-arrive: 240ms;
   --motion-row-arrive-sequence: 400ms;
   --motion-pane-enter: 220ms;
@@ -128,6 +130,7 @@
   --motion-toast-in: 240ms;
   --motion-toast-in-exit: 170ms;
   --motion-loop: 1400ms;
+  --motion-loop-ease: linear;
   --motion-spin: 800ms;
   --motion-hover-open: 400ms;
   --motion-hover-close: 150ms;

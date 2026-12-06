@@ -4,7 +4,7 @@ import { READ_AGE_NAME } from "./band-copy";
 import { BandFact, type BandFactProps } from "./band-fact";
 import { type BandSummaryInput, bandSummary } from "./band-summary";
 import { cn } from "./cn";
-import { motionMark, RollingCount } from "./motion";
+import { RollingCount, writePulseMark } from "./motion";
 import { SearchBox } from "./search-box";
 import { Separator } from "./separator";
 import { STATUS_TOKENS } from "./status-family";
@@ -42,7 +42,7 @@ export type Band = {
   labelsBelowRem: number;
   /** Band width in rem below which the counts hide; the dot and read age stay. */
   countsBelowRem: number;
-  writing?: boolean;
+  writing: boolean;
 };
 
 // A rule applies while the band is narrower than it, and also while any rule of
@@ -105,7 +105,7 @@ export function BandRow({
             <span className="flex flex-none items-center gap-inline whitespace-nowrap text-row text-gray-11">
               <span
                 aria-hidden="true"
-                {...(band?.writing ? motionMark("write-pulse") : {})}
+                {...writePulseMark(band?.writing ?? false)}
                 className={cn(
                   "size-2 flex-none rounded-full",
                   STATUS_TOKENS[family].dot,

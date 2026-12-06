@@ -20,7 +20,9 @@ const columns = createDataTableColumns<Fruit>((helper) => [
   {
     ...helper.accessor("status", {
       header: "Status",
-      cell: ({ row }) => <StatusBadge reading={row.original.status} />,
+      cell: ({ row }) => (
+        <StatusBadge reading={row.original.status} busy={false} />
+      ),
     }),
     status: (fruit) => fruit.status,
   },
@@ -28,13 +30,14 @@ const columns = createDataTableColumns<Fruit>((helper) => [
 
 type Settled = { rows: readonly string[]; cue: number };
 
-function Table({ settled }: { settled?: Settled }) {
+function Table({ settled = null }: { settled?: Settled | null }) {
   return (
     <DataTable
       label="Fruit table"
       columns={columns}
       data={fruits}
       getRowId={(fruit) => fruit.name}
+      arriving={false}
       settled={settled}
     />
   );
@@ -84,10 +87,10 @@ describe("DataTable row-settle", () => {
     expect(glow("fig")).toBeNull();
   });
 
-  it("opens still: rows that mount with a settle mark none", () => {
+  it("marks a row that mounts while its settle runs, as a row a write added", () => {
     render(<Table settled={{ rows: ["pear"], cue: 1 }} />);
 
-    expect(motion("pear")).toBeNull();
+    expect(motion("pear")).toBe("row-settle");
   });
 
   it("drops the mark once the glow has run, and a second write on the row glows again", () => {

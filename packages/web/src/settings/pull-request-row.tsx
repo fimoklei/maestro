@@ -34,7 +34,7 @@ export function PullRequestRow({
         detail={
           view.open === null ? undefined : (
             <>
-              <StatusBadge reading={view.open} />
+              <StatusBadge reading={view.open} busy={false} />
               <TextLink to="/harness">{VIEW_ON_HARNESS}</TextLink>
             </>
           )

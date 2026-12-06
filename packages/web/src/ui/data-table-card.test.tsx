@@ -67,6 +67,8 @@ function renderSeeds(
 ) {
   return render(
     <DataTable
+      arriving={false}
+      settled={null}
       label="Seed table"
       columns={seedColumns()}
       data={seeds}

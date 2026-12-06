@@ -28,6 +28,8 @@ const meta = {
     columns,
     data: rows,
     getRowId: (row: Row) => row.name,
+    arriving: false,
+    settled: null,
   },
   decorators: [
     (Story) => (

@@ -80,11 +80,13 @@
     border-radius: inherit;
     background: inherit;
     opacity: 0;
-    animation: write-pulse var(--motion-write-pulse) ease-out 3;
+    animation: write-pulse var(--motion-write-pulse)
+      var(--motion-write-pulse-ease) 3;
   }
 
   .skeleton-shimmer {
-    animation: skeleton-shimmer var(--motion-loop) linear infinite;
+    animation: skeleton-shimmer var(--motion-loop) var(--motion-loop-ease)
+      infinite;
   }
 
   /* The connect gate's arrival: the last delay plus the duration stays at or
@@ -174,7 +176,7 @@
 }
 @keyframes row-settle-word {
   50% {
-    color: transparent;
+    opacity: 0;
   }
 }
 
@@ -190,14 +192,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="row-settle"][data-motion-glow] {
-    animation: row-settle-glow var(--motion-row-settle) ease-out;
+    animation: row-settle-glow var(--motion-row-settle)
+      var(--motion-row-settle-ease);
   }
-  [data-motion="row-settle"] [data-status-badge] {
+  [data-motion="row-settle"] [data-status-word] {
     animation: row-settle-word calc(var(--motion-row-settle-word) * 2)
       var(--motion-ease-enter);
   }
   [data-motion="row-settle"] [data-status-dot] {
-    transition: background-color var(--motion-row-settle-dot) ease-out;
+    transition: background-color var(--motion-row-settle-dot)
+      var(--motion-row-settle-ease);
   }
 }
 

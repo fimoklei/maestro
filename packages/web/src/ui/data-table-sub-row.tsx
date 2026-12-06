@@ -18,7 +18,7 @@ export function DataTableSubRows({
   columnIds,
   withCheckbox,
   parentOpen,
-  arrive,
+  arriveMark,
 }: {
   rows: readonly DataTableSubRow[];
   /** The shown columns, in order. */
@@ -27,12 +27,12 @@ export function DataTableSubRows({
   withCheckbox: boolean;
   /** Its parent's detail is open, so the sub-rows share its tint. */
   parentOpen: boolean;
-  arrive: ReturnType<typeof rowArriveMark> | undefined;
+  arriveMark: ReturnType<typeof rowArriveMark> | undefined;
 }) {
   return rows.map((row) => (
     <tr
       key={row.id}
-      {...arrive}
+      {...arriveMark}
       className={cn(
         "h-row border-divider border-b",
         parentOpen && CURRENT_ROW,
