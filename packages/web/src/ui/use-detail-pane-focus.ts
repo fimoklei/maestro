@@ -5,11 +5,13 @@ import { type DismissedBy, useDismiss } from "./use-dismiss";
 // since one pane instance pages through its subjects.
 export function useDetailPaneFocus({
   activeKey,
+  leaving,
   getTriggerElement,
   onClose,
   initialFocus,
 }: {
   activeKey: string;
+  leaving: boolean;
   getTriggerElement: (key: string) => HTMLElement | null;
   onClose: () => void;
   /** A selector inside the pane; undefined is the heading, null leaves focus. */
@@ -20,6 +22,7 @@ export function useDetailPaneFocus({
   const initialFocusRef = useRef(initialFocus);
   initialFocusRef.current = initialFocus;
   const dismissedByRef = useRef<DismissedBy | null>(null);
+  const returnFocusRef = useRef(() => {});
 
   useEffect(() => {
     // Here, not in the child's autoFocus: an effect re-runs after React's
@@ -36,7 +39,10 @@ export function useDetailPaneFocus({
     const pane = paneRef.current;
     // A lookup, not a resolved element: the row can remount as a new DOM
     // node while this effect doesn't re-run, so it resolves fresh at close.
-    return () => {
+    let returned = false;
+    const returnFocus = () => {
+      if (returned) return;
+      returned = true;
       // A press that closed the pane on another control leaves focus there.
       const active = document.activeElement;
       const pressedElsewhere =
@@ -47,7 +53,13 @@ export function useDetailPaneFocus({
         pane?.contains(active) !== true;
       if (!pressedElsewhere) getTriggerElement(activeKey)?.focus();
     };
+    returnFocusRef.current = returnFocus;
+    return returnFocus;
   }, [activeKey, getTriggerElement]);
+
+  useEffect(() => {
+    if (leaving) returnFocusRef.current();
+  }, [leaving]);
 
   useDismiss({
     containerRef: paneRef,

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ActionsMenu } from "./actions-menu";
 import { BandRow } from "./band";
 import { Button } from "./button";
+import { DetailPane, DetailPaneSlot } from "./detail-pane";
 import { SelectionBar } from "./selection-bar";
 import { StatusBadge } from "./status-badge";
 import { reading } from "./status-reading";
@@ -56,6 +57,92 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function CountRollReference() {
+  const [behind, setBehind] = useState(4);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [
+              { word: "Unknown", count: 2, family: "failed" },
+              { word: "Behind", count: behind, family: "attention" },
+            ],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div>
+        <Button
+          variant="quiet"
+          onClick={() => setBehind(behind === 0 ? 4 : behind - 1)}
+        >
+          Update one target
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const CountRoll: Story = {
+  render: () => <CountRollReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "260 ms. Press Update one target: the Behind count rolls, the old figure leaves upward and the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
+      },
+    },
+  },
+};
+
+function PaneEnterReference() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setOpen(true)}>
+          Open the pane
+        </Button>
+      </div>
+      <div style={{ display: "flex", height: 320 }}>
+        <div style={{ flex: 1 }} />
+        <DetailPaneSlot open={open}>
+          {open ? (
+            <DetailPane
+              title="diagnose"
+              activeKey="diagnose"
+              onClose={() => setOpen(false)}
+              getTriggerElement={() => null}
+              initialFocus={null}
+              facts={[{ label: "Type", value: "Skill" }]}
+              paragraph={["Loop for hard bugs and slow paths."]}
+            />
+          ) : null}
+        </DetailPaneSlot>
+      </div>
+    </div>
+  );
+}
+
+export const PaneEnter: Story = {
+  render: () => <PaneEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "220 ms in, 140 ms out. Close the pane, then press Open the pane: it slides in 14px from the right while it fades in, and slides out 8px while it fades out.",
       },
     },
   },

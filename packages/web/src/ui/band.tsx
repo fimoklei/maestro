@@ -4,7 +4,7 @@ import { READ_AGE_NAME } from "./band-copy";
 import { BandFact, type BandFactProps } from "./band-fact";
 import { type BandSummaryInput, bandSummary } from "./band-summary";
 import { cn } from "./cn";
-import { motionMark } from "./motion";
+import { motionMark, RollingCount } from "./motion";
 import { SearchBox } from "./search-box";
 import { Separator } from "./separator";
 import { STATUS_TOKENS } from "./status-family";
@@ -119,7 +119,10 @@ export function BandRow({
                     key={word}
                     data-count
                     className={cn(countsHidden && "sr-only")}
-                  >{`${word} ${count}`}</span>
+                  >
+                    {`${word} `}
+                    <RollingCount value={count} />
+                  </span>
                 ) : (
                   <button
                     key={word}
@@ -134,7 +137,10 @@ export function BandRow({
                         : "border-transparent bg-gray-3 hover:bg-gray-4",
                     )}
                   >
-                    {`${word} ${count}`}
+                    <span>
+                      {`${word} `}
+                      <RollingCount value={count} />
+                    </span>
                     {filter.pressed ? (
                       <X
                         aria-hidden="true"
