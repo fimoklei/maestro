@@ -156,6 +156,11 @@ Pick the form from this table. Add no other form, and no banner.
 **Waiting and freshness.**
 - Redesign any action that would take over 10 s. Show no progress bar without
   real progress.
+- Move only through the named motions in `ui/motion.ts` (ADR-0037):
+  - float-in: an anchored float (row menu, actions menu, category menu, view
+    options, hover card) opening and closing, and the selection bar
+    appearing. Never a dialog.
+- Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**
 - Open a menu button with Enter, Space or Down Arrow, landing on the first

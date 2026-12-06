@@ -1,5 +1,6 @@
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { motionMark } from "./motion";
 
 // Holds no control: the detail pane keeps the full reading.
 
@@ -68,6 +69,7 @@ export function HoverCard({
       </HoverCardPrimitive.Trigger>
       <HoverCardPrimitive.Portal>
         <HoverCardPrimitive.Content
+          {...motionMark("float-in")}
           side="bottom"
           align="start"
           sideOffset={6}

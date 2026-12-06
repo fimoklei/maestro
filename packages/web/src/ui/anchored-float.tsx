@@ -1,6 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { type ReactNode, useRef } from "react";
 import { cn } from "./cn";
+import { motionMark } from "./motion";
 
 /**
  * Floats a menu over the screen or dialog from the control that opens it,
@@ -33,6 +34,7 @@ export function AnchoredFloat({
       </Popover.Anchor>
       <Popover.Portal>
         <Popover.Content
+          {...motionMark("float-in")}
           side="bottom"
           align={width === "anchor" ? "start" : "end"}
           sideOffset={4}

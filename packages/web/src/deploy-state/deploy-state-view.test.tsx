@@ -766,11 +766,9 @@ describe("Deploy-state — Re-read and freshness", () => {
     );
 
     expect(status.querySelector("[aria-busy='true']")).not.toBeNull();
-    expect(
-      status.querySelector(".animate-pulse, [class*='animate-pulse']"),
-    ).toBeNull();
+    expect(status.querySelector(".skeleton-shimmer")).toBeNull();
     passTime(1500);
-    expect(status.querySelector("[class*='animate-pulse']")).not.toBeNull();
+    expect(status.querySelector(".skeleton-shimmer")).not.toBeNull();
   });
 
   it("re-reads every target and bypasses the 5-minute Behind cache", async () => {

@@ -14,7 +14,7 @@ export function Skeleton({
       aria-hidden="true"
       style={style}
       className={cn(
-        "block h-2 rounded-chip bg-gray-4 motion-safe:animate-pulse motion-safe:[animation-duration:var(--motion-loop)] motion-safe:[animation-timing-function:linear]",
+        "skeleton-shimmer block h-2 rounded-chip bg-gray-4",
         className,
       )}
     />

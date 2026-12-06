@@ -1234,9 +1234,9 @@ describe("every table screen", () => {
       const status = await statusCell(reading.name);
 
       expect(status.querySelector("[aria-busy='true']")).not.toBeNull();
-      expect(status.querySelector("[class*='animate-pulse']")).toBeNull();
+      expect(status.querySelector(".skeleton-shimmer")).toBeNull();
       passTime(1500);
-      expect(status.querySelector("[class*='animate-pulse']")).not.toBeNull();
+      expect(status.querySelector(".skeleton-shimmer")).not.toBeNull();
     });
   });
 });

@@ -36,6 +36,23 @@ describe("ActionsMenu", () => {
     ).toBeInTheDocument();
   });
 
+  it("floats in from below its trigger", async () => {
+    render(
+      <ActionsMenu
+        label="Actions for tdd"
+        items={[{ label: "remove…", onSelect: () => {} }]}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for tdd" }),
+    );
+
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveAttribute("data-motion", "float-in");
+    expect(menu).toHaveAttribute("data-side", "bottom");
+  });
+
   it("opens from the keyboard and exposes every item as a menu item", async () => {
     render(
       <ActionsMenu

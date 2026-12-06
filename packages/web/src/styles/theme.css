@@ -3,6 +3,7 @@
 
 @import "tailwindcss";
 @import "./tokens.css";
+@import "../ui/motion.css";
 
 /* Geist and Geist Mono (OFL 1.1), self-hosted, one variable woff2 per family.
    The face is declared here, not through the package's five-subset index.css. */
@@ -109,15 +110,27 @@
   --spacing-section: 1.5rem;
   --spacing-page: 2rem;
 
-  /* motion. Only what floats moves, by opacity alone. */
+  /* motion: the named motions' tokens; ui/motion.css declares every motion */
   --motion-quick: 150ms;
-  --motion-float-in: 300ms;
-  --motion-float-out: 200ms;
+  --motion-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-exit: ease-in;
+  --motion-row-settle: 1600ms;
+  --motion-write-pulse: 1400ms;
+  --motion-row-arrive: 240ms;
+  --motion-pane-enter: 220ms;
+  --motion-pane-enter-exit: 140ms;
+  --motion-count-roll: 260ms;
+  --motion-float-in: 150ms;
+  --motion-float-in-exit: 120ms;
+  --motion-toast-in: 240ms;
+  --motion-toast-in-exit: 170ms;
   --motion-loop: 1400ms;
   --motion-spin: 800ms;
   --motion-hover-open: 400ms;
   --motion-hover-close: 150ms;
-  --motion-ease: ease-out;
+  --motion-gate-arrival: 420ms;
+  --motion-gate-arrival-step: 60ms;
+  --motion-gate-arrival-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* the sidebar folds into a 48px bar below this width */
   --breakpoint-sidebar: 1024px;
@@ -150,52 +163,11 @@
   }
 }
 
-/* The connect gate's arrival, the one entrance animation. Its rule is gray,
-   since amber never decorates. */
-@keyframes connect-gate-rule {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes connect-gate-resolve {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-    filter: blur(5px);
-  }
-}
-
+/* The connect gate's rule is gray, since amber never decorates. */
 .connect-gate-rule {
   display: block;
   width: 96px;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gray-9), transparent);
   opacity: 0.55;
-}
-
-/* Declared once. The last delay plus the duration is the sequence's total;
-   keep it at or under 600ms so the action never sits invisible while it is
-   already clickable. */
-:root {
-  --gate-arrival-duration: 420ms;
-  --gate-arrival-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .connect-gate-rule {
-    animation: connect-gate-rule var(--gate-arrival-duration)
-      var(--gate-arrival-ease) backwards;
-  }
-  .connect-gate-title {
-    animation: connect-gate-resolve var(--gate-arrival-duration) 60ms
-      var(--gate-arrival-ease) backwards;
-  }
-  .connect-gate-body {
-    animation: connect-gate-resolve var(--gate-arrival-duration) 120ms
-      var(--gate-arrival-ease) backwards;
-  }
-  .connect-gate-cta {
-    animation: connect-gate-resolve var(--gate-arrival-duration) 180ms
-      var(--gate-arrival-ease) backwards;
-  }
 }

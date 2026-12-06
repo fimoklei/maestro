@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { motionMark } from "./motion";
 
 const CLEAR_SELECTION = "Clear selection";
 const selectedCount = (count: number) => `${count} selected`;
@@ -24,6 +25,7 @@ export function SelectionBar({
   const countId = useId();
   return (
     <fieldset
+      {...motionMark("float-in")}
       aria-labelledby={countId}
       className="sticky bottom-section z-20 mx-auto mt-cell mb-section flex w-fit max-w-[calc(100%-var(--spacing-page))] flex-wrap items-center gap-cell rounded-float border border-gray-7 bg-gray-2 py-tight pr-tight pl-panel font-ui shadow-float"
     >
