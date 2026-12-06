@@ -30,6 +30,9 @@ every rule file whose `paths:` matches a changed file. Cite the file and the rul
 changes what `packages/web` renders and lists no browser check in its body is
 a finding (`verify-ui` skill).
 
+**Reviewing a new refusal:** name the normal path that reaches it. A refusal
+the usual flow hits is a finding.
+
 **Reviewing approved copy:** a string the operator approved on its issue, and
 that its copy test pins as an exact string, is settled. Put a doubt about it in
 the report as a question for the operator, not as a finding.

@@ -23,10 +23,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
 
   beforeEach(async () => {
     await git(h.remote, "config", "receive.denyNonFastForwards", "true");
-    github = join(h.base, "github");
-    await git(h.base, "clone", h.remote, github);
-    await git(github, "config", "user.email", "mira@example.com");
-    await git(github, "config", "user.name", "Mira");
+    github = await h.cloneTeammate();
     // The machine's global ignore rules must not hide an untracked file.
     await git(h.root, "config", "core.excludesFile", "/dev/null");
   });

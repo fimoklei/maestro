@@ -34,6 +34,7 @@ that repeats gets a check in the same change.
 | Merge only after CI is green | `workflow-ship` → `wait-for-checks.sh`; ruleset on `main` |
 | Product copy reads natural and states traced facts | judgement: `.claude/rules/copy.md`, the main agent writes it |
 | A spec promises unchanged behaviour and a review finds a change: the operator decides before the commit | judgement: the implementing agent |
+| A bug brief about git behaviour carries a reproduction on a real clone for each case it changes | judgement: the triaging agent |
 | Motion comes only from the named motions | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → named motions) |
 
 ## Where to look
