@@ -655,7 +655,7 @@
   "scripts/smoke-gh.mjs": 4,
   "scripts/smoke-ready.d.mts": 1,
   "scripts/smoke-ready.mjs": 28,
-  "scripts/smoke-scenarios.mjs": 49,
+  "scripts/smoke-scenarios.mjs": 47,
   "scripts/table-fit.d.mts": 3,
   "scripts/table-fit.mjs": 19,
   "scripts/verify-reuse.mjs": 12,

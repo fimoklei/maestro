@@ -88,6 +88,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
+| A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |

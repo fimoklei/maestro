@@ -29,7 +29,7 @@ export const stageRow = (
   remoteTree: null,
   restorable: false,
   onDisk: false,
-  ownsBranch: true,
+  ownsBranch: !(over.requests ?? []).some((request) => request.byOther),
   previousName: null,
   openRequests: [],
   openByOther: false,

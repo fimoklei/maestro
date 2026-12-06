@@ -2,6 +2,8 @@
 // here. Smoke pushes land in a local copy, so a write would only act on the
 // real fixture repository with the operator's login.
 import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const WRITES = new Set(["create", "edit", "close", "reopen", "merge"]);
@@ -14,12 +16,26 @@ export function ghWriteRefusal(args) {
   return null;
 }
 
+export const ghPullsPath = (sandboxDir) => join(sandboxDir, "gh-pulls.json");
+
+export function cannedPullList(args, pullsFile) {
+  const [command, subcommand] = args;
+  if (command !== "pr" || subcommand !== "list") return null;
+  if (pullsFile === undefined || !existsSync(pullsFile)) return null;
+  return readFileSync(pullsFile, "utf8");
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const refusal = ghWriteRefusal(args);
   if (refusal !== null) {
     console.error(refusal);
     process.exit(1);
+  }
+  const canned = cannedPullList(args, process.env.MAESTRO_SMOKE_GH_PULLS);
+  if (canned !== null) {
+    process.stdout.write(canned);
+    process.exit(0);
   }
   const realGh = process.env.MAESTRO_SMOKE_REAL_GH;
   if (!realGh) {
