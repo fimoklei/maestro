@@ -160,6 +160,8 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card) opening and closing, and the selection bar
     appearing. Never a dialog.
+  - pane-enter: the detail pane opening and closing. Selecting another row
+    while it is open moves nothing.
   - row-settle: a write whose done sentence the status region says, on every
     row it touched at once, once its read lands; never a failed write. The
     word dips, the dot shifts colour, and a Good, Attention or Failed row
