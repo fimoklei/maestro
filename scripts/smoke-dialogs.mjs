@@ -16,7 +16,6 @@ const SCENARIOS = [
 const THEMES = ["light", "dark"];
 const STEP_TRIES = 20;
 const POLL_MS = 500;
-const OPEN_TRIES = 3;
 
 const button = (name) => ({ role: "button", name, exact: true });
 const menuitem = (name, exact = true) => ({ role: "menuitem", name, exact });
@@ -212,14 +211,10 @@ function take(browse, { role, name, exact }) {
 
 function open(browse, web, { path, steps }) {
   const title = () => JSON.parse(browse("eval", OPEN_DIALOG_TITLE));
-  for (let tried = 0; tried < OPEN_TRIES; tried++) {
-    browse("open", `${web}${path}`);
-    browse("wait", "--load", "networkidle");
-    for (const step of steps) take(browse, step);
-    const opened = poll(browse, title, (value) => value !== null);
-    if (opened !== null) return { opened, title };
-  }
-  return { opened: null, title };
+  browse("open", `${web}${path}`);
+  browse("wait", "--load", "networkidle");
+  for (const step of steps) take(browse, step);
+  return { opened: poll(browse, title, (value) => value !== null), title };
 }
 
 function visit(browse, { web, shots }, { dialog, path, steps }, theme) {
