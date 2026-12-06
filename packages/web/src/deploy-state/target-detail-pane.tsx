@@ -174,9 +174,7 @@ export function TargetDetailPane({
                 ),
                 machine: true,
               },
-          changed === null
-            ? null
-            : { label: "Changed", value: changed, fullValue: changed },
+          changed === null ? null : { label: "Changed", value: changed },
           head
             ? {
                 label: "Compared",

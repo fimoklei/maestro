@@ -100,7 +100,7 @@ describe("Deploy-state pane — facts", () => {
     expect(fact(pane, "Folder path")).toBe(REPO);
     expect(fact(pane, "Release")).toBe("v0.3.2");
     expect(fact(pane, "Latest release")).toBe("v0.3.4");
-    expect(fact(pane, "Changed")).toBe("2 of 5 skills: tdd and grill");
+    expect(fact(pane, "Changed")).toBe("2 of 5 skills");
     expect(fact(pane, "Compared")).toBe("Read just now");
     // #1272: the facts state the release; no sentence repeats them.
     expect(
@@ -185,19 +185,6 @@ describe("Deploy-state pane — facts", () => {
     expect(
       await screen.findByRole("tooltip", { hidden: true }),
     ).toHaveTextContent(REPO);
-  });
-
-  // A narrow pane shortens the names; focus still reads them all (#1394).
-  it("shows every changed skill when the Changed value is focused", async () => {
-    repoWith({ releaseHead: BEHIND });
-    renderDeployState();
-    const pane = await openPane(LABEL);
-
-    within(pane).getByText("2 of 5 skills: tdd and grill").focus();
-
-    expect(
-      await screen.findByRole("tooltip", { hidden: true }),
-    ).toHaveTextContent("2 of 5 skills: tdd and grill");
   });
 
   it("ticks the Compared fact while the pane stays open", async () => {
@@ -407,7 +394,7 @@ describe("Deploy-state pane — facts", () => {
       ),
     ).toBeInTheDocument();
     expect(fact(pane, "Latest release")).toBe("v0.3.4");
-    expect(fact(pane, "Changed")).toBe("2 of 5 skills: tdd and grill");
+    expect(fact(pane, "Changed")).toBe("2 of 5 skills");
     expect(fact(pane, "Compared")).toMatch(/^Read /);
     expect(
       await within(pane).findByRole("img", { name: "Behind" }),
@@ -1131,9 +1118,7 @@ describe("Deploy-state pane — where each action sits", () => {
     const pane = await openPane(LABEL);
     expect(
       within(pane).getByText(
-        sentence(
-          "2 of 5 deployed skills changed in v0.3.4. Select Update target.",
-        ),
+        sentence("Deployed skills changed in v0.3.4. Select Update target."),
       ),
     ).toBeInTheDocument();
   });
