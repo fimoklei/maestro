@@ -33,7 +33,7 @@ export function ConnectView() {
 
   return (
     // Top-aligned, at most 640px, fluid below that (#995).
-    <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-panel">
+    <div className="mx-auto flex w-full max-w-column flex-col gap-panel">
       <h1 className="m-0 font-semibold font-ui text-gray-12 text-title tracking-title">
         {CONNECT_TITLE}
       </h1>

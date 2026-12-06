@@ -206,6 +206,61 @@ describe("type ramp", () => {
   });
 });
 
+const ARBITRARY_BOX =
+  /(?<![\w-])-?(?:(?:min-|max-)?[wh]|size|p[trblxyse]?|m[trblxyse]?|gap(?:-[xy])?|inset(?:-[xy])?|top|right|bottom|left|start|end|space-[xy])-\[[^\]]+\]/g;
+
+const MEASURED_BOX_VALUES = [
+  "max-h-[var(--radix-popover-content-available-height)]",
+  "max-h-[inherit]",
+  "w-[var(--radix-popover-trigger-width)]",
+  "min-w-[var(--radix-select-trigger-width)]",
+  "min-w-[min(var(--container-2xs),var(--radix-hover-card-content-available-width))]",
+  "max-w-[min(var(--container-lg),var(--radix-hover-card-content-available-width))]",
+  "max-h-[calc(100vh-7rem)]",
+  "w-[calc(100%-2rem)]",
+  "max-w-[calc(100%-var(--spacing-page))]",
+  "h-[100cqh]",
+  "min-h-[60vh]",
+];
+
+const arbitraryBoxValuesIn = (source: string) =>
+  [...source.matchAll(ARBITRARY_BOX)]
+    .map((match) => match[0])
+    .filter((value) => !MEASURED_BOX_VALUES.includes(value));
+
+describe("box sizes and spacing", () => {
+  it("flags an arbitrary size or spacing value and passes a token", () => {
+    expect(
+      arbitraryBoxValuesIn(
+        'className="max-w-[560px] pl-[13px] h-[40px] -mt-[3px] hover:gap-x-[2px] size-[18px] inset-[1px] data-[state=open]:p-dialog @max-[44rem]:hidden"',
+      ),
+    ).toEqual([
+      "max-w-[560px]",
+      "pl-[13px]",
+      "h-[40px]",
+      "-mt-[3px]",
+      "gap-x-[2px]",
+      "size-[18px]",
+      "inset-[1px]",
+    ]);
+    expect(
+      arbitraryBoxValuesIn(
+        'className="max-w-dialog-frame h-dialog-row px-dialog gap-0.5 w-[var(--radix-popover-trigger-width)]"',
+      ),
+    ).toEqual([]);
+  });
+
+  it("no component sets an arbitrary size or spacing value", () => {
+    const offenders = files.flatMap(({ path, source }) =>
+      arbitraryBoxValuesIn(source).map(
+        (value) => `${path.slice(SRC_DIR.length)}: ${value}`,
+      ),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("letter-spacing", () => {
   it("no component sets an arbitrary tracking value", () => {
     const offenders = files.flatMap(({ path, source }) =>
@@ -772,11 +827,14 @@ describe("row density", () => {
     expect(themeCss).toMatch(new RegExp(`--spacing-${name}:\\s*${value};`));
   });
 
-  it("--container-dialog-frame is 35rem in design.json and theme.css", () => {
-    expect(designJson.extensions.densityMeta["dialog-frame"]?.value).toBe(
-      "35rem",
-    );
-    expect(themeCss).toMatch(/--container-dialog-frame:\s*35rem;/);
+  it.each([
+    ["dialog-frame", "35rem"],
+    ["sidebar", "15.25rem"],
+    ["column", "40rem"],
+    ["empty-state", "46ch"],
+  ])("--container-%s is %s in design.json and theme.css", (name, value) => {
+    expect(designJson.extensions.densityMeta[name]?.value).toBe(value);
+    expect(themeCss).toContain(`--container-${name}: ${value};`);
   });
 
   it("the short-window variant starts under 30rem in design.json and theme.css", () => {

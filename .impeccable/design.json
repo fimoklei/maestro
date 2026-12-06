@@ -390,6 +390,18 @@
         "value": "35rem",
         "purpose": "The one dialog width, 560px, narrowed only by a window under it."
       },
+      "sidebar": {
+        "value": "15.25rem",
+        "purpose": "The sidebar width, 244px, on the main screens and in Settings."
+      },
+      "column": {
+        "value": "40rem",
+        "purpose": "The widest a single column of sections runs, 640px: Settings and the connect gate."
+      },
+      "empty-state": {
+        "value": "46ch",
+        "purpose": "The widest an empty state's sentence runs."
+      },
       "control-in-row": {
         "value": "1.5rem",
         "purpose": "Button, field or checkbox inside a row. WCAG 2.2 2.5.8 floor, never smaller."

@@ -13,4 +13,6 @@ export function putOlderCopy(input: {
   skill: string;
 }): void;
 
+export function forgetRecordedHashes(lockfilePath: string, skill: string): void;
+
 export function forgetRecordedFolder(repo: string, folder: string): void;
