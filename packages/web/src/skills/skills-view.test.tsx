@@ -13,6 +13,7 @@ import type { DeploymentTarget } from "../inventory/deployed-rollup";
 import {
   chooseDeployTarget,
   expectTooltipCause,
+  floatHolding,
   hoverOpen,
   htmlElement,
   jsonResponse,
@@ -1757,9 +1758,7 @@ describe("SkillsView — hover card", () => {
     await hoverOpen(within(grid()).getByText("Behind"));
 
     const reach = await screen.findByText(sentence("Deployed to 1 target."));
-    const card = reach.closest(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
+    const card = floatHolding(reach);
     const [badge] = within(card).getAllByText("Behind");
     expect(
       (badge as HTMLElement).compareDocumentPosition(reach) &
@@ -1790,9 +1789,7 @@ describe("SkillsView — hover card", () => {
     await hoverOpen(within(grid()).getByText("Behind"));
 
     const reach = await screen.findByText(sentence("Deployed to 2 targets."));
-    const card = reach.closest(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
+    const card = floatHolding(reach);
     expect(within(card).getByText("Read 1 h ago")).toBeInTheDocument();
   });
 
@@ -1815,9 +1812,7 @@ describe("SkillsView — hover card", () => {
     await hoverOpen(within(grid()).getByText("Behind"));
 
     const reach = await screen.findByText(sentence("Deployed to 2 targets."));
-    const card = reach.closest(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
+    const card = floatHolding(reach);
     expect(within(card).getByText("Not read yet")).toBeInTheDocument();
   });
 
@@ -1828,9 +1823,7 @@ describe("SkillsView — hover card", () => {
     await hoverOpen(within(grid()).getByText("Up to date"));
 
     const reach = await screen.findByText(sentence("Deployed to 1 target."));
-    const card = reach.closest(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
+    const card = floatHolding(reach);
     expect(within(card).queryByText(/^Read |Not read yet/)).toBeNull();
   });
 

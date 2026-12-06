@@ -39,6 +39,7 @@ import {
   passTime,
   readyView,
   renderWithQuery,
+  shownFloats,
 } from "./test-utils";
 
 // Proves each table screen runs on `TableScreen`, not the module itself, and
@@ -742,8 +743,6 @@ function expectDanger(controls: HTMLElement[], destructive: string[]) {
   for (const control of found) expect(control).toHaveClass("text-red-11");
 }
 
-const CARD = "[data-radix-popper-content-wrapper]";
-
 // The named row's Status cell, found by its column header.
 async function statusCell(name: string): Promise<HTMLElement> {
   const grid = await screen.findByRole("grid");
@@ -764,9 +763,13 @@ async function statusCell(name: string): Promise<HTMLElement> {
 // Badge first, then the body, then the read age last when known.
 async function expectOneStatusCard(card: StatusCard) {
   const open = await screen.findByText((_, element) =>
-    Boolean(element?.matches(CARD) && element.textContent?.includes(card.body)),
+    Boolean(
+      element instanceof HTMLElement &&
+        shownFloats().includes(element) &&
+        element.textContent?.includes(card.body),
+    ),
   );
-  expect(document.querySelectorAll(CARD)).toHaveLength(1);
+  expect(shownFloats()).toHaveLength(1);
   const text = open.textContent ?? "";
   expect(text.startsWith(card.badge)).toBe(true);
   expect(text.indexOf(card.body)).toBeGreaterThanOrEqual(card.badge.length);
@@ -1222,9 +1225,7 @@ describe("every table screen", () => {
       );
       await expectOneStatusCard(card);
 
-      const sentences = [
-        ...(document.querySelector(CARD)?.querySelectorAll("p") ?? []),
-      ]
+      const sentences = [...(shownFloats()[0]?.querySelectorAll("p") ?? [])]
         .map((line) => line.textContent ?? "")
         .filter((line) => line !== card.readAge);
       expect(sentences.length).toBeGreaterThan(0);

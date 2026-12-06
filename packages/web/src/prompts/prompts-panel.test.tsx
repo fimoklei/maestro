@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   expectTooltipCause,
+  floatHolding,
   hoverOpen,
   jsonResponse,
   noCategories,
@@ -525,9 +526,7 @@ describe("PromptsPanel — Name not valid", () => {
         "A prompt name uses lowercase letters, digits and single hyphens, like pr-review.",
       ),
     );
-    const card = within(
-      rule.closest("[data-radix-popper-content-wrapper]") as HTMLElement,
-    );
+    const card = within(floatHolding(rule));
     expect(card.getByText("Name not valid")).toBeInTheDocument();
     expect(card.getByText("Review_PR.md")).toBeInTheDocument();
   });

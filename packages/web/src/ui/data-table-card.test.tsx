@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusByKeyboard, sentence } from "../test-utils";
+import { floatHolding, focusByKeyboard, sentence } from "../test-utils";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { placeFocus } from "./focus-origin";
 import { reading } from "./status-reading";
@@ -254,9 +254,7 @@ describe("DataTable — a declared card", () => {
     act(() => vi.advanceTimersByTime(400));
 
     const body = screen.getByText("The pear ships in a crate.");
-    const card = body.closest(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
+    const card = floatHolding(body);
     expect(card.textContent?.startsWith("The pear ships")).toBe(true);
     const labels = within(card).getAllByRole("term");
     expect(labels.map((label) => label.textContent)).toEqual([

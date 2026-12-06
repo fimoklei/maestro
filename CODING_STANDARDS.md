@@ -93,6 +93,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | A module in the type-aware override passes Biome's type-aware rules | Biome override in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Only `ScrollRegion` makes an element scroll | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → scroll regions) |
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |
+| Anchored floats open below their control; tests reach a float through `test-utils` | `packages/web/src/float-contract.test.ts` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |

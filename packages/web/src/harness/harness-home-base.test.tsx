@@ -2,10 +2,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  floatHolding,
   focusByKeyboard,
   measureAs,
   openFootMenu,
   sentence,
+  shownCard,
+  shownFloats,
 } from "../test-utils";
 import {
   HARNESS_NOW,
@@ -1076,8 +1079,7 @@ describe("Harness home base", () => {
   // Every card shares the frame; the keyboard opens the Status card alone
   // (#1445).
   describe("the Change and Pull request cards", () => {
-    const CARD = "[data-radix-popper-content-wrapper]";
-    const cardOf = (text: HTMLElement) => text.closest(CARD) as HTMLElement;
+    const cardOf = floatHolding;
     const stubbed = () =>
       stubHarnessServer({
         read: {
@@ -1223,11 +1225,7 @@ describe("Harness home base", () => {
 
       await hoverRequest(47);
 
-      const card = await waitFor(() => {
-        const open = document.querySelector<HTMLElement>(CARD);
-        if (open === null) throw new Error("No card is open yet");
-        return open;
-      });
+      const card = await shownCard();
       expect(card).toHaveTextContent(/^#47Branch/);
       expect(within(card).queryByText("Open")).toBeNull();
       expect(within(card).queryByText("Review")).toBeNull();
@@ -1244,7 +1242,7 @@ describe("Harness home base", () => {
         "Review requested from @sanne, @joris.",
       );
       expect(cardOf(status)).toHaveTextContent(/^Changes requested/);
-      expect(document.querySelectorAll(CARD)).toHaveLength(1);
+      expect(shownFloats()).toHaveLength(1);
     });
   });
 

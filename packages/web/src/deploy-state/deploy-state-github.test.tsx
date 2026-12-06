@@ -1,7 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hoverOpen, htmlElement } from "../test-utils";
+import {
+  floatHolding,
+  hoverOpen,
+  htmlElement,
+  shownFloats,
+} from "../test-utils";
 import {
   cellsOf,
   factValue,
@@ -138,14 +143,10 @@ describe("Deploy-state — GitHub column", () => {
     const cause = await screen.findByText(
       "The origin of this repository couldn't be read. Select Re-read Deploy-state to read it again.",
     );
-    const card = cause.closest("[data-radix-popper-content-wrapper]");
+    const card = floatHolding(cause);
     expect(card).toHaveTextContent(/^Empty/);
     // The row the cursor left closes its card 150 ms later.
-    await waitFor(() =>
-      expect(
-        document.querySelectorAll("[data-radix-popper-content-wrapper]"),
-      ).toHaveLength(1),
-    );
+    await waitFor(() => expect(shownFloats()).toHaveLength(1));
   });
 
   it("opens the Unknown badge's own cause to the pointer", async () => {
@@ -158,9 +159,7 @@ describe("Deploy-state — GitHub column", () => {
     const cause = await screen.findByText(
       /The origin of this repository couldn't be read/,
     );
-    expect(
-      cause.closest("[data-radix-popper-content-wrapper]"),
-    ).not.toHaveTextContent("Empty");
+    expect(floatHolding(cause)).not.toHaveTextContent("Empty");
     // A declared card's body: full strength, as on every table card.
     expect(cause.closest("p")).toHaveClass("text-gray-12");
   });

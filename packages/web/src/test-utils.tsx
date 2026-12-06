@@ -285,11 +285,27 @@ export const readyView = (
   ...fields,
 });
 
+const FLOAT = "[data-radix-popper-content-wrapper]";
+
 /** The open hover card as drawn on screen. */
 export function shownCard(): Promise<HTMLElement> {
-  return waitFor(() =>
-    htmlElement(document.querySelector("[data-radix-popper-content-wrapper]")),
-  );
+  return waitFor(() => htmlElement(document.querySelector(FLOAT)));
+}
+
+export function shownFloats(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(FLOAT)];
+}
+
+export function floatHolding(inside: Element): HTMLElement {
+  return htmlElement(inside.closest(FLOAT));
+}
+
+export function floatSide(float: HTMLElement): string | null {
+  return float.querySelector("[data-side]")?.getAttribute("data-side") ?? null;
+}
+
+export function expectNoFloat(): void {
+  expect(shownFloats()).toEqual([]);
 }
 
 /** The open tooltip as drawn on screen. */
