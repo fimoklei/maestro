@@ -11,6 +11,7 @@
   ADR-0025 (copy), ADR-0032 (the folder chooser).
 - **Amended:** 2026-10-12 ([#1475](https://github.com/fimoklei/maestro/issues/1475)) — the screen this record calls Inventory is now **Skills**, the first Inventory view, at `/inventory/skills`. **Inventory** names the whole collection and its sidebar heading. The 18-row check runs on Skills.
 - **Amended:** 2026-10-24 ([#1611](https://github.com/fimoklei/maestro/issues/1611)) — a write whose Report stays in its dialog shows no toast, Deploy included; point 13's "replaces the `success` notice after Deploy" no longer holds.
+- **Amended:** 2026-12-06 ([#2080](https://github.com/fimoklei/maestro/issues/2080)) by ADR-0037 — point 8: seven named motions replace "only what floats moves, by opacity alone"; float-in 150 ms and float-out 120 ms replace `float` 300/200 ms.
 
 ## Context
 
