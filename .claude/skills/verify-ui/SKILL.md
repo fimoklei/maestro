@@ -44,9 +44,12 @@ and zoom the change touches, and each state you could not reach.
    element and prints the open card's text; screenshot after it. Screen
    paths: `packages/web/src/shell/screens.tsx`. Sort a column with the button inside its `th`; a click on
    the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'`.
-   Scroll the detail pane with `ab eval 'document.querySelector("aside
-   div.overflow-y-auto").scrollTop = <px>'`, then screenshot for the new pixel
-   positions.
+   Scroll a region (a table, a dialog, the detail pane) only once its
+   content outgrows it: `ab eval` reads its `scrollHeight` above its
+   `clientHeight`; at 200% zoom pick the tallest dialog. Scroll with the
+   wheel over the region, `ab mouse move <x> <y>` then `ab mouse wheel <px>`
+   (`ab scroll` moves the window only), read `scrollTop` back, then
+   screenshot for the new pixel positions.
    Take a state screenshot after its motion's duration has passed, or with
    reduced motion emulated (`ab set media <theme> reduced-motion`), so a
    half-faded element is never read as a bug.
