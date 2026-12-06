@@ -141,7 +141,7 @@ export function useEditPromptFlow({
     action: "edit",
     subject: ({ name: edited }) => ({
       name: edited,
-      row: proposalRow({ type: "prompt", name: edited }),
+      rows: [proposalRow({ type: "prompt", name: edited })],
     }),
     handOver: (written, { name: edited }) => handOver(written, edited),
     failure: (error) => editPromptNotice(error, { name, screen }),
@@ -150,7 +150,7 @@ export function useEditPromptFlow({
   const categoryWrite = useWriteAction(assigning, {
     screen: writes,
     action: "setCategory",
-    subject: () => ({ name, row: screen === "prompts" ? name : null }),
+    subject: () => ({ name, rows: screen === "prompts" ? [name] : [] }),
     failure: (error) =>
       assignFailure(error, { type: "prompt", count: 1, reread }),
   });

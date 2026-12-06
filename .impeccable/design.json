@@ -476,24 +476,92 @@
         "reducedMotion": "Instant."
       },
       {
-        "name": "float-in",
-        "value": "300ms",
-        "easing": "ease-out",
-        "purpose": "Opacity of everything that floats, the backdrop included: the row menu, a popover, the hover card, a dialog, the selection bar. Opacity only, no scale.",
-        "reducedMotion": "Instant."
+        "name": "ease-enter",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "The enter easing of every named motion that arrives or moves in.",
+        "reducedMotion": "Not used: every named motion is instant."
       },
       {
-        "name": "float-out",
-        "value": "200ms",
+        "name": "ease-exit",
+        "value": "ease-in",
+        "easing": "ease-in",
+        "purpose": "The exit easing of every named motion that leaves.",
+        "reducedMotion": "Not used: every named motion is instant."
+      },
+      {
+        "name": "row-settle",
+        "value": "1600ms",
         "easing": "ease-out",
-        "purpose": "The same layers on the way out.",
-        "reducedMotion": "Instant."
+        "parts": {
+          "word": "140ms each way",
+          "dot": "300ms",
+          "glow": "1600ms"
+        },
+        "purpose": "A landed write whose result stays in view, on every touched row at once, once the read after the write lands: the status word cross-fades, the dot shifts to its new family's colour, and the row glows in that family's step 3 and fades out. Only Good, Attention and Failed glow; a failed write never settles a row. Animates opacity, the dot's colour and the row's background.",
+        "reducedMotion": "Instant swap, no glow."
+      },
+      {
+        "name": "write-pulse",
+        "value": "1400ms",
+        "easing": "ease-out",
+        "iterations": 3,
+        "purpose": "A write running on a row (its ⋮ is busy), and the band 2 summary dot while any write on the screen runs: a ring behind the dot, scale 1 to 3, opacity 0.7 to 0. Three rings on the loop token (about 4.2s, under the 5s of WCAG 2.2.2), then still while the spinner turns; cut short when the write settles.",
+        "reducedMotion": "No ring."
+      },
+      {
+        "name": "row-arrive",
+        "value": "240ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "sequence": "400ms",
+        "purpose": "Rows replacing the skeleton after a pressed Re-read or a screen's first read, never after a read the operator did not ask for: opacity 0 to 1 and translateY 4px to 0, one row after another. The stagger shortens so the whole sequence ends within 400ms; rows past the cap start with the last staggered row. Rows are clickable at once.",
+        "reducedMotion": "Rows show at once."
+      },
+      {
+        "name": "pane-enter",
+        "value": "220ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "exit": {
+          "value": "140ms",
+          "easing": "ease-in"
+        },
+        "purpose": "The detail pane opening: opacity and translateX 14px to 0; closing: 8px out. Selecting another row while it is open moves nothing.",
+        "reducedMotion": "Instant: the end state shows at once."
+      },
+      {
+        "name": "count-roll",
+        "value": "260ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "A band 2 summary count whose value changes while shown: the old figure leaves upward (translateY 0 to -100%) and fades, the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
+        "reducedMotion": "Instant: the end state shows at once."
+      },
+      {
+        "name": "float-in",
+        "value": "150ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "exit": {
+          "value": "120ms",
+          "easing": "ease-in"
+        },
+        "purpose": "An anchored floating layer (row menu, actions menu, category menu, hover card) opening and closing: opacity, translateY 4px away from its control toward the side it opened on, and scale 0.97 to 1 from the control's corner. The selection bar rises 4px with no scale. Never a dialog.",
+        "reducedMotion": "Instant: the end state shows at once."
+      },
+      {
+        "name": "toast-in",
+        "value": "240ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "exit": {
+          "value": "170ms",
+          "easing": "ease-in"
+        },
+        "purpose": "A toast appearing and leaving: opacity plus translateY 8px. Keep sonner's own motion where it matches.",
+        "reducedMotion": "Instant; sonner stills itself."
       },
       {
         "name": "loop",
         "value": "1400ms",
         "easing": "linear",
-        "purpose": "The skeleton's shimmer, infinite.",
+        "purpose": "The skeleton's shimmer, infinite, and write-pulse's ring, three times.",
         "reducedMotion": "Stands still; the skeleton stays as flat blocks."
       },
       {
@@ -521,7 +589,7 @@
         "name": "gate-arrival",
         "value": "whole sequence within 600ms, cubic-bezier(0.16, 1, 0.3, 1), on opacity, translateY, scaleX and blur, once on mount",
         "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "The connect gate's welcome only (ADR-0022), and the one exception to the entrance-animation ban. Its rule is gray, not amber: amber means Attention and never decorates (ADR-0033).",
+        "purpose": "The connect gate's welcome only (ADR-0022), its own named motion beside the seven of ADR-0037. Its rule is gray, not amber: amber means Attention and never decorates (ADR-0033).",
         "reducedMotion": "Nothing runs."
       }
     ],
@@ -623,7 +691,7 @@
       "The documented foreground and background pairs are the allowlist, each measured at its own floor in both themes.",
       "Geist and Geist Mono, five sizes in rem, weights 400, 500 and 600.",
       "Two row heights: a table row is 32px and Skills shows at least 18 rows at 1440x900; a row in a dialog's band is 40px.",
-      "Only what floats moves, by opacity alone."
+      "Motion comes only from named motions, each tied to a status or the operator's action; under reduced motion only the spinner moves."
     ],
     "rules": [
       "Take every colour, size and spacing from a token. A mock is never the source.",
@@ -642,7 +710,8 @@
       "Write sizes in rem so 200% zoom keeps working.",
       "Mark the identifier in a row with weight 500, and let colour carry the rest of the rank.",
       "Right-align a count and give it tabular figures.",
-      "Fade a floating layer in at 300ms and out at 200ms, on opacity.",
+      "Move something only through a named motion, with its token duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on ease-in.",
+      "Stop write-pulse after three rings, so no motion runs past 5s.",
       "Keep the spinner turning under reduced motion; it is the only sign of busy.",
       "Stamp data-theme on the root before first paint, so the wrong theme never flashes.",
       "Set color-scheme beside data-theme, so native controls follow the theme.",
@@ -658,8 +727,9 @@
       "Never write a colour, a size or a spacing as a literal value in a component.",
       "Never go below 12px.",
       "Never set a font size in px; the ramp is in rem.",
-      "Never animate anything that does not float, and never with scale or overshoot.",
-      "Never add an entrance animation; the connect gate is the one exception (ADR-0022).",
+      "Never move anything outside the named motions, never with overshoot, and scale only in float-in, from 0.97.",
+      "Never add a motion without amending ADR-0037: its token, its design-rules line and its story land in the same change.",
+      "Never move a dialog or the Report.",
       "Never stack shadow levels: there is one shadow.",
       "Never give a primitive type a hue. It is its plain word in gray 11.",
       "Never edit tokens.css or DESIGN.md by hand; change design.json and regenerate."

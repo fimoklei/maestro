@@ -15,6 +15,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import {
+  type ComponentProps,
   Fragment,
   type ReactNode,
   type Ref,
@@ -35,12 +36,14 @@ import { GridCell } from "./grid-cell";
 import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { lastInputWasPointer } from "./input-modality";
+import { rowArriveMark, rowSettleMark, useMotionCue } from "./motion";
 import {
   ACTIONS_COLUMN_ID,
   type RowMenuControl,
   RowMenuControlContext,
 } from "./row-menu-control";
 import { Skeleton } from "./skeleton";
+import type { StatusFamily } from "./status-family";
 import type { StatusReading } from "./status-reading";
 import { useNow } from "./use-now";
 import { useWidthRem } from "./use-width-rem";
@@ -71,6 +74,7 @@ export type DataTableColumn<T extends RowData> = ColumnDef<Features, T, any> & {
   name?: (row: T) => string;
   /** A finding's glyph before the name; null: none. */
   nameMark?: (row: T) => StatusReading | null;
+  status?: (row: T) => StatusReading | null;
 };
 
 const columnIdOf = <T extends RowData>(column: DataTableColumn<T>) =>
@@ -143,12 +147,14 @@ export interface DataTableProps<T extends RowData> {
   /** Skeleton rows in the table's own shape replace the data. */
   loading?: boolean;
   skeletonRows?: number;
+  arriving: boolean;
   /** Rows under a header per group, each header naming its count. */
   groups?: DataTableGroups<T>;
   /** The row ids in the order shown, after sorting and grouping. */
   onRowOrderChange?: (ids: string[]) => void;
   /** Read-only rows drawn under a row; the cursor and a click pass them by. */
   subRows?: (row: T) => readonly DataTableSubRow[];
+  settled: { rows: readonly string[]; cue: number } | null;
   ref?: Ref<HTMLTableElement>;
 }
 
@@ -166,9 +172,11 @@ export function DataTable<T extends RowData>({
   columnVisibility,
   loading = false,
   skeletonRows = 12,
+  arriving,
   groups,
   onRowOrderChange,
   subRows,
+  settled,
   ref,
 }: DataTableProps<T>) {
   const headRow = useRef<HTMLTableRowElement>(null);
@@ -238,6 +246,9 @@ export function DataTable<T extends RowData>({
   const nameColumn = named === undefined ? undefined : columnIdOf(named);
   const nameOf = named?.name;
   const markOf = named?.nameMark;
+  const statusOf = columns.find(
+    (column) => column.status !== undefined,
+  )?.status;
   // The active row opens one card: the first shown column's that says so.
   const keyboardCard = leafColumns.find(
     (column) => cards.get(column.id)?.keyboard,
@@ -413,6 +424,7 @@ export function DataTable<T extends RowData>({
     const boxed = selection !== undefined && hasBox(row.original);
     const isSelected = selection?.selected.has(id) ?? false;
     const isOpen = id === openRowId;
+    const arriveMark = arriving ? rowArriveMark(index, rows.length) : undefined;
     const menu: RowMenuControl = {
       open: menuRow === id,
       onOpenChange: (open) => {
@@ -423,8 +435,11 @@ export function DataTable<T extends RowData>({
     };
     return (
       <RowMenuControlContext.Provider key={id} value={menu}>
-        <tr
+        <SettlingRow
+          cue={settled?.rows.includes(id) ? settled.cue : null}
+          family={statusOf?.(row.original)?.family ?? null}
           id={rowDomId(index)}
+          {...arriveMark}
           aria-selected={boxed ? isSelected : undefined}
           aria-current={isOpen || undefined}
           data-active={gridFocused && index === active ? true : undefined}
@@ -510,13 +525,14 @@ export function DataTable<T extends RowData>({
               </GridCell>
             );
           })}
-        </tr>
+        </SettlingRow>
         {subRows === undefined ? null : (
           <DataTableSubRows
             rows={subRows(row.original)}
             columnIds={leafColumns.map((column) => column.id)}
             withCheckbox={selection !== undefined}
             parentOpen={isOpen}
+            arriveMark={arriveMark}
           />
         )}
       </RowMenuControlContext.Provider>
@@ -713,6 +729,15 @@ export function DataTable<T extends RowData>({
       )}
     </>
   );
+}
+
+function SettlingRow({
+  cue,
+  family,
+  ...props
+}: ComponentProps<"tr"> & { cue: number | null; family: StatusFamily | null }) {
+  const glowing = useMotionCue("row-settle", cue);
+  return <tr {...props} {...(glowing ? rowSettleMark(family) : {})} />;
 }
 
 function CardCell<T>({

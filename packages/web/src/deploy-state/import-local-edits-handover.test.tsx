@@ -133,7 +133,7 @@ describe("Import local edits — the result on Harness", () => {
     expect(screen.getAllByText(sentence("Imported tdd."))).toHaveLength(1);
   });
 
-  it("counts several imported skills in a toast once Harness has read", async () => {
+  it("counts several imported skills in Harness's region once Harness has read, no toast", async () => {
     let land = () => {};
     const held = new Promise<void>((resolve) => {
       land = resolve;
@@ -147,8 +147,10 @@ describe("Import local edits — the result on Harness", () => {
 
     land();
 
-    expect(await screen.findByText("Imported 2 skills.")).toBeInTheDocument();
-    expect(harnessRegion()).not.toHaveTextContent("Imported 2 skills.");
+    await waitFor(() =>
+      expect(harnessRegion()).toHaveTextContent("Imported 2 skills."),
+    );
+    expect(document.querySelector("[data-sonner-toast]")).toBeNull();
   });
 
   it("does not say it again on a return to Harness", async () => {

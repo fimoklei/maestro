@@ -4,6 +4,7 @@ import { Button } from "./button";
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { IconButton } from "./icon-button";
+import { motionMark } from "./motion";
 import { Tooltip } from "./tooltip";
 
 // Band 2's Filter and Display: shadcn's dropdown-menu radio and check items.
@@ -77,6 +78,7 @@ export function OptionMenu({
       </Tooltip>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          {...motionMark("float-in")}
           align="end"
           sideOffset={4}
           className="z-50 min-w-44 rounded-float border border-gray-7 bg-gray-2 p-tight shadow-float"

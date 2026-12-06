@@ -1,0 +1,340 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { ActionsMenu } from "./actions-menu";
+import { BandRow } from "./band";
+import { Button } from "./button";
+import { createDataTableColumns, DataTable } from "./data-table";
+import { DetailPane, DetailPaneSlot } from "./detail-pane";
+import { SelectionBar } from "./selection-bar";
+import { StatusBadge } from "./status-badge";
+import { reading, type StatusReading } from "./status-reading";
+import { showSuccess, ToastHost } from "./toast";
+
+function FloatInReference() {
+  const [replays, setReplays] = useState(0);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <ActionsMenu
+          label="Actions for be-ambitious"
+          items={[
+            { label: "Update target", onSelect: () => {} },
+            { label: "Copy ref", onSelect: () => {} },
+            { label: "Remove…", onSelect: () => {}, danger: true },
+          ]}
+        />
+      </div>
+      <div>
+        <Button variant="quiet" onClick={() => setReplays(replays + 1)}>
+          Replay the selection bar
+        </Button>
+      </div>
+      <SelectionBar key={replays} count={2} onClear={() => {}}>
+        <Button variant="quiet">Deploy skills</Button>
+      </SelectionBar>
+    </div>
+  );
+}
+
+type Skill = { name: string; source: string };
+
+const SKILLS: Skill[] = [
+  { name: "be-ambitious", source: "fimoklei/skills" },
+  { name: "drawio", source: "jgraph/drawio-mcp" },
+  { name: "learnings", source: "fimoklei/skills" },
+  { name: "tldr", source: "fimoklei/skills" },
+  { name: "unslop", source: "fimoklei/skills" },
+];
+
+const SKILL_COLUMNS = createDataTableColumns<Skill>((helper) => [
+  helper.accessor("name", { header: "Name" }),
+  helper.accessor("source", { header: "Source" }),
+]);
+
+function RowArriveReference() {
+  const [replays, setReplays] = useState(0);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setReplays(replays + 1)}>
+          Replay the rows
+        </Button>
+      </div>
+      <DataTable
+        key={replays}
+        label="Skills table"
+        columns={SKILL_COLUMNS}
+        data={SKILLS}
+        getRowId={(row) => row.name}
+        arriving
+        settled={null}
+      />
+    </div>
+  );
+}
+
+function ToastInReference() {
+  return (
+    <div style={{ height: 240 }}>
+      <Button
+        variant="quiet"
+        onClick={() => showSuccess("Removed grilling v1.4.0 from maestro")}
+      >
+        Show a toast
+      </Button>
+      <ToastHost />
+    </div>
+  );
+}
+
+const meta = {
+  title: "Core/Motion",
+  component: FloatInReference,
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "The cockpit's named motions, one story each. motion.ts names them and motion.css declares each one inside the no-preference block. The hover colour transition and the spinner are the two motions this module does not own.",
+      },
+    },
+  },
+} satisfies Meta<typeof FloatInReference>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const FloatIn: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function CountRollReference() {
+  const [behind, setBehind] = useState(4);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [
+              { word: "Unknown", count: 2, family: "failed" },
+              { word: "Behind", count: behind, family: "attention" },
+            ],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+          writing: false,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div>
+        <Button
+          variant="quiet"
+          onClick={() => setBehind(behind === 0 ? 4 : behind - 1)}
+        >
+          Update one target
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const CountRoll: Story = {
+  render: () => <CountRollReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "260 ms. Press Update one target: the Behind count rolls, the old figure leaves upward and the new one enters from below. A count that appears or leaves, and the first render, do not roll.",
+      },
+    },
+  },
+};
+
+function PaneEnterReference() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setOpen(true)}>
+          Open the pane
+        </Button>
+      </div>
+      <div style={{ display: "flex", height: 320 }}>
+        <div style={{ flex: 1 }} />
+        <DetailPaneSlot open={open}>
+          {open ? (
+            <DetailPane
+              title="diagnose"
+              activeKey="diagnose"
+              onClose={() => setOpen(false)}
+              getTriggerElement={() => null}
+              initialFocus={null}
+              facts={[{ label: "Type", value: "Skill" }]}
+              paragraph={["Loop for hard bugs and slow paths."]}
+            />
+          ) : null}
+        </DetailPaneSlot>
+      </div>
+    </div>
+  );
+}
+
+export const PaneEnter: Story = {
+  render: () => <PaneEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "220 ms in, 140 ms out. Close the pane, then press Open the pane: it slides in 14px from the right while it fades in, and slides out 8px while it fades out.",
+      },
+    },
+  },
+};
+
+function WritePulseReference() {
+  const [replays, setReplays] = useState(0);
+  return (
+    <div key={replays} style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setReplays(replays + 1)}>
+          Replay the pulse
+        </Button>
+      </div>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [{ word: "Behind", count: 2, family: "attention" }],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+          writing: true,
+        }}
+      >
+        {null}
+      </BandRow>
+      <div style={{ display: "flex", gap: 16 }}>
+        <StatusBadge reading={reading("Behind", "attention")} busy={true} />
+        <StatusBadge reading={reading("Up to date", "good")} busy={true} />
+        <StatusBadge reading={reading("Failed", "failed")} busy={true} />
+      </div>
+    </div>
+  );
+}
+
+export const WritePulse: Story = {
+  render: () => <WritePulseReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "1400 ms per ring, three rings, ease-out. While a write runs on a row, its status dot sends out a ring from 1 to 3 times its size, fading from 0.7 to 0; band 2's dot does the same while any write on the screen runs. After three rings the dot stands still while the spinner in ⋮ keeps turning. Press Replay to ring again.",
+      },
+    },
+  },
+};
+
+type SettlingTarget = { name: string; status: StatusReading };
+
+const SETTLING_COLUMNS = createDataTableColumns<SettlingTarget>((helper) => [
+  {
+    ...helper.accessor("name", { header: "Target" }),
+    name: (row) => row.name,
+  },
+  {
+    ...helper.accessor("status", {
+      header: "Status",
+      cell: ({ row }) => (
+        <StatusBadge reading={row.original.status} busy={false} />
+      ),
+    }),
+    status: (row) => row.status,
+  },
+]);
+
+const BEFORE: SettlingTarget[] = [
+  { name: "acme-web", status: reading("Behind", "attention") },
+  { name: "acme-api", status: reading("Behind", "attention") },
+  { name: "Global", status: reading("Not deployed", "neutral") },
+];
+
+const AFTER: SettlingTarget[] = [
+  { name: "acme-web", status: reading("Up to date", "good") },
+  { name: "acme-api", status: reading("Update failed", "failed") },
+  { name: "Global", status: reading("Not deployed", "neutral") },
+  { name: "acme-docs", status: reading("Up to date", "good") },
+];
+
+function RowSettleReference() {
+  const [cue, setCue] = useState(0);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setCue(cue + 1)}>
+          Land the write
+        </Button>
+      </div>
+      <DataTable
+        label="Targets table"
+        columns={SETTLING_COLUMNS}
+        data={cue % 2 === 1 ? AFTER : BEFORE}
+        getRowId={(row) => row.name}
+        arriving={false}
+        settled={
+          cue === 0
+            ? null
+            : { rows: ["acme-web", "acme-api", "Global", "acme-docs"], cue }
+        }
+      />
+    </div>
+  );
+}
+
+export const RowSettle: Story = {
+  render: () => <RowSettleReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Word 140 ms each way, dot 300 ms, glow 1600 ms ease-out. Press Land the write: every touched row settles at once, acme-web glows green, acme-api red, acme-docs, a row the write added, glows green as it appears, and Global, a Neutral reading, swaps without a glow. The status word dips by opacity, not colour.",
+      },
+    },
+  },
+};
+
+export const RowArrive: Story = {
+  render: () => <RowArriveReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "240 ms per row, the whole sequence within 400 ms. After a pressed Re-read or a screen's first read, the rows that replace the skeleton fade in and rise 4px, one after another; rows past the eighth start with the eighth. A read nobody pressed shows its rows at once. Press Replay to see it again.",
+      },
+    },
+  },
+};
+
+export const ToastIn: Story = {
+  render: () => <ToastInReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "240 ms in, 170 ms out. Press Show a toast: it rises 8px while it fades in, and falls back 8px while it fades out after five seconds. ToastHost in toast.tsx marks the toaster, and motion.css sets this motion over sonner's own 400 ms slide.",
+      },
+    },
+  },
+};

@@ -42,10 +42,10 @@ export function ImportLocalEditsAction({
       if (landed.some((row) => row.refusal !== null)) return null;
       const [one] = landed;
       return landed.length === 1 && one !== undefined
-        ? { name: one.name, row: proposalRow(skillRef(one.name)) }
+        ? { name: one.name, rows: [proposalRow(skillRef(one.name))] }
         : {
             name: { count: landed.length, one: "skill", many: "skills" },
-            row: null,
+            rows: landed.map((row) => proposalRow(skillRef(row.name))),
           };
     },
     handOver: (written, { outcomes: landed }) => {

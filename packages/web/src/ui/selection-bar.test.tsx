@@ -30,6 +30,19 @@ describe("SelectionBar", () => {
     );
   });
 
+  it("rises in as a float", () => {
+    render(
+      <SelectionBar count={1} onClear={() => {}}>
+        {null}
+      </SelectionBar>,
+    );
+
+    expect(screen.getByRole("group")).toHaveAttribute(
+      "data-motion",
+      "float-in",
+    );
+  });
+
   it("clears the selection", async () => {
     const onClear = vi.fn();
     render(

@@ -46,6 +46,9 @@ and zoom the change touches, and each state you could not reach.
    Scroll the detail pane with `ab eval 'document.querySelector("aside
    div.overflow-y-auto").scrollTop = <px>'`, then screenshot for the new pixel
    positions.
+   Take a state screenshot after its motion's duration has passed, or with
+   reduced motion emulated (`ab set media <theme> reduced-motion`), so a
+   half-faded element is never read as a bug.
 3. Screenshot every state the change touches (loading, empty, failure,
    disabled, selected, the longest realistic name) in the changed component's
    stories, in each theme. Add a missing state as a story (`frontend.md` →

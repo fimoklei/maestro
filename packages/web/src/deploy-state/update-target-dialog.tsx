@@ -119,7 +119,12 @@ function SkillBand({
               )}
             </span>
           }
-          trailing={<StatusBadge reading={reading(row.change, "neutral")} />}
+          trailing={
+            <StatusBadge
+              reading={reading(row.change, "neutral")}
+              busy={false}
+            />
+          }
           under={null}
           consent={consentsOf(row.name)}
           tone="neutral"
@@ -415,7 +420,10 @@ export function UpdateTargetDialog({
         ) : null
       ) : noContentChanges ? (
         <div>
-          <StatusBadge reading={reading(NO_CONTENT_CHANGES, "neutral")} />
+          <StatusBadge
+            reading={reading(NO_CONTENT_CHANGES, "neutral")}
+            busy={false}
+          />
         </div>
       ) : null}
     </Dialog>

@@ -72,6 +72,16 @@ describe("HoverCard", () => {
     expect(card()).not.toBeInTheDocument();
   });
 
+  it("floats in as an anchored layer", () => {
+    renderCard();
+
+    fireEvent.pointerUp(screen.getByText("Up to date"), {
+      pointerType: "touch",
+    });
+
+    expect(card()?.parentElement).toHaveAttribute("data-motion", "float-in");
+  });
+
   it("closes on Escape", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderCard({ focused: true });

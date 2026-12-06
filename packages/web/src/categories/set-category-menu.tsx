@@ -14,8 +14,8 @@ import {
 import { useHeldCategoryAdd } from "./use-held-category-add";
 
 /**
- * Set category for items of one type, inside a table screen: one item's row
- * says it in the status region, several in a toast by count.
+ * Set category for items of one type, inside a table screen: its rows in view
+ * say it in the status region, one item by name, several by count.
  */
 export function SetCategoryMenu({
   items,
@@ -45,8 +45,11 @@ export function SetCategoryMenu({
     action: "setCategory",
     subject: () =>
       only === null
-        ? { name: { count: items.length, ...words }, row: null }
-        : { name: only, row: only },
+        ? {
+            name: { count: items.length, ...words },
+            rows: items.map((item) => item.name),
+          }
+        : { name: only, rows: [only] },
     failure: (error) =>
       assignFailure(error, { type, count: items.length, reread }),
   });

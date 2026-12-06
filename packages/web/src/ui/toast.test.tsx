@@ -38,6 +38,18 @@ describe("the toast host", () => {
     expect(document.querySelector("[aria-live]")).not.toBeNull();
   });
 
+  it("plays toast-in on every toast it shows", async () => {
+    render(<ToastHost />);
+
+    showSuccess("Removed tdd v1.4.0 from maestro");
+
+    const toast = await screen.findByRole("listitem");
+    expect(toast.closest("[data-motion]")).toHaveAttribute(
+      "data-motion",
+      "toast-in",
+    );
+  });
+
   it("keeps each success on its own line", async () => {
     render(<ToastHost />);
 

@@ -19,7 +19,7 @@ export function githubColumn<T extends { name: string; github?: GitHubPage }>(
     header: GITHUB_COLUMN,
     cell: ({ row }) =>
       row.original.github?.kind === "unknown" ? (
-        <StatusBadge reading={GITHUB_UNKNOWN} />
+        <StatusBadge reading={GITHUB_UNKNOWN} busy={false} />
       ) : (
         <GitHubMarkLink page={row.original.github} name={row.original.name} />
       ),

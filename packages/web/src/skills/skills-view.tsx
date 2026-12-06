@@ -356,6 +356,7 @@ export function SkillsView({
         },
         labelsBelowRem: LABELS_BELOW_REM,
         countsBelowRem: COUNTS_BELOW_REM,
+        writing: false,
       }}
       outcome={arrival}
       rereading={screen.reading}

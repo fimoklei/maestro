@@ -210,7 +210,8 @@ light.
 - Geist and Geist Mono, five sizes in rem, weights 400, 500 and 600.
 - One fixed density: every row is 32px, and Skills shows at least 18
   rows at 1440x900.
-- Only what floats moves, by opacity alone.
+- Motion comes only from named motions, each tied to a status or the
+  operator's action; under reduced motion only the spinner moves.
 
 ## Colors
 
@@ -317,25 +318,50 @@ dialog.
 
 ### Motion
 
-Only what floats moves, by opacity alone: 300ms in and 200ms out, ease-out,
-for a menu, popover, hover card, dialog, backdrop or the selection bar. A
-hover or focus colour change takes 150ms ease-out. The skeleton shimmers on a
-1400ms linear loop; the busy spinner turns on 800ms linear and keeps turning
-under reduced motion as the one sign of busy. A hover card waits 400ms to open
-and 150ms to close; keyboard focus opens it at once.
+Motion comes only from named motions, each tied to a status change or to the
+operator's own action (ADR-0037). Arrivals ease in on
+cubic-bezier(0.2, 0.8, 0.2, 1); exits use ease-in.
 
-The connect gate's arrival is the one entrance animation (ADR-0022, amended by
-ADR-0033): the whole sequence within 600ms, cubic-bezier(0.16, 1, 0.3, 1), on
-opacity, translateY, scaleX and blur, once on mount. Its rule is gray, never
-amber.
+- **row-settle** (word 140ms each way, dot 300ms, glow 1600ms ease-out): a
+  write lands and its result stays in view. Every touched row's word
+  cross-fades, its dot shifts to the new family's colour, and the row glows in
+  that family's step 3 and fades out. Only Good, Attention and Failed glow; a
+  failed write settles no row.
+- **write-pulse** (1400ms ease-out, three rings): a ring behind the status dot
+  of a row whose write runs, and behind the band 2 summary dot while any write
+  on the screen runs. It stops after about 4.2s, under the 5s of WCAG 2.2.2,
+  or at once when the write lands.
+- **row-arrive** (240ms per row, whole sequence within 400ms): rows replacing
+  the skeleton after a pressed Re-read or a screen's first read fade in and
+  rise 4px, one after another. Never after a read the operator did not ask
+  for.
+- **pane-enter** (220ms in, 140ms out): the detail pane slides in 14px from the
+  right while it fades in, and out 8px.
+- **count-roll** (260ms): a band 2 summary count that changes while shown;
+  the old figure leaves upward, the new one enters from below.
+- **float-in** (150ms in, 120ms out): an anchored menu or hover card fades in,
+  moves 4px away from its control and grows from 0.97. The selection bar rises
+  4px with no scale. A dialog never moves.
+- **toast-in** (240ms in, 170ms out): a toast rises 8px while it fades in.
+
+A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on
+a 1400ms linear loop; the busy spinner turns on 800ms linear. A hover card
+waits 400ms to open and 150ms to close; keyboard focus opens it at once. Under
+reduced motion every named motion is gone and its end state shows at once;
+only the spinner keeps turning, as the one sign of busy.
+
+The connect gate's arrival is its own named motion (ADR-0022, amended by
+ADR-0033 and ADR-0037): the whole sequence within 600ms,
+cubic-bezier(0.16, 1, 0.3, 1), on opacity, translateY, scaleX and blur, once
+on mount. Its rule is gray, never amber.
 
 ### Named Rules
 
 **The One Shadow Rule.** Never stack shadow levels, and never put a shadow on
 something that does not float.
 
-**The Floating Motion Rule.** Never animate anything that does not float, and
-never with scale or overshoot.
+**The Named Motion Rule.** Never move anything outside the named motions,
+never with overshoot, and scale only in float-in, from 0.97.
 
 ## Shapes
 
@@ -414,7 +440,9 @@ left edge instead of a box.
 - **Do** mark the row identifier with weight 500; let colour carry the rest of
   the rank.
 - **Do** right-align a count with tabular figures.
-- **Do** fade a floating layer in at 300ms and out at 200ms, on opacity only.
+- **Do** move something only through a named motion, with its token
+  duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on ease-in.
+- **Do** stop write-pulse after three rings, so no motion runs past 5s.
 - **Do** keep the spinner turning under reduced motion.
 - **Do** stamp `data-theme` and `color-scheme` on the root before first paint,
   so the wrong theme never flashes and native controls follow it.
@@ -433,8 +461,11 @@ left edge instead of a box.
 - **Don't** put a link on gray 3 or darker.
 - **Don't** write a colour, size or spacing as a literal value in a component.
 - **Don't** go below 12px, or set a font size in px.
-- **Don't** animate anything that does not float, or add a second entrance
-  animation.
+- **Don't** move anything outside the named motions, use overshoot, or scale
+  anything but float-in, from 0.97.
+- **Don't** add a motion without amending ADR-0037: its token, its
+  design-rules line and its story land in the same change.
+- **Don't** move a dialog or the Report.
 - **Don't** stack shadow levels; there is one shadow.
 - **Don't** give a primitive type a hue.
 - **Don't** edit `tokens.css` or `DESIGN.md` by hand; change `design.json` and

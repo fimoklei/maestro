@@ -26,6 +26,8 @@ function renderTable(
     <>
       <button type="button">Before</button>
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={columns}
         data={fruits}
@@ -50,6 +52,8 @@ function FoldingFruitTable() {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   return (
     <DataTable
+      arriving={false}
+      settled={null}
       label="Fruit table"
       columns={columns}
       data={fruits}
@@ -215,6 +219,8 @@ describe("DataTable", () => {
     };
     const { rerender } = render(
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={columns}
         data={fruits}
@@ -230,6 +236,8 @@ describe("DataTable", () => {
 
     rerender(
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={columns}
         data={fruits}
@@ -341,6 +349,8 @@ describe("DataTable", () => {
   it("shows every column again once no visibility is passed", () => {
     const table = (columnVisibility?: { colour: boolean }) => (
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={columns}
         data={fruits}
@@ -542,6 +552,8 @@ describe("DataTable", () => {
 
     rerender(
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={columns}
         data={fruits}
@@ -579,6 +591,8 @@ describe("DataTable", () => {
     ]);
     render(
       <DataTable
+        arriving={false}
+        settled={null}
         label="Fruit table"
         columns={withPortal}
         data={fruits}
@@ -645,6 +659,8 @@ type PlantsProps = Partial<React.ComponentProps<typeof DataTable<Plant>>>;
 const plantsTable = (props: PlantsProps = {}) => (
   <div>
     <DataTable
+      arriving={false}
+      settled={null}
       label="Plant table"
       columns={plantColumns}
       data={plants}
@@ -768,6 +784,8 @@ describe("DataTable column priority", () => {
     render(
       <div>
         <DataTable
+          arriving={false}
+          settled={null}
           label="Plant table"
           columns={createDataTableColumns<Plant>((helper) => [
             helper.accessor("name", { header: "Name", meta: { width: 40 } }),
@@ -801,6 +819,8 @@ describe("DataTable column priority", () => {
     render(
       <div>
         <DataTable
+          arriving={false}
+          settled={null}
           label="Plant table"
           columns={createDataTableColumns<Plant>((helper) => [
             helper.accessor("name", { header: "Name" }),

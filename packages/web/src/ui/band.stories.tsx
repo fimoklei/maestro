@@ -42,6 +42,7 @@ const HARNESS: Band = {
   summary: HARNESS_SUMMARY,
   labelsBelowRem: 62,
   countsBelowRem: 20,
+  writing: false,
 };
 const withSummary = (summary: Partial<CountedSummary>): Band => ({
   ...HARNESS,

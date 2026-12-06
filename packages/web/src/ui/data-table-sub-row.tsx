@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "./cn";
 import { CURRENT_ROW } from "./current-row";
 import { GridCell } from "./grid-cell";
+import type { rowArriveMark } from "./motion";
 
 /** A read-only row under a table row: no cursor, no click, no menu. */
 export type DataTableSubRow = {
@@ -17,6 +18,7 @@ export function DataTableSubRows({
   columnIds,
   withCheckbox,
   parentOpen,
+  arriveMark,
 }: {
   rows: readonly DataTableSubRow[];
   /** The shown columns, in order. */
@@ -25,10 +27,12 @@ export function DataTableSubRows({
   withCheckbox: boolean;
   /** Its parent's detail is open, so the sub-rows share its tint. */
   parentOpen: boolean;
+  arriveMark: ReturnType<typeof rowArriveMark> | undefined;
 }) {
   return rows.map((row) => (
     <tr
       key={row.id}
+      {...arriveMark}
       className={cn(
         "h-row border-divider border-b",
         parentOpen && CURRENT_ROW,

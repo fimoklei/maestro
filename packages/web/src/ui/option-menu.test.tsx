@@ -57,6 +57,17 @@ describe("OptionMenu", () => {
     expect(trigger).toHaveTextContent("2");
   });
 
+  it("floats in from below its control", async () => {
+    renderMenu({});
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+
+    expect(await screen.findByRole("menu")).toHaveAttribute(
+      "data-motion",
+      "float-in",
+    );
+  });
+
   it("lists each section's options with their current state", async () => {
     renderMenu({});
 

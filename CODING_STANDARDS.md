@@ -21,6 +21,7 @@ not the shell, before starting the task.
 - Driving `gh` or parsing its output → `gh-driver.md`
 - Driving `git`, or building a git test remote → `git-driver.md`
 - Writing a script in `scripts/` → `scripts.md`
+- Testing a motion → `.claude/rules/motion-testing.md`
 
 **Reviewing a diff:** run `git fetch origin`, then diff against
 `git merge-base origin/main HEAD`, working tree included, so the diff holds

@@ -5,11 +5,13 @@ import { type DismissedBy, useDismiss } from "./use-dismiss";
 // since one pane instance pages through its subjects.
 export function useDetailPaneFocus({
   activeKey,
+  leaving,
   getTriggerElement,
   onClose,
   initialFocus,
 }: {
   activeKey: string;
+  leaving: boolean;
   getTriggerElement: (key: string) => HTMLElement | null;
   onClose: () => void;
   /** A selector inside the pane; undefined is the heading, null leaves focus. */
@@ -22,6 +24,7 @@ export function useDetailPaneFocus({
   const dismissedByRef = useRef<DismissedBy | null>(null);
 
   useEffect(() => {
+    if (leaving) return;
     // Here, not in the child's autoFocus: an effect re-runs after React's
     // development remount, which would otherwise hand focus back to the table.
     dismissedByRef.current = null;
@@ -47,7 +50,7 @@ export function useDetailPaneFocus({
         pane?.contains(active) !== true;
       if (!pressedElsewhere) getTriggerElement(activeKey)?.focus();
     };
-  }, [activeKey, getTriggerElement]);
+  }, [activeKey, getTriggerElement, leaving]);
 
   useDismiss({
     containerRef: paneRef,

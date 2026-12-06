@@ -1,0 +1,90 @@
+# ADR-0037 — Seven named motions, each tied to a status or the operator's action
+
+- **Status:** Accepted
+- **Date:** 2026-12-06 (spec [#2080](https://github.com/fimoklei/maestro/issues/2080); values from the prototype reviewed on 2026-12-04)
+- **Amends** ADR-0022 (points 1 and 3) and ADR-0033 (point 8).
+
+## Context
+
+ADR-0022 allowed one entrance motion, the connect gate's, and banned every
+loop. ADR-0033 point 8 let only what floats move, by opacity alone. Together
+they also ban motion that carries a status: after Update target the row's
+status word swaps in place, a running Deploy shows only a small spinner in the
+row's ⋮ icon, a pressed Re-read that changed nothing looks like one that did
+not happen, and the counts in band 2 jump. The rules lived in four places, so
+an agent could not tell which motion was allowed where. The 300 ms floating
+fade in `design.json` was never built.
+
+A study of ten developer-tool sites (Linear, Raycast, Warp, Railway, Zed,
+Resend, Liveblocks, Inngest, Trigger.dev, Supabase) found the same traits:
+motion shows a status, one effect per screen, motion stops once the reader
+reads, and reduced motion is honoured.
+
+## Decision
+
+**The cockpit moves only through named motions. Seven are added, each tied to
+a status change or to the operator's own action:**
+
+| Motion | Runs when |
+| --- | --- |
+| row-settle | A write lands and its result stays in view: each touched row glows in its new family's step 3 and fades out, the word cross-fades, the dot shifts colour. Only Good, Attention and Failed glow; a failed write settles no row. |
+| write-pulse | A write runs on a row: a ring behind the row's status dot, and behind the band 2 summary dot while any write on the screen runs. |
+| row-arrive | Rows replace the skeleton after a pressed Re-read or a screen's first read. Never after a read the operator did not ask for. |
+| pane-enter | The detail pane opens (slides in 14px) and closes (8px). |
+| count-roll | A band 2 summary count changes while shown. A count that appears or leaves does so at once. |
+| float-in | An anchored floating layer opens and closes, and the selection bar appears. Not a dialog. |
+| toast-in | A toast appears and leaves. |
+
+Their durations and easings are tokens in `.impeccable/design.json`
+(`extensions.motion`), with one enter easing, `cubic-bezier(0.2, 0.8, 0.2, 1)`,
+and `ease-in` for every exit.
+
+1. **Amends ADR-0022 point 1.** Entrance motion is no longer the connect gate's
+   alone: row-arrive, pane-enter, float-in and toast-in enter too. The gate's
+   arrival stands as its own named motion.
+2. **Amends ADR-0022 point 3.** Three loops are allowed, and no other: the
+   spinner, the skeleton's shimmer, and write-pulse. write-pulse rings three
+   times (about 4.2 s) and then stays still while the spinner turns, so no
+   motion runs past 5 s (WCAG 2.2.2); it stops at once when the write lands.
+3. **Amends ADR-0033 point 8.** Motion is no longer only what floats, by
+   opacity alone. A named motion animates opacity and transform; row-settle
+   also the dot's colour and the glow's background. Scale only in float-in,
+   from 0.97, and never with overshoot. float-in 150 ms and float-out 120 ms
+   replace the unbuilt 300 ms and 200 ms. `quick`, `loop`, `spin` and the
+   hover-card waits stand.
+4. **Reduced motion.** Under `prefers-reduced-motion` every named motion is
+   gone and its end state shows at once. Only the spinner keeps turning.
+5. **Dialogs and the Report do not move.**
+6. **The rule an agent applies: motion only from the named list.** A new
+   motion amends this ADR and adds, in the same change, its token in
+   `design.json`, its line in the design rules and its Storybook story. One
+   shared motion module in the ui layer declares every motion, and a contract
+   test fails motion declared anywhere else.
+
+## Consequences
+
+- ADR-0022's "a third motion needs an ADR" is met here; its two "Don't" lines
+  with an exception are rewritten as the Named Motion Rule: never move
+  anything outside the named motions, never with overshoot, and scale only in
+  float-in, from 0.97.
+- "One coloured mark per row" is a rule about a row at rest: row-settle's glow
+  adds a second coloured surface for its 1.6 s. Neutral and Unknown never
+  glow, since gray 3 is the row's hover colour.
+- write-pulse is the one motion that runs while the operator looks elsewhere.
+  If a screen with several writes at once finds it distracting, the fallback
+  is to pulse the band 2 summary dot only.
+- A screenshot of a state is taken after the motion's duration, or with
+  reduced motion emulated, so a half-faded row is not read as a bug.
+- The motions are CSS transitions and keyframes, plus the Web Animations API
+  where CSS cannot express one (count-roll). No animation library is added.
+
+## Rejected alternatives
+
+- **Keep the ban.** Calm, but a write's result and a running Deploy stay easy
+  to miss, and a fresh read cannot be told from no read.
+- **Let each screen judge its own motion.** That is how the 150 ms window
+  drifted before (ADR-0022); a fixed list keeps motion checkable.
+- **An endless write-pulse.** It would run past 5 s with no way to pause it
+  (WCAG 2.2.2); the spinner already carries busy after the third ring.
+- **A light streak along a running row in Propose changes** (motion 8 of the
+  prototype). It reads as progress that is not real progress.

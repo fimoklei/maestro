@@ -2,6 +2,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Fragment, type ReactNode, useId, useRef } from "react";
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { motionMark } from "./motion";
 import type { RowMenuControl } from "./row-menu-control";
 import { SignalDot } from "./signal-dot";
 
@@ -77,6 +78,7 @@ export function ActionsMenu({
       )}
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          {...motionMark("float-in")}
           align={fitTrigger ? "start" : "end"}
           sideOffset={4}
           onCloseAutoFocus={(event) => {

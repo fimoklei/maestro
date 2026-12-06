@@ -1,0 +1,244 @@
+/* The cockpit's named motions, each declared once (motion.ts names them).
+   Every motion runs inside the no-preference block, so reduced motion shows
+   the end state at once. Durations and easings are the --motion-* tokens in
+   styles/theme.css. */
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--float-from, 0)) scale(0.97);
+  }
+}
+@keyframes float-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--float-from, 0)) scale(0.97);
+  }
+}
+@keyframes float-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes write-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@keyframes skeleton-shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes connect-gate-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes connect-gate-resolve {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(5px);
+  }
+}
+
+[data-motion="float-in"][data-side="bottom"] {
+  --float-from: -4px;
+}
+[data-motion="float-in"][data-side="top"] {
+  --float-from: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="float-in"][data-state="open"] {
+    transform-origin: var(--radix-popper-transform-origin);
+    animation: float-in var(--motion-float-in) var(--motion-ease-enter);
+  }
+  [data-motion="float-in"][data-state="closed"] {
+    transform-origin: var(--radix-popper-transform-origin);
+    animation: float-out var(--motion-float-in-exit) var(--motion-ease-exit)
+      forwards;
+  }
+  [data-motion="float-in"]:not([data-state]) {
+    animation: float-rise var(--motion-float-in) var(--motion-ease-enter);
+  }
+
+  [data-motion="write-pulse"] {
+    position: relative;
+  }
+  [data-motion="write-pulse"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    opacity: 0;
+    animation: write-pulse var(--motion-write-pulse)
+      var(--motion-write-pulse-ease) 3;
+  }
+
+  .skeleton-shimmer {
+    animation: skeleton-shimmer var(--motion-loop) var(--motion-loop-ease)
+      infinite;
+  }
+
+  /* The connect gate's arrival: the last delay plus the duration stays at or
+     under 600ms, so the action never sits invisible while it is clickable. */
+  .connect-gate-rule {
+    animation: connect-gate-rule var(--motion-gate-arrival)
+      var(--motion-gate-arrival-ease) backwards;
+  }
+  .connect-gate-title {
+    animation: connect-gate-resolve var(--motion-gate-arrival)
+      var(--motion-gate-arrival-step) var(--motion-gate-arrival-ease) backwards;
+  }
+  .connect-gate-body {
+    animation: connect-gate-resolve var(--motion-gate-arrival)
+      calc(var(--motion-gate-arrival-step) * 2) var(--motion-gate-arrival-ease)
+      backwards;
+  }
+  .connect-gate-cta {
+    animation: connect-gate-resolve var(--motion-gate-arrival)
+      calc(var(--motion-gate-arrival-step) * 3) var(--motion-gate-arrival-ease)
+      backwards;
+  }
+}
+
+@keyframes count-roll-out {
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes count-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+[data-motion="count-roll"] {
+  display: inline-grid;
+  clip-path: inset(0);
+}
+[data-motion="count-roll"] > [data-figure] {
+  grid-area: 1 / 1;
+}
+[data-motion="count-roll"] > [data-figure="old"] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="count-roll"] > [data-figure="old"] {
+    visibility: visible;
+    animation: count-roll-out var(--motion-count-roll) var(--motion-ease-enter)
+      forwards;
+  }
+  [data-motion="count-roll"] > [data-figure="new"] {
+    animation: count-roll-in var(--motion-count-roll) var(--motion-ease-enter);
+  }
+}
+
+@keyframes pane-enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes pane-exit {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="pane-enter"][data-state="open"] {
+    animation: pane-enter var(--motion-pane-enter) var(--motion-ease-enter);
+  }
+  [data-motion="pane-enter"][data-state="closed"] {
+    animation: pane-exit var(--motion-pane-enter-exit) var(--motion-ease-exit)
+      forwards;
+  }
+}
+
+/* row-settle: the touched row's status word dips out and back in, its dot
+   shifts colour, and the row glows in its family's step 3, then fades. */
+@keyframes row-settle-glow {
+  from {
+    background-color: var(--settle-glow);
+  }
+}
+@keyframes row-settle-word {
+  50% {
+    opacity: 0;
+  }
+}
+
+[data-motion="row-settle"][data-motion-glow="good"] {
+  --settle-glow: var(--green-3);
+}
+[data-motion="row-settle"][data-motion-glow="attention"] {
+  --settle-glow: var(--amber-3);
+}
+[data-motion="row-settle"][data-motion-glow="failed"] {
+  --settle-glow: var(--red-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="row-settle"][data-motion-glow] {
+    animation: row-settle-glow var(--motion-row-settle)
+      var(--motion-row-settle-ease);
+  }
+  [data-motion="row-settle"] [data-status-word] {
+    animation: row-settle-word calc(var(--motion-row-settle-word) * 2)
+      var(--motion-ease-enter);
+  }
+  [data-motion="row-settle"] [data-status-dot] {
+    transition: background-color var(--motion-row-settle-dot)
+      var(--motion-row-settle-ease);
+  }
+}
+
+@keyframes row-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="row-arrive"] {
+    animation: row-arrive var(--motion-row-arrive) var(--motion-ease-enter)
+      calc(
+        (var(--motion-row-arrive-sequence) - var(--motion-row-arrive)) *
+        var(--row-arrive-at, 0)
+      )
+      backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="toast-in"] [data-sonner-toast] {
+    transition:
+      transform var(--motion-toast-in) var(--motion-ease-enter),
+      opacity var(--motion-toast-in) var(--motion-ease-enter),
+      height var(--motion-toast-in) var(--motion-ease-enter);
+  }
+  [data-motion="toast-in"] [data-sonner-toast][data-mounted="false"] {
+    --y: translateY(calc(var(--lift) * -8px));
+  }
+  [data-motion="toast-in"] [data-sonner-toast][data-removed="true"] {
+    transition-duration: var(--motion-toast-in-exit);
+    transition-timing-function: var(--motion-ease-exit);
+  }
+  [data-motion="toast-in"]
+    [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+    --y: translateY(calc(var(--lift) * -8px));
+  }
+}

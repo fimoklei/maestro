@@ -50,7 +50,10 @@ export function StageDetailPane({
         { label: "Type", value: rowWords(row.type).Noun },
         { label: "Stage", value: STAGE_NAMES[row.stage] },
         { label: "Change", value: CHANGE_WORD[row.change] },
-        { label: "Status", value: <StatusBadge reading={row.reading} /> },
+        {
+          label: "Status",
+          value: <StatusBadge reading={row.reading} busy={false} />,
+        },
         { label: "Pull request", value: <PullRequestLinks row={row} /> },
         alsoIn === "" ? null : { label: "Also in", value: alsoIn },
       ]}

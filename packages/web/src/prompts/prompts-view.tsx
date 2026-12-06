@@ -186,7 +186,7 @@ export function PromptsView({
     // The copy lands on the clipboard, not in a row.
     subject: (_done, { prompt }) => ({
       name: phrase`${named(prompt.name)}`,
-      row: null,
+      rows: [],
     }),
     // The refusal is the pane's notice.
     failure: () => null,
@@ -363,6 +363,7 @@ export function PromptsView({
           },
           labelsBelowRem: LABELS_BELOW_REM,
           countsBelowRem: COUNTS_BELOW_REM,
+          writing: false,
         }}
         rereading={screen.reading}
         firstReadRows={12}

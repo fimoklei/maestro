@@ -202,7 +202,7 @@ describe("Set category on Skills", () => {
       }
     }
 
-    it("sets one category on every selected skill and says so in a toast", async () => {
+    it("sets one category on every selected skill, says so in the status region and settles each row", async () => {
       const posts = stubServer();
       renderPanel();
       await select("tdd", "grill");
@@ -223,9 +223,15 @@ describe("Set category on Skills", () => {
         ],
         category: "Writing",
       });
-      expect(
-        await screen.findByText("Category set for 2 skills."),
-      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(statusRegion()).toHaveTextContent("Category set for 2 skills."),
+      );
+      expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+      for (const name of ["tdd", "grill"]) {
+        expect(
+          screen.getByRole("gridcell", { name }).closest("tr"),
+        ).toHaveAttribute("data-motion", "row-settle");
+      }
     });
 
     it("clears the selection once the category is set, as Deploy does", async () => {

@@ -38,7 +38,7 @@ export function useRegisterFlow({
           added,
           repos.map((repo) => repo.path),
         ),
-        row: added,
+        rows: [added],
       };
     },
     failure: () => null,

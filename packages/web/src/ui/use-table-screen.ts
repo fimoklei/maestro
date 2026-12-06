@@ -2,15 +2,21 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { rereadLabel } from "./control-labels";
+import { useMotionCue } from "./motion";
 import type { NoticeContent } from "./notice";
 import { plainText } from "./phrase";
 import { useScreenStatus } from "./screen-status";
 import { showSuccess } from "./toast";
 import type { WriteResult } from "./use-write-action";
+
+export type LandedWrites = {
+  inRegion: (inView: (row: string) => boolean) => readonly WriteResult[];
+};
 
 /** A failed read's words; the table screen adds `Re-read {screen name}`. */
 export type ReadFailure = Omit<NoticeContent, "action">;
@@ -27,6 +33,7 @@ export type TableScreenState = {
   settle: (result: WriteResult) => void;
   /** A landed write waits for its read; the screen's own announcements hold back until it is said. */
   settling: boolean;
+  landedWrites: LandedWrites | null;
   /** Whether a row id is in view now; `TableScreen` keeps it current. */
   inView: RefObject<(row: string) => boolean>;
   /** The row whose detail pane is open. */
@@ -41,6 +48,7 @@ export type TableScreenState = {
   reading: boolean;
   settled: boolean;
   skeleton: boolean;
+  arriving: boolean;
   notice: NoticeContent | null;
   announcement: string;
 };
@@ -95,24 +103,36 @@ export function useTableScreen({
       ? null
       : { ...failure, action: { label: rereadLabel(name), onClick: reread } };
   const status = useScreenStatus({ name, reading, notice, busy: null });
+  const arriving = useMotionCue("row-arrive", status.arrival);
+  const readLanded = pending.length > 0 && !reading && !status.skeleton;
+  const landedWrites = useMemo(
+    () =>
+      readLanded
+        ? {
+            inRegion: (inView: (row: string) => boolean) =>
+              pending.filter(
+                (result) =>
+                  !readFailed &&
+                  "rows" in result &&
+                  result.rows.length > 0 &&
+                  result.rows.every(inView),
+              ),
+          }
+        : null,
+    [readLanded, pending, readFailed],
+  );
   // After the status region's own effect, so a read's announcement landing in
   // the same commit does not drop the done sentence.
   // biome-ignore lint/correctness/useExhaustiveDependencies: status.report is a state setter
   useEffect(() => {
-    if (pending.length === 0 || reading || status.skeleton) return;
+    if (landedWrites === null) return;
     setPending([]);
-    const shown = pending.filter(
-      (result) =>
-        !readFailed &&
-        "row" in result &&
-        result.row !== null &&
-        inView.current(result.row),
-    );
+    const shown = landedWrites.inRegion(inView.current);
     status.report(shown.map((result) => plainText(result.sentence)).join(" "));
     for (const result of pending) {
       if (!shown.includes(result)) showSuccess(result.sentence);
     }
-  }, [pending, reading, status.skeleton, readFailed]);
+  }, [landedWrites]);
   return {
     name,
     reread,
@@ -120,6 +140,7 @@ export function useTableScreen({
     report: status.report,
     settle,
     settling: pending.length > 0,
+    landedWrites,
     inView,
     openId,
     open: setOpenId,
@@ -130,6 +151,7 @@ export function useTableScreen({
     reading,
     settled,
     skeleton: status.skeleton,
+    arriving,
     notice,
     announcement: status.announcement,
   };

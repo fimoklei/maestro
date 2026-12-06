@@ -316,6 +316,8 @@ describe("assertive live regions", () => {
 // Under reduced motion only the spinner moves. Toasts are sonner's, which
 // stills itself.
 const SPINNER_FILE = "/ui/button.tsx";
+const HOVER_HELPER = "/ui/hover-transition.ts";
+const MOTION_MODULE = /\/ui\/motion\.(?:ts|css)$/;
 const NO_PREFERENCE = "@media (prefers-reduced-motion: no-preference)";
 
 function withoutComments(source: string): string {
@@ -324,21 +326,39 @@ function withoutComments(source: string): string {
     .replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
+const MOTION_UTILITY = /^(transition(-|$)|animate-|\[(animation|transition))/;
+
+function motionUtilities(source: string): string[] {
+  return (withoutComments(source).match(/[^\s"'`{}()]+/g) ?? []).filter(
+    (token) => {
+      const utility = token.split(/:(?![^[]*\])/).pop() ?? "";
+      return MOTION_UTILITY.test(utility) && !/-none$/.test(utility);
+    },
+  );
+}
+
+function motionStyles(source: string): string[] {
+  return (
+    withoutComments(source).match(
+      /\b(animation|transition)[A-Za-z]*\s*:\s*["'`\d]/g,
+    ) ?? []
+  );
+}
+
 /** Class tokens and inline styles that move whatever the reader asked for. */
 function unguardedMotion(source: string): string[] {
-  const stripped = withoutComments(source);
-  const utilities = (stripped.match(/[^\s"'`{}()]+/g) ?? []).filter((token) => {
-    const variants = token.split(/:(?![^[]*\])/);
-    const utility = variants.pop() ?? "";
-    return (
-      /^(transition(-|$)|animate-|\[(animation|transition))/.test(utility) &&
-      !/-none$/.test(utility) &&
-      !variants.includes("motion-safe")
-    );
-  });
-  const styles =
-    stripped.match(/\b(animation|transition)[A-Za-z]*\s*:\s*["'`\d]/g) ?? [];
-  return [...utilities, ...styles];
+  const unguarded = motionUtilities(source).filter(
+    (token) => !token.split(/:(?![^[]*\])/).includes("motion-safe"),
+  );
+  return [...unguarded, ...motionStyles(source)];
+}
+
+function cssMotion(css: string): Array<{ index: number; text: string }> {
+  return [
+    ...withoutComments(css).matchAll(/(animation|transition)[a-z-]*\s*:[^;]*/g),
+  ]
+    .filter((match) => !/:\s*none\b/.test(match[0]))
+    .map((match) => ({ index: match.index, text: match[0] }));
 }
 
 /** CSS animation and transition declarations outside a no-preference block. */
@@ -359,13 +379,32 @@ function unguardedCssMotion(css: string): string[] {
     }
     guarded.push([open, close]);
   }
-  return [...stripped.matchAll(/(animation|transition)[a-z-]*\s*:[^;]*/g)]
+  return cssMotion(css)
     .filter(
       ({ index }) =>
         !guarded.some(([open, close]) => index > open && index < close),
     )
-    .map((match) => match[0]);
+    .map(({ text }) => text);
 }
+
+function infiniteCssRules(css: string): string[] {
+  return [
+    ...withoutComments(css).matchAll(/([^{}]+)\{[^{}]*\binfinite\b[^{}]*\}/g),
+  ].map((match) => (match[1] ?? "").trim());
+}
+
+const INFINITE_UTILITY =
+  /(?<![\w-])animate-(?:spin|pulse|ping|bounce)(?![\w-])/g;
+const LITERAL_DURATION = /(?<![\w.-])\d*\.?\d+m?s(?![\w-])/g;
+
+const cssFiles = readdirSync(SRC_DIR, { recursive: true, encoding: "utf8" })
+  .filter((entry) => entry.endsWith(".css"))
+  .map((entry) => ({
+    path: join(SRC_DIR, entry),
+    source: readFileSync(join(SRC_DIR, entry), "utf8"),
+  }));
+const outsideModule = <T extends { path: string }>(list: T[]) =>
+  list.filter(({ path }) => !MOTION_MODULE.test(path));
 
 describe("reduced motion", () => {
   it("flags a utility without motion-safe and passes one with it", () => {
@@ -392,7 +431,8 @@ describe("reduced motion", () => {
   it("flags a CSS declaration outside the no-preference block", () => {
     const css = `.a { transition: opacity 1s; }
 ${NO_PREFERENCE} { .b { animation: spin 1s; } }
-.c { animation-name: spin; }`;
+.c { animation-name: spin; }
+.d { transition: none; }`;
     expect(unguardedCssMotion(css)).toEqual([
       "transition: opacity 1s",
       "animation-name: spin",
@@ -417,15 +457,281 @@ ${NO_PREFERENCE} { .b { animation: spin 1s; } }
     expect(unguardedMotion(spinner?.source ?? "")).toContain("animate-spin");
   });
 
-  it.each(
-    readdirSync(join(SRC_DIR, "styles")).filter((name) =>
-      name.endsWith(".css"),
-    ),
-  )("styles/%s moves only inside the no-preference block", (name) => {
-    const css = readFileSync(join(SRC_DIR, "styles", name), "utf8");
+  it.each(cssFiles.map(({ path }) => path.slice(SRC_DIR.length)))(
+    "%s moves only inside the no-preference block",
+    (name) => {
+      const css = cssFiles.find(({ path }) => path.endsWith(name))?.source;
 
-    expect(unguardedCssMotion(css)).toEqual([]);
+      expect(unguardedCssMotion(css ?? "")).toEqual([]);
+    },
+  );
+});
+
+describe("named motions", () => {
+  const moduleDurations = [
+    ...readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").matchAll(
+      /"([a-z-]+)": \{ enter: (\d+)(?:, exit: (\d+))?(?:, sequence: \d+)? \}/g,
+    ),
+  ].map(
+    ([, name, enter, exit]) =>
+      [
+        name ?? "",
+        {
+          enter: Number(enter),
+          ...(exit === undefined ? {} : { exit: Number(exit) }),
+        },
+      ] as const,
+  );
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const moduleCss = cssFiles.find(({ path }) =>
+    path.endsWith("/ui/motion.css"),
+  );
+  const motionTokens = (
+    JSON.parse(
+      readFileSync(
+        resolve(SRC_DIR, "../../../.impeccable/design.json"),
+        "utf8",
+      ),
+    ) as {
+      extensions: {
+        motion: {
+          name: string;
+          value: string;
+          easing: string;
+          exit?: { value: string };
+        }[];
+      };
+    }
+  ).extensions.motion;
+  const token = (name: string) =>
+    motionTokens.find((entry) => entry.name === name);
+  const ms = (value: string | undefined) =>
+    value === undefined ? undefined : Number.parseInt(value, 10);
+
+  it("flags motion in a class, a style and a stylesheet", () => {
+    expect(
+      motionUtilities(
+        'className="motion-safe:transition-opacity motion-safe:animate-pulse transition-none"',
+      ),
+    ).toEqual(["motion-safe:transition-opacity", "motion-safe:animate-pulse"]);
+    expect(
+      cssMotion(
+        `${NO_PREFERENCE} { .a { animation: x 1s; } } .b { transition: none; }`,
+      ).map(({ text }) => text),
+    ).toEqual(["animation: x 1s"]);
+    expect(
+      infiniteCssRules(
+        ".a { animation: x 1s infinite; } .b { animation: y 1s; }",
+      ),
+    ).toEqual([".a"]);
+    expect(
+      "animation: x 150ms 1.5s var(--motion-float-in) 4px 0.97".match(
+        LITERAL_DURATION,
+      ),
+    ).toEqual(["150ms", "1.5s"]);
   });
+
+  it("no source outside the motion module declares motion, but the hover helper and the spinner", () => {
+    const offenders = outsideModule(files)
+      .filter(
+        ({ path }) =>
+          !path.endsWith(SPINNER_FILE) && !path.endsWith(HOVER_HELPER),
+      )
+      .flatMap(({ path, source }) =>
+        [...motionUtilities(source), ...motionStyles(source)].map(
+          (token) => `${path.slice(SRC_DIR.length)}: ${token}`,
+        ),
+      );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("no stylesheet outside the motion module declares motion", () => {
+    const offenders = outsideModule(cssFiles).flatMap(({ path, source }) =>
+      cssMotion(source).map(
+        ({ text }) => `${path.slice(SRC_DIR.length)}: ${text}`,
+      ),
+    );
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("only the spinner and the skeleton loop forever", () => {
+    const utilities = files.flatMap(({ path, source }) =>
+      [...withoutComments(source).matchAll(INFINITE_UTILITY)].map(
+        (match) => `${path.slice(SRC_DIR.length)}: ${match[0]}`,
+      ),
+    );
+    const rules = cssFiles.flatMap(({ path, source }) =>
+      infiniteCssRules(source).map(
+        (selector) => `${path.slice(SRC_DIR.length)}: ${selector}`,
+      ),
+    );
+
+    expect(utilities).toEqual([`${SPINNER_FILE}: animate-spin`]);
+    expect(rules).toEqual(["/ui/motion.css: .skeleton-shimmer"]);
+  });
+
+  it("write-pulse rings as often as design.json says, three times", () => {
+    const rings = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /\[data-motion="write-pulse"\][^{}]*\{([^{}]*)\}/g,
+      ),
+    ].flatMap((match) =>
+      [
+        ...(match[1] ?? "").matchAll(
+          /animation:[^;]*?\s(\d+|infinite)(?![\w.%-])/g,
+        ),
+      ].map((count) => count[1]),
+    );
+    const iterations = (
+      token("write-pulse") as { iterations?: number } | undefined
+    )?.iterations;
+
+    expect(iterations).toBe(3);
+    expect(rings).toEqual([String(iterations)]);
+  });
+
+  it("the motion module takes every duration from a token", () => {
+    expect(moduleCss).toBeDefined();
+    expect(
+      withoutComments(moduleCss?.source ?? "").match(LITERAL_DURATION),
+    ).toBeNull();
+  });
+
+  it("the module lists all seven motions", () => {
+    expect(moduleDurations.map(([name]) => name)).toEqual([
+      "row-settle",
+      "write-pulse",
+      "row-arrive",
+      "pane-enter",
+      "count-roll",
+      "float-in",
+      "toast-in",
+    ]);
+  });
+
+  it.each(moduleDurations)(
+    "%s lasts as long in the module, theme.css and design.json",
+    (name, duration) => {
+      expect(duration).toEqual({
+        enter: ms(token(name)?.value),
+        ...(token(name)?.exit ? { exit: ms(token(name)?.exit?.value) } : {}),
+      });
+      expect(themeCss).toMatch(
+        new RegExp(`--motion-${name}:\\s*${duration.enter}ms;`),
+      );
+      if (duration.exit !== undefined) {
+        expect(themeCss).toMatch(
+          new RegExp(`--motion-${name}-exit:\\s*${duration.exit}ms;`),
+        );
+      }
+    },
+  );
+
+  it("row-arrive's whole sequence lasts as long in the module, theme.css and design.json", () => {
+    const sequence = readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").match(
+      /"row-arrive": \{ enter: \d+, sequence: (\d+) \}/,
+    )?.[1];
+    const entry = motionTokens.find(({ name }) => name === "row-arrive") as
+      | { sequence?: string }
+      | undefined;
+
+    expect(Number(sequence)).toBe(ms(entry?.sequence));
+    expect(themeCss).toMatch(
+      new RegExp(`--motion-row-arrive-sequence:\\s*${sequence}ms;`),
+    );
+  });
+
+  it.each(["ease-enter", "ease-exit"])(
+    "--motion-%s is the easing in design.json",
+    (name) => {
+      const easing = token(name)?.easing ?? "missing";
+
+      expect(themeCss).toContain(`--motion-${name}: ${easing};`);
+    },
+  );
+
+  it("the named motions' keyframes animate opacity, transform and the glow's background only", () => {
+    const animated = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /@keyframes ([a-z-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g,
+      ),
+    ]
+      .filter(([, name]) => !name?.startsWith("connect-gate-"))
+      .flatMap(([, name, body]) =>
+        [...(body ?? "").matchAll(/([a-z-]+):/g)].map(
+          ([, property]) => `${name}: ${property}`,
+        ),
+      )
+      .filter(
+        (entry) =>
+          !/: (?:opacity|transform)$/.test(entry) &&
+          entry !== "row-settle-glow: background-color",
+      );
+
+    expect(animated).toEqual([]);
+  });
+
+  it("motion.css takes every easing from a token", () => {
+    const literal = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /(?:animation|transition)[a-z-]*:([^;{}]*)/g,
+      ),
+    ].flatMap(
+      ([, value]) =>
+        (value ?? "").match(
+          /(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear|cubic-bezier\([^)]*\)|steps\([^)]*\))(?![\w-])/g,
+        ) ?? [],
+    );
+
+    expect(literal).toEqual([]);
+  });
+
+  it.each(
+    [...themeCss.matchAll(/--motion-([a-z-]+)-ease:\s*([^;]+);/g)].map(
+      ([, name, easing]) => [name ?? "", easing ?? ""] as const,
+    ),
+  )("--motion-%s-ease is %s's easing in design.json", (name, easing) => {
+    expect(token(name)?.easing).toBe(easing);
+  });
+
+  it("no file but the motion module marks an element's motion", () => {
+    const offenders = outsideModule([...files, ...cssFiles])
+      .filter(({ source }) => source.includes("data-motion="))
+      .map(({ path }) => path.slice(SRC_DIR.length));
+
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("row-settle parts", () => {
+  const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+  const rowSettle = (
+    JSON.parse(
+      readFileSync(
+        resolve(SRC_DIR, "../../../.impeccable/design.json"),
+        "utf8",
+      ),
+    ) as {
+      extensions: {
+        motion: { name: string; parts?: Record<string, string> }[];
+      };
+    }
+  ).extensions.motion.find((entry) => entry.name === "row-settle");
+
+  it.each([
+    ["word", 140],
+    ["dot", 300],
+  ])(
+    "--motion-row-settle-%s lasts %ims in theme.css and design.json",
+    (part, value) => {
+      expect(Number.parseInt(rowSettle?.parts?.[part] ?? "", 10)).toBe(value);
+      expect(themeCss).toMatch(
+        new RegExp(`--motion-row-settle-${part}:\\s*${value}ms;`),
+      );
+    },
+  );
 });
 
 // Light green and amber 11 miss 4.5:1 (#1086), so step 11 colours only a glyph:

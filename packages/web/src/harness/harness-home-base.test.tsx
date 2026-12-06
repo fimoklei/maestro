@@ -139,9 +139,11 @@ describe("Harness home base", () => {
     // The count gives way to an Unknown badge with the reading (#994).
     const header = await stageHeader("Pending review");
     expect(header.textContent).not.toMatch(/^Pending review \d/);
-    expect(within(header).getByText("Review status unavailable")).toHaveClass(
-      "bg-gray-3",
-    );
+    expect(
+      within(header)
+        .getByText("Review status unavailable")
+        .closest("[data-status-badge]"),
+    ).toHaveClass("bg-gray-3");
   });
 
   it("leaves the release summary to the tables that already say it", async () => {

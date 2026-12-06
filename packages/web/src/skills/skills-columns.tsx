@@ -80,7 +80,7 @@ export const skillsColumns = ({
           return status === null ? (
             <StatusSkeleton />
           ) : (
-            <StatusBadge reading={status} />
+            <StatusBadge reading={status} busy={false} />
           );
         },
         sortFn: (a, b) =>
@@ -88,6 +88,7 @@ export const skillsColumns = ({
         meta: { width: STATUS_COLUMN_WIDTH },
       }),
       card: reachCard,
+      status: (row) => row.status,
     },
     helper.accessor("description", {
       header: "Description",

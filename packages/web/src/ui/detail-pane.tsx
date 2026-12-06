@@ -1,5 +1,12 @@
 import { X } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { orderedItems } from "./actions-menu";
 import { cn } from "./cn";
 import { FactList, FactRow } from "./fact-list";
@@ -7,6 +14,7 @@ import { FOCUS_RING } from "./focus-ring";
 import { FootActions, type FootItem, firstEnabled } from "./foot-actions";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { useMotionExit } from "./motion";
 import { Notice, type NoticeContent } from "./notice";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
@@ -16,11 +24,31 @@ import { useDetailPaneFocus } from "./use-detail-pane-focus";
 // width, which hides secondary columns to make room. Below a 44rem panel the
 // name, Status and ⋮ no longer fit beside it, so the pane takes the panel
 // and `TableScreen` hides the table.
-export function DetailPaneSlot({ children }: { children: ReactNode }) {
+const PaneLeavingContext = createContext(false);
+
+export function DetailPaneSlot({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const { mounted, props } = useMotionExit(open, "pane-enter");
+  const lastOpen = useRef(children);
+  if (open) lastOpen.current = children;
+  if (!mounted) return null;
   return (
-    <div className="flex flex-none @max-[44rem]:flex-1 @max-[44rem]:*:w-full">
-      {children}
-    </div>
+    <PaneLeavingContext.Provider value={!open}>
+      <div
+        {...props}
+        data-pane-slot=""
+        inert={!open}
+        aria-hidden={open ? undefined : true}
+        className="flex flex-none @max-[44rem]:flex-1 @max-[44rem]:*:w-full"
+      >
+        {lastOpen.current}
+      </div>
+    </PaneLeavingContext.Provider>
   );
 }
 
@@ -122,6 +150,7 @@ export function DetailPane({
   const primary = choosePrimary(notices, foot, leadsWithNextStep);
   const { paneRef, headingRef } = useDetailPaneFocus({
     activeKey,
+    leaving: useContext(PaneLeavingContext),
     getTriggerElement,
     onClose,
     initialFocus,

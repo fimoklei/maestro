@@ -22,7 +22,7 @@ const meta = {
       ],
       readAge: "Read 4 min ago",
     },
-    children: <StatusBadge reading={BEHIND} />,
+    children: <StatusBadge reading={BEHIND} busy={false} />,
   },
 } satisfies Meta<typeof DataTableCard>;
 

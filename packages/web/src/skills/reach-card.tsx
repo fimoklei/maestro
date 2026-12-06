@@ -53,7 +53,9 @@ function TargetReadingRow({ deployment }: { deployment: TargetReading }) {
         {deployment.label}
       </span>
       <MachineValue>{deployment.release}</MachineValue>
-      {deployment.mark ? <StatusBadge reading={deployment.mark} /> : null}
+      {deployment.mark ? (
+        <StatusBadge reading={deployment.mark} busy={false} />
+      ) : null}
     </li>
   );
 }

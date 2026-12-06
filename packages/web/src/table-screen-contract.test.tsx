@@ -1070,6 +1070,30 @@ describe("every table screen", () => {
         expect(menuOf(write)).toHaveAttribute("aria-busy", "true"),
       );
     });
+
+    it("pulses the row's status dot and band 2's dot while the write runs, until it settles", async () => {
+      const release = await readyToWrite(write);
+      const pulsing = () =>
+        Array.from(
+          document.querySelectorAll('[data-motion="write-pulse"]'),
+          (dot) =>
+            dot.closest('[data-band="2"]') !== null
+              ? "band"
+              : dot.closest("tr") === rowOf(write)
+                ? "row"
+                : "other",
+        );
+      expect(pulsing()).toEqual([]);
+
+      await userEvent.click(menuOf(write));
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: write.item }),
+      );
+
+      await waitFor(() => expect(pulsing()).toEqual(["band", "row"]));
+      release();
+      await waitFor(() => expect(pulsing()).toEqual([]));
+    });
   });
 
   // #1448 G2: focus stays visible on the control that started the write.
@@ -1234,9 +1258,9 @@ describe("every table screen", () => {
       const status = await statusCell(reading.name);
 
       expect(status.querySelector("[aria-busy='true']")).not.toBeNull();
-      expect(status.querySelector("[class*='animate-pulse']")).toBeNull();
+      expect(status.querySelector(".skeleton-shimmer")).toBeNull();
       passTime(1500);
-      expect(status.querySelector("[class*='animate-pulse']")).not.toBeNull();
+      expect(status.querySelector(".skeleton-shimmer")).not.toBeNull();
     });
   });
 });

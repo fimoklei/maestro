@@ -12,8 +12,8 @@ type Count = { count: number; one: string; many: string };
 
 /** Where a write's result shows. */
 type Touched =
-  /** The table row the write touches, by row id; null where it touches none. */
-  | { row: string | null }
+  /** The table rows the write touches, by row id; none where it touches no row. */
+  | { rows: readonly string[] }
   /** An item that left the row it stood under, as a skill removed from a target: no row shows it. */
   | { leftItsRow: true };
 

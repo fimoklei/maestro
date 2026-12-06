@@ -93,7 +93,10 @@ export function SkillDetailPane({
         { label: "Type", value: TYPE_WORD[primitive.type] },
         status === null
           ? null
-          : { label: STATUS_FACT, value: <StatusBadge reading={status} /> },
+          : {
+              label: STATUS_FACT,
+              value: <StatusBadge reading={status} busy={false} />,
+            },
         ...(release === null ? [] : pendingReleaseFacts(release)),
         latestRelease === undefined
           ? null
