@@ -14,23 +14,14 @@ and zoom the change touches, and each state you could not reach.
    - A first-run screen → stop here.
    - A connected screen → `pnpm smoke:ready`; a deploy, Harness, Prompts or
      category state → `--scenario <name>[,<name>]` (each scenario and what it
-     seeds: `pnpm smoke:ready --list`). Every scenario's Harness holds three
-     released prompts, one with an Example and one in a category.
+     seeds: `pnpm smoke:ready --list`).
    - `smoke:ready` waits up to 60 s for the cockpit and prints its URL: run it
      straight after `pnpm smoke`, with no wait loop.
-   - A newer or older release after seeding → `pnpm smoke:release <tag>`
-     (`v1.0.0`, `v1.1.0`, `v2.0.0`).
-   - Global behind, with local edits, a missing copy and a copy not updated
-     in its folders → `--scenario global-folders`.
-   - No tool detected → `--scenario no-tools`: alone it shows No targets
-     yet; with a repo scenario (`no-tools,empty`) Global shows no tool beside
-     that repository.
+   - A newer or older release after seeding → `pnpm smoke:release <tag>`.
    - A state no scenario seeds, or a write's answer the dialog never asks
      for → stub the route before the action, its body always read from a
      file: `ab network route "<route glob>" --body "$(cat <file>.json)"`;
-     `ab network unroute` ends it. Global's read takes
-     `"**/api/deploy-state/global"`, shaped as core's
-     `GlobalDeployStateResult`. A write's real answer comes from the API:
+     `ab network unroute` ends it. A write's real answer comes from the API:
      after `--scenario global-folders`, `curl` a `POST /api/deploy/bulk` of
      `code-review` to Global (headers `content-type: application/json` and
      `origin: <cockpit URL>`) into the file, then route
@@ -47,9 +38,7 @@ and zoom the change touches, and each state you could not reach.
    the open detail pane is `'aside[aria-label$=" detail"]'`.
    Open a hover card with `pnpm cockpit:hover "<selector>"`: it hovers the
    element and prints the open card's text; screenshot after it. Screen
-   paths: `/` (Deploy-state), `/repositories`, `/inventory/skills`,
-   `/inventory/prompts`, `/harness`; `packages/web/src/shell/screens.tsx`
-   holds the list. Sort a column with the button inside its `th`; a click on
+   paths: `packages/web/src/shell/screens.tsx`. Sort a column with the button inside its `th`; a click on
    the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'`.
    Scroll the detail pane with `ab eval 'document.querySelector("aside
    div.overflow-y-auto").scrollTop = <px>'`, then screenshot for the new pixel

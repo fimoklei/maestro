@@ -14,6 +14,12 @@ const SINGULAR_CONFIRM_FILES = new Set([
   "packages/web/src/deploy-state/import-local-edits-copy.ts",
 ]);
 
+const PANE_PARAGRAPH_FILES = new Set([
+  "packages/web/src/harness/stage-copy.ts",
+  "packages/web/src/deploy-state/release-head-copy.ts",
+]);
+const PANE_OFFER = /\bYou can\b(?!['’])/;
+
 const AUXILIARY =
   "(?:[Dd]id|[Cc]ould|[Dd]oes|[Dd]o|[Ii]s|[Aa]re|[Ww]as|[Ww]ere|[Hh]as|[Hh]ave|[Ww]ill|[Ww]ould|[Ss]hould)";
 
@@ -277,6 +283,8 @@ export function findOffenders(root) {
           const match = text.match(pattern);
           if (match) offenders.push({ file, line, word: match[0] });
         }
+        const offer = PANE_PARAGRAPH_FILES.has(file) && text.match(PANE_OFFER);
+        if (offer) offenders.push({ file, line, word: offer[0] });
         if (!namesControls || !text.includes(".")) continue;
         for (const { label, pattern } of labels) {
           if (pattern.test(text)) offenders.push({ file, line, word: label });

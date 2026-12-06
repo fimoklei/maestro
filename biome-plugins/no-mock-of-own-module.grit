@@ -1,0 +1,9 @@
+language js
+
+// Allowed: use-width-rem, the width only a browser measures (happy-dom lays nothing out).
+JsCallExpression(callee=$callee, arguments=$arguments) where {
+  $callee <: r"vi\.mock",
+  $arguments <: r"\([\"'`]\.\.?/.*",
+  not $arguments <: r".*use-width-rem.*",
+  register_diagnostic(span=$arguments, message="Test through the module's real collaborators; mock only an outside-world dependency.")
+}

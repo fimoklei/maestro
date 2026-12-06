@@ -11,7 +11,7 @@ Treat every input as hostile.
 
 ## Hard rules
 
-- **Shelling out.** Pass names, paths and versions as items of the args array, never as command text.
+- **Shelling out.**
   - **Three product executables plus one folder-chooser helper per platform.** Maestro starts `apm`, `git` and `gh`, plus `/usr/bin/osascript` (macOS) or Windows PowerShell to open the system folder chooser, and nothing else. `gh` is optional: its absence degrades the review capability only, never blocks the cockpit. Adding another executable, or another use of a helper, takes an ADR.
   - **The chooser helper.** Start it by absolute system path, never through `PATH`. Keep its script a constant; pass the start folder as an `argv` item (macOS) or `MAESTRO_CHOOSER_START` (Windows), never in script text. Treat the returned path as a typed path. Render no **Browse** where no helper exists.
 - **Filesystem paths.** Resolve against one fixed allowed root; assert the result stays inside it. Reject `..` and absolute paths from external input.
@@ -20,9 +20,7 @@ Treat every input as hostile.
 
 ## Local server & secrets
 
-- `server.ts` binds `127.0.0.1` only, never `0.0.0.0`. The guard (`packages/server/src/origin-host-guard.ts`) runs app-wide on every non-`GET`/`HEAD` method: JSON body + allowlisted `Host` + present, allowlisted `Origin`. It is a `createApp` dep — production always enables it, tests construct it disabled; no static bypass header.
-  - **Known residual — port not checked.** The allowlist matches hostname only (deliberate: the Vite port is not fixed). Residual gap: a compromised same-host origin — revisit if a fixed web origin ever exists.
-- Config path via `MAESTRO_HOME` (default `~/.maestro`), resolved by `resolveMaestroConfigPath`; tests and `pnpm smoke` point it at a sandbox.
+- The Origin/Host guard (`packages/server/src/origin-host-guard.ts`) matches hostname only, not port: revisit if a fixed web origin ever exists.
 - Don't log raw `apm` or `gh` output (may contain tokens); don't persist credentials. APM and `gh` own their credentials, not Maestro.
 - Never put `apm`, `gh` or `git` prose in an HTTP response — a failure is stated from the server's own message table, never from what the binary printed. A named field derived from their output may cross only with a shape check where that output is first read, and a cell failing it fails the whole read (`parseOutdated` and the `gh` adapter's Zod schema are the precedents).
 - `ApmCliDriver` passes only ambient env to apm, bar `CLAUDE_CONFIG_DIR` on a Remove retry (ADR-0019 §9), and `GhCliAdapter` only ambient env to `gh` — never inject `GITHUB_TOKEN`, `GH_TOKEN` or any credential. Maestro never stores, reads or forwards a token to either. Sole exception: the dev smoke harness (sandbox only). Do not add token-bridging to the product.
