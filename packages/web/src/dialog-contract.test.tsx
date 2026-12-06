@@ -127,7 +127,6 @@ const ROOT_SKILL_FILE_PLAN: ReleasePlanLoad = {
 
 const OPEN_REQUEST_DELETION: DeletionMode = {
   kind: "propose",
-  origin: "fimoklei/harness",
   branch: "maestro/research",
   seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
   openRequest: { number: 45, author: "Grace" },
@@ -209,7 +208,6 @@ const withdrawDialog = (
 
 const LOCAL_DELETION: DeletionMode = {
   kind: "local",
-  origin: "fimoklei/harness",
   screen: "harness",
   path: ".apm/skills/research",
   check: "ready",
@@ -1641,8 +1639,7 @@ const WHAT_CHANGES: {
     file: "harness/deletion-dialog.tsx",
     state: "over an open pull request",
     render: () => deletionDialog(OPEN_REQUEST_DELETION),
-    sentence:
-      "Delete skill proposes this deletion to fimoklei/harness for review.",
+    sentence: "Delete skill proposes this deletion to the Harness for review.",
   },
   {
     file: "harness/release-dialog.tsx",

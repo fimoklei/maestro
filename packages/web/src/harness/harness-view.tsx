@@ -598,7 +598,7 @@ export function HarnessView({
                 onClose={proposeChanges.close}
               />
             ),
-            ...rowConfirmations(presses, state.origin),
+            ...rowConfirmations(presses),
           }}
         />
       )}

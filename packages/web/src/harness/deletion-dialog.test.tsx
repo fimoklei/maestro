@@ -10,7 +10,6 @@ const TREE = "0123456789abcdef0123456789abcdef01234567";
 
 const PROPOSE: DeletionMode = {
   kind: "propose",
-  origin: "fimoklei/harness",
   branch: "maestro/research",
   seenRemoteTree: TREE,
   openRequest: null,
@@ -23,7 +22,6 @@ const OVER_OPEN_REQUEST: DeletionMode = {
 
 const LOCAL: DeletionMode = {
   kind: "local",
-  origin: "fimoklei/harness",
   screen: "harness",
   path: ".apm/skills/research",
   check: "ready",
@@ -97,13 +95,13 @@ describe("DeletionDialog", () => {
     );
   });
 
-  it("says it proposes the deletion to the origin for review", () => {
+  it("says it proposes the deletion to the Harness for review", () => {
     renderDialog();
 
     expect(
       screen.getByText(
         sentence(
-          "Delete skill proposes this deletion to fimoklei/harness for review.",
+          "Delete skill proposes this deletion to the Harness for review.",
         ),
       ),
     ).toBeInTheDocument();
@@ -152,7 +150,7 @@ describe("DeletionDialog", () => {
 
       expectDescription(
         screen.getByRole("dialog"),
-        "Delete skill proposes this deletion to fimoklei/harness for review.",
+        "Delete skill proposes this deletion to the Harness for review.",
       );
       expect(
         screen.getByText(/^Your targets keep the skill until/),
@@ -259,7 +257,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "Delete skill removes the research folder from your clone of fimoklei/harness. The skill stays in fimoklei/harness and in your targets.",
+            "Delete skill removes the research folder from your clone of the Harness. The skill stays in the Harness and in your targets.",
           ),
         ),
       ).toBeInTheDocument();
@@ -272,7 +270,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "To also delete it from fimoklei/harness, select Propose change.",
+            "To also delete it from the Harness, select Propose change.",
           ),
         ),
       ).toBeInTheDocument();
@@ -284,7 +282,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "To also delete it from fimoklei/harness, select Propose change on the Harness screen.",
+            "To also delete it from the Harness, select Propose change on the Harness screen.",
           ),
         ),
       ).toBeInTheDocument();
@@ -320,7 +318,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "The skill's files in your clone of fimoklei/harness differ from its last commit.",
+            "The skill's files in your clone of the Harness differ from its last commit.",
           ),
         ),
       ).toBeInTheDocument();
@@ -360,20 +358,20 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("says it removes the file from the clone and the prompt stays in the origin", () => {
+    it("says it removes the file from the clone and the prompt stays in the Harness", () => {
       renderPrompt(PROMPT_IN_CLONE);
 
       expect(
         screen.getByText(
           sentence(
-            "Delete prompt removes the pr-review file from your clone of fimoklei/harness. The prompt stays in fimoklei/harness.",
+            "Delete prompt removes the pr-review file from your clone of the Harness. The prompt stays in the Harness.",
           ),
         ),
       ).toBeInTheDocument();
       expect(
         screen.getByText(
           sentence(
-            "To also delete it from fimoklei/harness, select Propose change.",
+            "To also delete it from the Harness, select Propose change.",
           ),
         ),
       ).toBeInTheDocument();
@@ -385,7 +383,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "To also delete it from fimoklei/harness, select Propose change on the Harness screen.",
+            "To also delete it from the Harness, select Propose change on the Harness screen.",
           ),
         ),
       ).toBeInTheDocument();
@@ -429,7 +427,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "The prompt file in your clone of fimoklei/harness differs from its last commit.",
+            "The prompt file in your clone of the Harness differs from its last commit.",
           ),
         ),
       ).toBeInTheDocument();
@@ -459,7 +457,7 @@ describe("DeletionDialog", () => {
       expect(
         screen.getByText(
           sentence(
-            "Delete prompt proposes this deletion to fimoklei/harness for review.",
+            "Delete prompt proposes this deletion to the Harness for review.",
           ),
         ),
       ).toBeInTheDocument();

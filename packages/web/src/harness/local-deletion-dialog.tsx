@@ -1,12 +1,11 @@
 import { HttpError } from "../api/http";
-import { originName } from "../ui/band-copy";
 import { DeletionDialog } from "./deletion-dialog";
 import type { LocalDeletionTarget } from "./harness-dialogs";
 import {
   deletionCheckNotice,
   type LocalDeletionContext,
 } from "./local-deletion-copy";
-import { folderInClone, useDeletionCheck, useHarness } from "./use-harness";
+import { folderInClone, useDeletionCheck } from "./use-harness";
 import type { useHarnessPresses } from "./use-harness-presses";
 
 type Presses = ReturnType<typeof useHarnessPresses>;
@@ -23,7 +22,6 @@ export function LocalDeletionDialog({
   onClose: () => void;
 }) {
   const check = useDeletionCheck();
-  const harness = useHarness();
   const context = { type, name, screen };
   const folder = folderInClone(check.data?.[type][name]);
   const seenWorkingTree = folder?.workingTree ?? null;
@@ -38,10 +36,6 @@ export function LocalDeletionDialog({
       name={name}
       mode={{
         kind: "local",
-        origin:
-          harness.data === undefined
-            ? "the Harness"
-            : originName(harness.data.origin),
         screen,
         path,
         check: check.isFetching

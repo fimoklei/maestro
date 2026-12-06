@@ -218,7 +218,7 @@
   "packages/web/src/harness/harness-screen.tsx": 4,
   "packages/web/src/harness/harness-selection-flow.test.tsx": 5,
   "packages/web/src/harness/harness-stage-meta.test.tsx": 5,
-  "packages/web/src/harness/harness-view-model.ts": 24,
+  "packages/web/src/harness/harness-view-model.ts": 19,
   "packages/web/src/harness/harness-view.tsx": 53,
   "packages/web/src/harness/import-checklist-groups.ts": 7,
   "packages/web/src/harness/import-checklist-rows.tsx": 5,

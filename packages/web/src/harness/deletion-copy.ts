@@ -9,12 +9,12 @@ import type { LocalDeletionContext } from "./local-deletion-copy";
 // no target, so its sentences name a file and no targets.
 type DeletionWording = {
   label: string;
-  inClone: (name: string, origin: string) => Phrase;
+  inClone: (name: string) => Phrase;
   localOnly: (name: string) => Phrase;
-  proposes: (origin: string) => Phrase;
+  proposes: Phrase;
   // What still holds the item while the deletion waits for review.
   keeps: (name: string) => Phrase;
-  uncommittedDetail: (origin: string) => Phrase;
+  uncommittedDetail: Phrase;
 };
 
 export const targetsKeepSkills = (count: number): string =>
@@ -25,27 +25,23 @@ export const targetsKeepSkills = (count: number): string =>
 export const DELETION_COPY: Record<HarnessPrimitiveType, DeletionWording> = {
   skill: {
     label: DELETE_LABEL.skill,
-    inClone: (name, origin) =>
-      phrase`${DELETE_LABEL.skill} removes the ${named(name)} folder from your clone of ${named(origin)}. The skill stays in ${named(origin)} and in your targets.`,
+    inClone: (name) =>
+      phrase`${DELETE_LABEL.skill} removes the ${named(name)} folder from your clone of the Harness. The skill stays in the Harness and in your targets.`,
     localOnly: (name) =>
       phrase`${DELETE_LABEL.skill} removes the folder from disk. No other copy of ${named(name)} exists.`,
-    proposes: (origin) =>
-      phrase`${DELETE_LABEL.skill} proposes this deletion to ${named(origin)} for review.`,
+    proposes: phrase`${DELETE_LABEL.skill} proposes this deletion to the Harness for review.`,
     keeps: () => phrase`${targetsKeepSkills(1)}`,
-    uncommittedDetail: (origin) =>
-      phrase`The skill's files in your clone of ${named(origin)} differ from its last commit.`,
+    uncommittedDetail: phrase`The skill's files in your clone of the Harness differ from its last commit.`,
   },
   prompt: {
     label: DELETE_LABEL.prompt,
-    inClone: (name, origin) =>
-      phrase`${DELETE_LABEL.prompt} removes the ${named(name)} file from your clone of ${named(origin)}. The prompt stays in ${named(origin)}.`,
+    inClone: (name) =>
+      phrase`${DELETE_LABEL.prompt} removes the ${named(name)} file from your clone of the Harness. The prompt stays in the Harness.`,
     localOnly: (name) =>
       phrase`${DELETE_LABEL.prompt} removes the file from disk. No other copy of ${named(name)} exists.`,
-    proposes: (origin) =>
-      phrase`${DELETE_LABEL.prompt} proposes this deletion to ${named(origin)} for review.`,
+    proposes: phrase`${DELETE_LABEL.prompt} proposes this deletion to the Harness for review.`,
     keeps: (name) => phrase`${named(name)} is kept until the next release.`,
-    uncommittedDetail: (origin) =>
-      phrase`The prompt file in your clone of ${named(origin)} differs from its last commit.`,
+    uncommittedDetail: phrase`The prompt file in your clone of the Harness differs from its last commit.`,
   },
 };
 
@@ -57,23 +53,21 @@ export const NEXT_RELEASE_COMMIT_FACT = "Next release commit";
 export const NEXT_RELEASE_COMMIT_HINT = `If ${NEXT_RELEASE} changes before you confirm, nothing is pushed.`;
 
 // Where the dialog opened: only the Harness screen has Propose change.
-export const deleteFromOrigin = (
-  origin: string,
+export const deleteFromHarness = (
   screen: LocalDeletionContext["screen"],
 ): Phrase =>
   screen === "harness"
-    ? phrase`To also delete it from ${named(origin)}, select ${PROPOSE_CHANGE}.`
-    : phrase`To also delete it from ${named(origin)}, select ${PROPOSE_CHANGE} on the Harness screen.`;
+    ? phrase`To also delete it from the Harness, select ${PROPOSE_CHANGE}.`
+    : phrase`To also delete it from the Harness, select ${PROPOSE_CHANGE} on the Harness screen.`;
 
 export const uncommittedNotice = (
   type: HarnessPrimitiveType,
   name: string,
-  origin: string,
 ): NoticeContent => ({
   level: "warning",
   label: `Uncommitted changes in ${name}`,
   message: `${DELETION_COPY[type].label} discards them. To keep them, commit them in your Git tool first.`,
-  detail: DELETION_COPY[type].uncommittedDetail(origin),
+  detail: DELETION_COPY[type].uncommittedDetail,
 });
 
 // Several Contributors share one proposal branch, so the request may be a

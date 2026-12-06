@@ -25,8 +25,7 @@ export const FOLDER_LABEL = "Folder path";
 export const FOLDER_HINT = "Must be a Git repository.";
 
 export const EMPTY_TITLE = "No repositories yet";
-export const EMPTY_SENTENCE =
-  "Register a Git repository to deploy skills to it.";
+export const EMPTY_SENTENCE = "Register a Git repository to deploy skills.";
 
 export const STATUS_READINGS: Record<RepoStatus, StatusReading> = {
   ready: reading("Ready", "good"),

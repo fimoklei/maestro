@@ -92,7 +92,7 @@ function Screen({
         }
         empty={{
           title: "No repositories yet",
-          description: "Register a Git repository to deploy skills to it.",
+          description: "Register a Git repository to deploy skills.",
           icon: <FolderGit2 strokeWidth={1.5} className="size-4" />,
           action: <Button>Register repository</Button>,
         }}

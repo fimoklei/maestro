@@ -424,11 +424,10 @@ const SURFACES: {
   },
   {
     surface: "Delete skill: a skill on the default branch",
-    names: ["research", "fimoklei/harness"],
+    names: ["research"],
     render: () =>
       deletionDialog({
         kind: "local",
-        origin: "fimoklei/harness",
         screen: "harness",
         path: ".apm/skills/research",
         check: "ready",
@@ -442,7 +441,6 @@ const SURFACES: {
     render: () =>
       deletionDialog({
         kind: "local",
-        origin: "fimoklei/harness",
         screen: "harness",
         path: ".apm/skills/research",
         check: "ready",
@@ -456,22 +454,9 @@ const SURFACES: {
     render: () =>
       deletionDialog({
         kind: "propose",
-        origin: "fimoklei/harness",
         branch: "maestro/research",
         seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
         openRequest: { number: 45, author: "app/renovate" },
-      }),
-  },
-  {
-    surface: "Delete skill: proposing the deletion",
-    names: ["fimoklei/harness"],
-    render: () =>
-      deletionDialog({
-        kind: "propose",
-        origin: "fimoklei/harness",
-        branch: "maestro/research",
-        seenRemoteTree: "0123456789abcdef0123456789abcdef01234567",
-        openRequest: null,
       }),
   },
   {
