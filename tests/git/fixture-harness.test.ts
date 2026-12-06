@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readPromptFile } from "../../packages/core/src/harness/prompt-file";
 import {
+  addToLatestRelease,
   buildFixtureHarness,
   FIXTURE_RELEASES,
   publishFixtureRelease,
@@ -78,6 +79,28 @@ describe("the scenarios' fixture Harness", () => {
     expect(git("tag", "--points-at", "main")).toBe("");
     expect(git("diff", "--name-only", "v2.0.0", "main")).toBe(
       ".apm/skills/commit-message/SKILL.md",
+    );
+  });
+
+  it("adds a file to the latest release, moving its tag and leaving the earlier releases", () => {
+    const workDir = join(root, "work");
+    const commits = buildFixtureHarness({ fixtureDir, workDir });
+
+    const latest = addToLatestRelease({
+      workDir,
+      files: { ".maestro/categories.yml": "version: 1\n" },
+    });
+
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", workDir, ...args], {
+        encoding: "utf8",
+      }).trim();
+    expect(git("rev-parse", "v2.0.0^{commit}")).toBe(latest);
+    expect(latest).not.toBe(commits["v2.0.0"]);
+    expect(git("rev-parse", "v1.1.0^{commit}")).toBe(commits["v1.1.0"]);
+    expect(git("show", "v2.0.0:.maestro/categories.yml")).toBe("version: 1");
+    expect(git("diff", "--name-only", `${commits["v2.0.0"]}`, "v2.0.0")).toBe(
+      ".maestro/categories.yml",
     );
   });
 

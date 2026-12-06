@@ -35,18 +35,15 @@ change comes from `ui/`, or the handoff names the new one and why no existing
 module fits. When none fits, measure what Vercel and Linear do; add
 the new pattern to this section before building it.
 
-**Lists in a dialog.** Run a dialog's list full-bleed in one band: edge to
-edge of the panel, on gray 2, with an edge border above and below; put no
-label or sentence in the panel margin. Give each row `h-dialog-row` (40px): the
-name in Geist medium, a divider between rows, no vertical line or frame, and at
-most one trailing value (a badge, a link or a `meta` text). Give a list no
-column headers; rows with two or more values each are a table, with one 32px
-header row of column names in `meta`, gray 11. Head a group with its name and
-count in `meta`, gray 11, with no background or rule; a Report's group heading
-adds its status dot. Put a consent row, one that runs at a cost, directly under
-its row, on amber 3 with an amber 7 rule, unchecked. Show one band per dialog;
-in Publish release the version step fills the band and the Pending release
-table runs full-bleed on the panel below it.
+**Lists in a dialog.** Run a dialog's list full-bleed in one band, on gray 2
+with an edge border above and below; put no label or sentence in the panel
+margin. Build a row with `DialogRow`: at most one trailing value (a badge, a
+link or a `meta` text), and a consent, one that runs at a cost, under its row
+on amber 3 with an amber 7 rule. Give a list no column headers; rows with two
+or more values each are a `DialogTable`. Head a group with
+`DialogGroupHeading`. Show one band per dialog; in Publish release the version
+step fills the band and the Pending release table runs full-bleed on the panel
+below it.
 
 **Choice cards.** Offer a choice among a few steps that each produce a value,
 such as Publish release's version step, as `ChoiceCards` in the band: a
@@ -124,27 +121,13 @@ Pick the form from this table. Add no other form, and no banner.
   danger button. Propose change, Deploy and Update run without one. A dialog that collects input is a
   form.
 - Treat proposing a deletion as Delete: confirm it, alone or in a batch. A
-  batch without a deletion runs at once. Open a batch confirmation at 560px;
-  its Report follows in the same dialog.
-- Build every dialog on `Dialog`: one width, `max-w-dialog-frame` (560px),
-  top-aligned at 96px; in a window under 30rem high (`short-window:`) the
-  offset goes and the whole dialog scrolls. Use a gray 1 panel with
-  `p-dialog` (20px) padding. Put the title in the body, `text-heading`
-  semibold in gray 12, with no header band and no ✕; Escape and the leave
-  control close it. Put the description 8px under it: one or two sentences in
-  gray 11, the dialog's `aria-describedby`. End with a footer band on gray 2
-  with a top border, the leave control leading and the action trailing. Label
-  the leave control `Cancel` before the action runs and `Close` once an
-  outcome or failure shows; a lone `Close` is primary. Keep the title,
-  description and footer in place and scroll only the body, never sideways.
-- Build every dialog body in one order: the description (what changes, and
-  the run's next step when it has one), fields on the panel, the band, folds
-  and the closing sentence below the band, then a notice above the footer for
-  a failure or a warning only. State each fact once per dialog. Give a form a
-  description only when it states what the title and field leave out.
-- Block every way of closing a dialog while its action runs: the leave
-  control stays focusable with `aria-disabled`, its tooltip the busy label.
-  Ignore a click outside once a field has changed.
+  batch without a deletion runs at once. A batch confirmation's Report follows
+  in the same dialog.
+- Pass `Dialog` its parts; it draws the frame, title, description, footer
+  and the order of the body. Keep the description to one or two sentences:
+  what changes, and the run's next step when it has one. State each fact once
+  per dialog. Give a form a description only when it states what the title and
+  field leave out. Scroll only the body, never sideways.
 - Block the action when a check before the press fails and the write needs
   its result; state the failure as the dialog's failure. When the check is
   advisory, warn in the body and let the action run.

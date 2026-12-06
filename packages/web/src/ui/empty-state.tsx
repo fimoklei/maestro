@@ -36,7 +36,7 @@ export function EmptyState({
       <Heading className="m-0 font-semibold font-ui text-gray-12 text-heading tracking-heading">
         {title}
       </Heading>
-      <p className="m-0 max-w-[46ch] font-ui text-gray-11 text-prose">
+      <p className="m-0 max-w-empty-state font-ui text-gray-11 text-prose">
         <PhraseText copy={description} />
       </p>
       {action ? <div className="mt-inline">{action}</div> : null}

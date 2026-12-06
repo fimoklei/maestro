@@ -97,6 +97,9 @@
   --spacing-row: 2rem;
   --spacing-dialog-row: 2.5rem;
   --container-dialog-frame: 35rem;
+  --container-sidebar: 15.25rem;
+  --container-column: 40rem;
+  --container-empty-state: 46ch;
   --spacing-control: 2rem;
   --spacing-control-row: 1.5rem;
 

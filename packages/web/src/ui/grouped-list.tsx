@@ -280,7 +280,7 @@ function Group({
                       id={sentenceId}
                       className={cn(
                         // A path in the sentence has no break point of its own.
-                        "m-0 min-w-[40%] flex-1 text-right font-ui text-meta wrap-anywhere",
+                        "m-0 min-w-2/5 flex-1 text-right font-ui text-meta wrap-anywhere",
                         LIST_TOKENS[tone].sentence,
                       )}
                     >

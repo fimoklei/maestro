@@ -1,9 +1,16 @@
 // The made-up Harness the smoke scenarios deploy from, built from committed
 // release trees so every run yields the same commit ids.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, cpSync, readdirSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { devNull } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { appendGitConfig, NO_BACKGROUND_GIT } from "./lib/git-config-env.mjs";
 
 // A real, public and empty GitHub repository: apm's install pre-flight only
@@ -78,6 +85,18 @@ export function buildFixtureHarness({ fixtureDir, workDir }) {
     commits[release] = git(workDir, ["rev-parse", "HEAD"]);
   }
   return commits;
+}
+
+export function addToLatestRelease({ workDir, files }) {
+  const latest = FIXTURE_RELEASES.at(-1);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(workDir, path)), { recursive: true });
+    writeFileSync(join(workDir, path), text);
+  }
+  git(workDir, ["add", "-A"]);
+  git(workDir, ["commit", "-q", "--amend", "--no-edit"]);
+  git(workDir, ["tag", "-f", latest]);
+  return git(workDir, ["rev-parse", "HEAD"]);
 }
 
 /** Makes `bareDir` hold every release up to `release`, with main at it. */

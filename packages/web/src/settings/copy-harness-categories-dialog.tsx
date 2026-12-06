@@ -112,8 +112,8 @@ export function CopyHarnessCategoriesDialog({
         )
       }
       below={
-        preview === null || facts === undefined ? null : (
-          <Notice trigger="load" notice={warning} />
+        warning === null ? null : (
+          <Notice trigger="user-action" notice={warning} />
         )
       }
       onClose={onClose}

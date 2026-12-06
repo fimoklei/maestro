@@ -1,6 +1,7 @@
 import type { HarnessChange } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { recordHashes } from "../../scripts/smoke-copies.mjs";
+import { harnessCategoriesMismatch } from "../../scripts/smoke-harness-categories.mjs";
 import { noToolsMismatch } from "../../scripts/smoke-no-tools.mjs";
 import {
   type HarnessRead,
@@ -49,7 +50,7 @@ describe("parseScenarioArg", () => {
 
   it("expands all to every scenario", () => {
     expect(parseScenarioArg(["--scenario", "all"])).toEqual(SCENARIO_NAMES);
-    expect(SCENARIO_NAMES).toHaveLength(17);
+    expect(SCENARIO_NAMES).toHaveLength(18);
     expect(SCENARIO_NAMES).toEqual(
       expect.arrayContaining([
         "edits-in-harness",
@@ -60,6 +61,7 @@ describe("parseScenarioArg", () => {
         "harness-offline",
         "global-folders",
         "no-tools",
+        "harness-categories",
       ]),
     );
   });
@@ -620,6 +622,38 @@ describe("releaseMirrorProblem", () => {
         mirrored: { "v1.0.0": "aaa", "v1.1.0": "zzz" },
       }),
     ).toMatch(/refs\/maestro\/tags\/v1\.1\.0 is zzz, expected bbb/);
+  });
+});
+
+describe("harnessCategoriesMismatch", () => {
+  it("passes when the latest release lists the Harness categories", () => {
+    expect(
+      harnessCategoriesMismatch({
+        kind: "listed",
+        tag: "v2.0.0",
+        count: 2,
+        changed: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("names the reading when the release lists no categories", () => {
+    expect(harnessCategoriesMismatch({ kind: "none" })).toBe(
+      'scenario "harness-categories": v2.0.0 expected to list 2 Harness categories, got "none"',
+    );
+  });
+
+  it("names a count or release that differs", () => {
+    expect(
+      harnessCategoriesMismatch({
+        kind: "listed",
+        tag: "v1.1.0",
+        count: 1,
+        changed: false,
+      }),
+    ).toBe(
+      'scenario "harness-categories": v2.0.0 expected to list 2 Harness categories, got "listed" at v1.1.0 with 1',
+    );
   });
 });
 

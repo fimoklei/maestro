@@ -14,6 +14,7 @@
     "smoke:check": "node scripts/smoke-ready.mjs --check",
     "smoke:release": "node scripts/smoke-ready.mjs --release",
     "smoke:stop": "node scripts/dev.mjs --stop",
+    "smoke:dialogs": "node scripts/smoke-dialogs.mjs",
     "apm:gate": "node scripts/apm-gate.mjs",
     "cockpit:url": "node scripts/cockpit-ports.mjs",
     "cockpit:hover": "node scripts/cockpit-hover.mjs",
