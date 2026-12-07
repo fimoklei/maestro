@@ -56,7 +56,7 @@ const menuLabels = async () =>
     .map((item) => item.textContent);
 
 describe("the Categories row under Pending review", () => {
-  it("reads Name Categories, Type List and Change Changed", async () => {
+  it("reads Name Categories, Type List and Change Edit", async () => {
     showing(listRow("waiting-for-review", { change: "edit" }));
     renderHarness();
 
@@ -64,16 +64,16 @@ describe("the Categories row under Pending review", () => {
 
     expect(row).toHaveTextContent("Categories");
     expect(row).toHaveTextContent("List");
-    expect(row).toHaveTextContent("Changed");
+    expect(within(row as HTMLElement).getByText("Edit")).toBeInTheDocument();
   });
 
-  it("reads Added where the next release holds no categories file", async () => {
+  it("reads Addition where the next release holds no categories file", async () => {
     showing(listRow("waiting-for-review", { change: "addition" }));
     renderHarness();
 
     const [row] = await stageRows("Pending review");
 
-    expect(row).toHaveTextContent("Added");
+    expect(row).toHaveTextContent("Addition");
   });
 
   it("states what the change does in the card the keyboard opens", async () => {
@@ -215,9 +215,9 @@ describe("the Categories row under Pending release", () => {
     });
 
   it.each([
-    ["edit", "Changed"],
-    ["addition", "Added"],
-    ["deletion", "Deleted"],
+    ["edit", "Edit"],
+    ["addition", "Addition"],
+    ["deletion", "Deletion"],
   ] as const)(
     "reads Name Categories, Type List and Change %s",
     async (change, word) => {

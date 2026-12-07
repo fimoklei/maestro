@@ -1292,7 +1292,7 @@ describe("a skill and a prompt with one name", () => {
 });
 
 describe("a prompt imported under a deleted name", () => {
-  it("reads as Changed, not Deleted, in Pending proposal", () => {
+  it("reads as Edit, not Deletion, in Pending proposal", () => {
     const prompt: HarnessHashes = {
       remote: { "review-pr": "released" },
       promote: {},

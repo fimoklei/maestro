@@ -631,7 +631,7 @@
   "scripts/cockpit-ports.mjs": 11,
   "scripts/cockpit-snapshot.mjs": 10,
   "scripts/comment-guard.mjs": 4,
-  "scripts/copy-guard.mjs": 32,
+  "scripts/copy-guard.mjs": 31,
   "scripts/design-guard.mjs": 3,
   "scripts/dev-stacks.d.mts": 2,
   "scripts/dev-stacks.mjs": 7,

@@ -382,7 +382,7 @@ describe("GroupedList with fixed slots", () => {
   const SLOTTED = [
     {
       tone: "neutral" as const,
-      legend: "Added · 2",
+      legend: "Addition · 2",
       rows: [
         { key: "research", name: "research", slots: ["Skill", "Grace"] },
         { key: "review", name: "review", slots: ["Prompt", "Ada"] },
@@ -390,7 +390,7 @@ describe("GroupedList with fixed slots", () => {
     },
     {
       tone: "neutral" as const,
-      legend: "Deleted · 1",
+      legend: "Deletion · 1",
       rows: [{ key: "grill", name: "grill", slots: ["Skill", "Linus"] }],
     },
   ];
@@ -415,12 +415,11 @@ describe("GroupedList with fixed slots", () => {
   it("starts every group open, its legend on a fold control", () => {
     slotted();
 
-    expect(screen.getByRole("button", { name: "Added · 2" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
     expect(
-      within(screen.getByRole("group", { name: "Added · 2" })).getByText(
+      screen.getByRole("button", { name: "Addition · 2" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(screen.getByRole("group", { name: "Addition · 2" })).getByText(
         "research",
       ),
     ).toBeVisible();
@@ -428,7 +427,7 @@ describe("GroupedList with fixed slots", () => {
 
   it("folds one group and leaves the others open", async () => {
     slotted();
-    const fold = screen.getByRole("button", { name: "Added · 2" });
+    const fold = screen.getByRole("button", { name: "Addition · 2" });
 
     await userEvent.click(fold);
 

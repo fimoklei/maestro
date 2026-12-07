@@ -222,7 +222,7 @@ describe("Harness import prompts flow", () => {
       name: "Imported · 2",
     });
     expect(within(imported).getByText("release-notes")).toBeVisible();
-    expect(within(imported).getAllByText("Added")).toHaveLength(2);
+    expect(within(imported).getAllByText("Addition")).toHaveLength(2);
     // The rows land under Pending proposal: the Harness is read again.
     await waitFor(() => expect(server.harnessReads()).toBeGreaterThan(reads));
     await user.click(
@@ -324,7 +324,7 @@ describe("Harness import prompts flow", () => {
     ).toBeVisible();
   });
 
-  it("replaces a held prompt only once its file is ticked, and reports it as Changed", async () => {
+  it("replaces a held prompt only once its file is ticked, and reports it as Edit", async () => {
     const server = stubServer({ taken: ["commit-tips"] });
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
@@ -351,8 +351,8 @@ describe("Harness import prompts flow", () => {
     const imported = within(dialog).getByRole("region", {
       name: "Imported · 2",
     });
-    expect(within(imported).getByText("Changed")).toBeVisible();
-    expect(within(imported).getByText("Added")).toBeVisible();
+    expect(within(imported).getByText("Edit")).toBeVisible();
+    expect(within(imported).getByText("Addition")).toBeVisible();
   });
 
   it("sends only the checked files", async () => {

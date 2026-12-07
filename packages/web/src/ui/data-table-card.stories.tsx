@@ -51,7 +51,7 @@ export const WithoutReading: Story = {
       body: ["This change adds release-notes to acme/harness."],
       readAge: null,
     },
-    children: <span>Added</span>,
+    children: <span>Addition</span>,
   },
 };
 

@@ -258,8 +258,8 @@ describe("proposing several changes from the selection bar", () => {
         }),
       ).toBeInTheDocument();
     }
-    expect(within(proposed).getAllByText("Added")).toHaveLength(2);
-    expect(within(proposed).getByText("Changed")).toBeInTheDocument();
+    expect(within(proposed).getAllByText("Addition")).toHaveLength(2);
+    expect(within(proposed).getByText("Edit")).toBeInTheDocument();
     expect(dialog).toHaveAccessibleDescription(
       "Proposed 3 of 3 changes. Review and merge each pull request on GitHub. Then select Create a release.",
     );
@@ -344,10 +344,10 @@ describe("proposing several changes from the selection bar", () => {
       within(dialog).getByRole("button", { name: "Proposing…" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("group", { name: "Added · 1" }),
+      within(dialog).getByRole("group", { name: "Addition · 1" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("group", { name: "Changed · 1" }),
+      within(dialog).getByRole("group", { name: "Edit · 1" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
@@ -941,7 +941,7 @@ describe("proposing several changes from the selection bar", () => {
     expect(dialog).not.toHaveAccessibleDescription(/^Proposed/);
   });
 
-  it("asks first when the selection holds a deletion, with Deleted last and the others folded", async () => {
+  it("asks first when the selection holds a deletion, with Deletion last and the others folded", async () => {
     const batches: Record<string, unknown>[] = [];
     stubHarnessServer({
       read: { body: PENDING },
@@ -964,13 +964,13 @@ describe("proposing several changes from the selection bar", () => {
       "1 change deletes a skill from acme/harness when merged. Each change gets its own pull request. Your targets keep the skill until you update the targets to the new release.",
     );
     expect(
-      within(dialog).getByRole("button", { name: "Added · 2" }),
+      within(dialog).getByRole("button", { name: "Addition · 2" }),
     ).toHaveAttribute("aria-expanded", "false");
     expect(
-      within(dialog).getByRole("button", { name: "Changed · 1" }),
+      within(dialog).getByRole("button", { name: "Edit · 1" }),
     ).toHaveAttribute("aria-expanded", "false");
     expect(
-      within(dialog).getByRole("button", { name: "Deleted · 1" }),
+      within(dialog).getByRole("button", { name: "Deletion · 1" }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(within(dialog).getByText("old-deploy")).toBeVisible();
     expect(within(dialog).getByText("code-review")).not.toBeVisible();
@@ -980,8 +980,8 @@ describe("proposing several changes from the selection bar", () => {
       (first.compareDocumentPosition(second) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
       0;
-    expect(follows(legend("Added · 2"), legend("Changed · 1"))).toBe(true);
-    expect(follows(legend("Changed · 1"), legend("Deleted · 1"))).toBe(true);
+    expect(follows(legend("Addition · 2"), legend("Edit · 1"))).toBe(true);
+    expect(follows(legend("Edit · 1"), legend("Deletion · 1"))).toBe(true);
     expect(batches).toEqual([]);
   });
 
@@ -1125,10 +1125,10 @@ describe("reopening a run after a reload", () => {
     expect(spinning("release-notes")).not.toBeNull();
     expect(spinning("code-review")).toBeNull();
     expect(
-      within(dialog).getByRole("group", { name: "Added · 2" }),
+      within(dialog).getByRole("group", { name: "Addition · 2" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("group", { name: "Changed · 1" }),
+      within(dialog).getByRole("group", { name: "Edit · 1" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Proposing…" }),

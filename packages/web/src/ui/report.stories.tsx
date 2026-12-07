@@ -90,7 +90,7 @@ export const Proposed: Story = {
         rows: [
           {
             name: "old-deploy",
-            change: "Deleted",
+            change: "Deletion",
             detail:
               "The push to GitHub failed. Select Propose change again to retry.",
           },
@@ -102,7 +102,7 @@ export const Proposed: Story = {
         rows: [
           {
             name: "pr-body",
-            change: "Added",
+            change: "Addition",
             detail:
               "The proposal branch is on GitHub without a pull request. Close this dialog, then select Create pull request.",
           },
@@ -112,13 +112,13 @@ export const Proposed: Story = {
         tone: "good",
         label: "Proposed",
         rows: [
-          proposed("code-review", "Added", 214),
-          proposed("commit-message", "Added", 215),
-          proposed("tdd", "Added", 216),
-          proposed("write-spec", "Added", 217),
-          proposed("release-notes", "Added", 218),
-          proposed("standup-notes", "Added", 219),
-          proposed("legacy-review", "Deleted", 220),
+          proposed("code-review", "Addition", 214),
+          proposed("commit-message", "Addition", 215),
+          proposed("tdd", "Addition", 216),
+          proposed("write-spec", "Addition", 217),
+          proposed("release-notes", "Addition", 218),
+          proposed("standup-notes", "Addition", 219),
+          proposed("legacy-review", "Deletion", 220),
         ],
       },
     ],
