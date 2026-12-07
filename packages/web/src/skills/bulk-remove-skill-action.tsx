@@ -59,13 +59,16 @@ export function BulkRemoveRun({
       removePreflightQueryOptions(skillName, candidate.target),
     ),
     combine: (results) =>
-      results.map((result) => ({
-        view: removePreflightView({
-          data: result.data,
-          error: result.error,
-          fetchStatus: result.fetchStatus,
-          isError: result.isError,
-        }),
+      results.map((result, index) => ({
+        view: removePreflightView(
+          {
+            data: result.data,
+            error: result.error,
+            fetchStatus: result.fetchStatus,
+            isError: result.isError,
+          },
+          targets[index]?.mark ?? null,
+        ),
         // This target's own receipt, from this target's own check (#458).
         receipt: result.data?.receipt,
       })),

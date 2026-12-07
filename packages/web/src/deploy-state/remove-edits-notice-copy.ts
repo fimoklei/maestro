@@ -4,9 +4,8 @@ import {
   DEPLOY_SKILL,
   IMPORT_LOCAL_EDITS,
   REMOVE_SKILL,
-  UPDATE_TARGET,
 } from "../ui/control-labels";
-import type { NoticeContent, NoticeCopy } from "../ui/notice";
+import type { NoticeContent } from "../ui/notice";
 import {
   type Copy,
   machine,
@@ -17,15 +16,6 @@ import {
 } from "../ui/phrase";
 
 const ALSO_REDEPLOYS = "Removing a skill also redeploys existing skills.";
-const REDEPLOYS = `${ALSO_REDEPLOYS} This would overwrite the edits.`;
-
-const importStep = (skills: "skill" | "skills") =>
-  `Select ${IMPORT_LOCAL_EDITS} to import the updated ${skills} into the Harness. Then create a new release and select ${UPDATE_TARGET} and remove the skill.`;
-
-export const KEPT_EDITS_BODY = {
-  message: `Nothing was removed, because other skills on this target have local edits. ${REDEPLOYS}`,
-  detail: importStep("skills"),
-};
 
 export const OTHER_SKILLS_EDITED = "Other skills have local edits";
 export const RESTORE_RELEASED_FILES_STEP = `First select ${DEPLOY_SKILL} to restore the released files.`;
@@ -82,45 +72,13 @@ export function keptUnverifiedNotice(
   };
 }
 
-export function withRemoveEdits(
-  notice: NoticeCopy,
-  error: unknown,
-): NoticeCopy {
-  const kept = keptCopiesOf(error);
-  if (kept.length > 0) {
-    return { ...notice, ...keptEditsBody(kept) };
-  }
-  const folders = editedFolders(error, "folders");
+export function unwrittenFoldersStep(error: unknown): Copy | null {
   const notWritten = editedFolders(error, "notWritten");
   const former = editedFolders(error, "former");
-  const detail =
-    former.length === 0
-      ? notWritten.length === 0
-        ? undefined
-        : notWrittenEditsStep(notWritten)
-      : formerEditsStep(notWritten, former);
-  return folders.length === 0
-    ? notice
-    : {
-        ...notice,
-        message: phrase`The skill wasn't removed. Its files in ${machineList(folders)} changed after deployment.`,
-        ...(detail === undefined ? {} : { detail }),
-      };
-}
-
-function keptEditsBody(kept: readonly KeptCopy[]): {
-  message: Copy;
-  detail: Copy;
-} {
-  const names = kept.map((copy) => copy.name);
-  const one = names.length === 1;
-  const folders = sharedFolders(kept);
-  const where =
-    folders.length === 0 ? phrase`` : phrase` in ${machineList(folders)}`;
-  return {
-    message: phrase`Nothing was removed, because ${namedList(names)} ${one ? "has" : "have"} local edits${where}. ${REDEPLOYS}`,
-    detail: importStep(one ? "skill" : "skills"),
-  };
+  if (former.length > 0) {
+    return formerEditsStep(notWritten, former);
+  }
+  return notWritten.length === 0 ? null : notWrittenEditsStep(notWritten);
 }
 
 function sharedFolders(kept: readonly KeptCopy[]): readonly string[] {
@@ -134,32 +92,6 @@ function sharedFolders(kept: readonly KeptCopy[]): readonly string[] {
       copy.folders.every((folder) => first.folders.includes(folder)),
   );
   return same ? first.folders : [];
-}
-
-function keptCopiesOf(error: unknown): KeptCopy[] {
-  if (
-    !(error instanceof HttpError) ||
-    error.code !== "kept-diverged-from-lock" ||
-    typeof error.body !== "object" ||
-    error.body === null
-  ) {
-    return [];
-  }
-  const copies: unknown = Reflect.get(error.body, "blockingCopies");
-  return Array.isArray(copies) ? copies.filter(isKeptCopy) : [];
-}
-
-function isKeptCopy(value: unknown): value is KeptCopy {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const name: unknown = Reflect.get(value, "name");
-  const folders: unknown = Reflect.get(value, "folders");
-  return (
-    typeof name === "string" &&
-    Array.isArray(folders) &&
-    folders.every((folder) => typeof folder === "string")
-  );
 }
 
 const notWrittenEditsStep = (folders: readonly string[]): Copy =>
@@ -191,7 +123,7 @@ const EDITED_COPY_REFUSALS: readonly string[] = [
 
 function editedFolders(
   error: unknown,
-  field: "folders" | "notWritten" | "former",
+  field: "notWritten" | "former",
 ): string[] {
   if (
     !(error instanceof HttpError) ||

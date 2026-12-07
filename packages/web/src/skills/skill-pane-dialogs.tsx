@@ -87,6 +87,7 @@ export function SkillPaneDialog({
           skillName={skillName}
           version={dialog.deployment.version}
           target={dialog.deployment.removeTarget}
+          mark={dialog.deployment.mark}
           onCancel={onClose}
           onRemoved={onRemoved}
         />

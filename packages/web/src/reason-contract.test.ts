@@ -55,7 +55,7 @@ function noticeLabels(code: string): string[] {
     ),
   ].filter((label) => label !== "" && !FALLBACKS.has(label));
   // "Removal outcome unknown" is both the fallback and remove-failed's reason.
-  const removal = removeNotice(error).label;
+  const removal = removeNotice(error, null).label;
   return code === "remove-failed" || !FALLBACKS.has(removal)
     ? [...labels, removal]
     : labels;

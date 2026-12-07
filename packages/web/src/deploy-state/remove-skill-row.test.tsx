@@ -12,6 +12,7 @@ import {
   renderRow,
   screen,
   stubFetch,
+  tdd,
   userEvent,
   within,
 } from "./remove-skill-row-test-helpers";
@@ -213,20 +214,34 @@ describe("removing a deployed skill from a row", () => {
       expect(removeCalls(fetchMock)).toEqual([]);
     });
 
-    it("explains why local changes block removal and how to recover", async () => {
+    it("names local edits by the reading and its one step", async () => {
       const fetchMock = refuseWith("deployed-diverged-from-lock", 409);
       renderRow();
 
       const dialog = await openRemoveDialog();
 
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        /The skill wasn't removed. Its files changed after deployment/,
-      );
-      expect(dialog).toHaveTextContent(
-        /Select Deploy skill to restore the released files. Then remove the skill/,
+      const alert = await within(dialog).findByRole("alert");
+      expect(within(alert).getByText("Local edits")).toBeInTheDocument();
+      expect(alert).toHaveTextContent(
+        "First select Deploy skill to restore the released files.",
       );
       expect(screen.queryByRole("button", { name: CONFIRM })).toBeNull();
       expect(removeCalls(fetchMock)).toEqual([]);
+    });
+
+    it("names the row's own reading when its copy has Edits in the Harness", async () => {
+      refuseWith("deployed-diverged-from-lock", 409);
+      renderRow({ primitives: [{ ...tdd, copy: "edits-in-harness" }] });
+
+      const dialog = await openRemoveDialog();
+
+      const alert = await within(dialog).findByRole("alert");
+      expect(
+        within(alert).getByText("Edits in the Harness"),
+      ).toBeInTheDocument();
+      expect(alert).toHaveTextContent(
+        "First select Deploy skill to restore the released files.",
+      );
     });
 
     it("still lets the user through when the check merely could not run", async () => {

@@ -2,6 +2,7 @@ import type {
   InventorySkill,
   ReadDriftEntry,
   ReleaseHead,
+  RemovePreflightError,
 } from "@maestro/core";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -1734,6 +1735,50 @@ describe("SkillsView — a target row in the pane", () => {
     expect(within(dialog).getByText("beta")).toHaveAttribute(
       "title",
       "/projects/beta",
+    );
+  });
+
+  it("names a refusal over local edits by that target's own reading", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === "/api/deploy/remove/preflight"
+          ? jsonResponse(
+              {
+                error: "deployed-diverged-from-lock",
+              } satisfies { error: RemovePreflightError },
+              409,
+            )
+          : new Promise<Response>(() => {}),
+      ),
+    );
+    const beta = onRepo("/projects/beta", ["tdd"]);
+    renderView({
+      repos,
+      targets: [
+        onRepo("/projects/alpha", ["tdd"]),
+        {
+          ...beta,
+          primitives: beta.primitives.map((primitive) => ({
+            ...primitive,
+            copy: "edits-in-harness" as const,
+          })),
+        },
+      ],
+    });
+    await openRow("tdd");
+
+    await targetMenu("beta");
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Remove from target" }),
+    );
+
+    const alert = await within(await screen.findByRole("dialog")).findByRole(
+      "alert",
+    );
+    expect(within(alert).getByText("Edits in the Harness")).toBeInTheDocument();
+    expect(alert).toHaveTextContent(
+      "First select Deploy skill to restore the released files.",
     );
   });
 });

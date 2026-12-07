@@ -13,15 +13,18 @@ const answered = {
 };
 
 const failedView = (error: unknown) =>
-  removePreflightView({ ...answered, error, isError: true });
+  removePreflightView({ ...answered, error, isError: true }, null);
 
 describe("removePreflightView", () => {
   describe("when the repo scope answered", () => {
     const repoAnswer = (warning: RemoveWarning | null) =>
-      removePreflightView({
-        ...answered,
-        data: { check: { scope: "repo", warning } },
-      });
+      removePreflightView(
+        {
+          ...answered,
+          data: { check: { scope: "repo", warning } },
+        },
+        null,
+      );
 
     it("says the copy cannot be verified when it has no baseline", () => {
       expect(repoAnswer("cannot-verify-local-edits")).toEqual({
@@ -55,18 +58,21 @@ describe("removePreflightView", () => {
   describe("when a skill that stays has an Unverified copy", () => {
     it("carries the copies the removal sets aside", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: {
-            check: {
-              scope: "global",
-              tools: [],
-              keptUnverified: [
-                { name: "prototype", folders: ["~/.claude/skills"] },
-              ],
+        removePreflightView(
+          {
+            ...answered,
+            data: {
+              check: {
+                scope: "global",
+                tools: [],
+                keptUnverified: [
+                  { name: "prototype", folders: ["~/.claude/skills"] },
+                ],
+              },
             },
           },
-        }),
+          null,
+        ),
       ).toEqual({
         kind: "offered",
         check: { kind: "per-folder", folders: [] },
@@ -77,10 +83,13 @@ describe("removePreflightView", () => {
 
   describe("when the global scope answered", () => {
     const globalAnswer = (tools: RemoveToolCheck[]) =>
-      removePreflightView({
-        ...answered,
-        data: { check: { scope: "global", tools } },
-      });
+      removePreflightView(
+        {
+          ...answered,
+          data: { check: { scope: "global", tools } },
+        },
+        null,
+      );
 
     const claude = {
       tool: "claude",
@@ -139,39 +148,48 @@ describe("removePreflightView", () => {
 
     it("reports nothing yet known as checking, never as clean", () => {
       expect(
-        removePreflightView({ ...answered, fetchStatus: "fetching" }),
+        removePreflightView({ ...answered, fetchStatus: "fetching" }, null),
       ).toEqual(checking);
     });
 
     it("reports a cached answer as checking, not as this removal's", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: cached,
-          fetchStatus: "fetching",
-        }),
+        removePreflightView(
+          {
+            ...answered,
+            data: cached,
+            fetchStatus: "fetching",
+          },
+          null,
+        ),
       ).toEqual(checking);
     });
 
     it("reports a refetch after a failure as checking, not as failed", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: cached,
-          error: new Error("network"),
-          isError: true,
-          fetchStatus: "fetching",
-        }),
+        removePreflightView(
+          {
+            ...answered,
+            data: cached,
+            error: new Error("network"),
+            isError: true,
+            fetchStatus: "fetching",
+          },
+          null,
+        ),
       ).toEqual(checking);
     });
 
     it("reports a paused check as checking, however long it waits", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: cached,
-          fetchStatus: "paused",
-        }),
+        removePreflightView(
+          {
+            ...answered,
+            data: cached,
+            fetchStatus: "paused",
+          },
+          null,
+        ),
       ).toEqual(checking);
     });
   });
@@ -181,33 +199,40 @@ describe("removePreflightView", () => {
 
     it("drops it when the next check was refused", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: stale,
-          error: new HttpError(
-            403,
-            "That repo isn't registered with Maestro.",
-            "repo-not-registered",
-          ),
-          isError: true,
-        }),
+        removePreflightView(
+          {
+            ...answered,
+            data: stale,
+            error: new HttpError(
+              403,
+              "That repo isn't registered with Maestro.",
+              "repo-not-registered",
+            ),
+            isError: true,
+          },
+          null,
+        ),
       ).toEqual({
         kind: "refused",
         code: "repo-not-registered",
         notice: removeNotice(
           new HttpError(403, "unused", "repo-not-registered"),
+          null,
         ),
       });
     });
 
     it("drops it when the next check could not run", () => {
       expect(
-        removePreflightView({
-          ...answered,
-          data: stale,
-          error: new Error("network down"),
-          isError: true,
-        }),
+        removePreflightView(
+          {
+            ...answered,
+            data: stale,
+            error: new Error("network down"),
+            isError: true,
+          },
+          null,
+        ),
       ).toEqual({
         kind: "offered",
         check: { kind: "unanswered", warning: "check-failed" },
@@ -265,7 +290,7 @@ describe("removePreflightView", () => {
         expect(failedView(error)).toEqual({
           kind: "refused",
           code,
-          notice: removeNotice(error),
+          notice: removeNotice(error, null),
         });
       });
     }

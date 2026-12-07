@@ -137,7 +137,7 @@ const SURFACES: Surface[] = [
   { name: "deployNotice", read: deployNotice, codes: DEPLOY },
   {
     name: "removeNotice",
-    read: removeNotice,
+    read: (error) => removeNotice(error, null),
     codes: codes<RemoveDeployedSkillError | RemovePreflightError>({
       "unsupported-primitive-type": true,
       "invalid-name": true,
@@ -255,7 +255,7 @@ describe("the fallbacks", () => {
   it("state a different outcome on every surface", () => {
     const labels = [
       deployNotice(new Error("offline")),
-      removeNotice(new Error("offline")),
+      removeNotice(new Error("offline"), null),
       updatePreviewNotice(new Error("offline")),
       updateNotice(new Error("offline")),
     ].map(({ label }) => label);
@@ -389,9 +389,9 @@ describe("a bulk run's row held by other skills' copies", () => {
 
 describe("a code deploy and removal share", () => {
   it("states the removal's own way through, not the deploy's", () => {
-    expect(removeNotice(refusal("repo-not-registered")).message).toContain(
-      "remove again",
-    );
+    expect(
+      removeNotice(refusal("repo-not-registered"), null).message,
+    ).toContain("remove again");
     expect(deployNotice(refusal("repo-not-registered")).message).toContain(
       "deploy again",
     );
@@ -409,7 +409,9 @@ describe("an apm write that left the target unfinished", () => {
   });
 
   it("names the files a removal left in the target", () => {
-    expect(readNotice(removeNotice(refusal("remove-incomplete")))).toEqual({
+    expect(
+      readNotice(removeNotice(refusal("remove-incomplete"), null)),
+    ).toEqual({
       label: "Removal incomplete",
       message:
         "The skill's files are still in the target. Select Retry removal to run the same removal again.",
@@ -421,7 +423,7 @@ describe("an apm write that left the target unfinished", () => {
 describe("a removal of something other than a skill", () => {
   it("states that nothing was removed and asks for a skill", () => {
     expect(
-      readNotice(removeNotice(refusal("unsupported-primitive-type"))),
+      readNotice(removeNotice(refusal("unsupported-primitive-type"), null)),
     ).toEqual({
       label: "Skills only",
       message:
@@ -430,85 +432,13 @@ describe("a removal of something other than a skill", () => {
   });
 });
 
-describe("a removal refused over local edits", () => {
-  it("names only the way back the dialog can offer", () => {
-    expect(removeNotice(refusal("deployed-diverged-from-lock")).detail).toBe(
-      "Select Deploy skill to restore the released files. Then remove the skill.",
-    );
-  });
-});
-
-describe("a removal refused over local edits in a skill that stays", () => {
-  const keptEdits = (blockingCopies: { name: string; folders: string[] }[]) => {
-    const notice = removeNotice(
-      new HttpError(409, "unused", "kept-diverged-from-lock", {
-        error: "kept-diverged-from-lock",
-        blockingCopies: blockingCopies.map((copy) => ({
-          ...copy,
-          verdict: "local-edits",
-        })),
-      }),
-    );
-    return {
-      label: notice.label,
-      message: plainText(notice.message),
-      detail: plainText(notice.detail ?? ""),
-    };
-  };
-  const CLAUDE = "~/.claude/skills";
-  const AGENTS = "~/.agents/skills";
-
-  it("names the one skill whose edits the removal would overwrite", () => {
-    expect(keptEdits([{ name: "workflow-commit", folders: [] }])).toEqual({
-      label: "Local changes in deployed files",
-      message:
-        "Nothing was removed, because workflow-commit has local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
-      detail:
-        "Select Import local edits to import the updated skill into the Harness. Then create a new release and select Update target and remove the skill.",
-    });
-  });
-
-  it("names the Global folders every skill's edits sit in", () => {
-    expect(
-      keptEdits([
-        { name: "workflow-commit", folders: [CLAUDE, AGENTS] },
-        { name: "workflow-ship", folders: [CLAUDE, AGENTS] },
-      ]),
-    ).toEqual({
-      label: "Local changes in deployed files",
-      message:
-        "Nothing was removed, because workflow-commit and workflow-ship have local edits in ~/.claude/skills and ~/.agents/skills. Removing a skill also redeploys existing skills. This would overwrite the edits.",
-      detail:
-        "Select Import local edits to import the updated skills into the Harness. Then create a new release and select Update target and remove the skill.",
-    });
-  });
-
-  it("leaves the folders out when the skills' edits sit in different folders", () => {
-    expect(
-      keptEdits([
-        { name: "workflow-commit", folders: [CLAUDE] },
-        { name: "workflow-ship", folders: [AGENTS] },
-      ]).message,
-    ).toBe(
-      "Nothing was removed, because workflow-commit and workflow-ship have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
-    );
-  });
-
-  it("speaks of other skills when the refusal names none", () => {
-    expect(
-      plainText(removeNotice(refusal("kept-diverged-from-lock")).message),
-    ).toBe(
-      "Nothing was removed, because other skills on this target have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
-    );
-  });
-});
-
 describe("a Global removal refused over local edits in a folder it no longer writes", () => {
   const editedIn = (body: Record<string, string[]>) =>
     plainText(
       removeNotice(
         new HttpError(409, "unused", "deployed-diverged-from-lock", body),
-      ).detail ?? "",
+        null,
+      ).message,
     );
 
   it("names the variable that moved Claude Code's folder", () => {
@@ -596,7 +526,7 @@ describe("a linked skill folder", () => {
     ["deploy", deployNotice],
     ["update preview", (e: unknown) => updatePreviewNotice(e)],
     ["update run", (e: unknown) => updateNotice(e)],
-    ["remove", removeNotice],
+    ["remove", (e: unknown) => removeNotice(e, null)],
     ["retry", (e: unknown) => retryNotice(e, pending("deploy"))],
   ])("sets apart the rm for the path the server read (%s)", (_, notice) => {
     expect(notice(withPath).label).toBe("Linked skill folder");
@@ -619,7 +549,7 @@ describe("a linked skill folder", () => {
   });
 
   it("tells a removal to run the rm, then remove again", () => {
-    expect(plainText(removeNotice(withPath).message)).toBe(
+    expect(plainText(removeNotice(withPath, null).message)).toBe(
       `Nothing was removed. Run rm ${LINKED} and then select Remove skill again.`,
     );
   });
@@ -663,7 +593,7 @@ describe("a linked tool folder", () => {
     ],
     [
       "remove",
-      removeNotice(linked),
+      removeNotice(linked, null),
       replace("Nothing was removed.", "then select Remove skill again."),
     ],
     [
@@ -702,7 +632,7 @@ describe("a link apm refused that Maestro's check did not find", () => {
     ],
     [
       "remove",
-      removeNotice(unnamed),
+      removeNotice(unnamed, null),
       fallback("Nothing was removed.", "then select Remove skill again."),
     ],
     [
@@ -772,7 +702,7 @@ describe("a hand-made skill folder", () => {
     ],
     [
       "remove",
-      removeNotice(refused(ONE)),
+      removeNotice(refused(ONE), null),
       one(REMOVING[0], "a skill that stays on this target", REMOVING[1]),
       REMOVE_DETAIL,
     ],
@@ -831,7 +761,7 @@ describe("a hand-made skill folder", () => {
     ],
     [
       "remove",
-      removeNotice(refused(ONE, TWO)),
+      removeNotice(refused(ONE, TWO), null),
       many(REMOVING[0], "skills that stay on this target", REMOVING[1]),
     ],
     [
@@ -864,7 +794,7 @@ describe("a hand-made skill folder", () => {
     ],
     [
       "remove",
-      removeNotice(refusal("hand-made-skill-folder")),
+      removeNotice(refusal("hand-made-skill-folder"), null),
       fallback(REMOVING[0], "a skill that stays on this target", REMOVING[1]),
     ],
     [
@@ -891,7 +821,7 @@ describe("a hand-made skill folder", () => {
 
 describe("notices that send the reader to the target", () => {
   it.each([
-    ["remove, unfinished", removeNotice(refusal("operation-unfinished"))],
+    ["remove, unfinished", removeNotice(refusal("operation-unfinished"), null)],
     ["update, unfinished", updateNotice(refusal("operation-unfinished"))],
     ["update, failed", updateNotice(refusal("update-failed"))],
     ["update, unknown", updateNotice(new Error("offline"))],
@@ -978,17 +908,19 @@ describe("a timed-out apm call", () => {
   });
 
   it("sends a timed-out removal with an operation to Retry removal", () => {
-    expect(readNotice(removeNotice(refusal("remove-timed-out")))).toEqual({
-      label: "Removal timed out",
-      message:
-        "The removal stopped after 5 minutes. On the Deploy-state screen, select Retry removal.",
-      detail: "Some of the skill's files may still be in the target.",
-    });
+    expect(readNotice(removeNotice(refusal("remove-timed-out"), null))).toEqual(
+      {
+        label: "Removal timed out",
+        message:
+          "The removal stopped after 5 minutes. On the Deploy-state screen, select Retry removal.",
+        detail: "Some of the skill's files may still be in the target.",
+      },
+    );
   });
 
   it("sends a timed-out removal without an operation back to Remove skill", () => {
     expect(
-      readNotice(removeNotice(refusal("remove-timed-out-unrecorded"))),
+      readNotice(removeNotice(refusal("remove-timed-out-unrecorded"), null)),
     ).toEqual({
       label: "Removal timed out",
       message:
@@ -1029,7 +961,7 @@ describe("Repository not registered", () => {
   it("names Register repository and its screen in every notice", () => {
     for (const notice of [
       deployNotice(refusal("repo-not-registered")),
-      removeNotice(refusal("repo-not-registered")),
+      removeNotice(refusal("repo-not-registered"), null),
       updatePreviewNotice(refusal("repo-not-registered")),
       retryNotice(refusal("repo-not-registered"), pending("deploy")),
       localEditsCheckNotice(refusal("repo-not-registered")),
@@ -1063,7 +995,7 @@ describe("a per-skill dependency beside the Harness dependency", () => {
     ],
     [
       "remove",
-      removeNotice(legacy),
+      removeNotice(legacy, null),
       `Nothing was removed. ${fix} then remove the skill again.`,
     ],
     [

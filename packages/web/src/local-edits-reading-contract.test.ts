@@ -1,9 +1,12 @@
 import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { HttpError } from "./api/http";
+import { removeNotice } from "./deploy-state/notice-copy";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
+import { plainText } from "./ui/phrase";
 
 type Case = { code: RefusalCode; mark: SkillMark | null };
 type Shown = { word: string; step: string | null };
@@ -107,8 +110,18 @@ function bulkRemoveReport(
   };
 }
 
+function singleTargetRemove({ code, mark }: Case): Shown {
+  const notice = removeNotice(new HttpError(409, "unused", code), mark);
+  const message = plainText(notice.message);
+  return {
+    word: notice.label,
+    step: [RESTORE, OTHER, PINNED].includes(message) ? message : null,
+  };
+}
+
 const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
   "bulk Remove dialog": bulkRemoveDialog,
+  "single-target Remove": singleTargetRemove,
   "bulk Remove Report, refused": bulkRemoveReport("refused"),
   "bulk Remove Report, failed": bulkRemoveReport("failed"),
 };
