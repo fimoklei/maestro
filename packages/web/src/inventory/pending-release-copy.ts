@@ -1,4 +1,9 @@
-import type { PendingRelease, PrimitiveRef } from "@maestro/core";
+import type {
+  HarnessChange,
+  HarnessStage,
+  PendingRelease,
+  PrimitiveRef,
+} from "@maestro/core";
 import { CHANGE_WORD } from "../harness/change-words";
 import { harnessRow } from "../harness/harness-route";
 import { ITEM_WORDS } from "../harness/item-words";
@@ -10,11 +15,17 @@ import { link, named, type Phrase, phrase } from "../ui/phrase";
 
 type Pending = NonNullable<PendingRelease>;
 
-/** Stage and Change on an Inventory pane, while a merged change waits. */
-export const pendingReleaseFacts = (pending: Pending): Fact[] => [
-  { label: "Stage", value: STAGE_NAMES["pending-release"] },
-  { label: "Change", value: CHANGE_WORD[pending.change] },
+export const stageFacts = (
+  stage: HarnessStage,
+  change: HarnessChange,
+): Fact[] => [
+  { label: "Stage", value: STAGE_NAMES[stage] },
+  { label: "Change", value: CHANGE_WORD[change] },
 ];
+
+/** Stage and Change on an Inventory pane, while a merged change waits. */
+export const pendingReleaseFacts = (pending: Pending): Fact[] =>
+  stageFacts("pending-release", pending.change);
 
 /** The next step under the facts: its words link the Pending release row. */
 export const pendingReleaseLine = (

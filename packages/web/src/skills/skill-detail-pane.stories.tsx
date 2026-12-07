@@ -45,6 +45,7 @@ const meta = {
       description:
         'Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.',
     },
+    proposedDeletion: null,
     rollup: rollup({ targetCount: 3, behindCount: 1 }),
     latestRelease: "v1.4.0",
     category: "Planning",
@@ -146,4 +147,9 @@ export const PendingRelease: Story = {
       </MemoryRouter>
     ),
   ],
+};
+
+export const DeletionInReview: Story = {
+  args: { proposedDeletion: "pending-review" },
+  decorators: PendingRelease.decorators,
 };

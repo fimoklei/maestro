@@ -2,10 +2,8 @@ import type { InventorySkill } from "@maestro/core";
 import type { ReactNode, Ref } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
 import type { DeployedRollup } from "../inventory/deployed-rollup";
-import {
-  pendingReleaseFacts,
-  pendingReleaseLine,
-} from "../inventory/pending-release-copy";
+import type { ProposedDeletionStage } from "../inventory/proposed-deletion";
+import { waitingChange } from "../inventory/proposed-deletion-copy";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { skillState, skillStatus } from "../inventory/skill-status";
 import { TYPE_WORD } from "../inventory/type-filter";
@@ -33,6 +31,7 @@ import {
 // the row's ⋮ at the foot. Presentational: rows arrive folded, actions as items.
 export function SkillDetailPane({
   primitive,
+  proposedDeletion,
   rollup,
   latestRelease,
   deployments,
@@ -49,6 +48,7 @@ export function SkillDetailPane({
   getTriggerElement,
 }: {
   primitive: InventorySkill;
+  proposedDeletion: ProposedDeletionStage | null;
   /** The row's roll-up, which the Status and Targets columns read. */
   rollup: DeployedRollup;
   /** The Harness's latest release: null where none exists, undefined until read. */
@@ -79,7 +79,7 @@ export function SkillDetailPane({
   const status = skillStatus(rollup);
   const state = skillState(rollup, deployments, latestRelease);
   const listed = deployments.length > 0 || pending;
-  const release = primitive.pendingRelease;
+  const waiting = waitingChange(primitive, proposedDeletion);
   return (
     <DetailPane
       title={primitive.name}
@@ -97,7 +97,7 @@ export function SkillDetailPane({
               label: STATUS_FACT,
               value: <StatusBadge reading={status} busy={false} />,
             },
-        ...(release === null ? [] : pendingReleaseFacts(release)),
+        ...(waiting?.facts ?? []),
         latestRelease === undefined
           ? null
           : {
@@ -122,7 +122,7 @@ export function SkillDetailPane({
       // descriptions run for paragraphs, and three lines show before the rest
       // opens on ask.
       paragraph={[
-        ...(release === null ? [] : [pendingReleaseLine(primitive, release)]),
+        ...(waiting === null ? [] : [waiting.line]),
         ...(state === null ? [] : [skillStateLine(state)]),
         primitive.description,
       ]}

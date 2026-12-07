@@ -133,6 +133,7 @@ const baseProps: Props = {
   onReread: () => {},
   arrival: null,
   clone: { kind: "checking" },
+  proposedDeletions: new Map(),
   onDeleted: () => {},
 };
 

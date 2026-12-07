@@ -321,6 +321,7 @@ const renderSkillsRow = () => {
       onReread={() => {}}
       arrival={null}
       clone={{ kind: "checking" }}
+      proposedDeletions={new Map()}
       onDeleted={() => {}}
     />,
   );
@@ -645,6 +646,7 @@ const ON_TABLE_SCREEN: Row[] = [
             onReread={() => {}}
             arrival={null}
             clone={{ kind: "checking" }}
+            proposedDeletions={new Map()}
             onDeleted={() => {}}
           />,
         );

@@ -313,7 +313,6 @@
   "packages/web/src/prompts/prompts-edit-flow.test.tsx": 14,
   "packages/web/src/prompts/prompts-panel.test.tsx": 5,
   "packages/web/src/prompts/prompts-panel.tsx": 8,
-  "packages/web/src/prompts/prompts-pending-release.test.tsx": 1,
   "packages/web/src/prompts/prompts-set-category.test.tsx": 3,
   "packages/web/src/prompts/prompts-view.tsx": 33,
   "packages/web/src/reason-contract.test.ts": 6,

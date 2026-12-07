@@ -62,6 +62,7 @@ function renderPane(overrides: {
   return render(
     <SkillDetailPane
       primitive={{ ...tdd, pendingRelease: overrides.pendingRelease ?? null }}
+      proposedDeletion={null}
       rollup={{
         targetCount: targetCount ?? 0,
         behindCount: overrides.behindCount ?? 0,
