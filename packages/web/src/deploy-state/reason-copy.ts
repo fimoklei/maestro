@@ -14,6 +14,13 @@ export type ReasonCode =
   | UpdatePreviewError
   | UpdateRunError;
 
+export type LocalEditsCode = Extract<
+  ReasonCode,
+  | "deployed-diverged-from-lock"
+  | "deployed-diverged-pinned-per-skill"
+  | "kept-diverged-from-lock"
+>;
+
 export const TARGET_BUSY = "Target busy";
 
 export const LINKED_REASON: Record<LinkedDestination["kind"], string> = {
@@ -22,7 +29,7 @@ export const LINKED_REASON: Record<LinkedDestination["kind"], string> = {
 };
 
 /** The one reason per server code: Deploy-state's notices, the bulk Remove dialog and its Report. */
-export const REASON: Record<ReasonCode, string> = {
+export const REASON: Record<Exclude<ReasonCode, LocalEditsCode>, string> = {
   "unsupported-primitive-type": "Skills only",
   "invalid-name": "Unusable skill name",
   "unknown-skill": "Skill not in the Inventory",
@@ -33,9 +40,6 @@ export const REASON: Record<ReasonCode, string> = {
   "no-published-tag": "Not in any release",
   "local-diverged-from-tag": "Harness copy unreleased",
   "target-behind-release": "Target behind",
-  "deployed-diverged-from-lock": "Local changes in deployed files",
-  "deployed-diverged-pinned-per-skill": "Local changes in deployed files",
-  "kept-diverged-from-lock": "Local changes in deployed files",
   "deployed-unverifiable": "Local edits unverifiable",
   "deployed-unreadable": "Couldn't read the deployed copy",
   "lockfile-malformed": "Couldn't read the deployment record",

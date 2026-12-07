@@ -40,7 +40,7 @@ export const Partial: Story = {
           {
             name: "tdd",
             notice: {
-              label: "Local changes in deployed files",
+              label: "Local edits",
               message:
                 "Deploy this skill again to replace the local edits with the latest release.",
               detail: "The edits never went through the Harness.",

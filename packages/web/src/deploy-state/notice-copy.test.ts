@@ -330,7 +330,7 @@ describe("a bulk run's row held by other skills' copies", () => {
 
   it("names one skill whose local edits Deploy again replaces", () => {
     expect(held([edited("code-review")])).toEqual({
-      label: "Local changes in deployed files",
+      label: "Local edits",
       message:
         "code-review has local edits. Select Deploy commit-message again to replace its edits with the latest release.",
       detail: "The edits never went through the Harness.",
@@ -379,7 +379,7 @@ describe("a bulk run's row held by other skills' copies", () => {
 
   it("reads as a single deploy's notice when only the row's own copy holds it", () => {
     expect(held([edited("commit-message")])).toEqual({
-      label: "Local changes in deployed files",
+      label: "Local edits",
       message:
         "Deploy this skill again to replace the local edits with the latest release.",
       detail: "The edits never went through the Harness.",
@@ -460,7 +460,7 @@ describe("a removal refused over local edits in a skill that stays", () => {
 
   it("names the one skill whose edits the removal would overwrite", () => {
     expect(keptEdits([{ name: "workflow-commit", folders: [] }])).toEqual({
-      label: "Local changes in deployed files",
+      label: "Other skills have local edits",
       message:
         "Nothing was removed, because workflow-commit has local edits. Removing a skill also redeploys existing skills. This would overwrite the edits.",
       detail:
@@ -475,7 +475,7 @@ describe("a removal refused over local edits in a skill that stays", () => {
         { name: "workflow-ship", folders: [CLAUDE, AGENTS] },
       ]),
     ).toEqual({
-      label: "Local changes in deployed files",
+      label: "Other skills have local edits",
       message:
         "Nothing was removed, because workflow-commit and workflow-ship have local edits in ~/.claude/skills and ~/.agents/skills. Removing a skill also redeploys existing skills. This would overwrite the edits.",
       detail:
