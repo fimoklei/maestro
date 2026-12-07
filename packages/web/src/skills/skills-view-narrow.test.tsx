@@ -19,7 +19,6 @@ const target = (
   copy?: "local-edits",
 ): DeploymentTarget => ({
   pending: undefined,
-  pinnedPerSkill: false,
   label: "",
   target: { kind: "global" },
   deployed: {

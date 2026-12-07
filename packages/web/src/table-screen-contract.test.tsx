@@ -309,7 +309,6 @@ const renderSkillsRow = () => {
       targets={[
         {
           pending: undefined,
-          pinnedPerSkill: false,
           label: "Claude Code",
           target: { kind: "global" },
           deployed: readyView(["tdd"]),
@@ -635,7 +634,6 @@ const ON_TABLE_SCREEN: Row[] = [
             targets={[
               {
                 pending: undefined,
-                pinnedPerSkill: false,
                 label: "",
                 target: { kind: "global" },
                 deployed: { status: "pending" },

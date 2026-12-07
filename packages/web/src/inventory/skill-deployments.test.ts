@@ -14,7 +14,6 @@ const target = (
   behind: ReadDriftEntry[] = [],
 ): DeploymentTarget => ({
   pending: undefined,
-  pinnedPerSkill: false,
   label,
   target: label.startsWith("/")
     ? { kind: "repo", repoPath: label }
@@ -166,7 +165,6 @@ describe("skillDeployments", () => {
         rowId: "global",
         updatable: false,
         edited: false,
-        step: null,
       },
       {
         label: "/dev/acme-web",
@@ -185,7 +183,6 @@ describe("skillDeployments", () => {
         rowId: "repo:/dev/acme-web",
         updatable: false,
         edited: false,
-        step: null,
       },
     ]);
   });
@@ -194,7 +191,6 @@ describe("skillDeployments", () => {
     const targets: DeploymentTarget[] = [
       {
         pending: undefined,
-        pinnedPerSkill: false,
         label: "",
         target: { kind: "global" },
         deployed: { status: "pending" },
@@ -203,7 +199,6 @@ describe("skillDeployments", () => {
       },
       {
         pending: undefined,
-        pinnedPerSkill: false,
         label: "",
         target: { kind: "global" },
         deployed: { status: "unknown" },

@@ -2,6 +2,7 @@ import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "./api/http";
 import {
+  type DeployStateNotice,
   deployNotice,
   removeNotice,
   retryNotice,
@@ -9,8 +10,6 @@ import {
 } from "./deploy-state/notice-copy";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
-import { driftViewModel } from "./drift/drift-view-model";
-import { skillDeployments } from "./inventory/skill-deployments";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 import { plainText } from "./ui/phrase";
@@ -117,116 +116,96 @@ function bulkRemoveReport(
   };
 }
 
-const NOT_ON_THIS_SURFACE = null;
-
-const OWN_COPY_REFUSALS: readonly RefusalCode[] = [
-  "deployed-diverged-from-lock",
-  "deployed-diverged-pinned-per-skill",
-];
-
-function skillsHoverCard({
-  code,
-  mark,
-}: Case): Shown | undefined | typeof NOT_ON_THIS_SURFACE {
-  const copy =
-    mark === SKILL_MARKS["local-edits"]
-      ? "local-edits"
-      : mark === SKILL_MARKS["edits-in-harness"]
-        ? "edits-in-harness"
-        : undefined;
-  if (copy === undefined || !OWN_COPY_REFUSALS.includes(code)) {
-    return NOT_ON_THIS_SURFACE;
-  }
-  const [row] = skillDeployments("tdd", [
-    {
-      label,
-      target,
-      deployed: {
-        status: "ready",
-        names: ["tdd"],
-        skippedCount: 0,
-        attentionCount: 0,
-        followsRelease: false,
-      },
-      primitives: [{ type: "skill", name: "tdd", version: "v1.0.0", copy }],
-      drift: driftViewModel({ data: { behind: [] }, isError: false }),
-      pending: undefined,
-      pinnedPerSkill: code === "deployed-diverged-pinned-per-skill",
-    },
-  ]);
-  return row?.mark && { word: row.mark.word, step: row.step };
-}
+const stepIn = (message: string): string | null =>
+  [RESTORE, OTHER, PINNED].find((step) => message.endsWith(` ${step}`)) ?? null;
 
 function singleTargetRemove({ code, mark }: Case): Shown {
   const notice = removeNotice(new HttpError(409, "unused", code), mark);
-  const message = plainText(notice.message);
-  return {
-    word: notice.label,
-    step: [RESTORE, OTHER, PINNED].includes(message) ? message : null,
-  };
+  return { word: notice.label, step: stepIn(plainText(notice.message)) };
 }
 
-const SURFACES: Record<
-  string,
-  (each: Case) => Shown | undefined | typeof NOT_ON_THIS_SURFACE
-> = {
+const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
   "bulk Remove dialog": bulkRemoveDialog,
   "single-target Remove": singleTargetRemove,
   "bulk Remove Report, refused": bulkRemoveReport("refused"),
   "bulk Remove Report, failed": bulkRemoveReport("failed"),
-  "Skills hover card": skillsHoverCard,
 };
 
 describe("one word and one next step per local-edits reading", () => {
   it.each(READINGS)("%s reads the same on every surface", (_, each, shown) => {
     for (const [surface, read] of Object.entries(SURFACES)) {
-      const seen = read(each);
-      if (seen !== NOT_ON_THIS_SURFACE) {
-        expect({ surface, ...seen }).toEqual({ surface, ...shown });
-      }
+      expect({ surface, ...read(each) }).toEqual({ surface, ...shown });
     }
   });
 });
 
 describe("a Deploy-state notice names a local-edits refusal by its reading's word", () => {
   const refusal = (code: string) => new HttpError(409, "unused", code);
-  const NOTICES: [string, string, string][] = [
+  const shown = ({ label, message }: DeployStateNotice): Shown => ({
+    word: label,
+    step: stepIn(plainText(message)),
+  });
+  const NOTICES: [string, DeployStateNotice, Shown][] = [
     [
       "removal",
-      removeNotice(refusal("deployed-diverged-from-lock"), null).label,
-      "Local edits",
+      removeNotice(refusal("deployed-diverged-from-lock"), null),
+      { word: "Local edits", step: RESTORE },
+    ],
+    [
+      "removal, Edits in the Harness",
+      removeNotice(
+        refusal("deployed-diverged-from-lock"),
+        SKILL_MARKS["edits-in-harness"],
+      ),
+      { word: "Edits in the Harness", step: RESTORE },
     ],
     [
       "removal, pinned per skill",
-      removeNotice(refusal("deployed-diverged-pinned-per-skill"), null).label,
-      "Local edits",
+      removeNotice(refusal("deployed-diverged-pinned-per-skill"), null),
+      { word: "Local edits", step: PINNED },
+    ],
+    [
+      "removal, pinned per skill with Edits in the Harness",
+      removeNotice(
+        refusal("deployed-diverged-pinned-per-skill"),
+        SKILL_MARKS["edits-in-harness"],
+      ),
+      { word: "Edits in the Harness", step: PINNED },
     ],
     [
       "removal, other skills edited",
-      removeNotice(refusal("kept-diverged-from-lock"), null).label,
-      "Other skills have local edits",
+      removeNotice(refusal("kept-diverged-from-lock"), null),
+      { word: "Other skills have local edits", step: OTHER },
+    ],
+    [
+      "removal, other skills edited beside Edits in the Harness",
+      removeNotice(
+        refusal("kept-diverged-from-lock"),
+        SKILL_MARKS["edits-in-harness"],
+      ),
+      { word: "Other skills have local edits", step: OTHER },
     ],
     [
       "deploy",
-      deployNotice(refusal("deployed-diverged-from-lock")).label,
-      "Local edits",
+      deployNotice(refusal("deployed-diverged-from-lock")),
+      { word: "Local edits", step: null },
     ],
     [
       "Update target",
-      updateNotice(refusal("deployed-diverged-from-lock")).label,
-      "Local edits",
+      updateNotice(refusal("deployed-diverged-from-lock")),
+      { word: "Local edits", step: null },
     ],
     [
       "retry",
       retryNotice(refusal("deployed-diverged-from-lock"), {
         kind: "remove",
         release: "v1.0.0",
-      }).label,
-      "Local edits",
+      }),
+      { word: "Local edits", step: null },
     ],
   ];
 
-  it.each(NOTICES)("%s", (_, label, word) => {
-    expect(label).toBe(word);
+  it.each(NOTICES)("%s", (_, notice, expected) => {
+    expect(shown(notice)).toEqual(expected);
   });
 });

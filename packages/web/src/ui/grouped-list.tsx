@@ -7,10 +7,10 @@ import {
 } from "react";
 import { cn } from "./cn";
 import { DialogGroupHeading } from "./dialog-group-heading";
-import { DIALOG_LIST, DIALOG_RUN, DialogRow } from "./dialog-row";
+import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { MachineValue } from "./machine-value";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
-import { stepRuns } from "./step-runs";
+import { StepRunList } from "./step-run-list";
 
 type GroupedListRow = {
   /** What the checked set holds for this row. */
@@ -188,13 +188,7 @@ function Group({
   const id = useId();
   // Refused, not disabled: the box stays focusable so its reason is heard.
   const refused = group.tone === "failed";
-  const renderRow = ({
-    row,
-    index,
-  }: {
-    row: GroupedListRow;
-    index: number;
-  }) => {
+  const renderRow = (row: GroupedListRow, index: number) => {
     const tone = row.tone ?? group.tone;
     const marked = row.tone !== undefined && row.tone !== group.tone;
     const boxId = `${id}-box-${index}`;
@@ -315,26 +309,11 @@ function Group({
             fold={null}
           />
         )}
-        <ul className={DIALOG_LIST}>
-          {stepRuns(group.rows).map((run) =>
-            run.step === undefined ? (
-              run.rows.map(renderRow)
-            ) : (
-              <li
-                key={run.rows[0]?.index}
-                className={cn(
-                  "flex min-w-0 flex-col",
-                  LIST_TOKENS[group.tone].fill,
-                )}
-              >
-                <ul className={DIALOG_RUN}>{run.rows.map(renderRow)}</ul>
-                <p className="m-0 px-dialog pb-tight font-ui text-gray-11 text-meta">
-                  {run.step}
-                </p>
-              </li>
-            ),
-          )}
-        </ul>
+        <StepRunList
+          rows={group.rows}
+          tone={group.tone}
+          renderRow={renderRow}
+        />
       </fieldset>
     </div>
   );

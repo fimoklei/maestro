@@ -915,31 +915,31 @@ describe("RemoveSkillFlow", () => {
         LOCAL_EDITS,
         SKILL_MARKS["edits-in-harness"],
         "Edits in the Harness",
-        "First select Deploy skill to restore the released files.",
+        "The skill wasn't removed. First select Deploy skill to restore the released files.",
       ],
       [
         "its own copy, edited here",
         LOCAL_EDITS,
         SKILL_MARKS["local-edits"],
         "Local edits",
-        "First select Deploy skill to restore the released files.",
+        "The skill wasn't removed. First select Deploy skill to restore the released files.",
       ],
       [
         "other skills",
         OTHER_SKILLS,
         SKILL_MARKS["up-to-date"],
         "Other skills have local edits",
-        "Removing would overwrite their edits. On Deploy-state, select Import local edits first.",
+        "Nothing was removed. Removing would overwrite their edits. On Deploy-state, select Import local edits first.",
       ],
     ])(
-      "names %s by the reading's word and its one step",
-      async (_, preflight, mark, word, step) => {
+      "names %s by the reading's word, what failed and its one step",
+      async (_, preflight, mark, word, message) => {
         renderFlow({ preflight, mark });
 
         const alert = await screen.findByRole("alert");
         expect(within(alert).getByText(word)).toBeInTheDocument();
-        expect(within(alert).getByText(step)).toBeInTheDocument();
-        expect(alert.textContent).toBe(`✕${word}${step}`);
+        expect(within(alert).getByText(message)).toBeInTheDocument();
+        expect(alert.textContent).toBe(`✕${word}${message}`);
       },
     );
 

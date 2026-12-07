@@ -11,12 +11,7 @@ import type { DeployTarget } from "../inventory/use-deploy-skill";
 export function globalTargets(
   state: Pick<
     GlobalDeployStateView,
-    | "primitives"
-    | "folders"
-    | "releaseHead"
-    | "skipped"
-    | "pendingOperation"
-    | "pinnedPerSkill"
+    "primitives" | "folders" | "releaseHead" | "skipped" | "pendingOperation"
   >,
   drift: DriftViewModel,
 ): DeploymentTarget[] {
@@ -37,7 +32,6 @@ export function globalTargets(
       // Global's one Release head answers the per-skill reading; the drift
       // model is the fallback where there is none (#956).
       ...(releaseHead ? { releaseHead } : {}),
-      pinnedPerSkill: state.pinnedPerSkill !== undefined,
       pending: state.pendingOperation?.kind,
     },
   ];
@@ -49,11 +43,7 @@ export function globalTargets(
 export function globalToolTargets(
   state: Pick<
     GlobalDeployStateView,
-    | "folders"
-    | "releaseHead"
-    | "skipped"
-    | "pendingOperation"
-    | "pinnedPerSkill"
+    "folders" | "releaseHead" | "skipped" | "pendingOperation"
   >,
   drift: DriftViewModel,
 ): DeploymentTarget[] {
@@ -69,7 +59,6 @@ export function globalToolTargets(
         primitives: folder.primitives,
         drift: drift.forTool(names),
         ...(releaseHead ? { releaseHead } : {}),
-        pinnedPerSkill: state.pinnedPerSkill !== undefined,
         pending: state.pendingOperation?.kind,
       };
     });
@@ -89,7 +78,6 @@ export function repoTarget(params: {
     primitives: read.data?.primitives ?? [],
     drift,
     ...(read.data?.releaseHead ? { releaseHead: read.data.releaseHead } : {}),
-    pinnedPerSkill: read.data?.pinnedPerSkill !== undefined,
     pending: read.data?.pendingOperation?.kind,
   };
 }

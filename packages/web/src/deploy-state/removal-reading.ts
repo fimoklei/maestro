@@ -1,45 +1,69 @@
+import type {
+  RemoveDeployedSkillError,
+  RemovePreflightError,
+} from "@maestro/core";
 import {
   OTHER_SKILLS_EDITED,
   OTHER_SKILLS_EDITED_STEP,
   PINNED_EDITS_STEP,
+  RESTORE_RELEASED_FILES_STEP,
 } from "./remove-edits-notice-copy";
 import { SKILL_MARKS, type SkillMark } from "./skill-mark";
 
+export type LocalEditsCode = Extract<
+  RemoveDeployedSkillError | RemovePreflightError,
+  | "deployed-diverged-from-lock"
+  | "deployed-diverged-pinned-per-skill"
+  | "kept-diverged-from-lock"
+>;
+
 export type RemovalReading = { word: string; step: string };
 
-const OTHER_SKILLS_HAVE_LOCAL_EDITS: RemovalReading = {
-  word: OTHER_SKILLS_EDITED,
-  step: OTHER_SKILLS_EDITED_STEP,
+const OWN_EDITED_COPY = [
+  SKILL_MARKS["local-edits"],
+  SKILL_MARKS["edits-in-harness"],
+];
+
+const ownCopyWord = (mark: SkillMark | null): string =>
+  (
+    OWN_EDITED_COPY.find((own) => own.word === mark?.word) ??
+    SKILL_MARKS["local-edits"]
+  ).word;
+
+const READINGS: Record<
+  LocalEditsCode,
+  (mark: SkillMark | null) => RemovalReading
+> = {
+  "deployed-diverged-from-lock": (mark) => ({
+    word: ownCopyWord(mark),
+    step: RESTORE_RELEASED_FILES_STEP,
+  }),
+  "deployed-diverged-pinned-per-skill": (mark) => ({
+    word: ownCopyWord(mark),
+    step: PINNED_EDITS_STEP,
+  }),
+  "kept-diverged-from-lock": () => ({
+    word: OTHER_SKILLS_EDITED,
+    step: OTHER_SKILLS_EDITED_STEP,
+  }),
 };
 
-function ownEditedCopy(mark: SkillMark | null): RemovalReading {
-  if (mark?.step !== undefined) {
-    return { word: mark.word, step: mark.step };
-  }
-  const { word, step } = SKILL_MARKS["local-edits"];
-  return { word, step };
-}
-
-export function editedCopyReading(
-  mark: SkillMark | null,
-  pinnedPerSkill: boolean,
-): RemovalReading {
-  const own = ownEditedCopy(mark);
-  return pinnedPerSkill ? { word: own.word, step: PINNED_EDITS_STEP } : own;
-}
+export const isLocalEditsCode = (code: string): code is LocalEditsCode =>
+  Object.hasOwn(READINGS, code);
 
 export function removalReading(
-  code: string,
+  code: LocalEditsCode,
   mark: SkillMark | null,
-): RemovalReading | null {
-  switch (code) {
-    case "deployed-diverged-from-lock":
-      return editedCopyReading(mark, false);
-    case "deployed-diverged-pinned-per-skill":
-      return editedCopyReading(mark, true);
-    case "kept-diverged-from-lock":
-      return OTHER_SKILLS_HAVE_LOCAL_EDITS;
-    default:
-      return null;
-  }
+): RemovalReading {
+  return READINGS[code](mark);
+}
+
+export function readingOf<Code extends string>(
+  code: NoInfer<Code> | LocalEditsCode,
+  mark: SkillMark | null,
+  reasons: Readonly<Record<Code, string>>,
+): { word: string; step: string | null } {
+  return isLocalEditsCode(code)
+    ? removalReading(code, mark)
+    : { word: reasons[code], step: null };
 }

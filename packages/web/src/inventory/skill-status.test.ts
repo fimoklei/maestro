@@ -164,7 +164,6 @@ describe("skillState", () => {
     version: release,
     status: "behind",
     mark: skillMark(undefined, "behind"),
-    step: null,
     edited: false,
     target: { kind: "repo", repoPath: `/dev/${label}` },
     removeTarget: { kind: "repo", repoPath: `/dev/${label}`, name: label },

@@ -1,7 +1,6 @@
 import type {
   DeployedPrimitive,
   PendingOperation,
-  PinnedPerSkill,
   ReleaseHead,
   SkippedEntry,
 } from "@maestro/core";
@@ -55,7 +54,6 @@ export type DeployStateRead = Pick<
     skipped: SkippedEntry[];
     releaseHead?: ReleaseHead;
     pendingOperation?: PendingOperation;
-    pinnedPerSkill?: PinnedPerSkill;
   }>,
   "data" | "isError"
 >;

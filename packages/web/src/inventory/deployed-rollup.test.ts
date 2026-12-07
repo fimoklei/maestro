@@ -19,17 +19,13 @@ const pair = (name: string): ReadDriftEntry => ({
 });
 
 // Spread this so the targets stay focused on what the count reads.
-const paneFields: Pick<
-  DeploymentTarget,
-  "label" | "target" | "pending" | "pinnedPerSkill"
-> & {
+const paneFields: Pick<DeploymentTarget, "label" | "target" | "pending"> & {
   primitives: [];
 } = {
   label: "",
   target: { kind: "global" },
   primitives: [],
   pending: undefined,
-  pinnedPerSkill: false,
 };
 
 // A cleanly read target with the given names and drift's behind set.

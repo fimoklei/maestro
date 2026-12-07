@@ -27,7 +27,6 @@ const dep = (
   release,
   status,
   mark: skillMark(undefined, status),
-  step: null,
   edited: false,
   version: release,
   target: { kind: "repo", repoPath: `/dev/${label}` },

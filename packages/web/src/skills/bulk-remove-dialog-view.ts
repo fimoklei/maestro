@@ -3,7 +3,10 @@
 
 import type { RemoveDeployedSkillError } from "@maestro/core";
 import { REASON } from "../deploy-state/reason-copy";
-import { removalReading } from "../deploy-state/removal-reading";
+import {
+  type LocalEditsCode,
+  readingOf,
+} from "../deploy-state/removal-reading";
 import { keptUnverifiedLabel } from "../deploy-state/remove-edits-notice-copy";
 import type {
   RefusalCode,
@@ -62,14 +65,10 @@ const COST_ORDER: Exclude<RemoveRowWarning, "none">[] = [
   "check-failed",
 ];
 
-type LocalEditsCode = Extract<
-  RefusalCode,
-  | "deployed-diverged-from-lock"
-  | "deployed-diverged-pinned-per-skill"
-  | "kept-diverged-from-lock"
->;
-
-const REFUSAL_REASON: Record<Exclude<RefusalCode, LocalEditsCode>, string> = {
+const REFUSAL_REASON: Record<
+  Exclude<RefusalCode | RemoveDeployedSkillError, LocalEditsCode>,
+  string
+> = {
   ...REASON,
   "invalid-body": "Malformed request",
 };
@@ -78,29 +77,33 @@ export function refusalReading(
   code: RefusalCode | RemoveDeployedSkillError,
   mark: SkillMark | null,
 ): RefusalReading {
-  const reading = removalReading(code, mark);
-  if (reading !== null) {
-    return { reason: reading.word, step: reading.step };
-  }
-  const reason =
-    REFUSAL_REASON[code as Exclude<RefusalCode, LocalEditsCode>] ?? code;
-  return { reason, step: null };
+  const { word, step } = readingOf(code, mark, REFUSAL_REASON);
+  return { reason: word ?? code, step };
 }
 
 export function groupedByReading<Row extends RefusalReading>(
   rows: readonly Row[],
 ): Row[] {
-  const steps = [...new Set(rows.map((row) => row.step))];
   const reasons = [...new Set(rows.map((row) => row.reason))];
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort(
-      (a, b) =>
-        steps.indexOf(a.row.step) - steps.indexOf(b.row.step) ||
-        reasons.indexOf(a.row.reason) - reasons.indexOf(b.row.reason) ||
-        a.index - b.index,
-    )
-    .map(({ row }) => row);
+  const placed = new Set<string>();
+  return rows.flatMap((row) => {
+    if (row.step === null) {
+      return [row];
+    }
+    if (placed.has(row.step)) {
+      return [];
+    }
+    placed.add(row.step);
+    return rows
+      .map((each, index) => ({ each, index }))
+      .filter(({ each }) => each.step === row.step)
+      .sort(
+        (a, b) =>
+          reasons.indexOf(a.each.reason) - reasons.indexOf(b.each.reason) ||
+          a.index - b.index,
+      )
+      .map(({ each }) => each);
+  });
 }
 
 // What this target costs, or null when the check found nothing to lose. A

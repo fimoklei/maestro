@@ -6,6 +6,7 @@ import type {
   UpdatePreviewError,
   UpdateRunError,
 } from "@maestro/core";
+import type { LocalEditsCode } from "./removal-reading";
 
 export type ReasonCode =
   | DeploySkillError
@@ -13,13 +14,6 @@ export type ReasonCode =
   | RemovePreflightError
   | UpdatePreviewError
   | UpdateRunError;
-
-export type LocalEditsCode = Extract<
-  ReasonCode,
-  | "deployed-diverged-from-lock"
-  | "deployed-diverged-pinned-per-skill"
-  | "kept-diverged-from-lock"
->;
 
 export const TARGET_BUSY = "Target busy";
 

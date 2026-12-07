@@ -492,7 +492,6 @@ function chosenBulkDeployTargets(params: {
       return [
         {
           pending: undefined,
-          pinnedPerSkill: false,
           label: targetLabel,
           target,
           deployed: { status: "pending" },

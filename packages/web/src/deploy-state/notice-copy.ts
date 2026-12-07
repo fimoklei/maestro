@@ -36,19 +36,19 @@ import {
   unnamedLink,
   withLinked,
 } from "./linked-notice-copy";
-import {
-  type LocalEditsCode,
-  REASON,
-  type ReasonCode,
-  TARGET_BUSY,
-} from "./reason-copy";
+import { REASON, type ReasonCode, TARGET_BUSY } from "./reason-copy";
 import {
   RETRY_DEPLOY,
   RETRY_LABELS,
   RETRY_REMOVAL,
   unfinishedOperationNotice,
 } from "./release-head-copy";
-import { removalReading } from "./removal-reading";
+import {
+  isLocalEditsCode,
+  type LocalEditsCode,
+  readingOf,
+  removalReading,
+} from "./removal-reading";
 import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
 import type { SkillMark } from "./skill-mark";
 import {
@@ -60,8 +60,7 @@ import {
 export type DeployStateNotice = NoticeCopy;
 
 const reasonOf = (code: ReasonCode): string =>
-  removalReading(code, null)?.word ??
-  REASON[code as Exclude<ReasonCode, LocalEditsCode>];
+  readingOf(code, null, REASON).word;
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
@@ -243,6 +242,12 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
 };
 
 type RemoveCode = RemoveDeployedSkillError | RemovePreflightError;
+
+const NOT_REMOVED: Record<LocalEditsCode, string> = {
+  "deployed-diverged-from-lock": "The skill wasn't removed.",
+  "deployed-diverged-pinned-per-skill": "The skill wasn't removed.",
+  "kept-diverged-from-lock": "Nothing was removed.",
+};
 
 const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   "unsupported-primitive-type": {
@@ -600,12 +605,12 @@ export function removeNotice(
   error: unknown,
   mark: SkillMark | null,
 ): DeployStateNotice {
-  const reading =
-    error instanceof HttpError ? removalReading(error.code ?? "", mark) : null;
-  if (reading !== null) {
+  const code = error instanceof HttpError ? (error.code ?? "") : "";
+  if (isLocalEditsCode(code)) {
+    const { word, step } = removalReading(code, mark);
     return {
-      label: reading.word,
-      message: unwrittenFoldersStep(error) ?? reading.step,
+      label: word,
+      message: unwrittenFoldersStep(error) ?? `${NOT_REMOVED[code]} ${step}`,
     };
   }
   return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove");

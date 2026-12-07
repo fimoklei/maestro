@@ -25,6 +25,7 @@ import {
   updateNotice,
   updatePreviewNotice,
 } from "./notice-copy";
+import { SKILL_MARKS } from "./skill-mark";
 
 // Contract tests: the words live once, in the copy module and the flow test
 // that renders them. These prove the rules every row keeps.
@@ -1044,5 +1045,52 @@ describe("a deploy, Update target or retry refused over local edits", () => {
       message:
         "Nothing was changed. Undo the local edits in the deployed files, then select Retry removal again.",
     });
+  });
+});
+
+describe("a single-target removal refused over local edits", () => {
+  it.each([
+    [
+      "Local edits",
+      "deployed-diverged-from-lock",
+      SKILL_MARKS["local-edits"],
+      {
+        label: "Local edits",
+        message:
+          "The skill wasn't removed. First select Deploy skill to restore the released files.",
+      },
+    ],
+    [
+      "Edits in the Harness",
+      "deployed-diverged-from-lock",
+      SKILL_MARKS["edits-in-harness"],
+      {
+        label: "Edits in the Harness",
+        message:
+          "The skill wasn't removed. First select Deploy skill to restore the released files.",
+      },
+    ],
+    [
+      "pinned per skill",
+      "deployed-diverged-pinned-per-skill",
+      SKILL_MARKS["local-edits"],
+      {
+        label: "Local edits",
+        message:
+          "The skill wasn't removed. Save your changes, then restore the deployed files in your clone.",
+      },
+    ],
+    [
+      "Other skills have local edits",
+      "kept-diverged-from-lock",
+      SKILL_MARKS["up-to-date"],
+      {
+        label: "Other skills have local edits",
+        message:
+          "Nothing was removed. Removing would overwrite their edits. On Deploy-state, select Import local edits first.",
+      },
+    ],
+  ])("says what failed, then the step (%s)", (_, code, mark, notice) => {
+    expect(readNotice(removeNotice(refusal(code), mark))).toEqual(notice);
   });
 });

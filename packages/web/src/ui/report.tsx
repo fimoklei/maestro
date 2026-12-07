@@ -3,14 +3,14 @@ import { ArrowUpRight } from "lucide-react";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
-import { DIALOG_LIST, DIALOG_RUN, DialogRow } from "./dialog-row";
+import { DialogRow } from "./dialog-row";
 import { Icon } from "./icon";
 import type { NoticeCopy } from "./notice";
 import type { Copy } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
-import { stepRuns } from "./step-runs";
+import { StepRunList } from "./step-run-list";
 
 type ReportTone = Exclude<StatusFamily, "unknown">;
 
@@ -86,7 +86,7 @@ export function Report({
 function Group({ group }: { group: ReportGroup }) {
   const count = group.rows.reduce((total, row) => total + (row.count ?? 1), 0);
   const under = UNDER[group.tone];
-  const renderRow = ({ row }: { row: ReportRow }) => (
+  const renderRow = (row: ReportRow) => (
     <DialogRow
       key={row.name}
       lead={null}
@@ -129,20 +129,7 @@ function Group({ group }: { group: ReportGroup }) {
         note={null}
         fold={null}
       />
-      <ul className={DIALOG_LIST}>
-        {stepRuns(group.rows).map((run) =>
-          run.step === undefined ? (
-            run.rows.map(renderRow)
-          ) : (
-            <li key={run.rows[0]?.index} className="flex min-w-0 flex-col">
-              <ul className={DIALOG_RUN}>{run.rows.map(renderRow)}</ul>
-              <p className="m-0 px-dialog pb-inline font-ui text-gray-11 text-meta">
-                {run.step}
-              </p>
-            </li>
-          ),
-        )}
-      </ul>
+      <StepRunList rows={group.rows} tone="neutral" renderRow={renderRow} />
       {group.note === undefined ? null : (
         <p className="m-0 px-dialog py-inline font-ui text-gray-11 text-meta">
           {group.note}

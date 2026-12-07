@@ -1,7 +1,6 @@
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { MachineValue } from "../ui/machine-value";
 import { StatusBadge } from "../ui/status-badge";
-import { stepRuns } from "../ui/step-runs";
 import {
   deployedToLine,
   moreTargetsLine,
@@ -13,10 +12,7 @@ import {
 const SHOWN = 3;
 
 // What a card row reads: the target, its release, the detail pane's mark.
-type TargetReading = Pick<
-  SkillDeployment,
-  "label" | "release" | "mark" | "step"
->;
+type TargetReading = Pick<SkillDeployment, "label" | "release" | "mark">;
 
 export function ReachCard({
   count,
@@ -33,31 +29,11 @@ export function ReachCard({
     <>
       <p className="m-0 text-gray-12">{deployedToLine(count)}</p>
       {deployments.length > 0 ? (
-        <div className="mt-inline">
-          {stepRuns(
-            deployments
-              .slice(0, SHOWN)
-              .map((deployment) =>
-                deployment.step === null
-                  ? { deployment }
-                  : { deployment, step: deployment.step },
-              ),
-          ).map((run) => (
-            <div key={run.rows[0]?.row.deployment.label}>
-              <ul className="m-0 list-none p-0">
-                {run.rows.map(({ row }) => (
-                  <TargetReadingRow
-                    key={row.deployment.label}
-                    deployment={row.deployment}
-                  />
-                ))}
-              </ul>
-              {run.step === undefined ? null : (
-                <p className="m-0 text-gray-12">{run.step}</p>
-              )}
-            </div>
+        <ul className="m-0 mt-inline list-none p-0">
+          {deployments.slice(0, SHOWN).map((deployment) => (
+            <TargetReadingRow key={deployment.label} deployment={deployment} />
           ))}
-        </div>
+        </ul>
       ) : null}
       {more > 0 ? (
         <p className="m-0 mt-inline text-gray-12">{moreTargetsLine(more)}</p>
