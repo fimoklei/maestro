@@ -1,7 +1,12 @@
 import type { UpdatePreview } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpError } from "../api/http";
-import { globalUpdateNotice, updatePreviewNotice } from "./notice-copy";
+import {
+  globalUpdateNotice,
+  retryNotice,
+  updatePreviewNotice,
+} from "./notice-copy";
+import { SKILL_MARKS } from "./skill-mark";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
@@ -90,6 +95,16 @@ export const ConsentRequired: Story = {
       },
       copyReceipt: "b".repeat(64),
     },
+  },
+};
+
+export const RetryRefusedOverEditsInTheHarness: Story = {
+  args: {
+    error: retryNotice(
+      new HttpError(409, "unused", "deployed-diverged-from-lock"),
+      { kind: "update", release: "v0.3.4" },
+      SKILL_MARKS["edits-in-harness"],
+    ),
   },
 };
 

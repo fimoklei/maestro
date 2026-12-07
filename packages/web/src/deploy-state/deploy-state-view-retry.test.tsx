@@ -1,3 +1,4 @@
+import type { DeployedPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +29,7 @@ type Kind = "deploy" | "remove" | "update";
 function stubRetries(
   kind: Kind,
   answers: (() => Response | Promise<Response>)[],
+  copy?: DeployedPrimitive["copy"],
 ) {
   let pending = true;
   const sent: unknown[] = [];
@@ -35,7 +37,14 @@ function stubRetries(
     repos: [REPO],
     repo: {
       [REPO]: {
-        primitives: [{ type: "skill", name: "tdd", version: "v0.3.2" }],
+        primitives: [
+          {
+            type: "skill",
+            name: "tdd",
+            version: "v0.3.2",
+            ...(copy === undefined ? {} : { copy }),
+          },
+        ],
         skipped: [],
         ...(pending
           ? {
@@ -186,6 +195,32 @@ describe("Deploy-state pane — a running retry", () => {
 });
 
 describe("Deploy-state pane — a failed retry", () => {
+  it("names the target's Edits in the Harness when a retry is refused over edited copies", async () => {
+    stubRetries(
+      "update",
+      [failed("deployed-diverged-from-lock")],
+      "edits-in-harness",
+    );
+    renderDeployState();
+
+    const pane = await openPane(LABEL);
+    await userEvent.click(
+      within(pane).getByRole("button", { name: "Retry update" }),
+    );
+
+    const notice = await within(pane).findByRole("alert");
+    expect(
+      within(notice).getByText("Edits in the Harness"),
+    ).toBeInTheDocument();
+    expect(
+      within(notice).getByText(
+        sentence(
+          "Nothing was changed. Undo the edits in the deployed files, then select Retry update again.",
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("states a failed retry in the target's pane, in place of the unfinished notice", async () => {
     stubRetries("deploy", [failed("retry-incomplete")]);
     renderDeployState();

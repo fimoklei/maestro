@@ -9,6 +9,7 @@ import type {
   UpdatePreviewError,
   UpdateRunError,
 } from "@maestro/core";
+import type { EditedKind } from "@maestro/core/reading-order";
 import { HttpError } from "../api/http";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import {
@@ -44,13 +45,14 @@ import {
   unfinishedOperationNotice,
 } from "./release-head-copy";
 import {
+  editedKindOf,
   isLocalEditsCode,
   type LocalEditsCode,
   readingOf,
   removalReading,
 } from "./removal-reading";
 import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
-import type { SkillMark } from "./skill-mark";
+import { SKILL_MARKS, type SkillMark } from "./skill-mark";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -104,6 +106,18 @@ export type DeployRecovery = { kind: "update-target"; label: string };
 
 const UPDATE_TO_LATEST = `Select ${UPDATE_TARGET} to update this target to the latest release.`;
 
+const REPLACE_EDITS: Record<EditedKind, string> = {
+  "local-edits":
+    "Deploy this skill again to replace the local edits with the latest release.",
+  "edits-in-harness":
+    "Deploy this skill again to replace the edits with the latest release.",
+};
+
+const UNDO_EDITS: Record<EditedKind, string> = {
+  "local-edits": "Undo the local edits in the deployed files,",
+  "edits-in-harness": "Undo the edits in the deployed files,",
+};
+
 const UPDATE_TARGET_RECOVERY: DeployRecovery = {
   kind: "update-target",
   label: UPDATE_TARGET,
@@ -152,8 +166,7 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "deployed-diverged-from-lock": {
-    message:
-      "Deploy this skill again to replace the local edits with the latest release.",
+    message: REPLACE_EDITS["local-edits"],
   },
   "deployed-unverifiable": {
     message:
@@ -493,9 +506,17 @@ export function deployNoticeFor(
   code: DeploySkillError,
   linked: LinkedDestination | undefined,
   handMade: readonly string[] | undefined,
+  mark: SkillMark | null,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
   const notice = { label: reasonOf(code), ...body };
+  if (code === "deployed-diverged-from-lock") {
+    const edited = editedKindOf(mark);
+    return {
+      label: SKILL_MARKS[edited].word,
+      message: REPLACE_EDITS[edited],
+    };
+  }
   if (code === "hand-made-skill-folder") {
     return handMadeNotice("deploy", handMade, ...WRITE_REFUSAL_STEPS.deploy);
   }
@@ -514,10 +535,17 @@ export function deployRecoveryFor(
 /** A held bulk deploy row, naming each skill whose copy its Deploy again replaces. */
 export function deployAttentionNotice(
   row: BulkDeployReport["attention"][number],
+  mark: SkillMark | null,
 ): DeployStateNotice {
-  const notice = deployNoticeFor(row.error, undefined, undefined);
   const copies = row.blockingCopies ?? [];
-  if (copies.every((copy) => copy.name === row.name)) {
+  const own = copies.every((copy) => copy.name === row.name);
+  const notice = deployNoticeFor(
+    row.error,
+    undefined,
+    undefined,
+    own ? mark : null,
+  );
+  if (own) {
     return notice;
   }
   const edited = copies
@@ -549,13 +577,17 @@ export function deployAttentionNotice(
 }
 
 /** The whole notice for a refused or failed deploy. */
-export function deployNotice(error: unknown): DeployStateNotice {
+export function deployNotice(
+  error: unknown,
+  mark: SkillMark | null,
+): DeployStateNotice {
   return error instanceof HttpError && Object.hasOwn(DEPLOY, error.code ?? "")
     ? // Object.hasOwn above proves the code is a key of DEPLOY.
       deployNoticeFor(
         error.code as DeploySkillError,
         linkedOf(error),
         handMadeOf(error),
+        mark,
       )
     : noticeFor(DEPLOY, error, UNKNOWN_DEPLOY);
 }
@@ -629,8 +661,10 @@ const RETRY_NOUNS: Record<
 
 function retryCopy(
   operation: RetriedOperation,
+  mark: SkillMark | null,
 ): Record<RetryTargetOperationError, DeployStateNotice> {
   const retry = RETRY_LABELS[operation.kind];
+  const edited = editedKindOf(mark);
   const { name, noun } = RETRY_NOUNS[operation.kind];
   const again = `then select ${retry} again.`;
   return {
@@ -648,8 +682,8 @@ function retryCopy(
       message: `Nothing was changed. Wait for the running change to finish, ${again}`,
     },
     "deployed-diverged-from-lock": {
-      label: reasonOf("deployed-diverged-from-lock"),
-      message: `Nothing was changed. Undo the local edits in the deployed files, ${again}`,
+      label: SKILL_MARKS[edited].word,
+      message: `Nothing was changed. ${UNDO_EDITS[edited]} ${again}`,
     },
     "deployed-unverifiable": {
       label: REASON["deployed-unverifiable"],
@@ -707,8 +741,9 @@ function retryCopy(
 export function retryNotice(
   error: unknown,
   operation: RetriedOperation,
+  mark: SkillMark | null,
 ): DeployStateNotice {
-  const copy = retryCopy(operation);
+  const copy = retryCopy(operation, mark);
   if (error instanceof HttpError) {
     const requestShape = requestShapeNotice(error);
     if (requestShape) {

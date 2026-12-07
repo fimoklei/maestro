@@ -8,6 +8,7 @@ import {
   retryNotice,
   updateNotice,
 } from "./deploy-state/notice-copy";
+import { editedCopyMark } from "./deploy-state/removal-reading";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
@@ -187,7 +188,23 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
     ],
     [
       "deploy",
-      deployNotice(refusal("deployed-diverged-from-lock")),
+      deployNotice(refusal("deployed-diverged-from-lock"), null),
+      { word: "Local edits", step: null },
+    ],
+    [
+      "deploy, Edits in the Harness",
+      deployNotice(
+        refusal("deployed-diverged-from-lock"),
+        SKILL_MARKS["edits-in-harness"],
+      ),
+      { word: "Edits in the Harness", step: null },
+    ],
+    [
+      "deploy of a skill whose copies read both",
+      deployNotice(
+        refusal("deployed-diverged-from-lock"),
+        editedCopyMark(["edits-in-harness", "local-edits"]),
+      ),
       { word: "Local edits", step: null },
     ],
     [
@@ -197,10 +214,32 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
     ],
     [
       "retry",
-      retryNotice(refusal("deployed-diverged-from-lock"), {
-        kind: "remove",
-        release: "v1.0.0",
-      }),
+      retryNotice(
+        refusal("deployed-diverged-from-lock"),
+        {
+          kind: "remove",
+          release: "v1.0.0",
+        },
+        null,
+      ),
+      { word: "Local edits", step: null },
+    ],
+    [
+      "retry on a target whose worst copy reads Edits in the Harness",
+      retryNotice(
+        refusal("deployed-diverged-from-lock"),
+        { kind: "update", release: "v1.0.0" },
+        editedCopyMark([undefined, "edits-in-harness"]),
+      ),
+      { word: "Edits in the Harness", step: null },
+    ],
+    [
+      "retry on a target holding Local edits beside Edits in the Harness",
+      retryNotice(
+        refusal("deployed-diverged-from-lock"),
+        { kind: "deploy", release: "v1.0.0" },
+        editedCopyMark(["edits-in-harness", "local-edits"]),
+      ),
       { word: "Local edits", step: null },
     ],
   ];

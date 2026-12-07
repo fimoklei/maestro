@@ -1,7 +1,9 @@
 import type {
+  DeployedPrimitive,
   RemoveDeployedSkillError,
   RemovePreflightError,
 } from "@maestro/core";
+import type { EditedKind } from "@maestro/core/reading-order";
 import {
   OTHER_SKILLS_EDITED,
   OTHER_SKILLS_EDITED_STEP,
@@ -19,16 +21,24 @@ export type LocalEditsCode = Extract<
 
 export type RemovalReading = { word: string; step: string };
 
-const OWN_EDITED_COPY = [
-  SKILL_MARKS["local-edits"],
-  SKILL_MARKS["edits-in-harness"],
-];
+const EDITED_ORDER = [
+  "local-edits",
+  "edits-in-harness",
+] as const satisfies readonly EditedKind[];
+
+export const editedCopyMark = (
+  copies: readonly DeployedPrimitive["copy"][],
+): SkillMark =>
+  SKILL_MARKS[
+    EDITED_ORDER.find((kind) => copies.includes(kind)) ?? "local-edits"
+  ];
+
+export const editedKindOf = (mark: SkillMark | null): EditedKind =>
+  EDITED_ORDER.find((kind) => SKILL_MARKS[kind].word === mark?.word) ??
+  "local-edits";
 
 const ownCopyWord = (mark: SkillMark | null): string =>
-  (
-    OWN_EDITED_COPY.find((own) => own.word === mark?.word) ??
-    SKILL_MARKS["local-edits"]
-  ).word;
+  SKILL_MARKS[editedKindOf(mark)].word;
 
 const READINGS: Record<
   LocalEditsCode,

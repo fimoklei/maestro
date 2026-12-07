@@ -16,11 +16,13 @@ import {
   useWriteAction,
 } from "../ui/use-write-action";
 import { type DeployStateNotice, retryNotice } from "./notice-copy";
+import type { SkillMark } from "./skill-mark";
 
 /** What a retry re-runs, and what it touched; null where a Report states the outcome. */
 export type Retried = {
   operation: Pick<PendingOperation, "kind" | "release">;
   subject: Subject | null;
+  mark: SkillMark;
 };
 
 type RetryVariables = Retried & { target: DeployTarget };
@@ -62,7 +64,11 @@ export function useRetryOperation(
     subject: (_data, { subject }) => subject,
     failure: (error) =>
       mutation.variables
-        ? retryNotice(error, mutation.variables.operation)
+        ? retryNotice(
+            error,
+            mutation.variables.operation,
+            mutation.variables.mark,
+          )
         : null,
   });
   const isFor = (target: DeployTarget) =>

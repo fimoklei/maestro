@@ -6,8 +6,10 @@ import {
   updateNotice,
   updatePreviewNotice,
 } from "./notice-copy";
+import { editedCopyMark } from "./removal-reading";
 import { type UpdateRunView, updateRows } from "./update-outcome-report";
 import { UpdateTargetDialog } from "./update-target-dialog";
+import { useDeployState } from "./use-deploy-state";
 import { useGlobalDeployState } from "./use-global-deploy-state";
 import { useRetryOperation } from "./use-retry-operation";
 import { useUpdatePreflight } from "./use-update-preflight";
@@ -30,6 +32,13 @@ export function UpdateTargetAction({
   const preview = preflight.data?.preview ?? null;
   // Writes to names the folders the Deploy-state read found, never a guess.
   const globalRead = useGlobalDeployState(target.kind === "global");
+  const repoRead = useDeployState(
+    target.kind === "repo" ? target.repoPath : "",
+    target.kind === "repo",
+  );
+  const copies =
+    (target.kind === "global" ? globalRead.data : repoRead.data)?.primitives ??
+    [];
   const screen = useScreenWrites();
   // Both writes name nothing: the dialog's Report states the outcome, failed
   // or not.
@@ -39,6 +48,7 @@ export function UpdateTargetAction({
       : {
           operation: { kind: "update", release: preview.chosenRelease },
           subject: null,
+          mark: editedCopyMark(copies.map((primitive) => primitive.copy)),
         },
   );
   const global = target.kind === "global";

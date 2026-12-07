@@ -47,7 +47,7 @@ const refusal = (code: string) => new HttpError(422, "unused", code);
 function noticeLabels(code: string): string[] {
   const error = refusal(code);
   const labels = [
-    deployNotice(error).label,
+    deployNotice(error, null).label,
     updatePreviewNotice(error).label,
     updateNotice(error).label,
     ...[null, 45].map(
@@ -102,10 +102,14 @@ describe("one reason per server code", () => {
 
   it("heads a retry blocked by a running operation Target busy", () => {
     expect(
-      retryNotice(refusal("retry-in-progress"), {
-        kind: "deploy",
-        release: "v1.0.0",
-      }).label,
+      retryNotice(
+        refusal("retry-in-progress"),
+        {
+          kind: "deploy",
+          release: "v1.0.0",
+        },
+        null,
+      ).label,
     ).toBe("Target busy");
   });
 });
