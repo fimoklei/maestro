@@ -3,7 +3,9 @@ import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import * as skillsCopy from "./skills-copy";
 import {
+  BULK_DEPLOY_NO_ANSWER,
   bulkDeployDescription,
+  bulkDeployReportHeading,
   deployedToLine,
   globalOptionLabel,
   NO_FILTER_MATCH,
@@ -24,6 +26,9 @@ describe("the bulk causes", () => {
     expect(TARGETS_LOADING).toBe("Loading targets…");
     expect(NO_TARGET_CHOSEN).toBe("Choose a target.");
     expect(NO_TARGET_REMOVABLE).toBe("No target can be removed.");
+    expect(BULK_DEPLOY_NO_ANSWER).toBe(
+      "The Maestro server didn't respond. Deploy to this target again.",
+    );
   });
 });
 
@@ -64,6 +69,41 @@ describe("the Deploy skills description", () => {
       expect.objectContaining({
         parts: expect.arrayContaining([{ kind: "name", text: target }]),
       }),
+    );
+  });
+});
+
+describe("the Deploy skills Report heading", () => {
+  it("counts the deployed skills against the skills the run tried, in one and many", () => {
+    expect(bulkDeployReportHeading(0, 1, "Global")).toBe(
+      "Deployed 0 of 1 skill to Global",
+    );
+    expect(bulkDeployReportHeading(1, 3, "Global")).toBe(
+      "Deployed 1 of 3 skills to Global",
+    );
+    expect(bulkDeployReportHeading(3, 3, "Global")).toBe(
+      "Deployed 3 of 3 skills to Global",
+    );
+  });
+
+  it("says what the dialog said when the run tried no skill", () => {
+    expect(bulkDeployReportHeading(0, 0, "Global")).toBe(
+      "Every skill is already up to date on Global",
+    );
+    expect(`${bulkDeployReportHeading(0, 0, "maestro")}.`).toBe(
+      plainText(bulkDeployDescription(0, "maestro")),
+    );
+  });
+
+  it("sets a long target name whole", () => {
+    expect(
+      bulkDeployReportHeading(
+        1,
+        2,
+        "…/clients/acme/a-repository-with-a-very-long-name",
+      ),
+    ).toBe(
+      "Deployed 1 of 2 skills to …/clients/acme/a-repository-with-a-very-long-name",
     );
   });
 });

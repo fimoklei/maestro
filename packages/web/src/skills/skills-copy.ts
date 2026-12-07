@@ -9,7 +9,14 @@ import {
   UPDATE_TARGET,
 } from "../ui/control-labels";
 import type { NoticeCopy } from "../ui/notice";
-import { type Copy, machine, named, phrase } from "../ui/phrase";
+import {
+  type Copy,
+  machine,
+  named,
+  type Phrase,
+  phrase,
+  plainText,
+} from "../ui/phrase";
 import { CLEAR_FILTERS } from "../ui/view-options-copy";
 
 // Empty is an offer, not a failure: the action is the one step that fills the list.
@@ -33,15 +40,27 @@ export const BULK_DEPLOY_TARGET = "Target";
 export const CHOOSE_A_TARGET = "Choose a target";
 export const bulkDeployDidNotRun = (target: string) =>
   `Deploy to ${target} didn't run`;
+export const BULK_DEPLOY_NO_ANSWER =
+  "The Maestro server didn't respond. Deploy to this target again.";
 export const TARGETS_LOADING = "Loading targets…";
 export const NO_TARGET_CHOSEN = "Choose a target.";
 export const toDeployLegend = (count: number): string => `To deploy · ${count}`;
 export const upToDateLegend = (count: number): string =>
   `Already up to date · ${count}`;
+const everySkillUpToDate = (target: string): Phrase =>
+  phrase`Every skill is already up to date on ${named(target)}`;
 export const bulkDeployDescription = (count: number, target: string): Copy =>
   count === 0
-    ? phrase`Every skill is already up to date on ${named(target)}.`
+    ? phrase`${everySkillUpToDate(target)}.`
     : phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
+export const bulkDeployReportHeading = (
+  deployed: number,
+  tried: number,
+  target: string,
+): string =>
+  tried === 0
+    ? plainText(everySkillUpToDate(target))
+    : `Deployed ${deployed} of ${tried} ${tried === 1 ? "skill" : "skills"} to ${target}`;
 
 // The bulk Remove dialog's title (#1436), in one and many.
 export const bulkRemoveTitle = (skillName: string, count: number): string =>

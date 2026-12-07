@@ -84,10 +84,6 @@ const PLAIN: Record<string, Record<string, string>> = {
   "harness/release-dialog.tsx": {
     "`${PUBLISH_RELEASE} for ${repoName}`": "dialog title",
   },
-  "skills/bulk-deploy-action.tsx": {
-    '`Deployed ${deployed + skipped} of ${total} ${total === 1 ? "skill" : "skills"} to ${input.targetLabel}`':
-      "report heading",
-  },
   "ui/control-labels.ts": {
     "`Deploy ${name} again`": "button label",
   },
@@ -98,6 +94,8 @@ const PLAIN: Record<string, Record<string, string>> = {
     "`Remove ${skillName} from ${targetCount(count)}`": "dialog title",
     "`Select ${name}`": "checkbox label",
     "`Deploy to ${target} didn't run`": "notice heading",
+    '`Deployed ${deployed} of ${tried} ${tried === 1 ? "skill" : "skills"} to ${target}`':
+      "report heading",
   },
   "prompts/prompts-copy.ts": {
     "`Select ${name}`": "checkbox label",
