@@ -1,12 +1,11 @@
-import type { InventorySkill } from "@maestro/core";
+import type { InventorySkill, WaitingChange } from "@maestro/core";
 import type { ReactNode, Ref } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
 import type { DeployedRollup } from "../inventory/deployed-rollup";
-import type { ProposedDeletionStage } from "../inventory/proposed-deletion";
-import { waitingChange } from "../inventory/proposed-deletion-copy";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { skillState, skillStatus } from "../inventory/skill-status";
 import { TYPE_WORD } from "../inventory/type-filter";
+import { waitingChangeCopy } from "../inventory/waiting-change-copy";
 import { wholeTargetName } from "../shell/target-name";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
@@ -31,7 +30,7 @@ import {
 // the row's ⋮ at the foot. Presentational: rows arrive folded, actions as items.
 export function SkillDetailPane({
   primitive,
-  proposedDeletion,
+  waiting,
   rollup,
   latestRelease,
   deployments,
@@ -48,7 +47,7 @@ export function SkillDetailPane({
   getTriggerElement,
 }: {
   primitive: InventorySkill;
-  proposedDeletion: ProposedDeletionStage | null;
+  waiting: WaitingChange | null;
   /** The row's roll-up, which the Status and Targets columns read. */
   rollup: DeployedRollup;
   /** The Harness's latest release: null where none exists, undefined until read. */
@@ -79,7 +78,7 @@ export function SkillDetailPane({
   const status = skillStatus(rollup);
   const state = skillState(rollup, deployments, latestRelease);
   const listed = deployments.length > 0 || pending;
-  const waiting = waitingChange(primitive, proposedDeletion);
+  const waitingCopy = waitingChangeCopy(primitive, waiting);
   return (
     <DetailPane
       title={primitive.name}
@@ -97,7 +96,7 @@ export function SkillDetailPane({
               label: STATUS_FACT,
               value: <StatusBadge reading={status} busy={false} />,
             },
-        ...(waiting?.facts ?? []),
+        ...(waitingCopy?.facts ?? []),
         latestRelease === undefined
           ? null
           : {
@@ -122,7 +121,7 @@ export function SkillDetailPane({
       // descriptions run for paragraphs, and three lines show before the rest
       // opens on ask.
       paragraph={[
-        ...(waiting === null ? [] : [waiting.line]),
+        ...(waitingCopy === null ? [] : [waitingCopy.line]),
         ...(state === null ? [] : [skillStateLine(state)]),
         primitive.description,
       ]}

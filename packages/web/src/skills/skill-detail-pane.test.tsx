@@ -1,4 +1,4 @@
-import type { InventorySkill } from "@maestro/core";
+import type { InventorySkill, WaitingChange } from "@maestro/core";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -45,7 +45,7 @@ function renderPane(overrides: {
   localEditsCount?: number;
   unknownCount?: number;
   latestRelease?: string | null;
-  pendingRelease?: InventorySkill["pendingRelease"];
+  waiting?: WaitingChange | null;
   pending?: boolean;
   unreadable?: boolean;
   footItems?: FootItem[];
@@ -61,8 +61,8 @@ function renderPane(overrides: {
       : overrides.targetCount;
   return render(
     <SkillDetailPane
-      primitive={{ ...tdd, pendingRelease: overrides.pendingRelease ?? null }}
-      proposedDeletion={null}
+      primitive={tdd}
+      waiting={overrides.waiting ?? null}
       rollup={{
         targetCount: targetCount ?? 0,
         behindCount: overrides.behindCount ?? 0,
@@ -169,10 +169,12 @@ describe("SkillDetailPane", () => {
       ],
       behindCount: 1,
       latestRelease: "v1.4.0",
-      pendingRelease: {
+      waiting: {
+        type: "skill",
+        name: "tdd",
+        stage: "pending-release",
         change: "edit",
         renamedTo: null,
-        defaultBranch: "main",
       },
     });
 
@@ -205,10 +207,12 @@ describe("SkillDetailPane", () => {
       ],
       localEditsCount: 1,
       latestRelease: "v1.4.0",
-      pendingRelease: {
+      waiting: {
+        type: "skill",
+        name: "tdd",
+        stage: "pending-release",
         change: "deletion",
         renamedTo: null,
-        defaultBranch: "main",
       },
     });
 
@@ -229,10 +233,12 @@ describe("SkillDetailPane", () => {
 
   it("names the new name and branch of a merged skill rename", () => {
     renderPane({
-      pendingRelease: {
+      waiting: {
+        type: "skill",
+        name: "tdd",
+        stage: "pending-release",
         change: "rename",
         renamedTo: "test-first",
-        defaultBranch: "main",
       },
     });
 

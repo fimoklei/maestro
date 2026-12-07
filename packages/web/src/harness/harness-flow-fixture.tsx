@@ -30,6 +30,7 @@ export const RELEASED: HarnessState = {
   freshness: { outcome: null, lastFetchedAt: null },
   cloneSync: "current",
   localHeadCommit: "local-head",
+  waiting: [],
   stages: {
     proposal: { outcome: "read", rows: [], bound: null },
     review: { outcome: "read", rows: [], bound: null },

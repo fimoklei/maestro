@@ -1,4 +1,8 @@
-import type { HarnessState, InventoryPrimitive } from "@maestro/core";
+import type {
+  HarnessState,
+  InventoryPrimitive,
+  WaitingChange,
+} from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -32,6 +36,23 @@ const HARNESS = {
   releasedVersion: "v1.4.0",
 } satisfies Partial<HarnessState>;
 
+const waitingOf = (
+  primitives: readonly InventoryPrimitive[],
+): WaitingChange[] =>
+  primitives.flatMap(({ type, name, pendingRelease }) =>
+    pendingRelease === null
+      ? []
+      : [
+          {
+            type,
+            name,
+            stage: "pending-release",
+            change: pendingRelease.change,
+            renamedTo: pendingRelease.renamedTo,
+          },
+        ],
+  );
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -43,7 +64,8 @@ function renderPanel(primitives: readonly InventoryPrimitive[]) {
       const url = String(input);
       const none = noCategories(input);
       if (none) return none;
-      if (url === "/api/harness") return jsonResponse(HARNESS);
+      if (url === "/api/harness")
+        return jsonResponse({ ...HARNESS, waiting: waitingOf(primitives) });
       if (url === "/api/harness/primitive/delete/check")
         return jsonResponse({ skill: {}, prompt: {} });
       return jsonResponse({ primitives, unreadTypes: [] });

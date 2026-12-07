@@ -1,4 +1,8 @@
-import type { CategoryList, InventorySkill } from "@maestro/core";
+import type {
+  CategoryList,
+  InventorySkill,
+  WaitingChange,
+} from "@maestro/core";
 import { Puzzle, Table2, Tag } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { categoryView } from "../categories/category-view";
@@ -13,7 +17,6 @@ import {
   type DeploymentTarget,
   rollUpDeployment,
 } from "../inventory/deployed-rollup";
-import type { ProposedDeletionStage } from "../inventory/proposed-deletion";
 import {
   type SkillDeployment,
   skillDeployments,
@@ -133,7 +136,7 @@ export function SkillsView({
   onOpenHarness,
   onShowTarget,
   clone,
-  proposedDeletions,
+  waiting,
   onDeleted,
   assignments,
   categoryNames,
@@ -169,7 +172,7 @@ export function SkillsView({
   onShowTarget?: (rowId: string) => void;
   /** Gates Delete skill on each row. */
   clone: CloneReading;
-  proposedDeletions: ReadonlyMap<string, ProposedDeletionStage>;
+  waiting: ReadonlyMap<string, WaitingChange>;
   /** Step 1 of a deletion landed; the next step is on the Harness view. */
   onDeleted: (skill: string, written: WriteResult) => void;
 }) {
@@ -428,7 +431,7 @@ export function SkillsView({
           <>
             <SkillDetailPane
               primitive={row}
-              proposedDeletion={proposedDeletions.get(row.name) ?? null}
+              waiting={waiting.get(row.name) ?? null}
               rollup={rollup}
               latestRelease={latestRelease}
               deployments={row.deployments}

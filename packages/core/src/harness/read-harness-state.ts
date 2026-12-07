@@ -35,6 +35,7 @@ import {
   type StructuralFinding,
   validateSkillStructure,
 } from "./validate-skill-structure";
+import { type WaitingChange, waitingChanges } from "./waiting-changes";
 
 export type HarnessFetchOutcome = "fetched" | "offline" | "fetch-failed";
 
@@ -253,6 +254,7 @@ export type HarnessState = {
   cloneSync: CloneSync;
   localHeadCommit: string | null;
   stages: HarnessStages;
+  waiting: WaitingChange[];
 };
 
 export type HarnessStateError = "not-configured" | "no-usable-origin";
@@ -418,6 +420,17 @@ export class ReadHarnessState {
       review.outcome === "read"
         ? await this.deps.review.readViewer(origin)
         : { outcome: "unavailable" };
+    const stages = buildStages({
+      origin,
+      defaultBranch: facts.defaultBranch,
+      trees,
+      list,
+      atMergeBase,
+      ownSharedChanges,
+      review,
+      viewer,
+      release: movements,
+    });
     return {
       ok: true,
       state: {
@@ -432,17 +445,8 @@ export class ReadHarnessState {
         freshness,
         cloneSync: await this.deps.git.readCloneSync(root),
         localHeadCommit: await this.deps.git.readLocalHeadCommit(root),
-        stages: buildStages({
-          origin,
-          defaultBranch: facts.defaultBranch,
-          trees,
-          list,
-          atMergeBase,
-          ownSharedChanges,
-          review,
-          viewer,
-          release: movements,
-        }),
+        stages,
+        waiting: waitingChanges(stages),
       },
     };
   }

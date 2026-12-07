@@ -26,7 +26,7 @@ const meta = {
       example: "",
       nameValid: true,
     },
-    proposedDeletion: null,
+    waiting: null,
     latestRelease: "v1.4.0",
     category: "Planning",
     footMenu: null,
@@ -116,13 +116,12 @@ export const NotInClone: Story = {
 // The next-step sentence links the Harness screen, so it needs a router.
 export const PendingRename: Story = {
   args: {
-    prompt: {
-      ...meta.args.prompt,
-      pendingRelease: {
-        change: "rename",
-        renamedTo: "pr-check",
-        defaultBranch: "main",
-      },
+    waiting: {
+      type: "prompt",
+      name: "pr-review",
+      stage: "pending-release",
+      change: "rename",
+      renamedTo: "pr-check",
     },
   },
   decorators: [
@@ -135,6 +134,14 @@ export const PendingRename: Story = {
 };
 
 export const DeletionNotYetProposed: Story = {
-  args: { proposedDeletion: "pending-proposal" },
+  args: {
+    waiting: {
+      type: "prompt",
+      name: "pr-review",
+      stage: "pending-proposal",
+      change: "deletion",
+      renamedTo: null,
+    },
+  },
   decorators: PendingRename.decorators,
 };

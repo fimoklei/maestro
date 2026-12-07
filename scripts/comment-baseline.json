@@ -288,7 +288,7 @@
   "packages/web/src/inventory/inventory-copy.ts": 4,
   "packages/web/src/inventory/inventory-views.tsx": 17,
   "packages/web/src/inventory/pane-deletion.tsx": 3,
-  "packages/web/src/inventory/pending-release-copy.ts": 3,
+  "packages/web/src/inventory/pending-release-copy.ts": 2,
   "packages/web/src/inventory/skill-deployments.test.ts": 8,
   "packages/web/src/inventory/skill-deployments.ts": 17,
   "packages/web/src/inventory/skill-status.test.ts": 6,

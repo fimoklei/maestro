@@ -117,8 +117,40 @@ describe("ReadHarnessState", () => {
           review: { outcome: "read", rows: [], bound: null },
           release: { outcome: "read", rows: [], bound: null },
         },
+        waiting: [],
       },
     });
+  });
+
+  it("names the change waiting on each released item that merged since the release", async () => {
+    const read = buildRead(
+      mergedSinceRelease(
+        { tdd: "t1", grilling: "g1" },
+        { tdd: "t2", research: "r1" },
+      ),
+    );
+
+    const result = await read.execute();
+
+    expect(result.ok ? result.state.waiting : null).toEqual(
+      expect.arrayContaining([
+        {
+          type: "skill",
+          name: "tdd",
+          stage: "pending-release",
+          change: "edit",
+          renamedTo: null,
+        },
+        {
+          type: "skill",
+          name: "grilling",
+          stage: "pending-release",
+          change: "deletion",
+          renamedTo: null,
+        },
+      ]),
+    );
+    expect(result.ok ? result.state.waiting : null).toHaveLength(2);
   });
 
   it("lists what merged since the release as green Pending release rows", async () => {

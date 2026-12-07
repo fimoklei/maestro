@@ -82,7 +82,7 @@ describe("Skills band 2 at a narrow window", () => {
         onReread={() => {}}
         arrival={null}
         clone={{ kind: "checking" }}
-        proposedDeletions={new Map()}
+        waiting={new Map()}
         onDeleted={() => {}}
       />,
     );

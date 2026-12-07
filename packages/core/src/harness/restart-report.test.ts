@@ -58,6 +58,7 @@ const harness = (
     review: { outcome: "read", rows: rows.review ?? [], bound: null },
     release: { outcome: "read", rows: [], bound: null },
   },
+  waiting: [],
   ...over,
 });
 

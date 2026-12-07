@@ -25,13 +25,35 @@ const deletionRow = (
   status: HarnessStageRow["status"],
 ) => row(stage, "tdd", status, { change: "deletion" });
 
-const PROPOSAL = withStages(RELEASED, {
-  proposal: [deletionRow("pending-proposal", "not-yet-proposed")],
-});
+const PROPOSAL: HarnessState = {
+  ...withStages(RELEASED, {
+    proposal: [deletionRow("pending-proposal", "not-yet-proposed")],
+  }),
+  waiting: [
+    {
+      type: "skill",
+      name: "tdd",
+      stage: "pending-proposal",
+      change: "deletion",
+      renamedTo: null,
+    },
+  ],
+};
 
-const REVIEW = withStages(RELEASED, {
-  review: [deletionRow("pending-review", "waiting-for-review")],
-});
+const REVIEW: HarnessState = {
+  ...withStages(RELEASED, {
+    review: [deletionRow("pending-review", "waiting-for-review")],
+  }),
+  waiting: [
+    {
+      type: "skill",
+      name: "tdd",
+      stage: "pending-review",
+      change: "deletion",
+      renamedTo: null,
+    },
+  ],
+};
 
 const TDD = {
   type: "skill",

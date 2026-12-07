@@ -41,13 +41,35 @@ const deletionRow = (
     change: "deletion",
   });
 
-const PROPOSAL = withStages(RELEASED, {
-  proposal: [deletionRow("pending-proposal", "not-yet-proposed")],
-});
+const PROPOSAL: HarnessState = {
+  ...withStages(RELEASED, {
+    proposal: [deletionRow("pending-proposal", "not-yet-proposed")],
+  }),
+  waiting: [
+    {
+      type: "prompt",
+      name: "standup",
+      stage: "pending-proposal",
+      change: "deletion",
+      renamedTo: null,
+    },
+  ],
+};
 
-const REVIEW = withStages(RELEASED, {
-  review: [deletionRow("pending-review", "waiting-for-review")],
-});
+const REVIEW: HarnessState = {
+  ...withStages(RELEASED, {
+    review: [deletionRow("pending-review", "waiting-for-review")],
+  }),
+  waiting: [
+    {
+      type: "prompt",
+      name: "standup",
+      stage: "pending-review",
+      change: "deletion",
+      renamedTo: null,
+    },
+  ],
+};
 
 const NOTHING_IN_CLONE = { skill: {}, prompt: {} } satisfies Record<
   HarnessPrimitiveType,
@@ -58,17 +80,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPanel(harness: HarnessState) {
+function renderPanel(
+  harness: HarnessState,
+  {
+    prompt = STANDUP,
+    harnessStatus = 200,
+  }: { prompt?: InventoryPrimitive; harnessStatus?: number } = {},
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       const none = noCategories(input);
       if (none) return none;
-      if (url === "/api/harness") return jsonResponse(harness);
+      if (url === "/api/harness") return jsonResponse(harness, harnessStatus);
       if (url === "/api/harness/primitive/delete/check")
         return jsonResponse(NOTHING_IN_CLONE);
-      return jsonResponse({ primitives: [STANDUP], unreadTypes: [] });
+      return jsonResponse({ primitives: [prompt], unreadTypes: [] });
     }),
   );
   return renderWithQuery(
@@ -149,5 +177,29 @@ describe("a prompt whose deletion is proposed but not merged", () => {
     expect(pane.queryByText("Stage")).toBeNull();
     expect(pane.queryByText("Change")).toBeNull();
     expect(pane.queryByRole("link", { name: "Harness screen" })).toBeNull();
+  });
+
+  it("shows no Stage or Change while the Harness can't be read, a merged change included", async () => {
+    renderPanel(RELEASED, {
+      prompt: {
+        ...STANDUP,
+        pendingRelease: {
+          change: "deletion",
+          renamedTo: null,
+          defaultBranch: "main",
+        },
+      },
+      harnessStatus: 500,
+    });
+    const pane = await openPane();
+
+    await waitFor(() =>
+      expect(paneFacts(pane)).toContainEqual([
+        "Path",
+        ".maestro/prompts/standup.md",
+      ]),
+    );
+    expect(pane.queryByText("Stage")).toBeNull();
+    expect(pane.queryByText("Change")).toBeNull();
   });
 });

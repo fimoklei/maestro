@@ -16,6 +16,7 @@ const HARNESS: HarnessState = {
   freshness: { outcome: "fetched", lastFetchedAt: "2026-08-03T11:56:00.000Z" },
   cloneSync: "current",
   localHeadCommit: "local-head",
+  waiting: [],
   stages: {
     proposal: { outcome: "read", rows: [], bound: null },
     review: { outcome: "read", rows: [], bound: null },
