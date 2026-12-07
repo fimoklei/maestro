@@ -42,7 +42,11 @@ export type ImportChecklist<Refusal> = {
   checked: ReadonlySet<string>;
   toggle: (key: string) => void;
   /** The checked rows, each marked where it replaces a held item. */
-  picked: readonly { key: string; replace: boolean }[];
+  picked: readonly {
+    key: string;
+    replace: boolean;
+    replaceOwnChange: boolean;
+  }[];
   /** A row's Category in the list; null where the row takes none. */
   rowCategory: (row: ImportRow<Refusal>) => ImportRowCategory | null;
   /** The category add a row's menu runs; a submit waits for it. */
@@ -137,7 +141,11 @@ export function useImportChecklist<Source, Refusal>(
     (row.held ? marks.replacing.has(row.key) : !marks.unchecked.has(row.key));
   const picked = (rows ?? [])
     .filter(isChecked)
-    .map(({ key, held }) => ({ key, replace: held }));
+    .map(({ key, held, ownChange }) => ({
+      key,
+      replace: held,
+      replaceOwnChange: ownChange,
+    }));
 
   const closeMenu = () => update((base) => ({ ...base, menu: null }));
 

@@ -36,6 +36,7 @@ export type ImportLocalEditsInput = {
   target: DeployTarget;
   names: readonly string[];
   undo: readonly string[];
+  replace: readonly string[];
   selected: readonly { name: string; folder: string }[];
 };
 
@@ -51,6 +52,7 @@ export type LocalEditsSkill = {
   refusal: LocalEditsRefusal | null;
   folders?: string[];
   undoesNewerSince?: string;
+  ownChange?: true;
 };
 
 export type ImportLocalEditsCheckResult =
@@ -77,7 +79,12 @@ type Reading = {
 type MovedSince = (name: string, copy: Copy) => Promise<boolean>;
 
 type Judged =
-  | { folder: string; folders?: string[]; undoesNewerSince?: string }
+  | {
+      folder: string;
+      folders?: string[];
+      undoesNewerSince?: string;
+      ownChange?: true;
+    }
   | { refusal: LocalEditsRefusal };
 
 type Choice = { run: false } | { run: true; folder: string | undefined };
@@ -151,13 +158,18 @@ export class ImportLocalEdits {
         outcomes.push({ name, refusal: judged.refusal });
         continue;
       }
+      if (judged.ownChange === true && !input.replace.includes(name)) {
+        outcomes.push({ name, refusal: "replaces-own-change" });
+        continue;
+      }
       if (judged.undoesNewerSince !== undefined && !input.undo.includes(name)) {
         outcomes.push({ name, refusal: "undoes-newer-changes" });
         continue;
       }
-      const landed = await this.deps.importSkill.execute({
-        source: judged.folder,
-      });
+      const landed = await this.deps.importSkill.execute(
+        { source: judged.folder },
+        { replaceOwnChange: input.replace.includes(name) },
+      );
       outcomes.push({ name, refusal: landed.ok ? null : landed.error });
     }
     return { ok: true, outcomes };
@@ -293,29 +305,32 @@ export class ImportLocalEdits {
     let refusal: LocalEditsRefusal | undefined;
     for (const source of candidates) {
       const judged = await this.judgeSource(source);
-      if (judged === null) {
+      if ("ownChange" in judged) {
         const undoes = await moved(name, copy);
         return {
           folder: source,
           ...(offered === undefined ? {} : { folders: offered }),
           ...(undoes ? { undoesNewerSince: copy.version } : {}),
+          ...(judged.ownChange ? { ownChange: true as const } : {}),
         };
       }
-      refusal ??= judged;
+      refusal ??= judged.refusal;
     }
     return { refusal: refusal ?? "no-local-edits" };
   }
 
-  private async judgeSource(source: string): Promise<LocalEditsRefusal | null> {
+  private async judgeSource(
+    source: string,
+  ): Promise<{ refusal: LocalEditsRefusal } | { ownChange: boolean }> {
     const checked = await this.deps.importSkill.check({ source });
     if (!checked.ok) {
-      return checked.error;
+      return { refusal: checked.error };
     }
-    const { sourceBlocker, mode } = checked.check;
+    const { sourceBlocker, mode, ownChange } = checked.check;
     if (sourceBlocker !== null) {
-      return sourceBlocker;
+      return { refusal: sourceBlocker };
     }
-    return mode === "update" ? null : "not-an-update";
+    return mode === "update" ? { ownChange } : { refusal: "not-an-update" };
   }
 
   // Where the trees cannot be compared, only a copy from the latest release
@@ -399,11 +414,12 @@ function outcome(name: string, judged: Judged): LocalEditsSkill {
   if (!("folder" in judged)) {
     return { name, refusal: judged.refusal };
   }
-  const { folders, undoesNewerSince } = judged;
+  const { folders, undoesNewerSince, ownChange } = judged;
   return {
     name,
     refusal: null,
     ...(folders === undefined ? {} : { folders }),
     ...(undoesNewerSince === undefined ? {} : { undoesNewerSince }),
+    ...(ownChange === undefined ? {} : { ownChange }),
   };
 }

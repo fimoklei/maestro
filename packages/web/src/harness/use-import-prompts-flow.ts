@@ -121,6 +121,7 @@ export function useImportPromptsFlow({
         name: file.label,
         refusal,
         held: refusal === null && taken.has(name),
+        ownChange: false,
         fileCategory:
           file.draft === null ? null : promptCategory(file.draft.frontmatter),
       };
@@ -132,6 +133,7 @@ export function useImportPromptsFlow({
     name: pasted.draft.name,
     refusal: null,
     held: taken.has(pasted.draft.name),
+    ownChange: false,
     fileCategory: promptCategory(pasted.draft.frontmatter),
   };
   const { categoryField, ...checklist } = useImportChecklist(

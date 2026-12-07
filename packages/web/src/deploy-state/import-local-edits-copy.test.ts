@@ -19,6 +19,9 @@ import {
   NO_SKILL_QUALIFIES,
   NOTHING_CHECKED,
   noLocalEditsLine,
+  OWN_CHANGE_LINE,
+  ownChangeLegend,
+  ownChangeUndoesLine,
   REPLACES_LINE,
   SELECT_A_COPY,
   UNSELECTED_COPIES_LINE,
@@ -30,6 +33,12 @@ describe("Import local edits copy", () => {
   it("names the group of rows that replace what the Harness holds", () => {
     expect(alreadyInHarnessLegend(1)).toBe("⚠ Already in the Harness · 1");
     expect(REPLACES_LINE).toBe("Replaces the one in the Harness");
+    expect(ownChangeLegend(1)).toBe("⚠ Replaces a change not yet proposed · 1");
+    expect(OWN_CHANGE_LINE).toBe("Replaces your change under Pending proposal");
+    expect(plainText(ownChangeUndoesLine("v1.4.0"))).toBe(
+      "Replaces your change under Pending proposal. Also undoes newer Harness changes since release v1.4.0.",
+    );
+    expect(machineValues(ownChangeUndoesLine("v1.4.0"))).toEqual(["v1.4.0"]);
   });
 
   it("states the differing copies block and its radio group", () => {

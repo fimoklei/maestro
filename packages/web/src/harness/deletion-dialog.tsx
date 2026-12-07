@@ -8,7 +8,7 @@ import {
   NEXT_RELEASE_COMMIT_FACT,
   NEXT_RELEASE_COMMIT_HINT,
   openRequestNotice,
-  uncommittedNotice,
+  ownChangeNotice,
 } from "./deletion-copy";
 import { DELETION_CHECKING } from "./dialog-copy";
 import { HarnessConfirmation } from "./harness-confirmation";
@@ -34,7 +34,7 @@ export type DeletionMode =
       path: string;
       check: "checking" | "failed" | "not-in-clone" | "ready";
       localOnly: boolean;
-      uncommitted: boolean;
+      ownChange: boolean;
     };
 
 export function DeletionDialog({
@@ -81,9 +81,7 @@ export function DeletionDialog({
             : {
                 changes: copy.inClone(name),
                 stays: deleteFromHarness(mode.screen),
-                loadNotice: mode.uncommitted
-                  ? uncommittedNotice(type, name)
-                  : null,
+                loadNotice: mode.ownChange ? ownChangeNotice(name) : null,
               }),
           facts: [{ label: ITEM_WORDS[type].Holder, value: mode.path }],
           checking: mode.check === "checking" ? DELETION_CHECKING : null,

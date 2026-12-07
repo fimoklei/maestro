@@ -588,8 +588,7 @@ describe("localEditsRefusal", () => {
     "missing-manifest": true,
     "invalid-frontmatter": true,
     "empty-description": true,
-    "harness-copy-uncommitted": true,
-    "harness-unreadable": true,
+    "replaces-own-change": true,
     "nothing-to-carry-back": true,
     "invalid-name": true,
     "name-taken": true,
@@ -871,9 +870,9 @@ describe("a read that failed", () => {
     ).toBe("Couldn't read the Harness");
   });
 
-  it("names Propose change on the Harness screen where the clone has uncommitted changes", () => {
-    expect(localEditsRefusal({ refusal: "harness-copy-uncommitted" })).toBe(
-      "Your clone has uncommitted changes to this skill. Undo them, or select Propose change on the Harness screen, merge on GitHub and pull first.",
+  it("names Import local edits where the clone gained an own change after the check", () => {
+    expect(localEditsRefusal({ refusal: "replaces-own-change" })).toBe(
+      "Importing would replace your change under Pending proposal. To replace it, select Import local edits again.",
     );
   });
 });

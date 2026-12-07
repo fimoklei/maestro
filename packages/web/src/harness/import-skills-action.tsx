@@ -88,9 +88,10 @@ export function ImportSkillsAction({
       {
         // The rows' own folder: the one around a chosen skill folder.
         source: load.scan.folder,
-        entries: checklist.picked.map(({ key, replace }) => ({
+        entries: checklist.picked.map(({ key, replace, replaceOwnChange }) => ({
           entry: key,
           replace,
+          replaceOwnChange,
         })),
       },
       {

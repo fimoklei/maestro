@@ -63,8 +63,6 @@ export function ImportLocalEditsAction({
     },
     failure: localEditsImportNotice,
   });
-  // The reader's toggles: an eligible skill starts checked, one that undoes
-  // newer Harness changes unchecked.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   // The copy selected per skill whose copies differ; none until the reader picks.
   const [selections, setSelections] = useState<ReadonlyMap<string, string>>(
@@ -75,13 +73,17 @@ export function ImportLocalEditsAction({
       (skill) => only === null || skill.name === only,
     ) ?? null;
   const differing = (skills ?? []).filter(
-    (skill) => skill.refusal === null && skill.folders !== undefined,
+    (skill) =>
+      skill.refusal === null &&
+      skill.folders !== undefined &&
+      skill.ownChange === undefined,
   );
   const picked = (skills ?? []).filter(
     (skill) =>
       skill.refusal === null &&
-      skill.folders === undefined &&
-      (skill.undoesNewerSince === undefined) !== toggled.has(skill.name),
+      (skill.folders === undefined || skill.ownChange === true) &&
+      (skill.undoesNewerSince === undefined &&
+        skill.ownChange === undefined) !== toggled.has(skill.name),
   );
   const checked = new Set(picked.map((skill) => skill.name));
   const outcomes =
@@ -113,7 +115,10 @@ export function ImportLocalEditsAction({
           undo: [...differing, ...picked]
             .filter((skill) => skill.undoesNewerSince !== undefined)
             .map((skill) => skill.name),
-          selected: differing.flatMap(({ name }) => {
+          replace: picked
+            .filter((skill) => skill.ownChange === true)
+            .map((skill) => skill.name),
+          selected: [...differing, ...picked].flatMap(({ name }) => {
             const folder = selections.get(name);
             return folder === undefined ? [] : [{ name, folder }];
           }),

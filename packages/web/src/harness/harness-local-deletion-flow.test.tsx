@@ -35,7 +35,7 @@ describe("Harness local deletion", () => {
         "old-skill": {
           inClone: true,
           workingTree,
-          uncommitted: true,
+          ownChange: true,
           localOnly: true,
         },
       },
@@ -191,18 +191,13 @@ describe("Harness local deletion", () => {
     renderHarness();
     const dialog = await openLocalDeletion();
 
-    expectTooltipCause(
-      confirmButton(dialog),
-      "Checking for uncommitted changes…",
-    );
+    expectTooltipCause(confirmButton(dialog), "Checking your clone…");
     await userEvent.click(confirmButton(dialog));
     expect(localDeletions).toEqual([]);
 
     release();
     await waitFor(() =>
-      expect(
-        within(dialog).queryByText("Checking for uncommitted changes…"),
-      ).toBeNull(),
+      expect(within(dialog).queryByText("Checking your clone…")).toBeNull(),
     );
     expect(confirmButton(dialog)).not.toHaveAttribute("aria-disabled");
   });
@@ -303,14 +298,14 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
     ],
   });
 
-  const checked = (uncommitted: boolean) => [
+  const checked = (ownChange: boolean) => [
     {
       body: {
         skill: {
           jobs: {
             inClone: true,
             workingTree: "tree-1",
-            uncommitted,
+            ownChange,
             localOnly: false,
           },
         },
@@ -335,7 +330,7 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
     return dialog;
   };
 
-  it("opens step 1 from a Pending proposal row, warning of uncommitted changes", async () => {
+  it("opens step 1 from a Pending proposal row, warning of an own change", async () => {
     stubHarnessServer({
       read: { body: withStages(ON_DISK, { proposal: [EDITED] }) },
       deletionChecks: checked(true),
@@ -352,7 +347,7 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText(sentence("Uncommitted changes in jobs")),
+      within(dialog).getByText(sentence("Change not yet proposed in jobs")),
     ).toBeInTheDocument();
   });
 
@@ -366,7 +361,7 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
     const dialog = await openStepOne();
 
     expect(
-      within(dialog).queryByText("Uncommitted changes in jobs"),
+      within(dialog).queryByText("Change not yet proposed in jobs"),
     ).toBeNull();
   });
 

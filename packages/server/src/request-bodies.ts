@@ -39,7 +39,13 @@ const folderEntry = z
 export const importSkillsBodySchema = z.object({
   source: z.string(),
   entries: z
-    .array(z.object({ entry: folderEntry, replace: z.boolean() }))
+    .array(
+      z.object({
+        entry: folderEntry,
+        replace: z.boolean(),
+        replaceOwnChange: z.boolean(),
+      }),
+    )
     .min(1),
 }) satisfies z.ZodType<ImportSkillsInput>;
 
@@ -117,6 +123,7 @@ export const importLocalEditsBodySchema = z.object({
   target: targetSchema,
   names: z.array(z.string()).min(1),
   undo: z.array(z.string()),
+  replace: z.array(z.string()),
   selected: z.array(z.object({ name: z.string(), folder: z.string() })),
 });
 
@@ -428,7 +435,7 @@ export const IMPORT_SKILLS_BODY: RequestShape = {
   message:
     "Nothing was imported. Reload the page, then import the skills again.",
   detail:
-    "The request carries a folder and the folders directly inside it to import: { source: string, entries: { entry: string, replace: boolean }[] }, at least one entry.",
+    "The request carries a folder and the folders directly inside it to import: { source: string, entries: { entry: string, replace: boolean, replaceOwnChange: boolean }[] }, at least one entry.",
 };
 
 export const IMPORT_PROMPTS_BODY: RequestShape = {
@@ -474,7 +481,7 @@ export const IMPORT_LOCAL_EDITS_BODY: RequestShape = {
   message:
     "Nothing was imported. Reload the page, then select Import local edits again.",
   detail:
-    "The request carries a target, a non-empty names array, an undo array and a selected array of { name, folder }.",
+    "The request carries a target, a non-empty names array, an undo array, a replace array and a selected array of { name, folder }.",
 };
 
 export const UPDATE_TARGET_BODY: RequestShape = {

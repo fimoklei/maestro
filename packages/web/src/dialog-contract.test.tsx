@@ -212,7 +212,7 @@ const LOCAL_DELETION: DeletionMode = {
   path: ".apm/skills/research",
   check: "ready",
   localOnly: false,
-  uncommitted: false,
+  ownChange: false,
 };
 
 const deletionDialog = (
@@ -312,6 +312,7 @@ const SKILL_FOLDERS: SkillFolderScan = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
   ],
 };
@@ -325,7 +326,11 @@ const listedChecklist = <Refusal,>(
     rows,
     checked: new Set(keys),
     toggle: vi.fn(),
-    picked: keys.map((key) => ({ key, replace: false })),
+    picked: keys.map((key) => ({
+      key,
+      replace: false,
+      replaceOwnChange: false,
+    })),
     rowCategory: () => null,
     categoryAdd: idleCategoryAdd,
     saveCategories: async () => [],
@@ -705,7 +710,7 @@ const ON_DIALOG: Row[] = [
     changed: null,
     emptyForm: null,
     loading: {
-      line: "Checking for uncommitted changes…",
+      line: "Checking your clone…",
       render: () => deletionDialog({ ...LOCAL_DELETION, check: "checking" }),
     },
     loadFailed: () =>
@@ -719,8 +724,8 @@ const ON_DIALOG: Row[] = [
         render: () => deletionDialog(OPEN_REQUEST_DELETION),
       },
       {
-        label: "Uncommitted changes in research",
-        render: () => deletionDialog({ ...LOCAL_DELETION, uncommitted: true }),
+        label: "Change not yet proposed in research",
+        render: () => deletionDialog({ ...LOCAL_DELETION, ownChange: true }),
       },
     ],
   },
@@ -1236,6 +1241,7 @@ const ON_DIALOG: Row[] = [
               name: "release-notes",
               refusal: null,
               held: false,
+              ownChange: false,
               fileCategory: null,
             },
           ]),
@@ -1683,13 +1689,13 @@ const IMPORT_REPORTS = [
       importLocalEditsDialog({
         outcomes: [
           { name: "tdd", refusal: null },
-          { name: "review", refusal: "harness-copy-uncommitted" },
+          { name: "review", refusal: "replaces-own-change" },
         ],
       }),
     landedSummary: "Imported 1 of 2 skills.",
     none: () =>
       importLocalEditsDialog({
-        outcomes: [{ name: "review", refusal: "harness-copy-uncommitted" }],
+        outcomes: [{ name: "review", refusal: "replaces-own-change" }],
       }),
     noneSummary: "Imported 0 of 1 skill.",
   },

@@ -52,7 +52,7 @@ const IN_CLONE = {
       inClone: true,
       path: PR_REVIEW.path,
       workingTree: "blob-1",
-      uncommitted: false,
+      ownChange: false,
       localOnly: false,
     },
   },
