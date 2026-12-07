@@ -304,7 +304,7 @@ describe("Import prompts — Paste text", () => {
     expect(
       within(
         within(dialog).getByRole("region", { name: "Imported · 1" }),
-      ).getByText("Changed"),
+      ).getByText("Edit"),
     ).toBeVisible();
     expect(assigned).toEqual([]);
   });

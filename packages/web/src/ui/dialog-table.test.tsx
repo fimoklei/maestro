@@ -15,8 +15,8 @@ describe("DialogTable", () => {
           { name: "Author", width: 18 },
         ]}
         rows={[
-          { key: "research", cells: ["research", "Added", "Grace"] },
-          { key: "tdd", cells: ["tdd", "Changed", "Ada"] },
+          { key: "research", cells: ["research", "Addition", "Grace"] },
+          { key: "tdd", cells: ["tdd", "Edit", "Ada"] },
         ]}
       />,
     );
@@ -48,8 +48,8 @@ describe("DialogTable", () => {
       within(first as HTMLElement)
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
-    ).toEqual(["research", "Added", "Grace"]);
-    expect(second).toHaveTextContent(/^tddChangedAda$/);
+    ).toEqual(["research", "Addition", "Grace"]);
+    expect(second).toHaveTextContent(/^tddEditAda$/);
   });
 
   it("keeps a text cell on one line with its full text on hover", () => {

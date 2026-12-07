@@ -186,7 +186,7 @@ describe("SkillDetailPane", () => {
       ["Type", "Skill"],
       ["Status", "Behind"],
       ["Stage", "Pending release"],
-      ["Change", "Changed"],
+      ["Change", "Edit"],
       ["Latest release", "v1.4.0"],
       ["Targets", "2"],
       ["Behind", "1 of 2"],
@@ -235,7 +235,7 @@ describe("SkillDetailPane", () => {
       },
     });
 
-    expect(fact("Change")).toBe("Renamed");
+    expect(fact("Change")).toBe("Rename");
     expect(
       screen.getByText(
         sentence(

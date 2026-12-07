@@ -190,7 +190,7 @@ export const ReadOnlyWithSlots: Story = {
     groups: [
       {
         tone: "neutral",
-        legend: "Added · 2",
+        legend: "Addition · 2",
         rows: [
           { key: "research", name: "research", slots: ["Skill", "Grace"] },
           { key: "review", name: "review", slots: ["Prompt", "Ada"] },
@@ -198,7 +198,7 @@ export const ReadOnlyWithSlots: Story = {
       },
       {
         tone: "neutral",
-        legend: "Renamed · 1",
+        legend: "Rename · 1",
         rows: [
           {
             key: "test-first",

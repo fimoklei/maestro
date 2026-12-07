@@ -171,7 +171,7 @@ describe("Harness import of several skills", () => {
     expectDescription(review, "Replaces the one in the Harness");
   });
 
-  it("replaces a held skill only once its folder is ticked, and reports it as Changed", async () => {
+  it("replaces a held skill only once its folder is ticked, and reports it as Edit", async () => {
     const { imports } = stubServer({
       outcomes: [
         {
@@ -206,8 +206,8 @@ describe("Harness import of several skills", () => {
       },
     ]);
     const landed = within(dialog).getByRole("region", { name: "Imported · 2" });
-    expect(within(landed).getByText("Changed")).toBeInTheDocument();
-    expect(within(landed).getByText("Added")).toBeInTheDocument();
+    expect(within(landed).getByText("Edit")).toBeInTheDocument();
+    expect(within(landed).getByText("Addition")).toBeInTheDocument();
   });
 
   it("imports the ticked folders and reports what landed and what was refused", async () => {

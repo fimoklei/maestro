@@ -102,8 +102,8 @@ describe("Report", () => {
             tone: "good",
             label: "Proposed",
             rows: [
-              { name: "code-review", change: "Added" },
-              { name: "legacy-review", change: "Deleted" },
+              { name: "code-review", change: "Addition" },
+              { name: "legacy-review", change: "Deletion" },
             ],
           },
         ]}
@@ -112,7 +112,7 @@ describe("Report", () => {
 
     expect(
       screen.getAllByRole("listitem").map((row) => row.textContent),
-    ).toEqual(["code-reviewAdded", "legacy-reviewDeleted"]);
+    ).toEqual(["code-reviewAddition", "legacy-reviewDeletion"]);
   });
 
   it("links a row's pull request by its number, reachable by keyboard", () => {
@@ -126,7 +126,7 @@ describe("Report", () => {
             rows: [
               {
                 name: "code-review",
-                change: "Added",
+                change: "Addition",
                 pullRequest: {
                   number: 214,
                   url: "https://github.com/acme/harness/pull/214",

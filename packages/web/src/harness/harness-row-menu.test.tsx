@@ -181,7 +181,7 @@ describe("Harness row menu", () => {
     });
 
     it.each(["skill", "prompt"] as const)(
-      "offers only Withdraw from release on a Deleted %s in Pending release with no pull request",
+      "offers only Withdraw from release on a Deletion %s in Pending release with no pull request",
       async (type) => {
         const menu = await menuOf([
           stageRow("pending-release", "not-yet-released", {

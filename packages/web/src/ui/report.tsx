@@ -15,7 +15,7 @@ type ReportTone = Exclude<StatusFamily, "unknown">;
 
 type ReportRow = {
   name: string;
-  /** What the change does, as the Harness's Change column states it, such as `Added`. */
+  /** What the change does, as the Harness's Change column states it, such as `Addition`. */
   change?: string;
   /** The pull request this row opened or updated. */
   pullRequest?: PullRequestRef;

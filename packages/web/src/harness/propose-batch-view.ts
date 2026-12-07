@@ -80,7 +80,7 @@ function byChange<Row>(
   }).filter((group) => group.rows.length > 0);
 }
 
-/** The confirmation's groups: Added and Changed fold shut, Deleted stays open and last. */
+/** The confirmation's groups: Addition and Edit fold shut, Deletion stays open and last. */
 export const confirmationGroups = (items: readonly BatchItem[]) =>
   byChange(items, (item) => ({
     key: keyOf(item),

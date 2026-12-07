@@ -87,9 +87,9 @@ export const COPY_MODE_COPY: Record<
 type CopyGroup = "added" | "deleted" | "unchanged";
 
 const COPY_GROUPS: Record<CopyGroup, string> = {
-  added: "Added",
-  deleted: "Deleted",
-  unchanged: "Unchanged",
+  added: "Addition",
+  deleted: "Deletion",
+  unchanged: "No change",
 };
 
 export const copyGroupLegend = (group: CopyGroup, count: number) =>

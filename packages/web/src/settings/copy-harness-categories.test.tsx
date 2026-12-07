@@ -165,9 +165,12 @@ describe("Copy Harness categories", () => {
       ),
     ).toBeInTheDocument();
     expect(dialog.queryByRole("radio")).toBeNull();
-    expect(groupNames(dialog, /^Added · 2$/)).toEqual(["Planning", "Review"]);
-    expect(dialog.queryByRole("group", { name: /^Deleted/ })).toBeNull();
-    expect(dialog.queryByRole("group", { name: /^Unchanged/ })).toBeNull();
+    expect(groupNames(dialog, /^Addition · 2$/)).toEqual([
+      "Planning",
+      "Review",
+    ]);
+    expect(dialog.queryByRole("group", { name: /^Deletion/ })).toBeNull();
+    expect(dialog.queryByRole("group", { name: /^No change/ })).toBeNull();
 
     await userEvent.click(
       dialog.getByRole("button", { name: "Copy categories" }),
@@ -206,14 +209,14 @@ describe("Copy Harness categories", () => {
     );
     expect(dialog.queryByText("How to copy")).toBeNull();
     expect(dialog.queryByText("What happens to your categories")).toBeNull();
-    expect(groupNames(dialog, /^Added · 1$/)).toEqual(["Planning"]);
-    expect(groupNames(dialog, /^Unchanged · 2$/)).toEqual(["Drafts", "review"]);
-    expect(dialog.queryByRole("group", { name: /^Deleted/ })).toBeNull();
+    expect(groupNames(dialog, /^Addition · 1$/)).toEqual(["Planning"]);
+    expect(groupNames(dialog, /^No change · 2$/)).toEqual(["Drafts", "review"]);
+    expect(dialog.queryByRole("group", { name: /^Deletion/ })).toBeNull();
 
     await userEvent.click(dialog.getByRole("radio", { name: "Replace" }));
 
-    expect(groupNames(dialog, /^Deleted · 1$/)).toEqual(["Drafts"]);
-    expect(groupNames(dialog, /^Unchanged · 1$/)).toEqual(["Review"]);
+    expect(groupNames(dialog, /^Deletion · 1$/)).toEqual(["Drafts"]);
+    expect(groupNames(dialog, /^No change · 1$/)).toEqual(["Review"]);
 
     await userEvent.click(dialog.getByRole("radio", { name: "Add" }));
     await userEvent.click(
@@ -232,10 +235,10 @@ describe("Copy Harness categories", () => {
     const dialog = await openDialog();
 
     expect(await dialog.findByText(sentence("New in v1.5.0"))).toBeVisible();
-    expect(groupNames(dialog, /^Added · 1$/)).toEqual([
+    expect(groupNames(dialog, /^Addition · 1$/)).toEqual([
       "PlanningNew in v1.5.0",
     ]);
-    expect(groupNames(dialog, /^Unchanged · 2$/)).toEqual(["Drafts", "review"]);
+    expect(groupNames(dialog, /^No change · 2$/)).toEqual(["Drafts", "review"]);
   });
 
   // The worked example of #1892, plus a name Replace respells.
@@ -288,7 +291,7 @@ describe("Copy Harness categories", () => {
     await waitFor(() => expect(copies).toEqual([{ mode: "replace" }]));
   });
 
-  it("states how the operator spelled a name Replace respells, on its Unchanged row", async () => {
+  it("states how the operator spelled a name Replace respells, on its No change row", async () => {
     stubServer({ own: OWN, preview: () => jsonResponse(TAKES) });
     renderPage();
 
@@ -297,7 +300,7 @@ describe("Copy Harness categories", () => {
       await dialog.findByRole("radio", { name: "Replace" }),
     );
 
-    expect(groupNames(dialog, /^Unchanged · 1$/)).toEqual([
+    expect(groupNames(dialog, /^No change · 1$/)).toEqual([
       "ReviewSpelled review in your list",
     ]);
   });

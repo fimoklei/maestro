@@ -46,7 +46,7 @@ describe("DialogGroupHeading", () => {
       <fieldset>
         <DialogGroupHeading
           as="legend"
-          label="Added · 2"
+          label="Addition · 2"
           count={null}
           dot={null}
           note={null}
@@ -55,11 +55,11 @@ describe("DialogGroupHeading", () => {
       </fieldset>,
     );
 
-    const fold = screen.getByRole("button", { name: "Added · 2" });
+    const fold = screen.getByRole("button", { name: "Addition · 2" });
     expect(fold).toHaveAttribute("aria-expanded", "true");
     expect(fold).toHaveAttribute("aria-controls", "rows");
     expect(
-      screen.getByRole("group", { name: "Added · 2" }),
+      screen.getByRole("group", { name: "Addition · 2" }),
     ).toBeInTheDocument();
     await userEvent.click(fold);
 

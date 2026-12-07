@@ -316,8 +316,8 @@ describe("Prompts — Edit prompt", () => {
   });
 
   it.each([
-    ["Changed", "edit"],
-    ["Added", "addition"],
+    ["Edit", "edit"],
+    ["Addition", "addition"],
   ] as const)(
     "lands on the Harness view with the row selected, showing %s",
     async (word, change) => {

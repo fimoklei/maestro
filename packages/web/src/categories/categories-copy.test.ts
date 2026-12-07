@@ -119,9 +119,9 @@ describe("Categories copy", () => {
   });
 
   it.each([
-    ["added", 2, "Added · 2"],
-    ["deleted", 1, "Deleted · 1"],
-    ["unchanged", 0, "Unchanged · 0"],
+    ["added", 2, "Addition · 2"],
+    ["deleted", 1, "Deletion · 1"],
+    ["unchanged", 0, "No change · 0"],
   ] as const)("names the %s group with its count", (group, count, legend) => {
     expect(copyGroupLegend(group, count)).toBe(legend);
   });

@@ -204,14 +204,14 @@ describe("ReleaseDialog", () => {
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
     ).toEqual(["Name", "Change", "Author"]);
-    expect(row("research")).toHaveTextContent(/^researchAddedGrace$/);
-    expect(row("review")).toHaveTextContent(/^reviewChangedAda$/);
+    expect(row("research")).toHaveTextContent(/^researchAdditionGrace$/);
+    expect(row("review")).toHaveTextContent(/^reviewEditAda$/);
     expect(
       screen.getByRole("heading", { level: 3, name: "Pending release · 2" }),
     ).toBeInTheDocument();
   });
 
-  it("lists a categories-only change as Categories, Changed, and suggests a patch", () => {
+  it("lists a categories-only change as Categories, Edit, and suggests a patch", () => {
     renderReady({
       delta: [
         {
@@ -226,7 +226,7 @@ describe("ReleaseDialog", () => {
       reason: "No skill was added, deleted or renamed.",
     });
 
-    expect(row("Categories")).toHaveTextContent(/^CategoriesChangedAda$/);
+    expect(row("Categories")).toHaveTextContent(/^CategoriesEditAda$/);
     expect(chosenStep()).toHaveAccessibleName("Patch");
   });
 
@@ -287,10 +287,10 @@ describe("ReleaseDialog", () => {
       screen.getByRole("table", { name: "Pending release" }),
     ).getAllByRole("row");
     expect(rows.map((item) => item.textContent)).toEqual([
-      "researchAddedGrace",
-      "tddChangedAda",
-      "sort → triageRenamedAda",
-      "grillingDeletedLinus",
+      "researchAdditionGrace",
+      "tddEditAda",
+      "sort → triageRenameAda",
+      "grillingDeletionLinus",
     ]);
   });
 

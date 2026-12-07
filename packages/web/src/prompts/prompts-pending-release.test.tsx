@@ -101,7 +101,7 @@ describe("a prompt whose merged change waits for a release", () => {
       expect(factsOf(pane)).toEqual([
         ["Type", "Prompt"],
         ["Stage", "Pending release"],
-        ["Change", "Changed"],
+        ["Change", "Edit"],
         ["Latest release", "v1.4.0"],
         ["Path", ".maestro/prompts/pr-review.md"],
         ["Category", "No category"],
@@ -122,7 +122,7 @@ describe("a prompt whose merged change waits for a release", () => {
     ).toBeInTheDocument();
   });
 
-  it("reads Deleted and asks to publish the deletion", async () => {
+  it("reads Deletion and asks to publish the deletion", async () => {
     renderPanel([
       prompt("standup", {
         change: "deletion",
@@ -132,7 +132,7 @@ describe("a prompt whose merged change waits for a release", () => {
     ]);
     const pane = await openPane("standup");
 
-    expect(factsOf(pane)).toContainEqual(["Change", "Deleted"]);
+    expect(factsOf(pane)).toContainEqual(["Change", "Deletion"]);
     expect(
       pane.getByText(
         sentence(
@@ -152,7 +152,7 @@ describe("a prompt whose merged change waits for a release", () => {
     ]);
     const pane = await openPane("pr-review");
 
-    expect(factsOf(pane)).toContainEqual(["Change", "Renamed"]);
+    expect(factsOf(pane)).toContainEqual(["Change", "Rename"]);
     expect(
       pane.getByText(
         sentence(
