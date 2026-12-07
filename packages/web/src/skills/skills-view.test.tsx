@@ -64,6 +64,7 @@ const deployedTo = (
   behind: ReadDriftEntry[] = [],
 ): DeploymentTarget => ({
   pending: undefined,
+  pinnedPerSkill: false,
   label: "",
   target: { kind: "global" },
   deployed: readyView(names),
@@ -204,6 +205,7 @@ describe("SkillsView — the table", () => {
         deployedTo(["tdd"]),
         {
           pending: undefined,
+          pinnedPerSkill: false,
           label: "",
           target: { kind: "repo", repoPath: "/dev/unread" },
           deployed: { status: "pending" },
@@ -804,6 +806,7 @@ describe("SkillsView — detail pane", () => {
         deployedTo(["tdd"]),
         {
           pending: undefined,
+          pinnedPerSkill: false,
           label: "",
           target: { kind: "repo", repoPath: "/dev/unread" },
           deployed: { status: "unknown" },
@@ -1311,6 +1314,7 @@ describe("SkillsView — bulk remove entry point (#422)", () => {
       onTarget({ kind: "repo", repoPath: "/dev/acme-web" }, ["tdd"]),
       {
         pending: undefined,
+        pinnedPerSkill: false,
         label: "",
         target: { kind: "repo", repoPath: "/dev/unread" },
         deployed: { status: "pending" },
@@ -1397,6 +1401,7 @@ const onRepo = (
   changed: string[] = [],
 ): DeploymentTarget => ({
   pending: undefined,
+  pinnedPerSkill: false,
   label: repoPath.split("/").at(-1) ?? repoPath,
   target: { kind: "repo", repoPath },
   deployed: readyView(names),

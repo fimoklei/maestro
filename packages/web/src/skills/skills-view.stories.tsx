@@ -59,6 +59,7 @@ const target = (
   unknown = false,
 ): DeploymentTarget => ({
   pending: undefined,
+  pinnedPerSkill: false,
   label: "Global",
   target: { kind: "global" },
   deployed: {

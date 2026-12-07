@@ -17,6 +17,7 @@ const ready = (
   copy?: DeployedPrimitive["copy"],
 ): DeploymentTarget => ({
   pending: undefined,
+  pinnedPerSkill: false,
   label,
   target,
   deployed: readyView(names),
@@ -34,6 +35,7 @@ const unread = (
   status: "pending" | "unknown",
 ): DeploymentTarget => ({
   pending: undefined,
+  pinnedPerSkill: false,
   label: "",
   target,
   deployed: { status },

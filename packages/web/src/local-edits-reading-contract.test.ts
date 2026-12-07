@@ -2,6 +2,8 @@ import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
+import { driftViewModel } from "./drift/drift-view-model";
+import { skillDeployments } from "./inventory/skill-deployments";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 
@@ -107,16 +109,63 @@ function bulkRemoveReport(
   };
 }
 
-const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
+const NOT_ON_THIS_SURFACE = null;
+
+const OWN_COPY_REFUSALS: readonly RefusalCode[] = [
+  "deployed-diverged-from-lock",
+  "deployed-diverged-pinned-per-skill",
+];
+
+function skillsHoverCard({
+  code,
+  mark,
+}: Case): Shown | undefined | typeof NOT_ON_THIS_SURFACE {
+  const copy =
+    mark === SKILL_MARKS["local-edits"]
+      ? "local-edits"
+      : mark === SKILL_MARKS["edits-in-harness"]
+        ? "edits-in-harness"
+        : undefined;
+  if (copy === undefined || !OWN_COPY_REFUSALS.includes(code)) {
+    return NOT_ON_THIS_SURFACE;
+  }
+  const [row] = skillDeployments("tdd", [
+    {
+      label,
+      target,
+      deployed: {
+        status: "ready",
+        names: ["tdd"],
+        skippedCount: 0,
+        attentionCount: 0,
+        followsRelease: false,
+      },
+      primitives: [{ type: "skill", name: "tdd", version: "v1.0.0", copy }],
+      drift: driftViewModel({ data: { behind: [] }, isError: false }),
+      pending: undefined,
+      pinnedPerSkill: code === "deployed-diverged-pinned-per-skill",
+    },
+  ]);
+  return row?.mark && { word: row.mark.word, step: row.step };
+}
+
+const SURFACES: Record<
+  string,
+  (each: Case) => Shown | undefined | typeof NOT_ON_THIS_SURFACE
+> = {
   "bulk Remove dialog": bulkRemoveDialog,
   "bulk Remove Report, refused": bulkRemoveReport("refused"),
   "bulk Remove Report, failed": bulkRemoveReport("failed"),
+  "Skills hover card": skillsHoverCard,
 };
 
 describe("one word and one next step per local-edits reading", () => {
   it.each(READINGS)("%s reads the same on every surface", (_, each, shown) => {
     for (const [surface, read] of Object.entries(SURFACES)) {
-      expect({ surface, ...read(each) }).toEqual({ surface, ...shown });
+      const seen = read(each);
+      if (seen !== NOT_ON_THIS_SURFACE) {
+        expect({ surface, ...seen }).toEqual({ surface, ...shown });
+      }
     }
   });
 });

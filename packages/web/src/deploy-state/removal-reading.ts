@@ -20,15 +20,23 @@ function ownEditedCopy(mark: SkillMark | null): RemovalReading {
   return { word, step };
 }
 
+export function editedCopyReading(
+  mark: SkillMark | null,
+  pinnedPerSkill: boolean,
+): RemovalReading {
+  const own = ownEditedCopy(mark);
+  return pinnedPerSkill ? { word: own.word, step: PINNED_EDITS_STEP } : own;
+}
+
 export function removalReading(
   code: string,
   mark: SkillMark | null,
 ): RemovalReading | null {
   switch (code) {
     case "deployed-diverged-from-lock":
-      return ownEditedCopy(mark);
+      return editedCopyReading(mark, false);
     case "deployed-diverged-pinned-per-skill":
-      return { word: ownEditedCopy(mark).word, step: PINNED_EDITS_STEP };
+      return editedCopyReading(mark, true);
     case "kept-diverged-from-lock":
       return OTHER_SKILLS_HAVE_LOCAL_EDITS;
     default:

@@ -8,6 +8,7 @@ import {
   comparedFact,
   UNFINISHED_REASONS,
 } from "../deploy-state/release-head-copy";
+import { editedCopyReading } from "../deploy-state/removal-reading";
 import type { RemoveDialogTarget } from "../deploy-state/remove-ledger-rows";
 import { type SkillMark, skillMark } from "../deploy-state/skill-mark";
 import { GLOBAL_ROW_ID, repoRowId } from "../deploy-state/target-readings";
@@ -29,6 +30,7 @@ export type SkillDeployment = {
   edited: boolean;
   /** The row's mark: the target's unfinished operation, else Deploy-state's skill mark. */
   mark: SkillMark | null;
+  step: string | null;
   /** What an update sends. */
   target: DeployTarget;
   /** What a removal names: a global one lists the folders Global writes. */
@@ -86,18 +88,23 @@ export function skillDeployments(
   for (const { target, deployed } of deployedTargets(skillName, targets)) {
     const wire = target.target;
     const status = skillReading(target, skillName);
+    const mark = target.pending
+      ? {
+          ...unfinishedReading(target.pending),
+          hint: UNFINISHED_REASONS[target.pending],
+        }
+      : skillMark(deployed.copy, status);
     rows.push({
       label: target.label,
       release: target.releaseHead?.release ?? deployed.version,
       version: deployed.version,
       status,
       edited: deployed.copy !== undefined && holdsEdits(deployed.copy),
-      mark: target.pending
-        ? {
-            ...unfinishedReading(target.pending),
-            hint: UNFINISHED_REASONS[target.pending],
-          }
-        : skillMark(deployed.copy, status),
+      mark,
+      step:
+        mark?.step === undefined
+          ? null
+          : editedCopyReading(mark, target.pinnedPerSkill).step,
       target: wire,
       removeTarget:
         wire.kind === "repo"

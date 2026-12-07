@@ -1,4 +1,8 @@
-import type { GlobalFolderState, SkippedEntry } from "@maestro/core";
+import type {
+  GlobalFolderState,
+  PinnedPerSkill,
+  SkippedEntry,
+} from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
 import {
@@ -14,6 +18,11 @@ const unmanageable: SkippedEntry = {
   virtualPath: "skills/tdd",
   packageType: "claude_skill",
 };
+
+const PINNED: PinnedPerSkill = [
+  { release: "v1.0.0", skills: 1 },
+  { release: "v1.1.0", skills: 2 },
+];
 
 const folder = (
   tool: "claude" | "codex",
@@ -51,8 +60,26 @@ describe("globalTargets", () => {
         },
         primitives: [skill],
         drift: expect.anything(),
+        pinnedPerSkill: false,
       },
     ]);
+  });
+
+  it("marks Global pinned per skill where its skills follow different releases", () => {
+    const [row] = globalTargets(
+      {
+        primitives: [skill],
+        folders: [folder("claude", [skill])],
+        skipped: [],
+        pinnedPerSkill: [
+          { release: "v1.0.0", skills: 1 },
+          { release: "v1.1.0", skills: 2 },
+        ],
+      },
+      drift,
+    );
+
+    expect(row?.pinnedPerSkill).toBe(true);
   });
 
   it("builds no row while no tool is detected", () => {
@@ -109,6 +136,7 @@ describe("globalToolTargets", () => {
         },
         primitives: [skill],
         drift: expect.anything(),
+        pinnedPerSkill: false,
       },
     ]);
   });
@@ -185,6 +213,26 @@ describe("repoTarget", () => {
     });
 
     expect(row.pending).toBe("update");
+  });
+
+  it("marks a repository pinned per skill where its skills follow different releases", () => {
+    const row = (pinnedPerSkill?: typeof PINNED) =>
+      repoTarget({
+        label: "acme-web",
+        target,
+        read: {
+          data: {
+            primitives: [skill],
+            skipped: [],
+            ...(pinnedPerSkill ? { pinnedPerSkill } : {}),
+          },
+          isError: false,
+        },
+        drift,
+      });
+
+    expect(row(PINNED).pinnedPerSkill).toBe(true);
+    expect(row().pinnedPerSkill).toBe(false);
   });
 
   it("reads pending before the read lands and unknown after it fails", () => {

@@ -38,6 +38,7 @@ export function useDeploymentTargets(
   if (registry.isLoading) {
     targets.push({
       pending: undefined,
+      pinnedPerSkill: false,
       label: "",
       target: unresolvedTarget,
       deployed: { status: "pending" },
@@ -47,6 +48,7 @@ export function useDeploymentTargets(
   } else if (registry.isError) {
     targets.push({
       pending: undefined,
+      pinnedPerSkill: false,
       label: "",
       target: unresolvedTarget,
       deployed: { status: "unknown" },
@@ -60,6 +62,7 @@ export function useDeploymentTargets(
   if (globalDeploy.isLoading) {
     targets.push({
       pending: undefined,
+      pinnedPerSkill: false,
       label: "",
       target: { kind: "global" },
       deployed: { status: "pending" },
@@ -70,6 +73,7 @@ export function useDeploymentTargets(
     // Unknown, not empty. Stale cached tools dropped, never presented as current.
     targets.push({
       pending: undefined,
+      pinnedPerSkill: false,
       label: "",
       target: { kind: "global" },
       deployed: { status: "unknown" },

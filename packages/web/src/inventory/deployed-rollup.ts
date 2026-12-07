@@ -25,6 +25,7 @@ export type DeploymentTarget = {
   // The one release this target follows. Absent where it follows none — pinned
   // per skill, or its read has not landed.
   releaseHead?: ReleaseHead;
+  pinnedPerSkill: boolean;
   /** The operation that never finished on this target; absent where none stands. */
   pending: PendingOperation["kind"] | undefined;
 };

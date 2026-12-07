@@ -16,6 +16,7 @@ const target = (
   version: release,
   status,
   mark: skillMark(undefined, status),
+  step: null,
   edited: false,
   target: { kind: "repo", repoPath: label },
   removeTarget: { kind: "repo", repoPath: label, name: label },

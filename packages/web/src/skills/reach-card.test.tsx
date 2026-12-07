@@ -15,6 +15,7 @@ const deployment = (
   label,
   release: "v1.4.0",
   mark: skillMark(undefined, status),
+  step: null,
 });
 
 describe("ReachCard", () => {
@@ -46,6 +47,7 @@ describe("ReachCard", () => {
             label: "maestro",
             release: "v1.3.2",
             mark: skillMark("local-edits", "behind"),
+            step: null,
           },
         ]}
         unreadable={false}
@@ -55,6 +57,45 @@ describe("ReachCard", () => {
     const [maestro] = screen.getAllByRole("listitem");
     expect(maestro).toHaveTextContent("Local edits");
     expect(maestro).not.toHaveTextContent("Behind");
+  });
+
+  it("names the next step under the rows whose reading has one, once per run", () => {
+    const restore = "First select Deploy skill to restore the released files.";
+    render(
+      <ReachCard
+        count={3}
+        deployments={[
+          {
+            label: "Global",
+            release: "v1.3.2",
+            mark: skillMark("local-edits", "up-to-date"),
+            step: restore,
+          },
+          {
+            label: "maestro",
+            release: "v1.3.2",
+            mark: skillMark("edits-in-harness", "up-to-date"),
+            step: restore,
+          },
+          deployment("beta", "behind"),
+        ]}
+        unreadable={false}
+      />,
+    );
+
+    const steps = screen.getAllByText(restore);
+    expect(steps).toHaveLength(1);
+    const [, maestro, beta] = screen.getAllByRole("listitem");
+    expect(
+      (maestro as HTMLElement).compareDocumentPosition(
+        steps[0] as HTMLElement,
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(
+      (steps[0] as HTMLElement).compareDocumentPosition(beta as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(steps[0]).toHaveClass("text-gray-12");
   });
 
   it("lists three targets and counts the rest", () => {
