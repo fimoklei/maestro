@@ -83,11 +83,6 @@ export const targetsWithoutLocalEditsNotice = (count: number): NoticeCopy => ({
   message: "Only the deployed files are removed.",
 });
 
-// The way out for a pinned target the removal left alone because its files
-// changed.
-export const PINNED_LOCAL_CHANGES_NEXT_STEP =
-  "Save the changes. Restore the files from the skill's deployed version in your clone. Then remove the skill.";
-
 // The bulk Remove dialog's confirm: the targets it walks.
 export const removeFromCountLabel = (count: number): string =>
   `Remove from ${targetCount(count)}`;
@@ -164,4 +159,3 @@ export const REMOVE_FROM_TARGET = "Remove from target";
 export const removeFromAllLabel = (count: number): string =>
   `Remove from all ${count} targets`;
 export const NO_TARGET_REMOVABLE = "No target can be removed.";
-export const OTHER_SKILLS_EDITED = "Other skills have local edits";

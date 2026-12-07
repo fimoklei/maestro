@@ -1,0 +1,122 @@
+import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
+import { describe, expect, it } from "vitest";
+import type { RefusalCode } from "./deploy-state/remove-preflight-view";
+import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
+import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
+import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
+
+type Case = { code: RefusalCode; mark: SkillMark | null };
+type Shown = { word: string; step: string | null };
+
+const RESTORE = "First select Deploy skill to restore the released files.";
+const OTHER =
+  "Removing would overwrite their edits. On Deploy-state, select Import local edits first.";
+const PINNED =
+  "Save your changes, then restore the deployed files in your clone.";
+
+const READINGS: [string, Case, Shown][] = [
+  [
+    "Local edits",
+    { code: "deployed-diverged-from-lock", mark: SKILL_MARKS["local-edits"] },
+    { word: "Local edits", step: RESTORE },
+  ],
+  [
+    "Local edits without a mark",
+    { code: "deployed-diverged-from-lock", mark: null },
+    { word: "Local edits", step: RESTORE },
+  ],
+  [
+    "Edits in the Harness",
+    {
+      code: "deployed-diverged-from-lock",
+      mark: SKILL_MARKS["edits-in-harness"],
+    },
+    { word: "Edits in the Harness", step: RESTORE },
+  ],
+  [
+    "Other skills have local edits",
+    { code: "kept-diverged-from-lock", mark: SKILL_MARKS["up-to-date"] },
+    { word: "Other skills have local edits", step: OTHER },
+  ],
+  [
+    "Pinned per skill with Local edits",
+    {
+      code: "deployed-diverged-pinned-per-skill",
+      mark: SKILL_MARKS["local-edits"],
+    },
+    { word: "Local edits", step: PINNED },
+  ],
+  [
+    "Pinned per skill with Edits in the Harness",
+    {
+      code: "deployed-diverged-pinned-per-skill",
+      mark: SKILL_MARKS["edits-in-harness"],
+    },
+    { word: "Edits in the Harness", step: PINNED },
+  ],
+  [
+    "a refusal that isn't about local edits",
+    { code: "repo-not-registered", mark: SKILL_MARKS["local-edits"] },
+    { word: "Repository not registered", step: null },
+  ],
+];
+
+const target: DeployTarget = { kind: "repo", repoPath: "/dev/acme-web" };
+const label = "/dev/acme-web";
+
+function bulkRemoveDialog({ code, mark }: Case): Shown | undefined {
+  const view = bulkRemoveDialogView([
+    {
+      label,
+      version: "v1.0.0",
+      mark,
+      preflight: {
+        kind: "refused",
+        code,
+        notice: { label: "unused", message: "unused" },
+      },
+    },
+  ]);
+  const row = view.kind === "grouped" ? view.refused[0] : undefined;
+  return row && { word: row.reason, step: row.step };
+}
+
+function bulkRemoveReport(
+  outcome: "refused" | "failed",
+): (each: Case) => Shown | undefined {
+  return ({ code, mark }) => {
+    const refused = {
+      target,
+      reason: code as BulkRemoveReport["refused"][number]["reason"],
+    };
+    const failed = {
+      target,
+      reason: code as BulkRemoveReport["failed"][number]["reason"],
+    };
+    const view = bulkRemoveReportView({
+      targets: [{ target, label, version: "v1.0.0", mark }],
+      report: {
+        name: "tdd",
+        removed: [],
+        refused: outcome === "refused" ? [refused] : [],
+        failed: outcome === "failed" ? [failed] : [],
+      },
+    });
+    const shown = view?.kind === "report" ? view.leftAlone[0] : undefined;
+    return shown && { word: shown.reason, step: shown.step };
+  };
+}
+
+const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
+  "bulk Remove dialog": bulkRemoveDialog,
+  "bulk Remove Report, refused": bulkRemoveReport("refused"),
+  "bulk Remove Report, failed": bulkRemoveReport("failed"),
+};
+
+describe("one word and one next step per local-edits reading", () => {
+  it.each(READINGS)("%s reads the same on every surface", (_, each, shown) => {
+    for (const [surface, read] of Object.entries(SURFACES)) {
+      expect({ surface, ...read(each) }).toEqual({ surface, ...shown });
+    }
+  });
+});

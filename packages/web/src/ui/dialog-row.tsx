@@ -5,6 +5,8 @@ import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
 export const DIALOG_LIST =
   "m-0 flex min-w-0 list-none flex-col divide-y divide-divider p-0";
 
+export const DIALOG_RUN = "m-0 flex min-w-0 list-none flex-col p-0";
+
 export type DialogRowConsent = {
   label: ReactNode;
   sentence: ReactNode | null;

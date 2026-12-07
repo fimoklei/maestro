@@ -3,13 +3,14 @@ import { ArrowUpRight } from "lucide-react";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
-import { DIALOG_LIST, DialogRow } from "./dialog-row";
+import { DIALOG_LIST, DIALOG_RUN, DialogRow } from "./dialog-row";
 import { Icon } from "./icon";
 import type { NoticeCopy } from "./notice";
 import type { Copy } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
+import { stepRuns } from "./step-runs";
 
 type ReportTone = Exclude<StatusFamily, "unknown">;
 
@@ -27,6 +28,7 @@ type ReportRow = {
   notice?: NoticeCopy;
   /** How many primitives the row stands for, where one reason hit several. */
   count?: number;
+  step?: string;
   /** This row's own way out, where the reader has one. */
   action?: ReportRowAction;
 };
@@ -84,6 +86,36 @@ export function Report({
 function Group({ group }: { group: ReportGroup }) {
   const count = group.rows.reduce((total, row) => total + (row.count ?? 1), 0);
   const under = UNDER[group.tone];
+  const renderRow = ({ row }: { row: ReportRow }) => (
+    <DialogRow
+      key={row.name}
+      lead={null}
+      name={row.name}
+      trailing={
+        <>
+          {under || row.detail === undefined ? null : (
+            <span className="text-gray-11 text-meta">
+              <Detail detail={row.detail} />
+            </span>
+          )}
+          <Change change={row.change} />
+          <CompareLink compare={row.compare} />
+          {row.pullRequest === undefined ? null : (
+            <span className="flex w-16 flex-none justify-end text-row">
+              <PullRequestLinkList
+                requests={[row.pullRequest]}
+                focusable={true}
+              />
+            </span>
+          )}
+          <RowAction action={row.action} />
+        </>
+      }
+      under={under ? <Reason row={row} /> : null}
+      consent={[]}
+      tone="neutral"
+    />
+  );
   return (
     <section
       aria-label={`${group.label} · ${count}`}
@@ -98,36 +130,18 @@ function Group({ group }: { group: ReportGroup }) {
         fold={null}
       />
       <ul className={DIALOG_LIST}>
-        {group.rows.map((row) => (
-          <DialogRow
-            key={row.name}
-            lead={null}
-            name={row.name}
-            trailing={
-              <>
-                {under || row.detail === undefined ? null : (
-                  <span className="text-gray-11 text-meta">
-                    <Detail detail={row.detail} />
-                  </span>
-                )}
-                <Change change={row.change} />
-                <CompareLink compare={row.compare} />
-                {row.pullRequest === undefined ? null : (
-                  <span className="flex w-16 flex-none justify-end text-row">
-                    <PullRequestLinkList
-                      requests={[row.pullRequest]}
-                      focusable={true}
-                    />
-                  </span>
-                )}
-                <RowAction action={row.action} />
-              </>
-            }
-            under={under ? <Reason row={row} /> : null}
-            consent={[]}
-            tone="neutral"
-          />
-        ))}
+        {stepRuns(group.rows).map((run) =>
+          run.step === undefined ? (
+            run.rows.map(renderRow)
+          ) : (
+            <li key={run.rows[0]?.index} className="flex min-w-0 flex-col">
+              <ul className={DIALOG_RUN}>{run.rows.map(renderRow)}</ul>
+              <p className="m-0 px-dialog pb-inline font-ui text-gray-11 text-meta">
+                {run.step}
+              </p>
+            </li>
+          ),
+        )}
       </ul>
       {group.note === undefined ? null : (
         <p className="m-0 px-dialog py-inline font-ui text-gray-11 text-meta">

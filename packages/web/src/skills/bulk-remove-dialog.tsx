@@ -119,13 +119,11 @@ export function BulkRemoveDialog({
               {
                 tone: "failed",
                 legend: `${LIST_TOKENS.failed.glyph} Can't be removed · ${listed.refused.length}`,
-                ...(listed.refusedNote === null
-                  ? {}
-                  : { note: listed.refusedNote }),
                 rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
                   sentence: row.reason,
+                  ...(row.step === null ? {} : { step: row.step }),
                 })),
               },
             ]}
@@ -160,19 +158,20 @@ function reportGroups(
   const leftAlone = (outcome: "failed" | "refused") =>
     report.leftAlone
       .filter((row) => row.outcome === outcome)
-      .map((row) => ({ name: row.label, detail: row.reason }));
-  const note = (text: string | null) => (text === null ? {} : { note: text });
+      .map((row) => ({
+        name: row.label,
+        detail: row.reason,
+        ...(row.step === null ? {} : { step: row.step }),
+      }));
   return [
     {
       tone: "failed",
       label: "Failed",
-      ...note(report.failedNote),
       rows: leftAlone("failed"),
     },
     {
       tone: "failed",
       label: "Refused",
-      ...note(report.refusedNote),
       rows: leftAlone("refused"),
     },
     {

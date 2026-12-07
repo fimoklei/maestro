@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { KEPT_EDITS_NEXT_STEP } from "../deploy-state/remove-edits-notice-copy";
-import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
+import {
+  OTHER_SKILLS_EDITED,
+  OTHER_SKILLS_EDITED_STEP,
+  PINNED_EDITS_STEP,
+  RESTORE_RELEASED_FILES_STEP,
+} from "../deploy-state/remove-edits-notice-copy";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
 import type { BulkRemoveDialogView } from "./bulk-remove-dialog-view";
-import { OTHER_SKILLS_EDITED } from "./skills-copy";
 
 const allClean: BulkRemoveDialogView = {
   kind: "grouped",
@@ -13,7 +16,6 @@ const allClean: BulkRemoveDialogView = {
   },
   cost: [],
   refused: [],
-  refusedNote: null,
   removableCount: 4,
   confirmLabel: "remove from 4 →",
 };
@@ -71,7 +73,6 @@ export const LosesWork: Story = {
         },
       ],
       refused: [],
-      refusedNote: null,
       removableCount: 5,
       confirmLabel: "Remove from 5 targets · 3 may lose work",
     },
@@ -88,10 +89,27 @@ export const CannotBeRemoved: Story = {
       },
       cost: [],
       refused: [
-        { label: "/dev/legacy-etl", reason: "Repository not registered" },
-        { label: "/dev/acme-web", reason: "Local edits" },
+        {
+          label: "/dev/legacy-etl",
+          reason: "Repository not registered",
+          step: null,
+        },
+        {
+          label: "/dev/acme-web",
+          reason: "Local edits",
+          step: RESTORE_RELEASED_FILES_STEP,
+        },
+        {
+          label: "/dev/design-tokens",
+          reason: "Local edits",
+          step: RESTORE_RELEASED_FILES_STEP,
+        },
+        {
+          label: "/dev/docs-site",
+          reason: "Local edits",
+          step: PINNED_EDITS_STEP,
+        },
       ],
-      refusedNote: LOCAL_CHANGES_NEXT_STEP,
       removableCount: 3,
       confirmLabel: "remove from 3 →",
     },
@@ -106,10 +124,17 @@ export const OtherSkillsEdited: Story = {
       clean: null,
       cost: [],
       refused: [
-        { label: "Global", reason: OTHER_SKILLS_EDITED },
-        { label: "/dev/acme-web", reason: OTHER_SKILLS_EDITED },
+        {
+          label: "Global",
+          reason: OTHER_SKILLS_EDITED,
+          step: OTHER_SKILLS_EDITED_STEP,
+        },
+        {
+          label: "/dev/acme-web",
+          reason: OTHER_SKILLS_EDITED,
+          step: OTHER_SKILLS_EDITED_STEP,
+        },
       ],
-      refusedNote: KEPT_EDITS_NEXT_STEP,
       removableCount: 0,
       confirmLabel: "Remove from 0 targets",
     },
@@ -139,8 +164,6 @@ export const ReportClean: Story = {
       heading: "Removed from 4 targets",
       removed: ["global", "/dev/acme-web", "/dev/acme-api", "/dev/legacy-etl"],
       leftAlone: [],
-      refusedNote: null,
-      failedNote: null,
     },
   },
 };
@@ -156,15 +179,27 @@ export const ReportPartial: Story = {
           label: "/dev/acme-api",
           outcome: "failed",
           reason: "Target busy — still there",
+          step: null,
         },
         {
           label: "/dev/legacy-etl",
           outcome: "refused",
           reason: "Local edits",
+          step: RESTORE_RELEASED_FILES_STEP,
+        },
+        {
+          label: "/dev/design-tokens",
+          outcome: "refused",
+          reason: "Local edits",
+          step: RESTORE_RELEASED_FILES_STEP,
+        },
+        {
+          label: "Global",
+          outcome: "refused",
+          reason: OTHER_SKILLS_EDITED,
+          step: OTHER_SKILLS_EDITED_STEP,
         },
       ],
-      refusedNote: LOCAL_CHANGES_NEXT_STEP,
-      failedNote: null,
     },
   },
 };

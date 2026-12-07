@@ -22,9 +22,10 @@ import {
   UNREACHED_HINT,
 } from "./deploy-state-copy";
 import { copyChipText } from "./release-head-copy";
+import { RESTORE_RELEASED_FILES_STEP } from "./remove-edits-notice-copy";
 import { EDITS_IN_HARNESS, LOCAL_EDITS, NOT_UPDATED } from "./target-status";
 
-export type SkillMark = StatusReading & { hint?: string };
+export type SkillMark = StatusReading & { hint?: string; step?: string };
 
 type SkillKind = KindOn<"skill"> | "unknown";
 
@@ -37,17 +38,20 @@ const HAND_MADE_FOLDER = reading(
 const SKILL_ORDER = withUnknown(readingsOn("skill"), "unverified");
 
 export const SKILL_MARKS = {
-  "local-edits": LOCAL_EDITS,
+  "local-edits": { ...LOCAL_EDITS, step: RESTORE_RELEASED_FILES_STEP },
   missing: reading("Missing", "attention", WARNING_GLYPH),
   "not-updated": NOT_UPDATED,
   "hand-made-folder": HAND_MADE_FOLDER,
   unverified: UNVERIFIED,
   unknown: UNKNOWN,
   "no-longer-released": NO_LONGER_RELEASED,
-  "edits-in-harness": EDITS_IN_HARNESS,
+  "edits-in-harness": {
+    ...EDITS_IN_HARNESS,
+    step: RESTORE_RELEASED_FILES_STEP,
+  },
   behind: BEHIND,
   "up-to-date": UP_TO_DATE,
-} satisfies Record<SkillKind, StatusReading>;
+} satisfies Record<SkillKind, SkillMark>;
 
 export const SKILL_MARK_WORDS = SKILL_ORDER.map(
   (kind) => SKILL_MARKS[kind].word,

@@ -6,7 +6,7 @@ import type { BulkRemoveReport, WriteReport } from "@maestro/core";
 import { HttpError } from "../api/http";
 import { targetRemoveState } from "../deploy-state/remove-ledger-rows";
 import { targetQueryKey } from "../inventory/use-deploy-skill";
-import { localChangesNote, refusalReason } from "./bulk-remove-dialog-view";
+import { groupedByReading, refusalReading } from "./bulk-remove-dialog-view";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
 import { bulkRemoveReportHeading } from "./skills-copy";
 
@@ -21,6 +21,7 @@ type BulkRemoveLeftAloneRow = {
   label: string;
   outcome: "refused" | "failed";
   reason: string;
+  step: string | null;
 };
 
 export type BulkRemoveReportView =
@@ -30,9 +31,6 @@ export type BulkRemoveReportView =
       // Target labels, in the confirmation's order.
       removed: string[];
       leftAlone: BulkRemoveLeftAloneRow[];
-      // The way out for each left-alone group, where one exists.
-      refusedNote: string | null;
-      failedNote: string | null;
     }
   // The server answered before the walk began, so nothing was removed and the
   // same attempt can simply be made again.
@@ -86,8 +84,6 @@ export function bulkRemoveReportView(input: {
       return labels.get(key) ?? key;
     }),
     leftAlone,
-    refusedNote: localChangesNote(report.refused.map((row) => row.reason)),
-    failedNote: localChangesNote(report.failed.map((row) => row.reason)),
   };
 }
 
@@ -119,14 +115,16 @@ function orderedLeftAlone(
   const leftAlone = (
     key: string,
     outcome: BulkRemoveLeftAloneRow["outcome"],
-    code: string,
+    code: Parameters<typeof refusalReading>[0],
     suffix: string,
   ): BulkRemoveLeftAloneRow => {
     const candidate = candidates.get(key);
+    const reading = refusalReading(code, candidate?.mark ?? null);
     return {
       label: candidate?.label ?? key,
       outcome,
-      reason: `${refusalReason(code, candidate?.mark ?? null)}${suffix}`,
+      reason: `${reading.reason}${suffix}`,
+      step: reading.step,
     };
   };
 
@@ -141,8 +139,10 @@ function orderedLeftAlone(
 
   const listed = [...candidates.keys()].filter((key) => rows.has(key));
   const unlisted = [...rows.keys()].filter((key) => !candidates.has(key));
-  return [...listed, ...unlisted].map(
-    // Every key comes from `rows` itself, filtered by rows.has above.
-    (key) => rows.get(key) as BulkRemoveLeftAloneRow,
+  return groupedByReading(
+    [...listed, ...unlisted].map(
+      // Every key comes from `rows` itself, filtered by rows.has above.
+      (key) => rows.get(key) as BulkRemoveLeftAloneRow,
+    ),
   );
 }

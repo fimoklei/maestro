@@ -226,4 +226,8 @@ Remove dialog: what stays instead of how far the removal reaches
   Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
   Approved  The skill is only removed from these targets. To add it back,
             select Deploy skill.
+
+Remove dialog: the order word trailing the step
+  Rejected  Select Deploy skill to restore the released files first.
+  Approved  First select Deploy skill to restore the released files.
 ```

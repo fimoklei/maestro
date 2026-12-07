@@ -1087,7 +1087,6 @@ const ON_DIALOG: Row[] = [
           },
           cost: [],
           refused: [],
-          refusedNote: null,
           removableCount: 3,
           confirmLabel: "Remove from 3 targets",
         }}
@@ -1139,9 +1138,9 @@ const ON_DIALOG: Row[] = [
                 {
                   label: "/dev/legacy-etl",
                   reason: "Repository not registered",
+                  step: null,
                 },
               ],
-              refusedNote: null,
               removableCount: 4,
               confirmLabel: "Remove from 4 targets · 1 may lose work",
             }}
@@ -1862,10 +1861,9 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
               label: "/dev/legacy-etl",
               outcome: "refused",
               reason: "Repository not registered",
+              step: null,
             },
           ],
-          refusedNote: null,
-          failedNote: null,
         }}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}

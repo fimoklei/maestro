@@ -1,6 +1,7 @@
 import type { KeptUnverifiedCopy } from "@maestro/core";
 import { HttpError } from "../api/http";
 import {
+  DEPLOY_SKILL,
   IMPORT_LOCAL_EDITS,
   REMOVE_SKILL,
   UPDATE_TARGET,
@@ -26,7 +27,11 @@ export const KEPT_EDITS_BODY = {
   detail: importStep("skills"),
 };
 
-export const KEPT_EDITS_NEXT_STEP = `Other skills have local edits. ${REDEPLOYS} On the Deploy-state screen, select ${IMPORT_LOCAL_EDITS} to import the updated skills into the Harness. Then create a new release and select ${UPDATE_TARGET} and remove the skill.`;
+export const OTHER_SKILLS_EDITED = "Other skills have local edits";
+export const RESTORE_RELEASED_FILES_STEP = `First select ${DEPLOY_SKILL} to restore the released files.`;
+export const OTHER_SKILLS_EDITED_STEP = `Removing would overwrite their edits. On Deploy-state, select ${IMPORT_LOCAL_EDITS} first.`;
+export const PINNED_EDITS_STEP =
+  "Save your changes, then restore the deployed files in your clone.";
 
 type KeptCopy = KeptUnverifiedCopy;
 

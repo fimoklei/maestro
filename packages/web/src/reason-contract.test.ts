@@ -9,7 +9,7 @@ import {
   updateNotice,
   updatePreviewNotice,
 } from "./deploy-state/notice-copy";
-import { refusalReason } from "./skills/bulk-remove-dialog-view";
+import { refusalReading } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 
 // The approved reason per server code (#1459). Every surface that names one of
@@ -81,7 +81,7 @@ function reportReason(code: string): string | undefined {
 }
 
 function dialogReason(code: string): string | undefined {
-  const reason = refusalReason(code, null);
+  const { reason } = refusalReading(code as RemoveDeployedSkillError, null);
   return reason === code ? undefined : reason;
 }
 
