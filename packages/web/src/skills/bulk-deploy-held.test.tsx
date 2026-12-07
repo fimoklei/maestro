@@ -244,6 +244,11 @@ describe("Global deploy Report: held by local edits", () => {
     );
 
     await within(dialog).findByText("Deployed 2 of 2 skills to Global.");
+    expect(
+      within(dialog)
+        .getAllByRole("heading", { level: 3 })
+        .map((group) => group.textContent),
+    ).toEqual(["Deployed · 2"]);
     expect(lines(dialog)).toEqual([
       "✓~/.claude/skills2 skills deployed",
       "✓~/.agents/skills2 skills deployed",

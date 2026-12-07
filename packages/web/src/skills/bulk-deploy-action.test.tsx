@@ -141,8 +141,6 @@ describe("BulkDeployAction", () => {
     });
   });
 
-  // A bulk run never moves a target's release (#956): every success is a
-  // deploy, and a skill already up to date counts as having reached the target.
   it("reports a clean run as deploys and skips, never as an update", async () => {
     stubReads(
       {
@@ -168,7 +166,7 @@ describe("BulkDeployAction", () => {
     const dialog = await deploy();
 
     expect(
-      await within(dialog).findByText("Deployed 3 of 3 skills to Global."),
+      await within(dialog).findByText("Deployed 2 of 2 skills to Global."),
     ).toBeVisible();
     expect(
       within(dialog)
@@ -182,7 +180,7 @@ describe("BulkDeployAction", () => {
     expect(dialog).not.toHaveTextContent(/updated|latest/i);
   });
 
-  it("counts every skipped skill as having reached the target", async () => {
+  it("says every skill is already up to date when the run sends none", async () => {
     stubReads({}, ["tdd", "review"]);
     renderWithQuery(
       <BulkDeployAction
@@ -196,7 +194,7 @@ describe("BulkDeployAction", () => {
     await deploy();
 
     expect(
-      await screen.findByText("Deployed 2 of 2 skills to Global."),
+      await screen.findByText("Every skill is already up to date on Global."),
     ).toBeVisible();
     const fetchMock = fetch as ReturnType<typeof vi.fn>;
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain(
@@ -949,9 +947,8 @@ describe("BulkDeployAction", () => {
 
     const dialog = await deploy();
 
-    // A skipped skill reached the target; a failed line counts every name in it.
     expect(await findReportSummary(dialog)).toHaveTextContent(
-      "Deployed 2 of 5 skills to Global",
+      "Deployed 1 of 4 skills to Global",
     );
     const groups = within(dialog).getAllByRole("heading", { level: 3 });
     expect(groups.map((group) => group.textContent)).toEqual([

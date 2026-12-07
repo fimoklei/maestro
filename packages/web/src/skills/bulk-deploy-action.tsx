@@ -1,8 +1,4 @@
-import type {
-  BulkDeployReport,
-  GlobalFolderState,
-  WriteReport,
-} from "@maestro/core";
+import type { BulkDeployReport } from "@maestro/core";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
 import type { DeployStateRead } from "../deploy-state/deployed-view";
@@ -37,20 +33,21 @@ import { repoTargetName } from "../shell/target-name";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { DEPLOY_AGAIN, deployAgainLabel } from "../ui/control-labels";
-import type { FoldLine } from "../ui/fold-list";
 import type { NoticeContent } from "../ui/notice";
 import type { ReportGroup, ReportRowAction } from "../ui/report";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import {
+  type BulkDeployReportView,
+  bulkDeployReportView,
+} from "./bulk-deploy-report-view";
+import {
   type BulkDeployRunState,
   ranWith,
   redeployedIn,
-  type SkillRelease,
 } from "./bulk-deploy-run-state";
 import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
 import { globalToolTargets, repoTarget } from "./deployment-target-rows";
-import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
   bulkDeployDescription,
@@ -61,7 +58,6 @@ import {
   TARGETS_LOADING,
 } from "./skills-copy";
 import { useBulkDeploy, useDeployAgain } from "./use-bulk-deploy";
-import { landedByRetry, writtenToLines } from "./written-to-view";
 
 type BulkDeployProps = {
   stagedNames: string[];
@@ -241,6 +237,7 @@ export function BulkDeployRun({
           reread: run.reread,
           targetLabel: chosenRun.label,
           requestFailed: bulk.isError,
+          heldRun: again.data === undefined ? null : (bulk.data ?? null),
         });
 
   const close = () => onClose(run.phase !== "choosing" && !bulk.isError);
@@ -317,10 +314,7 @@ export function BulkDeployRun({
         view === null || chosenRun === null || view.tone === "error"
           ? null
           : {
-              heading: bulkDeploySummary({
-                targetLabel: view.targetLabel,
-                counts: view.counts,
-              }),
+              heading: view.heading,
               writtenTo: view.writtenTo,
               notice: view.hold?.notice ?? null,
               action:
@@ -383,127 +377,6 @@ export function BulkDeployRun({
       onClose={close}
     />
   );
-}
-
-type BulkReportCounts = {
-  deployed: number;
-  skipped: number;
-  attention: number;
-  failed: number;
-};
-
-// "error" is the bulk request itself failing: zeroed counts never read as clean.
-type BulkDeployReportView =
-  | {
-      tone: "ran";
-      targetLabel: string;
-      // Every success, at the release the target already follows (#956).
-      deployed: SkillRelease[];
-      skipped: string[];
-      attention: BulkDeployReport["attention"];
-      failed: BulkDeployReport["failed"];
-      /** Global only: one line per Global folder. */
-      writtenTo: FoldLine[] | null;
-      /** The install stopped short: Retry deploy finishes it. */
-      retry: boolean;
-      /** Local edits held the whole Global run: Deploy again resolves it. */
-      hold: HeldDeployView | null;
-      counts: BulkReportCounts;
-    }
-  | {
-      tone: "error";
-      targetLabel: string;
-      message: string;
-    };
-
-// One idea: how many reached the target, a skill already up to date
-// included. The groups carry the other counts.
-function bulkDeploySummary(input: {
-  targetLabel: string;
-  counts: BulkReportCounts;
-}): string {
-  const { deployed, skipped, attention, failed } = input.counts;
-  const total = deployed + skipped + attention + failed;
-  return `Deployed ${deployed + skipped} of ${total} ${total === 1 ? "skill" : "skills"} to ${input.targetLabel}`;
-}
-
-function bulkDeployReportView(input: {
-  report: BulkDeployReport;
-  // Global's folders as the dialog read them; empty for a repository.
-  globalFolders: readonly GlobalFolderState[];
-  skippedClean: string[];
-  // Attention rows a later Deploy again succeeded on.
-  redeployed: SkillRelease[];
-  // A completed Retry deploy's read of the Global folders; null before one.
-  retried: WriteReport | null;
-  landedByRetry: { release: string; landed: readonly string[] } | null;
-  // A row's Deploy again's read of the Global folders; null before one.
-  reread: WriteReport | null;
-  targetLabel: string;
-  // `report` carries no real data when true — must never be read.
-  requestFailed?: boolean;
-}): BulkDeployReportView {
-  const { report, skippedClean, redeployed, targetLabel } = input;
-
-  if (input.requestFailed) {
-    // Never the error's own text: the bulk route answers 200 with a report, so a
-    // thrown error is a dropped connection or a malformed request.
-    return {
-      tone: "error",
-      targetLabel,
-      message:
-        "The Maestro server didn't respond. Deploy to this target again.",
-    };
-  }
-
-  // A merged failure line carries every affected skill — sum names, not lines.
-  const failedCount = report.failed.reduce(
-    (total, line) => total + line.names.length,
-    0,
-  );
-
-  const attention = report.attention.filter(
-    (row) => !redeployed.some((done) => done.name === row.name),
-  );
-  // On Global the folders state an unfinished install; its retry reads them
-  // again.
-  const global = report.target.kind === "global";
-  const places = global
-    ? (input.retried ?? input.reread ?? report.report ?? null)
-    : null;
-  const retry =
-    places !== null && input.retried === null && report.unfinished === true;
-  // Its rows are stated once, in the block above the folders.
-  const hold = heldDeployView(report, input.globalFolders, skippedClean);
-  const skipped = skippedClean.filter((name) => !hold?.names.includes(name));
-  const lines =
-    hold?.lines ??
-    (places === null
-      ? null
-      : writtenToLines({ ran: report, report: places, skipped, retry }));
-  const landed = landedByRetry(report, input.landedByRetry);
-  const deployed = [...report.deployed, ...landed, ...redeployed];
-
-  return {
-    tone: "ran",
-    targetLabel,
-    deployed,
-    skipped,
-    attention: hold === null ? attention : [],
-    failed:
-      places === null
-        ? report.failed
-        : report.failed.filter((line) => line.error !== "deploy-incomplete"),
-    writtenTo: lines,
-    retry,
-    hold,
-    counts: {
-      deployed: deployed.length,
-      skipped: skipped.length,
-      attention: hold?.names.length ?? attention.length,
-      failed: failedCount - landed.length,
-    },
-  };
 }
 
 const retryLanded = (
