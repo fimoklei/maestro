@@ -9,7 +9,7 @@ import {
   updateNotice,
   updatePreviewNotice,
 } from "./deploy-state/notice-copy";
-import { REFUSAL_REASON } from "./skills/bulk-remove-dialog-view";
+import { refusalReason } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 
 // The approved reason per server code (#1459). Every surface that names one of
@@ -72,7 +72,7 @@ function reportReason(code: string): string | undefined {
     failed: [{ target, reason: code as RemoveDeployedSkillError }],
   };
   const view = bulkRemoveReportView({
-    targets: [{ target, label: "global", version: "v1.0.0" }],
+    targets: [{ target, label: "global", version: "v1.0.0", mark: null }],
     report,
   });
   const reason = view?.kind === "report" ? view.leftAlone[0]?.reason : "";
@@ -80,7 +80,10 @@ function reportReason(code: string): string | undefined {
   return reason === code ? undefined : reason;
 }
 
-const REFUSAL_REASONS = new Map(Object.entries(REFUSAL_REASON));
+function dialogReason(code: string): string | undefined {
+  const reason = refusalReason(code, null);
+  return reason === code ? undefined : reason;
+}
 
 describe("one reason per server code", () => {
   it.each(Object.entries(APPROVED))(
@@ -89,7 +92,7 @@ describe("one reason per server code", () => {
       const seen = [
         ...noticeLabels(code),
         reportReason(code),
-        REFUSAL_REASONS.get(code),
+        dialogReason(code),
       ].filter((reason) => reason !== undefined);
 
       expect(seen.length).toBeGreaterThan(0);

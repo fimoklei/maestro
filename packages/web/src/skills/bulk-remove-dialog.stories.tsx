@@ -3,6 +3,7 @@ import { KEPT_EDITS_NEXT_STEP } from "../deploy-state/remove-edits-notice-copy";
 import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
 import type { BulkRemoveDialogView } from "./bulk-remove-dialog-view";
+import { OTHER_SKILLS_EDITED } from "./skills-copy";
 
 const allClean: BulkRemoveDialogView = {
   kind: "grouped",
@@ -105,8 +106,8 @@ export const OtherSkillsEdited: Story = {
       clean: null,
       cost: [],
       refused: [
-        { label: "Global", reason: "Local edits" },
-        { label: "/dev/acme-web", reason: "Local edits" },
+        { label: "Global", reason: OTHER_SKILLS_EDITED },
+        { label: "/dev/acme-web", reason: OTHER_SKILLS_EDITED },
       ],
       refusedNote: KEPT_EDITS_NEXT_STEP,
       removableCount: 0,

@@ -164,3 +164,4 @@ export const REMOVE_FROM_TARGET = "Remove from target";
 export const removeFromAllLabel = (count: number): string =>
   `Remove from all ${count} targets`;
 export const NO_TARGET_REMOVABLE = "No target can be removed.";
+export const OTHER_SKILLS_EDITED = "Other skills have local edits";
