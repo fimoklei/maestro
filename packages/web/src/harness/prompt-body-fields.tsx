@@ -3,6 +3,7 @@ import type { ClipboardEvent, ReactNode } from "react";
 import { Field } from "../ui/field";
 import { SegmentedControl } from "../ui/segmented-control";
 import { TextAreaField } from "../ui/text-area-field";
+import type { PasteTarget } from "./pasted-prompt-file";
 import {
   EXAMPLE_HINT,
   PROMPT_BOX_LABEL,
@@ -10,7 +11,6 @@ import {
   PROMPT_BOX_WORDS,
 } from "./prompt-copy";
 import type { PromptFieldErrors } from "./prompt-field-errors";
-import type { PasteTarget } from "./use-pasted-prompt";
 
 /**
  * A prompt's Description, its Category, then one box for the prompt text or

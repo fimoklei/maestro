@@ -5,6 +5,7 @@ import { EDIT_PROMPT } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { Fact } from "../ui/fact";
 import type { NoticeContent } from "../ui/notice";
+import type { PasteTarget } from "./pasted-prompt-file";
 import { PromptBodyFields } from "./prompt-body-fields";
 import { EDIT_CHANGES, editPromptTitle } from "./prompt-copy";
 import type { PromptFieldErrors } from "./prompt-field-errors";
@@ -20,10 +21,12 @@ export function EditPromptDialog({
   part,
   showPart,
   edit,
+  paste,
   submit,
   close,
   unavailable,
   category,
+  suggested,
   pickCategory,
   categoryAdd,
 }: {
@@ -38,6 +41,7 @@ export function EditPromptDialog({
   part: PromptPart;
   showPart: (part: PromptPart) => void;
   edit: (change: Partial<PromptFile>) => void;
+  paste: (field: PasteTarget, pasted: string) => boolean;
   submit: () => void;
   close: () => void;
   /** Why Edit prompt is blocked; null once a field changed. */
@@ -45,6 +49,7 @@ export function EditPromptDialog({
   /** Undefined until the categories are read; null for No category. */
   category: string | null | undefined;
   pickCategory: (name: string | null) => void;
+  suggested: string | null;
   categoryAdd: HeldCategoryAdd;
 }) {
   const running = phase === "running";
@@ -84,13 +89,13 @@ export function EditPromptDialog({
         part={part}
         showPart={showPart}
         edit={edit}
-        paste={null}
+        paste={paste}
         category={
           category === undefined ? null : (
             <CategoryField
               value={category}
               onChange={pickCategory}
-              suggested={null}
+              suggested={suggested}
               add={categoryAdd}
               disabled={locked}
             />

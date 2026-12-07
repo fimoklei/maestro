@@ -3,6 +3,7 @@ import type {
   ImportPromptCheck,
   ImportPromptsAnswer,
   PromptImportDraft,
+  PromptImportRefusal,
 } from "@maestro/core";
 import {
   act,
@@ -18,7 +19,13 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { findBandImport, RELEASED } from "./harness-flow-fixture";
+import {
+  findBandImport,
+  harnessRegion,
+  RELEASED,
+  row,
+  withStages,
+} from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 // Paste text in Import prompts, over a server that keeps its own category list
@@ -35,14 +42,30 @@ const listOf = (names: string[], assignments: Assignment[]): CategoryList => ({
   assignments,
 });
 
+const landedPrompt = (name: string) =>
+  withStages(RELEASED, {
+    proposal: [
+      row("pending-proposal", name, "not-yet-proposed", {
+        type: "prompt",
+        path: `.maestro/prompts/${name}.md`,
+        branch: `maestro/prompt.${name}`,
+        onDisk: true,
+      }),
+    ],
+  });
+
 function stubServer({
   taken = [],
   names = ["Code review", "Docs"],
   assignments = [],
+  refusal,
+  assignFails = false,
 }: {
   taken?: string[];
   names?: string[];
   assignments?: Assignment[];
+  refusal?: PromptImportRefusal;
+  assignFails?: boolean;
 } = {}) {
   const imports: PromptImportDraft[][] = [];
   const assigned: unknown[] = [];
@@ -64,21 +87,27 @@ function stubServer({
         const prompts = body.prompts as PromptImportDraft[];
         imports.push(prompts);
         return jsonResponse({
-          outcomes: prompts.map(({ name, replace }) => ({
-            name,
-            imported: true,
-            mode: replace ? "update" : "add",
-          })),
+          outcomes: prompts.map(({ name, replace }) =>
+            refusal === undefined
+              ? { name, imported: true, mode: replace ? "update" : "add" }
+              : { name, imported: false, refusal },
+          ),
         } satisfies ImportPromptsAnswer);
       }
       if (url === "/api/categories/assign") {
         assigned.push(body);
+        if (assignFails) return jsonResponse({ error: "write-failed" }, 500);
         return jsonResponse(listOf(names, assignments));
       }
       if (url === "/api/categories") {
         return jsonResponse(listOf(names, assignments));
       }
-      return jsonResponse(RELEASED);
+      const landed = imports.flat()[0];
+      return jsonResponse(
+        landed === undefined || refusal !== undefined
+          ? RELEASED
+          : landedPrompt(landed.name),
+      );
     }),
   );
   return { imports, assigned };
@@ -118,6 +147,15 @@ const field = (dialog: HTMLElement, name: string) =>
 const importOne = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: "Import prompt" });
 
+async function importedOnTheRow() {
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(harnessRegion()).toHaveTextContent("Imported review-pr."),
+  );
+}
+
 async function fillPrompt(
   user: ReturnType<typeof userEvent.setup>,
   dialog: HTMLElement,
@@ -129,7 +167,7 @@ async function fillPrompt(
 }
 
 describe("Import prompts — Paste text", () => {
-  it("imports pasted text as one prompt, moving its description out of the text, and shows the Report", async () => {
+  it("imports pasted text as one prompt, moving its description out of the text", async () => {
     const { imports } = stubServer();
     const user = userEvent.setup();
     const dialog = await openPasteText(user);
@@ -156,9 +194,7 @@ describe("Import prompts — Paste text", () => {
     await user.type(text, "Be brief.");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-    );
+    await importedOnTheRow();
     expect(imports).toEqual([
       [
         {
@@ -171,10 +207,56 @@ describe("Import prompts — Paste text", () => {
         },
       ],
     ]);
-    const imported = within(dialog).getByRole("region", {
-      name: "Imported · 1",
-    });
-    expect(within(imported).getByText("review-pr")).toBeVisible();
+  });
+
+  it("closes once a pasted prompt lands and says it on its row on the Harness screen", async () => {
+    stubServer();
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await fillPrompt(user, dialog, "review-pr");
+
+    await user.click(importOne(dialog));
+
+    await importedOnTheRow();
+    expect(
+      screen.getByRole("complementary", { name: "review-pr detail" }),
+    ).toBeInTheDocument();
+  });
+
+  it("stays open and states a pasted prompt the import refused", async () => {
+    stubServer({ refusal: "prompt-taken" });
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await fillPrompt(user, dialog, "review-pr");
+
+    await user.click(importOne(dialog));
+
+    expect(
+      await within(dialog).findByRole("region", { name: "Not imported · 1" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Import prompts" })).toBe(dialog);
+  });
+
+  it("stays open and states a category the import could not save", async () => {
+    stubServer({ assignFails: true });
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: "Category No category",
+      }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Docs" }));
+    await fillPrompt(user, dialog, "review-pr");
+
+    await user.click(importOne(dialog));
+
+    expect(
+      await within(dialog).findByRole("region", {
+        name: "Category not set · 1",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Import prompts" })).toBe(dialog);
   });
 
   it("drops the pasted front matter once the whole text is replaced", async () => {
@@ -235,9 +317,7 @@ describe("Import prompts — Paste text", () => {
     await fillPrompt(user, dialog, "review-pr");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-    );
+    await importedOnTheRow();
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -258,9 +338,7 @@ describe("Import prompts — Paste text", () => {
     await user.type(field(dialog, "Name"), "review-pr");
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-    );
+    await importedOnTheRow();
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -295,17 +373,10 @@ describe("Import prompts — Paste text", () => {
     await user.click(box);
     await user.click(importOne(dialog));
 
-    await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
-    );
+    await importedOnTheRow();
     expect(imports.map((prompts) => prompts.map((p) => p.replace))).toEqual([
       [true],
     ]);
-    expect(
-      within(
-        within(dialog).getByRole("region", { name: "Imported · 1" }),
-      ).getByText("Edit"),
-    ).toBeVisible();
     expect(assigned).toEqual([]);
   });
 

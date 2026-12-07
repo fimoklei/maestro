@@ -1,11 +1,11 @@
 import {
-  draftPrompt,
   type PromptDraft,
   type PromptPart,
   promptDraftProblems,
   samePrompt,
 } from "@maestro/core/prompt-file";
 import { useState } from "react";
+import { type PasteTarget, readPastedPrompt } from "./pasted-prompt-file";
 import { asTyped } from "./prompt-as-typed";
 import { promptFieldErrors } from "./prompt-field-errors";
 
@@ -15,13 +15,6 @@ const EMPTY: PromptDraft = {
   description: "",
   text: "",
   example: "",
-};
-
-/** The Prompt text field as the paste finds it. */
-export type PasteTarget = {
-  value: string;
-  selectionStart: number;
-  selectionEnd: number;
 };
 
 // Paste text's fields, and whether a submit has judged them.
@@ -62,12 +55,8 @@ export function usePastedPrompt() {
     // False leaves the paste alone. A taken-over paste is saved with LF, as
     // the browser saves its own.
     paste: (field: PasteTarget, pasted: string): boolean => {
-      const next =
-        field.value.slice(0, field.selectionStart) +
-        pasted.replace(/\r\n?/g, "\n") +
-        field.value.slice(field.selectionEnd);
-      const drafted = draftPrompt(next, null);
-      if (drafted.text === next) {
+      const read = readPastedPrompt(field, pasted);
+      if (read === null) {
         if (
           field.selectionStart === 0 &&
           field.selectionEnd === field.value.length
@@ -76,14 +65,7 @@ export function usePastedPrompt() {
         }
         return false;
       }
-      edit({
-        frontmatter: drafted.frontmatter,
-        text: drafted.text,
-        ...(drafted.description === ""
-          ? {}
-          : { description: drafted.description }),
-        ...(drafted.example === "" ? {} : { example: drafted.example }),
-      });
+      edit({ frontmatter: read.frontmatter, ...read.fields });
       return true;
     },
     /** Judges the fields: true when they hold. A refusal shows the prompt text. */
