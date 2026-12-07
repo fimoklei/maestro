@@ -104,7 +104,6 @@ export function HarnessView({
   openPrimitive,
   written,
 }: {
-  /** A primitive another screen sent here, opened in the stage it names. */
   openPrimitive: OpenPrimitive | null;
   /** A write another screen ended here; said once the read under way lands. */
   written: WriteResult | null;
@@ -116,7 +115,6 @@ export function HarnessView({
   const refresh = useRefreshHarness();
   const { mutate: fetchRemote } = refresh;
   const reading = refresh.isPending || harness.isFetching;
-  // The one way back from every failed read, so a failure never closes it.
   const table = useTableScreen({
     name: "Harness",
     reading: reading || (state === undefined && !harness.isError),
@@ -160,7 +158,6 @@ export function HarnessView({
   const closePlan = () => {
     dialog.close("release");
     discardPlan();
-    // A failed attempt must not haunt the next time this dialog opens.
     publish.reset();
   };
   const handlePublish = (step: SemverStep, plan: ReleasePlan) => {
@@ -171,7 +168,6 @@ export function HarnessView({
         previousTagCommit: plan.previousTagCommit,
         revision: plan.revision,
       },
-      // The dialog closes on success and keeps no result of its own (#849).
       {
         onSuccess: () => {
           dialog.close("release");
@@ -195,7 +191,6 @@ export function HarnessView({
   const [leaving, setLeaving] = useState(false);
   const handlers: RowActionHandlers = {
     ...presses.handlers,
-    // A read that finds nothing opens no dialog; the row's pane says why.
     edit: (row) => editing.start(row.name, () => open(rowId(row))),
     openCategories: () => setLeaving(true),
   };
@@ -207,9 +202,6 @@ export function HarnessView({
       ? null
       : harnessPromptReadNotice(readRefusal.error);
 
-  // A refused press is stated in its row's pane, which opens to show it; a
-  // landed push follows its row to Pending review, so the keyboard lands on
-  // the row that replaced the one pressed (#577, #581).
   const failure = presses.failure();
   const failedId = failure?.id ?? null;
   useEffect(() => {
@@ -269,7 +261,6 @@ export function HarnessView({
     !harness.isFetching &&
     presses.deleteLocal.isPending === false &&
     presses.discard.isPending === false;
-  // No other Harness write runs: each takes the lock an edit needs.
   const writesIdle =
     localSettled &&
     presses.promote.isPending === false &&
@@ -291,8 +282,6 @@ export function HarnessView({
                   items: rowItems(
                     row,
                     handlers,
-                    // Closed with no answer from the remote: there is no tip
-                    // to build on.
                     releaseEnabled(state.freshness) &&
                       localSettled &&
                       presses.promote.isPending === false &&
@@ -332,8 +321,6 @@ export function HarnessView({
         : [],
     ),
   );
-  // The stages read the same release diff as the plan, so a confirmed 0 here
-  // is an empty dialog there.
   const releaseRead = sections.find(
     (section) => section.stage === "pending-release",
   )?.read;
@@ -475,7 +462,6 @@ export function HarnessView({
             ),
           ),
       }}
-      // Rises with the first choice and leaves with the last.
       selectionBar={
         chosen.size > 0 ? (
           <SelectionBar

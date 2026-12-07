@@ -55,9 +55,7 @@ import { useWidthRem } from "./use-width-rem";
 type DataTableColumnMeta = {
   className?: string;
   align?: "start" | "end";
-  /** Fixed width in spacing steps; a column without one takes what is left. */
   width?: number;
-  /** A narrow table hides the lowest priority first; without one, never. */
   priority?: number;
 };
 
@@ -72,11 +70,8 @@ const dataTableFeatures = tableFeatures({
 type Features = typeof dataTableFeatures;
 // biome-ignore lint/suspicious/noExplicitAny: a column's value type differs per column, as TanStack's own ColumnDef arrays do
 export type DataTableColumn<T extends RowData> = ColumnDef<Features, T, any> & {
-  /** The cell's hover card, declared as content: the table draws it. */
   card?: DataTableCardColumn<T>;
-  /** The row's name, which the table draws on one line in this column. */
   name?: (row: T) => string;
-  /** A finding's glyph before the name; null: none. */
   nameMark?: (row: T) => StatusReading | null;
   status?: (row: T) => StatusReading | null;
 };
@@ -84,7 +79,6 @@ export type DataTableColumn<T extends RowData> = ColumnDef<Features, T, any> & {
 const columnIdOf = <T extends RowData>(column: DataTableColumn<T>) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : "");
 
-/** Build a screen's columns against the table's own feature set. */
 export function createDataTableColumns<T extends RowData>(
   build: (helper: ColumnHelper<Features, T>) => DataTableColumn<T>[],
 ): DataTableColumn<T>[] {
@@ -92,17 +86,12 @@ export function createDataTableColumns<T extends RowData>(
 }
 
 interface DataTableSelection<T> {
-  /** Accessible name of the checkbox column, e.g. "Select skills". */
   label: string;
-  /** Accessible name of one row's checkbox. */
   rowLabel: (row: T) => string;
   selected: ReadonlySet<string>;
   onToggle: (row: T) => void;
-  /** Accessible name of the header's checkbox, which picks every shown row. */
   allLabel?: string;
-  /** Choose or drop several rows at once: select-all, or a Shift range. */
   onSetSelected?: (rows: T[], select: boolean) => void;
-  /** Whether a row carries a checkbox; none: every row does. */
   selectable?: (row: T) => boolean;
   /** Why a row's checkbox cannot be ticked; null: it can. */
   blocked?: (row: T) => string | null;
@@ -110,18 +99,13 @@ interface DataTableSelection<T> {
   groupLabel?: (key: string) => string | null;
 }
 
-/** How a screen groups its rows. */
 export type RowGroups<T> = {
-  /** The group a row belongs to; also its header's words. */
   key: (row: T) => string;
-  /** Groups in this order first; any other follows as it first appears. */
   order?: readonly string[];
-  /** Words on the right of a group's header, e.g. what its rows wait for. */
   meta?: (key: string) => ReactNode;
 } & (
   | { message?: never; messageText?: never }
   | {
-      /** One line in place of rows for an empty `order` group; none: not drawn. */
       message: (key: string) => ReactNode | null;
       /** That line in plain words, for a blocked control's tooltip. */
       messageText: (key: string) => string | null;
@@ -129,34 +113,26 @@ export type RowGroups<T> = {
 );
 
 type DataTableGroups<T> = RowGroups<T> & {
-  /** The groups drawn folded: their header and count, none of their rows. */
   collapsed: ReadonlySet<string>;
   onToggle: (key: string) => void;
 };
 
 export interface DataTableProps<T extends RowData> {
-  /** The grid's accessible name, e.g. "Skills table". */
   label: string;
   columns: DataTableColumn<T>[];
   data: T[];
   getRowId: (row: T) => string;
   selection?: DataTableSelection<T>;
-  /** Enter on the active row, or a click anywhere in a row. */
   onRowOpen?: (row: T) => void;
-  /** The row whose detail is open. */
   openRowId?: string | null;
   /** Takes the cursor once shown, as a row just added does. */
   cursorRowId?: string | null;
   columnVisibility?: ColumnVisibilityState;
-  /** Skeleton rows in the table's own shape replace the data. */
   loading?: boolean;
   skeletonRows?: number;
   arriving: boolean;
-  /** Rows under a header per group, each header naming its count. */
   groups?: DataTableGroups<T>;
-  /** The row ids in the order shown, after sorting and grouping. */
   onRowOrderChange?: (ids: string[]) => void;
-  /** Read-only rows drawn under a row; the cursor and a click pass them by. */
   subRows?: (row: T) => readonly DataTableSubRow[];
   settled: { rows: readonly string[]; cue: number } | null;
   ref?: Ref<HTMLTableElement>;
@@ -196,7 +172,6 @@ export function DataTable<T extends RowData>({
         priority: column.meta?.priority,
       }))
       .filter((column) => columnVisibility?.[column.id] !== false),
-    // The checkbox column is w-8.
     available === null || selection === undefined ? available : available - 2,
   );
   const table = useTable({
@@ -206,7 +181,6 @@ export function DataTable<T extends RowData>({
     getRowId: (row) => getRowId(row),
     enableSortingRemoval: false,
     sortDescFirst: false,
-    // Always controlled: dropping the state would keep the last one hidden.
     state: {
       columnVisibility: {
         ...columnVisibility,
@@ -219,7 +193,6 @@ export function DataTable<T extends RowData>({
       ? undefined
       : `calc(var(--spacing) * ${width})`;
   const sortedRows = table.getRowModel().rows;
-  // Grouping reorders the sorted rows; the cursor walks this flat order.
   const blocks =
     groups === undefined
       ? undefined
@@ -235,7 +208,6 @@ export function DataTable<T extends RowData>({
           const all = sortedRows.filter(
             (row) => groups.key(row.original) === key,
           );
-          // A folded group keeps its count; the cursor walks none of its rows.
           return { key, all, rows: groups.collapsed.has(key) ? [] : all };
         });
   const rows =
@@ -253,7 +225,6 @@ export function DataTable<T extends RowData>({
   const statusOf = columns.find(
     (column) => column.status !== undefined,
   )?.status;
-  // The active row opens one card: the first shown column's that says so.
   const keyboardCard = leafColumns.find(
     (column) => cards.get(column.id)?.keyboard,
   )?.id;
@@ -276,12 +247,9 @@ export function DataTable<T extends RowData>({
     return true;
   };
 
-  // One Tab stop: the arrows move this cursor, not focus.
   const [cursor, setCursor] = useState(0);
   const [gridFocused, setGridFocused] = useState(false);
-  // The keyboard card opens only for keyboard focus, not focus a press handed back.
   const [keyboardFocus, setKeyboardFocus] = useState(false);
-  // A row opened from outside (a detail pane's pager) takes the cursor with it.
   const [cursorFor, setCursorFor] = useState<string | null>(null);
   if (cursorFor !== openRowId) {
     setCursorFor(openRowId);
@@ -295,7 +263,6 @@ export function DataTable<T extends RowData>({
     if (added !== -1) setCursor(added);
   }
   const active = Math.min(cursor, Math.max(rows.length - 1, 0));
-  // The row last toggled; Shift picks the range from it to the next one.
   const [anchor, setAnchor] = useState<string | null>(null);
   const showRows = !loading && rows.length > 0;
 
@@ -343,9 +310,7 @@ export function DataTable<T extends RowData>({
   const onKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
     setKeyboardFocus(true);
     if (!showRows) return;
-    // React bubbles a portal's keys (a row's open menu) through its cell.
     if (!event.currentTarget.contains(event.target as Node)) return;
-    // A key typed into a row's own control belongs to that control.
     const target = event.target as HTMLElement;
     if (target !== event.currentTarget && target.closest(INTERACTIVE)) return;
 
@@ -391,7 +356,6 @@ export function DataTable<T extends RowData>({
         toggleRow(active, event.shiftKey);
         return;
       case "a":
-        // Select all, as a grid's Control+A does (WAI-ARIA APG grid pattern).
         if (!(event.ctrlKey || event.metaKey) || !selection?.onSetSelected) {
           return;
         }
@@ -683,7 +647,6 @@ export function DataTable<T extends RowData>({
                         column.columnDef.meta?.className,
                       )}
                     >
-                      {/* Varied widths, as Spectrum's, so the rows read as rows. */}
                       <Skeleton
                         style={{
                           width: `${40 + ((index * 17 + columnIndex * 23) % 45)}%`,
