@@ -6,6 +6,7 @@ import { noToolsMismatch } from "../../scripts/smoke-no-tools.mjs";
 import {
   type HarnessRead,
   type HarnessReadRow,
+  harnessEmptyMismatch,
   harnessMismatch,
   harnessOfflineMismatch,
   parseReleaseArg,
@@ -50,7 +51,7 @@ describe("parseScenarioArg", () => {
 
   it("expands all to every scenario", () => {
     expect(parseScenarioArg(["--scenario", "all"])).toEqual(SCENARIO_NAMES);
-    expect(SCENARIO_NAMES).toHaveLength(19);
+    expect(SCENARIO_NAMES).toHaveLength(20);
     expect(SCENARIO_NAMES).toEqual(
       expect.arrayContaining([
         "edits-in-harness",
@@ -62,6 +63,7 @@ describe("parseScenarioArg", () => {
         "global-folders",
         "no-tools",
         "harness-categories",
+        "harness-empty",
       ]),
     );
   });
@@ -581,6 +583,35 @@ describe("harnessOfflineMismatch", () => {
   it("names the outcome the read reported instead", () => {
     expect(harnessOfflineMismatch({ freshness: { outcome: "fetched" } })).toBe(
       'scenario "harness-offline": the Harness read expected "offline", got "fetched"',
+    );
+  });
+});
+
+describe("harnessEmptyMismatch", () => {
+  const rows = (count: number) => ({
+    outcome: "read" as const,
+    rows: Array.from({ length: count }, () => ({})),
+  });
+
+  it("passes when every stage reads empty", () => {
+    expect(
+      harnessEmptyMismatch({
+        stages: { proposal: rows(0), review: rows(0), release: rows(0) },
+      }),
+    ).toBeNull();
+  });
+
+  it("names each stage that holds rows or was not read", () => {
+    expect(
+      harnessEmptyMismatch({
+        stages: {
+          proposal: rows(1),
+          review: rows(0),
+          release: { outcome: "unknown" },
+        },
+      }),
+    ).toBe(
+      'scenario "harness-empty": expected every stage empty, got proposal with 1 row; release read as "unknown"',
     );
   });
 });

@@ -1,8 +1,13 @@
 # Triage Labels
 
-The skills speak in terms of five canonical triage roles. This repo uses the same strings as labels.
+The skills speak in terms of two category roles and five state roles. This repo uses the same strings as labels. Every triaged issue carries one of each.
 
-| Label              | Meaning                                  |
+| Category label | Meaning                         |
+| -------------- | ------------------------------- |
+| `bug`          | Something is broken             |
+| `enhancement`  | New feature or improvement      |
+
+| State label        | Meaning                                  |
 | ------------------ | ---------------------------------------- |
 | `needs-triage`     | Maintainer needs to evaluate this issue  |
 | `needs-info`       | Waiting on reporter for more information |

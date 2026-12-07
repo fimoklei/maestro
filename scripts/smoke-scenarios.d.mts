@@ -129,6 +129,14 @@ export interface HarnessRead {
 
 export function harnessMismatch(read: HarnessRead): string | null;
 
+export function harnessEmptyMismatch(read: {
+  stages: Record<
+    string,
+    | { outcome: "read"; rows: readonly unknown[] }
+    | { outcome: "unknown" | "unavailable" }
+  >;
+}): string | null;
+
 export function harnessOfflineMismatch(read: {
   freshness?: { outcome: string | null };
 }): string | null;

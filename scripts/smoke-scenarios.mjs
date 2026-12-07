@@ -267,6 +267,7 @@ const UNRELEASED = "code-review";
 const PROMPT_CATEGORY = { prompt: "plan-feature", category: "Planning" };
 // Leaves the Harness unreachable until the next `pnpm smoke` run.
 const OFFLINE_SCENARIO = "harness-offline";
+const EMPTY_HARNESS_SCENARIO = "harness-empty";
 // Port 1 refuses every connection, so git reports "Failed to connect".
 const UNREACHABLE_ORIGIN = "http://127.0.0.1:1/";
 
@@ -282,6 +283,11 @@ export const SCENARIO_CATALOG = [
   {
     name: OFFLINE_SCENARIO,
     summary: "The Harness remote stops answering until the next `pnpm smoke`.",
+  },
+  {
+    name: EMPTY_HARNESS_SCENARIO,
+    summary:
+      "The Harness at its latest release with nothing pending, so it shows No changes yet.",
   },
   {
     name: NO_TOOLS_SCENARIO,
@@ -409,6 +415,19 @@ export function harnessMismatch({ releaseState, stages }) {
   return problems.length === 0
     ? null
     : `scenario "${HARNESS_SCENARIO}": ${problems.join("; ")}`;
+}
+
+export function harnessEmptyMismatch({ stages }) {
+  const problems = Object.entries(stages).flatMap(([name, stage]) => {
+    if (stage.outcome !== "read") return [`${name} read as "${stage.outcome}"`];
+    const count = stage.rows.length;
+    return count === 0
+      ? []
+      : [`${name} with ${count} ${count === 1 ? "row" : "rows"}`];
+  });
+  return problems.length === 0
+    ? null
+    : `scenario "${EMPTY_HARNESS_SCENARIO}": expected every stage empty, got ${problems.join("; ")}`;
 }
 
 /** Null when the Harness read found its remote unreachable. */
@@ -706,6 +725,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   const harnessScenarios = [
     HARNESS_SCENARIO,
     OFFLINE_SCENARIO,
+    EMPTY_HARNESS_SCENARIO,
     CLOSED_BY_OTHER_SCENARIO,
   ];
   if (names.some((name) => harnessScenarios.includes(name)))
@@ -715,6 +735,12 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
       home: paths.home,
       keptRepos: scenarios.map(repoOf),
     });
+    if (mismatch !== null) problems.push(mismatch);
+  }
+  if (names.includes(EMPTY_HARNESS_SCENARIO)) {
+    const mismatch = harnessEmptyMismatch(
+      await api.post("/api/harness/refresh", {}),
+    );
     if (mismatch !== null) problems.push(mismatch);
   }
   // Last, so no deploy reading is taken against the changed Harness.
