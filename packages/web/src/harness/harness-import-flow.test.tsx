@@ -6,22 +6,12 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
+import { RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 const HARNESS: HarnessState = {
-  origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
-  defaultBranch: "main",
-  releaseState: "released",
+  ...RELEASED,
   freshness: { outcome: "fetched", lastFetchedAt: "2026-08-03T11:56:00.000Z" },
-  cloneSync: "current",
-  localHeadCommit: "local-head",
-  waiting: [],
-  stages: {
-    proposal: { outcome: "read", rows: [] },
-    review: { outcome: "read", rows: [] },
-    release: { outcome: "read", rows: [] },
-  },
 };
 
 const IMPORTED_ROW: HarnessStageRow = {

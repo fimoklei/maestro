@@ -7,7 +7,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STAGE_TITLES, stageRows } from "../harness/harness-flow-fixture";
+import {
+  RELEASED,
+  STAGE_TITLES,
+  stageRows,
+} from "../harness/harness-flow-fixture";
 import { stageRow } from "../harness/stage-row-fixture";
 import {
   expectDescription,
@@ -72,20 +76,9 @@ function stubServer({
         const { status = 200, ...stages } = harness;
         return jsonResponse(
           {
-            origin: "github.com/acme/harness",
-            releasedVersion: "v0.5.0",
-            defaultBranch: "main",
-            releaseState: "released",
-            freshness: { outcome: null, lastFetchedAt: null },
-            cloneSync: "current",
+            ...RELEASED,
             localHeadCommit: null,
-            waiting: [],
-            stages: {
-              proposal: read([]),
-              review: read([]),
-              release: read([]),
-              ...stages,
-            },
+            stages: { ...RELEASED.stages, ...stages },
           } satisfies HarnessState,
           status,
         );
