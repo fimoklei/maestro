@@ -20,11 +20,13 @@ const meta = {
     part: "text",
     showPart: () => {},
     edit: () => {},
+    paste: () => false,
     submit: () => {},
     close: () => {},
     unavailable: NOTHING_CHANGED,
     category: undefined,
     pickCategory: () => {},
+    suggested: null,
     categoryAdd: {
       run: async () => null,
       pending: false,

@@ -91,7 +91,7 @@ const meta = {
     },
     running: false,
     report: null,
-    error: null,
+    failure: null,
     chooseFiles: async () => {},
     submit: () => {},
     close: () => {},

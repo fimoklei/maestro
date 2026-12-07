@@ -271,7 +271,7 @@
   "packages/web/src/harness/use-harness.ts": 70,
   "packages/web/src/harness/use-import-checklist.ts": 31,
   "packages/web/src/harness/use-import-prompts-flow.ts": 20,
-  "packages/web/src/harness/use-pasted-prompt.ts": 15,
+  "packages/web/src/harness/use-pasted-prompt.ts": 14,
   "packages/web/src/harness/withdraw-dialog-host.tsx": 3,
   "packages/web/src/harness/withdraw-dialog.stories.tsx": 5,
   "packages/web/src/harness/withdraw-dialog.tsx": 6,

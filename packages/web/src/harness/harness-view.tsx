@@ -135,6 +135,10 @@ export function HarnessView({
   });
   const reread = table.reread;
   const { open, settle } = table;
+  const landOnPromptRow = (name: string, written: WriteResult) => {
+    settle(written);
+    open(proposalRow({ type: "prompt", name }));
+  };
   useEffect(() => {
     if (written !== null) settle(written);
   }, [written, settle]);
@@ -563,6 +567,8 @@ export function HarnessView({
             ),
             "import-prompts": () => (
               <ImportPromptsAction
+                writes={table}
+                onImported={landOnPromptRow}
                 onClose={() => dialog.close("import-prompts")}
               />
             ),
@@ -572,10 +578,7 @@ export function HarnessView({
                 opened={opened}
                 screen="harness"
                 writes={table}
-                onEdited={(name, written) => {
-                  table.settle(written);
-                  open(proposalRow({ type: "prompt", name }));
-                }}
+                onEdited={landOnPromptRow}
                 onClose={() => dialog.close("edit-prompt")}
               />
             ),

@@ -270,11 +270,13 @@ const editPromptDialog = (
     part="text"
     showPart={vi.fn()}
     edit={vi.fn()}
+    paste={() => false}
     submit={vi.fn()}
     close={vi.fn()}
     unavailable={null}
     category={null}
     pickCategory={vi.fn()}
+    suggested={null}
     categoryAdd={idleCategoryAdd}
     {...props}
   />
@@ -385,7 +387,7 @@ const importPromptsDialog = (
     checklist={listedChecklist(null)}
     running={false}
     report={null}
-    error={null}
+    failure={null}
     chooseFiles={vi.fn()}
     submit={vi.fn()}
     close={vi.fn()}

@@ -17,7 +17,6 @@ import {
   CHOOSE_FILES_FIRST,
   IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
-  importPromptsNotice,
   importPromptsReportHeading,
   NO_PROMPT_QUALIFIES,
   NOTHING_CHECKED,
@@ -40,7 +39,7 @@ export function ImportPromptsDialog({
   pasted,
   running,
   report,
-  error,
+  failure,
   chooseFiles,
   submit,
   close,
@@ -104,9 +103,7 @@ export function ImportPromptsDialog({
             )
       }
       {...run}
-      failure={
-        report === null ? (pasted.failure ?? importPromptsNotice(error)) : null
-      }
+      failure={report === null ? (pasted.failure ?? failure) : null}
       // Every field states its own hint and its own refusal beside it.
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
       band={

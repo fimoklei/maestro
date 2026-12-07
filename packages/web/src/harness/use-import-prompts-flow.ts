@@ -8,9 +8,16 @@ import {
 import { useState } from "react";
 import { useSubmitAfterAdd } from "../categories/use-held-category-add";
 import type { ReportGroup } from "../ui/report";
+import {
+  type ScreenWrites,
+  useWriteAction,
+  type WriteResult,
+} from "../ui/use-write-action";
+import { proposalRow } from "./harness-route";
 import type { ImportRow } from "./import-checklist-groups";
 import {
   importPromptsConfirm,
+  importPromptsNotice,
   type PromptFileRefusal,
   type PromptSource,
 } from "./import-prompts-copy";
@@ -53,7 +60,15 @@ const PASTED_KEY = "pasted";
 // Import prompts' UI-state: the source, the chosen files or the pasted
 // prompt, which rows are checked, and the run. It lives only while the
 // dialog stands, so closing forgets it.
-export function useImportPromptsFlow(onClose: () => void) {
+export function useImportPromptsFlow({
+  writes,
+  onImported,
+  onClose,
+}: {
+  writes: ScreenWrites;
+  onImported: (name: string, written: WriteResult) => void;
+  onClose: () => void;
+}) {
   const [source, setSource] = useState<PromptSource>("paste");
   const [chosen, setChosen] = useState<readonly ChosenPrompt[] | null>(null);
   const pasted = usePastedPrompt();
@@ -133,29 +148,64 @@ export function useImportPromptsFlow(onClose: () => void) {
     return draft ? [{ key, draft: { ...draft, replace } }] : [];
   });
 
+  const pastedLanded = (outcomes: readonly PromptImportOutcome[]) =>
+    source === "paste" && outcomes.every((outcome) => outcome.imported);
+
+  const saveCategories = (
+    outcomes: readonly PromptImportOutcome[],
+    then: (unsaved: readonly ReportGroup[]) => void,
+  ) => {
+    setSavingCategories(true);
+    void checklist
+      .saveCategories(
+        outcomes.flatMap((outcome) => {
+          const sent = toSend.find(({ draft }) => draft.name === outcome.name);
+          return outcome.imported && sent !== undefined
+            ? [{ key: sent.key, name: outcome.name }]
+            : [];
+        }),
+      )
+      .then((unsavedCategories) => {
+        setSavingCategories(false);
+        then(unsavedCategories);
+      });
+  };
+
+  const importWrite = useWriteAction(importPrompts, {
+    report: writes.report,
+    action: "import",
+    subject: ({ outcomes }) => {
+      const [landed] = outcomes;
+      if (!pastedLanded(outcomes) || landed === undefined) return null;
+      return {
+        name: landed.name,
+        rows: [proposalRow({ type: "prompt", name: landed.name })],
+      };
+    },
+    handOver: (written, { outcomes }) =>
+      saveCategories(outcomes, (unsavedCategories) => {
+        if (unsavedCategories.length > 0) {
+          setReport({ outcomes, unsavedCategories });
+          return;
+        }
+        const [landed] = outcomes;
+        if (landed !== undefined) onImported(landed.name, written);
+        onClose();
+      }),
+    failure: importPromptsNotice,
+  });
+
   const submit = () => {
     if (source === "paste" && !pasted.judge()) return;
     if (toSend.length === 0) return;
-    importPrompts.mutate(
+    importWrite.run(
       toSend.map(({ draft }) => draft),
       {
         onSuccess: ({ outcomes }) => {
-          setSavingCategories(true);
-          void checklist
-            .saveCategories(
-              outcomes.flatMap((outcome) => {
-                const sent = toSend.find(
-                  ({ draft }) => draft.name === outcome.name,
-                );
-                return outcome.imported && sent !== undefined
-                  ? [{ key: sent.key, name: outcome.name }]
-                  : [];
-              }),
-            )
-            .then((unsavedCategories) => {
-              setReport({ outcomes, unsavedCategories });
-              setSavingCategories(false);
-            });
+          if (pastedLanded(outcomes)) return;
+          saveCategories(outcomes, (unsavedCategories) =>
+            setReport({ outcomes, unsavedCategories }),
+          );
         },
       },
     );
@@ -200,9 +250,10 @@ export function useImportPromptsFlow(onClose: () => void) {
           ? longTextNotice(importPromptsConfirm(1))
           : null,
     },
-    running: importPrompts.isPending || savingCategories || afterAdd.waiting,
+    running:
+      importWrite.phase === "running" || savingCategories || afterAdd.waiting,
     report,
-    error: importPrompts.error,
+    failure: importWrite.failure,
     // A new pick replaces the list the last one gave.
     chooseFiles: async (files: readonly File[]) => {
       const read = await Promise.all(files.map(readChosen));
