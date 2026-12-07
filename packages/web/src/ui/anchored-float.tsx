@@ -1,14 +1,13 @@
 import * as Popover from "@radix-ui/react-popover";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { cn } from "./cn";
 import { placeFocus } from "./focus-origin";
 import { motionMark } from "./motion";
 
 /**
- * Floats a menu over the screen or dialog from the control that opens it,
- * flipping above it where the space below runs out. Focus opens on the menu's
- * first field and returns to the control on close; the menu inside owns
- * Escape and the press outside.
+ * Floats a menu from the control that opens it, below it or, when the space
+ * below runs out on opening, above. Its side holds while open. Focus opens on
+ * the menu's first field and returns to the control; the menu owns Escape.
  */
 export function AnchoredFloat({
   open,
@@ -24,6 +23,13 @@ export function AnchoredFloat({
   children: ReactNode;
 }) {
   const anchorBox = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [openedOn, setOpenedOn] = useState<"top" | "bottom" | null>(null);
+  if (!open && openedOn !== null) setOpenedOn(null);
+  const placement = {
+    onPlaced: () =>
+      setOpenedOn(content.current?.dataset.side === "top" ? "top" : "bottom"),
+  };
   return (
     // Modal, so the dialog behind lets the menu's list scroll.
     <Popover.Root open={open} modal>
@@ -35,10 +41,13 @@ export function AnchoredFloat({
       </Popover.Anchor>
       <Popover.Portal>
         <Popover.Content
+          ref={content}
           {...motionMark("float-in")}
-          side="bottom"
+          {...placement}
+          side={openedOn ?? "bottom"}
           align={width === "anchor" ? "start" : "end"}
           sideOffset={4}
+          avoidCollisions={openedOn === null}
           collisionPadding={16}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
