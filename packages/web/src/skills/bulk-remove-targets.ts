@@ -1,8 +1,6 @@
-// The deploy targets holding this skill that a bulk remove acts on (#422), in
-// pane order. Per DeployTarget, not per row: apm's uninstall has no -t, so
-// global's per-tool rows are one removal.
-
+import { SKILL_MARK_WORDS, type SkillMark } from "../deploy-state/skill-mark";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
+import { skillDeployments } from "../inventory/skill-deployments";
 import {
   type DeployTarget,
   targetQueryKey,
@@ -12,42 +10,40 @@ export type BulkRemoveCandidate = {
   target: DeployTarget;
   label: string;
   version: string;
+  mark: SkillMark | null;
 };
 
-// No tool's own name describes a removal that covers every tool.
 const GLOBAL_LABEL = "Global";
+
+const markRank = (mark: SkillMark | null): number => {
+  const rank = mark === null ? -1 : SKILL_MARK_WORDS.indexOf(mark.word);
+  return rank === -1 ? SKILL_MARK_WORDS.length : rank;
+};
+
+const worseMark = (
+  held: SkillMark | null,
+  next: SkillMark | null,
+): SkillMark | null => (markRank(next) < markRank(held) ? next : held);
 
 export function bulkRemoveTargets(
   skillName: string,
   targets: DeploymentTarget[],
 ): BulkRemoveCandidate[] {
-  const seen = new Set<string>();
-  const removable: BulkRemoveCandidate[] = [];
-  for (const target of targets) {
-    // Unread is unknown, not "deployed here" — left out of the run.
-    if (target.deployed.status !== "ready") {
+  const byTarget = new Map<string, BulkRemoveCandidate>();
+  for (const deployment of skillDeployments(skillName, targets)) {
+    const key = targetQueryKey(deployment.target);
+    const folded = byTarget.get(key);
+    if (folded !== undefined) {
+      folded.mark = worseMark(folded.mark, deployment.mark);
       continue;
     }
-    if (!target.deployed.names.includes(skillName)) {
-      continue;
-    }
-    const key = targetQueryKey(target.target);
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    const deployed = target.primitives.find(
-      (primitive) => primitive.name === skillName,
-    );
-    removable.push({
-      target: target.target,
-      // A repo keeps the name its pane row shows (#1476).
-      label: target.target.kind === "global" ? GLOBAL_LABEL : target.label,
-      // The names list said the skill is here, so a missing version is a
-      // short read, not an absent copy — stated as unknown, never as clean.
-      version: deployed?.version ?? "Unknown",
+    byTarget.set(key, {
+      target: deployment.target,
+      label:
+        deployment.target.kind === "global" ? GLOBAL_LABEL : deployment.label,
+      version: deployment.version,
+      mark: deployment.mark,
     });
   }
-
-  return removable;
+  return [...byTarget.values()];
 }

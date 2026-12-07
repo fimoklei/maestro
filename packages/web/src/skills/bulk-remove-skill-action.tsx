@@ -75,6 +75,7 @@ export function BulkRemoveRun({
     targets.map((candidate, index) => ({
       label: candidate.label,
       version: candidate.version,
+      mark: candidate.mark,
       // A missing answer is a running check, never a clean copy.
       preflight: checks[index]?.view ?? STILL_CHECKING,
     })),

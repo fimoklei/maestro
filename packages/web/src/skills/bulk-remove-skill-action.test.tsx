@@ -1,10 +1,15 @@
-import type { WriteReport } from "@maestro/core";
+import type {
+  BulkRemoveReport,
+  RemovePreflightError,
+  WriteReport,
+} from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeployStateView } from "../deploy-state/deploy-state-view";
+import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import {
   expectTooltipCause,
@@ -21,11 +26,17 @@ afterEach(() => {
 });
 
 const TARGETS: BulkRemoveCandidate[] = [
-  { target: { kind: "global" }, label: "global", version: "v1.0.0" },
+  {
+    target: { kind: "global" },
+    label: "global",
+    version: "v1.0.0",
+    mark: null,
+  },
   {
     target: { kind: "repo", repoPath: "/dev/acme-web" },
     label: "/dev/acme-web",
     version: "v1.0.0",
+    mark: null,
   },
 ];
 
@@ -51,11 +62,13 @@ const ACME_API: BulkRemoveCandidate = {
   target: { kind: "repo", repoPath: "/dev/acme-api" },
   label: "/dev/acme-api",
   version: "v1.2.0",
+  mark: null,
 };
 const LEGACY: BulkRemoveCandidate = {
   target: { kind: "repo", repoPath: "/dev/legacy-etl" },
   label: "/dev/legacy-etl",
   version: "v1.0.0",
+  mark: null,
 };
 
 // A copy with nothing recorded to check it against.
@@ -704,6 +717,36 @@ describe("BulkRemoveRun", () => {
     expect(dialog).toHaveTextContent(LOCAL_CHANGES_NEXT);
     expect(dialog).toHaveTextContent(PINNED_NEXT);
   });
+
+  it("names each left-alone row in the Report with the dialog's words", async () => {
+    stubServer({
+      report: () =>
+        jsonResponse({
+          name: "tdd",
+          removed: [],
+          refused: [
+            { target: ACME_WEB.target, reason: "deployed-diverged-from-lock" },
+            { target: GLOBAL.target, reason: "kept-diverged-from-lock" },
+          ],
+          failed: [
+            { target: ACME_API.target, reason: "deployed-diverged-from-lock" },
+          ],
+        } satisfies BulkRemoveReport),
+    });
+    renderAction([
+      GLOBAL,
+      { ...ACME_WEB, mark: SKILL_MARKS["edits-in-harness"] },
+      { ...ACME_API, mark: SKILL_MARKS["local-edits"] },
+    ]);
+    await openDialog();
+    await userEvent.click(await answered("Remove from 3 targets"));
+    await findReportSummary(screen.getByRole("dialog"));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("/dev/acme-webEdits in the Harness");
+    expect(dialog).toHaveTextContent("globalOther skills have local edits");
+    expect(dialog).toHaveTextContent("/dev/acme-apiLocal edits");
+  });
 });
 
 describe("BulkRemoveRun — while the checks run", () => {
@@ -991,7 +1034,11 @@ describe("BulkRemoveRun — once the checks answer", () => {
         );
       },
     });
-    renderAction([GLOBAL, ACME_WEB, ACME_API]);
+    renderAction([
+      GLOBAL,
+      { ...ACME_WEB, mark: SKILL_MARKS["local-edits"] },
+      { ...ACME_API, mark: SKILL_MARKS["local-edits"] },
+    ]);
     await openDialog();
 
     const refused = await screen.findByRole("group", {
@@ -1004,20 +1051,43 @@ describe("BulkRemoveRun — once the checks answer", () => {
     );
   });
 
-  it("names the way out when other skills on a target have local edits", async () => {
+  it("names a refused copy Edits in the Harness where the detail pane does", async () => {
     stubServer({
-      preflight: (body) =>
-        targetOf(body).kind === "global"
-          ? jsonResponse(preflightAnswer)
-          : jsonResponse({ error: "kept-diverged-from-lock" }, 409),
+      preflight: () =>
+        jsonResponse(
+          {
+            error: "deployed-diverged-from-lock",
+          } satisfies { error: RemovePreflightError },
+          409,
+        ),
     });
-    renderAction([GLOBAL, ACME_WEB]);
+    renderAction([{ ...ACME_WEB, mark: SKILL_MARKS["edits-in-harness"] }]);
     await openDialog();
 
     const refused = await screen.findByRole("group", {
       name: "✕ Can't be removed · 1",
     });
-    expect(refused).toHaveTextContent("/dev/acme-webLocal edits");
+    expect(refused).toHaveTextContent("/dev/acme-webEdits in the Harness");
+    expect(screen.getByRole("dialog")).toHaveTextContent(LOCAL_CHANGES_NEXT);
+  });
+
+  it("names the way out when other skills on a target have local edits", async () => {
+    stubServer({
+      preflight: (body) =>
+        targetOf(body).kind === "global"
+          ? jsonResponse({ error: "kept-diverged-from-lock" }, 409)
+          : jsonResponse(preflightAnswer),
+    });
+    renderAction([
+      { ...GLOBAL, label: "Global", mark: SKILL_MARKS["up-to-date"] },
+      ACME_WEB,
+    ]);
+    await openDialog();
+
+    const refused = await screen.findByRole("group", {
+      name: "✕ Can't be removed · 1",
+    });
+    expect(refused).toHaveTextContent("GlobalOther skills have local edits");
     expect(screen.getByRole("dialog")).toHaveTextContent(KEPT_EDITS_NEXT);
     expect(screen.getByRole("dialog")).not.toHaveTextContent(
       LOCAL_CHANGES_NEXT,

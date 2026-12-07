@@ -4,10 +4,9 @@
 
 import type { BulkRemoveReport, WriteReport } from "@maestro/core";
 import { HttpError } from "../api/http";
-import { REASON } from "../deploy-state/reason-copy";
 import { targetRemoveState } from "../deploy-state/remove-ledger-rows";
 import { targetQueryKey } from "../inventory/use-deploy-skill";
-import { localChangesNote, REFUSAL_REASON } from "./bulk-remove-dialog-view";
+import { localChangesNote, refusalReason } from "./bulk-remove-dialog-view";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
 import { bulkRemoveReportHeading } from "./skills-copy";
 
@@ -113,34 +112,35 @@ function orderedLeftAlone(
   report: BulkRemoveReport,
   targets: readonly BulkRemoveCandidate[],
 ): BulkRemoveLeftAloneRow[] {
-  const labels = new Map(
-    targets.map((candidate) => [
-      targetQueryKey(candidate.target),
-      candidate.label,
-    ]),
+  const candidates = new Map(
+    targets.map((candidate) => [targetQueryKey(candidate.target), candidate]),
   );
   const rows = new Map<string, BulkRemoveLeftAloneRow>();
+  const leftAlone = (
+    key: string,
+    outcome: BulkRemoveLeftAloneRow["outcome"],
+    code: string,
+    suffix: string,
+  ): BulkRemoveLeftAloneRow => {
+    const candidate = candidates.get(key);
+    return {
+      label: candidate?.label ?? key,
+      outcome,
+      reason: `${refusalReason(code, candidate?.mark ?? null)}${suffix}`,
+    };
+  };
 
   for (const row of report.refused) {
     const key = targetQueryKey(row.target);
-    rows.set(key, {
-      label: labels.get(key) ?? key,
-      outcome: "refused",
-      // A code this build cannot name still gets a non-blank slot.
-      reason: REFUSAL_REASON[row.reason] ?? row.reason,
-    });
+    rows.set(key, leftAlone(key, "refused", row.reason, ""));
   }
   for (const row of report.failed) {
     const key = targetQueryKey(row.target);
-    rows.set(key, {
-      label: labels.get(key) ?? key,
-      outcome: "failed",
-      reason: `${REASON[row.reason] ?? row.reason}${probed(row.report)}`,
-    });
+    rows.set(key, leftAlone(key, "failed", row.reason, probed(row.report)));
   }
 
-  const listed = [...labels.keys()].filter((key) => rows.has(key));
-  const unlisted = [...rows.keys()].filter((key) => !labels.has(key));
+  const listed = [...candidates.keys()].filter((key) => rows.has(key));
+  const unlisted = [...rows.keys()].filter((key) => !candidates.has(key));
   return [...listed, ...unlisted].map(
     // Every key comes from `rows` itself, filtered by rows.has above.
     (key) => rows.get(key) as BulkRemoveLeftAloneRow,

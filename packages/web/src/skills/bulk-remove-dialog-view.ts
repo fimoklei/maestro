@@ -12,11 +12,13 @@ import type {
   RemovePreflightView,
   RemoveRowWarning,
 } from "../deploy-state/remove-preflight-view";
-import { LOCAL_EDITS } from "../deploy-state/target-status";
+import type { SkillMark } from "../deploy-state/skill-mark";
+import { EDITS_IN_HARNESS, LOCAL_EDITS } from "../deploy-state/target-status";
 import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import type { NoticeCopy } from "../ui/notice";
 import {
   checkingTargetsLine,
+  OTHER_SKILLS_EDITED,
   PINNED_LOCAL_CHANGES_NEXT_STEP,
   removeFromCountLabel,
   targetsWithoutLocalEditsNotice,
@@ -25,6 +27,7 @@ import {
 export type BulkRemoveCheckedTarget = {
   label: string;
   version: string;
+  mark: SkillMark | null;
   preflight: RemovePreflightView;
 };
 
@@ -65,14 +68,30 @@ const COST_ORDER: Exclude<RemoveRowWarning, "none">[] = [
   "check-failed",
 ];
 
-// An edited copy reads as the detail pane and hover card mark it.
-export const REFUSAL_REASON: Record<RefusalCode, string> = {
+const OWN_COPY_EDITED = [
+  "deployed-diverged-from-lock",
+  "deployed-diverged-pinned-per-skill",
+] as const satisfies readonly RefusalCode[];
+
+type OwnCopyEdited = Extract<RefusalCode, (typeof OWN_COPY_EDITED)[number]>;
+
+const REFUSAL_REASON: Record<Exclude<RefusalCode, OwnCopyEdited>, string> = {
   ...REASON,
-  "deployed-diverged-from-lock": LOCAL_EDITS.word,
-  "deployed-diverged-pinned-per-skill": LOCAL_EDITS.word,
-  "kept-diverged-from-lock": LOCAL_EDITS.word,
+  "kept-diverged-from-lock": OTHER_SKILLS_EDITED,
   "invalid-body": "Malformed request",
 };
+
+const isOwnCopyEdited = (code: string): code is OwnCopyEdited =>
+  OWN_COPY_EDITED.some((each) => each === code);
+
+export function refusalReason(code: string, mark: SkillMark | null): string {
+  if (isOwnCopyEdited(code)) {
+    return mark?.word === EDITS_IN_HARNESS.word
+      ? EDITS_IN_HARNESS.word
+      : LOCAL_EDITS.word;
+  }
+  return REFUSAL_REASON[code as Exclude<RefusalCode, OwnCopyEdited>] ?? code;
+}
 
 // Only local changes have a way out the reader can take here and now.
 const NEXT_STEP: Partial<Record<RefusalCode, string>> = {
@@ -151,7 +170,7 @@ export function bulkRemoveDialogView(
       refusedCodes.push(entry.preflight.code);
       refused.push({
         label: entry.label,
-        reason: REFUSAL_REASON[entry.preflight.code],
+        reason: refusalReason(entry.preflight.code, entry.mark),
       });
       continue;
     }
