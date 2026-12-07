@@ -87,6 +87,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
+| A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |

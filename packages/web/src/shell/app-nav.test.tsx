@@ -8,6 +8,7 @@ import {
   globalAnswer,
   stubServer,
 } from "../deploy-state/deploy-state-test-helpers";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import {
   jsonResponse,
   noCategories,
@@ -23,19 +24,8 @@ afterEach(() => {
 // The harness read has its own shape, so it answers separately: the catch-all
 // body would reach the Harness view without the fields it renders.
 const HARNESS_STATE = {
-  origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
-  defaultBranch: "main",
-  releaseState: "released",
-  freshness: { outcome: null, lastFetchedAt: null },
-  cloneSync: "current",
+  ...RELEASED,
   localHeadCommit: null,
-  waiting: [],
-  stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
-  },
 } satisfies HarnessState;
 
 function stubEmptyServer() {

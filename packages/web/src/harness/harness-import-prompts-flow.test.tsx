@@ -15,23 +15,16 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { chooseFilesSource, findBandImport } from "./harness-flow-fixture";
+import {
+  chooseFilesSource,
+  findBandImport,
+  RELEASED,
+} from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 const HARNESS: HarnessState = {
-  origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
-  defaultBranch: "main",
-  releaseState: "released",
+  ...RELEASED,
   freshness: { outcome: "fetched", lastFetchedAt: "2026-08-03T11:56:00.000Z" },
-  cloneSync: "current",
-  localHeadCommit: "local-head",
-  waiting: [],
-  stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
-  },
 };
 
 function stubServer(options: {
