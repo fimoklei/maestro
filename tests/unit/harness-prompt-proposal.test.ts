@@ -177,8 +177,6 @@ describe("proposing a prompt change", () => {
     review.answer({
       outcome: "read",
       requests: [request({ title: "Add prompt: pr-review" })],
-      complete: true,
-      limit: 100,
     });
 
     await useCases.promote.execute(PROMPT);
@@ -201,8 +199,6 @@ describe("a prompt in Pending review", () => {
     setup.review.answer({
       outcome: "read",
       requests,
-      complete: true,
-      limit: 100,
     });
     return setup;
   };
@@ -298,8 +294,6 @@ describe("Also in", () => {
           title: "Add skill: pr-review",
         }),
       ],
-      complete: true,
-      limit: 100,
     });
     harness.workingPrompts = { "pr-review": "Review $ARGUMENTS twice\n" };
 

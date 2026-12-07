@@ -39,9 +39,9 @@ const row = (over: Partial<HarnessStageRow> = {}): HarnessStageRow => ({
 });
 
 const stagesWith = (rows: HarnessStageRow[]): HarnessStages => ({
-  proposal: { outcome: "read", rows, bound: null },
-  review: { outcome: "read", rows: [], bound: null },
-  release: { outcome: "read", rows: [], bound: null },
+  proposal: { outcome: "read", rows },
+  review: { outcome: "read", rows: [] },
+  release: { outcome: "read", rows: [] },
 });
 
 function build(overrides?: {
@@ -176,7 +176,6 @@ describe("DiscardChange", () => {
           rows: [
             row({ stage: "pending-review", status: "waiting-for-review" }),
           ],
-          bound: null,
         },
       },
     });

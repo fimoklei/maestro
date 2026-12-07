@@ -14,8 +14,6 @@ const TDD = "---\ndescription: Test first.\n---\n";
 const readOf = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 const openRequest: ReviewRequest = {

@@ -7,6 +7,7 @@
 - **Amended:** 2026-10-06 (#1368) — the record covers the pull-request writes
   Maestro makes through `gh`, and states that a write reads nothing back.
 - **Amended:** 2026-10-12 ([#1475](https://github.com/fimoklei/maestro/issues/1475)) — the screen this record calls Inventory is now **Skills**, the first Inventory view, at `/inventory/skills`. **Inventory** names the whole collection and its sidebar heading. The decision stands.
+- **Amended:** 2026-12-07 ([#2158](https://github.com/fimoklei/maestro/issues/2158)) — the read asks for the requests of named proposal branches, not the repository's most recent ones, so it no longer grows with the repository's history (point 2).
 
 ## Context
 
@@ -38,7 +39,11 @@ an optional capability that degrades instead of blocking.**
    readable and actionable.
 2. **One batched read per Harness**, plus one read of who is signed in,
    behind `HarnessReviewPort` with `GhCliAdapter` in `core` (ADR-0002). Never
-   one query per skill.
+   one query per skill. The read names the proposal branches it asks about,
+   one `gh api graphql` call per 50, and returns every request of each in
+   every state, a merged one whose branch GitHub deleted included. It is
+   complete or it fails: a branch with more requests than one answer holds
+   fails the read.
 3. **github.com only.** `gh` sends an unknown host's query onward as if it were
    GitHub Enterprise, so the host gate of ADR-0014 runs before any call.
 4. **`gh` output crosses only as shape-checked fields** — request identity, URL,
@@ -78,9 +83,8 @@ an optional capability that degrades instead of blocking.**
 
 - Authors who already use `gh` get review facts with no setup; authors who do
   not keep today's cockpit minus the review column.
-- The `gh` driver rule for agents carries the imperatives (`--repo`, `--state all`
-  and `--limit` always, `[]` means none, Zod at the adapter, prompts disabled,
-  bounded time, never echo output).
+- The `gh` driver rule for agents carries the imperatives; the read's query
+  and its shape check live in `GhCliAdapter`.
 - The security rule for agents covers `gh` as the third executable and forbids
   bridging a token to it, beside the same rule for `apm`.
 - ADR-0021 gains the stage-membership amendment; the released-only Inventory
@@ -104,5 +108,8 @@ an optional capability that degrades instead of blocking.**
   exit 0.
 - **A query per skill.** Turns one screen into N network calls and N failure
   modes, for facts one batched call already returns.
+- **The repository's most recent requests, capped** (`gh pr list --state all
+  --limit 100`, the read until #2158). Once the repository held 100 requests
+  the answer was partial, and every feature built on it degraded.
 - **Making `gh` a requirement.** A missing optional binary would become a broken
   cockpit for every consumer who never authors a skill.

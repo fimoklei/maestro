@@ -54,9 +54,9 @@ const harness = (
   cloneSync: "current",
   localHeadCommit: "local-head",
   stages: {
-    proposal: { outcome: "read", rows: rows.proposal ?? [], bound: null },
-    review: { outcome: "read", rows: rows.review ?? [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
+    proposal: { outcome: "read", rows: rows.proposal ?? [] },
+    review: { outcome: "read", rows: rows.review ?? [] },
+    release: { outcome: "read", rows: [] },
   },
   waiting: [],
   ...over,
@@ -147,21 +147,6 @@ describe("the Report rebuilt from the Harness after a restart", () => {
     };
 
     expect(rebuilt(SELECTED, BEFORE, unread)).toEqual({
-      outcome: "github-unread",
-    });
-  });
-
-  it("builds no Report when GitHub was read only in part", () => {
-    const partial = harness({
-      review: [
-        row("pending-review", "code-review", "waiting-for-review", [
-          request(26),
-        ]),
-      ],
-    });
-    partial.stages.review = { outcome: "read", rows: [], bound: 100 };
-
-    expect(rebuilt(SELECTED, BEFORE, partial)).toEqual({
       outcome: "github-unread",
     });
   });

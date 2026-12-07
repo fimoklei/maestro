@@ -134,10 +134,6 @@ describe("the pull-request row on Categories in Settings", () => {
     ["GitHub could not be read", { outcome: "failed" }],
     ["gh is missing", { outcome: "unavailable", reason: "no-gh" }],
     ["gh got no answer", { outcome: "unavailable", reason: "no-answer" }],
-    [
-      "the read filled its bound",
-      { outcome: "read", requests: [], complete: false, limit: 100 },
-    ],
   ])("is unread when %s", async (_, read) => {
     const { tipHolds, own, review, row } = world();
     tipHolds(["tdd"]);

@@ -40,8 +40,6 @@ const request = (
 const readOf = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 function reviewWith(
@@ -140,7 +138,6 @@ describe("beforeProposalPush", () => {
   it.each<[string, HarnessReviewRead]>([
     ["failed", { outcome: "failed" }],
     ["unavailable", { outcome: "unavailable", reason: "no-gh" }],
-    ["bounded", { outcome: "read", requests: [], complete: false, limit: 100 }],
   ])("opens none after a %s read: unknown is never none", async (_, read) => {
     const { review, created } = reviewWith(read);
 
@@ -248,11 +245,6 @@ describe("beforeProposalPush", () => {
     ["failed", { outcome: "failed" }, "available"],
     ["no-gh", { outcome: "unavailable", reason: "no-gh" }, "absent"],
     ["no-answer", { outcome: "unavailable", reason: "no-answer" }, "available"],
-    [
-      "bounded",
-      { outcome: "read", requests: [], complete: false, limit: 100 },
-      "available",
-    ],
   ])("answers with a missing request after a %s read", async (_, read, gh) => {
     const { review } = reviewWith(read);
 

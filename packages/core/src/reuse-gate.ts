@@ -56,6 +56,14 @@ export class ReuseGate<T> {
     }
   }
 
+  invalidateWhere(matches: (key: string) => boolean): void {
+    for (const key of [...this.settled.keys(), ...this.running.keys()]) {
+      if (matches(key)) {
+        this.invalidate(key);
+      }
+    }
+  }
+
   invalidateAll(): void {
     this.settled.clear();
     for (const key of this.running.keys()) {

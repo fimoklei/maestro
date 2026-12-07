@@ -30,7 +30,6 @@ describe("Harness freshness and failed reads", () => {
     stages: {
       proposal: {
         outcome: "read",
-        bound: null,
         rows: [
           row("pending-proposal", "tdd", "not-yet-proposed", {
             requests: [pullRequest(45)],
@@ -38,7 +37,7 @@ describe("Harness freshness and failed reads", () => {
         ],
       },
       review: { outcome: "unknown" },
-      release: { outcome: "read", rows: [], bound: null },
+      release: { outcome: "read", rows: [] },
     },
   };
 
@@ -249,7 +248,7 @@ describe("Harness freshness and failed reads", () => {
           stages: {
             proposal: { outcome: "unknown" },
             review: { outcome: "unavailable" },
-            release: { outcome: "read", rows: [], bound: null },
+            release: { outcome: "read", rows: [] },
           },
         },
       },
@@ -300,9 +299,9 @@ describe("Harness freshness and failed reads", () => {
         body: {
           ...RELEASED,
           stages: {
-            proposal: { outcome: "read", rows: [], bound: null },
+            proposal: { outcome: "read", rows: [] },
             review: { outcome: "unavailable" },
-            release: { outcome: "read", rows: [], bound: null },
+            release: { outcome: "read", rows: [] },
           },
         },
       },
@@ -333,11 +332,10 @@ describe("Harness freshness and failed reads", () => {
           ...RELEASED,
           releaseState: "pending-release",
           stages: {
-            proposal: { outcome: "read", rows: [], bound: null },
+            proposal: { outcome: "read", rows: [] },
             review: { outcome: "unavailable" },
             release: {
               outcome: "read",
-              bound: null,
               rows: [
                 row("pending-release", "research", "not-yet-released", {
                   change: "addition",
@@ -356,33 +354,5 @@ describe("Harness freshness and failed reads", () => {
     expect(screen.getByRole("row", { name: /research/ })).toHaveTextContent(
       "Addition",
     );
-  });
-
-  it("names the bound a review read filled, without its age", async () => {
-    stubHarnessServer({
-      read: {
-        body: {
-          ...RELEASED,
-          freshness: {
-            outcome: "fetched",
-            lastFetchedAt: "2026-08-03T11:56:00.000Z",
-          },
-          stages: {
-            proposal: { outcome: "read", rows: [], bound: null },
-            review: {
-              outcome: "read",
-              bound: 50,
-              rows: [row("pending-review", "tdd", "waiting-for-review")],
-            },
-            release: { outcome: "read", rows: [], bound: null },
-          },
-        },
-      },
-    });
-    renderHarness();
-
-    expect(
-      await screen.findByText("Read the 50 most recent pull requests"),
-    ).toBeInTheDocument();
   });
 });

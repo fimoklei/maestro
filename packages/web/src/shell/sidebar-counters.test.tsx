@@ -32,7 +32,6 @@ const head = (release: string, latestRelease: string | null) => ({
 const read = (rows: ReturnType<typeof stageRow>[]): HarnessStageRead => ({
   outcome: "read",
   rows,
-  bound: null,
 });
 
 type Reply = { body: unknown; status?: number };

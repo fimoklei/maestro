@@ -18,9 +18,9 @@ const HARNESS: HarnessState = {
   localHeadCommit: "local-head",
   waiting: [],
   stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
+    proposal: { outcome: "read", rows: [] },
+    review: { outcome: "read", rows: [] },
+    release: { outcome: "read", rows: [] },
   },
 };
 
@@ -53,7 +53,7 @@ const IMPORTED_HARNESS: HarnessState = {
   ...HARNESS,
   stages: {
     ...HARNESS.stages,
-    proposal: { outcome: "read", bound: null, rows: [IMPORTED_ROW] },
+    proposal: { outcome: "read", rows: [IMPORTED_ROW] },
   },
 };
 

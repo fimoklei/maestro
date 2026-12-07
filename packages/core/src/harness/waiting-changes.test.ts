@@ -6,9 +6,9 @@ import { waitingChanges } from "./waiting-changes";
 const stages = (
   rows: Partial<Record<keyof HarnessStages, HarnessStageRow[]>>,
 ): HarnessStages => ({
-  proposal: { outcome: "read", rows: rows.proposal ?? [], bound: null },
-  review: { outcome: "read", rows: rows.review ?? [], bound: null },
-  release: { outcome: "read", rows: rows.release ?? [], bound: null },
+  proposal: { outcome: "read", rows: rows.proposal ?? [] },
+  review: { outcome: "read", rows: rows.review ?? [] },
+  release: { outcome: "read", rows: rows.release ?? [] },
 });
 
 const deletion = (

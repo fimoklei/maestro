@@ -28,12 +28,7 @@ export type ReviewRequest = {
 };
 
 export type HarnessReviewRead =
-  | {
-      outcome: "read";
-      requests: ReviewRequest[];
-      complete: boolean;
-      limit: number;
-    }
+  | { outcome: "read"; requests: ReviewRequest[] }
   | { outcome: "failed" }
   | { outcome: "unavailable"; reason: "no-gh" | "no-answer" };
 
@@ -60,7 +55,10 @@ export type NewReviewRequest = {
 };
 
 export interface HarnessReviewPort {
-  readReviews(origin: GitOrigin): Promise<HarnessReviewRead>;
+  readReviews(
+    origin: GitOrigin,
+    branches: readonly string[],
+  ): Promise<HarnessReviewRead>;
   readViewer(origin: GitOrigin): Promise<ViewerRead>;
   createRequest(
     origin: GitOrigin,

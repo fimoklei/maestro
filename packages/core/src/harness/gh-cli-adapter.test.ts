@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GhCliAdapter } from "./gh-cli-adapter";
 
-const REVIEW_READ_LIMIT = 100;
-
 type RunCall = {
   file: string;
   args: string[];
@@ -12,94 +10,123 @@ type RunCall = {
 
 const origin = { host: "github.com", ownerRepo: "fimoklei/harness" };
 
-// From a real `gh pr view --json headRefOid` capture (gh 2.86.0). The list
-// captures below predate the field, so this value is added to both rows.
-const capturedHeadOid = "a7cbf2efbd0eb978503342906593ef81ca724894";
+const BRANCH = "maestro/agent-native-cli";
 
-// Captured verbatim from `gh pr list --json …` (gh 2.86.0), one row kept.
-const mergedRow = {
-  // `author` from `gh pr view 8 --json author` (gh 2.101.0).
-  author: {
-    id: "MDQ6VXNlcjE2OTU3MjU4",
-    is_bot: false,
-    login: "fimoklei",
-    name: "Merks",
-  },
-  baseRefName: "main",
-  headRefName: "maestro/agent-native-cli",
-  headRefOid: capturedHeadOid,
-  headRepository: { id: "R_kgDOT_xZSw", name: "harness", nameWithOwner: "" },
-  headRepositoryOwner: { id: "MDQ6VXNlcjE2OTU3MjU4", login: "fimoklei" },
-  isDraft: false,
-  // From a real `gh pr list --json …,mergedAt` capture of #8 (gh 2.86.0).
-  mergedAt: "2026-09-04T17:30:12Z",
+const mergedNodeWithDeletedBranch = {
   number: 8,
-  reviewDecision: "",
-  reviewRequests: [],
-  state: "MERGED",
-  // `title` from `gh pr view 8 --json title` (gh 2.101.0).
-  title: "Promote skill: agent-native-cli",
   url: "https://github.com/fimoklei/harness/pull/8",
-};
-
-// Same capture against `cli/cli`: an open request from a fork.
-const openForkRow = {
-  // `author` from `gh pr view 14398 --repo cli/cli --json author` (gh 2.101.0).
-  author: {
-    id: "MDQ6VXNlcjMwMDI1OA==",
-    is_bot: false,
-    login: "timmattison",
-    name: "Tim Mattison",
-  },
-  baseRefName: "trunk",
-  headRefName: "issue-12195",
-  headRefOid: capturedHeadOid,
-  headRepository: { id: "R_kgDOUSrCEg", name: "cli", nameWithOwner: "" },
-  headRepositoryOwner: {
-    id: "MDQ6VXNlcjMwMDI1OA==",
-    name: "Tim Mattison",
-    login: "timmattison",
-  },
+  state: "MERGED",
+  mergedAt: "2026-09-04T17:30:12Z",
   isDraft: false,
-  mergedAt: null,
-  number: 14398,
-  reviewDecision: "REVIEW_REQUIRED",
-  reviewRequests: [{ __typename: "User", login: "sergiou87" }],
-  state: "OPEN",
-  // `title` from `gh pr view 14398 --repo cli/cli --json title` (gh 2.101.0).
-  title: "Check for merged state when viewing a PR via the issues command",
-  url: "https://github.com/cli/cli/pull/14398",
-};
-
-// Captured verbatim from `gh pr list --repo fimoklei/maestro --json …,author`
-// (gh 2.101.0): an app's request carries no id or name, and its login a prefix.
-const botRow = {
-  author: { is_bot: true, login: "app/renovate" },
+  reviewDecision: null,
+  reviewRequests: {
+    pageInfo: {
+      hasNextPage: false,
+    },
+    nodes: [],
+  },
+  headRefName: "maestro/agent-native-cli",
+  headRefOid: "a7cbf2efbd0eb978503342906593ef81ca724894",
   baseRefName: "main",
-  headRefName: "renovate/lock-file-maintenance",
-  headRefOid: "288de9ad86de66312b374bb21d5a14849f5062d5",
   headRepository: {
-    id: "R_kgDOSsMVOQ",
-    name: "maestro",
-    nameWithOwner: "fimoklei/maestro",
+    name: "harness",
   },
   headRepositoryOwner: {
-    id: "MDQ6VXNlcjE2OTU3MjU4",
     login: "fimoklei",
-    name: "Merks",
   },
-  isDraft: false,
-  mergedAt: null,
-  number: 1307,
-  reviewDecision: "",
-  reviewRequests: [],
-  state: "OPEN",
-  // `title` from `gh pr view 1307 --repo fimoklei/maestro --json title` (gh 2.101.0).
-  title: "chore(deps): lock file maintenance",
-  url: "https://github.com/fimoklei/maestro/pull/1307",
+  author: {
+    __typename: "User",
+    login: "fimoklei",
+  },
+  title: "Promote skill: agent-native-cli",
 };
 
-function fakeRun(stdout: string) {
+const openForkNode = {
+  number: 15268,
+  url: "https://github.com/cli/cli/pull/15268",
+  state: "OPEN",
+  mergedAt: null,
+  isDraft: false,
+  reviewDecision: "REVIEW_REQUIRED",
+  reviewRequests: {
+    pageInfo: {
+      hasNextPage: false,
+    },
+    nodes: [
+      {
+        requestedReviewer: {
+          __typename: "User",
+          login: "sergiou87",
+        },
+      },
+      {
+        requestedReviewer: null,
+      },
+    ],
+  },
+  headRefName: "bagtoad/ma-09-scoped-ssh",
+  headRefOid: "8664c6f9a4eeea25ddca7b81c87ed86e329e453a",
+  baseRefName: "bagtoad/ma-08-owner-bindings",
+  headRepository: {
+    name: "cli",
+  },
+  headRepositoryOwner: {
+    login: "cli",
+  },
+  author: {
+    __typename: "User",
+    login: "BagToad",
+  },
+  title:
+    "Add opt-in scoped SSH routing (`--ssh-host` inside `[includeIf]`) and `gh auth git-ssh`",
+};
+
+const botNode = {
+  number: 2133,
+  url: "https://github.com/fimoklei/maestro/pull/2133",
+  state: "OPEN",
+  mergedAt: null,
+  isDraft: false,
+  reviewDecision: null,
+  reviewRequests: {
+    pageInfo: {
+      hasNextPage: false,
+    },
+    nodes: [],
+  },
+  headRefName: "renovate/dev-tooling",
+  headRefOid: "7a988968be73e83e7a1d1cf08f9fb32cc26240c9",
+  baseRefName: "main",
+  headRepository: {
+    name: "maestro",
+  },
+  headRepositoryOwner: {
+    login: "fimoklei",
+  },
+  author: {
+    __typename: "Bot",
+    login: "renovate",
+  },
+  title: "chore(deps): update dev tooling",
+};
+
+const answerOf = (
+  ...branches: { nodes: unknown[]; hasNextPage?: boolean }[]
+): string =>
+  JSON.stringify({
+    data: {
+      repository: Object.fromEntries(
+        branches.map(({ nodes, hasNextPage = false }, index) => [
+          `b${index}`,
+          { pageInfo: { hasNextPage }, nodes },
+        ]),
+      ),
+    },
+  });
+
+const answer = (...nodes: unknown[]): string => answerOf({ nodes });
+
+function fakeRun(stdout: string | ((args: string[]) => string)) {
   const calls: RunCall[] = [];
   const run = async (
     file: string,
@@ -107,7 +134,10 @@ function fakeRun(stdout: string) {
     options: { env: NodeJS.ProcessEnv; timeout?: number },
   ) => {
     calls.push({ file, args, env: options.env, timeout: options.timeout });
-    return { stdout, stderr: "" };
+    return {
+      stdout: typeof stdout === "string" ? stdout : stdout(args),
+      stderr: "",
+    };
   };
   return { calls, run };
 }
@@ -128,41 +158,127 @@ function failingRun(error: unknown) {
 const exitError = (code: number, stderr: string) =>
   Object.assign(new Error("gh failed"), { code, stdout: "", stderr });
 
-describe("GhCliAdapter", () => {
-  it("reads every request in one batched, bounded, all-state call", async () => {
-    const { calls, run } = fakeRun(JSON.stringify([mergedRow]));
+const readOne = async (node: unknown) => {
+  const { run } = fakeRun(answer(node));
+  return await new GhCliAdapter({ run }).readReviews(origin, [BRANCH]);
+};
 
-    await new GhCliAdapter({ run }).readReviews(origin);
+const branchesAsked = (args: string[]): string[] =>
+  args
+    .filter((arg) => /^b\d+=/.test(arg))
+    .map((arg) => arg.slice(arg.indexOf("=") + 1));
+
+const answerPerBranch = (args: string[]): string =>
+  answerOf(
+    ...branchesAsked(args).map((branch, index) => ({
+      nodes: [
+        {
+          ...mergedNodeWithDeletedBranch,
+          number: (Number(branch.split("-").at(-1)) + 1) * 1000 + index,
+          headRefName: branch,
+        },
+      ],
+    })),
+  );
+
+describe("GhCliAdapter.readReviews", () => {
+  it("asks for the given branches' requests in every state, in one GraphQL call to the origin", async () => {
+    const { calls, run } = fakeRun(answerOf({ nodes: [] }, { nodes: [] }));
+
+    await new GhCliAdapter({ run }).readReviews(origin, [
+      "maestro/tdd",
+      "maestro/prompt.review",
+    ]);
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.file).toBe("gh");
-    expect(calls[0]?.args).toEqual([
-      "pr",
-      "list",
-      "--repo",
-      "fimoklei/harness",
-      "--state",
-      "all",
-      "--limit",
-      String(REVIEW_READ_LIMIT),
-      "--json",
-      "number,url,state,mergedAt,isDraft,reviewDecision,reviewRequests,headRefName,headRefOid,baseRefName,headRepository,headRepositoryOwner,author,title",
+    const args = calls[0]?.args ?? [];
+    expect(args.slice(0, 2)).toEqual(["api", "graphql"]);
+    expect(args).toContain("owner=fimoklei");
+    expect(args).toContain("name=harness");
+    expect(branchesAsked(args)).toEqual([
+      "maestro/tdd",
+      "maestro/prompt.review",
     ]);
+    const query = args.find((arg) => arg.startsWith("query=")) ?? "";
+    expect(query).toContain("states: [OPEN, CLOSED, MERGED]");
+    expect(query).not.toContain("maestro/tdd");
+    expect(query).toContain("$b1: String!");
+    expect(query).toContain("headRefName: $b1");
+  });
+
+  it("asks once per branch however often a caller names it", async () => {
+    const { calls, run } = fakeRun(answerOf({ nodes: [] }));
+
+    await new GhCliAdapter({ run }).readReviews(origin, [BRANCH, BRANCH]);
+
+    expect(branchesAsked(calls[0]?.args ?? [])).toEqual([BRANCH]);
+  });
+
+  it("answers no branches with no requests, asking gh nothing", async () => {
+    const { calls, run } = fakeRun("");
+
+    const result = await new GhCliAdapter({ run }).readReviews(origin, []);
+
+    expect(result).toEqual({ outcome: "read", requests: [] });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("reads more branches than one call carries in several calls, each request once", async () => {
+    const branches = Array.from(
+      { length: 120 },
+      (_, index) => `maestro/skill-${index}`,
+    );
+    const { calls, run } = fakeRun(answerPerBranch);
+
+    const result = await new GhCliAdapter({ run }).readReviews(
+      origin,
+      branches,
+    );
+
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.flatMap((call) => branchesAsked(call.args)).sort()).toEqual(
+      [...branches].sort(),
+    );
+    expect(
+      result.outcome === "read"
+        ? result.requests.map((request) => request.headBranch).sort()
+        : [],
+    ).toEqual([...branches].sort());
+  });
+
+  it("fails the whole read when one of several calls fails", async () => {
+    const branches = Array.from(
+      { length: 120 },
+      (_, index) => `maestro/skill-${index}`,
+    );
+    let call = 0;
+    const { run } = fakeRun((args) => {
+      call += 1;
+      return call === 2 ? "not json" : answerPerBranch(args);
+    });
+
+    const result = await new GhCliAdapter({ run }).readReviews(
+      origin,
+      branches,
+    );
+
+    expect(result).toEqual({ outcome: "failed" });
   });
 
   it("disables prompts and bounds execution time", async () => {
-    const { calls, run } = fakeRun("[]");
+    const { calls, run } = fakeRun(answer());
 
-    await new GhCliAdapter({ run }).readReviews(origin);
+    await new GhCliAdapter({ run }).readReviews(origin, [BRANCH]);
 
     expect(calls[0]?.env.GH_PROMPT_DISABLED).toBe("1");
     expect(calls[0]?.timeout).toBeGreaterThan(0);
   });
 
   it("passes ambient environment and no credential of its own", async () => {
-    const { calls, run } = fakeRun("[]");
+    const { calls, run } = fakeRun(answer());
 
-    await new GhCliAdapter({ run }).readReviews(origin);
+    await new GhCliAdapter({ run }).readReviews(origin, [BRANCH]);
 
     const added = Object.entries(calls[0]?.env ?? {}).filter(
       ([key, value]) => process.env[key] !== value,
@@ -174,71 +290,151 @@ describe("GhCliAdapter", () => {
   });
 
   it("never sends a request to a host other than github.com", async () => {
-    const { calls, run } = fakeRun("[]");
+    const { calls, run } = fakeRun(answer());
 
-    const result = await new GhCliAdapter({ run }).readReviews({
-      host: "github.example.com",
-      ownerRepo: "acme/harness",
-    });
+    const result = await new GhCliAdapter({ run }).readReviews(
+      { host: "github.example.com", ownerRepo: "acme/harness" },
+      [BRANCH],
+    );
 
     expect(result).toEqual({ outcome: "unavailable", reason: "no-gh" });
     expect(calls).toHaveLength(0);
   });
 
-  it("turns a captured row into typed review facts", async () => {
-    const { run } = fakeRun(JSON.stringify([openForkRow]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+  it("turns a captured node into typed review facts, skipping a reviewer GitHub hides", async () => {
+    const result = await readOne(openForkNode);
 
     expect(result).toEqual({
       outcome: "read",
-      complete: true,
-      limit: REVIEW_READ_LIMIT,
       requests: [
         {
-          number: 14398,
-          url: "https://github.com/cli/cli/pull/14398",
+          number: 15268,
+          url: "https://github.com/cli/cli/pull/15268",
           state: "open",
           draft: false,
           decision: "review-required",
           reviewers: [{ kind: "user", login: "sergiou87" }],
-          headOwner: "timmattison",
+          headOwner: "cli",
           headRepo: "cli",
-          headBranch: "issue-12195",
-          headCommit: capturedHeadOid,
-          baseBranch: "trunk",
-          author: "timmattison",
-          title:
-            "Check for merged state when viewing a PR via the issues command",
+          headBranch: "bagtoad/ma-09-scoped-ssh",
+          headCommit: "8664c6f9a4eeea25ddca7b81c87ed86e329e453a",
+          baseBranch: "bagtoad/ma-08-owner-bindings",
+          author: "BagToad",
+          title: openForkNode.title,
         },
       ],
     });
   });
 
-  it("reads an empty review decision as no verdict, and MERGED as merged", async () => {
-    const { run } = fakeRun(JSON.stringify([mergedRow]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+  it("finds a merged request whose branch GitHub deleted, with no verdict", async () => {
+    const result = await readOne(mergedNodeWithDeletedBranch);
 
     expect(result).toMatchObject({
       outcome: "read",
-      requests: [{ state: "merged", decision: null, reviewers: [] }],
+      requests: [
+        {
+          number: 8,
+          state: "merged",
+          decision: null,
+          reviewers: [],
+          headBranch: BRANCH,
+        },
+      ],
     });
   });
 
-  it("names a requested team by its organisation and slug", async () => {
+  it("reads every request a branch carried", async () => {
     const { run } = fakeRun(
-      JSON.stringify([
-        {
-          ...openForkRow,
-          reviewRequests: [
-            { __typename: "Team", name: "Core", slug: "acme/core" },
-          ],
-        },
-      ]),
+      answer(mergedNodeWithDeletedBranch, {
+        ...mergedNodeWithDeletedBranch,
+        number: 15,
+      }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
+
+    expect(result).toMatchObject({
+      outcome: "read",
+      requests: [{ number: 8 }, { number: 15 }],
+    });
+  });
+
+  it("fails the read when a branch has more requests than one answer holds, never reading part", async () => {
+    const { run } = fakeRun(
+      answerOf({ nodes: [mergedNodeWithDeletedBranch], hasNextPage: true }),
+    );
+
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
+
+    expect(result).toEqual({ outcome: "failed" });
+  });
+
+  it("fails the read when a request has more reviewers than one answer holds", async () => {
+    const result = await readOne({
+      ...openForkNode,
+      reviewRequests: {
+        ...openForkNode.reviewRequests,
+        pageInfo: { hasNextPage: true },
+      },
+    });
+
+    expect(result).toEqual({ outcome: "failed" });
+  });
+
+  it("fails the read when the answer leaves out a branch it was asked for", async () => {
+    const { run } = fakeRun(answerOf({ nodes: [] }));
+
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      "maestro/tdd",
+      "maestro/review",
+    ]);
+
+    expect(result).toEqual({ outcome: "failed" });
+  });
+
+  it("fails the read on a requested user without a login", async () => {
+    const result = await readOne({
+      ...openForkNode,
+      reviewRequests: {
+        pageInfo: { hasNextPage: false },
+        nodes: [{ requestedReviewer: { __typename: "User" } }],
+      },
+    });
+
+    expect(result).toEqual({ outcome: "failed" });
+  });
+
+  it("fails the read on an origin that names no single repository", async () => {
+    const { calls, run } = fakeRun(answer());
+
+    const result = await new GhCliAdapter({ run }).readReviews(
+      { host: "github.com", ownerRepo: "fimoklei/harness/extra" },
+      [BRANCH],
+    );
+
+    expect(result).toEqual({ outcome: "failed" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("names a requested team by its organisation and slug", async () => {
+    const result = await readOne({
+      ...openForkNode,
+      reviewRequests: {
+        pageInfo: { hasNextPage: false },
+        nodes: [
+          {
+            requestedReviewer: {
+              __typename: "Team",
+              combinedSlug: "acme/core",
+            },
+          },
+        ],
+      },
+    });
 
     expect(result).toMatchObject({
       requests: [{ reviewers: [{ kind: "team", slug: "acme/core" }] }],
@@ -246,27 +442,19 @@ describe("GhCliAdapter", () => {
   });
 
   it("reads an app's request with its prefixed login, so a bot's row never fails the read", async () => {
-    const { run } = fakeRun(JSON.stringify([botRow]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne(botNode);
 
     expect(result).toMatchObject({
       outcome: "read",
-      requests: [{ number: 1307, author: "app/renovate" }],
+      requests: [{ number: 2133, author: "app/renovate" }],
     });
   });
 
-  // Captured from `gh pr list --repo EficodeDemoOrg/mythapi-demo --json …,author` (gh 2.101.0).
   it("reads a deleted account's request as ghost's", async () => {
-    const author = {
-      id: "MDQ6VXNlcjEwMTM3",
-      is_bot: false,
-      login: "ghost",
-      name: "Deleted user",
-    };
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, author }]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne({
+      ...mergedNodeWithDeletedBranch,
+      author: { __typename: "User", login: "ghost" },
+    });
 
     expect(result).toMatchObject({
       outcome: "read",
@@ -274,13 +462,11 @@ describe("GhCliAdapter", () => {
     });
   });
 
-  // gh 2.101.0 `api/queries_issue.go`: a null GraphQL author marshals as an
-  // id-less app with an empty slug.
   it("reads a request with no author as ghost's", async () => {
-    const author = { is_bot: true, login: "app/" };
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, author }]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne({
+      ...mergedNodeWithDeletedBranch,
+      author: null,
+    });
 
     expect(result).toMatchObject({
       outcome: "read",
@@ -289,16 +475,19 @@ describe("GhCliAdapter", () => {
   });
 
   it.each([
-    ["an author login carrying prose", { login: "run this\nnow" }],
-    ["an author login with a path", { login: "app/../x" }],
-    ["an empty author login", { login: "" }],
-    ["an app login with an empty slug and a path", { login: "app//x" }],
-    ["an author login of 40 characters", { login: "a".repeat(40) }],
-    ["a missing author", null],
+    [
+      "an author login carrying prose",
+      { __typename: "User", login: "run this\nnow" },
+    ],
+    ["an app login with a path", { __typename: "Bot", login: "../x" }],
+    ["an empty author login", { __typename: "User", login: "" }],
+    [
+      "an author login of 40 characters",
+      { __typename: "User", login: "a".repeat(40) },
+    ],
+    ["a missing author", undefined],
   ])("fails the read on %s", async (_, author) => {
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, author }]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne({ ...mergedNodeWithDeletedBranch, author });
 
     expect(result).toEqual({ outcome: "failed" });
   });
@@ -307,70 +496,58 @@ describe("GhCliAdapter", () => {
     ["a missing title", undefined],
     ["a title that is not text", 42],
   ])("fails the read on %s", async (_, title) => {
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, title }]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne({ ...mergedNodeWithDeletedBranch, title });
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
-  it("reads an empty array as a complete answer of none", async () => {
-    const { run } = fakeRun("[]");
+  it("reads a branch without requests as a complete answer of none", async () => {
+    const { run } = fakeRun(answer());
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
-    expect(result).toEqual({
-      outcome: "read",
-      requests: [],
-      complete: true,
-      limit: REVIEW_READ_LIMIT,
-    });
-  });
-
-  it("reports an answer that filled its bound as incomplete", async () => {
-    const rows = Array.from({ length: REVIEW_READ_LIMIT }, (_, index) => ({
-      ...mergedRow,
-      number: index + 1,
-    }));
-    const { run } = fakeRun(JSON.stringify(rows));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
-
-    expect(result).toMatchObject({ outcome: "read", complete: false });
+    expect(result).toEqual({ outcome: "read", requests: [] });
   });
 
   it("fails the read on output that is not JSON", async () => {
     const { run } = fakeRun("To get started with GitHub CLI, please run:");
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
-  it("fails the whole read when one row fails the shape", async () => {
+  it("fails the whole read when one node fails the shape", async () => {
     const { run } = fakeRun(
-      JSON.stringify([mergedRow, { ...openForkRow, url: 42 }]),
+      answer(mergedNodeWithDeletedBranch, { ...openForkNode, url: 42 }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
-  it("fails the read on a state gh has never printed", async () => {
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, state: "DRAFT" }]));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+  it("fails the read on a state GitHub has never answered", async () => {
+    const result = await readOne({
+      ...mergedNodeWithDeletedBranch,
+      state: "DRAFT",
+    });
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
   it("reads CLOSED without a merge time as closed", async () => {
-    const { run } = fakeRun(
-      JSON.stringify([{ ...mergedRow, state: "CLOSED", mergedAt: null }]),
-    );
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await readOne({
+      ...mergedNodeWithDeletedBranch,
+      state: "CLOSED",
+      mergedAt: null,
+    });
 
     expect(result).toMatchObject({ requests: [{ state: "closed" }] });
   });
@@ -383,13 +560,20 @@ describe("GhCliAdapter", () => {
     "reads state %s with mergedAt %s as %s, never failing the read over the disagreement",
     async (state, mergedAt, reading) => {
       const { run } = fakeRun(
-        JSON.stringify([
-          { ...mergedRow, state, mergedAt },
-          { ...mergedRow, number: 9, state: "OPEN", mergedAt: null },
-        ]),
+        answer(
+          { ...mergedNodeWithDeletedBranch, state, mergedAt },
+          {
+            ...mergedNodeWithDeletedBranch,
+            number: 9,
+            state: "OPEN",
+            mergedAt: null,
+          },
+        ),
       );
 
-      const result = await new GhCliAdapter({ run }).readReviews(origin);
+      const result = await new GhCliAdapter({ run }).readReviews(origin, [
+        BRANCH,
+      ]);
 
       expect(result).toMatchObject({
         outcome: "read",
@@ -400,12 +584,15 @@ describe("GhCliAdapter", () => {
 
   it("fails the read on a request url outside github.com", async () => {
     const { run } = fakeRun(
-      JSON.stringify([
-        { ...mergedRow, url: "javascript:alert(1)//github.com/a/b/pull/1" },
-      ]),
+      answer({
+        ...mergedNodeWithDeletedBranch,
+        url: "javascript:alert(1)//github.com/a/b/pull/1",
+      }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
@@ -423,21 +610,29 @@ describe("GhCliAdapter", () => {
     ["a head branch part starting with a dot", { headRefName: "maestro/.x" }],
     ["a base branch that is a lone @", { baseRefName: "@" }],
   ])("fails the read on %s", async (_, over) => {
-    const { run } = fakeRun(JSON.stringify([{ ...mergedRow, ...over }]));
+    const { run } = fakeRun(
+      answer({ ...mergedNodeWithDeletedBranch, ...over }),
+    );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
   it("reads a branch name git accepts, dots and @ included", async () => {
     const { run } = fakeRun(
-      JSON.stringify([
-        { ...mergedRow, headRefName: "maestro/v1.2@x", baseRefName: "main" },
-      ]),
+      answer({
+        ...mergedNodeWithDeletedBranch,
+        headRefName: "maestro/v1.2@x",
+        baseRefName: "main",
+      }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toMatchObject({
       requests: [{ headBranch: "maestro/v1.2@x", baseBranch: "main" }],
@@ -446,10 +641,12 @@ describe("GhCliAdapter", () => {
 
   it("fails the read on a head commit that is not a full object name", async () => {
     const { run } = fakeRun(
-      JSON.stringify([{ ...mergedRow, headRefOid: "a7cbf2e" }]),
+      answer({ ...mergedNodeWithDeletedBranch, headRefOid: "a7cbf2e" }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
@@ -459,7 +656,9 @@ describe("GhCliAdapter", () => {
       Object.assign(new Error("spawn gh ENOENT"), { code: "ENOENT" }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "unavailable", reason: "no-gh" });
   });
@@ -472,7 +671,9 @@ describe("GhCliAdapter", () => {
       ),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "unavailable", reason: "no-answer" });
   });
@@ -485,7 +686,9 @@ describe("GhCliAdapter", () => {
       ),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "unavailable", reason: "no-answer" });
   });
@@ -495,7 +698,9 @@ describe("GhCliAdapter", () => {
       Object.assign(new Error("timed out"), { killed: true, stderr: "" }),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "unavailable", reason: "no-answer" });
   });
@@ -508,7 +713,9 @@ describe("GhCliAdapter", () => {
       ),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
@@ -521,11 +728,28 @@ describe("GhCliAdapter", () => {
       ),
     );
 
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
 
     expect(result).toEqual({ outcome: "failed" });
   });
 
+  it("lets no word of gh's own output cross the port", async () => {
+    const stderr =
+      "HTTP 401: Bad credentials at https://api.github.com/graphql";
+    const { run } = failingRun(exitError(1, stderr));
+
+    const result = await new GhCliAdapter({ run }).readReviews(origin, [
+      BRANCH,
+    ]);
+
+    expect(JSON.stringify(result)).not.toContain("Bad credentials");
+    expect(JSON.stringify(result)).not.toContain("api.github.com");
+  });
+});
+
+describe("GhCliAdapter writes", () => {
   it("opens a request over a named branch, never the current one", async () => {
     const { calls, run } = fakeRun(
       "https://github.com/fimoklei/harness/pull/9\n",
@@ -711,19 +935,7 @@ describe("GhCliAdapter", () => {
 
     expect(JSON.stringify(result)).not.toContain("personal access token");
   });
-
-  it("lets no word of gh's own output cross the port", async () => {
-    const stderr =
-      "HTTP 401: Bad credentials at https://api.github.com/graphql";
-    const { run } = failingRun(exitError(1, stderr));
-
-    const result = await new GhCliAdapter({ run }).readReviews(origin);
-
-    expect(JSON.stringify(result)).not.toContain("Bad credentials");
-    expect(JSON.stringify(result)).not.toContain("api.github.com");
-  });
 });
-
 describe("GhCliAdapter.readViewer", () => {
   // Captured verbatim from `gh api --hostname github.com user --jq '{login}'`
   // (gh 2.101.0).

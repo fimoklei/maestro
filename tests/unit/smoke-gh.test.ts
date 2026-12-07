@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  cannedPullList,
+  cannedPullRead,
   ghPullsPath,
   ghWriteRefusal,
 } from "../../scripts/smoke-gh.mjs";
@@ -33,23 +33,55 @@ describe("ghWriteRefusal", () => {
   });
 });
 
-describe("cannedPullList", () => {
+const branchRead = (...branches: string[]) => [
+  "api",
+  "graphql",
+  "-f",
+  "query=query($owner: String!) { repository { b0: pullRequests { nodes { number } } } }",
+  "-f",
+  "owner=fimoklei",
+  "-f",
+  "name=maestro-fixture-harness",
+  ...branches.flatMap((branch, index) => ["-f", `b${index}=${branch}`]),
+];
+
+describe("cannedPullRead", () => {
   const sandbox = mkdtempSync(join(tmpdir(), "smoke-gh-"));
   const pulls = ghPullsPath(sandbox);
-  writeFileSync(pulls, "[]\n");
+  writeFileSync(
+    pulls,
+    JSON.stringify([
+      { number: 45, headRefName: "maestro/commit-message" },
+      { number: 46, headRefName: "maestro/tdd" },
+    ]),
+  );
 
-  it("answers gh pr list from the file a scenario wrote", () => {
-    expect(cannedPullList(["pr", "list", "--json", "number"], pulls)).toBe(
-      "[]\n",
+  it("answers each branch asked with the requests a scenario wrote for it", () => {
+    const answer = cannedPullRead(
+      branchRead("maestro/tdd", "maestro/research"),
+      pulls,
     );
+
+    expect(JSON.parse(answer ?? "null")).toEqual({
+      data: {
+        repository: {
+          b0: {
+            pageInfo: { hasNextPage: false },
+            nodes: [{ number: 46, headRefName: "maestro/tdd" }],
+          },
+          b1: { pageInfo: { hasNextPage: false }, nodes: [] },
+        },
+      },
+    });
   });
 
   it.each([
-    [["pr", "list"], join(sandbox, "absent.json")],
-    [["pr", "list"], undefined],
+    [branchRead("maestro/tdd"), join(sandbox, "absent.json")],
+    [branchRead("maestro/tdd"), undefined],
     [["api", "user"], pulls],
+    [["pr", "list"], pulls],
   ])("leaves gh %j to the real gh", (args, file) => {
-    expect(cannedPullList(args, file)).toBeNull();
+    expect(cannedPullRead(args, file)).toBeNull();
   });
 });
 
@@ -68,17 +100,26 @@ describe("smoke-gh command", () => {
 
   it("prints the canned pull requests instead of asking GitHub", () => {
     const sandbox = mkdtempSync(join(tmpdir(), "smoke-gh-"));
-    writeFileSync(ghPullsPath(sandbox), '[{"number":45}]');
-    const result = spawnSync(process.execPath, [SCRIPT, "pr", "list"], {
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        MAESTRO_SMOKE_REAL_GH: "/usr/bin/false",
-        MAESTRO_SMOKE_GH_PULLS: ghPullsPath(sandbox),
+    writeFileSync(
+      ghPullsPath(sandbox),
+      '[{"number":45,"headRefName":"maestro/tdd"}]',
+    );
+    const result = spawnSync(
+      process.execPath,
+      [SCRIPT, ...branchRead("maestro/tdd")],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          MAESTRO_SMOKE_REAL_GH: "/usr/bin/false",
+          MAESTRO_SMOKE_GH_PULLS: ghPullsPath(sandbox),
+        },
       },
-    });
+    );
     expect(result.status).toBe(0);
-    expect(result.stdout).toBe('[{"number":45}]');
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      data: { repository: { b0: { nodes: [{ number: 45 }] } } },
+    });
   });
 
   it("hands a read to the real gh and keeps its exit code", () => {

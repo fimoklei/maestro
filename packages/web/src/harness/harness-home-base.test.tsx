@@ -131,9 +131,9 @@ describe("Harness home base", () => {
         body: {
           ...RELEASED,
           stages: {
-            proposal: { outcome: "read", rows: [], bound: null },
+            proposal: { outcome: "read", rows: [] },
             review: { outcome: "unavailable" },
-            release: { outcome: "read", rows: [], bound: null },
+            release: { outcome: "read", rows: [] },
           },
         },
       },
@@ -922,7 +922,6 @@ describe("Harness home base", () => {
           stages: {
             proposal: {
               outcome: "read",
-              bound: null,
               rows: [
                 row("pending-proposal", "tdd", "not-yet-proposed", {
                   alsoIn: null,
@@ -930,7 +929,7 @@ describe("Harness home base", () => {
               ],
             },
             review: { outcome: "unavailable" },
-            release: { outcome: "read", rows: [], bound: null },
+            release: { outcome: "read", rows: [] },
           },
         },
       },

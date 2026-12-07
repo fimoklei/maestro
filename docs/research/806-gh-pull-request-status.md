@@ -401,6 +401,37 @@ and exits 0. Without a sign-in it prints the `gh auth login` hint and exits
 **4**, as in §3. `--hostname` keeps the call on github.com whatever host `gh`
 defaults to; `--jq` keeps every other profile field out of the process.
 
+## 7. The read by branch (measured 2026-12-07, `gh` 2.101.0, #2158)
+
+`fimoklei/harness` held 118 pull requests, so the capped `pr list` of §1
+read only part of it. The read now asks for the requests of named branches,
+one alias per branch, in one `gh api graphql` call (branch names travel as
+`-f` variables, never in the query text):
+
+```graphql
+b0: pullRequests(headRefName: $b0, states: [OPEN, CLOSED, MERGED], first: 100) {
+  pageInfo { hasNextPage } nodes { ...Request }
+}
+```
+
+- `maestro/agent-native-cli`, deleted on GitHub (`branches/…` answers 404),
+  still returns #8 and #15, both `MERGED`: `headRefName` matches the name the
+  request recorded, not a live branch.
+- A branch with no request returns `nodes: []` and exit 0.
+- `cli/cli`'s `trunk` carries over 100 requests and answers
+  `hasNextPage: true`; the adapter fails that read rather than keep part.
+- Field shapes differ from `pr list --json`: `reviewDecision` is `null`,
+  not `""`, when there is no verdict; `author` is
+  `{__typename, login}`, with `Bot` and login `renovate` where `pr list`
+  printed `app/renovate`; a deleted account is `User` `ghost`;
+  `requestedReviewer` is `null` for a reviewer the viewer cannot see
+  (cli/cli #15268, where `pr list` printed one reviewer of two).
+- A team reviewer is read as `combinedSlug` (`org/team`), per the GraphQL
+  schema; no public repository showed one to this account, so it is not
+  captured.
+- 121 branches in three calls of up to 50 answered in 0.9 s; GitHub's node
+  limit allows 50 aliases × (100 requests × 20 reviewers).
+
 ## Commands, for re-running
 
 ```sh
@@ -425,6 +456,12 @@ gh api rate_limit
 gh api --hostname github.com user --jq '{login}'
 GH_CONFIG_DIR=$(mktemp -d) GH_TOKEN= GITHUB_TOKEN= gh api --hostname github.com user --jq '{login}'   # exit 4
 git ls-remote https://github.com/fimoklei/harness.git 'refs/heads/maestro/*'
+
+# §7 — the read by branch (#2158); Q is the query of packages/core/src/harness/gh-cli-adapter.ts for two branches
+gh api graphql -f query="$Q" -f owner=fimoklei -f name=harness -f b0=maestro/agent-native-cli -f b1=maestro/does-not-exist-xyz
+gh api graphql -f query="$Q" -f owner=fimoklei -f name=maestro -f b0=renovate/dev-tooling -f b1=fix/deploy-refusal-update-target-copy
+gh api graphql -f query="$Q" -f owner=cli -f name=cli -f b0=bagtoad/ma-09-scoped-ssh -f b1=trunk
+gh api repos/fimoklei/harness/branches/maestro/agent-native-cli   # 404: deleted
 
 # §6 — help output only, no live write
 gh pr create --help

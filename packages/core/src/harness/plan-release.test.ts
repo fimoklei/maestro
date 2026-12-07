@@ -38,8 +38,6 @@ function buildRead(
         ({
           outcome: "read",
           requests: [],
-          complete: true,
-          limit: 100,
         }) as const,
       readViewer: async () => ({ outcome: "read", login: "fimoklei" }) as const,
     },

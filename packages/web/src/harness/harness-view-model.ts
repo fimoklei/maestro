@@ -31,10 +31,7 @@ const reviewMeta = (read: HarnessStageRead): string | null => {
   if (read.outcome === "unknown") {
     return "Review status unknown";
   }
-  // A read that filled its bound names it: it saw that much and no more.
-  return read.bound === null
-    ? null
-    : `Read the ${read.bound} most recent pull requests`;
+  return null;
 };
 
 const releaseMeta = (read: HarnessStageRead, state: HarnessState): Copy => {

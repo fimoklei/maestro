@@ -519,11 +519,7 @@ describe("stageReadNotice", () => {
 
   it("shows nothing for a stage that was read", () => {
     expect(
-      stageReadNotice(
-        { outcome: "read", rows: [], bound: null },
-        "Read just now",
-        retry,
-      ),
+      stageReadNotice({ outcome: "read", rows: [] }, "Read just now", retry),
     ).toBeNull();
   });
 });

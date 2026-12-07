@@ -146,7 +146,7 @@ export type HarnessStageRow = {
 };
 
 export type HarnessStageRead =
-  | { outcome: "read"; rows: HarnessStageRow[]; bound: number | null }
+  | { outcome: "read"; rows: HarnessStageRow[] }
   | { outcome: "unknown" }
   | { outcome: "unavailable" };
 
@@ -185,7 +185,7 @@ export const buildStages = (input: StageInput): HarnessStages => {
   const matches = matchRequests(input);
   const review = reviewStage(input, matches);
   const proposal = proposalStage(input, matches);
-  return withCrossStage({ proposal, review, release }, input, matches);
+  return withCrossStage({ proposal, review, release });
 };
 
 type Matches = Map<string, ReviewRequest[]>;
@@ -221,6 +221,24 @@ const matchRequests = ({
     );
   }
   return matches;
+};
+
+export const reviewBranches = (
+  trees: HarnessMovementTrees | null,
+  release: ReleaseMovement[] | null,
+): string[] => {
+  const previous = (release ?? []).flatMap((movement) =>
+    movement.type === "categories" || movement.previousName === undefined
+      ? []
+      : [{ type: movement.type, name: movement.previousName }],
+  );
+  return [
+    ...new Set(
+      [...everyPrimitive(trees, release), ...previous, CATEGORIES_SUBJECT].map(
+        subjectBranch,
+      ),
+    ),
+  ];
 };
 
 const everyPrimitive = (
@@ -275,7 +293,7 @@ const waitFor = (
   matches: Matches,
   subject: ProposalSubject,
 ): string | null =>
-  isCompleteRead(review) ? waitingOn(openOf(matches, subject), viewer) : null;
+  isRead(review) ? waitingOn(openOf(matches, subject), viewer) : null;
 
 const blankRow = (
   stage: HarnessStage,
@@ -344,14 +362,10 @@ const openRequestsFor = (
         proposes(origin, defaultBranch, subject)(request),
       ),
   );
-  return open.length === 0 && !review.complete
-    ? unknown
-    : {
-        openRequests: open
-          .map((request) => request.number)
-          .sort((a, b) => a - b),
-        openByOther: open.some((request) => isOthers(request, viewer)),
-      };
+  return {
+    openRequests: open.map((request) => request.number).sort((a, b) => a - b),
+    openByOther: open.some((request) => isOthers(request, viewer)),
+  };
 };
 
 export const newestMerged = (
@@ -384,7 +398,6 @@ const releaseStage = (input: StageInput): HarnessStageRead => {
   }
   return {
     outcome: "read",
-    bound: null,
     rows: release.map((movement) => ({
       ...blankRow(
         "pending-release",
@@ -410,7 +423,7 @@ const currentProposal = (
   branch: HarnessPromoteRef | undefined,
   remote: string | null,
   matching: ReviewRequest[],
-  completeRead: boolean,
+  reviewRead: boolean,
 ): { tree: string | null } | null => {
   if (branch === undefined) {
     return null;
@@ -420,7 +433,7 @@ const currentProposal = (
     return { tree };
   }
   const spent =
-    completeRead &&
+    reviewRead &&
     branch.commit !== null &&
     matching.some(
       (request) =>
@@ -436,17 +449,17 @@ const primitiveProposal = (
   hashes: HarnessHashes,
   ref: PrimitiveRef,
   matches: Matches,
-  completeRead: boolean,
+  reviewRead: boolean,
 ): { tree: string | null } | null =>
   currentProposal(
     hashes.promote[ref.name],
     hashes.remote[ref.name] ?? null,
     matches.get(subjectKey(ref)) ?? [],
-    completeRead,
+    reviewRead,
   );
 
-const isCompleteRead = (review: HarnessReviewRead): boolean =>
-  review.outcome === "read" && review.complete;
+const isRead = (review: HarnessReviewRead): boolean =>
+  review.outcome === "read";
 
 const proposalStage = (
   input: StageInput,
@@ -457,7 +470,7 @@ const proposalStage = (
   if (trees === null) {
     return { outcome: "unknown" };
   }
-  const complete = isCompleteRead(review);
+  const reviewRead = isRead(review);
   const rows: HarnessStageRow[] = [];
   for (const ref of everyPrimitive(trees, null)) {
     const typed = trees[ref.type];
@@ -468,7 +481,7 @@ const proposalStage = (
       working: typed.working[ref.name] ?? null,
     };
     const threeWay = threeWayOf(trees, atMergeBase, ref);
-    const proposal = primitiveProposal(typed, ref, matches, complete);
+    const proposal = primitiveProposal(typed, ref, matches, reviewRead);
     const waiting =
       proposal === null
         ? isOwnChange(threeWay)
@@ -504,7 +517,7 @@ const proposalStage = (
       remoteTree: hashes.remote,
     });
   }
-  return { outcome: "read", rows, bound: null };
+  return { outcome: "read", rows };
 };
 
 const openStatus = (request: ReviewRequest): ReviewStatus => {
@@ -589,7 +602,7 @@ const reviewReading = (
       endedByOther: isOthers(ended, input.viewer),
     };
   }
-  return isCompleteRead(input.review)
+  return isRead(input.review)
     ? { ...none, status: "pull-request-missing", requests: [] }
     : null;
 };
@@ -602,11 +615,11 @@ const reviewStage = (input: StageInput, matches: Matches): HarnessStageRead => {
   if (review.outcome === "failed" || trees === null || list === null) {
     return { outcome: "unknown" };
   }
-  const complete = isCompleteRead(review);
+  const reviewRead = isRead(review);
   const rows: HarnessStageRow[] = [];
   for (const ref of everyPrimitive(trees, null)) {
     const typed = trees[ref.type];
-    const proposal = primitiveProposal(typed, ref, matches, complete);
+    const proposal = primitiveProposal(typed, ref, matches, reviewRead);
     const reading = reviewReading(input, matches, ref, proposal !== null);
     if (reading === null) {
       continue;
@@ -633,7 +646,6 @@ const reviewStage = (input: StageInput, matches: Matches): HarnessStageRead => {
   return {
     outcome: "read",
     rows: listRow === null ? rows : [...rows, listRow],
-    bound: review.complete ? null : review.limit,
   };
 };
 
@@ -657,7 +669,7 @@ export const listReviewRow = (
     promote ?? undefined,
     remote,
     matches.get(subjectKey(subject)) ?? [],
-    isCompleteRead(input.review),
+    isRead(input.review),
   );
   const reading = reviewReading(input, matches, subject, proposal !== null);
   if (reading === null) {
@@ -676,14 +688,9 @@ export const listReviewRow = (
   };
 };
 
-const withCrossStage = (
-  stages: HarnessStages,
-  { review }: StageInput,
-  matches: Matches,
-): HarnessStages => {
+const withCrossStage = (stages: HarnessStages): HarnessStages => {
   const reads = [stages.proposal, stages.review, stages.release];
   const allRead = reads.every((stage) => stage.outcome === "read");
-  const bounded = review.outcome === "read" && !review.complete;
   const holders = new Map<string, Set<HarnessStage>>();
   for (const stage of reads) {
     if (stage.outcome !== "read") {
@@ -704,11 +711,9 @@ const withCrossStage = (
       ...stage,
       rows: stage.rows.map((row) => {
         const key = subjectKey(row);
-        const known =
-          allRead && (!bounded || (matches.get(key)?.length ?? 0) > 0);
         return {
           ...row,
-          alsoIn: known
+          alsoIn: allRead
             ? STAGE_ORDER.filter(
                 (held) =>
                   held !== row.stage && holders.get(key)?.has(held) === true,
