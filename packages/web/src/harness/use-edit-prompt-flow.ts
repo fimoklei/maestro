@@ -25,6 +25,7 @@ import {
   type WriteResult,
 } from "../ui/use-write-action";
 import { proposalRow } from "./harness-route";
+import { type PasteTarget, readPastedPrompt } from "./pasted-prompt-file";
 import { asTyped } from "./prompt-as-typed";
 import {
   type EditScreen,
@@ -88,6 +89,7 @@ export function useEditPromptFlow({
   const [fields, setFields] = useState<PromptFile>(() => asTyped(opened.read));
   // Undefined until the reader picks: the field shows the saved category.
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [suggested, setSuggested] = useState<string | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   // Which text the one box holds; the dialog opens on the prompt text.
   const [part, setPart] = useState<PromptPart>("text");
@@ -100,6 +102,7 @@ export function useEditPromptFlow({
   const reread = rereadLabel(SCREEN_NAME[screen]);
   const pickCategory = (next: string | null) => {
     assigning.reset();
+    setSuggested(null);
     setChosen(next);
   };
   const categoryAdd = useHeldCategoryAdd(pickCategory);
@@ -155,6 +158,10 @@ export function useEditPromptFlow({
       assignFailure(error, { type: "prompt", count: 1, reread }),
   });
 
+  const edit = (change: Partial<PromptFile>) => {
+    editing.reset();
+    setFields((current) => ({ ...current, ...change }));
+  };
   const draft = { name, ...fields };
   const problems = promptFieldProblems(draft);
   const tooLong = submitted && problems.includes("long-text");
@@ -188,10 +195,15 @@ export function useEditPromptFlow({
     outcome: landed !== null,
     changed,
     unavailable: changed ? null : NOTHING_CHANGED,
-    edit: (change: Partial<PromptFile>) => {
-      editing.reset();
-      setFields((current) => ({ ...current, ...change }));
+    edit,
+    paste: (field: PasteTarget, pasted: string): boolean => {
+      const read = readPastedPrompt(field, pasted);
+      if (read === null) return false;
+      edit(read.fields);
+      setSuggested(read.category);
+      return true;
     },
+    suggested,
     part,
     showPart: setPart,
     pickCategory,
