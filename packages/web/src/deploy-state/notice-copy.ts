@@ -73,8 +73,6 @@ export const FIX_AND_RELEASE = `Fix the skill in the Harness. ${CREATE_RELEASE_S
 
 const REMOVE_AGAIN = `then select ${REMOVE_SKILL} again.`;
 
-const EDITS_OUTSIDE_HARNESS = "The edits never went through the Harness.";
-
 const COPY_PREDATES_TRACKING =
   "This copy predates content tracking, so any change in it is invisible.";
 
@@ -157,7 +155,6 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "deployed-diverged-from-lock": {
     message:
       "Deploy this skill again to replace the local edits with the latest release.",
-    detail: EDITS_OUTSIDE_HARNESS,
   },
   "deployed-unverifiable": {
     message:
@@ -443,7 +440,6 @@ const UPDATE: Record<UpdateRunError, Body> = {
   },
   "deployed-diverged-from-lock": {
     message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the local edits before updating.`,
-    detail: EDITS_OUTSIDE_HARNESS,
   },
   "deployed-unverifiable": {
     message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the unverified copies before updating.`,
@@ -648,7 +644,6 @@ function retryCopy(
     "deployed-diverged-from-lock": {
       label: reasonOf("deployed-diverged-from-lock"),
       message: `Nothing was changed. Undo the local edits in the deployed files, ${again}`,
-      detail: EDITS_OUTSIDE_HARNESS,
     },
     "deployed-unverifiable": {
       label: REASON["deployed-unverifiable"],

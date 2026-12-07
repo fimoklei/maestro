@@ -333,7 +333,6 @@ describe("a bulk run's row held by other skills' copies", () => {
       label: "Local edits",
       message:
         "code-review has local edits. Select Deploy commit-message again to replace its edits with the latest release.",
-      detail: "The edits never went through the Harness.",
     });
   });
 
@@ -382,7 +381,6 @@ describe("a bulk run's row held by other skills' copies", () => {
       label: "Local edits",
       message:
         "Deploy this skill again to replace the local edits with the latest release.",
-      detail: "The edits never went through the Harness.",
     });
   });
 });
@@ -1091,6 +1089,28 @@ describe("a per-skill dependency beside the Harness dependency", () => {
       label: "Per-skill dependencies in apm.yml",
       message,
       detail,
+    });
+  });
+});
+
+describe("a deploy, Update target or retry refused over local edits", () => {
+  const edited = refusal("deployed-diverged-from-lock");
+
+  it("states the step with no detail", () => {
+    expect(deployNotice(edited)).toEqual({
+      label: "Local edits",
+      message:
+        "Deploy this skill again to replace the local edits with the latest release.",
+    });
+    expect(updateNotice(edited)).toEqual({
+      label: "Local edits",
+      message:
+        "Nothing was changed. Select Update target again to review the local edits before updating.",
+    });
+    expect(retryNotice(edited, { kind: "remove", release: "v1.0.0" })).toEqual({
+      label: "Local edits",
+      message:
+        "Nothing was changed. Undo the local edits in the deployed files, then select Retry removal again.",
     });
   });
 });
