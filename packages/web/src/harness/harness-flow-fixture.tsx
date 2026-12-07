@@ -14,7 +14,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { toast } from "sonner";
 import { afterEach, beforeEach, vi } from "vitest";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import { htmlElement, jsonResponse, renderWithQuery } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { HarnessView } from "./harness-view";
 import { rowWords } from "./item-words";
@@ -573,5 +573,16 @@ export async function chooseFilesSource(
     within(
       within(dialog).getByRole("group", { name: "Prompt source" }),
     ).getByRole("button", { name: "Choose files" }),
+  );
+}
+
+export async function findBandImport() {
+  const title = await screen.findByRole("heading", {
+    level: 1,
+    name: "Harness",
+  });
+  return within(htmlElement(title.closest('[data-band="1"]'))).findByRole(
+    "button",
+    { name: "Import" },
   );
 }
