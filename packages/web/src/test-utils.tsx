@@ -73,7 +73,12 @@ const ignoreWrites = { report: () => {}, settle: () => {} };
 /** Puts setTimeout on a clock `passTime` moves at once; real time moves it too. */
 export function fakeTimeouts() {
   vi.useFakeTimers({
-    toFake: ["setTimeout", "clearTimeout"],
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+    ],
     shouldAdvanceTime: true,
   });
 }

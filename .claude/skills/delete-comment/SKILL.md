@@ -34,6 +34,8 @@ Delete a Warning only when a test fails if someone makes the change it warns
 against. Find that test, or prove it: break the guarded line, run the test,
 see it fail, restore the line.
 
+- Prove every Warning in one run: list the mutations in a plan and run
+  `node scripts/mutate.mjs <plan.json>` (plan shape: `scripts/mutate.d.mts`).
 - A guarding test exists → delete the comment.
 - None exists → write the test (`/tdd`, RED by mutation as above), then delete.
 - A test is too costly in this sweep → keep the comment and list it under

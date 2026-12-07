@@ -120,14 +120,7 @@ describe("DataTable row-settle", () => {
   });
 
   it("restarts the glow when a second write lands on a row still glowing", () => {
-    vi.useFakeTimers({
-      toFake: [
-        "setTimeout",
-        "clearTimeout",
-        "requestAnimationFrame",
-        "cancelAnimationFrame",
-      ],
-    });
+    fakeTimeouts();
     const { rerender } = render(<Table />);
     rerender(<Table settled={{ rows: ["pear"], cue: 1 }} />);
     passTime(1000);

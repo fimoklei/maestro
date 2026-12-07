@@ -52,6 +52,8 @@ paths:
   that keeps behaviour.
 - A test written to guard a refactor passes before it, so prove it RED another
   way: remove each line it guards, see it fail, restore the line.
+  Prove several lines in one run with `node scripts/mutate.mjs <plan.json>`
+  (plan shape: `scripts/mutate.d.mts`): each mutation runs in its own clone.
 - A component's callback props are its public interface; asserting that
   `onClose` was called is fine.
 - Never test a private function, assert call counts or order of internal
