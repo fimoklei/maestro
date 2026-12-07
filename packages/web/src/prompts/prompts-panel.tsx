@@ -8,6 +8,7 @@ import { harnessHeadings } from "../harness/notice-copy";
 import { useDeletionCheck, useHarness } from "../harness/use-harness";
 import { cloneReading } from "../inventory/clone-reading";
 import { inventoryNotRead } from "../inventory/inventory-copy";
+import { proposedDeletions } from "../inventory/proposed-deletion";
 import { useInventoryOf } from "../inventory/use-inventory";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import { queryReading } from "../ui/freshness";
@@ -81,6 +82,7 @@ export function PromptsPanel() {
       onOpenHarness={() => navigate("/harness")}
       clone={cloneReading(harness, check, "prompt")}
       localDeletions={restorablePrompts(harness.data)}
+      proposedDeletions={proposedDeletions(harness.data, "prompt")}
       // The work lands on the Harness view, as Delete skill's does (#1385).
       onDeleted={landOnHarness}
       onEdited={landOnHarness}

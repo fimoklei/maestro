@@ -1,9 +1,9 @@
 import type { HarnessState, InventoryPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { OpenPrimitive } from "../harness/harness-route";
+import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
 import {
   jsonResponse,
   noCategories,
@@ -36,19 +36,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Stands in for the Harness screen: names the row it was asked to open.
-function HarnessProbe() {
-  const state = useLocation().state as {
-    openPrimitive?: OpenPrimitive;
-  } | null;
-  const open = state?.openPrimitive;
-  return (
-    <p>
-      harness opens {open?.stage} {open?.type} {open?.name}
-    </p>
-  );
-}
-
 function renderPanel(primitives: readonly InventoryPrimitive[]) {
   vi.stubGlobal(
     "fetch",
@@ -66,7 +53,7 @@ function renderPanel(primitives: readonly InventoryPrimitive[]) {
     <MemoryRouter initialEntries={["/inventory/prompts"]}>
       <Routes>
         <Route path="/inventory/prompts" element={<PromptsPanel />} />
-        <Route path="/harness" element={<HarnessProbe />} />
+        <Route path="/harness" element={<HarnessRowProbe />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -81,11 +68,6 @@ async function openPane(name: string) {
   return within(await screen.findByRole("complementary"));
 }
 
-const factsOf = (pane: { getAllByRole: (role: "term") => HTMLElement[] }) =>
-  pane
-    .getAllByRole("term")
-    .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
-
 describe("a prompt whose merged change waits for a release", () => {
   it("shows Stage and Change, then links the Harness screen to its Pending release row", async () => {
     renderPanel([
@@ -98,7 +80,7 @@ describe("a prompt whose merged change waits for a release", () => {
     const pane = await openPane("pr-review");
 
     await waitFor(() =>
-      expect(factsOf(pane)).toEqual([
+      expect(paneFacts(pane)).toEqual([
         ["Type", "Prompt"],
         ["Stage", "Pending release"],
         ["Change", "Edit"],
@@ -132,7 +114,7 @@ describe("a prompt whose merged change waits for a release", () => {
     ]);
     const pane = await openPane("standup");
 
-    expect(factsOf(pane)).toContainEqual(["Change", "Deletion"]);
+    expect(paneFacts(pane)).toContainEqual(["Change", "Deletion"]);
     expect(
       pane.getByText(
         sentence(
@@ -152,7 +134,7 @@ describe("a prompt whose merged change waits for a release", () => {
     ]);
     const pane = await openPane("pr-review");
 
-    expect(factsOf(pane)).toContainEqual(["Change", "Rename"]);
+    expect(paneFacts(pane)).toContainEqual(["Change", "Rename"]);
     expect(
       pane.getByText(
         sentence(

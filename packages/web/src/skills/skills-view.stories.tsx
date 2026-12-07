@@ -111,6 +111,7 @@ const meta = {
     reading: false,
     onReread: () => {},
     arrival: null,
+    proposedDeletions: new Map(),
     clone: {
       kind: "read",
       checks: Object.fromEntries(

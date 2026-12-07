@@ -26,6 +26,7 @@ const meta = {
       example: "",
       nameValid: true,
     },
+    proposedDeletion: null,
     latestRelease: "v1.4.0",
     category: "Planning",
     footMenu: null,
@@ -131,4 +132,9 @@ export const PendingRename: Story = {
       </MemoryRouter>
     ),
   ],
+};
+
+export const DeletionNotYetProposed: Story = {
+  args: { proposedDeletion: "pending-proposal" },
+  decorators: PendingRename.decorators,
 };

@@ -2,10 +2,8 @@ import type { InventoryPrompt } from "@maestro/core";
 import type { PromptPart } from "@maestro/core/prompt-file";
 import type { ReactNode } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
-import {
-  pendingReleaseFacts,
-  pendingReleaseLine,
-} from "../inventory/pending-release-copy";
+import type { ProposedDeletionStage } from "../inventory/proposed-deletion";
+import { waitingChange } from "../inventory/proposed-deletion-copy";
 import { TYPE_WORD } from "../inventory/type-filter";
 import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
@@ -19,6 +17,7 @@ import { NOT_COPIED, nameNotValidNotice, PATH_FACT } from "./prompts-copy";
 // leads the ⋮ order, so it is the pane's primary.
 export function PromptDetailPane({
   prompt,
+  proposedDeletion,
   latestRelease,
   copyRefused,
   readRefusal,
@@ -33,6 +32,7 @@ export function PromptDetailPane({
   getTriggerElement,
 }: {
   prompt: InventoryPrompt;
+  proposedDeletion: ProposedDeletionStage | null;
   /** The Harness's latest release: null where none exists, undefined until read. */
   latestRelease: string | null | undefined;
   /** The part the browser refused on this prompt's last copy; null for none. */
@@ -75,7 +75,7 @@ export function PromptDetailPane({
           { content: readRefusal, trigger: "user-action" } satisfies PaneNotice,
         ]),
   ];
-  const pending = prompt.pendingRelease;
+  const waiting = waitingChange(prompt, proposedDeletion);
   return (
     <DetailPane
       title={prompt.name}
@@ -87,7 +87,7 @@ export function PromptDetailPane({
       getTriggerElement={getTriggerElement}
       facts={[
         { label: "Type", value: TYPE_WORD[prompt.type] },
-        ...(pending === null ? [] : pendingReleaseFacts(pending)),
+        ...(waiting?.facts ?? []),
         latestRelease === undefined
           ? null
           : {
@@ -106,7 +106,7 @@ export function PromptDetailPane({
           : { label: CATEGORY_FACT, value: category ?? NO_CATEGORY },
       ]}
       paragraph={[
-        ...(pending === null ? [] : [pendingReleaseLine(prompt, pending)]),
+        ...(waiting === null ? [] : [waiting.line]),
         ...(prompt.description === "" ? [] : [prompt.description]),
       ]}
       clampParagraph
