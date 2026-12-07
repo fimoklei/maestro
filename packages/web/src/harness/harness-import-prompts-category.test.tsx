@@ -13,7 +13,11 @@ import {
   renderWithQuery,
   sentence,
 } from "../test-utils";
-import { chooseFilesSource, RELEASED } from "./harness-flow-fixture";
+import {
+  chooseFilesSource,
+  findBandImport,
+  RELEASED,
+} from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 // Each row's Category in Import prompts, over a server that keeps its own
@@ -99,7 +103,7 @@ async function openWithFiles(
   files: File[],
 ) {
   renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import prompts" }),
   );

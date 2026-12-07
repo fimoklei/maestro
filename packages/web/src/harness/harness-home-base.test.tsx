@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   floatHolding,
   focusByKeyboard,
+  htmlElement,
   measureAs,
   openFootMenu,
   sentence,
@@ -510,16 +511,42 @@ describe("Harness home base", () => {
         "Import skills or prompts, then propose them for review.",
       ),
     ).toBeInTheDocument();
-    // The empty state repeats Import skills, the first item of band 1's
-    // Import menu (#994).
-    expect(screen.getByRole("button", { name: "Import" })).toHaveAttribute(
-      "aria-haspopup",
-      "menu",
-    );
-    expect(
-      screen.getAllByRole("button", { name: "Import skills" }),
-    ).toHaveLength(1);
+    const importButtons = screen.getAllByRole("button", { name: "Import" });
+    expect(importButtons).toHaveLength(2);
+    for (const importButton of importButtons) {
+      expect(importButton).toHaveAttribute("aria-haspopup", "menu");
+    }
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+  });
+
+  it("opens Import prompts from the empty state's Import menu", async () => {
+    stubHarnessServer({
+      read: {
+        body: {
+          ...RELEASED,
+          freshness: {
+            outcome: "fetched",
+            lastFetchedAt: new Date().toISOString(),
+          },
+        },
+      },
+    });
+    renderHarness();
+    const emptyState = htmlElement(
+      (await screen.findByRole("heading", { name: "No changes yet" }))
+        .parentElement,
+    );
+
+    await userEvent.click(
+      within(emptyState).getByRole("button", { name: "Import" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Import prompts" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Import prompts" }),
+    ).toBeInTheDocument();
   });
 
   it("gives one skill a row in every stage it belongs to", async () => {

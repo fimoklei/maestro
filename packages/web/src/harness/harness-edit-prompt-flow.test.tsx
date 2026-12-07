@@ -11,6 +11,7 @@ import {
   sentence,
 } from "../test-utils";
 import {
+  findBandImport,
   harnessRegion,
   openRowMenu,
   RELEASED,
@@ -327,7 +328,7 @@ describe("Harness — Edit prompt", () => {
     await userEvent.click(
       within(menu).getByRole("menuitem", { name: "Edit prompt" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await userEvent.click(await findBandImport());
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );

@@ -3,12 +3,11 @@ import type {
   ReleasePlan,
   SemverStep,
 } from "@maestro/core";
-import { FolderGit2, FolderInput, Tag } from "lucide-react";
+import { ChevronDown, FolderGit2, FolderInput, Tag } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
 import { useRereadInventory } from "../shell/use-reread-inventory";
-import { ActionsMenu } from "../ui/actions-menu";
 import { BandAction } from "../ui/band-action";
 import {
   NOT_RELEASED_YET,
@@ -18,12 +17,7 @@ import {
 } from "../ui/band-copy";
 import { setStagedMany, toggleStaged } from "../ui/bulk-selection";
 import { Button } from "../ui/button";
-import {
-  CREATE_RELEASE,
-  IMPORT,
-  IMPORT_PROMPTS,
-  IMPORT_SKILLS,
-} from "../ui/control-labels";
+import { CREATE_RELEASE, IMPORT } from "../ui/control-labels";
 import { DialogSlot } from "../ui/dialog-slot";
 import { placeFocus } from "../ui/focus-origin";
 import { useFreshnessLine } from "../ui/freshness";
@@ -59,6 +53,7 @@ import {
   stageSections,
   withListNames,
 } from "./harness-view-model";
+import { ImportMenu } from "./import-menu";
 import { ImportPromptsAction } from "./import-prompts-action";
 import { ImportSkillsAction } from "./import-skills-action";
 import {
@@ -374,22 +369,11 @@ export function HarnessView({
       action={
         state === undefined ? null : (
           <>
-            {/* Every item opens a dialog, so focus returns to Import, its opener. */}
-            <ActionsMenu
-              label={IMPORT}
+            <ImportMenu
               trigger={
                 <BandAction icon={FolderInput} label={IMPORT} menu={true} />
               }
-              items={[
-                {
-                  label: IMPORT_SKILLS,
-                  onSelect: () => dialog.open("import-skills"),
-                },
-                {
-                  label: IMPORT_PROMPTS,
-                  onSelect: () => dialog.open("import-prompts"),
-                },
-              ]}
+              onOpen={dialog.open}
             />
             {/* Closed while the remote's answer is unknown — an offline or
                 failed fetch. Open during a re-read: Publish release checks
@@ -520,9 +504,15 @@ export function HarnessView({
         title: JOURNEY_EMPTY.title,
         description: JOURNEY_EMPTY.body,
         action: (
-          <Button variant="quiet" onClick={() => dialog.open("import-skills")}>
-            {IMPORT_SKILLS}
-          </Button>
+          <ImportMenu
+            trigger={
+              <Button variant="quiet">
+                {IMPORT}
+                <Icon of={ChevronDown} className="text-gray-11" />
+              </Button>
+            }
+            onOpen={dialog.open}
+          />
         ),
       }}
       pane={(row, frame) => (

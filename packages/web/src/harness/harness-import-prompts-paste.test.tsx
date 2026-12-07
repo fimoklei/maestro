@@ -18,7 +18,7 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { RELEASED } from "./harness-flow-fixture";
+import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 // Paste text in Import prompts, over a server that keeps its own category list
@@ -100,7 +100,7 @@ const PASTED = [
 
 async function openPasteText(user: ReturnType<typeof userEvent.setup>) {
   renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import prompts" }),
   );

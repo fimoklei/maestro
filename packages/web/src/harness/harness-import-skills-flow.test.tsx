@@ -13,7 +13,7 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { RELEASED } from "./harness-flow-fixture";
+import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 const FOLDER = "/home/me/.claude/skills";
@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 async function openImportSkills(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import skills" }),
   );
@@ -116,7 +116,7 @@ describe("Harness import of several skills", () => {
     await user.click(within(first).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );
@@ -278,7 +278,7 @@ describe("Harness import of several skills", () => {
     stubServer({});
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );
@@ -343,7 +343,7 @@ describe("Harness import of several skills", () => {
     });
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );
@@ -373,7 +373,7 @@ describe("Harness import of several skills", () => {
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
 
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
 
     const items = (await screen.findAllByRole("menuitem")).map(
       (item) => item.textContent,
@@ -389,7 +389,7 @@ describe("Harness import of several skills", () => {
     });
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );
@@ -451,7 +451,7 @@ describe("Harness import of several skills", () => {
     });
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );

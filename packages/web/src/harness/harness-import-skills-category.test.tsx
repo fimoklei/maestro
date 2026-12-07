@@ -13,7 +13,7 @@ import {
   renderWithQuery,
   sentence,
 } from "../test-utils";
-import { RELEASED } from "./harness-flow-fixture";
+import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 // Each row's Category in Import skills, over a server that keeps its own
@@ -106,7 +106,7 @@ afterEach(() => {
 
 async function openImportSkills(user: ReturnType<typeof userEvent.setup>) {
   renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import skills" }),
   );
