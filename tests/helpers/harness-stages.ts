@@ -134,7 +134,7 @@ export function useHarnessStages() {
     ).stdout.trim();
 
   const answer = (requests: ReviewRequest[]) =>
-    review.answer({ outcome: "read", requests, complete: true, limit: 100 });
+    review.answer({ outcome: "read", requests });
 
   return {
     get base() {

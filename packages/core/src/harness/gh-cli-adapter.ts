@@ -21,26 +21,49 @@ import type {
   ViewerRead,
 } from "./harness-review-port";
 
-const REVIEW_READ_LIMIT = 100;
+const REQUESTS_PER_BRANCH = 100;
+
+const REVIEWERS_PER_REQUEST = 20;
+
+const BRANCHES_PER_CALL = 50;
 
 const GH_TIMEOUT_MS = 30_000;
 
-const JSON_FIELDS = [
-  "number",
-  "url",
-  "state",
-  "mergedAt",
-  "isDraft",
-  "reviewDecision",
-  "reviewRequests",
-  "headRefName",
-  "headRefOid",
-  "baseRefName",
-  "headRepository",
-  "headRepositoryOwner",
-  "author",
-  "title",
-].join(",");
+const REQUEST_FIELDS = `fragment Request on PullRequest {
+  number url state mergedAt isDraft reviewDecision
+  reviewRequests(first: ${REVIEWERS_PER_REQUEST}) {
+    pageInfo { hasNextPage }
+    nodes { requestedReviewer { __typename ... on User { login } ... on Team { combinedSlug } } }
+  }
+  headRefName headRefOid baseRefName
+  headRepository { name } headRepositoryOwner { login }
+  author { __typename login }
+  title
+}`;
+
+const aliasOf = (index: number): string => `b${index}`;
+
+const variableOf = (index: number): string => `$${aliasOf(index)}`;
+
+const branchQuery = (count: number): string => {
+  const indexes = Array.from({ length: count }, (_, index) => index);
+  const variables = indexes.map((index) => `${variableOf(index)}: String!`);
+  const reads = indexes.map(
+    (index) =>
+      `${aliasOf(index)}: pullRequests(headRefName: ${variableOf(index)}, states: [OPEN, CLOSED, MERGED], first: ${REQUESTS_PER_BRANCH}) { pageInfo { hasNextPage } nodes { ...Request } }`,
+  );
+  return `query($owner: String!, $name: String!, ${variables.join(", ")}) {
+  repository(owner: $owner, name: $name) {
+    ${reads.join("\n    ")}
+  }
+}
+${REQUEST_FIELDS}`;
+};
+
+const chunksOf = <T>(items: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
 
 const NON_INTERACTIVE = { GH_PROMPT_DISABLED: "1", NO_COLOR: "1" };
 
@@ -48,12 +71,11 @@ const OFFLINE_PHRASES = ["error connecting to"];
 
 const NOT_SIGNED_IN = 4;
 
-const DECISIONS: Record<string, ReviewDecision | null> = {
-  "": null,
+const DECISIONS = {
   APPROVED: "approved",
   CHANGES_REQUESTED: "changes-requested",
   REVIEW_REQUIRED: "review-required",
-};
+} as const satisfies Record<string, ReviewDecision>;
 
 const STATES = {
   OPEN: "open",
@@ -93,10 +115,25 @@ const viewerSchema = z.object({
   login: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/),
 });
 
-const reviewerSchema = z.discriminatedUnion("__typename", [
+const reviewerSchema = z.union([
   z.object({ __typename: z.literal("User"), login: z.string() }),
-  z.object({ __typename: z.literal("Team"), slug: z.string() }),
+  z.object({ __typename: z.literal("Team"), combinedSlug: z.string() }),
+  z.object({ __typename: z.enum(["Bot", "Mannequin"]) }).transform(() => null),
+  z.null(),
 ]);
+
+const authorSchema = z
+  .object({ __typename: z.string(), login: z.string() })
+  .nullable()
+  .transform((author) => {
+    if (author === null) {
+      return "ghost";
+    }
+    return author.__typename === "Bot" ? `app/${author.login}` : author.login;
+  })
+  .pipe(loginSchema);
+
+const morePages = z.object({ hasNextPage: z.literal(false) });
 
 const requestSchema = z.object({
   number: z.number().int().positive(),
@@ -104,23 +141,32 @@ const requestSchema = z.object({
   state: z.enum(["OPEN", "CLOSED", "MERGED"]),
   mergedAt: z.string().nullable(),
   isDraft: z.boolean(),
-  reviewDecision: z.enum([
-    "",
-    "APPROVED",
-    "CHANGES_REQUESTED",
-    "REVIEW_REQUIRED",
-  ]),
-  reviewRequests: z.array(reviewerSchema),
+  reviewDecision: z
+    .enum(["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"])
+    .nullable(),
+  reviewRequests: z.object({
+    pageInfo: morePages,
+    nodes: z.array(z.object({ requestedReviewer: reviewerSchema })),
+  }),
   headRefName: branchSchema,
   headRefOid: commitSchema,
   baseRefName: branchSchema,
   headRepository: z.object({ name: z.string() }).nullable(),
   headRepositoryOwner: z.object({ login: z.string() }).nullable(),
-  author: z.object({ login: loginSchema }),
+  author: authorSchema,
   title: z.string(),
 });
 
-const documentSchema = z.array(requestSchema);
+const branchReadSchema = z.object({
+  pageInfo: morePages,
+  nodes: z.array(requestSchema),
+});
+
+const documentSchema = z.object({
+  data: z.object({
+    repository: z.record(z.string(), branchReadSchema),
+  }),
+});
 
 export class GhCliAdapter implements HarnessReviewPort {
   private readonly run: ProcessRunner;
@@ -129,24 +175,56 @@ export class GhCliAdapter implements HarnessReviewPort {
     this.run = deps?.run ? createProcessRunner(deps.run) : runProcess;
   }
 
-  async readReviews(origin: GitOrigin): Promise<HarnessReviewRead> {
+  async readReviews(
+    origin: GitOrigin,
+    branches: readonly string[],
+  ): Promise<HarnessReviewRead> {
     if (origin.host !== "github.com") {
       return { outcome: "unavailable", reason: "no-gh" };
     }
+    const asked = [...new Set(branches)];
+    const reads = await Promise.all(
+      chunksOf(asked, BRANCHES_PER_CALL).map((chunk) =>
+        this.readBranches(origin, chunk),
+      ),
+    );
+    const unavailable = reads.find((read) => read.outcome === "unavailable");
+    if (unavailable !== undefined) {
+      return unavailable;
+    }
+    const requests: ReviewRequest[] = [];
+    for (const read of reads) {
+      if (read.outcome !== "read") {
+        return { outcome: "failed" };
+      }
+      requests.push(...read.requests);
+    }
+    return { outcome: "read", requests };
+  }
 
+  private async readBranches(
+    origin: GitOrigin,
+    branches: string[],
+  ): Promise<HarnessReviewRead> {
+    const [owner, name, ...rest] = origin.ownerRepo.split("/");
+    if (owner === undefined || name === undefined || rest.length > 0) {
+      return { outcome: "failed" };
+    }
     const listed = await this.run(
       "gh",
       [
-        "pr",
-        "list",
-        "--repo",
-        origin.ownerRepo,
-        "--state",
-        "all",
-        "--limit",
-        String(REVIEW_READ_LIMIT),
-        "--json",
-        JSON_FIELDS,
+        "api",
+        "graphql",
+        "-f",
+        `query=${branchQuery(branches.length)}`,
+        "-f",
+        `owner=${owner}`,
+        "-f",
+        `name=${name}`,
+        ...branches.flatMap((branch, index) => [
+          "-f",
+          `${aliasOf(index)}=${branch}`,
+        ]),
       ],
       {
         env: { ...process.env, ...NON_INTERACTIVE },
@@ -163,16 +241,20 @@ export class GhCliAdapter implements HarnessReviewPort {
       };
     }
 
-    const rows = documentSchema.safeParse(parseJson(listed.stdout));
-    if (!rows.success) {
+    const document = documentSchema.safeParse(parseJson(listed.stdout));
+    if (!document.success) {
       return { outcome: "failed" };
     }
-    return {
-      outcome: "read",
-      requests: rows.data.map(toReviewRequest),
-      complete: rows.data.length < REVIEW_READ_LIMIT,
-      limit: REVIEW_READ_LIMIT,
-    };
+    const answered = document.data.data.repository;
+    const requests: ReviewRequest[] = [];
+    for (const index of branches.keys()) {
+      const read = answered[aliasOf(index)];
+      if (read === undefined) {
+        return { outcome: "failed" };
+      }
+      requests.push(...read.nodes.map(toReviewRequest));
+    }
+    return { outcome: "read", requests };
   }
 
   async readViewer(origin: GitOrigin): Promise<ViewerRead> {
@@ -301,24 +383,27 @@ function toReviewRequest(row: z.infer<typeof requestSchema>): ReviewRequest {
     url: row.url,
     state: row.mergedAt !== null ? "merged" : STATES[row.state],
     draft: row.isDraft,
-    decision: DECISIONS[row.reviewDecision] ?? null,
-    reviewers: row.reviewRequests.map(toReviewer),
+    decision:
+      row.reviewDecision === null ? null : DECISIONS[row.reviewDecision],
+    reviewers: row.reviewRequests.nodes.flatMap(({ requestedReviewer }) =>
+      requestedReviewer === null ? [] : [toReviewer(requestedReviewer)],
+    ),
     headOwner: row.headRepositoryOwner?.login ?? null,
     headRepo: row.headRepository?.name ?? null,
     headBranch: row.headRefName,
     headCommit: row.headRefOid,
     baseBranch: row.baseRefName,
-    author: row.author.login,
+    author: row.author,
     title: row.title,
   };
 }
 
 function toReviewer(
-  requested: z.infer<typeof reviewerSchema>,
+  requested: NonNullable<z.output<typeof reviewerSchema>>,
 ): RequestedReviewer {
   return requested.__typename === "User"
     ? { kind: "user", login: requested.login }
-    : { kind: "team", slug: requested.slug };
+    : { kind: "team", slug: requested.combinedSlug };
 }
 
 function parseJson(stdout: string): unknown {

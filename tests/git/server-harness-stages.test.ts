@@ -21,8 +21,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     stages.review.answer({
       outcome: "read",
       requests: [request()],
-      complete: true,
-      limit: 100,
     });
     await git(
       stages.remote,
@@ -91,8 +89,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     stages.review.answer({
       outcome: "read",
       requests: [request()],
-      complete: true,
-      limit: 100,
     });
     await refresh(app);
 
@@ -132,8 +128,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     stages.review.answer({
       outcome: "read",
       requests: [request({ state: "closed" })],
-      complete: true,
-      limit: 100,
     });
 
     const state = await refresh(app);
@@ -159,8 +153,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
           url: "https://github.com/acme/harness/pull/44",
         }),
       ],
-      complete: true,
-      limit: 100,
     });
 
     const state = await refresh(app);
@@ -189,8 +181,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
           ],
         }),
       ],
-      complete: true,
-      limit: 100,
     });
 
     const state = await refresh(app);
@@ -216,8 +206,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
         request({ headOwner: "someone-else" }),
         request({ number: 46, baseBranch: "release" }),
       ],
-      complete: true,
-      limit: 100,
     });
 
     const state = await refresh(app);

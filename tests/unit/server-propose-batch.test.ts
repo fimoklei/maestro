@@ -308,8 +308,6 @@ describe("POST /api/harness/promote/batch", () => {
     // GitHub now holds the two requests the first run opened.
     review.answer({
       outcome: "read",
-      complete: true,
-      limit: 100,
       requests: [
         openRequest({
           number: 101,
@@ -410,8 +408,6 @@ describe("POST /api/harness/promote/batch", () => {
   it("refuses an item that waits on another contributor's open proposal, and proposes the rest", async () => {
     const review = stubReview({
       outcome: "read",
-      complete: true,
-      limit: 100,
       requests: [openRequest({ author: "mvdberg", number: 198 })],
     });
     const { app, harness } = world({ review });
@@ -684,8 +680,6 @@ describe("the open pull requests a run started with", () => {
   it("come with the start answer and with every progress read", async () => {
     const review = stubReview({
       outcome: "read",
-      complete: true,
-      limit: 100,
       requests: [TDD_REQUEST],
     });
     const { app, harness } = world({ review });
@@ -712,8 +706,6 @@ describe("POST /api/harness/promote/batch/restart-report", () => {
   it("counts only a pull request the run opened as proposed", async () => {
     const review = stubReview({
       outcome: "read",
-      complete: true,
-      limit: 100,
       requests: [
         TDD_REQUEST,
         openRequest({

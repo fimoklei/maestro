@@ -53,8 +53,6 @@ const SETTLED: HarnessSkillTrees = {
 const EMPTY_READ: HarnessReviewRead = {
   outcome: "read",
   requests: [],
-  complete: true,
-  limit: 100,
 };
 
 const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
@@ -74,10 +72,10 @@ const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
   ...over,
 });
 
-const reviewOf = (
-  requests: ReviewRequest[],
-  complete = true,
-): HarnessReviewRead => ({ outcome: "read", requests, complete, limit: 100 });
+const reviewOf = (requests: ReviewRequest[]): HarnessReviewRead => ({
+  outcome: "read",
+  requests,
+});
 
 const CHANGE_OF = {
   added: "addition",
@@ -601,16 +599,6 @@ describe("Pending review membership", () => {
     }
   });
 
-  it("never claims a request is missing when the read filled its bound", () => {
-    const review = reviewOf([], false);
-    expect(statuses(stages({ trees: pushed, review }).review)).toEqual([]);
-  });
-
-  it("names the bound a review read filled", () => {
-    const stage = stages({ trees: pushed, review: reviewOf([], false) }).review;
-    expect(stage).toMatchObject({ outcome: "read", bound: 100 });
-  });
-
   it("reads a failed review check as unknown, never as an empty stage", () => {
     expect(stages({ review: { outcome: "failed" } }).review.outcome).toBe(
       "unknown",
@@ -665,16 +653,6 @@ describe("A spent proposal branch", () => {
 
   it("keeps a merged request over another commit as it reads today", () => {
     const review = reviewOf([request({ state: "merged" })]);
-    expect(statuses(stages({ trees: ahead, review }).review)).toEqual([
-      "tdd:proposal-merged",
-    ]);
-  });
-
-  it("never lets a read that filled its bound prove a branch spent", () => {
-    const review = reviewOf(
-      [request({ state: "merged", headCommit: TIP })],
-      false,
-    );
     expect(statuses(stages({ trees: ahead, review }).review)).toEqual([
       "tdd:proposal-merged",
     ]);
@@ -830,16 +808,6 @@ describe("Open proposals on a Pending release row", () => {
     expect(openRequestsOf({ review: { outcome: "failed" } })).toBeNull();
   });
 
-  it("reads a bounded read with no match as unknown", () => {
-    expect(openRequestsOf({ review: reviewOf([], false) })).toBeNull();
-  });
-
-  it("keeps a match a bounded read found", () => {
-    expect(openRequestsOf({ review: reviewOf([request()], false) })).toEqual([
-      45,
-    ]);
-  });
-
   it("reads unknown without a default branch to match against", () => {
     expect(
       openRequestsOf({ review: reviewOf([request()]), defaultBranch: null }),
@@ -907,12 +875,6 @@ describe("stage memberships are independent", () => {
       trees,
       review: { outcome: "unavailable", reason: "no-gh" },
     });
-    expect(oneRow(built.proposal).alsoIn).toBeNull();
-  });
-
-  it("suppresses the cross-stage line when a bounded read found no request", () => {
-    const trees = { ...SETTLED, working: { tdd: "edited" } };
-    const built = stages({ trees, review: reviewOf([], false) });
     expect(oneRow(built.proposal).alsoIn).toBeNull();
   });
 
@@ -1202,10 +1164,6 @@ describe("Another contributor's open proposal", () => {
   it.each<[string, Partial<SkillStageInput>]>([
     ["gh is unavailable", { viewer: { outcome: "unavailable" } }],
     ["the sign-in read failed", { viewer: { outcome: "failed" } }],
-    [
-      "the review read filled its bound",
-      { review: reviewOf([request({ author: "teammate" })], false) },
-    ],
     [
       "several open requests match",
       {

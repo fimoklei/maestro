@@ -24,7 +24,7 @@ const OPEN: ReadonlySet<StageStatus> = new Set([
 ]);
 
 const readsGitHubWhole = (state: HarnessState): boolean =>
-  state.stages.review.outcome === "read" && state.stages.review.bound === null;
+  state.stages.review.outcome === "read";
 
 const rowsOf = (state: HarnessState): HarnessStageRow[] =>
   Object.values(state.stages).flatMap((stage) =>

@@ -43,7 +43,7 @@ const IMPORTED_HARNESS: HarnessState = {
   ...HARNESS,
   stages: {
     ...HARNESS.stages,
-    proposal: { outcome: "read", bound: null, rows: [IMPORTED_ROW] },
+    proposal: { outcome: "read", rows: [IMPORTED_ROW] },
   },
 };
 

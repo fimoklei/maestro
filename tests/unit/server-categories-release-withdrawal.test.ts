@@ -42,8 +42,6 @@ const pull = (over: Partial<ReviewRequest>): ReviewRequest => ({
 const answered = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 // v1.0.0 holds `released`; one merged commit on main holds `merged`.

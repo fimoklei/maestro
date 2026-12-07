@@ -301,14 +301,14 @@ export class ProposalActions {
       return facts;
     }
     const { origin, base, head } = facts;
-    const review = await this.deps.review.readReviews(origin);
+    const branch = subjectBranch(subject);
+    const review = await this.deps.review.readReviews(origin, [branch]);
     if (review.outcome === "unavailable") {
       return { ok: false, error: "review-unavailable" };
     }
-    if (review.outcome === "failed" || !review.complete) {
+    if (review.outcome === "failed") {
       return { ok: false, error: "review-unknown" };
     }
-    const branch = subjectBranch(subject);
     const matching = review.requests.filter((request) =>
       matchesProposal(request, { ownerRepo: origin.ownerRepo, branch, base }),
     );

@@ -80,13 +80,20 @@ function buildRead(
     review: {
       readReviews:
         overrides?.readReviews ??
-        (async () =>
-          overrides?.review ?? {
+        (async (_origin, branches) => {
+          const review = overrides?.review ?? {
             outcome: "read",
             requests: [],
-            complete: true,
-            limit: 100,
-          }),
+          };
+          return review.outcome === "read"
+            ? {
+                ...review,
+                requests: review.requests.filter((request) =>
+                  branches.includes(request.headBranch),
+                ),
+              }
+            : review;
+        }),
       readViewer:
         overrides?.readViewer ??
         (async () => ({ outcome: "read", login: "fimoklei" })),
@@ -113,9 +120,9 @@ describe("ReadHarnessState", () => {
         cloneSync: "current",
         localHeadCommit: "aaa",
         stages: {
-          proposal: { outcome: "read", rows: [], bound: null },
-          review: { outcome: "read", rows: [], bound: null },
-          release: { outcome: "read", rows: [], bound: null },
+          proposal: { outcome: "read", rows: [] },
+          review: { outcome: "read", rows: [] },
+          release: { outcome: "read", rows: [] },
         },
         waiting: [],
       },
@@ -624,18 +631,100 @@ describe("ReadHarnessState stages", () => {
     });
   });
 
-  it("reads GitHub once for the whole Harness, naming the origin it read", async () => {
-    const seen: string[] = [];
-    const read = buildRead(releasedWorld(), {
-      readReviews: async (origin) => {
-        seen.push(origin.ownerRepo);
-        return { outcome: "read", requests: [], complete: true, limit: 100 };
+  it("reads GitHub once for the whole Harness, asking for the proposal branch of each item and the categories list", async () => {
+    const seen: { origin: string; branches: readonly string[] }[] = [];
+    const git = mergedSinceRelease(
+      { tdd: "t1" },
+      { tdd: "t2", research: "r1" },
+    );
+    git.commit(
+      "grill-tip",
+      { tdd: "t2", research: "r1", grilling: "g1" },
+      {
+        parent: "bbb",
+      },
+    );
+    git.promote = { grilling: "grill-tip" };
+    const read = buildRead(git, {
+      readReviews: async (origin, branches) => {
+        seen.push({ origin: origin.ownerRepo, branches });
+        return { outcome: "read", requests: [] };
       },
     });
 
     await read.execute();
 
-    expect(seen).toEqual(["acme/harness"]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.origin).toBe("acme/harness");
+    expect([...(seen[0]?.branches ?? [])].sort()).toEqual([
+      "maestro/grilling",
+      "maestro/list.categories",
+      "maestro/research",
+      "maestro/tdd",
+    ]);
+  });
+
+  it("asks for the old name's branch of a rename waiting for release", async () => {
+    const asked: string[] = [];
+    const read = buildRead(
+      mergedSinceRelease({ tdd: "t1" }, { "test-first": "t1" }),
+      {
+        readReviews: async (_origin, branches) => {
+          asked.push(...branches);
+          return { outcome: "read", requests: [] };
+        },
+      },
+    );
+
+    const result = await read.execute();
+
+    expect(result).toMatchObject({
+      ok: true,
+      state: {
+        stages: {
+          release: { rows: [{ name: "test-first", previousName: "tdd" }] },
+        },
+      },
+    });
+    expect(asked).toContain("maestro/tdd");
+  });
+
+  it("finds the merged request of a deletion waiting for release after GitHub deleted its branch", async () => {
+    const world = mergedSinceRelease(
+      { tdd: "t1", research: "r1" },
+      { research: "r1" },
+    );
+    const read = buildRead(world, {
+      review: {
+        outcome: "read",
+        requests: [
+          {
+            number: 8,
+            url: "https://github.com/acme/harness/pull/8",
+            state: "merged",
+            draft: false,
+            decision: null,
+            reviewers: [],
+            headOwner: "acme",
+            headRepo: "harness",
+            headBranch: "maestro/tdd",
+            headCommit: "a7cbf2efbd0eb978503342906593ef81ca724894",
+            baseBranch: "main",
+            author: "fimoklei",
+            title: "Delete skill: tdd",
+          },
+        ],
+      },
+    });
+
+    await expect(read.execute()).resolves.toMatchObject({
+      ok: true,
+      state: {
+        stages: {
+          release: { rows: [{ name: "tdd", mergedRequest: 8 }] },
+        },
+      },
+    });
   });
 
   it("reads another contributor's open request as the one the skill waits on", async () => {
@@ -663,8 +752,6 @@ describe("ReadHarnessState stages", () => {
             title: "Edit skill: tdd",
           },
         ],
-        complete: true,
-        limit: 100,
       },
       readViewer: async (origin) => {
         seen.push(origin.ownerRepo);

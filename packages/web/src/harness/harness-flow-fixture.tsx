@@ -32,9 +32,9 @@ export const RELEASED: HarnessState = {
   localHeadCommit: "local-head",
   waiting: [],
   stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
+    proposal: { outcome: "read", rows: [] },
+    review: { outcome: "read", rows: [] },
+    release: { outcome: "read", rows: [] },
   },
 };
 
@@ -45,9 +45,9 @@ export const withStages = (
 ): HarnessState => ({
   ...state,
   stages: {
-    proposal: { outcome: "read", rows: rows.proposal ?? [], bound: null },
-    review: { outcome: "read", rows: rows.review ?? [], bound: null },
-    release: { outcome: "read", rows: rows.release ?? [], bound: null },
+    proposal: { outcome: "read", rows: rows.proposal ?? [] },
+    review: { outcome: "read", rows: rows.review ?? [] },
+    release: { outcome: "read", rows: rows.release ?? [] },
   },
 });
 
@@ -511,14 +511,13 @@ export const ON_DISK: HarnessState = {
   stages: {
     proposal: {
       outcome: "read",
-      bound: null,
       rows: [
         row("pending-proposal", "lint-rules", "not-yet-proposed"),
         row("pending-proposal", "code-review", "not-yet-proposed"),
       ],
     },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
+    review: { outcome: "read", rows: [] },
+    release: { outcome: "read", rows: [] },
   },
 };
 

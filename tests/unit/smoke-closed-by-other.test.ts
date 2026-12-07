@@ -13,20 +13,27 @@ describe("closedRequests", () => {
   it("reads through the gh adapter as another contributor's closed request", async () => {
     const adapter = new GhCliAdapter({
       run: async () => ({
-        stdout: JSON.stringify(
-          closedRequests({
-            ownerRepo: "fimoklei/maestro-fixture-harness",
-            headOid: HEAD,
-          }),
-        ),
+        stdout: JSON.stringify({
+          data: {
+            repository: {
+              b0: {
+                pageInfo: { hasNextPage: false },
+                nodes: closedRequests({
+                  ownerRepo: "fimoklei/maestro-fixture-harness",
+                  headOid: HEAD,
+                }),
+              },
+            },
+          },
+        }),
         stderr: "",
       }),
     });
 
-    const read = await adapter.readReviews({
-      host: "github.com",
-      ownerRepo: "fimoklei/maestro-fixture-harness",
-    });
+    const read = await adapter.readReviews(
+      { host: "github.com", ownerRepo: "fimoklei/maestro-fixture-harness" },
+      ["maestro/commit-message"],
+    );
 
     expect(read).toMatchObject({
       outcome: "read",

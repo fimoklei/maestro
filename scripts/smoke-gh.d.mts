@@ -3,7 +3,7 @@ export function ghWriteRefusal(args: string[]): string | null;
 
 export function ghPullsPath(sandboxDir: string): string;
 
-export function cannedPullList(
+export function cannedPullRead(
   args: string[],
   pullsFile: string | undefined,
 ): string | null;

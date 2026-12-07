@@ -18,11 +18,27 @@ export function ghWriteRefusal(args) {
 
 export const ghPullsPath = (sandboxDir) => join(sandboxDir, "gh-pulls.json");
 
-export function cannedPullList(args, pullsFile) {
+const BRANCH_FIELD = /^(b\d+)=(.*)$/s;
+
+export function cannedPullRead(args, pullsFile) {
   const [command, subcommand] = args;
-  if (command !== "pr" || subcommand !== "list") return null;
+  if (command !== "api" || subcommand !== "graphql") return null;
   if (pullsFile === undefined || !existsSync(pullsFile)) return null;
-  return readFileSync(pullsFile, "utf8");
+  const pulls = JSON.parse(readFileSync(pullsFile, "utf8"));
+  const asked = args.flatMap((arg) => {
+    const field = BRANCH_FIELD.exec(arg);
+    return field === null ? [] : [[field[1], field[2]]];
+  });
+  const repository = Object.fromEntries(
+    asked.map(([alias, branch]) => [
+      alias,
+      {
+        pageInfo: { hasNextPage: false },
+        nodes: pulls.filter((pull) => pull.headRefName === branch),
+      },
+    ]),
+  );
+  return JSON.stringify({ data: { repository } });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -32,7 +48,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     console.error(refusal);
     process.exit(1);
   }
-  const canned = cannedPullList(args, process.env.MAESTRO_SMOKE_GH_PULLS);
+  const canned = cannedPullRead(args, process.env.MAESTRO_SMOKE_GH_PULLS);
   if (canned !== null) {
     process.stdout.write(canned);
     process.exit(0);

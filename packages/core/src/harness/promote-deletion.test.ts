@@ -33,8 +33,6 @@ const readGate = (git: InMemoryHarnessGit) =>
 const EMPTY_REVIEW: HarnessReviewRead = {
   outcome: "read",
   requests: [],
-  complete: true,
-  limit: 100,
 };
 
 const openRequest = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({

@@ -1,4 +1,6 @@
+import type { DeployedPrimitive } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
@@ -12,6 +14,7 @@ const ready = (
   names: string[],
   label = "",
   version = "v1.0.0",
+  copy?: DeployedPrimitive["copy"],
 ): DeploymentTarget => ({
   pending: undefined,
   label,
@@ -21,6 +24,7 @@ const ready = (
     type: "skill" as const,
     name,
     version,
+    ...(copy === undefined ? {} : { copy }),
   })),
   drift,
 });
@@ -91,6 +95,7 @@ describe("bulkRemoveTargets", () => {
         target: repo("/dev/acme-web"),
         label: "/dev/acme-web",
         version: "v1.2.0",
+        mark: SKILL_MARKS["up-to-date"],
       },
     ]);
   });
@@ -118,7 +123,36 @@ describe("bulkRemoveTargets", () => {
         ready({ kind: "global" }, ["tdd"], "Codex", "v1.0.0"),
       ]),
     ).toEqual([
-      { target: { kind: "global" }, label: "Global", version: "v1.0.0" },
+      {
+        target: { kind: "global" },
+        label: "Global",
+        version: "v1.0.0",
+        mark: SKILL_MARKS["up-to-date"],
+      },
     ]);
+  });
+
+  it("carries the mark the detail pane shows for the skill's copy there", () => {
+    expect(
+      bulkRemoveTargets("tdd", [
+        ready(repo("/dev/a"), ["tdd"], "/dev/a", "v1.0.0", "edits-in-harness"),
+        ready(repo("/dev/b"), ["tdd"], "/dev/b", "v1.0.0", "local-edits"),
+      ]).map((entry) => entry.mark?.word),
+    ).toEqual(["Edits in the Harness", "Local edits"]);
+  });
+
+  it("marks the folded global target with the worst mark among its tools", () => {
+    expect(
+      bulkRemoveTargets("tdd", [
+        ready(
+          { kind: "global" },
+          ["tdd"],
+          "Claude Code",
+          "v1.0.0",
+          "edits-in-harness",
+        ),
+        ready({ kind: "global" }, ["tdd"], "Codex", "v1.0.0", "local-edits"),
+      ]).map((entry) => entry.mark?.word),
+    ).toEqual(["Local edits"]);
   });
 });

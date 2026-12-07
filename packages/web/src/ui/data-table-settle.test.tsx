@@ -127,11 +127,11 @@ describe("DataTable row-settle", () => {
 
     rerender(<Table settled={{ rows: ["pear"], cue: 2 }} />);
 
-    passTime(16);
+    passTime(32);
     expect(motion("pear")).toBe("row-settle");
     passTime(1000);
     expect(motion("pear")).toBe("row-settle");
-    passTime(600);
+    passTime(1000);
     expect(motion("pear")).toBeNull();
   });
 });

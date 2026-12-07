@@ -38,8 +38,6 @@ const PROMOTE_TREE: Skills = { tdd: "proposed tdd" };
 const readOf = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 type Calls = {
@@ -831,18 +829,6 @@ describe("ProposalActions · what authorizes an action", () => {
       error: "review-unknown",
     });
     expect(calls.closed).toEqual([]);
-  });
-
-  it("refuses on a bounded read, which cannot prove which requests match", async () => {
-    const { actions, calls } = build({
-      review: { outcome: "read", requests: [], complete: false, limit: 100 },
-    });
-
-    expect(await actions.create(skillRef("tdd"))).toEqual({
-      ok: false,
-      error: "review-unknown",
-    });
-    expect(calls.created).toEqual([]);
   });
 });
 

@@ -610,7 +610,7 @@ export class CategoriesProposal {
     base: string,
     review: ReviewReads,
   ) {
-    const reviews = await review.readReviews(origin);
+    const reviews = await review.readReviews(origin, [subjectBranch(SUBJECT)]);
     if (reviews.outcome !== "read") return null;
     const matching = reviews.requests.filter((request) =>
       matchesProposal(request, {
@@ -624,7 +624,6 @@ export class CategoriesProposal {
         ? { outcome: "unavailable" }
         : await review.readViewer(origin);
     const open = openRow(matching, viewer);
-    if (open === null && !reviews.complete) return null;
     return { reviews, matching, viewer, open };
   }
 

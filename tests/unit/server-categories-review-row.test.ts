@@ -41,8 +41,6 @@ const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
 const answered = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 const world = () => {

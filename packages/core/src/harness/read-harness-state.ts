@@ -10,6 +10,7 @@ import type { HarnessReviewPort, ViewerRead } from "./harness-review-port";
 import {
   buildStages,
   type HarnessStages,
+  reviewBranches,
   sharedChangesAgainstWork,
 } from "./harness-stages";
 import { type LatestRelease, readLatestRelease } from "./latest-release";
@@ -417,7 +418,10 @@ export class ReadHarnessState {
             head,
             sharedChangesAgainstWork(trees, atMergeBase),
           );
-    const review = await this.deps.review.readReviews(origin);
+    const review = await this.deps.review.readReviews(
+      origin,
+      reviewBranches(trees, movements),
+    );
     const viewer: ViewerRead =
       review.outcome === "read"
         ? await this.deps.review.readViewer(origin)
