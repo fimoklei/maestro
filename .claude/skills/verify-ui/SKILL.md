@@ -41,7 +41,12 @@ and zoom the change touches, and each state you could not reach.
    `pnpm cockpit:snapshot "<selector>" [path]`, never a bare `agent-browser snapshot`;
    the open detail pane is `'aside[aria-label$=" detail"]'`.
    Open a hover card with `pnpm cockpit:hover "<selector>"`: it hovers the
-   element and prints the open card's text; screenshot after it. Screen
+   element and prints the open card's text; screenshot after it. Paste a
+   file into a field with `pnpm cockpit:paste "<selector>" <file>`; it prints
+   the field's value. Check a write's done sentence with
+   `pnpm cockpit:announcements start` before the press and
+   `pnpm cockpit:announcements` after it: each change of the status region,
+   with its time. Screen
    paths: `packages/web/src/shell/screens.tsx`. Sort a column with the button inside its `th`; a click on
    the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'`.
    Scroll a region (a table, a dialog, the detail pane) only once its
