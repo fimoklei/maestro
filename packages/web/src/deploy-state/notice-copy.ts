@@ -10,7 +10,6 @@ import type {
   UpdateRunError,
 } from "@maestro/core";
 import { HttpError } from "../api/http";
-import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import {
   CREATE_RELEASE,
@@ -50,7 +49,8 @@ import {
   unfinishedOperationNotice,
 } from "./release-head-copy";
 import { removalReading } from "./removal-reading";
-import { KEPT_EDITS_BODY, withRemoveEdits } from "./remove-edits-notice-copy";
+import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
+import type { SkillMark } from "./skill-mark";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -242,7 +242,9 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   },
 };
 
-const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
+type RemoveCode = RemoveDeployedSkillError | RemovePreflightError;
+
+const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   "unsupported-primitive-type": {
     message:
       "Nothing was removed. Maestro removes skills only. Select a skill, then remove again.",
@@ -275,15 +277,6 @@ const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
   "deployed-unreadable": {
     message:
       "Nothing can say what a removal would delete. Make the deployed copy readable, then remove again.",
-  },
-  "deployed-diverged-from-lock": {
-    message: "The skill wasn't removed. Its files changed after deployment.",
-    detail: LOCAL_CHANGES_NEXT_STEP,
-  },
-  "kept-diverged-from-lock": KEPT_EDITS_BODY,
-  "deployed-diverged-pinned-per-skill": {
-    message: "The skill wasn't removed. Its files changed after deployment.",
-    detail: `Save the changes. Restore the files from the skill's deployed version in your clone, then select ${REMOVE_SKILL} again.`,
   },
   "cost-not-acknowledged": {
     message: `Nothing was removed. A copy changed after the check. Read the list again, then select ${REMOVE_SKILL}.`,
@@ -603,11 +596,19 @@ export function globalUpdateNotice(error: unknown): {
 }
 
 /** The whole notice for a refused or failed removal. */
-export function removeNotice(error: unknown): DeployStateNotice {
-  return withRemoveEdits(
-    withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove"),
-    error,
-  );
+export function removeNotice(
+  error: unknown,
+  mark: SkillMark | null,
+): DeployStateNotice {
+  const reading =
+    error instanceof HttpError ? removalReading(error.code ?? "", mark) : null;
+  if (reading !== null) {
+    return {
+      label: reading.word,
+      message: unwrittenFoldersStep(error) ?? reading.step,
+    };
+  }
+  return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove");
 }
 
 type RetriedOperation = Pick<PendingOperation, "kind" | "release">;

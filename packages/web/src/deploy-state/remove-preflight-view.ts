@@ -9,6 +9,7 @@ import type {
 } from "@maestro/core";
 import { HttpError } from "../api/http";
 import { type DeployStateNotice, removeNotice } from "./notice-copy";
+import type { SkillMark } from "./skill-mark";
 import type { RemovePreflight } from "./use-remove-preflight";
 
 // "checking" is not among them: an unfinished check has claimed nothing (#414).
@@ -58,6 +59,7 @@ const REFUSES_THE_REMOVAL: Record<RefusalCode, boolean> = {
 
 function refusal(
   error: unknown,
+  mark: SkillMark | null,
 ): { code: RefusalCode; notice: DeployStateNotice } | null {
   if (!(error instanceof HttpError) || error.code === undefined) {
     return null;
@@ -65,7 +67,7 @@ function refusal(
   // An unknown code reads undefined in REFUSES_THE_REMOVAL below.
   const code = error.code as RefusalCode;
   return REFUSES_THE_REMOVAL[code] === true
-    ? { code, notice: removeNotice(error) }
+    ? { code, notice: removeNotice(error, mark) }
     : null;
 }
 
@@ -87,14 +89,17 @@ const unanswered = (
   check: { kind: "unanswered", warning },
 });
 
-export function removePreflightView(query: {
-  data: RemovePreflight | undefined;
-  error: unknown;
-  // Not isPending or isFetching: isPending goes false for good once any answer
-  // is cached, and isFetching misses a fetch paused offline (#381).
-  fetchStatus: "fetching" | "paused" | "idle";
-  isError: boolean;
-}): RemovePreflightView {
+export function removePreflightView(
+  query: {
+    data: RemovePreflight | undefined;
+    error: unknown;
+    // Not isPending or isFetching: isPending goes false for good once any answer
+    // is cached, and isFetching misses a fetch paused offline (#381).
+    fetchStatus: "fetching" | "paused" | "idle";
+    isError: boolean;
+  },
+  mark: SkillMark | null,
+): RemovePreflightView {
   // Ahead of both the failure and the data: either still holds the previous
   // check's answer, which would price an unchecked removal (#381).
   if (query.fetchStatus !== "idle") {
@@ -102,7 +107,7 @@ export function removePreflightView(query: {
   }
   // Error before data: a failed refetch leaves a now-disproved answer in hand.
   if (query.isError) {
-    const refused = refusal(query.error);
+    const refused = refusal(query.error, mark);
     return refused === null
       ? unanswered("check-failed")
       : { kind: "refused", ...refused };

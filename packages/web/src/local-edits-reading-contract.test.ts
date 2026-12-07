@@ -13,6 +13,7 @@ import { driftViewModel } from "./drift/drift-view-model";
 import { skillDeployments } from "./inventory/skill-deployments";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
+import { plainText } from "./ui/phrase";
 
 type Case = { code: RefusalCode; mark: SkillMark | null };
 type Shown = { word: string; step: string | null };
@@ -156,11 +157,21 @@ function skillsHoverCard({
   return row?.mark && { word: row.mark.word, step: row.step };
 }
 
+function singleTargetRemove({ code, mark }: Case): Shown {
+  const notice = removeNotice(new HttpError(409, "unused", code), mark);
+  const message = plainText(notice.message);
+  return {
+    word: notice.label,
+    step: [RESTORE, OTHER, PINNED].includes(message) ? message : null,
+  };
+}
+
 const SURFACES: Record<
   string,
   (each: Case) => Shown | undefined | typeof NOT_ON_THIS_SURFACE
 > = {
   "bulk Remove dialog": bulkRemoveDialog,
+  "single-target Remove": singleTargetRemove,
   "bulk Remove Report, refused": bulkRemoveReport("refused"),
   "bulk Remove Report, failed": bulkRemoveReport("failed"),
   "Skills hover card": skillsHoverCard,
@@ -182,17 +193,17 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
   const NOTICES: [string, string, string][] = [
     [
       "removal",
-      removeNotice(refusal("deployed-diverged-from-lock")).label,
+      removeNotice(refusal("deployed-diverged-from-lock"), null).label,
       "Local edits",
     ],
     [
       "removal, pinned per skill",
-      removeNotice(refusal("deployed-diverged-pinned-per-skill")).label,
+      removeNotice(refusal("deployed-diverged-pinned-per-skill"), null).label,
       "Local edits",
     ],
     [
       "removal, other skills edited",
-      removeNotice(refusal("kept-diverged-from-lock")).label,
+      removeNotice(refusal("kept-diverged-from-lock"), null).label,
       "Other skills have local edits",
     ],
     [
