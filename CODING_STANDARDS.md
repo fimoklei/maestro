@@ -65,9 +65,10 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 - Validate where data crosses a trust boundary: HTTP requests in `server`, and any parse of external data (lockfiles, `apm.yml`, `apm` output).
 - Order: normalize → validate with Zod → pass typed data inward.
 - Inside `core`, data is trusted; the boundary already checked it.
-- Derive a validated shape's type from its schema (`z.infer`; `z.input` or
-  `z.output` when a transform changes the shape). Never keep a hand-written
-  twin type.
+- Derive a type from its source: a validated shape from its schema
+  (`z.infer`; `z.input` or `z.output` when a transform changes the shape),
+  a part of another type with `keyof`, `Pick` or `Extract`. Never keep a
+  hand-written twin type.
 - A cast on a copy table or a notice needs a test that renders its result.
 
 ### Function signatures
