@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeTimeouts, passTime } from "../test-utils";
 import { createDataTableColumns, DataTable } from "./data-table";
@@ -119,15 +119,23 @@ describe("DataTable row-settle", () => {
     expect(motion("apple")).toBe("row-settle");
   });
 
-  it("restarts the glow when a second write lands on a row still glowing", async () => {
-    fakeTimeouts();
+  it("restarts the glow when a second write lands on a row still glowing", () => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+      ],
+    });
     const { rerender } = render(<Table />);
     rerender(<Table settled={{ rows: ["pear"], cue: 1 }} />);
     passTime(1000);
 
     rerender(<Table settled={{ rows: ["pear"], cue: 2 }} />);
 
-    await waitFor(() => expect(motion("pear")).toBe("row-settle"));
+    passTime(16);
+    expect(motion("pear")).toBe("row-settle");
     passTime(1000);
     expect(motion("pear")).toBe("row-settle");
     passTime(600);
