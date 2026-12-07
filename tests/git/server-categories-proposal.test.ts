@@ -161,8 +161,6 @@ describe("the categories pull request on a real Harness", {
       requests: [
         request({ headBranch: "maestro/list.categories", headCommit: first }),
       ],
-      complete: true,
-      limit: 100,
     });
     const listOf = async () => {
       // The route answers the core row type as JSON.

@@ -6,6 +6,8 @@ import type {
   ViewerRead,
 } from "./harness-review-port";
 
+const rootKey = (root: string): string => `${root}\n\n`;
+
 const keepRead = (answer: { outcome: string }) => answer.outcome === "read";
 
 export class ReviewReadGate {
@@ -35,7 +37,7 @@ export class ReviewReadGate {
         write(origin, ...args).finally(() => this.reviews.invalidateAll());
     const { review } = deps;
     this.writes = {
-      readReviews: (origin) => review.readReviews(origin),
+      readReviews: (origin, branches) => review.readReviews(origin, branches),
       readViewer: (origin) => review.readViewer(origin),
       createRequest: dropAfter(review.createRequest.bind(review)),
       reopenRequest: dropAfter(review.reopenRequest.bind(review)),
@@ -48,27 +50,36 @@ export class ReviewReadGate {
     viewerMaxAgeMs: number,
   ): Pick<HarnessReviewPort, "readReviews" | "readViewer"> {
     return {
-      readReviews: (origin) =>
-        this.remembered(this.reviews, Number.POSITIVE_INFINITY, () =>
-          this.review.readReviews(origin),
+      readReviews: (origin, branches) =>
+        this.remembered(
+          this.reviews,
+          Number.POSITIVE_INFINITY,
+          () => this.review.readReviews(origin, branches),
+          [...new Set(branches)].sort(),
         ),
       readViewer: (origin) =>
-        this.remembered(this.viewers, viewerMaxAgeMs, () =>
-          this.review.readViewer(origin),
+        this.remembered(
+          this.viewers,
+          viewerMaxAgeMs,
+          () => this.review.readViewer(origin),
+          [],
         ),
     };
   }
 
   fetched(root: string): void {
-    this.reviews.invalidate(root);
+    this.reviews.invalidateWhere((key) => key.startsWith(rootKey(root)));
   }
 
   private async remembered<T>(
     gate: ReuseGate<T>,
     maxAgeMs: number,
     read: () => Promise<T>,
+    branches: readonly string[],
   ): Promise<T> {
     const root = await this.root();
-    return root === undefined ? read() : gate.run(root, maxAgeMs, read);
+    return root === undefined
+      ? read()
+      : gate.run(rootKey(root) + branches.join("\n"), maxAgeMs, read);
   }
 }

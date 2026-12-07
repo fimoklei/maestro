@@ -38,8 +38,6 @@ export const request = (over: Partial<ReviewRequest> = {}): ReviewRequest => ({
 export const answered = (requests: ReviewRequest[]): HarnessReviewRead => ({
   outcome: "read",
   requests,
-  complete: true,
-  limit: 100,
 });
 
 export const skill = (name: string): Ref => ({ type: "skill", name });

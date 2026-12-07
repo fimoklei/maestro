@@ -156,11 +156,11 @@ export const beforeProposalPush = async (
   | { ok: true; afterPush: () => Promise<PullRequestOutcome> }
   | { ok: false; error: "extra-requests" | "proposed-by-other" }
 > => {
-  const read = await review.readReviews(target.origin);
+  const read = await review.readReviews(target.origin, [
+    proposalBranch(target.ref),
+  ]);
   const open =
-    read.outcome === "read" && read.complete
-      ? openProposals(read.requests, target)
-      : null;
+    read.outcome === "read" ? openProposals(read.requests, target) : null;
   if (open !== null && open.length > 1) {
     return { ok: false, error: "extra-requests" };
   }

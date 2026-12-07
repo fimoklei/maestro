@@ -60,9 +60,9 @@ const renameRow = releaseRow(skillRef("testing"), "rename", {
 });
 
 const stagesWith = (rows: HarnessStageRow[]): HarnessStages => ({
-  proposal: { outcome: "read", rows: [], bound: null },
-  review: { outcome: "read", rows: [], bound: null },
-  release: { outcome: "read", rows, bound: null },
+  proposal: { outcome: "read", rows: [] },
+  review: { outcome: "read", rows: [] },
+  release: { outcome: "read", rows },
 });
 
 function build(seed: {

@@ -23,12 +23,7 @@ export type StubReview = HarnessReviewPort & {
   readonly edited: { number: number; title: string }[];
 };
 
-const EMPTY: HarnessReviewRead = {
-  outcome: "read",
-  requests: [],
-  complete: true,
-  limit: 100,
-};
+const EMPTY: HarnessReviewRead = { outcome: "read", requests: [] };
 
 export const stubReview = (initial: HarnessReviewRead = EMPTY): StubReview => {
   let current = initial;
@@ -54,9 +49,16 @@ export const stubReview = (initial: HarnessReviewRead = EMPTY): StubReview => {
     answerWrite: (outcome) => {
       write = outcome;
     },
-    readReviews: async (origin) => {
+    readReviews: async (origin, branches) => {
       asked.push(origin.ownerRepo);
-      return current;
+      return current.outcome === "read"
+        ? {
+            ...current,
+            requests: current.requests.filter((request) =>
+              branches.includes(request.headBranch),
+            ),
+          }
+        : current;
     },
     readViewer: async () => viewer,
     // Numbers each opened request from 101 up, in the order it was asked.

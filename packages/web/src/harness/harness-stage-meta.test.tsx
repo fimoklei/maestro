@@ -159,14 +159,13 @@ describe("Harness move announcement", () => {
       stages: {
         proposal: {
           outcome: "read",
-          bound: null,
           rows: [
             row("pending-proposal", "code-review", "not-yet-proposed"),
             row("pending-proposal", "tdd", "not-yet-proposed"),
           ],
         },
         review: { outcome: "unavailable" },
-        release: { outcome: "read", rows: [], bound: null },
+        release: { outcome: "read", rows: [] },
       },
     });
 

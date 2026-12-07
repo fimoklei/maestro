@@ -15,17 +15,17 @@ export function closedRequests({ ownerRepo, headOid }) {
   const [owner, repo] = ownerRepo.split("/");
   return [
     {
-      author: { id: "U_mira", is_bot: false, login: AUTHOR, name: "Mira" },
+      author: { __typename: "User", login: AUTHOR },
       baseRefName: "main",
       headRefName: `maestro/${SKILL}`,
       headRefOid: headOid,
-      headRepository: { id: "R_fixture", name: repo, nameWithOwner: "" },
-      headRepositoryOwner: { id: "U_owner", login: owner },
+      headRepository: { name: repo },
+      headRepositoryOwner: { login: owner },
       isDraft: false,
       mergedAt: null,
       number: NUMBER,
-      reviewDecision: "",
-      reviewRequests: [],
+      reviewDecision: null,
+      reviewRequests: { pageInfo: { hasNextPage: false }, nodes: [] },
       state: "CLOSED",
       title: `Delete skill: ${SKILL}`,
       url: `https://github.com/${ownerRepo}/pull/${NUMBER}`,
