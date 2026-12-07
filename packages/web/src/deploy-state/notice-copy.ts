@@ -95,6 +95,8 @@ type Body = { message: string; detail?: string };
 /** A refused deploy's way out, offered as a button on its bulk Report row. */
 export type DeployRecovery = { kind: "update-target"; label: string };
 
+const UPDATE_TO_LATEST = `Select ${UPDATE_TARGET} to update this target to the latest release.`;
+
 const UPDATE_TARGET_RECOVERY: DeployRecovery = {
   kind: "update-target",
   label: UPDATE_TARGET,
@@ -139,8 +141,7 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     detail: "A deploy takes the latest release, not the Harness copy.",
   },
   "target-behind-release": {
-    message: `Nothing was deployed. Select ${UPDATE_TARGET} on the Deploy-state screen to move this target to the latest release. Then deploy again.`,
-    detail: "This skill changed after the release this target follows.",
+    message: UPDATE_TO_LATEST,
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "deployed-diverged-from-lock": {
@@ -174,8 +175,7 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     detail: "The target's record names more than one, or names no release.",
   },
   "not-at-target-release": {
-    message: `Nothing was deployed. Select ${UPDATE_TARGET} on the Deploy-state screen to move this target to a release that holds the skill.`,
-    detail: "This skill isn't in the release this target follows.",
+    message: UPDATE_TO_LATEST,
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "target-pinned-per-skill": {

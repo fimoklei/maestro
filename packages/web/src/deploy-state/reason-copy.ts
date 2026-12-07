@@ -40,7 +40,7 @@ export const REASON: Record<ReasonCode, string> = {
   "deployed-unreadable": "Couldn't read the deployed copy",
   "lockfile-malformed": "Couldn't read the deployment record",
   "deploy-in-progress": TARGET_BUSY,
-  "not-at-target-release": "Not in this release",
+  "not-at-target-release": "Not in the Target release",
   "skill-not-in-release": "Not in the latest release",
   "target-pinned-per-skill": "Pinned per skill",
   "manifest-not-recognised": "Manifest not recognised",
