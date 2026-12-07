@@ -15,7 +15,7 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { chooseFilesSource } from "./harness-flow-fixture";
+import { chooseFilesSource, findBandImport } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 const HARNESS: HarnessState = {
@@ -105,7 +105,7 @@ const BROKEN_EVERYWHERE = new File(["---\ndescription: \n---\n"], "_.md");
 const NOT_TEXT = new File([new Uint8Array([0x52, 0xff, 0xfe])], "pairing.md");
 
 async function openImportPrompts(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import prompts" }),
   );
@@ -146,7 +146,7 @@ describe("Harness import prompts flow", () => {
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
 
-    const trigger = await screen.findByRole("button", { name: "Import" });
+    const trigger = await findBandImport();
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     htmlElement(trigger).focus();
     await user.keyboard(key);
@@ -162,7 +162,7 @@ describe("Harness import prompts flow", () => {
     const user = userEvent.setup();
     renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
 
-    await user.click(await screen.findByRole("button", { name: "Import" }));
+    await user.click(await findBandImport());
 
     expect(
       await screen.findByRole("menuitem", { name: "Import prompts" }),

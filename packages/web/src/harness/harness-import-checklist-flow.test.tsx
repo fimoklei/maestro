@@ -7,7 +7,11 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { chooseFilesSource, RELEASED } from "./harness-flow-fixture";
+import {
+  chooseFilesSource,
+  findBandImport,
+  RELEASED,
+} from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 const SCAN = {
@@ -66,7 +70,7 @@ async function openImport(
   user: ReturnType<typeof userEvent.setup>,
   item: string,
 ) {
-  await user.click(await screen.findByRole("button", { name: "Import" }));
+  await user.click(await findBandImport());
   await user.click(await screen.findByRole("menuitem", { name: item }));
   return screen.findByRole("dialog", { name: item });
 }
