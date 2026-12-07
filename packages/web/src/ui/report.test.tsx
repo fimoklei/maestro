@@ -15,7 +15,7 @@ const GROUPS = [
   {
     tone: "attention" as const,
     label: "Attention",
-    rows: [{ name: "tdd", detail: "Local changes in deployed files" }],
+    rows: [{ name: "tdd", detail: "Local edits" }],
   },
   {
     tone: "failed" as const,
@@ -210,7 +210,7 @@ describe("Report", () => {
             rows: [
               {
                 name: "tdd",
-                detail: "Local changes in deployed files",
+                detail: "Local edits",
                 action: { label: "Deploy tdd again", onClick },
               },
             ],

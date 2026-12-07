@@ -330,7 +330,7 @@ describe("a bulk run's row held by other skills' copies", () => {
 
   it("names one skill whose local edits Deploy again replaces", () => {
     expect(held([edited("code-review")])).toEqual({
-      label: "Local changes in deployed files",
+      label: "Local edits",
       message:
         "code-review has local edits. Select Deploy commit-message again to replace its edits with the latest release.",
       detail: "The edits never went through the Harness.",
@@ -379,7 +379,7 @@ describe("a bulk run's row held by other skills' copies", () => {
 
   it("reads as a single deploy's notice when only the row's own copy holds it", () => {
     expect(held([edited("commit-message")])).toEqual({
-      label: "Local changes in deployed files",
+      label: "Local edits",
       message:
         "Deploy this skill again to replace the local edits with the latest release.",
       detail: "The edits never went through the Harness.",

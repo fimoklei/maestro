@@ -90,6 +90,7 @@ const RETIRED = [
   /\bglobal targets\b/i,
   // Copies that differ between Global folders read Local edits per folder (#1794).
   /\bDiffering copies\b/i,
+  /\bLocal changes in deployed files\b/i,
   // A screen names the place a file is in, never "on disk" (#1788).
   /\bon disk\b/i,
   // Categories reach the Harness through Create pull request (#1882).

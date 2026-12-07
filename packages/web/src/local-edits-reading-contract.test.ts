@@ -1,7 +1,12 @@
 import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "./api/http";
-import { removeNotice } from "./deploy-state/notice-copy";
+import {
+  deployNotice,
+  removeNotice,
+  retryNotice,
+  updateNotice,
+} from "./deploy-state/notice-copy";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
@@ -131,5 +136,48 @@ describe("one word and one next step per local-edits reading", () => {
     for (const [surface, read] of Object.entries(SURFACES)) {
       expect({ surface, ...read(each) }).toEqual({ surface, ...shown });
     }
+  });
+});
+
+describe("a Deploy-state notice names a local-edits refusal by its reading's word", () => {
+  const refusal = (code: string) => new HttpError(409, "unused", code);
+  const NOTICES: [string, string, string][] = [
+    [
+      "removal",
+      removeNotice(refusal("deployed-diverged-from-lock"), null).label,
+      "Local edits",
+    ],
+    [
+      "removal, pinned per skill",
+      removeNotice(refusal("deployed-diverged-pinned-per-skill"), null).label,
+      "Local edits",
+    ],
+    [
+      "removal, other skills edited",
+      removeNotice(refusal("kept-diverged-from-lock"), null).label,
+      "Other skills have local edits",
+    ],
+    [
+      "deploy",
+      deployNotice(refusal("deployed-diverged-from-lock")).label,
+      "Local edits",
+    ],
+    [
+      "Update target",
+      updateNotice(refusal("deployed-diverged-from-lock")).label,
+      "Local edits",
+    ],
+    [
+      "retry",
+      retryNotice(refusal("deployed-diverged-from-lock"), {
+        kind: "remove",
+        release: "v1.0.0",
+      }).label,
+      "Local edits",
+    ],
+  ];
+
+  it.each(NOTICES)("%s", (_, label, word) => {
+    expect(label).toBe(word);
   });
 });
