@@ -2,9 +2,10 @@
 // whose `paths:` pattern matches no file, and for every unscoped rule. A renamed
 // folder otherwise stops a rule loading without any failure.
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
+import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { repoFiles } from "./lib/repo-files.mjs";
 import { pathsOf } from "./lib/rule-paths.mjs";
 
 const SKIPPED_DIRS = new Set([
@@ -12,31 +13,12 @@ const SKIPPED_DIRS = new Set([
   "dist",
   "coverage",
   "storybook-static",
-  ".git",
 ]);
-const SKIPPED_PATHS = new Set([join(".claude", "worktrees")]);
+const SKIPPED_PATHS = new Set([".claude/worktrees"]);
 
-function* filesUnder(root, dir = root) {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (
-        !SKIPPED_DIRS.has(entry.name) &&
-        !SKIPPED_PATHS.has(relative(root, path))
-      ) {
-        yield* filesUnder(root, path);
-      }
-    } else if (entry.isFile()) {
-      yield relative(root, path).split(sep).join("/");
-    }
-  }
-}
+const skipped = (name) =>
+  name.split("/").some((part) => SKIPPED_DIRS.has(part)) ||
+  [...SKIPPED_PATHS].some((path) => name.startsWith(`${path}/`));
 
 const root = resolve(
   process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), ".."),
@@ -49,7 +31,7 @@ try {
   rules = [];
 }
 
-const files = [...filesUnder(root)];
+const files = repoFiles(root).filter((name) => !skipped(name));
 const problems = [];
 for (const name of rules.sort()) {
   const rule = `.claude/rules/${name}`;

@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -16,6 +16,7 @@ let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "maestro-private-name-guard-"));
+  execFileSync("git", ["init", "-q"], { cwd: root });
 });
 
 afterEach(() => {
@@ -73,8 +74,15 @@ describe("private name guard", () => {
 
   it("ignores node_modules, git internals and nested worktrees", () => {
     plant("node_modules/pkg/index.js", PRIVATE_NAME);
-    plant(".git/config", PRIVATE_NAME);
+    plant(".git/description", PRIVATE_NAME);
     plant(".claude/worktrees/other/docs/a.md", PRIVATE_NAME);
+
+    expect(findOffenders(root)).toEqual([]);
+  });
+
+  it("ignores a file git ignores, such as a local prototype", () => {
+    plant(".gitignore", "prototype/\n");
+    plant("prototype/mock.html", PRIVATE_NAME);
 
     expect(findOffenders(root)).toEqual([]);
   });

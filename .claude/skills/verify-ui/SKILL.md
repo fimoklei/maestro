@@ -19,8 +19,9 @@ and zoom the change touches, and each state you could not reach.
      straight after `pnpm smoke`, with no wait loop.
    - A newer or older release after seeding → `pnpm smoke:release <tag>`.
    - A dialog change → `pnpm smoke:dialogs`: it seeds, opens and screenshots
-     every dialog's first state in both themes. A busy state or a Report
-     still takes step 6's click-through.
+     every dialog's first state in both themes; `--only "update target"`
+     tours only the dialogs whose tour name contains it. A busy state or a
+     Report still takes step 6's click-through.
    - A state no scenario seeds, or a write's answer the dialog never asks
      for → stub the route before the action, its body always read from a
      file: `ab network route "<route glob>" --body "$(cat <file>.json)"`;
@@ -62,8 +63,10 @@ and zoom the change touches, and each state you could not reach.
    disabled, selected, the longest realistic name) in the changed component's
    stories, in each theme. Add a missing state as a story (`frontend.md` →
    Stories). A state only the data-fetching screen shows: screenshot it in
-   smoke, or name it as not reached. Start Storybook with `pnpm --filter @maestro/web storybook --ci
-   --no-open` in the background and take the URL from its `Local:` line; open
+   smoke, or name it as not reached. Start Storybook in the background with
+   `pnpm --filter @maestro/web storybook --ci --no-open --exact-port`: it
+   serves `http://127.0.0.1:6006`, or exits when that port is taken (then add
+   `-p 6007`). Open
    `<url>/iframe.html?id=<story id>&viewMode=story&globals=theme:dark` (story
    ids: `<url>/index.json`).
 4. Read changed copy at a narrow width (`ab set viewport 390 844`) and at 200%
