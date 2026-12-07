@@ -28,7 +28,9 @@ Write copy one screen at a time, with every state of that screen in view.
 1. Check the implemented behaviour: what each control does, what finished, what
    stays unchanged and what blocks progress. Trace each fact a text states to
    the code line that makes it true. A fact that neither code nor a decision
-   settles is `unverified`; list it as an open question.
+   settles is `unverified`; list it as an open question. A text shown across a
+   stage or a group holds for every status in it: check it against each one,
+   and list each status it misstates as an open question.
 2. Fill the **term table**: one row per action and per thing on the screen,
    with the one word it gets and every place that word shows. Before a word
    enters the table, grep `packages/web/src/ui/control-labels.ts` and

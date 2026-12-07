@@ -1,23 +1,14 @@
 import type { GitHubPage, HarnessState } from "@maestro/core";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { HarnessLocationPage } from "./harness-location-page";
 
 const HARNESS_STATE = {
-  origin: "github.com/acme/harness",
+  ...RELEASED,
   releasedVersion: "v1.4.0",
-  defaultBranch: "main",
-  releaseState: "released",
-  freshness: { outcome: null, lastFetchedAt: null },
-  cloneSync: "current",
   localHeadCommit: null,
-  waiting: [],
-  stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
-  },
 } satisfies HarnessState;
 
 export function harnessAnswer(releasedVersion: string | null) {

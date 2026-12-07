@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import { AppRoutes } from "../shell/app-router";
 import {
   jsonResponse,
@@ -20,19 +21,10 @@ function fallback(url: string) {
   if (url.startsWith("/api/harness")) {
     return jsonResponse(
       {
-        origin: "github.com/acme/harness",
+        ...RELEASED,
         releasedVersion: null,
-        defaultBranch: "main",
         releaseState: "never-released",
-        freshness: { outcome: null, lastFetchedAt: null },
-        cloneSync: "current",
         localHeadCommit: null,
-        waiting: [],
-        stages: {
-          proposal: { outcome: "read", rows: [], bound: null },
-          review: { outcome: "read", rows: [], bound: null },
-          release: { outcome: "read", rows: [], bound: null },
-        },
       } satisfies HarnessState,
       200,
     );
@@ -212,19 +204,12 @@ describe("connect gate", () => {
         if (url === "/api/harness" || url === "/api/harness/refresh") {
           return jsonResponse(
             {
+              ...RELEASED,
               origin: "github.com/fimoklei/team-harness",
               releasedVersion: null,
               defaultBranch: "trunk",
               releaseState: "never-released",
-              freshness: { outcome: null, lastFetchedAt: null },
-              cloneSync: "current",
               localHeadCommit: null,
-              waiting: [],
-              stages: {
-                proposal: { outcome: "read", rows: [], bound: null },
-                review: { outcome: "read", rows: [], bound: null },
-                release: { outcome: "read", rows: [], bound: null },
-              },
             } satisfies HarnessState,
             200,
           );

@@ -3,6 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { Sidebar } from "./sidebar";
 
@@ -11,19 +12,8 @@ afterEach(() => {
 });
 
 const HARNESS_STATE = {
-  origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
-  defaultBranch: "main",
-  releaseState: "released",
-  freshness: { outcome: null, lastFetchedAt: null },
-  cloneSync: "current",
+  ...RELEASED,
   localHeadCommit: null,
-  waiting: [],
-  stages: {
-    proposal: { outcome: "read", rows: [], bound: null },
-    review: { outcome: "read", rows: [], bound: null },
-    release: { outcome: "read", rows: [], bound: null },
-  },
 } satisfies HarnessState;
 
 function stubServer({
