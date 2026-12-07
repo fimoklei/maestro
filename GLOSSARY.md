@@ -60,6 +60,10 @@ _Avoid_: harness in APM's sense (there it means the agent platform — Claude, C
 The harness as it stands right now, uncommitted edits included. The only state Maestro writes into, and the one that carries no quality promise (ADR-0021).
 _Avoid_: draft, scratchpad, local inventory.
 
+**Own change**:
+A skill or prompt in the **Working harness** that differs from the next release and from the commit the clone started at, with no open proposal holding the same content: work that exists nowhere but the operator's clone. The only Harness work Maestro guards against loss; on screen it is **Pending proposal**. A file merged on GitHub but never pulled is not an own change, however the clone's git reports it (ADR-0021).
+_Avoid_: uncommitted change, local change, dirty.
+
 **Released harness**:
 The harness at its latest published tag. The only state consumers deploy or copy from, and the only one the **Curated / Production-ready** bar applies to (ADR-0021, ADR-0003).
 _Avoid_: published inventory, catalogue, main (a merge is not a release).

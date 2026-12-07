@@ -178,11 +178,7 @@ function target(
   );
   const git = new InMemoryHarnessGit();
   git.commit("release", overrides.release ?? committed);
-  git.commit("remote", {});
-  git.commit("local", committed, { parent: "remote" });
-  git.tip = "remote";
-  git.head = "local";
-  git.working = { ...committed };
+  git.settled(committed, "remote");
   git.tags = [{ name: "v1.0.0", commit: "release" }];
 
   const facts = {
@@ -428,6 +424,7 @@ describe("ImportLocalEdits.check", () => {
         target: REPO_TARGET,
         names: ["lint"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -437,7 +434,7 @@ describe("ImportLocalEdits.check", () => {
     expect(files).toEqual(before);
   });
 
-  it("refuses a skill with uncommitted Harness changes and one whose edit the Harness holds", async () => {
+  it("marks a skill over an own change and refuses one whose edit the Harness holds", async () => {
     const { useCase, files, git } = target({
       copies: {
         "code-review": { claude: "diverged" },
@@ -457,7 +454,12 @@ describe("ImportLocalEdits.check", () => {
     await expect(useCase.check(REPO_TARGET)).resolves.toEqual({
       ok: true,
       skills: [
-        { name: "code-review", refusal: "harness-copy-uncommitted" },
+        {
+          name: "code-review",
+          refusal: null,
+          undoesNewerSince: "v1.0.0",
+          ownChange: true,
+        },
         { name: "tdd", refusal: "nothing-to-carry-back" },
       ],
     });
@@ -614,6 +616,7 @@ describe("ImportLocalEdits.execute", () => {
       target: REPO_TARGET,
       names: ["code-review"],
       undo: [],
+      replace: [],
       selected: [],
     });
 
@@ -635,6 +638,7 @@ describe("ImportLocalEdits.execute", () => {
         target: GLOBAL_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -652,6 +656,7 @@ describe("ImportLocalEdits.execute", () => {
         target: GLOBAL_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [
           { name: "code-review", folder: "~/.agents/skills/code-review" },
         ],
@@ -677,6 +682,7 @@ describe("ImportLocalEdits.execute", () => {
         target: GLOBAL_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -694,6 +700,7 @@ describe("ImportLocalEdits.execute", () => {
         target: GLOBAL_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [{ name: "code-review", folder: "~/elsewhere/code-review" }],
       }),
     ).resolves.toEqual({
@@ -714,6 +721,7 @@ describe("ImportLocalEdits.execute", () => {
         target: GLOBAL_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [
           { name: "code-review", folder: "~/.agents/skills/code-review" },
         ],
@@ -734,6 +742,7 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -741,6 +750,60 @@ describe("ImportLocalEdits.execute", () => {
       outcomes: [{ name: "code-review", refusal: "no-local-edits" }],
     });
     expect(files[`${ROOT}/.apm/skills/code-review/SKILL.md`]).toBe(HELD);
+  });
+
+  it("imports a skill whose clone copy lags but equals the next release, without marking it", async () => {
+    const { useCase, git, files } = target({
+      copies: { "code-review": { claude: "diverged" } },
+    });
+    git.commit(
+      "merged",
+      { "code-review": "tree-merged" },
+      { parent: "remote" },
+    );
+    git.tip = "merged";
+    git.working = { "code-review": "tree-merged" };
+
+    await expect(useCase.check(REPO_TARGET)).resolves.toEqual({
+      ok: true,
+      skills: [
+        { name: "code-review", refusal: null, undoesNewerSince: "v1.0.0" },
+      ],
+    });
+    await expect(
+      useCase.execute({
+        target: REPO_TARGET,
+        names: ["code-review"],
+        undo: ["code-review"],
+        replace: [],
+        selected: [],
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      outcomes: [{ name: "code-review", refusal: null }],
+    });
+    expect(files[`${ROOT}/.apm/skills/code-review/SKILL.md`]).toBe(EDITED);
+  });
+
+  it("replaces an own change only where the reader checked it", async () => {
+    const { useCase, git, files } = target({
+      copies: { "code-review": { claude: "diverged" } },
+    });
+    git.working = { "code-review": "tree-2" };
+
+    await expect(
+      useCase.execute({
+        target: REPO_TARGET,
+        names: ["code-review"],
+        undo: ["code-review"],
+        replace: ["code-review"],
+        selected: [],
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      outcomes: [{ name: "code-review", refusal: null }],
+    });
+    expect(files[`${ROOT}/.apm/skills/code-review/SKILL.md`]).toBe(EDITED);
   });
 
   it("re-judges at execute and still lands the other skills", async () => {
@@ -768,12 +831,13 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review", "tdd"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
       ok: true,
       outcomes: [
-        { name: "code-review", refusal: "harness-copy-uncommitted" },
+        { name: "code-review", refusal: "replaces-own-change" },
         { name: "tdd", refusal: null },
       ],
     });
@@ -797,6 +861,7 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review", "tdd"],
         undo: ["tdd"],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -825,6 +890,7 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -851,6 +917,7 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review", "tdd"],
         undo: [],
+        replace: [],
         selected: [],
       }),
     ).resolves.toEqual({
@@ -872,6 +939,7 @@ describe("ImportLocalEdits.execute", () => {
         target: REPO_TARGET,
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       });
     });

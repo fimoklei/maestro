@@ -72,7 +72,7 @@ export const FINDING_TEXT: Record<StructuralProblem, string> = {
   "empty-description": "has an empty description.",
 };
 
-export const DELETION_CHECKING = "Checking for uncommitted changes…";
+export const DELETION_CHECKING = "Checking your clone…";
 
 export const restoreTitle = (name: string) => `Restore ${name}`;
 

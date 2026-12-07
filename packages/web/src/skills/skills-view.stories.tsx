@@ -122,7 +122,7 @@ const meta = {
             path: `.apm/skills/${primitive.name}`,
             pendingRelease: null,
             workingTree: "tree",
-            uncommitted: false,
+            ownChange: false,
             localOnly: false,
           },
         ]),

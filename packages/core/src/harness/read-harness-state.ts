@@ -6,7 +6,6 @@ import type {
   PrimitiveRef,
 } from "./harness-primitive";
 
-import { primitiveKey } from "./harness-primitive";
 import type { HarnessReviewPort, ViewerRead } from "./harness-review-port";
 import {
   buildStages,
@@ -14,6 +13,7 @@ import {
   sharedChangesAgainstWork,
 } from "./harness-stages";
 import { type LatestRelease, readLatestRelease } from "./latest-release";
+import { readCloneAt } from "./own-change";
 import type { ProposalKind } from "./proposal-request";
 import {
   CATEGORIES_SUBJECT,
@@ -402,16 +402,18 @@ export class ReadHarnessState {
         ? await readReleaseDelta(this.deps.git, root, released, head)
         : null;
     const movements = delta?.movements ?? null;
-    const trees = await this.deps.git.readMovementTrees(root);
+    const { trees, mergeBase, atMergeBase } = await readCloneAt(
+      this.deps.git,
+      root,
+      head,
+    );
     const list = await this.deps.git.readListProposal(root, CATEGORIES_SUBJECT);
-    const base = head === null ? null : await this.readBase(root, head);
-    const atMergeBase = base?.hashes ?? null;
     const ownSharedChanges =
       head === null || trees === null
         ? new Set<string>()
         : await this.deps.git.readOwnSharedChanges(
             root,
-            base?.commit ?? null,
+            mergeBase,
             head,
             sharedChangesAgainstWork(trees, atMergeBase),
           );
@@ -448,29 +450,6 @@ export class ReadHarnessState {
         stages,
         waiting: waitingChanges(stages),
       },
-    };
-  }
-
-  private async readBase(
-    root: string,
-    head: string,
-  ): Promise<{
-    commit: string | null;
-    hashes: Record<string, string> | null;
-  }> {
-    const commit = await this.deps.git.mergeBaseCommit(root, head);
-    if (commit === null) {
-      return { commit, hashes: null };
-    }
-    const objects = await this.deps.git.readPrimitives(root, commit);
-    return {
-      commit,
-      hashes:
-        objects === null
-          ? null
-          : Object.fromEntries(
-              objects.map((object) => [primitiveKey(object), object.hash]),
-            ),
     };
   }
 }

@@ -51,6 +51,7 @@ const RETIRED = [
   /\bslugs?\b/i,
   /\bImport local edits…/i,
   /\bSelected skills\b/i,
+  /\buncommitted\b/i,
   // One dialog imports skills or prompts; Edit prompt changes one (#1844).
   /\b(?:Import|Update) (?:skill|prompt)\b/,
   // A status states where a change stands; the Change column names it (#1399).

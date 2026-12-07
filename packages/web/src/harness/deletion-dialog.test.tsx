@@ -26,13 +26,13 @@ const LOCAL: DeletionMode = {
   path: ".apm/skills/research",
   check: "ready",
   localOnly: true,
-  uncommitted: true,
+  ownChange: true,
 };
 
 const STEP_ONE: DeletionMode = {
   ...LOCAL,
   localOnly: false,
-  uncommitted: false,
+  ownChange: false,
 };
 
 const renderDialog = (
@@ -192,11 +192,11 @@ describe("DeletionDialog", () => {
 
     // Every folder only here differs from the last commit; the warning would
     // say nothing the body does not.
-    it("carries no uncommitted-changes warning", () => {
+    it("carries no own-change warning", () => {
       renderDialog({ mode: LOCAL });
 
       expect(
-        screen.queryByText("Uncommitted changes in research"),
+        screen.queryByText("Change not yet proposed in research"),
       ).not.toBeInTheDocument();
     });
 
@@ -219,7 +219,7 @@ describe("DeletionDialog", () => {
     it("points to the checking line while the check reads the clone", () => {
       renderDialog({ mode: { ...LOCAL, check: "checking" } });
 
-      expectTooltipCause(deleteSkill(), "Checking for uncommitted changes…");
+      expectTooltipCause(deleteSkill(), "Checking your clone…");
     });
 
     it("gives the failure notice's heading when the clone was not read", () => {
@@ -304,22 +304,15 @@ describe("DeletionDialog", () => {
       );
     });
 
-    it("warns of uncommitted changes when the check found some", () => {
-      renderDialog({ mode: { ...STEP_ONE, uncommitted: true } });
+    it("warns of an own change when the check found one", () => {
+      renderDialog({ mode: { ...STEP_ONE, ownChange: true } });
 
       expect(
-        screen.getByText("Uncommitted changes in research"),
+        screen.getByText("Change not yet proposed in research"),
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Delete skill discards them. To keep them, commit them in your Git tool first.",
-        ),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          sentence(
-            "The skill's files in your clone of the Harness differ from its last commit.",
-          ),
+          "This change exists only in your clone. To keep it, select Propose change first.",
         ),
       ).toBeInTheDocument();
     });
@@ -328,7 +321,7 @@ describe("DeletionDialog", () => {
       renderDialog({ mode: STEP_ONE });
 
       expect(
-        screen.queryByText("Uncommitted changes in research"),
+        screen.queryByText("Change not yet proposed in research"),
       ).not.toBeInTheDocument();
     });
   });
@@ -413,22 +406,15 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("warns of uncommitted changes in the prompt file", () => {
-      renderPrompt({ ...PROMPT_IN_CLONE, uncommitted: true });
+    it("warns of an own change in the prompt file", () => {
+      renderPrompt({ ...PROMPT_IN_CLONE, ownChange: true });
 
       expect(
-        screen.getByText("Uncommitted changes in pr-review"),
+        screen.getByText("Change not yet proposed in pr-review"),
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Delete prompt discards them. To keep them, commit them in your Git tool first.",
-        ),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          sentence(
-            "The prompt file in your clone of the Harness differs from its last commit.",
-          ),
+          "This change exists only in your clone. To keep it, select Propose change first.",
         ),
       ).toBeInTheDocument();
     });

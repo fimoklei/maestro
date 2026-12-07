@@ -29,6 +29,9 @@ import {
   NOT_IMPORTED,
   NOTHING_CHECKED,
   noLocalEditsLine,
+  OWN_CHANGE_LINE,
+  ownChangeLegend,
+  ownChangeUndoesLine,
   SELECT_A_COPY,
   UNSELECTED_COPIES_LINE,
   undoesNewerLegend,
@@ -79,13 +82,18 @@ export function ImportLocalEditsDialog({
   // A skill whose copies differ is imported from the copy selected for it, so
   // it carries no checkbox: Cancel is the way not to import it.
   const differing = (skills ?? []).flatMap(
-    ({ name, refusal, folders, undoesNewerSince }) =>
-      refusal === null && folders !== undefined
+    ({ name, refusal, folders, undoesNewerSince, ownChange }) =>
+      refusal === null && folders !== undefined && ownChange === undefined
         ? [{ name, folders, undoesNewerSince }]
         : [],
   );
   const listedApart = (skill: LocalEditsSkill) =>
-    skill.refusal === null && skill.folders === undefined;
+    skill.refusal === null &&
+    skill.folders === undefined &&
+    skill.ownChange === undefined;
+  const owned = (skills ?? []).filter(
+    (skill) => skill.refusal === null && skill.ownChange === true,
+  );
   const eligible = (skills ?? []).filter(
     (skill) => listedApart(skill) && skill.undoesNewerSince === undefined,
   );
@@ -99,11 +107,36 @@ export function ImportLocalEditsDialog({
   );
   const count =
     differing.length +
-    [...eligible, ...flagged].filter((skill) => checked.has(skill.name)).length;
+    [...eligible, ...flagged, ...owned].filter((skill) =>
+      checked.has(skill.name),
+    ).length;
   const undoing =
     differing.filter((skill) => skill.undoesNewerSince !== undefined).length +
-    flagged.filter((skill) => checked.has(skill.name)).length;
-  const unselected = differing.some((skill) => !selections.has(skill.name));
+    flagged.filter((skill) => checked.has(skill.name)).length +
+    owned.filter(
+      (skill) =>
+        checked.has(skill.name) && skill.undoesNewerSince !== undefined,
+    ).length;
+  const copyChoice = (
+    name: string,
+    folders: string[],
+    radio: typeof firstRadio | null,
+  ) => (
+    <RadioGroup
+      label={COPY_TO_IMPORT}
+      options={folders}
+      value={selections.get(name) ?? null}
+      onChange={(folder) => onSelect(name, folder)}
+      disabled={isRunning}
+      firstRadio={radio}
+    />
+  );
+  const unselected = [
+    ...differing,
+    ...owned.filter(
+      (skill) => skill.folders !== undefined && checked.has(skill.name),
+    ),
+  ].some((skill) => !selections.has(skill.name));
   const empty = skills !== null && skills.length === 0;
   const checking = skills === null && failure === null;
   // A running import keeps its confirm: a check that fails mid-run must not
@@ -120,7 +153,11 @@ export function ImportLocalEditsDialog({
           tone: "primary",
           unavailable: checking
             ? CHECKING_LOCAL_EDITS
-            : differing.length + eligible.length + flagged.length === 0
+            : differing.length +
+                  eligible.length +
+                  flagged.length +
+                  owned.length ===
+                0
               ? NO_SKILL_QUALIFIES
               : unselected
                 ? SELECT_A_COPY
@@ -200,15 +237,10 @@ export function ImportLocalEditsDialog({
                             />
                           </>
                         ),
-                      choice: (
-                        <RadioGroup
-                          label={COPY_TO_IMPORT}
-                          options={skill.folders}
-                          value={selections.get(skill.name) ?? null}
-                          onChange={(folder) => onSelect(skill.name, folder)}
-                          disabled={isRunning}
-                          firstRadio={index === 0 ? firstRadio : null}
-                        />
+                      choice: copyChoice(
+                        skill.name,
+                        skill.folders,
+                        index === 0 ? firstRadio : null,
                       ),
                     })),
                   },
@@ -234,6 +266,25 @@ export function ImportLocalEditsDialog({
                   })),
                 },
                 {
+                  tone: "attention",
+                  legend: ownChangeLegend(owned.length),
+                  rows: owned.map(({ name, folders, undoesNewerSince }) => ({
+                    key: name,
+                    name,
+                    sentence:
+                      undoesNewerSince === undefined ? (
+                        OWN_CHANGE_LINE
+                      ) : (
+                        <PhraseText
+                          copy={ownChangeUndoesLine(undoesNewerSince)}
+                        />
+                      ),
+                    ...(folders === undefined
+                      ? {}
+                      : { choice: copyChoice(name, folders, null) }),
+                  })),
+                },
+                {
                   tone: "failed",
                   legend: cannotBeImportedLegend(refused.length),
                   rows: refused.map(({ name, refusal }) => ({
@@ -250,7 +301,9 @@ export function ImportLocalEditsDialog({
         ) : null
       }
       below={
-        listing && differing.length > 0 ? (
+        listing &&
+        (differing.length > 0 ||
+          owned.some((skill) => skill.folders !== undefined)) ? (
           <>
             <p className="m-0 font-ui text-gray-11 text-meta">
               {MERGE_COPIES_LINE}

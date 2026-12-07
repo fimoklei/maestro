@@ -14,7 +14,7 @@ import {
   type ViewerRead,
   waitingOn,
 } from "./harness-review-port";
-import { isOwnChange, isSharedChange, type ThreeWay } from "./own-change";
+import { isSharedChange, ownChangesOf, threeWayOf } from "./own-change";
 import {
   CATEGORIES_SUBJECT,
   type ProposalSubject,
@@ -78,19 +78,6 @@ const isLocalDeletion = ({
   working,
 }: Pick<SkillTreeHashes, "local" | "working">): boolean =>
   local !== null && working === null;
-
-const threeWayOf = (
-  trees: HarnessMovementTrees,
-  atMergeBase: Record<string, string> | null,
-  ref: PrimitiveRef,
-): ThreeWay => ({
-  base:
-    atMergeBase === null
-      ? (trees[ref.type].local[ref.name] ?? null)
-      : (atMergeBase[primitiveKey(ref)] ?? null),
-  shared: trees[ref.type].remote[ref.name] ?? null,
-  working: trees[ref.type].working[ref.name] ?? null,
-});
 
 export const sharedChangesAgainstWork = (
   trees: HarnessMovementTrees,
@@ -458,6 +445,7 @@ const proposalStage = (
     return { outcome: "unknown" };
   }
   const complete = isCompleteRead(review);
+  const own = ownChangesOf(trees, atMergeBase);
   const rows: HarnessStageRow[] = [];
   for (const ref of everyPrimitive(trees, null)) {
     const typed = trees[ref.type];
@@ -471,7 +459,7 @@ const proposalStage = (
     const proposal = primitiveProposal(typed, ref, matches, complete);
     const waiting =
       proposal === null
-        ? isOwnChange(threeWay)
+        ? own.isOwnChange(ref)
         : hashes.working !== proposal.tree;
     if (!waiting) {
       continue;

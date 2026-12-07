@@ -32,6 +32,7 @@ const folder = (
   refusal: null,
   replaces: false,
   category: null,
+  ownChange: false,
   ...change,
 });
 
@@ -175,7 +176,13 @@ describe("Import skills' Category per row", () => {
 
   it("starts a held row on the held skill's category, and writes nothing while it stays", async () => {
     const { assigned } = stubServer({
-      folders: [folder("review", { replaces: true, category: "Code review" })],
+      folders: [
+        folder("review", {
+          replaces: true,
+          category: "Code review",
+          ownChange: false,
+        }),
+      ],
       assignments: [{ type: "skill", name: "review", category: "Docs" }],
     });
     const user = userEvent.setup();

@@ -267,26 +267,48 @@ describe("DeleteLocal.inspect", () => {
             inClone: true,
             path: ".apm/skills/jobs",
             workingTree: treeHash("jobs-v1"),
-            uncommitted: false,
+            ownChange: false,
             localOnly: false,
           },
           edited: {
             inClone: true,
             path: ".apm/skills/edited",
             workingTree: treeHash("edited-v2"),
-            uncommitted: true,
+            ownChange: true,
             localOnly: false,
           },
           tdd: {
             inClone: true,
             path: ".apm/skills/tdd",
             workingTree: SEEN,
-            uncommitted: true,
+            ownChange: true,
             localOnly: true,
           },
           gone: { inClone: false },
         },
         prompt: {},
+      },
+    });
+  });
+
+  it("finds no own change where a lagging clone holds the next release uncommitted", async () => {
+    const git = inspectWorld();
+    git.commit(
+      "merged",
+      { jobs: "jobs-v1", edited: "edited-v2" },
+      { parent: "settled", prompts: { brief: "Merged prompt." } },
+    );
+    git.tip = "merged";
+    git.workingPrompts = { brief: "Merged prompt." };
+    const { deletion } = build(git);
+
+    const inspected = await deletion.inspect();
+
+    expect(inspected).toMatchObject({
+      ok: true,
+      checks: {
+        skill: { edited: { inClone: true, ownChange: false } },
+        prompt: { brief: { inClone: true, ownChange: false } },
       },
     });
   });

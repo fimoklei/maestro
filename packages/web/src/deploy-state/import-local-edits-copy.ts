@@ -40,6 +40,14 @@ export const alreadyInHarnessLegend = (count: number): string =>
 /** After the name of a row whose import replaces what the Harness holds under that name. */
 export const REPLACES_LINE = "Replaces the one in the Harness";
 
+export const ownChangeLegend = (count: number): string =>
+  `${LIST_TOKENS.attention.glyph} Replaces a change not yet proposed · ${count}`;
+
+export const OWN_CHANGE_LINE = "Replaces your change under Pending proposal";
+
+export const ownChangeUndoesLine = (release: string): Phrase =>
+  phrase`${OWN_CHANGE_LINE}. Also undoes newer Harness changes since release ${machine(release)}.`;
+
 export const copiesDifferLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Copies differ · ${count}`;
 

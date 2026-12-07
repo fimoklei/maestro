@@ -28,6 +28,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
     {
       entry: "notes-helper",
@@ -35,6 +36,7 @@ const SCAN = {
       refusal: "empty-description",
       replaces: false,
       category: null,
+      ownChange: false,
     },
     {
       entry: "review",
@@ -42,6 +44,7 @@ const SCAN = {
       refusal: null,
       replaces: true,
       category: null,
+      ownChange: false,
     },
     {
       entry: "tdd",
@@ -49,6 +52,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
   ],
 } satisfies SkillFolderScan;
@@ -171,6 +175,57 @@ describe("Harness import of several skills", () => {
     expectDescription(review, "Replaces the one in the Harness");
   });
 
+  it("lists a held skill holding an own change in its own group, unchecked, and replaces it once ticked", async () => {
+    const { imports } = stubServer({
+      scan: {
+        ...SCAN,
+        folders: SCAN.folders.map((folder) =>
+          folder.entry === "review" ? { ...folder, ownChange: true } : folder,
+        ),
+      },
+      outcomes: [
+        {
+          entry: "code-review",
+          name: "code-review",
+          refusal: null,
+          replaces: false,
+        },
+        { entry: "review", name: "review", refusal: null, replaces: true },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    const dialog = await openImportSkills(user);
+
+    const owned = within(dialog).getByRole("group", {
+      name: "⚠ Replaces a change not yet proposed · 1",
+    });
+    const review = within(owned).getByRole("checkbox", { name: "review" });
+    expect(review).not.toBeChecked();
+    expectDescription(review, "Replaces your change under Pending proposal");
+    expect(
+      within(dialog).queryByRole("group", { name: /Already in the Harness/ }),
+    ).toBeNull();
+
+    await user.click(within(dialog).getByRole("checkbox", { name: "tdd" }));
+    await user.click(review);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import 2 skills" }),
+    );
+
+    await waitFor(() =>
+      expect(imports).toEqual([
+        {
+          source: FOLDER,
+          entries: [
+            { entry: "code-review", replace: false, replaceOwnChange: false },
+            { entry: "review", replace: true, replaceOwnChange: true },
+          ],
+        },
+      ]),
+    );
+  });
+
   it("replaces a held skill only once its folder is ticked, and reports it as Edit", async () => {
     const { imports } = stubServer({
       outcomes: [
@@ -200,8 +255,8 @@ describe("Harness import of several skills", () => {
       {
         source: FOLDER,
         entries: [
-          { entry: "code-review", replace: false },
-          { entry: "review", replace: true },
+          { entry: "code-review", replace: false, replaceOwnChange: false },
+          { entry: "review", replace: true, replaceOwnChange: false },
         ],
       },
     ]);
@@ -247,8 +302,8 @@ describe("Harness import of several skills", () => {
       {
         source: FOLDER,
         entries: [
-          { entry: "code-review", replace: false },
-          { entry: "tdd", replace: false },
+          { entry: "code-review", replace: false, replaceOwnChange: false },
+          { entry: "tdd", replace: false, replaceOwnChange: false },
         ],
       },
     ]);
@@ -336,6 +391,7 @@ describe("Harness import of several skills", () => {
             refusal: null,
             replaces: false,
             category: null,
+            ownChange: false,
           },
         ],
       },
@@ -362,7 +418,10 @@ describe("Harness import of several skills", () => {
       "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
     );
     expect(imports).toEqual([
-      { source: FOLDER, entries: [{ entry: "tdd", replace: false }] },
+      {
+        source: FOLDER,
+        entries: [{ entry: "tdd", replace: false, replaceOwnChange: false }],
+      },
     ]);
     const landed = within(dialog).getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("tdd")).toBeInTheDocument();
@@ -418,13 +477,15 @@ describe("Harness import of several skills", () => {
             refusal: null,
             replaces: false,
             category: null,
+            ownChange: false,
           },
           {
             entry: "review",
             name: "review",
-            refusal: "harness-copy-uncommitted",
+            refusal: "replaces-own-change",
             replaces: true,
             category: null,
+            ownChange: false,
           },
         ],
       },
@@ -441,7 +502,7 @@ describe("Harness import of several skills", () => {
     expect(review).toHaveAttribute("aria-disabled", "true");
     expectDescription(
       review,
-      "Your clone has uncommitted changes to this skill. Commit or undo them, then select Import skills again.",
+      "Importing would replace your change under Pending proposal. To replace it, select Import skills again.",
     );
   });
 

@@ -38,22 +38,22 @@ describe("Delete skill over HTTP", { timeout: 40_000 }, () => {
   const folderExists = (name: string) =>
     new NodeFileSystem().exists(join(stages.root, ".apm", "skills", name));
 
-  it("reports a clean folder, one with uncommitted changes, a local-only one and one not in the clone", async () => {
+  it("reports a clean folder, an own change, a local-only one and one not in the clone", async () => {
     const app = makeApp();
     await writeSkill("scratch", "never proposed");
 
     const before = await check(app);
-    await writeSkill("tdd", "edited, not committed");
+    await writeSkill("tdd", "edited, not proposed");
     const edited = await check(app);
     await rm(join(stages.root, ".apm", "skills", "tdd"), { recursive: true });
     const deleted = await check(app);
 
     expect(before.tdd).toMatchObject({
       inClone: true,
-      uncommitted: false,
+      ownChange: false,
       localOnly: false,
     });
-    expect(edited.tdd).toMatchObject({ inClone: true, uncommitted: true });
+    expect(edited.tdd).toMatchObject({ inClone: true, ownChange: true });
     expect(edited.scratch).toMatchObject({ inClone: true, localOnly: true });
     expect(deleted.tdd).toEqual({ inClone: false });
   });

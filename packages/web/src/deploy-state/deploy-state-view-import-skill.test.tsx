@@ -130,6 +130,7 @@ describe("Deploy-state — Import local edits on a skill row", () => {
         target: { kind: "repo", repoPath: REPO },
         names: ["tdd"],
         undo: [],
+        replace: [],
         selected: [],
       },
     ]);
@@ -184,7 +185,7 @@ describe("Deploy-state — Import local edits on a skill row", () => {
       checked({ name: "tdd", refusal: null }),
       () =>
         jsonResponse({
-          outcomes: [{ name: "tdd", refusal: "harness-copy-uncommitted" }],
+          outcomes: [{ name: "tdd", refusal: "replaces-own-change" }],
         }),
     );
     const pane = await openEditedPane(other);
@@ -232,6 +233,7 @@ describe("Deploy-state — Import local edits on a skill row", () => {
         target: { kind: "global" },
         names: ["code-review"],
         undo: [],
+        replace: [],
         selected: [],
       },
     ]);

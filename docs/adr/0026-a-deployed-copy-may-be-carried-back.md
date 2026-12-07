@@ -4,6 +4,7 @@
 - **Date:** 2026-09-03
 - **Narrows** the refusal decided in [#626](https://github.com/fimoklei/maestro/issues/626) — a deployed copy is no longer refused outright.
 - **Resolves** [the spec for carrying an edited deployed copy back](https://github.com/fimoklei/maestro/issues/729), ticket [#732](https://github.com/fimoklei/maestro/issues/732).
+- **Amended** by [#2161](https://github.com/fimoklei/maestro/issues/2161): the guard on the write protects an **Own change**, not uncommitted work.
 
 ## Context
 
@@ -54,12 +55,14 @@ The replacement is whole-folder and atomic (ADR-0002's ports; the staging and
 rename shape in `copy-skill-folder`, #731). Files the Harness held and the
 edited copy does not are gone, and those deletions are what the reviewer sees.
 
-**The guard on the write.** An update is refused while the Harness's own folder
-for that skill differs from the commit it sits on, and an unreadable comparison
-counts as differing. Uncommitted work has no second copy anywhere: replacing it
-would destroy it with no way back. Committed work needs no such guard — git
-keeps it, the review reads it, and `promote-skill` already refuses a genuine
-collision at push time.
+**The guard on the write.** An update replaces an **Own change** only where
+the operator checked that skill, and an unreadable comparison counts as an own
+change. An own change has no second copy anywhere: replacing it would destroy
+it with no way back. Whether the clone lags, and what its git calls
+uncommitted, does not matter: a file merged on GitHub and never pulled has a
+copy on the default branch. The own change is the three-way read of ADR-0021
+point 14, which #2055 made the Harness screen's rule; Import local edits,
+Import skills and Delete skill read the same module (#2161).
 
 Everything after the write is the route that already exists. The Working
 Harness is a git clone, so a replaced folder shows up as a **Pending proposal**,

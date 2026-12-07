@@ -43,7 +43,7 @@ export const WithRefused: Story = {
     skills: [
       { name: "code-review", refusal: null },
       { name: "tdd", refusal: "deployed-copy" },
-      { name: "grilling", refusal: "harness-copy-uncommitted" },
+      { name: "grilling", refusal: "replaces-own-change" },
     ],
     checked: new Set(["code-review"]),
   },

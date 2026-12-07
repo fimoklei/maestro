@@ -46,7 +46,7 @@ export function LocalDeletionDialog({
               ? "failed"
               : "not-in-clone",
         localOnly,
-        uncommitted: folder?.uncommitted === true,
+        ownChange: folder?.ownChange === true,
       }}
       onClose={onClose}
       onConfirm={() =>

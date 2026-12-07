@@ -14,7 +14,6 @@ type DeletionWording = {
   proposes: Phrase;
   // What still holds the item while the deletion waits for review.
   keeps: (name: string) => Phrase;
-  uncommittedDetail: Phrase;
 };
 
 export const targetsKeepSkills = (count: number): string =>
@@ -31,7 +30,6 @@ export const DELETION_COPY: Record<HarnessPrimitiveType, DeletionWording> = {
       phrase`${DELETE_LABEL.skill} removes the folder from disk. No other copy of ${named(name)} exists.`,
     proposes: phrase`${DELETE_LABEL.skill} proposes this deletion to the Harness for review.`,
     keeps: () => phrase`${targetsKeepSkills(1)}`,
-    uncommittedDetail: phrase`The skill's files in your clone of the Harness differ from its last commit.`,
   },
   prompt: {
     label: DELETE_LABEL.prompt,
@@ -41,7 +39,6 @@ export const DELETION_COPY: Record<HarnessPrimitiveType, DeletionWording> = {
       phrase`${DELETE_LABEL.prompt} removes the file from disk. No other copy of ${named(name)} exists.`,
     proposes: phrase`${DELETE_LABEL.prompt} proposes this deletion to the Harness for review.`,
     keeps: (name) => phrase`${named(name)} is kept until the next release.`,
-    uncommittedDetail: phrase`The prompt file in your clone of the Harness differs from its last commit.`,
   },
 };
 
@@ -60,14 +57,10 @@ export const deleteFromHarness = (
     ? phrase`To also delete it from the Harness, select ${PROPOSE_CHANGE}.`
     : phrase`To also delete it from the Harness, select ${PROPOSE_CHANGE} on the Harness screen.`;
 
-export const uncommittedNotice = (
-  type: HarnessPrimitiveType,
-  name: string,
-): NoticeContent => ({
+export const ownChangeNotice = (name: string): NoticeContent => ({
   level: "warning",
-  label: `Uncommitted changes in ${name}`,
-  message: `${DELETION_COPY[type].label} discards them. To keep them, commit them in your Git tool first.`,
-  detail: DELETION_COPY[type].uncommittedDetail,
+  label: `Change not yet proposed in ${name}`,
+  message: `This change exists only in your clone. To keep it, select ${PROPOSE_CHANGE} first.`,
 });
 
 // Several Contributors share one proposal branch, so the request may be a

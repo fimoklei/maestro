@@ -69,8 +69,7 @@ const REFUSAL: Record<ImportSkillError, string> = {
   "destination-unsafe": `The skills folder in your clone links outside the clone. Make it a real folder, ${AGAIN}`,
   // The guards a replace of a held skill passes; they show in the checklist
   // and in the Report alike.
-  "harness-copy-uncommitted": `Your clone has uncommitted changes to this skill. Commit or undo them, ${AGAIN}`,
-  "harness-unreadable": `Maestro can't read your clone. Make it readable, ${AGAIN}`,
+  "replaces-own-change": `Importing would replace your change under Pending proposal. To replace it, select ${IMPORT_SKILLS} again.`,
   "nothing-to-carry-back":
     "This folder already matches the skill in the Harness.",
   "not-configured": `${CHANGE_LOCATION_STEP}, ${AGAIN}`,
