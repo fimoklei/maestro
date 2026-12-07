@@ -45,7 +45,7 @@ const meta = {
       description:
         'Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.',
     },
-    proposedDeletion: null,
+    waiting: null,
     rollup: rollup({ targetCount: 3, behindCount: 1 }),
     latestRelease: "v1.4.0",
     category: "Planning",
@@ -131,13 +131,12 @@ export const SomeTargetsNotRead: Story = {
 // The next-step sentence links the Harness screen, so it needs a router.
 export const PendingRelease: Story = {
   args: {
-    primitive: {
-      ...meta.args.primitive,
-      pendingRelease: {
-        change: "edit",
-        renamedTo: null,
-        defaultBranch: "main",
-      },
+    waiting: {
+      type: "skill",
+      name: "tdd",
+      stage: "pending-release",
+      change: "edit",
+      renamedTo: null,
     },
   },
   decorators: [
@@ -150,6 +149,14 @@ export const PendingRelease: Story = {
 };
 
 export const DeletionInReview: Story = {
-  args: { proposedDeletion: "pending-review" },
+  args: {
+    waiting: {
+      type: "skill",
+      name: "tdd",
+      stage: "pending-review",
+      change: "deletion",
+      renamedTo: null,
+    },
+  },
   decorators: PendingRelease.decorators,
 };

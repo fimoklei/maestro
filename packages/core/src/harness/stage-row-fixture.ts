@@ -1,0 +1,32 @@
+import type { HarnessStageRow } from "./harness-stages";
+
+export const stageRow = (
+  stage: HarnessStageRow["stage"],
+  name: string,
+  status: HarnessStageRow["status"],
+  over: Partial<HarnessStageRow> = {},
+): HarnessStageRow => ({
+  stage,
+  type: "skill",
+  name,
+  path: `.apm/skills/${name}`,
+  branch: `maestro/${name}`,
+  status,
+  change: "edit",
+  requests: [],
+  reviewers: [],
+  comparison: null,
+  alsoIn: [],
+  concurrentChange: false,
+  waitingOn: null,
+  localOnly: false,
+  remoteTree: null,
+  restorable: false,
+  onDisk: true,
+  ownsBranch: true,
+  previousName: null,
+  openRequests: [],
+  openByOther: false,
+  mergedRequest: null,
+  ...over,
+});

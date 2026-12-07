@@ -80,6 +80,7 @@ function stubServer({
             freshness: { outcome: null, lastFetchedAt: null },
             cloneSync: "current",
             localHeadCommit: null,
+            waiting: [],
             stages: {
               proposal: read([]),
               review: read([]),

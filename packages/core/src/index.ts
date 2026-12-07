@@ -267,6 +267,7 @@ export {
 } from "./harness/restore";
 export type { ManifestAdvisory } from "./harness/skill-manifest";
 export type { StructuralProblem } from "./harness/validate-skill-structure";
+export type { WaitingChange } from "./harness/waiting-changes";
 export type {
   WithdrawFromReleaseCheck,
   WithdrawFromReleaseError,

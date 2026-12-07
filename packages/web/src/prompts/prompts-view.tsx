@@ -1,4 +1,8 @@
-import type { CategoryList, InventoryPrompt } from "@maestro/core";
+import type {
+  CategoryList,
+  InventoryPrompt,
+  WaitingChange,
+} from "@maestro/core";
 import type { PromptPart } from "@maestro/core/prompt-file";
 import { useMutation } from "@tanstack/react-query";
 import { MessageSquare, Table2, Tag } from "lucide-react";
@@ -18,7 +22,6 @@ import {
   inClone,
 } from "../inventory/clone-reading";
 import { PaneDeletion } from "../inventory/pane-deletion";
-import type { ProposedDeletionStage } from "../inventory/proposed-deletion";
 import { filterByName } from "../inventory/type-filter";
 import type { HarnessFacts } from "../skills/skills-band";
 import {
@@ -114,7 +117,7 @@ export function PromptsView({
   onOpenHarness,
   clone,
   localDeletions,
-  proposedDeletions,
+  waiting,
   onDeleted,
   onEdited,
   assignments,
@@ -144,7 +147,7 @@ export function PromptsView({
   clone: CloneReading;
   /** Prompts the Harness holds a deletion of, which Restore prompt undoes. */
   localDeletions: ReadonlySet<string>;
-  proposedDeletions: ReadonlyMap<string, ProposedDeletionStage>;
+  waiting: ReadonlyMap<string, WaitingChange>;
   /** Step 1 of a deletion landed; the next step is on the Harness view. */
   onDeleted: (prompt: string, written: WriteResult) => void;
   /** An edit landed in the Working Harness; its row is on the Harness view. */
@@ -427,7 +430,7 @@ export function PromptsView({
           <>
             <PromptDetailPane
               prompt={row}
-              proposedDeletion={proposedDeletions.get(row.name) ?? null}
+              waiting={waiting.get(row.name) ?? null}
               latestRelease={harness?.latestRelease}
               copyRefused={
                 copyRefused?.prompt.name === row.name ? copyRefused.part : null

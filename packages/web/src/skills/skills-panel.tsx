@@ -11,8 +11,8 @@ import { useDeletionCheck, useHarness } from "../harness/use-harness";
 import { cloneReading } from "../inventory/clone-reading";
 import { INVENTORY_NOT_READ } from "../inventory/inventory-copy";
 import { inventoryArrival } from "../inventory/inventory-views";
-import { proposedDeletions } from "../inventory/proposed-deletion";
 import { useInventoryOf } from "../inventory/use-inventory";
+import { waitingByName } from "../inventory/waiting-by-name";
 import { useRegistry } from "../registry/use-registry";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import { queryReading } from "../ui/freshness";
@@ -99,7 +99,7 @@ export function SkillsPanel() {
       // Deploy-state is the index route; it opens the row it is sent (#1065).
       onShowTarget={(rowId) => navigate("/", { state: { openTarget: rowId } })}
       clone={cloneReading(harness, check, "skill")}
-      proposedDeletions={proposedDeletions(harness.data, "skill")}
+      waiting={waitingByName(harness.data, "skill")}
       // The work lands on the Harness view, as Import local edits does
       // (#1385).
       onDeleted={(name, written) =>

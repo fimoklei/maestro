@@ -27,6 +27,7 @@ function fallback(url: string) {
         freshness: { outcome: null, lastFetchedAt: null },
         cloneSync: "current",
         localHeadCommit: null,
+        waiting: [],
         stages: {
           proposal: { outcome: "read", rows: [], bound: null },
           review: { outcome: "read", rows: [], bound: null },
@@ -218,6 +219,7 @@ describe("connect gate", () => {
               freshness: { outcome: null, lastFetchedAt: null },
               cloneSync: "current",
               localHeadCommit: null,
+              waiting: [],
               stages: {
                 proposal: { outcome: "read", rows: [], bound: null },
                 review: { outcome: "read", rows: [], bound: null },

@@ -34,6 +34,7 @@ const HARNESS = {
   freshness: { outcome: null, lastFetchedAt: null },
   cloneSync: "current",
   localHeadCommit: null,
+  waiting: [],
   stages: {
     proposal: { outcome: "read", rows: [], bound: null },
     review: { outcome: "read", rows: [], bound: null },
