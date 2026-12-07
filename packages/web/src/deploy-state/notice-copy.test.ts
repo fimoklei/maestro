@@ -274,13 +274,20 @@ describe("a bulk run's deploy notice", () => {
   });
 });
 
-describe("a deploy refused because the target is behind", () => {
-  it("sends the reader to Update target, not to a new release", () => {
+describe("a deploy refused for the target's release", () => {
+  it("sends the reader to Update target when the skill changed after the Target release", () => {
     expect(deployNotice(refusal("target-behind-release"))).toEqual({
       label: "Target behind",
       message:
-        "Nothing was deployed. Select Update target on the Deploy-state screen to move this target to the latest release. Then deploy again.",
-      detail: "This skill changed after the release this target follows.",
+        "Select Update target to update this target to the latest release.",
+    });
+  });
+
+  it("sends the reader to Update target when the skill isn't in the Target release", () => {
+    expect(deployNotice(refusal("not-at-target-release"))).toEqual({
+      label: "Not in the Target release",
+      message:
+        "Select Update target to update this target to the latest release.",
     });
   });
 });

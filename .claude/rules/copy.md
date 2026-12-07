@@ -211,6 +211,15 @@ Row sentence: a negative that reads stilted
   Approved  Copies the Harness categories into your list. Your list stays as
             it is when the Harness changes.
 
+Report row: a heading renamed for its cause
+  Rejected  Changed after the Target release
+  Approved  Target behind
+
+Report row: a step that also explains what the control does
+  Rejected  Select Update target to move this target to the latest release.
+            That also deploys this skill.
+  Approved  Select Update target to update this target to the latest release.
+
 Remove dialog: what stays instead of how far the removal reaches
   Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
   Approved  The skill is only removed from these targets. To add it back,
