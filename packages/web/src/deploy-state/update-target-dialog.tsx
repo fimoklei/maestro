@@ -16,7 +16,6 @@ import {
 import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GitHubMarkLink } from "../ui/github-mark-link";
 import type { NoticeContent } from "../ui/notice";
-import { phrase } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { StatusBadge } from "../ui/status-badge";
@@ -32,7 +31,6 @@ import {
 } from "./update-outcome-report";
 import {
   ADDED_BY_THIS_DEPLOY,
-  BECOMES_EMPTY,
   CHANGED,
   CHECK_EVERY_BOX,
   type ConsentKind,
@@ -347,25 +345,21 @@ export function UpdateTargetDialog({
   const description =
     preview === null || report !== null ? null : (
       <PhraseText
-        copy={(() => {
-          const changes = updateDescription({
-            counts: preview.counts,
-            from: preview.release,
-            to: preview.chosenRelease,
-            writesTo:
-              folders?.flatMap((folder) =>
-                folder.detected && folder.former !== true ? [folder.path] : [],
-              ) ?? null,
-            notDetected: (folders ?? []).flatMap((folder) =>
-              !folder.detected && folder.former !== true
-                ? [toolDisplayName(folder.tool)]
-                : [],
-            ),
-          });
-          return preview.selection.desired.length === 0
-            ? phrase`${changes} ${BECOMES_EMPTY}`
-            : changes;
-        })()}
+        copy={updateDescription({
+          counts: preview.counts,
+          from: preview.release,
+          to: preview.chosenRelease,
+          writesTo:
+            folders?.flatMap((folder) =>
+              folder.detected && folder.former !== true ? [folder.path] : [],
+            ) ?? null,
+          notDetected: (folders ?? []).flatMap((folder) =>
+            !folder.detected && folder.former !== true
+              ? [toolDisplayName(folder.tool)]
+              : [],
+          ),
+          becomesEmpty: preview.selection.desired.length === 0,
+        })}
       />
     );
   const writtenTo =

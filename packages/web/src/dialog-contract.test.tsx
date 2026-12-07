@@ -2080,8 +2080,7 @@ const DESCRIPTIONS: {
   {
     file: "deploy-state/update-target-dialog.tsx",
     render: () => updateDialog({ preview: PREVIEW }),
-    description:
-      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
+    description: "Updates 1 skill, from release v0.3.2 to v0.3.4.",
   },
   {
     file: "registry/register-repository-dialog.tsx",
