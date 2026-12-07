@@ -37,13 +37,19 @@ import {
   unnamedLink,
   withLinked,
 } from "./linked-notice-copy";
-import { REASON, type ReasonCode, TARGET_BUSY } from "./reason-copy";
+import {
+  type LocalEditsCode,
+  REASON,
+  type ReasonCode,
+  TARGET_BUSY,
+} from "./reason-copy";
 import {
   RETRY_DEPLOY,
   RETRY_LABELS,
   RETRY_REMOVAL,
   unfinishedOperationNotice,
 } from "./release-head-copy";
+import { removalReading } from "./removal-reading";
 import { KEPT_EDITS_BODY, withRemoveEdits } from "./remove-edits-notice-copy";
 import {
   RETRY_UPDATE,
@@ -52,6 +58,10 @@ import {
 } from "./update-target-copy";
 
 export type DeployStateNotice = NoticeCopy;
+
+const reasonOf = (code: ReasonCode): string =>
+  removalReading(code, null)?.word ??
+  REASON[code as Exclude<ReasonCode, LocalEditsCode>];
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
@@ -477,7 +487,7 @@ function noticeFor(
   }
   // The server's code as sent: one this build cannot name reads undefined
   // and takes the fallback below.
-  const label = REASON[error.code as ReasonCode];
+  const label = reasonOf(error.code as ReasonCode);
   const body = bodies[error.code];
   return label === undefined || body === undefined
     ? fallback
@@ -491,7 +501,7 @@ export function deployNoticeFor(
   handMade: readonly string[] | undefined,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
-  const notice = { label: REASON[code], ...body };
+  const notice = { label: reasonOf(code), ...body };
   if (code === "hand-made-skill-folder") {
     return handMadeNotice("deploy", handMade, ...WRITE_REFUSAL_STEPS.deploy);
   }
@@ -636,7 +646,7 @@ function retryCopy(
       message: `Nothing was changed. Wait for the running change to finish, ${again}`,
     },
     "deployed-diverged-from-lock": {
-      label: REASON["deployed-diverged-from-lock"],
+      label: reasonOf("deployed-diverged-from-lock"),
       message: `Nothing was changed. Undo the local edits in the deployed files, ${again}`,
       detail: EDITS_OUTSIDE_HARNESS,
     },
