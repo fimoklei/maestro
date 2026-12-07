@@ -449,7 +449,7 @@
   "packages/web/src/ui/actions-menu.test.tsx": 2,
   "packages/web/src/ui/actions-menu.tsx": 21,
   "packages/web/src/ui/anchored-float.stories.tsx": 2,
-  "packages/web/src/ui/anchored-float.tsx": 11,
+  "packages/web/src/ui/anchored-float.tsx": 10,
   "packages/web/src/ui/band-action.stories.tsx": 2,
   "packages/web/src/ui/band-action.tsx": 4,
   "packages/web/src/ui/band-copy.test.ts": 1,

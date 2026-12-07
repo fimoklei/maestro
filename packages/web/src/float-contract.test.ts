@@ -51,7 +51,9 @@ describe("anchored floats", () => {
     expect(floats.length).toBeGreaterThan(0);
 
     const offenders = floats
-      .filter(({ tag }) => !/\bside="bottom"/.test(tag))
+      .filter(
+        ({ tag }) => !/\bside=(?:"bottom"|\{\w+ \?\? "bottom"\})/.test(tag),
+      )
       .map(({ entry }) => entry);
 
     expect(offenders).toEqual([]);
