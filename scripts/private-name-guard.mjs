@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { repoFiles } from "./lib/repo-files.mjs";
 
 const PRIVATE_NAME = /agent[-_]harness/i;
 const SKIPPED_DIRS = new Set([
@@ -12,33 +13,15 @@ const SKIPPED_DIRS = new Set([
   ".logs",
   ".maestro-sandbox",
 ]);
-const SKIPPED_PATHS = new Set([join(".claude", "worktrees")]);
+const SKIPPED_PATHS = new Set([".claude/worktrees"]);
 const ALLOWED_FILES = new Set([
   "scripts/private-name-guard.mjs",
   "tests/fixtures/apm.lock.global-two-tool.yaml",
 ]);
 
-function* filesUnder(root, dir = root) {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (
-        !SKIPPED_DIRS.has(entry.name) &&
-        !SKIPPED_PATHS.has(relative(root, path))
-      ) {
-        yield* filesUnder(root, path);
-      }
-    } else if (entry.isFile()) {
-      yield path;
-    }
-  }
-}
+const skipped = (name) =>
+  name.split("/").some((part) => SKIPPED_DIRS.has(part)) ||
+  [...SKIPPED_PATHS].some((path) => name.startsWith(`${path}/`));
 
 function textOf(path) {
   const content = readFileSync(path);
@@ -47,10 +30,9 @@ function textOf(path) {
 
 export function findOffenders(root) {
   const offenders = [];
-  for (const path of filesUnder(root)) {
-    const name = relative(root, path).split(sep).join("/");
-    if (ALLOWED_FILES.has(name)) continue;
-    const text = textOf(path);
+  for (const name of repoFiles(root)) {
+    if (skipped(name) || ALLOWED_FILES.has(name)) continue;
+    const text = textOf(join(root, name));
     if (text === null) continue;
     text.split("\n").forEach((line, index) => {
       if (PRIVATE_NAME.test(line)) {

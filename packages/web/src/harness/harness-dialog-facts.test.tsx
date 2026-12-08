@@ -79,7 +79,7 @@ describe("Harness confirmation facts", () => {
     expect(within(dialog).getByText(BRANCH)).toBeVisible();
     expectDescription(
       dialog,
-      "This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes. It closes the pull request and deletes the proposal branch.",
+      "This replaces the prompt file in your clone with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
   });
 

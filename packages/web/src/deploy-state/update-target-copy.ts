@@ -16,13 +16,20 @@ export const CHECK_EVERY_BOX = "Check every box.";
 
 export const updateDialogTitle = (target: string): string => `Update ${target}`;
 
-function countingSentence(counts: {
+const skills = (count: number) => (count === 1 ? "skill" : "skills");
+
+function changeClause({
+  changed,
+  removed,
+}: {
   changed: number;
   removed: number;
-  unchanged: number;
-}): string {
-  const skills = counts.changed === 1 ? "skill" : "skills";
-  return `Updates ${counts.changed} ${skills}, removes ${counts.removed}, leaves ${counts.unchanged} unchanged.`;
+}): string | null {
+  if (changed > 0 && removed > 0)
+    return `Updates ${changed} ${skills(changed)} and removes ${removed}`;
+  if (changed > 0) return `Updates ${changed} ${skills(changed)}`;
+  if (removed > 0) return `Removes ${removed} ${skills(removed)}`;
+  return null;
 }
 
 export function updateDescription({
@@ -31,21 +38,29 @@ export function updateDescription({
   to,
   writesTo,
   notDetected,
+  becomesEmpty,
 }: {
   counts: { changed: number; removed: number; unchanged: number };
   from: string;
   to: string;
   writesTo: readonly string[] | null;
   notDetected: readonly string[];
+  becomesEmpty: boolean;
 }): Phrase {
-  const move = phrase`${countingSentence(counts)} Release ${machine(from)} → ${machine(to)}.`;
-  const writes =
-    writesTo === null || writesTo.length === 0
-      ? move
-      : phrase`${move} Writes to ${machineList(writesTo)}.`;
-  if (notDetected.length === 0) return writes;
+  const clause = changeClause(counts);
+  const move =
+    clause === null
+      ? phrase`Moves from release ${machine(from)} to ${machine(to)}.`
+      : phrase`${clause}, from release ${machine(from)} to ${machine(to)}.`;
+  if (becomesEmpty) return phrase`${move} ${BECOMES_EMPTY}`;
   const verb = notDetected.length === 1 ? "isn't" : "aren't";
-  return phrase`${writes} ${joinNames(notDetected)} ${verb} detected.`;
+  if (writesTo === null || writesTo.length === 0)
+    return notDetected.length === 0
+      ? move
+      : phrase`${move} ${joinNames(notDetected)} ${verb} detected.`;
+  return notDetected.length === 0
+    ? phrase`${move} Writes to ${machineList(writesTo)}.`
+    : phrase`${move} Writes to ${machineList(writesTo)} only, because ${joinNames(notDetected)} ${verb} detected.`;
 }
 
 // The fixed order the dialog renders; Unchanged and New in this release are folded.
@@ -70,8 +85,7 @@ export const NOT_ADDED = "not added";
 // Maestro's own reading from content hashes, never apm's.
 export const NO_CONTENT_CHANGES = "No content changes";
 
-export const BECOMES_EMPTY =
-  "This release removes every selected skill. The target will become Empty.";
+const BECOMES_EMPTY = "The target will become Empty.";
 
 export const DISCARD_LOCAL_EDITS = "Discard local edits";
 const OVERWRITE_UNVERIFIED = "Overwrite unverified copy";

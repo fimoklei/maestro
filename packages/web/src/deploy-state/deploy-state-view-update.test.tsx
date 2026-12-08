@@ -459,7 +459,9 @@ describe("Deploy-state — Update target on the global target", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Update Global" });
     await within(dialog).findByText(
-      sentence(/ Writes to ~\/\.claude\/skills\. Codex isn't detected\.$/),
+      sentence(
+        / Writes to ~\/\.claude\/skills only, because Codex isn't detected\.$/,
+      ),
     );
     expect(dialog).not.toHaveTextContent("~/.agents/skills");
   });

@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { tourReport } from "../../scripts/smoke-dialogs.mjs";
+import {
+  DIALOG_TOUR,
+  tourReport,
+  tourStops,
+} from "../../scripts/smoke-dialogs.mjs";
+
+describe("tourStops", () => {
+  it("keeps every dialog when no filter is given", () => {
+    expect(tourStops(null)).toEqual(DIALOG_TOUR);
+  });
+
+  it("keeps the dialogs whose name contains the filter, in any case", () => {
+    expect(tourStops("update TARGET").map(({ dialog }) => dialog)).toEqual([
+      "Deploy-state · Update target",
+      "Deploy-state · Update target on Global",
+    ]);
+  });
+
+  it("keeps none when no dialog matches", () => {
+    expect(tourStops("no such dialog")).toEqual([]);
+  });
+});
 
 describe("tourReport", () => {
   it("prints one line per dialog and passes when each one opened", () => {

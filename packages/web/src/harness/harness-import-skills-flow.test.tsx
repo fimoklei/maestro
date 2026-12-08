@@ -249,7 +249,7 @@ describe("Harness import of several skills", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 2 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 2 of 2 skills. On the Harness screen, check them under Pending proposal, then select Propose changes.",
     );
     expect(imports).toEqual([
       {
@@ -296,7 +296,7 @@ describe("Harness import of several skills", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 2 skills. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(imports).toEqual([
       {
@@ -415,7 +415,7 @@ describe("Harness import of several skills", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 skill. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(imports).toEqual([
       {

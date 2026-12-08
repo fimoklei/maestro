@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -10,6 +10,7 @@ let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "maestro-rules-guard-"));
+  execFileSync("git", ["init", "-q"], { cwd: root });
 });
 
 afterEach(() => {
@@ -86,6 +87,17 @@ describe("rules guard", () => {
     expect(status).toBe(1);
     expect(stdout).toContain("**/*.test.ts matches no file");
     expect(stdout).toContain("**/packages/web/** matches no file");
+  });
+
+  it("fails a pattern that only a file git ignores matches", () => {
+    plant(".gitignore", "prototype/\n");
+    plant("prototype/a.dc.html");
+    plant(".claude/rules/prototype.md", scoped("prototype/**"));
+
+    const { status, stdout } = runGuard();
+
+    expect(status).toBe(1);
+    expect(stdout).toContain("prototype/** matches no file");
   });
 
   it("passes the repository's own rules", () => {

@@ -86,13 +86,14 @@ export const importReportHeading = (landed: number, asked: number): string =>
 export const NOT_IMPORTED = "Not imported";
 export const IMPORTED = "Imported";
 // Shared by every import that lands rows under Pending proposal.
-const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+const importedNextStep = (landed: number) =>
+  `On the Harness screen, check ${landed === 1 ? "it" : "them"} under Pending proposal, then select ${PROPOSE_CHANGES}.`;
 
 export const importReportDescription = (
   heading: string,
   landed: number,
 ): string =>
-  landed === 0 ? `${heading}.` : `${heading}. ${IMPORTED_NEXT_STEP}`;
+  landed === 0 ? `${heading}.` : `${heading}. ${importedNextStep(landed)}`;
 
 const NOT_CHECKED = {
   label: "Local edits not checked",

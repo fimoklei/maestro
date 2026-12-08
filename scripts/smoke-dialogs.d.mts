@@ -6,6 +6,8 @@ export interface TourStep {
 
 export const DIALOG_TOUR: { dialog: string; path: string; steps: TourStep[] }[];
 
+export function tourStops(only: string | null): typeof DIALOG_TOUR;
+
 export function tourReport(
   results: (
     | { dialog: string; title: string }

@@ -89,7 +89,10 @@ describe("Import local edits copy", () => {
       "Imported 0 of 1 skill.",
     );
     expect(importReportDescription("Imported 1 of 2 skills", 1)).toBe(
-      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 2 skills. On the Harness screen, check it under Pending proposal, then select Propose changes.",
+    );
+    expect(importReportDescription("Imported 3 of 3 skills", 3)).toBe(
+      "Imported 3 of 3 skills. On the Harness screen, check them under Pending proposal, then select Propose changes.",
     );
   });
 
