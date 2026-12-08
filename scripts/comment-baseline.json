@@ -219,7 +219,7 @@
   "packages/web/src/harness/harness-selection-flow.test.tsx": 5,
   "packages/web/src/harness/harness-stage-meta.test.tsx": 5,
   "packages/web/src/harness/harness-view-model.ts": 18,
-  "packages/web/src/harness/harness-view.tsx": 38,
+  "packages/web/src/harness/harness-view.tsx": 37,
   "packages/web/src/harness/import-checklist-groups.ts": 7,
   "packages/web/src/harness/import-checklist-rows.tsx": 5,
   "packages/web/src/harness/import-notice-copy.ts": 5,
