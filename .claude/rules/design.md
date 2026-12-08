@@ -39,7 +39,9 @@ the new pattern to this section before building it.
 with an edge border above and below; put no label or sentence in the panel
 margin. Build a row with `DialogRow`: at most one trailing value (a badge, a
 link or a `meta` text), and a consent, one that runs at a cost, under its row
-on amber 3 with an amber 7 rule. Give a list no column headers; rows with two
+on amber 3 with an amber 7 rule. A consent caused by one field sits right
+under that field, inset, on amber 3 with an amber 7 border. Build both with
+`Consent`. Give a list no column headers; rows with two
 or more values each are a `DialogTable`. Head a group with
 `DialogGroupHeading`. Show one band per dialog; in Publish release the version
 step fills the band and the Pending release table runs full-bleed on the panel

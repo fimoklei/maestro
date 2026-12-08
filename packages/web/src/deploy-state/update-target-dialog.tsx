@@ -5,14 +5,11 @@ import type {
 } from "@maestro/core";
 import { useState } from "react";
 import { ACTIONS } from "../ui/busy-copy";
+import type { ConsentOffer } from "../ui/consent";
 import { UPDATE_TARGET } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { DialogFold } from "../ui/dialog-fold";
-import {
-  DIALOG_LIST,
-  DialogRow,
-  type DialogRowConsent,
-} from "../ui/dialog-row";
+import { DIALOG_LIST, DialogRow } from "../ui/dialog-row";
 import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GitHubMarkLink } from "../ui/github-mark-link";
 import type { NoticeContent } from "../ui/notice";
@@ -93,7 +90,7 @@ function SkillBand({
   consentsOf,
 }: {
   rows: readonly BandSkill[];
-  consentsOf: (name: string) => DialogRowConsent[];
+  consentsOf: (name: string) => ConsentOffer[];
 }) {
   return (
     <ul className={DIALOG_LIST}>
@@ -328,7 +325,7 @@ export function UpdateTargetDialog({
     preview === null || report !== null
       ? null
       : bandSkills(preview, new Set(atRisk.map(({ row }) => row.name)));
-  const consentsOf = (name: string): DialogRowConsent[] =>
+  const consentsOf = (name: string): ConsentOffer[] =>
     preview === null
       ? []
       : atRisk

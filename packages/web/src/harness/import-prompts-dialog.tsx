@@ -25,6 +25,7 @@ import {
   PROMPT_FILES_LABEL,
   PROMPT_SOURCE_LABEL,
   PROMPT_SOURCES,
+  REPLACE_OR_RENAME,
 } from "./import-prompts-copy";
 import { PastedPromptFields } from "./pasted-prompt-fields";
 import type { ImportPromptsFlow } from "./use-import-prompts-flow";
@@ -49,22 +50,6 @@ export function ImportPromptsDialog({
   const fileInput = useRef<HTMLInputElement>(null);
   const { rows, checked, toggle } = checklist;
   const ready = (rows ?? []).filter((row) => row.refusal === null);
-  // A pasted prompt lists only once the Harness holds its name; its Category
-  // is the field's, so its row takes no menu.
-  const listed =
-    source === "paste" ? rows?.some((row) => row.held) === true : rows !== null;
-  const listGroups = importChecklistRows(
-    checklist,
-    (refusal) => PROMPT_FILE_REFUSALS[refusal],
-    running,
-  ).map((group) =>
-    source === "paste"
-      ? {
-          ...group,
-          rows: group.rows.map(({ control: _, choice: __, ...row }) => row),
-        }
-      : group,
-  );
   const landed =
     report?.outcomes.filter((outcome) => outcome.imported).length ?? 0;
   const run = dialogRun({
@@ -80,7 +65,9 @@ export function ImportPromptsDialog({
                 : ready.length === 0
                   ? NO_PROMPT_QUALIFIES
                   : checked.size === 0
-                    ? NOTHING_CHECKED
+                    ? source === "paste"
+                      ? REPLACE_OR_RENAME
+                      : NOTHING_CHECKED
                     : null,
             onRun: submit,
           }
@@ -108,9 +95,13 @@ export function ImportPromptsDialog({
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
       band={
         report === null ? (
-          listed ? (
+          source === "files" && rows !== null ? (
             <GroupedList
-              groups={listGroups}
+              groups={importChecklistRows(
+                checklist,
+                (refusal) => PROMPT_FILE_REFUSALS[refusal],
+                running,
+              )}
               checklist={{
                 checked,
                 onToggle: toggle,

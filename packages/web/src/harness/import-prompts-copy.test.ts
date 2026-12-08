@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import {
+  HELD_PROMPT_NAME,
   IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsNotice,
@@ -8,6 +9,8 @@ import {
   NO_PROMPT_QUALIFIES,
   NOTHING_CHECKED,
   PROMPT_FILE_REFUSALS,
+  REPLACE_HELD_PROMPT,
+  REPLACE_OR_RENAME,
 } from "./import-prompts-copy";
 
 describe("import prompts copy", () => {
@@ -26,6 +29,14 @@ describe("import prompts copy", () => {
   it("states why the confirm is blocked", () => {
     expect(NO_PROMPT_QUALIFIES).toBe("You can't import any of these prompts.");
     expect(NOTHING_CHECKED).toBe("Check at least one prompt.");
+    expect(REPLACE_OR_RENAME).toBe("Change the name, or replace the prompt.");
+  });
+
+  it("offers to replace a pasted prompt whose name the Harness contains", () => {
+    expect(REPLACE_HELD_PROMPT).toBe("Replace the prompt in the Harness");
+    expect(HELD_PROMPT_NAME).toBe(
+      "The Harness already contains a prompt with this name.",
+    );
   });
 
   it("gives each refused file one reason and its next step", () => {
