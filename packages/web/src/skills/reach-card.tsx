@@ -29,7 +29,7 @@ export function ReachCard({
     <>
       <p className="m-0 text-gray-12">{deployedToLine(count)}</p>
       {deployments.length > 0 ? (
-        <ul className="m-0 mt-inline list-none p-0">
+        <ul className="m-0 mt-inline grid list-none grid-cols-[minmax(0,1fr)_auto_auto] gap-x-inline p-0">
           {deployments.slice(0, SHOWN).map((deployment) => (
             <TargetReadingRow key={deployment.label} deployment={deployment} />
           ))}
@@ -48,8 +48,8 @@ export function ReachCard({
 // One target: its name, the release it follows, its mark.
 function TargetReadingRow({ deployment }: { deployment: TargetReading }) {
   return (
-    <li className="flex h-row items-center gap-inline">
-      <span className="min-w-0 flex-1 truncate text-gray-12">
+    <li className="col-span-full grid h-row grid-cols-subgrid items-center justify-items-start">
+      <span className="min-w-0 justify-self-stretch truncate text-gray-12">
         {deployment.label}
       </span>
       <MachineValue>{deployment.release}</MachineValue>
