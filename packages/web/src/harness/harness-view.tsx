@@ -476,13 +476,14 @@ export function HarnessView({
               onClick={() =>
                 proposeChanges.propose(
                   rows
+                    .filter(isSelectable)
                     .filter((row) => chosen.has(row.id))
-                    // Only Pending proposal rows are chosen, and the list never shows there.
-                    .flatMap(({ type, name, change, remoteTree }) =>
-                      type === "categories"
-                        ? []
-                        : [{ type, name, change, seenRemoteTree: remoteTree }],
-                    ),
+                    .map(({ type, name, change, remoteTree }) => ({
+                      type,
+                      name,
+                      change,
+                      seenRemoteTree: remoteTree,
+                    })),
                 )
               }
             />
@@ -596,7 +597,10 @@ function planLoad(plan: ReturnType<typeof useReleasePlan>): ReleasePlanLoad {
   return { kind: "loading" };
 }
 
-const isSelectable = (row: HarnessTableRow) => row.stage === "pending-proposal";
+const isSelectable = (
+  row: HarnessTableRow,
+): row is HarnessTableRow & { type: HarnessPrimitiveType } =>
+  row.stage === "pending-proposal" && row.type !== "categories";
 
 function groupMeta(section: StageSection | undefined) {
   if (section === undefined) return null;
