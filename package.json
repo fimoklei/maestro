@@ -18,6 +18,7 @@
     "apm:gate": "node scripts/apm-gate.mjs",
     "cockpit:url": "node scripts/cockpit-ports.mjs",
     "cockpit:hover": "node scripts/cockpit-hover.mjs",
+    "cockpit:boxes": "node scripts/cockpit-boxes.mjs",
     "cockpit:snapshot": "node scripts/cockpit-snapshot.mjs",
     "cockpit:paste": "node scripts/cockpit-paste.mjs",
     "cockpit:announcements": "node scripts/cockpit-announcements.mjs",
