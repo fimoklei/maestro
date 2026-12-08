@@ -1,7 +1,9 @@
 # Worktree sub-agent brief
 
 Paste this block into the brief of every sub-agent that works in its own
-worktree (`isolation: "worktree"`).
+worktree (`isolation: "worktree"`). Dispatch a fix of one or two files with
+`model: "sonnet"`. For a browser check, the brief names the `verify-ui`
+skill and the changed component; the skill sets the themes, widths and zooms.
 
 ```
 You work in an isolated git worktree. It has no node_modules and no
