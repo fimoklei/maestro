@@ -1,24 +1,49 @@
+import type { DeployTarget } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  OTHER_SKILLS_EDITED,
-  OTHER_SKILLS_EDITED_STEP,
-  PINNED_EDITS_STEP,
-  RESTORE_RELEASED_FILES_STEP,
-} from "../deploy-state/remove-edits-notice-copy";
+import { HttpError } from "../api/http";
+import type { RemovePreflightView } from "../deploy-state/remove-preflight-view";
+import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
-import type { BulkRemoveDialogView } from "./bulk-remove-dialog-view";
+import {
+  type BulkRemoveCheckedTarget,
+  bulkRemoveDialogView,
+} from "./bulk-remove-dialog-view";
+import { bulkRemoveReportView } from "./bulk-remove-report-view";
+import type { BulkRemoveCandidate } from "./bulk-remove-targets";
 
-const allClean: BulkRemoveDialogView = {
-  kind: "grouped",
-  clean: {
-    label: "4 targets without local edits",
-    message: "Only the deployed files are removed.",
-  },
-  cost: [],
-  refused: [],
-  removableCount: 4,
-  confirmLabel: "remove from 4 →",
+const GLOBAL: DeployTarget = { kind: "global" };
+const repo = (repoPath: string): DeployTarget => ({ kind: "repo", repoPath });
+
+const clean: RemovePreflightView = {
+  kind: "offered",
+  check: { kind: "repo", warning: "none" },
 };
+const refused = (
+  code: Extract<RemovePreflightView, { kind: "refused" }>["code"],
+): RemovePreflightView => ({
+  kind: "refused",
+  code,
+  notice: { label: "", message: "" },
+});
+
+const checked = (
+  label: string,
+  preflight: RemovePreflightView,
+  mark: BulkRemoveCheckedTarget["mark"] = SKILL_MARKS["up-to-date"],
+): BulkRemoveCheckedTarget => ({ label, version: "v1.2.0", mark, preflight });
+
+const cleanTargets = (count: number): BulkRemoveCheckedTarget[] =>
+  ["Global", "/dev/acme-web", "/dev/acme-api", "/dev/legacy-etl"]
+    .slice(0, count)
+    .map((label) => checked(label, clean));
+
+const candidate = (
+  target: DeployTarget,
+  label: string,
+  mark: BulkRemoveCandidate["mark"] = SKILL_MARKS["up-to-date"],
+): BulkRemoveCandidate => ({ target, label, version: "v1.2.0", mark });
+
+const removedRow = (target: DeployTarget) => ({ target, version: "v1.2.0" });
 
 const meta = {
   title: "Skills/BulkRemoveDialog",
@@ -26,7 +51,7 @@ const meta = {
   args: {
     skillName: "tdd",
     targetCount: 4,
-    view: allClean,
+    view: bulkRemoveDialogView(cleanTargets(4)),
     isRemoving: false,
     report: null,
     onCancel: () => {},
@@ -40,7 +65,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Checking: Story = {
   args: {
-    view: { kind: "checking", line: "checking 4 targets — 1 answered" },
+    view: bulkRemoveDialogView([
+      ...cleanTargets(1),
+      ...["/dev/acme-web", "/dev/acme-api", "/dev/legacy-etl"].map((label) =>
+        checked(label, {
+          kind: "offered",
+          check: { kind: "unanswered", warning: "checking" },
+        }),
+      ),
+    ]),
   },
 };
 
@@ -49,95 +82,59 @@ export const AllClean: Story = {};
 export const LosesWork: Story = {
   args: {
     targetCount: 5,
-    view: {
-      kind: "grouped",
-      clean: {
-        label: "2 targets without local edits",
-        message: "Only the deployed files are removed.",
-      },
-      cost: [
-        {
-          label: "/dev/acme-api",
-          version: "v1.0.0",
-          reason: "Nothing recorded. May lose work.",
-        },
-        {
-          label: "/dev/design-tokens",
-          version: "v1.2.0",
-          reason: "Check didn't run",
-        },
-        {
-          label: "/dev/docs-site",
-          version: "v1.2.0",
-          reason: "Overwrites 2 unverified skills",
-        },
-      ],
-      refused: [],
-      removableCount: 5,
-      confirmLabel: "Remove from 5 targets · 3 may lose work",
-    },
+    view: bulkRemoveDialogView([
+      ...cleanTargets(2),
+      checked("/dev/acme-api", {
+        kind: "offered",
+        check: { kind: "repo", warning: "cannot-verify" },
+      }),
+      checked("/dev/design-tokens", {
+        kind: "offered",
+        check: { kind: "unanswered", warning: "check-failed" },
+      }),
+      checked("/dev/docs-site", {
+        ...clean,
+        keptUnverified: [
+          { name: "commit-message", folders: [] },
+          { name: "test-plan", folders: [] },
+        ],
+      }),
+    ]),
   },
 };
 
 export const CannotBeRemoved: Story = {
   args: {
-    view: {
-      kind: "grouped",
-      clean: {
-        label: "3 targets without local edits",
-        message: "Only the deployed files are removed.",
-      },
-      cost: [],
-      refused: [
-        {
-          label: "/dev/legacy-etl",
-          reason: "Repository not registered",
-          step: null,
-        },
-        {
-          label: "/dev/acme-web",
-          reason: "Local edits",
-          step: RESTORE_RELEASED_FILES_STEP,
-        },
-        {
-          label: "/dev/design-tokens",
-          reason: "Local edits",
-          step: RESTORE_RELEASED_FILES_STEP,
-        },
-        {
-          label: "/dev/docs-site",
-          reason: "Local edits",
-          step: PINNED_EDITS_STEP,
-        },
-      ],
-      removableCount: 3,
-      confirmLabel: "remove from 3 →",
-    },
+    targetCount: 7,
+    view: bulkRemoveDialogView([
+      ...cleanTargets(3),
+      checked("/dev/legacy-etl", refused("repo-not-registered")),
+      checked(
+        "/dev/acme-docs",
+        refused("deployed-diverged-from-lock"),
+        SKILL_MARKS["local-edits"],
+      ),
+      checked(
+        "/dev/design-tokens",
+        refused("deployed-diverged-from-lock"),
+        SKILL_MARKS["local-edits"],
+      ),
+      checked(
+        "/dev/docs-site",
+        refused("deployed-diverged-pinned-per-skill"),
+        SKILL_MARKS["local-edits"],
+      ),
+    ]),
   },
 };
 
 export const OtherSkillsEdited: Story = {
   args: {
     targetCount: 2,
-    view: {
-      kind: "grouped",
-      clean: null,
-      cost: [],
-      refused: [
-        {
-          label: "Global",
-          reason: OTHER_SKILLS_EDITED,
-          step: OTHER_SKILLS_EDITED_STEP,
-        },
-        {
-          label: "/dev/acme-web",
-          reason: OTHER_SKILLS_EDITED,
-          step: OTHER_SKILLS_EDITED_STEP,
-        },
-      ],
-      removableCount: 0,
-      confirmLabel: "Remove from 0 targets",
-    },
+    view: bulkRemoveDialogView([
+      checked("Global", refused("kept-diverged-from-lock")),
+      checked("/dev/acme-web", refused("kept-diverged-from-lock")),
+    ]),
   },
 };
 
@@ -147,70 +144,101 @@ export const Running: Story = {
 
 export const OutcomeUnknown: Story = {
   args: {
-    report: {
-      kind: "outcome-unknown",
-      label: "Outcome unknown",
-      message:
-        "The run's outcome is unrecorded. Check the targets before removing again.",
-      detail: "The Maestro server didn't respond.",
-    },
+    report: bulkRemoveReportView({
+      targets: [],
+      error: new TypeError("Failed to fetch"),
+    }),
   },
 };
 
 export const ReportClean: Story = {
   args: {
-    report: {
-      kind: "report",
-      heading: "Removed from 4 targets",
-      removed: ["global", "/dev/acme-web", "/dev/acme-api", "/dev/legacy-etl"],
-      leftAlone: [],
-    },
+    report: bulkRemoveReportView({
+      targets: [
+        candidate(GLOBAL, "Global"),
+        candidate(repo("/dev/acme-web"), "/dev/acme-web"),
+        candidate(repo("/dev/acme-api"), "/dev/acme-api"),
+        candidate(repo("/dev/legacy-etl"), "/dev/legacy-etl"),
+      ],
+      report: {
+        name: "tdd",
+        removed: [
+          GLOBAL,
+          repo("/dev/acme-web"),
+          repo("/dev/acme-api"),
+          repo("/dev/legacy-etl"),
+        ].map(removedRow),
+        refused: [],
+        failed: [],
+      },
+    }),
   },
 };
 
 export const ReportPartial: Story = {
   args: {
-    report: {
-      kind: "report",
-      heading: "Removed from 2 of 4 targets",
-      removed: ["global", "/dev/acme-web"],
-      leftAlone: [
-        {
-          label: "/dev/acme-api",
-          outcome: "failed",
-          reason: "Target busy — still there",
-          step: null,
-        },
-        {
-          label: "/dev/legacy-etl",
-          outcome: "refused",
-          reason: "Local edits",
-          step: RESTORE_RELEASED_FILES_STEP,
-        },
-        {
-          label: "/dev/design-tokens",
-          outcome: "refused",
-          reason: "Local edits",
-          step: RESTORE_RELEASED_FILES_STEP,
-        },
-        {
-          label: "Global",
-          outcome: "refused",
-          reason: OTHER_SKILLS_EDITED,
-          step: OTHER_SKILLS_EDITED_STEP,
-        },
+    targetCount: 6,
+    report: bulkRemoveReportView({
+      targets: [
+        candidate(GLOBAL, "Global"),
+        candidate(repo("/dev/acme-web"), "/dev/acme-web"),
+        candidate(repo("/dev/docs-site"), "/dev/docs-site"),
+        candidate(repo("/dev/acme-api"), "/dev/acme-api"),
+        candidate(
+          repo("/dev/legacy-etl"),
+          "/dev/legacy-etl",
+          SKILL_MARKS["local-edits"],
+        ),
+        candidate(
+          repo("/dev/design-tokens"),
+          "/dev/design-tokens",
+          SKILL_MARKS["local-edits"],
+        ),
       ],
-    },
+      report: {
+        name: "tdd",
+        removed: [
+          removedRow(repo("/dev/acme-web")),
+          removedRow(repo("/dev/docs-site")),
+        ],
+        refused: [
+          {
+            target: repo("/dev/legacy-etl"),
+            reason: "deployed-diverged-from-lock",
+          },
+          {
+            target: repo("/dev/design-tokens"),
+            reason: "deployed-diverged-from-lock",
+          },
+          { target: GLOBAL, reason: "kept-diverged-from-lock" },
+        ],
+        failed: [
+          {
+            target: repo("/dev/acme-api"),
+            reason: "remove-in-progress",
+            report: {
+              release: "v1.2.0",
+              places: [
+                {
+                  tool: "claude",
+                  path: "/dev/acme-api/.claude/skills",
+                  detected: true,
+                  skills: [{ name: "tdd", state: "not-removed" }],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    }),
   },
 };
 
 export const ReportNeverStarted: Story = {
   args: {
-    report: {
-      kind: "never-started",
-      label: "Run not started",
-      message: "Nothing was removed anywhere. Confirm the removal again.",
-      detail: "The Maestro server refused the request.",
-    },
+    report: bulkRemoveReportView({
+      targets: [],
+      error: new HttpError(409, "refused", "invalid-body"),
+    }),
   },
 };
