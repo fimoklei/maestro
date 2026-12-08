@@ -213,6 +213,10 @@ export function useImportPromptsFlow({
     );
   };
   const afterAdd = useSubmitAfterAdd(checklist.categoryAdd, submit);
+  const toggle = (key: string) => {
+    clearRun();
+    checklist.toggle(key);
+  };
 
   return {
     source,
@@ -225,13 +229,7 @@ export function useImportPromptsFlow({
       setPasteRun({});
       setSource(next);
     },
-    checklist: {
-      ...checklist,
-      toggle: (key: string) => {
-        clearRun();
-        checklist.toggle(key);
-      },
-    },
+    checklist: { ...checklist, toggle },
     pasted: {
       draft: pasted.draft,
       fieldErrors: pasted.fieldErrors,
@@ -245,6 +243,13 @@ export function useImportPromptsFlow({
         pasted.edit(change);
       },
       category: categoryField(PASTED_KEY),
+      replace:
+        source === "paste" && pastedRow.held
+          ? {
+              checked: checklist.checked.has(PASTED_KEY),
+              onToggle: () => toggle(PASTED_KEY),
+            }
+          : null,
       // Over 100 KB is stated once, as the notice above the fields, and only
       // while the pasted row is checked: unchecked, it is not imported.
       failure:

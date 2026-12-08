@@ -387,6 +387,7 @@ const importPromptsDialog = (
       paste: () => false,
       edit: vi.fn(),
       category: null,
+      replace: null,
       failure: null,
     }}
     checklist={listedChecklist(null)}

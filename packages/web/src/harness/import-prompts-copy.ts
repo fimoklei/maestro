@@ -43,6 +43,10 @@ export const importPromptsConfirm = (count: number): string =>
 export const CHOOSE_FILES_FIRST = "Choose files.";
 export const NO_PROMPT_QUALIFIES = "You can't import any of these prompts.";
 export const NOTHING_CHECKED = "Check at least one prompt.";
+export const REPLACE_HELD_PROMPT = "Replace the prompt in the Harness";
+export const HELD_PROMPT_NAME =
+  "The Harness already contains a prompt with this name.";
+export const REPLACE_OR_RENAME = "Change the name, or replace the prompt.";
 
 /** Why a chosen file is not offered, or why the import refused it. */
 export type PromptFileRefusal =

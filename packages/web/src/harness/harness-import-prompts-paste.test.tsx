@@ -15,6 +15,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  expectTooltipCause,
   jsonResponse,
   noRunningProposeRun,
   renderWithQuery,
@@ -344,7 +345,7 @@ describe("Import prompts — Paste text", () => {
     ]);
   });
 
-  it("lists a pasted name the Harness holds under Already in the Harness, unchecked, and replaces it once checked", async () => {
+  it("shows a pasted name the Harness contains as a replace consent under Name, unchecked, and replaces it once checked", async () => {
     const { imports, assigned } = stubServer({
       taken: ["review-pr"],
       assignments: [{ type: "prompt", name: "review-pr", category: "Docs" }],
@@ -353,22 +354,31 @@ describe("Import prompts — Paste text", () => {
     const dialog = await openPasteText(user);
     await fillPrompt(user, dialog, "review-pr");
 
-    const held = await within(dialog).findByRole("group", {
-      name: /^⚠ Already in the Harness · 1$/,
+    const box = await within(dialog).findByRole("checkbox", {
+      name: "Replace the prompt in the Harness",
     });
-    const box = within(held).getByRole("checkbox", { name: "review-pr" });
     expect(box).not.toBeChecked();
-    expect(box).toHaveAccessibleDescription("Replaces the one in the Harness");
-    // The Category field sets the row; the row has no menu of its own.
+    expect(box).toHaveAccessibleDescription(
+      "The Harness already contains a prompt with this name.",
+    );
     expect(
-      within(held).queryByRole("button", { name: /^Set category for/ }),
+      field(dialog, "Name").compareDocumentPosition(box) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      box.compareDocumentPosition(field(dialog, "Description")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      within(dialog).queryByRole("group", { name: /Already in the Harness/ }),
     ).toBeNull();
     expect(
       await within(dialog).findByRole("button", { name: "Category Docs" }),
     ).toBeInTheDocument();
-    expect(
+    await expectTooltipCause(
       within(dialog).getByRole("button", { name: "Import prompts" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      "Change the name, or replace the prompt.",
+    );
 
     await user.click(box);
     await user.click(importOne(dialog));
@@ -378,6 +388,46 @@ describe("Import prompts — Paste text", () => {
       [true],
     ]);
     expect(assigned).toEqual([]);
+  });
+
+  it("checks the Name only once the reader leaves it", async () => {
+    stubServer({ taken: ["review-pr"] });
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await user.type(field(dialog, "Name"), "review-pr");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(
+      within(dialog).queryByRole("checkbox", {
+        name: "Replace the prompt in the Harness",
+      }),
+    ).toBeNull();
+
+    await user.tab();
+
+    expect(
+      await within(dialog).findByRole("checkbox", {
+        name: "Replace the prompt in the Harness",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("drops the replace consent once the Name changes to one the Harness lacks", async () => {
+    stubServer({ taken: ["review-pr"] });
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await fillPrompt(user, dialog, "review-pr");
+    await within(dialog).findByRole("checkbox", {
+      name: "Replace the prompt in the Harness",
+    });
+
+    await user.type(field(dialog, "Name"), "-2");
+
+    expect(
+      within(dialog).queryByRole("checkbox", {
+        name: "Replace the prompt in the Harness",
+      }),
+    ).toBeNull();
   });
 
   it("clears the list when the source switches", async () => {
@@ -460,7 +510,7 @@ describe("Import prompts — Paste text", () => {
     expect(imports).toEqual([]);
   });
 
-  it("drops the over-100 KB notice once the held pasted row is unchecked", async () => {
+  it("drops the over-100 KB notice once the replace consent is unchecked", async () => {
     stubServer({ taken: ["review-pr"] });
     const user = userEvent.setup();
     const dialog = await openPasteText(user);
@@ -469,7 +519,7 @@ describe("Import prompts — Paste text", () => {
     await user.click(field(dialog, "Prompt text"));
     await user.paste("é".repeat(60_000));
     const box = await within(dialog).findByRole("checkbox", {
-      name: "review-pr",
+      name: "Replace the prompt in the Harness",
     });
     await user.click(box);
     await user.click(importOne(dialog));

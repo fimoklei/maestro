@@ -65,6 +65,7 @@ const meta = {
       paste: () => false,
       edit: () => {},
       category: null,
+      replace: null,
       failure: null,
     },
     checklist: {

@@ -30,6 +30,7 @@ const pasted = {
     onChange: () => {},
     add: idleAdd,
   },
+  replace: null,
   failure: null,
 };
 
@@ -71,6 +72,12 @@ export const Empty: Story = {
         "empty-text",
       ]),
     },
+  },
+};
+
+export const NameHeld: Story = {
+  args: {
+    pasted: { ...pasted, replace: { checked: false, onToggle: () => {} } },
   },
 };
 

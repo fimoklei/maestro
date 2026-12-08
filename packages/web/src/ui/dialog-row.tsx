@@ -1,17 +1,10 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { cn } from "./cn";
-import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
+import { Consent, type ConsentOffer } from "./consent";
+import { LIST_TOKENS, type StatusFamily } from "./status-family";
 
 export const DIALOG_LIST =
   "m-0 flex min-w-0 list-none flex-col divide-y divide-divider p-0";
-
-export type DialogRowConsent = {
-  label: ReactNode;
-  sentence: ReactNode | null;
-  checked: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-};
 
 export function DialogRow({
   id,
@@ -27,7 +20,7 @@ export function DialogRow({
   name: ReactNode;
   trailing: ReactNode;
   under: ReactNode;
-  consent: readonly DialogRowConsent[];
+  consent: readonly ConsentOffer[];
   tone: StatusFamily;
 }) {
   return (
@@ -46,46 +39,8 @@ export function DialogRow({
       </div>
       {consent.map((held, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the consents keep their order
-        <Consent key={index} consent={held} />
+        <Consent key={index} consent={held} frame="row" />
       ))}
     </li>
-  );
-}
-
-function Consent({ consent }: { consent: DialogRowConsent }) {
-  const id = useId();
-  return (
-    <div
-      className={cn(
-        "border-t px-dialog py-inline",
-        STATUS_TOKENS.attention.fill,
-        STATUS_TOKENS.attention.edge,
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-inline font-ui">
-        <input
-          id={`${id}-box`}
-          type="checkbox"
-          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-gray-12"
-          checked={consent.checked}
-          disabled={consent.disabled}
-          aria-describedby={consent.sentence === null ? undefined : id}
-          onChange={consent.onToggle}
-        />
-        <span className="flex min-w-0 flex-col gap-tight">
-          <label
-            htmlFor={`${id}-box`}
-            className="cursor-pointer font-medium text-gray-12 text-row wrap-break-word"
-          >
-            {consent.label}
-          </label>
-          {consent.sentence === null ? null : (
-            <span id={id} className="text-gray-11 text-meta wrap-anywhere">
-              {consent.sentence}
-            </span>
-          )}
-        </span>
-      </div>
-    </div>
   );
 }
