@@ -484,7 +484,7 @@
   "packages/web/src/ui/data-table-sub-row.tsx": 6,
   "packages/web/src/ui/data-table.stories.tsx": 3,
   "packages/web/src/ui/data-table.test.tsx": 17,
-  "packages/web/src/ui/data-table.tsx": 17,
+  "packages/web/src/ui/data-table.tsx": 14,
   "packages/web/src/ui/detail-pane.stories.tsx": 4,
   "packages/web/src/ui/detail-pane.test.tsx": 8,
   "packages/web/src/ui/detail-pane.tsx": 29,

@@ -140,6 +140,13 @@ export interface DataTableProps<T extends RowData> {
 
 const INTERACTIVE = "a,button,input,select,textarea,label";
 
+function targetInside(event: React.SyntheticEvent): Element | null {
+  const { target, currentTarget } = event;
+  return target instanceof Element && currentTarget.contains(target)
+    ? target
+    : null;
+}
+
 export function DataTable<T extends RowData>({
   label,
   columns,
@@ -310,8 +317,8 @@ export function DataTable<T extends RowData>({
   const onKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
     setKeyboardFocus(true);
     if (!showRows) return;
-    if (!event.currentTarget.contains(event.target as Node)) return;
-    const target = event.target as HTMLElement;
+    const target = targetInside(event);
+    if (target === null) return;
     if (target !== event.currentTarget && target.closest(INTERACTIVE)) return;
 
     const move = (next: number) => {
@@ -415,20 +422,11 @@ export function DataTable<T extends RowData>({
           // it would ring the previous row until release. Pointer, not mouse: a
           // ⋮ trigger cancels the mouse events, and its row still takes the cursor.
           onPointerDown={(event) => {
-            // A pointer event's target is always a Node.
-            if (event.currentTarget.contains(event.target as Node)) {
-              setCursor(index);
-            }
+            if (targetInside(event) !== null) setCursor(index);
           }}
           onClick={(event) => {
-            // A click's target is always a Node.
-            if (!event.currentTarget.contains(event.target as Node)) {
-              return;
-            }
-            // Inside the row, checked above: an element.
-            if ((event.target as HTMLElement).closest(INTERACTIVE)) {
-              return;
-            }
+            const target = targetInside(event);
+            if (target === null || target.closest(INTERACTIVE)) return;
             onRowOpen?.(row.original);
           }}
           className={cn(

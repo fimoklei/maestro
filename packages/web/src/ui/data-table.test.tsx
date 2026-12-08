@@ -607,6 +607,42 @@ describe("DataTable", () => {
 
     expect(onRowOpen).not.toHaveBeenCalled();
   });
+
+  it("keeps the cursor when a press lands in a menu a cell opened outside the table", async () => {
+    const withPortal = createDataTableColumns<Fruit>((helper) => [
+      helper.accessor("name", { header: "Name" }),
+      helper.display({
+        id: "menu",
+        header: "Menu",
+        cell: ({ row }) =>
+          createPortal(<div role="menu">{row.id} item</div>, document.body),
+      }),
+    ]);
+    render(
+      <DataTable
+        arriving={false}
+        settled={null}
+        label="Fruit table"
+        columns={withPortal}
+        data={fruits}
+        getRowId={(fruit) => fruit.name}
+        onRowOpen={() => {}}
+      />,
+    );
+
+    await userEvent.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByText("cherry item"),
+    });
+    act(() => grid().focus());
+
+    const active = document.getElementById(
+      grid().getAttribute("aria-activedescendant") ?? "",
+    );
+    expect(active?.querySelector('[role="gridcell"]')?.textContent).toBe(
+      "pear",
+    );
+  });
 });
 
 type Plant = {
