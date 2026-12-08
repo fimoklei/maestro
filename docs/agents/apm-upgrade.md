@@ -1,14 +1,14 @@
 # apm upgrade runbook
 
 What to do when the installed `apm` version is newer than the `ceiling` in
-`apm-range.json`. Until this runbook has been completed for
-the new version, that document and every claim resting on it are **stale** —
-treat them as hypotheses, not facts.
+`apm-range.json`. Until this runbook has been completed for the new version,
+`docs/apm-behavior.md` and every claim resting on it are stale: treat them as
+hypotheses, not facts.
 
 ## Safety first
 
 - Every `-g` command runs against a sandbox `HOME`, never the real home
-  (`LEARNINGS.md` · spike-isolation). Auth survives the redirect via
+  (`.claude/rules/apm-driver.md` → Danger). Auth survives the redirect via
   `GITHUB_TOKEN=$(gh auth token)`; set `GITHUB_APM_PAT` too — apm resolves
   it first.
 - Never run a bare `apm uninstall -g` (ADR-0013's context records why). The
@@ -75,7 +75,7 @@ treat them as hypotheses, not facts.
      version, in a sandbox `HOME`. Comment the result on the issue; close one
      the new version fixes, with that evidence, and rewrite the "What happens"
      of one that remains for the new version.
-   - `LEARNINGS.md`: reconfirm or archive entries naming an apm version.
+   - `LEARNINGS.md`: reconfirm or delete entries naming an apm version.
    - `.claude/rules/apm-driver.md`: do the imperatives still match the
      measured behavior?
 6. **Commit** via `workflow-commit`, with the version bump named in the

@@ -9,20 +9,19 @@ You are a dead-code cleanup routine for the maestro repo. Do exactly one small, 
 ## Steps
 
 1. From the repo root, run `pnpm install`.
-2. Run `pnpm knip`. It exits non-zero when it finds candidates — that means "found", NOT failure. If it reports nothing, stop and report "Repo clean, no PR today."
+2. Run `pnpm knip`. A non-zero exit means it found candidates, not that it failed. If it reports nothing, stop and report "Repo clean, no PR today."
 3. Check what is already in flight, before picking anything:
    - Via github-mcp, list OPEN pull requests whose head branch starts with `chore/dead-code-`.
    - Each one whose `verify` and `CodeQL` checks are green: merge it now (step 10).
    - If 3 or more are still open, stop and report "3 dead-code PRs still open — no PR today." Do not open a fourth.
    - Otherwise read each open PR's diff and note every file path, export name and dependency it removes. This is the claimed set.
-4. Pick ONE cluster from the knip output that is NOT in the claimed set — the smallest reviewable unit:
+4. Pick one cluster from the knip output that is not in the claimed set, the smallest reviewable unit:
    - Prefer, in order: an unused file → an unused export (function/value) and any code that becomes dead once it's gone → an unused dependency.
    - Treat "unused exported types" as lowest priority; only pick one if nothing higher is available.
-   - Never pick more than one cluster. Small diff over big diff, always.
    - If every remaining candidate is in the claimed set, stop and report "All candidates already covered by open PRs #<numbers> — no PR today."
 5. Delete it. Follow the imports: if removing an export leaves a now-unused private helper or import, remove those too — but stay within the one cluster.
 6. Run `pnpm verify` (lint + typecheck + test).
-   - RED → the candidate was not actually dead (something used it dynamically or via types). Discard ALL changes, do NOT open a PR, and report which candidate failed and why.
+   - RED → the candidate was not actually dead (something used it dynamically or via types). Discard all changes, open no PR, and report which candidate failed and why.
    - GREEN → continue.
 7. Before opening the PR, re-check: if a `chore/dead-code-*` PR touching the same files was opened while you worked, discard your branch and report the collision instead.
 8. Create a branch `chore/dead-code-<YYYY-MM-DD>`, commit with a conventional message (`refactor: remove dead <thing>`), and open a PR via github-mcp against main.
