@@ -11,14 +11,8 @@ export function failWith(tag) {
   };
 }
 
-export async function cockpitSession(tag) {
+export function worktreeBrowser(tag) {
   const fail = failWith(tag);
-  const { web } = cockpitUrls();
-  try {
-    await fetch(web, { signal: AbortSignal.timeout(5_000) });
-  } catch {
-    fail(`no cockpit answers at ${web} — start \`pnpm smoke\` first`);
-  }
   const repoRoot = realpathSync(
     join(dirname(fileURLToPath(import.meta.url)), ".."),
   );
@@ -37,4 +31,14 @@ export async function cockpitSession(tag) {
     }
   };
   return { session, browse, fail };
+}
+
+export async function cockpitSession(tag) {
+  const { web } = cockpitUrls();
+  try {
+    await fetch(web, { signal: AbortSignal.timeout(5_000) });
+  } catch {
+    failWith(tag)(`no cockpit answers at ${web} — start \`pnpm smoke\` first`);
+  }
+  return worktreeBrowser(tag);
 }

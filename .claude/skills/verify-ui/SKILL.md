@@ -42,7 +42,10 @@ and zoom the change touches, and each state you could not reach.
    `pnpm cockpit:snapshot "<selector>" [path]`, never a bare `agent-browser snapshot`;
    the open detail pane is `'aside[aria-label$=" detail"]'`.
    Open a hover card with `pnpm cockpit:hover "<selector>"`: it hovers the
-   element and prints the open card's text; screenshot after it. Paste a
+   element and prints the open card's text; screenshot after it. Measure
+   alignment with `pnpm cockpit:boxes "<selector>" ["<selector>" …]`: one
+   call prints, per selector, every match's box and whether their left edges
+   line up, on the page the session has open (smoke or Storybook). Paste a
    file into a field with `pnpm cockpit:paste "<selector>" <file>`; it prints
    the field's value. Check a write's done sentence with
    `pnpm cockpit:announcements start` before the press and
