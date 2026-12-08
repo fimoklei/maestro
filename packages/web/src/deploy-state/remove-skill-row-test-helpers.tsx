@@ -1,3 +1,4 @@
+import type { DeployedPrimitive } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useMemo } from "react";
@@ -106,11 +107,11 @@ export function renderRow({
     | { kind: "repo"; repoPath: string }
     | { kind: "global"; folders: string[] };
   onRemoved?: () => void;
-  primitives?: (typeof tdd)[];
+  primitives?: DeployedPrimitive[];
   /** The row's name, as the Deploy-state table shows it. */
   name?: string;
 } = {}) {
-  const list = (primitives: (typeof tdd)[]) => (
+  const list = (primitives: DeployedPrimitive[]) => (
     <ScreenHost>
       <SelectedSkills
         basis={{ checked: false, readVersion: "0", listFit: () => true }}

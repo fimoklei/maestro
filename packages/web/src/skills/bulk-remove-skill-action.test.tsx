@@ -81,11 +81,11 @@ const never = () => new Promise<Response>(() => {});
 const targetOf = (body: unknown) => (body as { target: DeployTarget }).target;
 
 const LOCAL_CHANGES_NEXT =
-  "Select Deploy skill to restore the released files. Then remove the skill.";
+  "First select Deploy skill to restore the released files.";
 const KEPT_EDITS_NEXT =
-  "Other skills have local edits. Removing a skill also redeploys existing skills. This would overwrite the edits. On the Deploy-state screen, select Import local edits to import the updated skills into the Harness. Then create a new release and select Update target and remove the skill.";
+  "Removing would overwrite their edits. On Deploy-state, select Import local edits first.";
 const PINNED_NEXT =
-  "Save the changes. Restore the files from the skill's deployed version in your clone. Then remove the skill.";
+  "Save your changes, then restore the deployed files in your clone.";
 
 // One mock for both routes: the preflight answers, the bulk run reports.
 function stubServer(
@@ -713,9 +713,36 @@ describe("BulkRemoveRun", () => {
     await userEvent.click(await answered("Remove from 3 targets"));
     await findReportSummary(screen.getByRole("dialog"));
 
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(LOCAL_CHANGES_NEXT);
-    expect(dialog).toHaveTextContent(PINNED_NEXT);
+    expect(groupUnder("Refused")).toHaveTextContent(
+      `/dev/acme-webLocal edits${LOCAL_CHANGES_NEXT}`,
+    );
+    expect(groupUnder("Failed")).toHaveTextContent(
+      `/dev/acme-apiLocal edits${PINNED_NEXT}`,
+    );
+  });
+
+  it("puts left-alone rows of one reading together, with its step once under them", async () => {
+    stubServer({
+      report: () =>
+        jsonResponse({
+          name: "tdd",
+          removed: [],
+          refused: [
+            { target: ACME_WEB.target, reason: "deployed-diverged-from-lock" },
+            { target: GLOBAL.target, reason: "kept-diverged-from-lock" },
+            { target: ACME_API.target, reason: "deployed-diverged-from-lock" },
+          ],
+          failed: [],
+        } satisfies BulkRemoveReport),
+    });
+    renderAction([ACME_WEB, GLOBAL, ACME_API]);
+    await openDialog();
+    await userEvent.click(await answered("Remove from 3 targets"));
+    await findReportSummary(screen.getByRole("dialog"));
+
+    expect(groupUnder("Refused")).toHaveTextContent(
+      `/dev/acme-webLocal edits/dev/acme-apiLocal edits${LOCAL_CHANGES_NEXT}globalOther skills have local edits${KEPT_EDITS_NEXT}`,
+    );
   });
 
   it("names each left-alone row in the Report with the dialog's words", async () => {
@@ -1044,10 +1071,34 @@ describe("BulkRemoveRun — once the checks answer", () => {
     const refused = await screen.findByRole("group", {
       name: "✕ Can't be removed · 2",
     });
-    expect(refused).toHaveTextContent("/dev/acme-webLocal edits");
-    expect(refused).toHaveTextContent("/dev/acme-apiLocal edits");
-    expect(screen.getByRole("dialog")).toHaveTextContent(
-      `${LOCAL_CHANGES_NEXT} ${PINNED_NEXT}`,
+    expect(refused).toHaveTextContent(
+      `/dev/acme-webLocal edits${LOCAL_CHANGES_NEXT}/dev/acme-apiLocal edits${PINNED_NEXT}`,
+    );
+  });
+
+  it("puts refused rows of one reading together, with its step once under them", async () => {
+    stubServer({
+      preflight: (body) => {
+        const target = targetOf(body);
+        return jsonResponse(
+          {
+            error:
+              target.kind === "global"
+                ? "kept-diverged-from-lock"
+                : "deployed-diverged-from-lock",
+          } satisfies { error: RemovePreflightError },
+          409,
+        );
+      },
+    });
+    renderAction([ACME_WEB, GLOBAL, ACME_API]);
+    await openDialog();
+
+    const refused = await screen.findByRole("group", {
+      name: "✕ Can't be removed · 3",
+    });
+    expect(refused).toHaveTextContent(
+      `/dev/acme-webLocal edits/dev/acme-apiLocal edits${LOCAL_CHANGES_NEXT}globalOther skills have local edits${KEPT_EDITS_NEXT}`,
     );
   });
 

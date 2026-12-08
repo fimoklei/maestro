@@ -10,6 +10,7 @@ import { type DeployStateNotice, removeNotice } from "./notice-copy";
 import type { RemoveDialogTarget } from "./remove-ledger-rows";
 import { removePreflightView } from "./remove-preflight-view";
 import { RemoveSkillDialog } from "./remove-skill-dialog";
+import type { SkillMark } from "./skill-mark";
 import { useRemoveDeployedSkill } from "./use-remove-deployed-skill";
 import {
   type RemovePreflight,
@@ -57,9 +58,12 @@ type RemovalNews =
   | { kind: "failed"; notice: DeployStateNotice; outcome: WriteReport | null }
   | { kind: "restated"; notice: DeployStateNotice };
 
-const removalFailure = (error: unknown): RemovalNews => ({
+const removalFailure = (
+  error: unknown,
+  mark: SkillMark | null,
+): RemovalNews => ({
   kind: "failed",
-  notice: removeNotice(error),
+  notice: removeNotice(error, mark),
   outcome: writeReportIn(error),
 });
 
@@ -68,6 +72,7 @@ export function RemoveSkillFlow({
   skillName,
   version,
   target,
+  mark,
   onCancel,
   onRemoved,
 }: {
@@ -76,6 +81,7 @@ export function RemoveSkillFlow({
   version: string | null;
   // Required: a global target's tools must be present or the confirmation can't render.
   target: RemoveDialogTarget;
+  mark: SkillMark | null;
   onCancel: () => void;
   /** Called once a proven removal has closed the dialog. */
   onRemoved: () => void;
@@ -115,7 +121,7 @@ export function RemoveSkillFlow({
       version={version}
       target={target}
       isRemoving={removeWrite.phase === "running"}
-      preflight={removePreflightView(preflight)}
+      preflight={removePreflightView(preflight, mark)}
       error={news?.kind === "failed" ? news.notice : null}
       restated={news?.kind === "restated" ? news.notice : null}
       outcome={news?.kind === "failed" ? news.outcome : null}
@@ -145,10 +151,13 @@ export function RemoveSkillFlow({
                     receipt: cost.receipt,
                   }),
                 );
-                setNews({ kind: "restated", notice: removeNotice(error) });
+                setNews({
+                  kind: "restated",
+                  notice: removeNotice(error, mark),
+                });
                 return;
               }
-              setNews(removalFailure(error));
+              setNews(removalFailure(error, mark));
             },
             onSuccess: () => {
               onRemoved();

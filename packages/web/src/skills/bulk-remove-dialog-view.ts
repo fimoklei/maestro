@@ -4,22 +4,19 @@
 import type { RemoveDeployedSkillError } from "@maestro/core";
 import { REASON } from "../deploy-state/reason-copy";
 import {
-  KEPT_EDITS_NEXT_STEP,
-  keptUnverifiedLabel,
-} from "../deploy-state/remove-edits-notice-copy";
+  type LocalEditsCode,
+  readingOf,
+} from "../deploy-state/removal-reading";
+import { keptUnverifiedLabel } from "../deploy-state/remove-edits-notice-copy";
 import type {
   RefusalCode,
   RemovePreflightView,
   RemoveRowWarning,
 } from "../deploy-state/remove-preflight-view";
 import type { SkillMark } from "../deploy-state/skill-mark";
-import { EDITS_IN_HARNESS, LOCAL_EDITS } from "../deploy-state/target-status";
-import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import type { NoticeCopy } from "../ui/notice";
 import {
   checkingTargetsLine,
-  OTHER_SKILLS_EDITED,
-  PINNED_LOCAL_CHANGES_NEXT_STEP,
   removeFromCountLabel,
   targetsWithoutLocalEditsNotice,
 } from "./skills-copy";
@@ -38,7 +35,9 @@ type BulkRemoveCostRow = {
   reason: string;
 };
 
-type BulkRemoveRefusalRow = { label: string; reason: string };
+type RefusalReading = { reason: string; step: string | null };
+
+type BulkRemoveRefusalRow = RefusalReading & { label: string };
 
 export type BulkRemoveDialogView =
   // Answered-of-total rather than a spinner: a slow check reads as progress.
@@ -49,8 +48,6 @@ export type BulkRemoveDialogView =
       clean: NoticeCopy | null;
       cost: BulkRemoveCostRow[];
       refused: BulkRemoveRefusalRow[];
-      // The way out for the refused targets, where one exists.
-      refusedNote: string | null;
       // Refused targets are skipped, so the control names only what it walks.
       removableCount: number;
       confirmLabel: string;
@@ -68,46 +65,45 @@ const COST_ORDER: Exclude<RemoveRowWarning, "none">[] = [
   "check-failed",
 ];
 
-const OWN_COPY_EDITED = [
-  "deployed-diverged-from-lock",
-  "deployed-diverged-pinned-per-skill",
-] as const satisfies readonly RefusalCode[];
-
-type OwnCopyEdited = Extract<RefusalCode, (typeof OWN_COPY_EDITED)[number]>;
-
-const REFUSAL_REASON: Record<Exclude<RefusalCode, OwnCopyEdited>, string> = {
+const REFUSAL_REASON: Record<
+  Exclude<RefusalCode | RemoveDeployedSkillError, LocalEditsCode>,
+  string
+> = {
   ...REASON,
-  "kept-diverged-from-lock": OTHER_SKILLS_EDITED,
   "invalid-body": "Malformed request",
 };
 
-const isOwnCopyEdited = (code: string): code is OwnCopyEdited =>
-  OWN_COPY_EDITED.some((each) => each === code);
-
-export function refusalReason(code: string, mark: SkillMark | null): string {
-  if (isOwnCopyEdited(code)) {
-    return mark?.word === EDITS_IN_HARNESS.word
-      ? EDITS_IN_HARNESS.word
-      : LOCAL_EDITS.word;
-  }
-  return REFUSAL_REASON[code as Exclude<RefusalCode, OwnCopyEdited>] ?? code;
+export function refusalReading(
+  code: RefusalCode | RemoveDeployedSkillError,
+  mark: SkillMark | null,
+): RefusalReading {
+  const { word, step } = readingOf(code, mark, REFUSAL_REASON);
+  return { reason: word ?? code, step };
 }
 
-// Only local changes have a way out the reader can take here and now.
-const NEXT_STEP: Partial<Record<RefusalCode, string>> = {
-  "deployed-diverged-from-lock": LOCAL_CHANGES_NEXT_STEP,
-  "deployed-diverged-pinned-per-skill": PINNED_LOCAL_CHANGES_NEXT_STEP,
-  "kept-diverged-from-lock": KEPT_EDITS_NEXT_STEP,
-};
-
-/** The next step for the targets left alone with these refusal codes, or null. */
-export function localChangesNote(
-  codes: readonly (RefusalCode | RemoveDeployedSkillError)[],
-): string | null {
-  const steps = Object.entries(NEXT_STEP)
-    .filter(([code]) => codes.some((each) => each === code))
-    .map(([, step]) => step);
-  return steps.length === 0 ? null : steps.join(" ");
+export function groupedByReading<Row extends RefusalReading>(
+  rows: readonly Row[],
+): Row[] {
+  const reasons = [...new Set(rows.map((row) => row.reason))];
+  const placed = new Set<string>();
+  return rows.flatMap((row) => {
+    if (row.step === null) {
+      return [row];
+    }
+    if (placed.has(row.step)) {
+      return [];
+    }
+    placed.add(row.step);
+    return rows
+      .map((each, index) => ({ each, index }))
+      .filter(({ each }) => each.step === row.step)
+      .sort(
+        (a, b) =>
+          reasons.indexOf(a.each.reason) - reasons.indexOf(b.each.reason) ||
+          a.index - b.index,
+      )
+      .map(({ each }) => each);
+  });
 }
 
 // What this target costs, or null when the check found nothing to lose. A
@@ -162,15 +158,13 @@ export function bulkRemoveDialogView(
 
   const cost: BulkRemoveCostRow[] = [];
   const refused: BulkRemoveRefusalRow[] = [];
-  const refusedCodes: RefusalCode[] = [];
   let cleanCount = 0;
 
   for (const entry of targets) {
     if (entry.preflight.kind === "refused") {
-      refusedCodes.push(entry.preflight.code);
       refused.push({
         label: entry.label,
-        reason: refusalReason(entry.preflight.code, entry.mark),
+        ...refusalReading(entry.preflight.code, entry.mark),
       });
       continue;
     }
@@ -188,8 +182,7 @@ export function bulkRemoveDialogView(
     kind: "grouped",
     clean: cleanCount === 0 ? null : targetsWithoutLocalEditsNotice(cleanCount),
     cost,
-    refused,
-    refusedNote: localChangesNote(refusedCodes),
+    refused: groupedByReading(refused),
     removableCount,
     confirmLabel:
       cost.length === 0

@@ -9,8 +9,8 @@ import type {
   UpdatePreviewError,
   UpdateRunError,
 } from "@maestro/core";
+import type { EditedKind } from "@maestro/core/reading-order";
 import { HttpError } from "../api/http";
-import { LOCAL_CHANGES_NEXT_STEP } from "../inventory/inventory-copy";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import {
   CREATE_RELEASE,
@@ -44,7 +44,15 @@ import {
   RETRY_REMOVAL,
   unfinishedOperationNotice,
 } from "./release-head-copy";
-import { KEPT_EDITS_BODY, withRemoveEdits } from "./remove-edits-notice-copy";
+import {
+  editedKindOf,
+  isLocalEditsCode,
+  type LocalEditsCode,
+  readingOf,
+  removalReading,
+} from "./removal-reading";
+import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
+import { SKILL_MARKS, type SkillMark } from "./skill-mark";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -52,6 +60,9 @@ import {
 } from "./update-target-copy";
 
 export type DeployStateNotice = NoticeCopy;
+
+const reasonOf = (code: ReasonCode): string =>
+  readingOf(code, null, REASON).word;
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
@@ -62,8 +73,6 @@ const CREATE_RELEASE_STEP = `Select ${CREATE_RELEASE} on the Harness screen`;
 export const FIX_AND_RELEASE = `Fix the skill in the Harness. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`;
 
 const REMOVE_AGAIN = `then select ${REMOVE_SKILL} again.`;
-
-const EDITS_OUTSIDE_HARNESS = "The edits never went through the Harness.";
 
 const COPY_PREDATES_TRACKING =
   "This copy predates content tracking, so any change in it is invisible.";
@@ -96,6 +105,18 @@ type Body = { message: string; detail?: string };
 export type DeployRecovery = { kind: "update-target"; label: string };
 
 const UPDATE_TO_LATEST = `Select ${UPDATE_TARGET} to update this target to the latest release.`;
+
+const REPLACE_EDITS: Record<EditedKind, string> = {
+  "local-edits":
+    "Deploy this skill again to replace the local edits with the latest release.",
+  "edits-in-harness":
+    "Deploy this skill again to replace the edits with the latest release.",
+};
+
+const UNDO_EDITS: Record<EditedKind, string> = {
+  "local-edits": "Undo the local edits in the deployed files,",
+  "edits-in-harness": "Undo the edits in the deployed files,",
+};
 
 const UPDATE_TARGET_RECOVERY: DeployRecovery = {
   kind: "update-target",
@@ -145,9 +166,7 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "deployed-diverged-from-lock": {
-    message:
-      "Deploy this skill again to replace the local edits with the latest release.",
-    detail: EDITS_OUTSIDE_HARNESS,
+    message: REPLACE_EDITS["local-edits"],
   },
   "deployed-unverifiable": {
     message:
@@ -235,7 +254,15 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   },
 };
 
-const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
+type RemoveCode = RemoveDeployedSkillError | RemovePreflightError;
+
+const NOT_REMOVED: Record<LocalEditsCode, string> = {
+  "deployed-diverged-from-lock": "The skill wasn't removed.",
+  "deployed-diverged-pinned-per-skill": "The skill wasn't removed.",
+  "kept-diverged-from-lock": "Nothing was removed.",
+};
+
+const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   "unsupported-primitive-type": {
     message:
       "Nothing was removed. Maestro removes skills only. Select a skill, then remove again.",
@@ -268,15 +295,6 @@ const REMOVE: Record<RemoveDeployedSkillError | RemovePreflightError, Body> = {
   "deployed-unreadable": {
     message:
       "Nothing can say what a removal would delete. Make the deployed copy readable, then remove again.",
-  },
-  "deployed-diverged-from-lock": {
-    message: "The skill wasn't removed. Its files changed after deployment.",
-    detail: LOCAL_CHANGES_NEXT_STEP,
-  },
-  "kept-diverged-from-lock": KEPT_EDITS_BODY,
-  "deployed-diverged-pinned-per-skill": {
-    message: "The skill wasn't removed. Its files changed after deployment.",
-    detail: `Save the changes. Restore the files from the skill's deployed version in your clone, then select ${REMOVE_SKILL} again.`,
   },
   "cost-not-acknowledged": {
     message: `Nothing was removed. A copy changed after the check. Read the list again, then select ${REMOVE_SKILL}.`,
@@ -433,7 +451,6 @@ const UPDATE: Record<UpdateRunError, Body> = {
   },
   "deployed-diverged-from-lock": {
     message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the local edits before updating.`,
-    detail: EDITS_OUTSIDE_HARNESS,
   },
   "deployed-unverifiable": {
     message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the unverified copies before updating.`,
@@ -477,7 +494,7 @@ function noticeFor(
   }
   // The server's code as sent: one this build cannot name reads undefined
   // and takes the fallback below.
-  const label = REASON[error.code as ReasonCode];
+  const label = reasonOf(error.code as ReasonCode);
   const body = bodies[error.code];
   return label === undefined || body === undefined
     ? fallback
@@ -489,9 +506,17 @@ export function deployNoticeFor(
   code: DeploySkillError,
   linked: LinkedDestination | undefined,
   handMade: readonly string[] | undefined,
+  mark: SkillMark | null,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
-  const notice = { label: REASON[code], ...body };
+  const notice = { label: reasonOf(code), ...body };
+  if (code === "deployed-diverged-from-lock") {
+    const edited = editedKindOf(mark);
+    return {
+      label: SKILL_MARKS[edited].word,
+      message: REPLACE_EDITS[edited],
+    };
+  }
   if (code === "hand-made-skill-folder") {
     return handMadeNotice("deploy", handMade, ...WRITE_REFUSAL_STEPS.deploy);
   }
@@ -510,10 +535,17 @@ export function deployRecoveryFor(
 /** A held bulk deploy row, naming each skill whose copy its Deploy again replaces. */
 export function deployAttentionNotice(
   row: BulkDeployReport["attention"][number],
+  mark: SkillMark | null,
 ): DeployStateNotice {
-  const notice = deployNoticeFor(row.error, undefined, undefined);
   const copies = row.blockingCopies ?? [];
-  if (copies.every((copy) => copy.name === row.name)) {
+  const own = copies.every((copy) => copy.name === row.name);
+  const notice = deployNoticeFor(
+    row.error,
+    undefined,
+    undefined,
+    own ? mark : null,
+  );
+  if (own) {
     return notice;
   }
   const edited = copies
@@ -545,13 +577,17 @@ export function deployAttentionNotice(
 }
 
 /** The whole notice for a refused or failed deploy. */
-export function deployNotice(error: unknown): DeployStateNotice {
+export function deployNotice(
+  error: unknown,
+  mark: SkillMark | null,
+): DeployStateNotice {
   return error instanceof HttpError && Object.hasOwn(DEPLOY, error.code ?? "")
     ? // Object.hasOwn above proves the code is a key of DEPLOY.
       deployNoticeFor(
         error.code as DeploySkillError,
         linkedOf(error),
         handMadeOf(error),
+        mark,
       )
     : noticeFor(DEPLOY, error, UNKNOWN_DEPLOY);
 }
@@ -597,11 +633,19 @@ export function globalUpdateNotice(error: unknown): {
 }
 
 /** The whole notice for a refused or failed removal. */
-export function removeNotice(error: unknown): DeployStateNotice {
-  return withRemoveEdits(
-    withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove"),
-    error,
-  );
+export function removeNotice(
+  error: unknown,
+  mark: SkillMark | null,
+): DeployStateNotice {
+  const code = error instanceof HttpError ? (error.code ?? "") : "";
+  if (isLocalEditsCode(code)) {
+    const { word, step } = removalReading(code, mark);
+    return {
+      label: word,
+      message: unwrittenFoldersStep(error) ?? `${NOT_REMOVED[code]} ${step}`,
+    };
+  }
+  return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove");
 }
 
 type RetriedOperation = Pick<PendingOperation, "kind" | "release">;
@@ -617,8 +661,10 @@ const RETRY_NOUNS: Record<
 
 function retryCopy(
   operation: RetriedOperation,
+  mark: SkillMark | null,
 ): Record<RetryTargetOperationError, DeployStateNotice> {
   const retry = RETRY_LABELS[operation.kind];
+  const edited = editedKindOf(mark);
   const { name, noun } = RETRY_NOUNS[operation.kind];
   const again = `then select ${retry} again.`;
   return {
@@ -636,9 +682,8 @@ function retryCopy(
       message: `Nothing was changed. Wait for the running change to finish, ${again}`,
     },
     "deployed-diverged-from-lock": {
-      label: REASON["deployed-diverged-from-lock"],
-      message: `Nothing was changed. Undo the local edits in the deployed files, ${again}`,
-      detail: EDITS_OUTSIDE_HARNESS,
+      label: SKILL_MARKS[edited].word,
+      message: `Nothing was changed. ${UNDO_EDITS[edited]} ${again}`,
     },
     "deployed-unverifiable": {
       label: REASON["deployed-unverifiable"],
@@ -696,8 +741,9 @@ function retryCopy(
 export function retryNotice(
   error: unknown,
   operation: RetriedOperation,
+  mark: SkillMark | null,
 ): DeployStateNotice {
-  const copy = retryCopy(operation);
+  const copy = retryCopy(operation, mark);
   if (error instanceof HttpError) {
     const requestShape = requestShapeNotice(error);
     if (requestShape) {

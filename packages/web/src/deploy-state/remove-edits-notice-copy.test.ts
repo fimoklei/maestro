@@ -1,6 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { plainText } from "../ui/phrase";
-import { keptUnverifiedNotice } from "./remove-edits-notice-copy";
+import {
+  keptUnverifiedNotice,
+  OTHER_SKILLS_EDITED,
+  OTHER_SKILLS_EDITED_STEP,
+  PINNED_EDITS_STEP,
+  RESTORE_RELEASED_FILES_STEP,
+} from "./remove-edits-notice-copy";
+
+describe("the one next step of each local-edits reading", () => {
+  it("restores the released files of a skill's own edited copy", () => {
+    expect(RESTORE_RELEASED_FILES_STEP).toBe(
+      "First select Deploy skill to restore the released files.",
+    );
+  });
+
+  it("names other skills' edits by the row word approved on #2095", () => {
+    expect(OTHER_SKILLS_EDITED).toBe("Other skills have local edits");
+  });
+
+  it("starts the import route when other skills have local edits", () => {
+    expect(OTHER_SKILLS_EDITED_STEP).toBe(
+      "Removing would overwrite their edits. On Deploy-state, select Import local edits first.",
+    );
+  });
+
+  it("sends a Pinned per skill target to the reader's clone", () => {
+    expect(PINNED_EDITS_STEP).toBe(
+      "Save your changes, then restore the deployed files in your clone.",
+    );
+  });
+});
 
 const LONG = "commit-message-conventions";
 const CLAUDE = "~/.claude/skills";

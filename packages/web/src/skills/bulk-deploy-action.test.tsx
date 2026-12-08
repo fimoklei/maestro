@@ -36,12 +36,18 @@ afterEach(() => {
 
 // Stubs the reads (drift up to date; each tool holds the skills `deployed`
 // names, nothing by default); the bulk route returns the test's `bulkReport`.
-function stubReads(bulkReport: unknown, deployed: string[] = []) {
+function stubReads(
+  bulkReport: unknown,
+  deployed: string[] = [],
+  read: { copy?: DeployedPrimitive["copy"]; behind?: string[] } = {},
+) {
+  const { copy, behind = [] } = read;
   const primitives = deployed.map(
     (name): DeployedPrimitive => ({
       type: "skill",
       name,
       version: "v1.0.0",
+      ...(copy === undefined ? {} : { copy }),
     }),
   );
   vi.stubGlobal(
@@ -54,7 +60,14 @@ function stubReads(bulkReport: unknown, deployed: string[] = []) {
         );
       }
       if (url.startsWith("/api/drift/global")) {
-        return jsonResponse({ behind: [] });
+        return jsonResponse({
+          behind: behind.map((name) => ({
+            name,
+            current: "v1.0.0",
+            latest: "v1.2.0",
+            reading: "older-tag",
+          })),
+        });
       }
       if (url === "/api/deploy/bulk") {
         return jsonResponse(bulkReport);
@@ -293,6 +306,47 @@ describe("BulkDeployAction", () => {
     expect(review).toHaveTextContent(
       "Deploy this skill again to replace the local edits with the latest release.",
     );
+  });
+
+  it("names a held row by the skill's Edits in the Harness", async () => {
+    stubReads(
+      {
+        target: { kind: "global" },
+        deployed: [],
+        attention: [
+          {
+            name: "review",
+            error: "deployed-diverged-from-lock",
+            forceable: true,
+            copyReceipt: "b".repeat(64),
+          },
+        ],
+        failed: [],
+      } satisfies BulkDeployReport,
+      ["review"],
+      { copy: "edits-in-harness", behind: ["review"] },
+    );
+    renderWithQuery(
+      <BulkDeployAction
+        stagedNames={["review"]}
+        repos={[]}
+        registryReady
+        onSelectionSpent={() => {}}
+      />,
+    );
+
+    const dialog = await deploy();
+    await findReportSummary(dialog);
+    const review = within(dialog)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+
+    expect(review).toEqual([
+      "review" +
+        "Deploy review again" +
+        "Edits in the Harness" +
+        "Deploy this skill again to replace the edits with the latest release.",
+    ]);
   });
 
   it("reinstalls a diverged attention skill on its own row's receipt", async () => {

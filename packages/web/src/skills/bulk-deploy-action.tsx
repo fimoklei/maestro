@@ -10,6 +10,8 @@ import {
   deployRecoveryFor,
 } from "../deploy-state/notice-copy";
 import { RETRY_DEPLOY } from "../deploy-state/release-head-copy";
+import { editedCopyMark } from "../deploy-state/removal-reading";
+import type { SkillMark } from "../deploy-state/skill-mark";
 import { UpdateTargetAction } from "../deploy-state/update-target-action";
 import { useDeployState } from "../deploy-state/use-deploy-state";
 import {
@@ -120,6 +122,7 @@ export function BulkDeployRun({
       : {
           operation: { kind: "deploy", release: ran.report.release },
           subject: null,
+          mark: markOf(null),
         },
   );
   // A new run or a new target leaves every earlier write's outcome behind.
@@ -136,21 +139,6 @@ export function BulkDeployRun({
     subject: () => null,
     failure: () => null,
   });
-  // The Report states the reinstall: its row moves to Deployed.
-  const forceWrite = useWriteAction(forceDeploy, {
-    screen,
-    action: "deploy",
-    subject: () => null,
-    failure: (error) => ({ ...deployNotice(error), level: "error" as const }),
-  });
-  // The Report states the run again: held rows move to Deployed.
-  const againWrite = useWriteAction(again, {
-    screen,
-    action: "deploy",
-    subject: () => null,
-    failure: (error) => ({ ...deployNotice(error), level: "error" as const }),
-  });
-
   const isKnown =
     chosen === GLOBAL_VALUE || repos.some((repo) => repo.path === chosen);
   const selected = isKnown ? chosen : null;
@@ -191,21 +179,56 @@ export function BulkDeployRun({
   const globalTools = globalDeployState.data?.detectedTools;
   const globalDisabled = globalTools !== undefined && globalTools.length === 0;
 
-  // The one plan the dialog shows and the run follows, so they cannot disagree.
-  const preview =
+  const runTargets =
     chosenRun === null || targetLoading
       ? null
-      : planBulkDeploy(
-          stagedNames,
-          chosenBulkDeployTargets({
-            isGlobal,
-            targetLabel: chosenRun.label,
-            target: chosenRun.target,
-            globalState: globalDeployState.data,
-            repoRead: repoDeployState,
-            drift,
-          }),
-        );
+      : chosenBulkDeployTargets({
+          isGlobal,
+          targetLabel: chosenRun.label,
+          target: chosenRun.target,
+          globalState: globalDeployState.data,
+          repoRead: repoDeployState,
+          drift,
+        });
+  // The one plan the dialog shows and the run follows, so they cannot disagree.
+  const preview =
+    runTargets === null ? null : planBulkDeploy(stagedNames, runTargets);
+  const markOf = (names: readonly string[] | null): SkillMark =>
+    editedCopyMark(
+      (runTargets ?? []).flatMap((each) =>
+        each.primitives
+          .filter(
+            (primitive) => names === null || names.includes(primitive.name),
+          )
+          .map((primitive) => primitive.copy),
+      ),
+    );
+  // The Report states the reinstall: its row moves to Deployed.
+  const forceWrite = useWriteAction(forceDeploy, {
+    screen,
+    action: "deploy",
+    subject: () => null,
+    failure: (error) => ({
+      ...deployNotice(
+        error,
+        markOf(forceDeploy.variables ? [forceDeploy.variables.name] : []),
+      ),
+      level: "error" as const,
+    }),
+  });
+  // The Report states the run again: held rows move to Deployed.
+  const againWrite = useWriteAction(again, {
+    screen,
+    action: "deploy",
+    subject: () => null,
+    failure: (error) => ({
+      ...deployNotice(
+        error,
+        markOf(again.variables?.held.map((row) => row.name) ?? []),
+      ),
+      level: "error" as const,
+    }),
+  });
 
   const onDeploy = () => {
     if (chosenRun === null || preview === null) return;
@@ -363,6 +386,7 @@ export function BulkDeployRun({
                     : null,
                 },
                 onUpdate: (add) => setRun({ phase: "updating", add }),
+                markOf,
               }),
             }
       }
@@ -430,8 +454,9 @@ function bulkDeployReportGroups(input: {
   force: Force;
   /** Update target priced with this skill: the release move the deploy lacked (#955). */
   onUpdate?: (name: string) => void;
+  markOf: (names: readonly string[]) => SkillMark;
 }): ReportGroup[] {
-  const { view, force, onUpdate } = input;
+  const { view, force, onUpdate, markOf } = input;
   return [
     {
       tone: "failed",
@@ -439,7 +464,12 @@ function bulkDeployReportGroups(input: {
       rows: view.failed.map((line) => ({
         name: line.names.join(", "),
         count: line.names.length,
-        notice: deployNoticeFor(line.error, line.linked, line.handMade),
+        notice: deployNoticeFor(
+          line.error,
+          line.linked,
+          line.handMade,
+          markOf(line.names),
+        ),
       })),
     },
     {
@@ -447,7 +477,7 @@ function bulkDeployReportGroups(input: {
       label: "Attention",
       rows: view.attention.map((row) => ({
         name: row.name,
-        notice: deployAttentionNotice(row),
+        notice: deployAttentionNotice(row, markOf([row.name])),
         action: row.forceable
           ? deployAgain(row.name, row.copyReceipt, force)
           : recoveryAction(row, onUpdate),

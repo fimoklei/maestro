@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { skillMark } from "../deploy-state/skill-mark";
-import type { DriftStatus } from "../drift/drift-view-model";
+import { type DriftStatus, driftViewModel } from "../drift/drift-view-model";
+import { skillDeployments } from "../inventory/skill-deployments";
 import { sentence } from "../test-utils";
 import { ReachCard } from "./reach-card";
 
@@ -55,6 +56,41 @@ describe("ReachCard", () => {
     const [maestro] = screen.getAllByRole("listitem");
     expect(maestro).toHaveTextContent("Local edits");
     expect(maestro).not.toHaveTextContent("Behind");
+  });
+
+  it("names a Local edits target by its word and gives no step", () => {
+    const deployments = skillDeployments("tdd", [
+      {
+        label: "maestro",
+        target: { kind: "repo", repoPath: "/dev/maestro" },
+        deployed: {
+          status: "ready",
+          names: ["tdd"],
+          skippedCount: 0,
+          attentionCount: 0,
+          followsRelease: false,
+        },
+        primitives: [
+          {
+            type: "skill",
+            name: "tdd",
+            version: "v1.3.2",
+            copy: "local-edits",
+          },
+        ],
+        drift: driftViewModel({ data: { behind: [] }, isError: false }),
+        pending: undefined,
+      },
+    ]);
+    render(
+      <ReachCard count={1} deployments={deployments} unreadable={false} />,
+    );
+
+    const [maestro] = screen.getAllByRole("listitem");
+    expect(maestro).toHaveTextContent("Local edits");
+    expect(
+      screen.queryByText(/restore the released files/),
+    ).not.toBeInTheDocument();
   });
 
   it("lists three targets and counts the rest", () => {

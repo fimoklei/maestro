@@ -3,9 +3,10 @@ import { HttpError } from "../api/http";
 import { type DeployStateNotice, removeNotice } from "./notice-copy";
 import type { RemoveRowWarning } from "./remove-preflight-view";
 import { RemoveSkillDialog } from "./remove-skill-dialog";
+import { SKILL_MARKS } from "./skill-mark";
 
 const noticeFor = (code: string): DeployStateNotice =>
-  removeNotice(new HttpError(500, "unused", code));
+  removeNotice(new HttpError(500, "unused", code), null);
 
 const repoCheck = (warning: RemoveRowWarning) =>
   ({ kind: "offered", check: { kind: "repo", warning } }) as const;
@@ -247,6 +248,7 @@ export const GlobalRefusedLocalEdits: Story = {
         new HttpError(409, "unused", "deployed-diverged-from-lock", {
           folders: [AGENTS],
         }),
+        SKILL_MARKS["local-edits"],
       ),
     },
   },
@@ -274,6 +276,33 @@ export const CheckRefusedKeptSkillEdits: Story = {
             },
           ],
         }),
+        SKILL_MARKS["up-to-date"],
+      ),
+    },
+  },
+};
+
+export const CheckRefusedEditsInHarness: Story = {
+  args: {
+    preflight: {
+      kind: "refused" as const,
+      code: "deployed-diverged-from-lock" as const,
+      notice: removeNotice(
+        new HttpError(409, "unused", "deployed-diverged-from-lock"),
+        SKILL_MARKS["edits-in-harness"],
+      ),
+    },
+  },
+};
+
+export const CheckRefusedPinnedPerSkill: Story = {
+  args: {
+    preflight: {
+      kind: "refused" as const,
+      code: "deployed-diverged-pinned-per-skill" as const,
+      notice: removeNotice(
+        new HttpError(409, "unused", "deployed-diverged-pinned-per-skill"),
+        SKILL_MARKS["local-edits"],
       ),
     },
   },

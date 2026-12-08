@@ -13,7 +13,6 @@ import {
   NO_TARGET_CHOSEN,
   NO_TARGET_REMOVABLE,
   NOT_DEPLOYED_ANYWHERE,
-  OTHER_SKILLS_EDITED,
   skillStateLine,
   TARGETS_LOADING,
 } from "./skills-copy";
@@ -27,7 +26,6 @@ describe("the bulk causes", () => {
     expect(TARGETS_LOADING).toBe("Loading targets…");
     expect(NO_TARGET_CHOSEN).toBe("Choose a target.");
     expect(NO_TARGET_REMOVABLE).toBe("No target can be removed.");
-    expect(OTHER_SKILLS_EDITED).toBe("Other skills have local edits");
     expect(BULK_DEPLOY_NO_ANSWER).toBe(
       "The Maestro server didn't respond. Deploy to this target again.",
     );

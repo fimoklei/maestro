@@ -278,15 +278,18 @@ describe("GroupedList read-only", () => {
     expect(document.querySelector("[tabindex]")).toBeNull();
   });
 
-  it("states a group's note inside that group", () => {
+  it("states a step once under the consecutive rows that share it", () => {
     render(
       <GroupedList
         groups={[
           {
             tone: "failed",
-            legend: "Can't be removed · 1",
-            note: "Register it.",
-            rows: [{ key: "etl", name: "legacy-etl" }],
+            legend: "Can't be removed · 3",
+            rows: [
+              { key: "etl", name: "legacy-etl", step: "Register it." },
+              { key: "web", name: "acme-web", step: "Register it." },
+              { key: "api", name: "acme-api", step: "Restore it." },
+            ],
           },
         ]}
         checklist={null}
@@ -294,9 +297,10 @@ describe("GroupedList read-only", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("group", { name: "Can't be removed · 1" }),
-    ).toHaveTextContent("Register it.");
+    const group = screen.getByRole("group", { name: "Can't be removed · 3" });
+    expect(group.textContent).toBe(
+      "Can't be removed · 3legacy-etlacme-webRegister it.acme-apiRestore it.",
+    );
   });
 
   it("draws a group the dialog already names without a legend", () => {

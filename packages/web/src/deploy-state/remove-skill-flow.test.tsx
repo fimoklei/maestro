@@ -17,6 +17,7 @@ import {
 } from "../test-utils";
 import { RemoveSkillFlow } from "./remove-skill-flow";
 import { ScreenHost } from "./remove-skill-row-test-helpers";
+import { SKILL_MARKS, type SkillMark } from "./skill-mark";
 
 // The flow as its callers mount it, with only `fetch` stubbed. Claims a row
 // already makes through its menu live in remove-skill-row*.test.tsx.
@@ -94,11 +95,13 @@ function renderFlow({
   version = "v0.5.0" as string | null,
   preflight = repoCheck(),
   remove = removed(),
+  mark = null as SkillMark | null,
 }: {
   target?: Target;
   version?: string | null;
   preflight?: Answer;
   remove?: Answer;
+  mark?: SkillMark | null;
 } = {}) {
   const fetchMock = vi.fn(async (path: string) =>
     path === "/api/deploy/remove/preflight" ? preflight() : remove(),
@@ -112,6 +115,7 @@ function renderFlow({
         skillName="tdd"
         version={version}
         target={target}
+        mark={mark}
         onCancel={onCancel}
         onRemoved={onRemoved}
       />
@@ -895,6 +899,66 @@ describe("RemoveSkillFlow", () => {
     });
   });
 
+  describe("when the check refused over local edits", () => {
+    const LOCAL_EDITS = failedWith(
+      { error: "deployed-diverged-from-lock" },
+      409,
+    );
+    const OTHER_SKILLS = failedWith(
+      { error: "kept-diverged-from-lock", blockingCopies: [] },
+      409,
+    );
+
+    it.each([
+      [
+        "its own copy, edited in the Harness",
+        LOCAL_EDITS,
+        SKILL_MARKS["edits-in-harness"],
+        "Edits in the Harness",
+        "The skill wasn't removed. First select Deploy skill to restore the released files.",
+      ],
+      [
+        "its own copy, edited here",
+        LOCAL_EDITS,
+        SKILL_MARKS["local-edits"],
+        "Local edits",
+        "The skill wasn't removed. First select Deploy skill to restore the released files.",
+      ],
+      [
+        "other skills",
+        OTHER_SKILLS,
+        SKILL_MARKS["up-to-date"],
+        "Other skills have local edits",
+        "Nothing was removed. Removing would overwrite their edits. On Deploy-state, select Import local edits first.",
+      ],
+    ])(
+      "names %s by the reading's word, what failed and its one step",
+      async (_, preflight, mark, word, message) => {
+        renderFlow({ preflight, mark });
+
+        const alert = await screen.findByRole("alert");
+        expect(within(alert).getByText(word)).toBeInTheDocument();
+        expect(within(alert).getByText(message)).toBeInTheDocument();
+        expect(alert.textContent).toBe(`✕${word}${message}`);
+      },
+    );
+
+    it("names the same reading when the removal itself is refused", async () => {
+      renderFlow({
+        remove: LOCAL_EDITS,
+        mark: SKILL_MARKS["edits-in-harness"],
+      });
+
+      const alert = await fail();
+      expect(
+        within(alert).getByText("Edits in the Harness"),
+      ).toBeInTheDocument();
+      expect(alert).toHaveTextContent(
+        "First select Deploy skill to restore the released files.",
+      );
+    });
+  });
+
   describe("when the check came back refused", () => {
     const refusedOn = async (target: Target = REPO_TARGET) => {
       const rendered = renderFlow({ target, preflight: REFUSED });
@@ -1004,7 +1068,7 @@ describe("RemoveSkillFlow", () => {
       ).not.toBeNull();
     });
 
-    it("names the folder whose local edits refuse the removal", async () => {
+    it("states the folder's local edits as the bulk dialog does: its reading and one step", async () => {
       renderFlow({
         target: ONE_TOOL,
         preflight: failedWith(
@@ -1016,18 +1080,12 @@ describe("RemoveSkillFlow", () => {
         ),
       });
 
-      expect(
-        await screen.findByText(
-          sentence(
-            "The skill wasn't removed. Its files in ~/.agents/skills changed after deployment.",
-          ),
-        ),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          "Select Deploy skill to restore the released files. Then remove the skill.",
-        ),
-      ).toBeInTheDocument();
+      const alert = await screen.findByRole("alert");
+      expect(within(alert).getByText("Local edits")).toBeInTheDocument();
+      expect(alert).toHaveTextContent(
+        "First select Deploy skill to restore the released files.",
+      );
+      expect(alert).not.toHaveTextContent(/changed after deployment/);
     });
 
     it("gives a next step that works for a folder Global does not write", async () => {

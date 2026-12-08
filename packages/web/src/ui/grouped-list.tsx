@@ -10,6 +10,7 @@ import { DialogGroupHeading } from "./dialog-group-heading";
 import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { MachineValue } from "./machine-value";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
+import { StepRunList } from "./step-run-list";
 
 type GroupedListRow = {
   /** What the checked set holds for this row. */
@@ -28,6 +29,8 @@ type GroupedListRow = {
   control?: ReactNode;
   /** A choice the row asks the reader to make, such as a radio group, under the row. */
   choice?: ReactNode;
+  /** The row's next step; consecutive rows with the same step show it once, under the last. */
+  step?: string;
   /** The row's own reading where it differs from its group's. */
   tone?: StatusFamily;
   /** For a dialog that reads the row out with its question. */
@@ -39,8 +42,6 @@ export type GroupedListGroup = {
   /** The group's name with its count; null where the dialog already names it. */
   legend: string | null;
   rows: readonly GroupedListRow[];
-  /** One sentence for the whole group, such as its next step. */
-  note?: string;
   /** For a dialog that reads the group out with its question. */
   id?: string;
 };
@@ -187,6 +188,111 @@ function Group({
   const id = useId();
   // Refused, not disabled: the box stays focusable so its reason is heard.
   const refused = group.tone === "failed";
+  const renderRow = (row: GroupedListRow, index: number) => {
+    const tone = row.tone ?? group.tone;
+    const marked = row.tone !== undefined && row.tone !== group.tone;
+    const boxId = `${id}-box-${index}`;
+    const sentenceId = `${id}-sentence-${index}`;
+    const lead =
+      checklist !== null ? (
+        <input
+          ref={takesFocus && index === 0 ? checklist.firstBox : undefined}
+          id={boxId}
+          type="checkbox"
+          aria-describedby={row.sentence === undefined ? undefined : sentenceId}
+          {...(refused
+            ? {
+                "aria-disabled": "true" as const,
+                className: "size-4 cursor-not-allowed opacity-50",
+                checked: false,
+                readOnly: true,
+                onClick: (event: MouseEvent) => event.preventDefault(),
+              }
+            : {
+                className: "size-4 shrink-0 cursor-pointer accent-gray-12",
+                checked: checklist.checked.has(row.key),
+                disabled: checklist.isRunning,
+                onChange: () => checklist.onToggle(row.key),
+              })}
+        />
+      ) : marked ? (
+        <span
+          aria-hidden="true"
+          className={cn("font-mono text-meta", STATUS_TOKENS[tone].mark)}
+        >
+          {LIST_TOKENS[tone].glyph}
+        </span>
+      ) : null;
+    // A name with its full text on hover stays on one line; any other
+    // wraps, since a sentence beside it keeps at least 40% of the row.
+    const nameClass = cn(
+      "block min-w-0 text-row",
+      row.title === undefined ? "wrap-break-word" : "truncate",
+      row.muted ? "text-gray-11" : "text-gray-12",
+    );
+    const name = row.machineName ? (
+      <MachineValue>{row.name}</MachineValue>
+    ) : (
+      row.name
+    );
+    const control =
+      row.control === undefined || refused ? null : (
+        <span className="ml-auto flex h-6 flex-none items-center">
+          {row.control}
+        </span>
+      );
+    const trailing =
+      row.sentence === undefined &&
+      row.value === undefined &&
+      control === null ? null : (
+        <>
+          {row.sentence === undefined ? null : (
+            <p
+              id={sentenceId}
+              className={cn(
+                // A path in the sentence has no break point of its own.
+                "m-0 min-w-2/5 flex-1 text-right font-ui text-meta wrap-anywhere",
+                LIST_TOKENS[tone].sentence,
+              )}
+            >
+              {row.sentence}
+            </p>
+          )}
+          {row.value === undefined ? null : (
+            <span className="ml-auto break-all text-right text-gray-11 text-meta">
+              <MachineValue>{row.value}</MachineValue>
+            </span>
+          )}
+          {control}
+        </>
+      );
+    return (
+      <DialogRow
+        key={row.key}
+        id={row.id}
+        lead={lead}
+        name={
+          checklist !== null ? (
+            <label
+              htmlFor={boxId}
+              className={cn(nameClass, !refused && "cursor-pointer")}
+              title={row.title}
+            >
+              {name}
+            </label>
+          ) : (
+            <span className={nameClass} title={row.title}>
+              {name}
+            </span>
+          )
+        }
+        trailing={trailing}
+        under={row.choice ?? null}
+        consent={[]}
+        tone={tone}
+      />
+    );
+  };
   return (
     <div className="min-w-0">
       <fieldset
@@ -203,126 +309,11 @@ function Group({
             fold={null}
           />
         )}
-        {group.note === undefined ? null : (
-          <p className="m-0 px-dialog pb-tight font-ui text-gray-11 text-meta">
-            {group.note}
-          </p>
-        )}
-        <ul className={DIALOG_LIST}>
-          {group.rows.map((row, index) => {
-            const tone = row.tone ?? group.tone;
-            const marked = row.tone !== undefined && row.tone !== group.tone;
-            const boxId = `${id}-box-${index}`;
-            const sentenceId = `${id}-sentence-${index}`;
-            const lead =
-              checklist !== null ? (
-                <input
-                  ref={
-                    takesFocus && index === 0 ? checklist.firstBox : undefined
-                  }
-                  id={boxId}
-                  type="checkbox"
-                  aria-describedby={
-                    row.sentence === undefined ? undefined : sentenceId
-                  }
-                  {...(refused
-                    ? {
-                        "aria-disabled": "true" as const,
-                        className: "size-4 cursor-not-allowed opacity-50",
-                        checked: false,
-                        readOnly: true,
-                        onClick: (event: MouseEvent) => event.preventDefault(),
-                      }
-                    : {
-                        className:
-                          "size-4 shrink-0 cursor-pointer accent-gray-12",
-                        checked: checklist.checked.has(row.key),
-                        disabled: checklist.isRunning,
-                        onChange: () => checklist.onToggle(row.key),
-                      })}
-                />
-              ) : marked ? (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "font-mono text-meta",
-                    STATUS_TOKENS[tone].mark,
-                  )}
-                >
-                  {LIST_TOKENS[tone].glyph}
-                </span>
-              ) : null;
-            // A name with its full text on hover stays on one line; any other
-            // wraps, since a sentence beside it keeps at least 40% of the row.
-            const nameClass = cn(
-              "block min-w-0 text-row",
-              row.title === undefined ? "wrap-break-word" : "truncate",
-              row.muted ? "text-gray-11" : "text-gray-12",
-            );
-            const name = row.machineName ? (
-              <MachineValue>{row.name}</MachineValue>
-            ) : (
-              row.name
-            );
-            const control =
-              row.control === undefined || refused ? null : (
-                <span className="ml-auto flex h-6 flex-none items-center">
-                  {row.control}
-                </span>
-              );
-            const trailing =
-              row.sentence === undefined &&
-              row.value === undefined &&
-              control === null ? null : (
-                <>
-                  {row.sentence === undefined ? null : (
-                    <p
-                      id={sentenceId}
-                      className={cn(
-                        // A path in the sentence has no break point of its own.
-                        "m-0 min-w-2/5 flex-1 text-right font-ui text-meta wrap-anywhere",
-                        LIST_TOKENS[tone].sentence,
-                      )}
-                    >
-                      {row.sentence}
-                    </p>
-                  )}
-                  {row.value === undefined ? null : (
-                    <span className="ml-auto break-all text-right text-gray-11 text-meta">
-                      <MachineValue>{row.value}</MachineValue>
-                    </span>
-                  )}
-                  {control}
-                </>
-              );
-            return (
-              <DialogRow
-                key={row.key}
-                id={row.id}
-                lead={lead}
-                name={
-                  checklist !== null ? (
-                    <label
-                      htmlFor={boxId}
-                      className={cn(nameClass, !refused && "cursor-pointer")}
-                      title={row.title}
-                    >
-                      {name}
-                    </label>
-                  ) : (
-                    <span className={nameClass} title={row.title}>
-                      {name}
-                    </span>
-                  )
-                }
-                trailing={trailing}
-                under={row.choice ?? null}
-                consent={[]}
-                tone={tone}
-              />
-            );
-          })}
-        </ul>
+        <StepRunList
+          rows={group.rows}
+          tone={group.tone}
+          renderRow={renderRow}
+        />
       </fieldset>
     </div>
   );

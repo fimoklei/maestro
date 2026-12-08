@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { deployAttentionNotice } from "../deploy-state/notice-copy";
+import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { bulkDeployDescription } from "./skills-copy";
 
@@ -135,10 +137,9 @@ export const PartialReport: Story = {
             {
               name: "tdd",
               notice: {
-                label: "Local changes in deployed files",
+                label: "Local edits",
                 message:
                   "Deploy this skill again to replace the local edits with the latest release.",
-                detail: "The edits never went through the Harness.",
               },
               action: { label: "Deploy tdd again", onClick: () => {} },
             },
@@ -157,6 +158,39 @@ export const PartialReport: Story = {
                   "Nothing was deployed. Set up GitHub access in git, then deploy again.",
                 detail: "GitHub refused the download.",
               },
+            },
+          ],
+        },
+      ],
+    },
+  },
+};
+
+export const AttentionEditsInTheHarness: Story = {
+  args: {
+    count: 1,
+    report: {
+      heading: "Deployed 0 of 1 skill to maestro",
+      writtenTo: null,
+      notice: null,
+      action: null,
+      groups: [
+        {
+          tone: "attention",
+          label: "Attention",
+          rows: [
+            {
+              name: "tdd",
+              notice: deployAttentionNotice(
+                {
+                  name: "tdd",
+                  error: "deployed-diverged-from-lock",
+                  forceable: true,
+                  copyReceipt: "c".repeat(64),
+                },
+                SKILL_MARKS["edits-in-harness"],
+              ),
+              action: { label: "Deploy tdd again", onClick: () => {} },
             },
           ],
         },

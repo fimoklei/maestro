@@ -15,7 +15,7 @@ const GROUPS = [
   {
     tone: "attention" as const,
     label: "Attention",
-    rows: [{ name: "tdd", detail: "Local changes in deployed files" }],
+    rows: [{ name: "tdd", detail: "Local edits" }],
   },
   {
     tone: "failed" as const,
@@ -173,6 +173,31 @@ describe("Report", () => {
     ).toBeTruthy();
   });
 
+  it("states a step once under the consecutive rows that share it", () => {
+    render(
+      <Report
+        lead={null}
+        groups={[
+          {
+            tone: "failed",
+            label: "Refused",
+            rows: [
+              { name: "acme-web", detail: "Local edits", step: "Restore it." },
+              { name: "acme-api", detail: "Local edits", step: "Restore it." },
+              { name: "global", detail: "Busy" },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Refused · 3" }).textContent,
+    ).toBe(
+      "Refused · 3acme-webLocal editsacme-apiLocal editsRestore it.globalBusy",
+    );
+  });
+
   it("offers a row's own way out where the caller gave one", async () => {
     const onClick = vi.fn();
     render(
@@ -185,7 +210,7 @@ describe("Report", () => {
             rows: [
               {
                 name: "tdd",
-                detail: "Local changes in deployed files",
+                detail: "Local edits",
                 action: { label: "Deploy tdd again", onClick },
               },
             ],

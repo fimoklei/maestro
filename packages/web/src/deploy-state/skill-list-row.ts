@@ -2,10 +2,15 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { type DriftViewModel, lagsPin } from "../drift/drift-view-model";
 import { UP_TO_DATE } from "../inventory/skill-status";
 import type { Copy } from "../ui/phrase";
-import { rankBy, type StatusReading } from "../ui/status-reading";
+import { rankBy } from "../ui/status-reading";
 import type { SubListValue } from "../ui/sub-list-row";
 import type { GlobalSkillReadings } from "./global-skill-readings";
-import { SKILL_MARK_WORDS, SKILL_MARKS, skillMark } from "./skill-mark";
+import {
+  SKILL_MARK_WORDS,
+  SKILL_MARKS,
+  type SkillMark,
+  skillMark,
+} from "./skill-mark";
 
 /**
  * One row of a target's Deployed skills, whichever target it comes from: the
@@ -14,7 +19,7 @@ import { SKILL_MARK_WORDS, SKILL_MARKS, skillMark } from "./skill-mark";
 export type SkillListRow = {
   primitive: DeployedPrimitive;
   /** Null while the reading has not answered. */
-  mark: StatusReading | null;
+  mark: SkillMark | null;
   /** A version or path as a machine value; a folder count in words. */
   value: SubListValue;
   /** The mark's tooltip line under its word. */

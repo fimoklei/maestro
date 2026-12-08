@@ -41,6 +41,25 @@ type Story = StoryObj<typeof meta>;
 
 export const MoreThanShown: Story = {};
 
+export const LongTargetPath: Story = {
+  args: {
+    count: 3,
+    deployments: [
+      { label: "Global", release: "v2.0.0", mark: UP_TO_DATE },
+      {
+        label: "/Users/dev/projects/acme-platform/services/design-tokens",
+        release: "v1.0.0",
+        mark: skillMark("local-edits", "behind"),
+      },
+      {
+        label: "maestro",
+        release: "v10.12.3",
+        mark: skillMark(undefined, "behind"),
+      },
+    ],
+  },
+};
+
 export const NotDeployed: Story = { args: { count: 0, deployments: [] } };
 
 export const TargetNotRead: Story = {

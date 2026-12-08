@@ -9,7 +9,7 @@ import {
   updateNotice,
   updatePreviewNotice,
 } from "./deploy-state/notice-copy";
-import { refusalReason } from "./skills/bulk-remove-dialog-view";
+import { refusalReading } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 
 // The approved reason per server code (#1459). Every surface that names one of
@@ -47,7 +47,7 @@ const refusal = (code: string) => new HttpError(422, "unused", code);
 function noticeLabels(code: string): string[] {
   const error = refusal(code);
   const labels = [
-    deployNotice(error).label,
+    deployNotice(error, null).label,
     updatePreviewNotice(error).label,
     updateNotice(error).label,
     ...[null, 45].map(
@@ -55,7 +55,7 @@ function noticeLabels(code: string): string[] {
     ),
   ].filter((label) => label !== "" && !FALLBACKS.has(label));
   // "Removal outcome unknown" is both the fallback and remove-failed's reason.
-  const removal = removeNotice(error).label;
+  const removal = removeNotice(error, null).label;
   return code === "remove-failed" || !FALLBACKS.has(removal)
     ? [...labels, removal]
     : labels;
@@ -81,7 +81,7 @@ function reportReason(code: string): string | undefined {
 }
 
 function dialogReason(code: string): string | undefined {
-  const reason = refusalReason(code, null);
+  const { reason } = refusalReading(code as RemoveDeployedSkillError, null);
   return reason === code ? undefined : reason;
 }
 
@@ -102,10 +102,14 @@ describe("one reason per server code", () => {
 
   it("heads a retry blocked by a running operation Target busy", () => {
     expect(
-      retryNotice(refusal("retry-in-progress"), {
-        kind: "deploy",
-        release: "v1.0.0",
-      }).label,
+      retryNotice(
+        refusal("retry-in-progress"),
+        {
+          kind: "deploy",
+          release: "v1.0.0",
+        },
+        null,
+      ).label,
     ).toBe("Target busy");
   });
 });

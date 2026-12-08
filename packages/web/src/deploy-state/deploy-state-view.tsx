@@ -35,6 +35,7 @@ import {
 } from "./deploy-state-copy";
 import { folderSubRows } from "./folder-sub-rows";
 import { ImportLocalEditsAction } from "./import-local-edits-action";
+import { editedCopyMark } from "./removal-reading";
 import { TargetDetailPane } from "./target-detail-pane";
 import { targetLinkItems, targetMenuItems } from "./target-menu";
 import { targetPaneActions } from "./target-pane-actions";
@@ -161,6 +162,7 @@ export function DeployStateView({
         row.updateName === null
           ? null
           : { name: row.updateName, rows: [row.id] },
+      mark: editedCopyMark(row.primitives.map((primitive) => primitive.copy)),
     };
   });
 

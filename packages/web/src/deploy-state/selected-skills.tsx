@@ -10,6 +10,7 @@ import { packageBehindNotice, VIEW_SKILL_ON_GITHUB } from "./deploy-state-copy";
 import { ImportLocalEditsAction } from "./import-local-edits-action";
 import { RemoveSkillFlow } from "./remove-skill-flow";
 import type { SkillListRow } from "./skill-list-row";
+import type { SkillMark } from "./skill-mark";
 import { canImportLocalEdits, type TargetRow } from "./target-rows";
 import {
   type SkillsListBasis,
@@ -28,7 +29,9 @@ type SkillsRow = Pick<
   | "pending"
 >;
 
-type OpenDialog = { kind: "remove" | "import"; name: string };
+type OpenDialog =
+  | { kind: "remove"; name: string; mark: SkillMark | null }
+  | { kind: "import"; name: string };
 
 export function SelectedSkills({
   row,
@@ -84,7 +87,8 @@ export function SelectedSkills({
         {
           label: REMOVE_SKILL,
           danger: true,
-          onSelect: () => setOpen({ kind: "remove", name: primitive.name }),
+          onSelect: () =>
+            setOpen({ kind: "remove", name: primitive.name, mark }),
         },
       ]}
     />
@@ -122,6 +126,7 @@ export function SelectedSkills({
               ?.version ?? null
           }
           target={row.target}
+          mark={open.mark}
           onCancel={() => setOpen(null)}
           onRemoved={() => {
             setOpen(null);

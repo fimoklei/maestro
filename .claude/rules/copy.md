@@ -227,6 +227,10 @@ Remove dialog: what stays instead of how far the removal reaches
   Approved  The skill is only removed from these targets. To add it back,
             select Deploy skill.
 
+Remove dialog: the order word trailing the step
+  Rejected  Select Deploy skill to restore the released files first.
+  Approved  First select Deploy skill to restore the released files.
+
 Delete dialog warning: a vague verb and a git internal
   Rejected  Delete skill discards it. To keep it, select Propose change on
             the Harness screen first. / The skill's files in your clone
