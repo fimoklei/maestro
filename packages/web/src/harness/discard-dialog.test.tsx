@@ -53,7 +53,7 @@ describe("DiscardDialog", () => {
     expect(
       screen.getByText(
         sentence(
-          "This replaces the skill folder in your clone with its copy in the next release. You can't recover your changes. Deployed copies remain unchanged.",
+          "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release. You can't recover your changes.",
         ),
       ),
     ).toBeInTheDocument();

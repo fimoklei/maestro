@@ -187,7 +187,7 @@ describe("Harness import prompts flow", () => {
 
     expect(
       await within(dialog).findByText(
-        "Imported 2 of 2 prompts. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+        "Imported 2 of 2 prompts. On the Harness screen, check them under Pending proposal, then select Propose changes.",
       ),
     ).toBeVisible();
     expect(server.imports).toEqual([
@@ -244,7 +244,7 @@ describe("Harness import prompts flow", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 prompt. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(server.imports[0]?.prompts).toMatchObject([
       {
@@ -291,7 +291,7 @@ describe("Harness import prompts flow", () => {
       within(dialog).getByRole("button", { name: "Import prompt" }),
     );
     await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 prompt. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(server.imports[0]?.prompts.map(({ name }) => name)).toEqual([
       "release-notes",
@@ -334,7 +334,7 @@ describe("Harness import prompts flow", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 2 of 2 prompts. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 2 of 2 prompts. On the Harness screen, check them under Pending proposal, then select Propose changes.",
     );
     expect(
       server.imports[0]?.prompts.map(({ name, replace }) => [name, replace]),
@@ -364,7 +364,7 @@ describe("Harness import prompts flow", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 1 of 1 prompt. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 prompt. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(server.imports[0]?.prompts.map(({ name }) => name)).toEqual([
       "release-notes",
@@ -428,7 +428,7 @@ describe("Harness import prompts flow", () => {
     );
 
     await within(dialog).findByText(
-      "Imported 1 of 2 prompts. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 2 prompts. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     const failed = within(dialog).getByRole("region", {
       name: "Not imported · 1",

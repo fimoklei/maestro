@@ -1,9 +1,5 @@
 import { PhraseText } from "../ui/phrase-text";
-import {
-  deletionsKept,
-  deletionsSentence,
-  PER_CHANGE_PULL_REQUEST,
-} from "./propose-batch-copy";
+import { deletionsKept, deletionsSentence } from "./propose-batch-copy";
 import type { BatchItem } from "./propose-batch-view";
 
 export function BatchDeletionDescription({
@@ -18,10 +14,7 @@ export function BatchDeletionDescription({
   return (
     <>
       <PhraseText copy={deletionsSentence(deletions, origin)} />{" "}
-      {[
-        PER_CHANGE_PULL_REQUEST,
-        ...deletionsKept(skills, deletions.length - skills),
-      ].join(" ")}
+      {deletionsKept(skills, deletions.length - skills).join(" ")}
     </>
   );
 }
