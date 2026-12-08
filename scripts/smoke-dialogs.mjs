@@ -146,6 +146,14 @@ export const DIALOG_TOUR = [
   },
 ];
 
+export function tourStops(only) {
+  if (only === null) return DIALOG_TOUR;
+  const wanted = only.toLowerCase();
+  return DIALOG_TOUR.filter(({ dialog }) =>
+    dialog.toLowerCase().includes(wanted),
+  );
+}
+
 export function tourReport(results) {
   const lines = results.map(({ dialog, title, reason }) =>
     reason === undefined
@@ -231,8 +239,8 @@ function visit(browse, { web, shots }, { dialog, path, steps }, theme) {
   return opened;
 }
 
-function tour(browse, where) {
-  return DIALOG_TOUR.map((stop) => {
+function tour(browse, where, stops) {
+  return stops.map((stop) => {
     let title = null;
     for (const theme of THEMES) {
       try {
@@ -251,6 +259,10 @@ function fail(message) {
 }
 
 function main() {
+  const onlyAt = process.argv.indexOf("--only");
+  const only = onlyAt === -1 ? null : (process.argv[onlyAt + 1] ?? "");
+  const stops = tourStops(only);
+  if (stops.length === 0) fail(`no dialog matches --only "${only}"`);
   const repoRoot = realpathSync(
     join(dirname(fileURLToPath(import.meta.url)), ".."),
   );
@@ -287,7 +299,7 @@ function main() {
     fail(`agent-browser failed in session ${session}: ${firstLine(failure)}`);
   }
 
-  const { lines, exitCode } = tourReport(tour(browse, { web, shots }));
+  const { lines, exitCode } = tourReport(tour(browse, { web, shots }, stops));
   for (const line of lines) console.log(`[smoke:dialogs] ${line}`);
   console.log(`[smoke:dialogs] screenshots in ${shots}`);
   try {

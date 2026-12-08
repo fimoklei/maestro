@@ -36,7 +36,7 @@ export const LocalOnly: Story = {
       path: ".apm/skills/old-skill",
       check: "ready",
       localOnly: true,
-      uncommitted: true,
+      ownChange: true,
     },
   },
 };
@@ -51,12 +51,12 @@ export const StepOne: Story = {
       path: ".apm/skills/old-skill",
       check: "ready",
       localOnly: false,
-      uncommitted: false,
+      ownChange: false,
     },
   },
 };
 
-export const StepOneUncommitted: Story = {
+export const StepOneOwnChange: Story = {
   args: {
     mode: {
       kind: "local",
@@ -64,7 +64,7 @@ export const StepOneUncommitted: Story = {
       path: ".apm/skills/old-skill",
       check: "ready",
       localOnly: false,
-      uncommitted: true,
+      ownChange: true,
     },
   },
 };
@@ -78,7 +78,7 @@ export const LocalChecking: Story = {
       path: ".apm/skills/old-skill",
       check: "checking",
       localOnly: false,
-      uncommitted: false,
+      ownChange: false,
     },
   },
 };
@@ -153,7 +153,7 @@ export const PromptFromPrompts: Story = {
       path: ".maestro/prompts/pr-review.md",
       check: "ready",
       localOnly: false,
-      uncommitted: true,
+      ownChange: true,
     },
   },
 };

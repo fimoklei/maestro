@@ -37,7 +37,7 @@ export const proposeBatchHeading = (
 
 export const NOT_PROPOSED = "Not proposed";
 export const PROPOSED = "Proposed";
-export const PROPOSED_NOTE = `Review and merge each pull request on GitHub. Then select ${CREATE_RELEASE}.`;
+export const PROPOSED_NOTE = `Review and merge each pull request on GitHub, then select ${CREATE_RELEASE}.`;
 
 export const proposeReportDescription = (summary: string, opened: boolean) =>
   opened ? `${summary}. ${PROPOSED_NOTE}` : `${summary}.`;
@@ -73,7 +73,6 @@ export const noGhNotice = (missing: number): NoticeCopy =>
 
 // The confirmation a batch with a deletion opens on (#1828). Its wording is
 // the Confirm canvas's, except where a prompt or a single change differs.
-export const PER_CHANGE_PULL_REQUEST = "Each change gets its own pull request.";
 
 const plural = (count: number, one: string, many: string) =>
   count === 1 ? one : many;
@@ -107,22 +106,28 @@ export const deletionsSentence = (
       : skills > 0
         ? plural(skills, "a skill", "skills")
         : plural(prompts, "a prompt", "prompts");
-  return phrase`${total} ${plural(total, "change", "changes")} ${plural(total, "deletes", "delete")} ${nouns} from ${named(origin)} when merged.`;
+  return phrase`Each change gets its own pull request, and ${total} ${plural(total, "deletes", "delete")} ${nouns} from ${named(origin)} when merged.`;
 };
 
 /** What still holds each deleted type until the next release, one line per type. */
-export const deletionsKept = (skills: number, prompts: number): string[] => [
-  ...(skills === 0 ? [] : [targetsKeepSkills(skills)]),
-  ...(prompts === 0
-    ? []
-    : [
-        plural(
-          prompts,
-          "The prompt stays in Prompts until you create a release.",
-          "The prompts stay in Prompts until you create a release.",
-        ),
-      ]),
-];
+export const deletionsKept = (skills: number, prompts: number): string[] => {
+  if (skills > 0 && prompts > 0) {
+    const kept = plural(prompts, "the prompt stays", "the prompts stay");
+    return [
+      `${targetsKeepSkills(skills).slice(0, -1)}, and ${kept} in Prompts until you create a release.`,
+    ];
+  }
+  if (skills > 0) return [targetsKeepSkills(skills)];
+  if (prompts > 0)
+    return [
+      plural(
+        prompts,
+        "The prompt stays in Prompts until you create a release.",
+        "The prompts stay in Prompts until you create a release.",
+      ),
+    ];
+  return [];
+};
 
 const batchHeadings: NoticeTable<ProposeBatchError> = {
   ...harnessHeadings,

@@ -47,6 +47,7 @@ export const skillFolderRow = (
   name: shownName(folder),
   refusal: folder.refusal,
   held: folder.replaces,
+  ownChange: folder.ownChange,
   fileCategory: folder.category,
 });
 

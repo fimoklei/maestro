@@ -73,10 +73,10 @@ describe("Propose changes copy", () => {
 
   it("states the Report's summary, then the next step once a pull request opened", () => {
     expect(proposeReportDescription("Proposed 3 of 4 changes", true)).toBe(
-      "Proposed 3 of 4 changes. Review and merge each pull request on GitHub. Then select Create a release.",
+      "Proposed 3 of 4 changes. Review and merge each pull request on GitHub, then select Create a release.",
     );
     expect(proposeReportDescription("Proposed 1 of 1 change", true)).toBe(
-      "Proposed 1 of 1 change. Review and merge each pull request on GitHub. Then select Create a release.",
+      "Proposed 1 of 1 change. Review and merge each pull request on GitHub, then select Create a release.",
     );
     expect(proposeReportDescription("Pushed 9 of 9 changes", false)).toBe(
       "Pushed 9 of 9 changes.",
@@ -88,7 +88,7 @@ describe("Propose changes copy", () => {
 
   it("names the next step after the proposed items", () => {
     expect(PROPOSED_NOTE).toBe(
-      "Review and merge each pull request on GitHub. Then select Create a release.",
+      "Review and merge each pull request on GitHub, then select Create a release.",
     );
   });
 
@@ -98,16 +98,16 @@ describe("Propose changes copy", () => {
     const sentence = (deleted: { type: "skill" | "prompt" }[]) =>
       plainText(deletionsSentence(deleted, "fimoklei/harness"));
     expect(sentence([skill, skill])).toBe(
-      "2 changes delete skills from fimoklei/harness when merged.",
+      "Each change gets its own pull request, and 2 delete skills from fimoklei/harness when merged.",
     );
     expect(sentence([skill])).toBe(
-      "1 change deletes a skill from fimoklei/harness when merged.",
+      "Each change gets its own pull request, and 1 deletes a skill from fimoklei/harness when merged.",
     );
     expect(sentence([prompt])).toBe(
-      "1 change deletes a prompt from fimoklei/harness when merged.",
+      "Each change gets its own pull request, and 1 deletes a prompt from fimoklei/harness when merged.",
     );
     expect(sentence([skill, prompt])).toBe(
-      "2 changes delete skills and prompts from fimoklei/harness when merged.",
+      "Each change gets its own pull request, and 2 delete skills and prompts from fimoklei/harness when merged.",
     );
   });
 
@@ -125,8 +125,10 @@ describe("Propose changes copy", () => {
       "The prompt stays in Prompts until you create a release.",
     ]);
     expect(deletionsKept(1, 1)).toEqual([
-      "Your targets keep the skill until you update the targets to the new release.",
-      "The prompt stays in Prompts until you create a release.",
+      "Your targets keep the skill until you update the targets to the new release, and the prompt stays in Prompts until you create a release.",
+    ]);
+    expect(deletionsKept(2, 3)).toEqual([
+      "Your targets keep the skills until you update the targets to the new release, and the prompts stay in Prompts until you create a release.",
     ]);
     expect(deletionsKept(0, 0)).toEqual([]);
   });

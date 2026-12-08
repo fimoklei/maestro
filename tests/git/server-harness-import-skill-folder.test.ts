@@ -95,7 +95,13 @@ describe("Import skills over one skill folder", () => {
     }
     const response = await post(app, "/api/harness/import/skills", {
       source: listed.folder,
-      entries: [{ entry: row.entry, replace: row.replaces }],
+      entries: [
+        {
+          entry: row.entry,
+          replace: row.replaces,
+          replaceOwnChange: false,
+        },
+      ],
     });
     expect(response.status).toBe(200);
     const { outcomes } = (await response.json()) as {

@@ -1,3 +1,4 @@
+import type { LocalEditsSkill } from "@maestro/core";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -147,7 +148,13 @@ describe("Deploy-state — Import local edits on a repository", () => {
       await screen.findByText("harness view code-review"),
     ).toBeInTheDocument();
     expect(sent).toEqual([
-      { target: TARGET, names: ["code-review"], undo: [], selected: [] },
+      {
+        target: TARGET,
+        names: ["code-review"],
+        undo: [],
+        replace: [],
+        selected: [],
+      },
     ]);
   });
 
@@ -215,7 +222,13 @@ describe("Deploy-state — Import local edits on a repository", () => {
     );
     await screen.findByText("harness view code-review");
     expect(sent).toEqual([
-      { target: TARGET, names: ["code-review"], undo: [], selected: [] },
+      {
+        target: TARGET,
+        names: ["code-review"],
+        undo: [],
+        replace: [],
+        selected: [],
+      },
     ]);
   });
 
@@ -262,6 +275,119 @@ describe("Deploy-state — Import local edits on a repository", () => {
         target: TARGET,
         names: ["code-review", "tdd"],
         undo: ["tdd"],
+        replace: [],
+        selected: [],
+      },
+    ]);
+  });
+
+  it("lists a skill over an own change unchecked in its own group, and sends it for replacing only once checked", async () => {
+    const sent = stubImport(["code-review", "tdd"], landed, () =>
+      jsonResponse({
+        skills: [
+          { name: "code-review", refusal: null },
+          { name: "tdd", refusal: null, ownChange: true },
+        ],
+      } satisfies { skills: LocalEditsSkill[] }),
+    );
+    renderDeployState();
+
+    const dialog = await openDialog();
+    const owned = await within(dialog).findByRole("group", {
+      name: "⚠ Replaces a change not yet proposed · 1",
+    });
+    const box = within(owned).getByRole("checkbox", { name: "tdd" });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription(
+      "Replaces your change under Pending proposal",
+    );
+
+    await userEvent.click(box);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Import 2 skills" }),
+    );
+
+    await screen.findByText("harness view with no skill open");
+    expect(sent).toEqual([
+      {
+        target: TARGET,
+        names: ["code-review", "tdd"],
+        undo: [],
+        replace: ["tdd"],
+        selected: [],
+      },
+    ]);
+  });
+
+  it("names both risks for an own change that also undoes newer Harness changes, and sends both consents once checked", async () => {
+    const sent = stubImport(["tdd"], landed, () =>
+      jsonResponse({
+        skills: [
+          {
+            name: "tdd",
+            refusal: null,
+            undoesNewerSince: "v0.3.5",
+            ownChange: true,
+          },
+        ],
+      } satisfies { skills: LocalEditsSkill[] }),
+    );
+    renderDeployState();
+
+    const dialog = await openDialog();
+    const owned = await within(dialog).findByRole("group", {
+      name: "⚠ Replaces a change not yet proposed · 1",
+    });
+    const box = within(owned).getByRole("checkbox", { name: "tdd" });
+    const description = document.getElementById(
+      box.getAttribute("aria-describedby") ?? "",
+    );
+    expect(description).toHaveTextContent(
+      /^Replaces your change under Pending proposal\. Also undoes newer Harness changes since release v0\.3\.5\.$/,
+    );
+
+    await userEvent.click(box);
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Import skill · 1 undoes newer changes",
+      }),
+    );
+
+    await screen.findByText("harness view tdd");
+    expect(sent).toEqual([
+      {
+        target: TARGET,
+        names: ["tdd"],
+        undo: ["tdd"],
+        replace: ["tdd"],
+        selected: [],
+      },
+    ]);
+  });
+
+  it("leaves a skill over an own change out of the import while unchecked", async () => {
+    const sent = stubImport(["code-review", "tdd"], landed, () =>
+      jsonResponse({
+        skills: [
+          { name: "code-review", refusal: null },
+          { name: "tdd", refusal: null, ownChange: true },
+        ],
+      } satisfies { skills: LocalEditsSkill[] }),
+    );
+    renderDeployState();
+
+    const dialog = await openDialog();
+    await userEvent.click(
+      await within(dialog).findByRole("button", { name: "Import skill" }),
+    );
+
+    await screen.findByText("harness view code-review");
+    expect(sent).toEqual([
+      {
+        target: TARGET,
+        names: ["code-review"],
+        undo: [],
+        replace: [],
         selected: [],
       },
     ]);
@@ -321,7 +447,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
       jsonResponse({
         outcomes: [
           { name: "code-review", refusal: null },
-          { name: "tdd", refusal: "harness-copy-uncommitted" },
+          { name: "tdd", refusal: "replaces-own-change" },
         ],
       }),
     );
@@ -337,7 +463,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     });
     expect(
       within(refused).getByText(
-        "Your clone has uncommitted changes to this skill. Undo them, or select Propose change on the Harness screen, merge on GitHub and pull first.",
+        "Importing would replace your change under Pending proposal. To replace it, select Import local edits again.",
       ),
     ).toBeInTheDocument();
     const imported = within(dialog).getByRole("region", {
@@ -345,7 +471,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     });
     expect(within(imported).getByText("code-review")).toBeInTheDocument();
     expect(dialog).toHaveAccessibleDescription(
-      "Imported 1 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 2 skills. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(
       within(dialog)

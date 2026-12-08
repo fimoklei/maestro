@@ -14,6 +14,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: "Code review",
+      ownChange: false,
     },
     {
       entry: "notes-helper",
@@ -21,6 +22,7 @@ const SCAN = {
       refusal: "empty-description",
       replaces: false,
       category: null,
+      ownChange: false,
     },
     {
       entry: "review",
@@ -28,6 +30,7 @@ const SCAN = {
       refusal: null,
       replaces: true,
       category: null,
+      ownChange: false,
     },
     {
       entry: "tdd",
@@ -35,6 +38,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
   ],
 } satisfies SkillFolderScan;
@@ -56,7 +60,11 @@ const listed = (
   rows,
   checked: new Set(checked),
   toggle: () => {},
-  picked: checked.map((key) => ({ key, replace: false })),
+  picked: checked.map((key) => ({
+    key,
+    replace: false,
+    replaceOwnChange: false,
+  })),
   rowCategory: (row) =>
     row.refusal === null
       ? {

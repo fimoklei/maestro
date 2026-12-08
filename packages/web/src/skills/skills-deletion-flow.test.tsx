@@ -33,7 +33,7 @@ const IN_CLONE = {
       inClone: true,
       path: ".apm/skills/tdd",
       workingTree: "tree-1",
-      uncommitted: false,
+      ownChange: false,
       localOnly: false,
     },
   },

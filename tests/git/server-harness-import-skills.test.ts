@@ -102,6 +102,7 @@ describe("harness import of several skills over HTTP", () => {
           refusal: null,
           replaces: false,
           category: null,
+          ownChange: false,
         },
         {
           entry: "foreign",
@@ -109,6 +110,7 @@ describe("harness import of several skills over HTTP", () => {
           refusal: "deployed-copy",
           replaces: false,
           category: null,
+          ownChange: false,
         },
         {
           entry: "notes-helper",
@@ -116,14 +118,16 @@ describe("harness import of several skills over HTTP", () => {
           refusal: "empty-description",
           replaces: false,
           category: null,
+          ownChange: false,
         },
         // This Harness is no git clone, so a replace cannot prove it loses no work.
         {
           entry: "review",
           name: "review",
-          refusal: "harness-unreadable",
+          refusal: null,
           replaces: true,
           category: null,
+          ownChange: true,
         },
         {
           entry: "tdd",
@@ -131,6 +135,7 @@ describe("harness import of several skills over HTTP", () => {
           refusal: null,
           replaces: false,
           category: null,
+          ownChange: false,
         },
       ],
     });
@@ -186,9 +191,9 @@ describe("harness import of several skills over HTTP", () => {
     const response = await post(app, "/api/harness/import/skills", {
       source: folder,
       entries: [
-        { entry: "code-review", replace: false },
-        { entry: "foreign", replace: false },
-        { entry: "review", replace: false },
+        { entry: "code-review", replace: false, replaceOwnChange: false },
+        { entry: "foreign", replace: false, replaceOwnChange: false },
+        { entry: "review", replace: false, replaceOwnChange: false },
       ],
     });
 
@@ -233,6 +238,7 @@ describe("harness import of several skills over HTTP", () => {
           refusal: null,
           replaces: false,
           category: null,
+          ownChange: false,
         },
       ]),
     });
@@ -241,8 +247,8 @@ describe("harness import of several skills over HTTP", () => {
     const response = await post(app, "/api/harness/import/skills", {
       source: folder,
       entries: [
-        { entry: "code-review", replace: false },
-        { entry: "tdd", replace: false },
+        { entry: "code-review", replace: false, replaceOwnChange: false },
+        { entry: "tdd", replace: false, replaceOwnChange: false },
       ],
     });
 
@@ -267,7 +273,9 @@ describe("harness import of several skills over HTTP", () => {
 
     const response = await post(app, "/api/harness/import/skills", {
       source: folder,
-      entries: [{ entry: "../code-review", replace: false }],
+      entries: [
+        { entry: "../code-review", replace: false, replaceOwnChange: false },
+      ],
     });
 
     expect(response.status).toBe(400);
@@ -300,6 +308,7 @@ describe("harness import of several skills over HTTP", () => {
           refusal: null,
           replaces: false,
           category: null,
+          ownChange: false,
         },
       ],
     });
@@ -314,7 +323,7 @@ describe("harness import of several skills over HTTP", () => {
 
     const response = await post(app, "/api/harness/import/skills", {
       source: relativeTo,
-      entries: [{ entry: "tdd", replace: false }],
+      entries: [{ entry: "tdd", replace: false, replaceOwnChange: false }],
     });
 
     expect(await response.json()).toEqual({
@@ -337,7 +346,11 @@ describe("harness import of several skills over HTTP", () => {
     };
     const response = await post(app, "/api/harness/import/skills", {
       source: listed.folder,
-      entries: listed.folders.map(({ entry }) => ({ entry, replace: false })),
+      entries: listed.folders.map(({ entry }) => ({
+        entry,
+        replace: false,
+        replaceOwnChange: false,
+      })),
     });
     return response.json();
   };
@@ -386,7 +399,7 @@ describe("harness import of several skills over HTTP", () => {
 
     const response = await post(app, "/api/harness/import/skills", {
       source: folder,
-      entries: [{ entry: "missing", replace: false }],
+      entries: [{ entry: "missing", replace: false, replaceOwnChange: false }],
     });
 
     expect(await response.json()).toEqual({

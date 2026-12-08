@@ -261,7 +261,7 @@ describe("proposing several changes from the selection bar", () => {
     expect(within(proposed).getAllByText("Addition")).toHaveLength(2);
     expect(within(proposed).getByText("Edit")).toBeInTheDocument();
     expect(dialog).toHaveAccessibleDescription(
-      "Proposed 3 of 3 changes. Review and merge each pull request on GitHub. Then select Create a release.",
+      "Proposed 3 of 3 changes. Review and merge each pull request on GitHub, then select Create a release.",
     );
   });
 
@@ -590,7 +590,7 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeNull();
     expect(
       within(missing).getByText(
-        "Review and merge each pull request on GitHub. Then select Create a release.",
+        "Review and merge each pull request on GitHub, then select Create a release.",
       ),
     ).toBeVisible();
   });
@@ -961,7 +961,7 @@ describe("proposing several changes from the selection bar", () => {
       name: "Propose 4 changes",
     });
     expect(dialog).toHaveAccessibleDescription(
-      "1 change deletes a skill from acme/harness when merged. Each change gets its own pull request. Your targets keep the skill until you update the targets to the new release.",
+      "Each change gets its own pull request, and 1 deletes a skill from acme/harness when merged. Your targets keep the skill until you update the targets to the new release.",
     );
     expect(
       within(dialog).getByRole("button", { name: "Addition · 2" }),

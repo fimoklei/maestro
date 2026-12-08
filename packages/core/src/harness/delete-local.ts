@@ -10,6 +10,11 @@ import {
   inspectPrimitiveEntry,
   type PrimitiveEntryFs,
 } from "./harness-primitive-dir";
+import {
+  type OwnChangeGit,
+  type OwnChanges,
+  readOwnChanges,
+} from "./own-change";
 import type { HarnessGitPort, HarnessHashes } from "./read-harness-state";
 
 export type DeleteLocalError =
@@ -38,7 +43,7 @@ export type PrimitiveDeletionCheck =
       inClone: true;
       path: string;
       workingTree: string;
-      uncommitted: boolean;
+      ownChange: boolean;
       localOnly: boolean;
     };
 
@@ -50,7 +55,7 @@ export class DeleteLocal {
   private readonly deps: {
     resolveRoot: () => Promise<string | undefined>;
     fs: PrimitiveEntryFs & Pick<FileSystemPort, "remove">;
-    git: Pick<HarnessGitPort, "readMovementTrees">;
+    git: OwnChangeGit & Pick<HarnessGitPort, "readMovementTrees">;
     locks: InFlightLocks;
   };
 
@@ -63,7 +68,8 @@ export class DeleteLocal {
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const trees = await this.deps.git.readMovementTrees(root).catch(() => null);
+    const reading = await readOwnChanges(this.deps.git, root);
+    const { trees } = reading;
     if (trees === null) {
       return { ok: false, error: "no-answer" };
     }
@@ -73,7 +79,7 @@ export class DeleteLocal {
       return Object.fromEntries(
         [...names].map((name) => [
           name,
-          checkPrimitive(hashes, { type, name }),
+          checkPrimitive(hashes, { type, name }, reading),
         ]),
       );
     };
@@ -113,11 +119,11 @@ export class DeleteLocal {
     if (trees === null) {
       return { ok: false, error: "no-answer" };
     }
-    const check = checkPrimitive(trees[ref.type], ref);
-    if (!check.inClone) {
+    const check = workingTreeOf(trees[ref.type], ref);
+    if (check === undefined) {
       return { ok: false, error: "already-gone" };
     }
-    if (check.workingTree !== seenWorkingTree) {
+    if (check !== seenWorkingTree) {
       return { ok: false, error: "confirmation-stale" };
     }
     if (entry.kind === "unreadable") {
@@ -136,14 +142,19 @@ export class DeleteLocal {
   }
 }
 
+const workingTreeOf = (
+  trees: HarnessHashes,
+  { name }: PrimitiveRef,
+): string | undefined =>
+  Object.hasOwn(trees.working, name) ? trees.working[name] : undefined;
+
 const checkPrimitive = (
   trees: HarnessHashes,
   ref: PrimitiveRef,
+  own: OwnChanges,
 ): PrimitiveDeletionCheck => {
   const { name } = ref;
-  const workingTree = Object.hasOwn(trees.working, name)
-    ? trees.working[name]
-    : undefined;
+  const workingTree = workingTreeOf(trees, ref);
   if (workingTree === undefined) {
     return { inClone: false };
   }
@@ -151,7 +162,7 @@ const checkPrimitive = (
     inClone: true,
     path: primitivePath(ref),
     workingTree,
-    uncommitted: workingTree !== trees.local[name],
+    ownChange: own.isOwnChange(ref),
     localOnly:
       !Object.hasOwn(trees.remote, name) &&
       !Object.hasOwn(trees.local, name) &&

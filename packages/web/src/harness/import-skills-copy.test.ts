@@ -60,6 +60,10 @@ describe("Import skills copy", () => {
       "not-found",
       "The folder was moved or deleted before Maestro could copy it.",
     ],
+    [
+      "replaces-own-change",
+      "Importing would replace your change under Pending proposal. To replace it, select Import skills again.",
+    ],
   ] as const)("states why %s can't be imported", (refusal, sentence) => {
     expect(skillFolderRefusal(refusal)).toBe(sentence);
   });

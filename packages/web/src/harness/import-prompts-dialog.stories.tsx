@@ -14,6 +14,7 @@ const ROWS = [
     name: "release-notes",
     refusal: null,
     held: false,
+    ownChange: false,
     fileCategory: "Docs",
   },
   {
@@ -21,6 +22,7 @@ const ROWS = [
     name: "standup-notes",
     refusal: null,
     held: false,
+    ownChange: false,
     fileCategory: null,
   },
   {
@@ -28,6 +30,7 @@ const ROWS = [
     name: "commit-tips",
     refusal: null,
     held: true,
+    ownChange: false,
     fileCategory: null,
   },
   {
@@ -35,6 +38,7 @@ const ROWS = [
     name: "onboarding",
     refusal: "empty-description" as const,
     held: false,
+    ownChange: false,
     fileCategory: null,
   },
 ];
@@ -68,8 +72,8 @@ const meta = {
       checked: new Set(["0", "1"]),
       toggle: () => {},
       picked: [
-        { key: "0", replace: false },
-        { key: "1", replace: false },
+        { key: "0", replace: false, replaceOwnChange: false },
+        { key: "1", replace: false, replaceOwnChange: false },
       ],
       // Each row shows the category its file names.
       rowCategory: (row) =>
@@ -131,6 +135,7 @@ export const PasteText: Story = {
           name: "handoff-note",
           refusal: null,
           held: false,
+          ownChange: false,
           fileCategory: null,
         },
       ],

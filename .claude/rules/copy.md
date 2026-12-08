@@ -230,4 +230,23 @@ Remove dialog: what stays instead of how far the removal reaches
 Remove dialog: the order word trailing the step
   Rejected  Select Deploy skill to restore the released files first.
   Approved  First select Deploy skill to restore the released files.
+
+Delete dialog warning: a vague verb and a git internal
+  Rejected  Delete skill discards it. To keep it, select Propose change on
+            the Harness screen first. / The skill's files in your clone
+            differ from the next release and from the commit your clone
+            started at.
+  Approved  This change exists only in your clone. To keep it, select
+            Propose change first.
+
+Import report row: the process told instead of the consequence
+  Rejected  Your clone gained a change to this skill after the check, so it
+            wasn't imported. Select Import local edits again to choose
+            whether to replace that change.
+  Approved  Importing would replace your change under Pending proposal. To
+            replace it, select Import local edits again.
+
+Import report row: a filler word
+  Rejected  To replace it anyway, select Import local edits again.
+  Approved  To replace it, select Import local edits again.
 ```

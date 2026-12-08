@@ -72,7 +72,7 @@ export const FINDING_TEXT: Record<StructuralProblem, string> = {
   "empty-description": "has an empty description.",
 };
 
-export const DELETION_CHECKING = "Checking for uncommitted changes…";
+export const DELETION_CHECKING = "Checking your clone…";
 
 export const restoreTitle = (name: string) => `Restore ${name}`;
 
@@ -87,9 +87,10 @@ export const RESTORED_FROM_HINT =
   "If your clone's last commit moves before you confirm, nothing is restored.";
 
 // An item no target holds has no deployed copies to mention.
-const replacesInClone = (type: HarnessPrimitiveType): Phrase => {
+const replacesInClone = (type: HarnessPrimitiveType, then: string): Phrase => {
   const w = ITEM_WORDS[type];
-  return phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. You can't recover your changes.`;
+  const kept = w.deploys ? ", not its deployed copies," : "";
+  return phrase`This replaces the ${w.noun} ${w.holder} in your clone${kept} with its copy in ${NEXT_RELEASE}${then}. You can't recover your changes.`;
 };
 
 const withDeployedCopies = (type: HarnessPrimitiveType, body: Phrase) =>
@@ -98,7 +99,7 @@ const withDeployedCopies = (type: HarnessPrimitiveType, body: Phrase) =>
     : body;
 
 export const discardBody = (type: HarnessPrimitiveType): Phrase =>
-  withDeployedCopies(type, replacesInClone(type));
+  replacesInClone(type, "");
 
 export const discardTitle = (name: string) => `${DISCARD_CHANGE} for ${name}`;
 
@@ -115,11 +116,11 @@ export const withdrawBody = (
   type: HarnessPrimitiveType,
   closesRequest: boolean,
 ): Phrase =>
-  withDeployedCopies(
+  replacesInClone(
     type,
     closesRequest
-      ? phrase`${replacesInClone(type)} It closes the pull request and deletes the proposal branch.`
-      : phrase`${replacesInClone(type)} It deletes the proposal branch.`,
+      ? ", then closes the pull request and deletes the proposal branch"
+      : ", then deletes the proposal branch",
   );
 
 // The list is built from the operator's own categories, never the clone, so

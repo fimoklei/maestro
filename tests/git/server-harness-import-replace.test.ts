@@ -57,6 +57,7 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
           refusal: null,
           replaces: true,
           category: null,
+          ownChange: false,
         },
         {
           entry: "write-spec",
@@ -64,6 +65,7 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
           refusal: null,
           replaces: false,
           category: null,
+          ownChange: false,
         },
       ],
     });
@@ -76,8 +78,8 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
     const response = await post(app, "/api/harness/import/skills", {
       source,
       entries: [
-        { entry: "tdd", replace: true },
-        { entry: "write-spec", replace: false },
+        { entry: "tdd", replace: true, replaceOwnChange: false },
+        { entry: "write-spec", replace: false, replaceOwnChange: false },
       ],
     });
 
@@ -105,7 +107,7 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
 
     const response = await post(app, "/api/harness/import/skills", {
       source,
-      entries: [{ entry: "tdd", replace: false }],
+      entries: [{ entry: "tdd", replace: false, replaceOwnChange: false }],
     });
 
     expect(await response.json()).toEqual({
@@ -116,27 +118,42 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
     expect(await heldSkill()).toContain("as published");
   });
 
-  it("refuses to replace a held skill with uncommitted changes in the clone", async () => {
+  it("lists a held skill holding an own change apart, and replaces it only where the reader agreed", async () => {
     const app = stages.makeApp();
     const source = await skillsFolder();
     await stages.writeSkill("tdd", "work in progress");
 
-    const response = await post(app, "/api/harness/import/skills", {
+    const scanned = await post(app, "/api/harness/import/skills/check", {
       source,
-      entries: [{ entry: "tdd", replace: true }],
+    });
+    const refused = await post(app, "/api/harness/import/skills", {
+      source,
+      entries: [{ entry: "tdd", replace: true, replaceOwnChange: false }],
+    });
+    const kept = await heldSkill();
+    const replaced = await post(app, "/api/harness/import/skills", {
+      source,
+      entries: [{ entry: "tdd", replace: true, replaceOwnChange: true }],
     });
 
-    expect(await response.json()).toEqual({
+    expect(await scanned.json()).toMatchObject({
+      folders: [{ entry: "tdd", replaces: true, ownChange: true }, {}],
+    });
+    expect(await refused.json()).toEqual({
       outcomes: [
         {
           entry: "tdd",
           name: "tdd",
-          refusal: "harness-copy-uncommitted",
+          refusal: "replaces-own-change",
           replaces: true,
         },
       ],
     });
-    expect(await heldSkill()).toContain("work in progress");
+    expect(kept).toContain("work in progress");
+    expect(await replaced.json()).toMatchObject({
+      outcomes: [{ entry: "tdd", refusal: null, replaces: true }],
+    });
+    expect(await heldSkill()).toContain("My own take.");
   });
 
   describe("prompts", () => {

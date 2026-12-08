@@ -40,6 +40,14 @@ export const alreadyInHarnessLegend = (count: number): string =>
 /** After the name of a row whose import replaces what the Harness holds under that name. */
 export const REPLACES_LINE = "Replaces the one in the Harness";
 
+export const ownChangeLegend = (count: number): string =>
+  `${LIST_TOKENS.attention.glyph} Replaces a change not yet proposed · ${count}`;
+
+export const OWN_CHANGE_LINE = "Replaces your change under Pending proposal";
+
+export const ownChangeUndoesLine = (release: string): Phrase =>
+  phrase`${OWN_CHANGE_LINE}. Also undoes newer Harness changes since release ${machine(release)}.`;
+
 export const copiesDifferLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Copies differ · ${count}`;
 
@@ -78,13 +86,14 @@ export const importReportHeading = (landed: number, asked: number): string =>
 export const NOT_IMPORTED = "Not imported";
 export const IMPORTED = "Imported";
 // Shared by every import that lands rows under Pending proposal.
-const IMPORTED_NEXT_STEP = `The imported items are now Pending proposals. On the Harness screen, check the rows, then select ${PROPOSE_CHANGES}.`;
+const importedNextStep = (landed: number) =>
+  `On the Harness screen, check ${landed === 1 ? "it" : "them"} under Pending proposal, then select ${PROPOSE_CHANGES}.`;
 
 export const importReportDescription = (
   heading: string,
   landed: number,
 ): string =>
-  landed === 0 ? `${heading}.` : `${heading}. ${IMPORTED_NEXT_STEP}`;
+  landed === 0 ? `${heading}.` : `${heading}. ${importedNextStep(landed)}`;
 
 const NOT_CHECKED = {
   label: "Local edits not checked",

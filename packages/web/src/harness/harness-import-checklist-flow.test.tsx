@@ -24,6 +24,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
     {
       entry: "tdd",
@@ -31,6 +32,7 @@ const SCAN = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
   ],
 } satisfies SkillFolderScan;

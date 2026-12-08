@@ -58,7 +58,7 @@ const PLAIN: Record<string, Record<string, string>> = {
     "`/api/drift?repo=${encodeURIComponent(repo)}`": "request URL",
   },
   "harness/deletion-copy.ts": {
-    "`Uncommitted changes in ${name}`": "notice heading",
+    "`Change not yet proposed in ${name}`": "notice heading",
     "`Pull request #${request.number} will delete ${name} instead`":
       "notice heading",
     "`Delete ${name}`": "dialog title",
@@ -430,7 +430,7 @@ const SURFACES: {
         path: ".apm/skills/research",
         check: "ready",
         localOnly: false,
-        uncommitted: true,
+        ownChange: true,
       }),
   },
   {
@@ -443,7 +443,7 @@ const SURFACES: {
         path: ".apm/skills/research",
         check: "ready",
         localOnly: true,
-        uncommitted: false,
+        ownChange: false,
       }),
   },
   {

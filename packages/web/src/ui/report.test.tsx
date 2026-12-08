@@ -31,7 +31,7 @@ const GROUPS = [
 ];
 
 const SUMMARY =
-  "Proposed 1 of 1 change. Review and merge each pull request on GitHub. Then select Create a release.";
+  "Proposed 1 of 1 change. Review and merge each pull request on GitHub, then select Create a release.";
 
 const renderInDialog = () =>
   render(

@@ -122,6 +122,7 @@ describe("Deploy-state — Import local edits where Global copies differ", () =>
         target: { kind: "global" },
         names: ["code-review", "tdd"],
         undo: [],
+        replace: [],
         selected: [{ name: "code-review", folder: CODEX_COPY }],
       },
     ]);

@@ -74,9 +74,10 @@ describe("the Update target description", () => {
       ...releases,
       writesTo: null,
       notDetected: [],
+      becomesEmpty: false,
     });
     expect(plainText(copy)).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4.",
     );
     expect(machineValues(copy)).toEqual(["v0.3.2", "v0.3.4"]);
   });
@@ -87,9 +88,10 @@ describe("the Update target description", () => {
       ...releases,
       writesTo: ["~/.claude/skills", "~/.agents/skills"],
       notDetected: [],
+      becomesEmpty: false,
     });
     expect(plainText(copy)).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
     );
     expect(machineValues(copy)).toEqual([
       "v0.3.2",
@@ -107,10 +109,11 @@ describe("the Update target description", () => {
           ...releases,
           writesTo: ["~/.claude/skills"],
           notDetected: [],
+          becomesEmpty: false,
         }),
       ),
     ).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills.",
     );
     expect(
       plainText(
@@ -119,11 +122,10 @@ describe("the Update target description", () => {
           ...releases,
           writesTo: [],
           notDetected: [],
+          becomesEmpty: false,
         }),
       ),
-    ).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
-    );
+    ).toBe("Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4.");
   });
 
   it("names each tool Global skips because it isn't detected", () => {
@@ -135,10 +137,11 @@ describe("the Update target description", () => {
           ...releases,
           writesTo,
           notDetected: ["Codex"],
+          becomesEmpty: false,
         }),
       ),
     ).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex isn't detected.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills only, because Codex isn't detected.",
     );
     expect(
       plainText(
@@ -147,10 +150,63 @@ describe("the Update target description", () => {
           ...releases,
           writesTo,
           notDetected: ["Codex", "Cursor"],
+          becomesEmpty: false,
         }),
       ),
     ).toBe(
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex and Cursor aren't detected.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills only, because Codex and Cursor aren't detected.",
+    );
+  });
+
+  it("states only the counts above zero", () => {
+    expect(
+      plainText(
+        updateDescription({
+          counts: { changed: 0, removed: 1, unchanged: 4 },
+          ...releases,
+          writesTo: null,
+          notDetected: [],
+          becomesEmpty: false,
+        }),
+      ),
+    ).toBe("Removes 1 skill, from release v0.3.2 to v0.3.4.");
+    expect(
+      plainText(
+        updateDescription({
+          counts: { changed: 0, removed: 3, unchanged: 0 },
+          ...releases,
+          writesTo: null,
+          notDetected: [],
+          becomesEmpty: false,
+        }),
+      ),
+    ).toBe("Removes 3 skills, from release v0.3.2 to v0.3.4.");
+    expect(
+      plainText(
+        updateDescription({
+          counts: { changed: 12, removed: 0, unchanged: 1 },
+          ...releases,
+          writesTo: null,
+          notDetected: [],
+          becomesEmpty: false,
+        }),
+      ),
+    ).toBe("Updates 12 skills, from release v0.3.2 to v0.3.4.");
+  });
+
+  it("states only that the target becomes Empty, without the folders", () => {
+    expect(
+      plainText(
+        updateDescription({
+          counts: { changed: 0, removed: 3, unchanged: 0 },
+          ...releases,
+          writesTo: ["~/.claude/skills"],
+          notDetected: ["Codex"],
+          becomesEmpty: true,
+        }),
+      ),
+    ).toBe(
+      "Removes 3 skills, from release v0.3.2 to v0.3.4. The target will become Empty.",
     );
   });
 
@@ -162,11 +218,10 @@ describe("the Update target description", () => {
           ...releases,
           writesTo: null,
           notDetected: [],
+          becomesEmpty: false,
         }),
       ),
-    ).toBe(
-      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
-    );
+    ).toBe("Updates 1 skill, from release v0.3.2 to v0.3.4.");
     expect(
       plainText(
         updateDescription({
@@ -174,11 +229,10 @@ describe("the Update target description", () => {
           ...releases,
           writesTo: null,
           notDetected: [],
+          becomesEmpty: false,
         }),
       ),
-    ).toBe(
-      "Updates 0 skills, removes 0, leaves 5 unchanged. Release v0.3.2 → v0.3.4.",
-    );
+    ).toBe("Moves from release v0.3.2 to v0.3.4.");
   });
 });
 

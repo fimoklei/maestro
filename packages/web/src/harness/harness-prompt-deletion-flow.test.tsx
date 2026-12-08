@@ -43,7 +43,7 @@ const danger = (menu: HTMLElement) =>
     .filter((item) => item.classList.contains("text-red-11"))
     .map((item) => item.textContent);
 
-const inClone = (uncommitted: boolean) => [
+const inClone = (ownChange: boolean) => [
   {
     body: {
       skill: {},
@@ -52,7 +52,7 @@ const inClone = (uncommitted: boolean) => [
           inClone: true,
           path: ".maestro/prompts/pr-review.md",
           workingTree: "blob-1",
-          uncommitted,
+          ownChange,
           localOnly: false,
         },
       },
@@ -148,7 +148,7 @@ describe("a prompt row on the Harness screen", () => {
       within(dialog).getByText(".maestro/prompts/pr-review.md"),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Uncommitted changes in pr-review"),
+      within(dialog).getByText("Change not yet proposed in pr-review"),
     ).toBeInTheDocument();
   });
 

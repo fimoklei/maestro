@@ -32,6 +32,7 @@ const folder = (
   refusal: null,
   replaces: false,
   category: null,
+  ownChange: false,
   ...change,
 });
 
@@ -137,7 +138,7 @@ describe("Import skills' Category per row", () => {
     await user.click(dialog.getByRole("button", { name: "Import 2 skills" }));
 
     await dialog.findByText(
-      "Imported 2 of 2 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 2 of 2 skills. On the Harness screen, check them under Pending proposal, then select Propose changes.",
     );
     expect(assigned).toEqual([
       {
@@ -168,14 +169,20 @@ describe("Import skills' Category per row", () => {
     await user.click(dialog.getByRole("button", { name: "Import skill" }));
 
     await dialog.findByText(
-      "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 skill. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(assigned).toEqual([]);
   });
 
   it("starts a held row on the held skill's category, and writes nothing while it stays", async () => {
     const { assigned } = stubServer({
-      folders: [folder("review", { replaces: true, category: "Code review" })],
+      folders: [
+        folder("review", {
+          replaces: true,
+          category: "Code review",
+          ownChange: false,
+        }),
+      ],
       assignments: [{ type: "skill", name: "review", category: "Docs" }],
     });
     const user = userEvent.setup();
@@ -187,7 +194,7 @@ describe("Import skills' Category per row", () => {
     await user.click(dialog.getByRole("button", { name: "Import skill" }));
 
     await dialog.findByText(
-      "Imported 1 of 1 skill. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 1 of 1 skill. On the Harness screen, check it under Pending proposal, then select Propose changes.",
     );
     expect(assigned).toEqual([]);
   });
@@ -207,7 +214,7 @@ describe("Import skills' Category per row", () => {
     await user.click(dialog.getByRole("button", { name: "Import 3 skills" }));
 
     await dialog.findByText(
-      "Imported 3 of 3 skills. The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.",
+      "Imported 3 of 3 skills. On the Harness screen, check them under Pending proposal, then select Propose changes.",
     );
     expect(assigned).toEqual([
       {

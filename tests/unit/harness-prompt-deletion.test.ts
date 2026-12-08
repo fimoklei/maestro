@@ -76,7 +76,7 @@ describe("deleting a prompt", () => {
 
     await expect(workingCheck(useCases)).resolves.toMatchObject({
       path: ".maestro/prompts/pr-review.md",
-      uncommitted: false,
+      ownChange: false,
       localOnly: false,
     });
   });

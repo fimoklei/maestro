@@ -212,7 +212,7 @@ const LOCAL_DELETION: DeletionMode = {
   path: ".apm/skills/research",
   check: "ready",
   localOnly: false,
-  uncommitted: false,
+  ownChange: false,
 };
 
 const deletionDialog = (
@@ -312,6 +312,7 @@ const SKILL_FOLDERS: SkillFolderScan = {
       refusal: null,
       replaces: false,
       category: null,
+      ownChange: false,
     },
   ],
 };
@@ -325,7 +326,11 @@ const listedChecklist = <Refusal,>(
     rows,
     checked: new Set(keys),
     toggle: vi.fn(),
-    picked: keys.map((key) => ({ key, replace: false })),
+    picked: keys.map((key) => ({
+      key,
+      replace: false,
+      replaceOwnChange: false,
+    })),
     rowCategory: () => null,
     categoryAdd: idleCategoryAdd,
     saveCategories: async () => [],
@@ -705,7 +710,7 @@ const ON_DIALOG: Row[] = [
     changed: null,
     emptyForm: null,
     loading: {
-      line: "Checking for uncommitted changes…",
+      line: "Checking your clone…",
       render: () => deletionDialog({ ...LOCAL_DELETION, check: "checking" }),
     },
     loadFailed: () =>
@@ -719,8 +724,8 @@ const ON_DIALOG: Row[] = [
         render: () => deletionDialog(OPEN_REQUEST_DELETION),
       },
       {
-        label: "Uncommitted changes in research",
-        render: () => deletionDialog({ ...LOCAL_DELETION, uncommitted: true }),
+        label: "Change not yet proposed in research",
+        render: () => deletionDialog({ ...LOCAL_DELETION, ownChange: true }),
       },
     ],
   },
@@ -1235,6 +1240,7 @@ const ON_DIALOG: Row[] = [
               name: "release-notes",
               refusal: null,
               held: false,
+              ownChange: false,
               fileCategory: null,
             },
           ]),
@@ -1315,6 +1321,11 @@ function expectDescriptionBeforeLists() {
   const description = document.getElementById(first);
   expect(description, "the dialog has a description").not.toBeNull();
   expect(description?.textContent?.trim()).not.toBe("");
+  expect(
+    (description?.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean)
+      .length,
+    "the description has at most two sentences",
+  ).toBeLessThanOrEqual(2);
   for (const list of dialog.querySelectorAll(LISTS)) {
     expect(description?.contains(list)).toBe(false);
     expect(
@@ -1673,7 +1684,7 @@ describe.each(WHAT_CHANGES)(
 );
 
 const IMPORTED_NEXT =
-  "The imported items are now Pending proposals. On the Harness screen, check the rows, then select Propose changes.";
+  "On the Harness screen, check it under Pending proposal, then select Propose changes.";
 
 const IMPORT_REPORTS = [
   {
@@ -1682,13 +1693,13 @@ const IMPORT_REPORTS = [
       importLocalEditsDialog({
         outcomes: [
           { name: "tdd", refusal: null },
-          { name: "review", refusal: "harness-copy-uncommitted" },
+          { name: "review", refusal: "replaces-own-change" },
         ],
       }),
     landedSummary: "Imported 1 of 2 skills.",
     none: () =>
       importLocalEditsDialog({
-        outcomes: [{ name: "review", refusal: "harness-copy-uncommitted" }],
+        outcomes: [{ name: "review", refusal: "replaces-own-change" }],
       }),
     noneSummary: "Imported 0 of 1 skill.",
   },
@@ -2072,8 +2083,7 @@ const DESCRIPTIONS: {
   {
     file: "deploy-state/update-target-dialog.tsx",
     render: () => updateDialog({ preview: PREVIEW }),
-    description:
-      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
+    description: "Updates 1 skill, from release v0.3.2 to v0.3.4.",
   },
   {
     file: "registry/register-repository-dialog.tsx",

@@ -15,9 +15,16 @@ export type SkillFolderOutcome = {
   replaces: boolean;
 };
 
-export type SkillFolder = SkillFolderOutcome & { category: string | null };
+export type SkillFolder = SkillFolderOutcome & {
+  category: string | null;
+  ownChange: boolean;
+};
 
-type SkillFolderPick = { entry: string; replace: boolean };
+type SkillFolderPick = {
+  entry: string;
+  replace: boolean;
+  replaceOwnChange: boolean;
+};
 
 export type SkillFolderScan = {
   folderBlocker: SkillsFolderBlocker | null;
@@ -125,7 +132,7 @@ export class ImportSkills {
     const outcomes: SkillFolderOutcome[] = [];
     // A skill this batch landed is never replaced by a later folder.
     const landedNames = new Set<string>();
-    for (const { entry, replace } of input.entries) {
+    for (const { entry, replace, replaceOwnChange } of input.entries) {
       const name = proposeSkillSlug(entry);
       if (!listing.ok) {
         outcomes.push({
@@ -149,7 +156,7 @@ export class ImportSkills {
         judged.verdict.replaces &&
         !landedNames.has(judged.verdict.name);
       const landed = replaces
-        ? await this.deps.importSkill.replace(folder)
+        ? await this.deps.importSkill.replace(folder, { replaceOwnChange })
         : await this.deps.importSkill.add(folder);
       if (landed.ok) {
         landedNames.add(landed.name);

@@ -33,6 +33,10 @@ Confirmed patterns. Apply as rules. Newest on top.
 
 Single observations. Consider but do not auto-apply. Promote to Active on reconfirmation.
 
+- **2026-12-08 · tooling/pipe-hides-exit-code** — `pnpm lint 2>&1 | tail -15` reported exit 0 while lint failed, because a pipe returns the last command's code; the failure surfaced only when the commit gate blocked (#2171). → Read a check's exit code from an unpiped run, or start the command with `set -o pipefail;`.
+
+- **2026-12-07 · tooling/repl-commit-reads-no-stdin** — In a REPL script, `git commit -F - < /dev/stdin` waited for input that never came: the commit hung for minutes with no output, and the next shell calls queued behind it (#2161). → Write the message to a scratch file, then run `git commit -F <file>`.
+
 - **2026-12-06 · testing/vitest-hides-passing-test-logs** — `vitest run <file>` printed no `console.log` output from a passing test, so a measurement test showed only its pass count (vitest 5.1.1, #2065). → Add `--reporter=verbose` when a test's printed output is the point.
 
 - **2026-11-29 · tooling/rtk-rewrites-pnpm-exec-biome** — The rtk hook rewrites `pnpm exec biome check --write` into its lint summary: it prints `Lint: No issues found`, exits 1 and writes no fix, so an `organizeImports` error stays (#1980, #1975). → Run `./node_modules/.bin/biome check --write <paths>`, then `pnpm lint`.

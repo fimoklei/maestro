@@ -116,7 +116,7 @@ describe("UpdateTargetDialog on Global", () => {
 
     expectDescription(
       screen.getByRole("dialog", { name: "Update Global" }),
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
     );
     expect(screen.queryByRole("group", { name: "Writes to" })).toBeNull();
   });
@@ -126,7 +126,7 @@ describe("UpdateTargetDialog on Global", () => {
 
     expectDescription(
       screen.getByRole("dialog"),
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4. Writes to ~/.claude/skills. Codex isn't detected.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills only, because Codex isn't detected.",
     );
   });
 
@@ -154,7 +154,7 @@ describe("UpdateTargetDialog on a repository", () => {
 
     expectDescription(
       screen.getByRole("dialog", { name: "Update harness" }),
-      "Updates 2 skills, removes 1, leaves 3 unchanged. Release v0.3.2 → v0.3.4.",
+      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4.",
     );
     expect(screen.queryByText(/Writes to/)).toBeNull();
   });
@@ -188,25 +188,27 @@ describe("UpdateTargetDialog", () => {
     expect(confirmButton()).toBeTruthy();
   });
 
-  it("counts one skill in the singular, and keeps the sentence where nothing changes", () => {
+  it("counts one skill in the singular, and states the release move where nothing changes", () => {
     show({ counts: { changed: 1, removed: 0, unchanged: 0 } });
     expectDescription(
       screen.getByRole("dialog"),
-      "Updates 1 skill, removes 0, leaves 0 unchanged. Release v0.3.2 → v0.3.4.",
+      "Updates 1 skill, from release v0.3.2 to v0.3.4.",
     );
     cleanup();
 
     show({ counts: { changed: 0, removed: 0, unchanged: 5 } });
     expectDescription(
       screen.getByRole("dialog"),
-      "Updates 0 skills, removes 0, leaves 5 unchanged. Release v0.3.2 → v0.3.4.",
+      "Moves from release v0.3.2 to v0.3.4.",
     );
   });
 
   it("sets only the versions in mono", () => {
     show();
 
-    const move = screen.getByText(sentence(/Release v0\.3\.2 → v0\.3\.4\./));
+    const move = screen.getByText(
+      sentence(/from release v0\.3\.2 to v0\.3\.4\./),
+    );
     expect(move).not.toHaveClass("font-mono");
     expect(within(move).getByText("v0.3.4")).toHaveClass("font-mono");
   });
@@ -310,7 +312,7 @@ describe("UpdateTargetDialog", () => {
 
     expectDescription(
       screen.getByRole("dialog"),
-      "Updates 0 skills, removes 1, leaves 0 unchanged. Release v0.3.2 → v0.3.4. This release removes every selected skill. The target will become Empty.",
+      "Removes 1 skill, from release v0.3.2 to v0.3.4. The target will become Empty.",
     );
   });
 

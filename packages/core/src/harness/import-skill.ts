@@ -25,7 +25,7 @@ import type { FileSystemPort } from "../registry/file-system";
 import { readFrontmatter } from "./frontmatter";
 import { ensureHarnessPrimitiveDir } from "./harness-primitive-dir";
 import type { ImportMode } from "./import-mode";
-import type { HarnessGitPort } from "./read-harness-state";
+import { type OwnChangeGit, readOwnChanges } from "./own-change";
 import {
   type ManifestAdvisory,
   manifestAdvisories,
@@ -42,8 +42,6 @@ export type ImportSourceBlocker =
   | "missing-manifest"
   | "invalid-frontmatter"
   | "empty-description"
-  | "harness-copy-uncommitted"
-  | "harness-unreadable"
   | "nothing-to-carry-back";
 
 export type ImportNameBlocker = "invalid-name" | "name-taken";
@@ -51,6 +49,7 @@ export type ImportNameBlocker = "invalid-name" | "name-taken";
 export type ImportSkillError =
   | "not-configured"
   | "destination-unsafe"
+  | "replaces-own-change"
   | ImportSourceBlocker
   | ImportNameBlocker
   | CopySkillFolderError;
@@ -63,6 +62,7 @@ export type ImportCheck = {
   nameBlocker: ImportNameBlocker | null;
   advisories: ManifestAdvisory[];
   category: string | null;
+  ownChange: boolean;
 };
 
 export type ImportCheckResult =
@@ -74,6 +74,8 @@ export type ImportSkillResult =
   | { ok: false; error: ImportSkillError };
 
 export type ImportSkillInput = { source: string; name?: string };
+
+export type OwnChangeConsent = { replaceOwnChange: boolean };
 
 export type DeployedTarget = {
   treeRoot: string;
@@ -102,7 +104,7 @@ export class ImportSkill {
     facts: Pick<CopyTreeFsPort, "describe">;
     homeRoot: () => string;
     copy: { copy(input: CopyRequest): Promise<CopySkillFolderResult> };
-    git: Pick<HarnessGitPort, "readFacts" | "readMovementTrees">;
+    git: OwnChangeGit;
     deployedTargets: () => Promise<DeployedTarget[]>;
   };
 
@@ -123,16 +125,22 @@ export class ImportSkill {
     return { ok: true, check: (await this.inspect(root, input)).check };
   }
 
-  async execute(input: ImportSkillInput): Promise<ImportSkillResult> {
-    return await this.land(input, "single");
+  async execute(
+    input: ImportSkillInput,
+    consent: OwnChangeConsent,
+  ): Promise<ImportSkillResult> {
+    return await this.land(input, "single", consent);
   }
 
   async add(input: ImportSkillInput): Promise<ImportSkillResult> {
-    return await this.land(input, "add");
+    return await this.land(input, "add", { replaceOwnChange: false });
   }
 
-  async replace(input: ImportSkillInput): Promise<ImportSkillResult> {
-    return await this.land(input, "replace");
+  async replace(
+    input: ImportSkillInput,
+    consent: OwnChangeConsent,
+  ): Promise<ImportSkillResult> {
+    return await this.land(input, "replace", consent);
   }
 
   async judgeReplace(input: ImportSkillInput): Promise<
@@ -143,6 +151,7 @@ export class ImportSkill {
           replaces: boolean;
           refusal: ImportSkillError | null;
           category: string | null;
+          ownChange: boolean;
         };
       }
     | { ok: false; error: "not-configured" }
@@ -159,6 +168,7 @@ export class ImportSkill {
         replaces: replacesHeld(check),
         refusal: await this.blocker(root, check, source, "replace"),
         category: check.category,
+        ownChange: check.ownChange,
       },
     };
   }
@@ -166,6 +176,7 @@ export class ImportSkill {
   private async land(
     input: ImportSkillInput,
     policy: LandPolicy,
+    consent: OwnChangeConsent,
   ): Promise<ImportSkillResult> {
     const root = await this.deps.resolveRoot();
     if (root === undefined) {
@@ -175,6 +186,9 @@ export class ImportSkill {
     const blocker = await this.blocker(root, check, source, policy);
     if (blocker !== null) {
       return { ok: false, error: blocker };
+    }
+    if (check.ownChange && !consent.replaceOwnChange) {
+      return { ok: false, error: "replaces-own-change" };
     }
     if (source === null) {
       return { ok: false, error: "source-unreadable" };
@@ -255,8 +269,11 @@ export class ImportSkill {
         ? provenance.name
         : (input.name ??
           proposeSkillSlug(source === null ? "" : basename(source)));
+    const mode = provenance.kind === "own" ? "update" : "add";
+    const nameBlocker =
+      provenance.kind === "own" ? null : await this.judgeName(root, name);
     const check: ImportCheck = {
-      mode: provenance.kind === "own" ? "update" : "add",
+      mode,
       name,
       sourceBlocker: await this.judgeSource(root, {
         source,
@@ -264,11 +281,16 @@ export class ImportSkill {
         raw,
         provenance,
       }),
-      nameBlocker:
-        provenance.kind === "own" ? null : await this.judgeName(root, name),
+      nameBlocker,
       advisories: raw === null ? [] : manifestAdvisories(raw),
       category:
         raw === null ? null : (readFrontmatter(raw)?.fields.category ?? null),
+      ownChange:
+        replacesHeld({ mode, nameBlocker }) &&
+        (await readOwnChanges(this.deps.git, root)).isOwnChange({
+          type: "skill",
+          name,
+        }),
     };
     return { check, source };
   }
@@ -323,16 +345,11 @@ export class ImportSkill {
       : null;
   }
 
-  // The data-loss guard runs first.
   private async judgeUpdate(
     root: string,
     source: string,
     name: string,
   ): Promise<ImportSourceBlocker | null> {
-    const unsafe = await this.judgeHarnessCopy(root, name);
-    if (unsafe !== null) {
-      return unsafe;
-    }
     return (await this.carriesNoChange(root, source, name))
       ? "nothing-to-carry-back"
       : null;
@@ -354,20 +371,6 @@ export class ImportSkill {
       return false;
     }
     return await sameTree(this.tree, source, held, MANIFEST_ONLY);
-  }
-
-  private async judgeHarnessCopy(
-    root: string,
-    name: string,
-  ): Promise<ImportSourceBlocker | null> {
-    const trees = await this.deps.git.readMovementTrees(root).catch(() => null);
-    if (trees === null) {
-      return "harness-unreadable";
-    }
-    const working = trees.skill.working[name];
-    return working !== undefined && working === trees.skill.local[name]
-      ? null
-      : "harness-copy-uncommitted";
   }
 
   private async readProvenance(
@@ -488,8 +491,9 @@ const addBlocker = (
 
 type LandPolicy = "single" | "add" | "replace";
 
-const replacesHeld = (check: ImportCheck): boolean =>
-  check.mode === "update" || check.nameBlocker === "name-taken";
+const replacesHeld = (
+  check: Pick<ImportCheck, "mode" | "nameBlocker">,
+): boolean => check.mode === "update" || check.nameBlocker === "name-taken";
 
 type CopyRequest = Pick<
   CopySkillFolderInput,

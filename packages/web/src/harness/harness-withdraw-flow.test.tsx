@@ -57,7 +57,7 @@ describe("withdrawing a proposal", () => {
     const dialog = await openWithdrawal();
 
     expect(dialog).toHaveTextContent(
-      "This replaces the skill folder in your clone with its copy in the next release. You can't recover your changes. It closes the pull request and deletes the proposal branch. Deployed copies remain unchanged.",
+      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
   });
 
@@ -214,7 +214,7 @@ describe("withdrawing a proposal", () => {
       const dialog = await openWithdrawal();
 
       expect(dialog).toHaveTextContent(
-        "This replaces the skill folder in your clone with its copy in the next release. You can't recover your changes. It deletes the proposal branch. Deployed copies remain unchanged.",
+        "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
       );
       expect(within(dialog).queryByText("Pull request")).toBeNull();
     });

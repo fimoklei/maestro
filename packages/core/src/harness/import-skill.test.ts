@@ -10,6 +10,7 @@ const MANIFEST =
   "---\nname: whatever\ndescription: Reviews code.\n---\n\nBody.\n";
 const HELD_MANIFEST = MANIFEST.replace("whatever", "code-review");
 const ORIGIN = "git@github.com:acme/harness.git";
+const NO_CONSENT = { replaceOwnChange: false };
 
 const lockfile = (
   provenance: string[],
@@ -119,11 +120,10 @@ function harness(
           },
   };
 
-  const git = new InMemoryHarnessGit();
-  git.commit("remote", {});
-  git.commit("local", { "code-review": HELD_MANIFEST }, { parent: "remote" });
-  git.tip = "remote";
-  git.head = "local";
+  const git = new InMemoryHarnessGit().settled(
+    { "code-review": HELD_MANIFEST },
+    "remote",
+  );
   git.working = overrides.harnessWorking ?? {
     "code-review": HELD_MANIFEST,
   };
@@ -181,6 +181,7 @@ describe("ImportSkill.check", () => {
         nameBlocker: null,
         advisories: [],
         category: null,
+        ownChange: false,
       },
     });
   });
@@ -568,7 +569,7 @@ describe("ImportSkill.check", () => {
     });
   });
 
-  it("refuses an update while the Harness's own copy has uncommitted changes", async () => {
+  it("marks an update over an own change without refusing it", async () => {
     const { importSkill, deployed } = deployedInRepo(FROM_THIS_HARNESS, {
       harnessWorking: { "code-review": "edited" },
     });
@@ -576,11 +577,29 @@ describe("ImportSkill.check", () => {
     await expect(
       importSkill.check({ source: deployed }),
     ).resolves.toMatchObject({
-      check: { mode: "update", sourceBlocker: "harness-copy-uncommitted" },
+      check: { mode: "update", sourceBlocker: null, ownChange: true },
     });
   });
 
-  it("names the unreadable clone apart from work it can see is uncommitted", async () => {
+  it("marks no own change where a lagging clone holds the next release uncommitted", async () => {
+    const lagging = deployedInRepo(FROM_THIS_HARNESS, {
+      harnessWorking: { "code-review": "merged on GitHub" },
+    });
+    lagging.git.commit(
+      "merged",
+      { "code-review": "merged on GitHub" },
+      { parent: "remote" },
+    );
+    lagging.git.tip = "merged";
+
+    await expect(
+      lagging.importSkill.check({ source: lagging.deployed }),
+    ).resolves.toMatchObject({
+      check: { mode: "update", sourceBlocker: null, ownChange: false },
+    });
+  });
+
+  it("counts an unreadable clone as an own change", async () => {
     const { importSkill, deployed } = deployedInRepo(FROM_THIS_HARNESS, {
       harnessWorking: null,
     });
@@ -588,7 +607,7 @@ describe("ImportSkill.check", () => {
     await expect(
       importSkill.check({ source: deployed }),
     ).resolves.toMatchObject({
-      check: { mode: "update", sourceBlocker: "harness-unreadable" },
+      check: { mode: "update", sourceBlocker: null, ownChange: true },
     });
   });
 
@@ -851,7 +870,10 @@ describe("ImportSkill.execute", () => {
   });
 
   it("copies the folder under the harness's skills directory", async () => {
-    const result = await disk.importSkill.execute({ source: SOURCE });
+    const result = await disk.importSkill.execute(
+      { source: SOURCE },
+      NO_CONSENT,
+    );
 
     expect(result).toEqual({
       ok: true,
@@ -875,14 +897,17 @@ describe("ImportSkill.execute", () => {
     const linked = harness({ links: { [`${ROOT}/.apm`]: "/elsewhere" } });
 
     await expect(
-      linked.importSkill.execute({ source: SOURCE }),
+      linked.importSkill.execute({ source: SOURCE }, NO_CONSENT),
     ).resolves.toEqual({ ok: false, error: "destination-unsafe" });
     expect(linked.directories.has(`${ROOT}/.apm/skills`)).toBe(false);
     expect(linked.copied).toEqual([]);
   });
 
   it("rewrites the copied manifest's name to the directory name", async () => {
-    await disk.importSkill.execute({ source: SOURCE, name: "reviewer" });
+    await disk.importSkill.execute(
+      { source: SOURCE, name: "reviewer" },
+      NO_CONSENT,
+    );
 
     expect(disk.files[`${ROOT}/.apm/skills/reviewer/SKILL.md`]).toContain(
       "name: reviewer",
@@ -893,7 +918,7 @@ describe("ImportSkill.execute", () => {
     const taken = harness({ directories: [`${ROOT}/.apm/skills/code-review`] });
 
     await expect(
-      taken.importSkill.execute({ source: SOURCE }),
+      taken.importSkill.execute({ source: SOURCE }, NO_CONSENT),
     ).resolves.toEqual({ ok: false, error: "name-taken" });
     expect(taken.copied).toEqual([]);
   });
@@ -912,7 +937,7 @@ describe("ImportSkill.execute", () => {
     });
 
     await expect(
-      unproven.importSkill.execute({ source: deployed }),
+      unproven.importSkill.execute({ source: deployed }, NO_CONSENT),
     ).resolves.toEqual({ ok: false, error: "origin-unproven" });
     expect(unproven.copied).toEqual([]);
   });
@@ -931,7 +956,7 @@ describe("ImportSkill.execute", () => {
     });
 
     await expect(
-      update.importSkill.execute({ source: deployed }),
+      update.importSkill.execute({ source: deployed }, NO_CONSENT),
     ).resolves.toEqual({
       ok: true,
       mode: "update",
@@ -965,12 +990,12 @@ describe("ImportSkill.execute", () => {
     });
 
     await expect(
-      update.importSkill.execute({ source: deployed }),
+      update.importSkill.execute({ source: deployed }, NO_CONSENT),
     ).resolves.toEqual({ ok: false, error: "nothing-to-carry-back" });
     expect(update.copied).toEqual([]);
   });
 
-  it("refuses at confirm a Harness that gained uncommitted changes since the check", async () => {
+  it("refuses at confirm an own change the reader did not agree to replace", async () => {
     const deployed = "/repo/.claude/skills/code-review";
     const update = harness({
       files: {
@@ -986,9 +1011,35 @@ describe("ImportSkill.execute", () => {
     update.git.working = { "code-review": "edited" };
 
     await expect(
-      update.importSkill.execute({ source: deployed }),
-    ).resolves.toEqual({ ok: false, error: "harness-copy-uncommitted" });
+      update.importSkill.execute(
+        { source: deployed },
+        { replaceOwnChange: false },
+      ),
+    ).resolves.toEqual({ ok: false, error: "replaces-own-change" });
     expect(update.copied).toEqual([]);
+  });
+
+  it("replaces an own change the reader agreed to replace", async () => {
+    const deployed = "/repo/.claude/skills/code-review";
+    const update = harness({
+      files: {
+        [`${deployed}/SKILL.md`]: MANIFEST,
+        "/repo/apm.lock.yaml": lockfile(FROM_THIS_HARNESS),
+      },
+      directories: [deployed, `${ROOT}/.apm/skills/code-review`],
+      deployedTargets: [
+        { treeRoot: "/repo", lockfilePath: "/repo/apm.lock.yaml" },
+      ],
+      harnessWorking: { "code-review": "edited" },
+    });
+
+    await expect(
+      update.importSkill.execute(
+        { source: deployed },
+        { replaceOwnChange: true },
+      ),
+    ).resolves.toMatchObject({ ok: true, mode: "update" });
+    expect(update.copied).toHaveLength(1);
   });
 
   it("passes a refused copy back as its own reason", async () => {
@@ -997,7 +1048,7 @@ describe("ImportSkill.execute", () => {
     });
 
     await expect(
-      failing.importSkill.execute({ source: SOURCE }),
+      failing.importSkill.execute({ source: SOURCE }, NO_CONSENT),
     ).resolves.toEqual({ ok: false, error: "too-many-files" });
   });
 });

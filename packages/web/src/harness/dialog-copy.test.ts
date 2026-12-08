@@ -85,14 +85,20 @@ describe("Harness dialog copy", () => {
 
   it("names the pull request in a withdrawal only where one is open (#1639)", () => {
     expect(plainText(withdrawBody("skill", true))).toBe(
-      "This replaces the skill folder in your clone with its copy in the next release. You can't recover your changes. It closes the pull request and deletes the proposal branch. Deployed copies remain unchanged.",
+      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
     expect(plainText(withdrawBody("skill", false))).toBe(
-      "This replaces the skill folder in your clone with its copy in the next release. You can't recover your changes. It deletes the proposal branch. Deployed copies remain unchanged.",
+      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
     );
   });
 
   it("replaces a discarded change with its copy in the next release", () => {
+    expect(plainText(discardBody("skill"))).toBe(
+      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release. You can't recover your changes.",
+    );
+    expect(plainText(withdrawBody("prompt", false))).toBe(
+      "This replaces the prompt file in your clone with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
+    );
     expect(plainText(discardBody("prompt"))).toBe(
       "This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes.",
     );
