@@ -914,7 +914,7 @@ describe("RemoveSkillFlow", () => {
         "its own copy, edited in the Harness",
         LOCAL_EDITS,
         SKILL_MARKS["edits-in-harness"],
-        "Edits in the Harness",
+        "Edits in your clone",
         "The skill wasn't removed. First select Deploy skill to restore the released files.",
       ],
       [
@@ -951,7 +951,7 @@ describe("RemoveSkillFlow", () => {
 
       const alert = await fail();
       expect(
-        within(alert).getByText("Edits in the Harness"),
+        within(alert).getByText("Edits in your clone"),
       ).toBeInTheDocument();
       expect(alert).toHaveTextContent(
         "First select Deploy skill to restore the released files.",

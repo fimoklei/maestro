@@ -41,5 +41,5 @@ export const rankBy =
     return index === -1 ? words.length : index;
   };
 
-/** A Status column's width, in spacing steps, that fits "Edits in the Harness". */
+/** A Status column's width, in spacing steps, that fits "Edits in your clone". */
 export const STATUS_COLUMN_WIDTH = 41;

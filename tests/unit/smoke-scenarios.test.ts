@@ -195,7 +195,7 @@ describe("scenarioMismatch", () => {
     ).toMatch(/notice expected "Deploy incomplete", got none/);
   });
 
-  it("reads a copy the Harness holds as Edits in the Harness, below Local edits", () => {
+  it("reads a copy the Harness holds as Edits in your clone, below Local edits", () => {
     const read = (primitives: ReturnType<typeof skill>[]) =>
       readCockpit({
         deployState: {
@@ -209,8 +209,8 @@ describe("scenarioMismatch", () => {
     expect(
       read([skill("test-plan", { copy: "edits-in-harness" })]),
     ).toMatchObject({
-      status: "Edits in the Harness",
-      skills: { "test-plan": "Edits in the Harness" },
+      status: "Edits in your clone",
+      skills: { "test-plan": "Edits in your clone" },
     });
     expect(
       read([

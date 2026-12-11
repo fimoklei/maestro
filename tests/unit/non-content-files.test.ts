@@ -126,7 +126,7 @@ describe("Copy readings over files that are not skill content", () => {
     expect((await global.read()).folders[0]?.notUpdated).toBeUndefined();
   });
 
-  it("reads an edit the Working harness holds beside a .DS_Store as Edits in the Harness", async () => {
+  it("reads an edit the Working harness holds beside a .DS_Store as Edits in your clone", async () => {
     const global = globalWith({ harness: "imported edit\n" });
     global.tree.write(`${AGENTS}/SKILL.md`, "imported edit\n");
     global.tree.write(`${WORKING}/.DS_Store`, "junk\n");
@@ -138,7 +138,7 @@ describe("Copy readings over files that are not skill content", () => {
     ]);
   });
 
-  it("reads an edited copy beside a .DS_Store as Edits in the Harness when the Working harness holds the edit", async () => {
+  it("reads an edited copy beside a .DS_Store as Edits in your clone when the Working harness holds the edit", async () => {
     const global = globalWith({ harness: "imported edit\n" });
     global.tree.write(`${AGENTS}/SKILL.md`, "imported edit\n");
     global.tree.write(`${AGENTS}/.DS_Store`, "junk\n");

@@ -78,6 +78,7 @@ const RETIRED = [
   /\bTarget held by another operation\b/i,
   /\bAnother change is running\b/i,
   /\bHarness already changing\b/i,
+  /\bEdits in the Harness\b/,
   // A control is named exactly, and a dialog is left by its Close (#1460).
   /\bShow in Deploy-state\b/i,
   /\bClose this dialog\b/i,

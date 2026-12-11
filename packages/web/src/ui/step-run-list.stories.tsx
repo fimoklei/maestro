@@ -40,7 +40,7 @@ export const SharedStep: Story = {
   args: {
     rows: [
       { name: "/dev/acme-web", reason: "Local edits", step: RESTORE },
-      { name: "/dev/acme-api", reason: "Edits in the Harness", step: RESTORE },
+      { name: "/dev/acme-api", reason: "Edits in your clone", step: RESTORE },
       { name: "/dev/legacy-etl", reason: "Repository not registered" },
     ],
   },

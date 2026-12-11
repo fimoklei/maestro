@@ -308,7 +308,7 @@ describe("BulkDeployAction", () => {
     );
   });
 
-  it("names a held row by the skill's Edits in the Harness", async () => {
+  it("names a held row by the skill's Edits in your clone", async () => {
     stubReads(
       {
         target: { kind: "global" },
@@ -344,7 +344,7 @@ describe("BulkDeployAction", () => {
     expect(review).toEqual([
       "review" +
         "Deploy review again" +
-        "Edits in the Harness" +
+        "Edits in your clone" +
         "Deploy this skill again to replace the edits with the latest release.",
     ]);
   });

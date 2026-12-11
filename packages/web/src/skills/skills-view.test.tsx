@@ -374,7 +374,7 @@ describe("SkillsView — band 2", () => {
     expect(dataRowNames()).toEqual(["tdd"]);
   });
 
-  it("filters by Edits in the Harness, the reading a copy the Harness holds gives its row", async () => {
+  it("filters by Edits in your clone, the reading a copy the Harness holds gives its row", async () => {
     stubPendingFetch();
     const held = deployedTo(["tdd", "caveman"]);
     held.primitives = [
@@ -395,7 +395,7 @@ describe("SkillsView — band 2", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
     await userEvent.click(
       await screen.findByRole("menuitemcheckbox", {
-        name: "Edits in the Harness",
+        name: "Edits in your clone",
       }),
     );
     await userEvent.keyboard("{Escape}");
@@ -673,7 +673,7 @@ describe("SkillsView — band 2 facts", () => {
 });
 
 describe("SkillsView — sorting", () => {
-  it("sorts Edits in the Harness above Up to date by the reading order, not by family", async () => {
+  it("sorts Edits in your clone above Up to date by the reading order, not by family", async () => {
     stubPendingFetch();
     const held = deployedTo(["tdd", "caveman"]);
     held.primitives = [
@@ -693,7 +693,7 @@ describe("SkillsView — sorting", () => {
     await userEvent.click(within(statusHeader).getByRole("button"));
 
     expect(dataRowNames()).toEqual(["caveman", "tdd"]);
-    expect(statusAndReach("caveman")[0]).toContain("Edits in the Harness");
+    expect(statusAndReach("caveman")[0]).toContain("Edits in your clone");
   });
 
   it("sorts by name and shows the active sort when the header is clicked", async () => {
@@ -1776,7 +1776,7 @@ describe("SkillsView — a target row in the pane", () => {
     const alert = await within(await screen.findByRole("dialog")).findByRole(
       "alert",
     );
-    expect(within(alert).getByText("Edits in the Harness")).toBeInTheDocument();
+    expect(within(alert).getByText("Edits in your clone")).toBeInTheDocument();
     expect(alert).toHaveTextContent(
       "First select Deploy skill to restore the released files.",
     );

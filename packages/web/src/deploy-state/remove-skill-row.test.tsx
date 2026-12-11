@@ -229,7 +229,7 @@ describe("removing a deployed skill from a row", () => {
       expect(removeCalls(fetchMock)).toEqual([]);
     });
 
-    it("names the row's own reading when its copy has Edits in the Harness", async () => {
+    it("names the row's own reading when its copy has Edits in your clone", async () => {
       refuseWith("deployed-diverged-from-lock", 409);
       renderRow({ primitives: [{ ...tdd, copy: "edits-in-harness" }] });
 
@@ -237,7 +237,7 @@ describe("removing a deployed skill from a row", () => {
 
       const alert = await within(dialog).findByRole("alert");
       expect(
-        within(alert).getByText("Edits in the Harness"),
+        within(alert).getByText("Edits in your clone"),
       ).toBeInTheDocument();
       expect(alert).toHaveTextContent(
         "First select Deploy skill to restore the released files.",

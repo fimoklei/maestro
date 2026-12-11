@@ -131,8 +131,8 @@ const SCENARIOS = [
     },
     afterAllDeploys: (s, repo) => s.importLocalEdits(repo, ["test-plan"]),
     expect: {
-      status: "Edits in the Harness",
-      skills: { "test-plan": "Edits in the Harness" },
+      status: "Edits in your clone",
+      skills: { "test-plan": "Edits in your clone" },
     },
   },
   {
@@ -542,6 +542,7 @@ function seedingSteps(api, paths) {
         target: target(repo),
         names,
         undo: [],
+        replace: [],
         selected: [],
       });
       const refused = outcomes.filter((outcome) => outcome.refusal !== null);
