@@ -40,16 +40,32 @@ Write copy one screen at a time, with every state of that screen in view.
 3. Write every text of every state from the term table. Write a sentence that
    holds a count as a whole sentence for zero, for one and for many, and check
    it with the longest realistic name.
-4. Read each text aloud as the reader meets it: in its place on the screen,
+4. Run the **clarity pass** over every sentence, one at a time. A label,
+   heading, title and chip keep the form the Forms table gives.
+   - Order the text: the one fact the reader needs now, then the step, then
+     the context that changes their choice.
+   - Give each sentence one idea. An aside inside a sentence becomes its own
+     sentence; two sentences about the same thing become one.
+   - Say each idea once on the screen.
+   - Open a sentence with the action or the thing that changes, then say what
+     happens to it: `Withdrawing the proposal discards …`, `The skill in your
+     clone stays as it is`.
+   - Make the sentence as short as it gets with its meaning and its recovery
+     step intact.
+
+   The pass is done when every sentence has been read against these five
+   lines. When you show the screen to the operator, give each sentence the
+   pass changed with its text before the pass.
+5. Read each text aloud as the reader meets it: in its place on the screen,
    with the texts around it. It reads as the short, plain English a
    well-made app prints, in whole sentences, and matches the Approved side of
    Calibration.
-5. Ask the three questions of the screen as a whole. Each text answers the
+6. Ask the three questions of the screen as a whole. Each text answers the
    one its job needs; the texts around it answer the rest.
    - Does the reader understand what this means?
    - Does the reader know what the action changes?
    - Does the reader know what is possible next?
-6. Check the whole screen against the term table: an action has the same verb
+7. Check the whole screen against the term table: an action has the same verb
    in its row name, its sentence, its button, its tooltip and its dialog.
 
 ## Principles
@@ -245,6 +261,15 @@ Import report row: the process told instead of the consequence
             whether to replace that change.
   Approved  Importing would replace your change under Pending proposal. To
             replace it, select Import local edits again.
+
+Withdraw notice: the reader as the subject of a loss
+  Rejected  You lose the changes in these files.
+  Approved  These changes exist only in your clone and would be lost.
+
+Withdraw notice: the action that causes the loss left out
+  Rejected  You lose any changes you made after proposing.
+  Approved  Withdrawing the proposal discards any change you made after
+            proposing.
 
 Import report row: a filler word
   Rejected  To replace it anyway, select Import local edits again.
