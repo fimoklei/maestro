@@ -98,6 +98,30 @@ export const ConsentRequired: Story = {
   },
 };
 
+const LONG_NAME =
+  "generate-integration-tests-for-the-payments-service-webhook-flow";
+
+export const LongSkillName: Story = {
+  args: {
+    targetName: "Global",
+    folders: GLOBAL_FOLDERS,
+    preview: {
+      ...PREVIEW,
+      changed: [row(LONG_NAME), row("jobs")],
+      localEdits: {
+        discard: [{ name: LONG_NAME, tool: "claude" }],
+        unverified: [],
+      },
+      selection: {
+        ...PREVIEW.selection,
+        current: [LONG_NAME, ...PREVIEW.selection.current.slice(1)],
+        desired: [LONG_NAME, ...PREVIEW.selection.desired.slice(1)],
+      },
+      copyReceipt: "b".repeat(64),
+    },
+  },
+};
+
 export const RetryRefusedOverEditsInTheHarness: Story = {
   args: {
     error: retryNotice(
