@@ -542,6 +542,7 @@ function seedingSteps(api, paths) {
         target: target(repo),
         names,
         undo: [],
+        replace: [],
         selected: [],
       });
       const refused = outcomes.filter((outcome) => outcome.refusal !== null);
