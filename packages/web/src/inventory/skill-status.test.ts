@@ -73,10 +73,10 @@ describe("skillStatus", () => {
     );
   });
 
-  it("reads Edits in the Harness, neutral, below Local edits and above Behind, Unknown and Up to date", () => {
+  it("reads Edits in your clone, neutral, below Local edits and above Behind, Unknown and Up to date", () => {
     expect(
       skillStatus(rollup({ targetCount: 2, editsInHarnessCount: 1 })),
-    ).toEqual({ word: "Edits in the Harness", family: "neutral", glyph: "–" });
+    ).toEqual({ word: "Edits in your clone", family: "neutral", glyph: "–" });
     expect(
       word(
         rollup({
@@ -86,7 +86,7 @@ describe("skillStatus", () => {
           editsInHarnessCount: 1,
         }),
       ),
-    ).toBe("Edits in the Harness");
+    ).toBe("Edits in your clone");
     expect(
       word(
         rollup({ targetCount: 2, localEditsCount: 1, editsInHarnessCount: 1 }),
@@ -216,7 +216,7 @@ describe("skillState", () => {
     expect(state?.kind === "behind" && state.from).toBe("v1.3.2");
   });
 
-  it("states Edits in the Harness below Local edits and above Behind", () => {
+  it("states Edits in your clone below Local edits and above Behind", () => {
     expect(
       skillState(
         rollup({ targetCount: 3, behindCount: 1, editsInHarnessCount: 1 }),
@@ -251,9 +251,9 @@ describe("SKILL_CHIPS", () => {
       { word: "Unknown", family: "failed", covers: ["Unknown"] },
       { word: "Local edits", family: "attention", covers: ["Local edits"] },
       {
-        word: "Edits in the Harness",
+        word: "Edits in your clone",
         family: "neutral",
-        covers: ["Edits in the Harness"],
+        covers: ["Edits in your clone"],
       },
       { word: "Behind", family: "attention", covers: ["Behind"] },
     ]);

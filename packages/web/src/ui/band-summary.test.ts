@@ -8,7 +8,7 @@ const READ: Freshness = { readAt: [hoursAgo(2)], outcome: "fetched" };
 const UNKNOWN: BandCount = { word: "Unknown", count: 1, family: "failed" };
 const BEHIND: BandCount = { word: "Behind", count: 4, family: "attention" };
 const HELD: BandCount = {
-  word: "Edits in the Harness",
+  word: "Edits in your clone",
   count: 2,
   family: "neutral",
 };

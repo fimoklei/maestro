@@ -97,8 +97,8 @@ const folderCopies = async (reader: GlobalDeployStateReader) => {
     : null;
 };
 
-describe("Edits in the Harness on Global", () => {
-  it("reads an edited copy the Working harness holds as Edits in the Harness", async () => {
+describe("Edits in your clone on Global", () => {
+  it("reads an edited copy the Working harness holds as Edits in your clone", async () => {
     const { reader } = globalWith({ agents: EDIT, harness: EDIT });
 
     expect(await folderCopies(reader)).toStrictEqual([
@@ -168,7 +168,7 @@ describe("Edits in the Harness on Global", () => {
     ).toBe("local-edits");
   });
 
-  it("lets Edits in the Harness outrank a clean folder in the skill list", async () => {
+  it("lets Edits in your clone outrank a clean folder in the skill list", async () => {
     const { reader } = globalWith({ agents: EDIT, harness: EDIT });
 
     const result = await reader.readGlobal(GLOBAL_ROOT);
@@ -214,8 +214,8 @@ function repoWith(options: {
   return { copies };
 }
 
-describe("Edits in the Harness on a repository", () => {
-  it("reads an edited copy the Working harness holds as Edits in the Harness", async () => {
+describe("Edits in your clone on a repository", () => {
+  it("reads an edited copy the Working harness holds as Edits in your clone", async () => {
     const { copies } = repoWith({ harness: "tdd, edited\n" });
 
     expect(await copies()).toStrictEqual([

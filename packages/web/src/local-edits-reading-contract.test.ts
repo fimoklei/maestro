@@ -36,12 +36,12 @@ const READINGS: [string, Case, Shown][] = [
     { word: "Local edits", step: RESTORE },
   ],
   [
-    "Edits in the Harness",
+    "Edits in your clone",
     {
       code: "deployed-diverged-from-lock",
       mark: SKILL_MARKS["edits-in-harness"],
     },
-    { word: "Edits in the Harness", step: RESTORE },
+    { word: "Edits in your clone", step: RESTORE },
   ],
   [
     "Other skills have local edits",
@@ -57,12 +57,12 @@ const READINGS: [string, Case, Shown][] = [
     { word: "Local edits", step: PINNED },
   ],
   [
-    "Pinned per skill with Edits in the Harness",
+    "Pinned per skill with Edits in your clone",
     {
       code: "deployed-diverged-pinned-per-skill",
       mark: SKILL_MARKS["edits-in-harness"],
     },
-    { word: "Edits in the Harness", step: PINNED },
+    { word: "Edits in your clone", step: PINNED },
   ],
   [
     "a refusal that isn't about local edits",
@@ -153,12 +153,12 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       { word: "Local edits", step: RESTORE },
     ],
     [
-      "removal, Edits in the Harness",
+      "removal, Edits in your clone",
       removeNotice(
         refusal("deployed-diverged-from-lock"),
         SKILL_MARKS["edits-in-harness"],
       ),
-      { word: "Edits in the Harness", step: RESTORE },
+      { word: "Edits in your clone", step: RESTORE },
     ],
     [
       "removal, pinned per skill",
@@ -166,12 +166,12 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       { word: "Local edits", step: PINNED },
     ],
     [
-      "removal, pinned per skill with Edits in the Harness",
+      "removal, pinned per skill with Edits in your clone",
       removeNotice(
         refusal("deployed-diverged-pinned-per-skill"),
         SKILL_MARKS["edits-in-harness"],
       ),
-      { word: "Edits in the Harness", step: PINNED },
+      { word: "Edits in your clone", step: PINNED },
     ],
     [
       "removal, other skills edited",
@@ -179,7 +179,7 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       { word: "Other skills have local edits", step: OTHER },
     ],
     [
-      "removal, other skills edited beside Edits in the Harness",
+      "removal, other skills edited beside Edits in your clone",
       removeNotice(
         refusal("kept-diverged-from-lock"),
         SKILL_MARKS["edits-in-harness"],
@@ -192,12 +192,12 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       { word: "Local edits", step: null },
     ],
     [
-      "deploy, Edits in the Harness",
+      "deploy, Edits in your clone",
       deployNotice(
         refusal("deployed-diverged-from-lock"),
         SKILL_MARKS["edits-in-harness"],
       ),
-      { word: "Edits in the Harness", step: null },
+      { word: "Edits in your clone", step: null },
     ],
     [
       "deploy of a skill whose copies read both",
@@ -225,16 +225,16 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       { word: "Local edits", step: null },
     ],
     [
-      "retry on a target whose worst copy reads Edits in the Harness",
+      "retry on a target whose worst copy reads Edits in your clone",
       retryNotice(
         refusal("deployed-diverged-from-lock"),
         { kind: "update", release: "v1.0.0" },
         editedCopyMark([undefined, "edits-in-harness"]),
       ),
-      { word: "Edits in the Harness", step: null },
+      { word: "Edits in your clone", step: null },
     ],
     [
-      "retry on a target holding Local edits beside Edits in the Harness",
+      "retry on a target holding Local edits beside Edits in your clone",
       retryNotice(
         refusal("deployed-diverged-from-lock"),
         { kind: "deploy", release: "v1.0.0" },

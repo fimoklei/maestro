@@ -113,7 +113,7 @@ describe("targetStatus", () => {
     }
   });
 
-  it("reads a target whose edits the Harness holds as Edits in the Harness, in the neutral family, over Behind, In sync and Pinned per skill", () => {
+  it("reads a target whose edits the Harness holds as Edits in your clone, in the neutral family, over Behind, In sync and Pinned per skill", () => {
     for (const status of [
       targetStatus({
         pending: undefined,
@@ -138,12 +138,12 @@ describe("targetStatus", () => {
         editsInHarness: true,
       }),
     ]) {
-      expect(words(status)).toBe("– Edits in the Harness");
+      expect(words(status)).toBe("– Edits in your clone");
       expect(status?.family).toBe("neutral");
     }
   });
 
-  it("ranks Edits in the Harness below Local edits, Skills missing, Not updated and Attention", () => {
+  it("ranks Edits in your clone below Local edits, Skills missing, Not updated and Attention", () => {
     for (const [flag, word] of [
       ["localEdits", "⚠ Local edits"],
       ["missing", "⚠ Skills missing"],
@@ -323,7 +323,7 @@ describe("targetStatus", () => {
       "Local edits",
       "Skills missing",
       "Not updated",
-      "Edits in the Harness",
+      "Edits in your clone",
       "Behind",
       "Unknown",
       "In sync",
@@ -361,9 +361,9 @@ describe("TARGET_CHIPS", () => {
       },
       { word: "Not updated", family: "attention", covers: ["Not updated"] },
       {
-        word: "Edits in the Harness",
+        word: "Edits in your clone",
         family: "neutral",
-        covers: ["Edits in the Harness"],
+        covers: ["Edits in your clone"],
       },
       { word: "Behind", family: "attention", covers: ["Behind"] },
     ]);
@@ -429,7 +429,7 @@ describe("worstFolderReading", () => {
 });
 
 describe("targetRank", () => {
-  it("sorts Edits in the Harness above In sync, and a target without a reading last", () => {
+  it("sorts Edits in your clone above In sync, and a target without a reading last", () => {
     const held = targetStatus({
       indicator: "ok",
       editsInHarness: true,

@@ -195,7 +195,7 @@ describe("Deploy-state pane — a running retry", () => {
 });
 
 describe("Deploy-state pane — a failed retry", () => {
-  it("names the target's Edits in the Harness when a retry is refused over edited copies", async () => {
+  it("names the target's Edits in your clone when a retry is refused over edited copies", async () => {
     stubRetries(
       "update",
       [failed("deployed-diverged-from-lock")],
@@ -209,9 +209,7 @@ describe("Deploy-state pane — a failed retry", () => {
     );
 
     const notice = await within(pane).findByRole("alert");
-    expect(
-      within(notice).getByText("Edits in the Harness"),
-    ).toBeInTheDocument();
+    expect(within(notice).getByText("Edits in your clone")).toBeInTheDocument();
     expect(
       within(notice).getByText(
         sentence(

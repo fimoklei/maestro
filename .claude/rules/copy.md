@@ -249,4 +249,10 @@ Import report row: the process told instead of the consequence
 Import report row: a filler word
   Rejected  To replace it anyway, select Import local edits again.
   Approved  To replace it, select Import local edits again.
+
+Status reading: a place the check never reads
+  Rejected  Edits in the Harness / These edits are in the Harness but not in
+            a release yet.
+  Approved  Edits in your clone / Your clone of the Harness contains these
+            edits, but the latest release doesn't.
 ```

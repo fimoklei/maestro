@@ -184,8 +184,8 @@ const COPY_CHIPS = {
     hint: "Files changed after deployment.",
   },
   "edits-in-harness": {
-    label: "Edits in the Harness",
-    hint: "These edits are in the Harness but not in a release yet.",
+    label: "Edits in your clone",
+    hint: "Your clone of the Harness contains these edits, but the latest release doesn't.",
   },
   "hand-made-folder": {
     label: "Hand-made skill folder",

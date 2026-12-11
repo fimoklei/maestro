@@ -194,10 +194,10 @@ describe("copyChipText", () => {
     });
   });
 
-  it("names Edits in the Harness and says the edits await a release", () => {
+  it("names Edits in your clone and says the edits await a release", () => {
     expect(releaseHeadCopy.copyChipText("edits-in-harness")).toEqual({
-      label: "Edits in the Harness",
-      hint: "These edits are in the Harness but not in a release yet.",
+      label: "Edits in your clone",
+      hint: "Your clone of the Harness contains these edits, but the latest release doesn't.",
     });
   });
 });

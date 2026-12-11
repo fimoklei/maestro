@@ -138,7 +138,7 @@ describe("bulkRemoveTargets", () => {
         ready(repo("/dev/a"), ["tdd"], "/dev/a", "v1.0.0", "edits-in-harness"),
         ready(repo("/dev/b"), ["tdd"], "/dev/b", "v1.0.0", "local-edits"),
       ]).map((entry) => entry.mark?.word),
-    ).toEqual(["Edits in the Harness", "Local edits"]);
+    ).toEqual(["Edits in your clone", "Local edits"]);
   });
 
   it("marks the folded global target with the worst mark among its tools", () => {

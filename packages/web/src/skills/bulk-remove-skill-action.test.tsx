@@ -770,7 +770,7 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("/dev/acme-webEdits in the Harness");
+    expect(dialog).toHaveTextContent("/dev/acme-webEdits in your clone");
     expect(dialog).toHaveTextContent("globalOther skills have local edits");
     expect(dialog).toHaveTextContent("/dev/acme-apiLocal edits");
   });
@@ -1102,7 +1102,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
     );
   });
 
-  it("names a refused copy Edits in the Harness where the detail pane does", async () => {
+  it("names a refused copy Edits in your clone where the detail pane does", async () => {
     stubServer({
       preflight: () =>
         jsonResponse(
@@ -1118,7 +1118,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
     const refused = await screen.findByRole("group", {
       name: "✕ Can't be removed · 1",
     });
-    expect(refused).toHaveTextContent("/dev/acme-webEdits in the Harness");
+    expect(refused).toHaveTextContent("/dev/acme-webEdits in your clone");
     expect(screen.getByRole("dialog")).toHaveTextContent(LOCAL_CHANGES_NEXT);
   });
 

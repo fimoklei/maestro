@@ -79,13 +79,14 @@ describe("statusCard", () => {
         statusCard(
           row({
             head: ON_LATEST,
-            status: reading("Edits in the Harness", "neutral"),
+            status: reading("Edits in your clone", "neutral"),
           }),
           COMPARED,
         ),
       ),
     ).toEqual({
-      reason: "These edits are in the Harness but not in a release yet.",
+      reason:
+        "Your clone of the Harness contains these edits, but the latest release doesn't.",
       readAge: "Read just now",
     });
   });
@@ -454,7 +455,7 @@ describe("local edits on a target", () => {
 });
 
 describe("edits the Harness holds on a target", () => {
-  it("reads a repository whose edits the Harness holds as Edits in the Harness", () => {
+  it("reads a repository whose edits the Harness holds as Edits in your clone", () => {
     const read = (primitives: DeployedPrimitive[]) => ({
       data: { primitives, skipped: [], releaseHead: ON_LATEST },
       isError: false,
@@ -468,7 +469,7 @@ describe("edits the Harness holds on a target", () => {
           syncedDrift,
         ),
       ),
-    ).toBe("– Edits in the Harness");
+    ).toBe("– Edits in your clone");
     expect(
       words(
         repoRow(
@@ -494,10 +495,10 @@ describe("edits the Harness holds on a target", () => {
       false,
     );
     expect(folderMarks(held)).toEqual([
-      ["~/.claude/skills", "– Edits in the Harness"],
+      ["~/.claude/skills", "– Edits in your clone"],
       ["~/.agents/skills", "✓ In sync"],
     ]);
-    expect(held && words(held)).toBe("– Edits in the Harness");
+    expect(held && words(held)).toBe("– Edits in your clone");
 
     const [mixed] = globalRows(
       globalRead([
@@ -509,7 +510,7 @@ describe("edits the Harness holds on a target", () => {
     );
     expect(folderMarks(mixed)).toEqual([
       ["~/.claude/skills", "⚠ Local edits"],
-      ["~/.agents/skills", "– Edits in the Harness"],
+      ["~/.agents/skills", "– Edits in your clone"],
     ]);
     expect(mixed && words(mixed)).toBe("⚠ Local edits");
   });

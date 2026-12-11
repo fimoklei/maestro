@@ -1068,17 +1068,17 @@ describe("a deploy, Update target or retry refused over local edits", () => {
     });
   });
 
-  it("names Edits in the Harness on a deploy and a retry", () => {
+  it("names Edits in your clone on a deploy and a retry", () => {
     const harness = SKILL_MARKS["edits-in-harness"];
     expect(deployNotice(edited, harness)).toEqual({
-      label: "Edits in the Harness",
+      label: "Edits in your clone",
       message:
         "Deploy this skill again to replace the edits with the latest release.",
     });
     expect(
       retryNotice(edited, { kind: "update", release: "v1.0.0" }, harness),
     ).toEqual({
-      label: "Edits in the Harness",
+      label: "Edits in your clone",
       message:
         "Nothing was changed. Undo the edits in the deployed files, then select Retry update again.",
     });
@@ -1102,11 +1102,11 @@ describe("a single-target removal refused over local edits", () => {
       },
     ],
     [
-      "Edits in the Harness",
+      "Edits in your clone",
       "deployed-diverged-from-lock",
       SKILL_MARKS["edits-in-harness"],
       {
-        label: "Edits in the Harness",
+        label: "Edits in your clone",
         message:
           "The skill wasn't removed. First select Deploy skill to restore the released files.",
       },

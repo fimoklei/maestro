@@ -80,7 +80,7 @@ describe("skill list rows", () => {
       ["show-me", "Missing", 1, false],
       ["ship", "Not updated", 2, false],
       ["commit", "Local edits", 0, false],
-      ["held", "Edits in the Harness", 7, false],
+      ["held", "Edits in your clone", 7, false],
       ["made", "Hand-made skill folder", 3, false],
     ]);
   });

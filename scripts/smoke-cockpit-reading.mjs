@@ -38,7 +38,7 @@ const HELD_WORDS = [
   ["localEdits", "Local edits"],
   ["missing", "Skills missing"],
   ["notUpdated", "Not updated"],
-  ["editsInHarness", "Edits in the Harness"],
+  ["editsInHarness", "Edits in your clone"],
 ];
 
 const TARGET_WORDS = [
@@ -107,7 +107,7 @@ function skillMark(primitive, drift) {
   if (primitive.copy === "hand-made-folder") return "Hand-made skill folder";
   if (primitive.copy === "unverified") return "Unverified";
   const held =
-    primitive.copy === "edits-in-harness" ? "Edits in the Harness" : null;
+    primitive.copy === "edits-in-harness" ? "Edits in your clone" : null;
   if (!("behind" in drift))
     return drift.reason === "unverified" ? "Unverified" : "Unknown";
   const reading = drift.behind.find(
