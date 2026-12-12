@@ -3,6 +3,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import { releaseWithdrawalChanges } from "./dialog-copy";
 import {
   harnessRegion,
   installHarnessHooks,
@@ -14,6 +16,7 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import type { ReleaseWithdrawalChecked } from "./use-harness";
 
 installHarnessHooks();
 
@@ -69,7 +72,7 @@ describe("Harness withdraw from release", () => {
     const dialog = await openWithdrawal();
 
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         sentence(
           "This takes the edit to code-review out of the next release on GitHub.",
         ),
@@ -87,6 +90,31 @@ describe("Harness withdraw from release", () => {
     );
     expect(within(dialog).queryByText("Changes not yet proposed")).toBeNull();
     expect(withdrawals).toEqual([]);
+  });
+
+  it("states the text for the effect its check returned", async () => {
+    stubHarnessServer({
+      read: { body: MERGED },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          effect: "brings-back",
+        } satisfies ReleaseWithdrawalChecked,
+      },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    expect(
+      await within(dialog).findByText(
+        sentence(
+          plainText(
+            releaseWithdrawalChanges("code-review", "brings-back", null),
+          ),
+        ),
+      ),
+    ).toBeVisible();
   });
 
   it("sends the confirmation it was given, then selects the row under Pending proposal", async () => {
@@ -246,7 +274,10 @@ describe("Harness withdraw from release", () => {
     stubHarnessServer({
       read: { body: MERGED },
       releaseWithdrawalCheck: {
-        body: { confirmation: "token-1" },
+        body: {
+          confirmation: "token-1",
+          effect: "reverts",
+        } satisfies ReleaseWithdrawalChecked,
         heldUntil: new Promise<void>((resolve) => (answer = resolve)),
       },
     });

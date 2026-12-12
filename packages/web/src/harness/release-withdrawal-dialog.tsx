@@ -1,9 +1,11 @@
+import type { ReleaseWithdrawalEffect } from "@maestro/core";
 import { WITHDRAW_FROM_RELEASE } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import {
-  listReleaseWithdrawalBody,
+  listReleaseWithdrawalChanges,
   RELEASE_WITHDRAWAL_CHECKING,
-  releaseWithdrawalBody,
+  releaseWithdrawalChanges,
+  releaseWithdrawalStays,
   releaseWithdrawalTitle,
 } from "./dialog-copy";
 import { HarnessConfirmation } from "./harness-confirmation";
@@ -13,19 +15,20 @@ import { rowWords } from "./item-words";
 /** The confirmation's own read: ready, or why it refused. */
 export type ReleaseWithdrawalCheck =
   | { kind: "checking" }
-  | { kind: "read" }
+  | { kind: "read"; effect: ReleaseWithdrawalEffect }
   | { kind: "refused"; notice: NoticeContent };
 
-const bodyOf = ({
-  type,
-  name,
-  change,
-  previousName,
-  mergedRequest,
-}: ReleaseWithdrawalTarget) =>
-  type === "categories"
-    ? listReleaseWithdrawalBody(change, mergedRequest)
-    : releaseWithdrawalBody(type, name, change, previousName);
+const changesOf = (
+  { type, name, previousName, mergedRequest }: ReleaseWithdrawalTarget,
+  effect: ReleaseWithdrawalEffect,
+) => {
+  if (type !== "categories") {
+    return releaseWithdrawalChanges(name, effect, previousName);
+  }
+  return effect === "renames-back"
+    ? null
+    : listReleaseWithdrawalChanges(effect, mergedRequest);
+};
 
 // The confirmation a withdrawal from release takes before Maestro pushes to
 // GitHub (#1729). Presentational — the host owns the read and the mutation.
@@ -44,8 +47,7 @@ export function ReleaseWithdrawalDialog({
   withdrawing: boolean;
   withdrawError: NoticeContent | null;
 }) {
-  const { type, name, path } = target;
-  const body = bodyOf(target);
+  const { type, name, path, change } = target;
   return (
     <HarnessConfirmation
       type={type}
@@ -62,8 +64,10 @@ export function ReleaseWithdrawalDialog({
       failure={
         withdrawError ?? (check.kind === "refused" ? check.notice : null)
       }
-      changes={body.changes}
-      stays={body.stays}
+      changes={check.kind === "read" ? changesOf(target, check.effect) : null}
+      stays={
+        type === "categories" ? null : releaseWithdrawalStays(type, change)
+      }
       facts={[{ label: rowWords(type).Holder, value: path }]}
       checking={check.kind === "checking" ? RELEASE_WITHDRAWAL_CHECKING : null}
       loadNotice={null}

@@ -188,79 +188,79 @@ This deletes the proposal branch on GitHub. Your categories stay as they are.
 
 Withdraw testing from release
 
-## Withdraw from release body · skill · addition
+## Withdraw from release body · takes-out
 
 This takes testing out of the next release on GitHub.
+
+## Withdraw from release body · reverts
+
+This takes the edit to testing out of the next release on GitHub.
+
+## Withdraw from release body · brings-back
+
+This takes the deletion of testing out of the next release on GitHub.
+
+## Withdraw from release body · renames-back
+
+This takes testing out of the next release on GitHub. tdd returns to the next release.
+
+## Withdraw from release body · renames-back · old name unknown
+
+This takes testing out of the next release on GitHub.
+
+## Withdraw from release stays · skill · addition
 
 The skill in your clone stays as it is. If your clone contains this addition, it moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release body · skill · edit
-
-This takes the edit to testing out of the next release on GitHub.
+## Withdraw from release stays · skill · edit
 
 The skill in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release body · skill · deletion
-
-This takes the deletion of testing out of the next release on GitHub.
+## Withdraw from release stays · skill · deletion
 
 Your clone stays as it is. If your clone contains this deletion, it moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release body · skill · rename
-
-This takes testing out of the next release on GitHub. tdd returns to the next release.
+## Withdraw from release stays · skill · rename
 
 The skill in your clone stays as it is. If your clone contains this rename, it moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release body · prompt · addition
-
-This takes testing out of the next release on GitHub.
+## Withdraw from release stays · prompt · addition
 
 The prompt in your clone stays as it is. If your clone contains this addition, it moves to Pending proposal.
 
-## Withdraw from release body · prompt · edit
-
-This takes the edit to testing out of the next release on GitHub.
+## Withdraw from release stays · prompt · edit
 
 The prompt in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal.
 
-## Withdraw from release body · prompt · deletion
-
-This takes the deletion of testing out of the next release on GitHub.
+## Withdraw from release stays · prompt · deletion
 
 Your clone stays as it is. If your clone contains this deletion, it moves to Pending proposal.
 
-## Withdraw from release body · prompt · rename
-
-This takes testing out of the next release on GitHub. tdd returns to the next release.
+## Withdraw from release stays · prompt · rename
 
 The prompt in your clone stays as it is. If your clone contains this rename, it moves to Pending proposal.
 
-## Withdraw from release body · skill · rename · old name unknown
-
-This takes testing out of the next release on GitHub.
-
-## Withdraw categories from release body · addition · merged pull request known
+## Withdraw categories from release body · takes-out · merged pull request known
 
 This takes every categories change merged since the latest release out of the next release on GitHub, including pull request #45. The latest release has no categories, so the next release then has none either.
 
-## Withdraw categories from release body · addition · no merged pull request known
+## Withdraw categories from release body · takes-out · no merged pull request known
 
 This takes every categories change merged since the latest release out of the next release on GitHub. The latest release has no categories, so the next release then has none either.
 
-## Withdraw categories from release body · edit · merged pull request known
+## Withdraw categories from release body · reverts · merged pull request known
 
 This takes every categories change merged since the latest release out of the next release on GitHub, including pull request #45.
 
-## Withdraw categories from release body · edit · no merged pull request known
+## Withdraw categories from release body · reverts · no merged pull request known
 
 This takes every categories change merged since the latest release out of the next release on GitHub.
 
-## Withdraw categories from release body · deletion · merged pull request known
+## Withdraw categories from release body · brings-back · merged pull request known
 
 This takes the deletion of the categories file out of the next release on GitHub.
 
-## Withdraw categories from release body · deletion · no merged pull request known
+## Withdraw categories from release body · brings-back · no merged pull request known
 
 This takes the deletion of the categories file out of the next release on GitHub.
 
