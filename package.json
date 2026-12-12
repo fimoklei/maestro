@@ -39,7 +39,6 @@
     "comment-ratchet": "node scripts/comment-ratchet.mjs",
     "typed-response-ratchet": "node scripts/typed-response-ratchet.mjs",
     "copy-catalogue-ratchet": "node scripts/copy-catalogue-ratchet.mjs",
-    "copy-catalogue-ratchet:regenerate": "node scripts/copy-catalogue-ratchet.mjs --regenerate",
     "copy-guard": "node scripts/copy-guard.mjs",
     "copy:update": "vitest run --project web copy --update",
     "copy:print": "node scripts/copy-print.mjs",

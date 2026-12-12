@@ -220,7 +220,7 @@ describe("copy catalogue ratchet", () => {
     });
   });
 
-  it("--regenerate writes the tree's counts, raising them too", () => {
+  it("offers no flag that raises the baseline", () => {
     plantCatalogue();
     plant(
       FLOW,
@@ -228,9 +228,9 @@ describe("copy catalogue ratchet", () => {
     );
     baseline({ [FLOW]: 1 });
 
-    expect(run("--regenerate").status).toBe(0);
+    expect(run("--regenerate").status).toBe(1);
     expect(JSON.parse(readFileSync(join(root, BASELINE), "utf8"))).toEqual({
-      [FLOW]: 2,
+      [FLOW]: 1,
     });
   });
 });

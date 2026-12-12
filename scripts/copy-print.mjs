@@ -1,26 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 function catalogues(root) {
   const packages = join(root, "packages");
-  let names;
-  try {
-    names = readdirSync(packages);
-  } catch {
-    return [];
-  }
-  return names
-    .flatMap((name) => {
-      const src = join(packages, name, "src");
-      try {
-        return readdirSync(src, { recursive: true, encoding: "utf8" })
-          .filter((file) => file.endsWith(".copy.md"))
-          .map((file) => join(src, file));
-      } catch {
-        return [];
-      }
-    })
+  return readdirSync(packages, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(packages, entry.name, "src"))
+    .filter((src) => existsSync(src))
+    .flatMap((src) =>
+      readdirSync(src, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".copy.md"))
+        .map((file) => join(src, file)),
+    )
     .sort();
 }
 

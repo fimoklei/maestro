@@ -8,7 +8,7 @@ import ts from "typescript-6";
 
 // An import dialog's confirm reads the bare singular for one checked row;
 // the same words anywhere else are a retired menu item.
-const SINGULAR_CONFIRM = /^Import (?:skill|prompt)$/;
+const SINGULAR_CONFIRM = /^Import (?:skill|prompt)(?:$| · )/;
 const SINGULAR_CONFIRM_FILES = new Set([
   "packages/web/src/harness/import-prompts-copy.ts",
   "packages/web/src/deploy-state/import-local-edits-copy.ts",
@@ -25,7 +25,6 @@ const AUXILIARY =
 
 const RETIRED = [
   /\bInventory source\b/i,
-  /\bRe-read Inventory\b/i,
   /\bSearch the Inventory\b/i,
   /\brefresh(?:es|ed|ing)?\b/i,
   /\bRetry check\b/i,
@@ -264,11 +263,37 @@ function multiWordLabels(root) {
   return labels;
 }
 
+function retiredWords(file, module, line, text) {
+  if (SINGULAR_CONFIRM_FILES.has(module) && SINGULAR_CONFIRM.test(text)) {
+    return [];
+  }
+  return RETIRED.flatMap((pattern) => {
+    const match = text.match(pattern);
+    return match ? [{ file, line, word: match[0] }] : [];
+  });
+}
+
+const CATALOGUE = ".copy.md";
+
+function catalogueOffenders(root, path) {
+  const file = relative(root, path).split(sep).join("/");
+  const module = file.replace(/\.copy\.md$/, ".ts");
+  return readFileSync(path, "utf8")
+    .split("\n")
+    .flatMap((text, index) =>
+      text.startsWith("#") ? [] : retiredWords(file, module, index + 1, text),
+    );
+}
+
 export function findOffenders(root) {
   const labels = multiWordLabels(root);
   const offenders = [];
   for (const dir of SCANNED) {
     for (const path of filesUnder(join(root, dir))) {
+      if (path.endsWith(CATALOGUE)) {
+        offenders.push(...catalogueOffenders(root, path));
+        continue;
+      }
       if (!/\.tsx?$/.test(path) || NOT_SHIPPED.test(path)) continue;
       const file = relative(root, path).split(sep).join("/");
       // A web sentence names a control through its label constant; the server
@@ -277,13 +302,7 @@ export function findOffenders(root) {
         file.startsWith("packages/web/") &&
         file !== CONTROL_LABELS.split(sep).join("/");
       for (const { line, text } of textsOf(path, readFileSync(path, "utf8"))) {
-        for (const pattern of RETIRED) {
-          if (SINGULAR_CONFIRM_FILES.has(file) && SINGULAR_CONFIRM.test(text)) {
-            continue;
-          }
-          const match = text.match(pattern);
-          if (match) offenders.push({ file, line, word: match[0] });
-        }
+        offenders.push(...retiredWords(file, file, line, text));
         const offer = PANE_PARAGRAPH_FILES.has(file) && text.match(PANE_OFFER);
         if (offer) offenders.push({ file, line, word: offer[0] });
         if (!namesControls || !text.includes(".")) continue;

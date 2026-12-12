@@ -125,27 +125,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     args.find((arg) => !arg.startsWith("--")) ??
       join(dirname(fileURLToPath(import.meta.url)), ".."),
   );
-  if (args.includes("--regenerate")) {
-    writeBaseline(root);
-  } else {
-    const update = args.includes("--update");
-    const offenders = checkRatchet(root);
-    const stale = offenders.filter((line) => line.endsWith("(stale)"));
-    const grown = offenders.filter((line) => !line.endsWith("(stale)"));
-    for (const offender of update ? grown : offenders) console.log(offender);
+  const update = args.includes("--update");
+  const offenders = checkRatchet(root);
+  const stale = offenders.filter((line) => line.endsWith("(stale)"));
+  const grown = offenders.filter((line) => !line.endsWith("(stale)"));
+  for (const offender of update ? grown : offenders) console.log(offender);
 
-    if (grown.length > 0) {
-      console.error(
-        "copy-catalogue-ratchet: a test spells out a sentence from another module's copy catalogue. Take the sentence from the copy function instead.",
-      );
-      process.exitCode = 1;
-    } else if (update) {
-      writeBaseline(root);
-    } else if (stale.length > 0) {
-      console.error(
-        `copy-catalogue-ratchet: ${stale.length} files have fewer catalogue sentences than the baseline. Run \`pnpm copy-catalogue-ratchet --update\` to lock the drop in.`,
-      );
-      process.exitCode = 1;
-    }
+  if (grown.length > 0) {
+    console.error(
+      "copy-catalogue-ratchet: a test spells out a sentence from another module's copy catalogue. Take the sentence from the copy function instead.",
+    );
+    process.exitCode = 1;
+  } else if (update) {
+    writeBaseline(root);
+  } else if (stale.length > 0) {
+    console.error(
+      `copy-catalogue-ratchet: ${stale.length} files have fewer catalogue sentences than the baseline. Run \`pnpm copy-catalogue-ratchet --update\` to lock the drop in.`,
+    );
+    process.exitCode = 1;
   }
 }

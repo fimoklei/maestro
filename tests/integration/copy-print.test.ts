@@ -38,6 +38,10 @@ describe("copy print", () => {
     );
   });
 
+  it("fails on a tree it cannot read rather than printing nothing", () => {
+    expect(() => printCatalogues(join(root, "missing"))).toThrow();
+  });
+
   it("prints the catalogues of the repo it is run in", () => {
     plant(
       "packages/web/src/harness/dialog-copy.copy.md",
