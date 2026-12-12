@@ -39,6 +39,8 @@
     "comment-ratchet": "node scripts/comment-ratchet.mjs",
     "typed-response-ratchet": "node scripts/typed-response-ratchet.mjs",
     "copy-guard": "node scripts/copy-guard.mjs",
+    "copy:update": "vitest run --project web copy --update",
+    "copy:print": "node scripts/copy-print.mjs",
     "design-guard": "node scripts/design-guard.mjs",
     "impeccable-guard": "node scripts/impeccable-guard.mjs",
     "rules-guard": "node scripts/rules-guard.mjs",
