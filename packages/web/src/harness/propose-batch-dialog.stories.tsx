@@ -78,7 +78,6 @@ export const Confirming: Story = {
   },
 };
 
-// Two items landed, one pull request missing; the third is in progress.
 export const Filling: Story = {
   args: {
     step: {
@@ -97,6 +96,14 @@ export const Filling: Story = {
           name: "commit-message",
           ok: false,
           error: "promote-failed",
+        },
+        {
+          type: "skill",
+          name: "tdd",
+          ok: true,
+          branch: "maestro/tdd",
+          compareUrl: "",
+          pullRequest: { state: "missing", gh: "available" },
         },
       ],
     },
