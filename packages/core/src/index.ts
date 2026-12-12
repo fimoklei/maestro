@@ -254,6 +254,7 @@ export {
 export type { PendingMovement } from "./harness/release-delta";
 export type { ReleaseBlock } from "./harness/release-readiness";
 export { RELEASE_TAG_PATTERN } from "./harness/release-tag";
+export type { ReleaseWithdrawalEffect } from "./harness/release-withdrawal-effect";
 export {
   type HarnessSkillTree,
   ReleasedContentReader,

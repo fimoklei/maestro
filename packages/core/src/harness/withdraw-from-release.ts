@@ -16,6 +16,10 @@ import type {
   WithdrawalPushOutcome,
   WorktreeAmbiguity,
 } from "./read-harness-state";
+import {
+  type ReleaseWithdrawalEffect,
+  releaseWithdrawalEffect,
+} from "./release-withdrawal-effect";
 
 export type WithdrawFromReleaseError =
   | "not-configured"
@@ -33,7 +37,7 @@ export type WithdrawFromReleaseError =
   | "withdraw-failed";
 
 export type WithdrawFromReleaseCheck =
-  | { ok: true; confirmation: string }
+  | { ok: true; confirmation: string; effect: ReleaseWithdrawalEffect }
   | { ok: false; error: WithdrawFromReleaseError };
 
 export type WithdrawFromReleaseResult =
@@ -56,6 +60,7 @@ type WithdrawalPlan = {
   names: ProposalSubject[];
   selected: string;
   confirmation: string;
+  effect: ReleaseWithdrawalEffect;
   defaultBranch: string;
   tip: string;
   release: string | null;
@@ -119,7 +124,7 @@ export class WithdrawFromRelease {
     const plan = await this.readPlan(root, subject);
     return "error" in plan
       ? { ok: false, error: plan.error }
-      : { ok: true, confirmation: plan.confirmation };
+      : { ok: true, confirmation: plan.confirmation, effect: plan.effect };
   }
 
   async execute(
@@ -206,8 +211,18 @@ export class WithdrawFromRelease {
     if (held === null || atDefault === null) {
       return { error: "no-answer" };
     }
+    const effect = releaseWithdrawalEffect(
+      names.map((_, at) => ({
+        latest: held[at] ?? null,
+        next: atDefault[at] ?? null,
+      })),
+    );
+    if (effect === null) {
+      return { error: "not-pending-release" };
+    }
     const seen = [
       tip,
+      effect,
       ...names.map((name, at) => [
         subjectKey(name),
         held[at] ?? null,
@@ -221,6 +236,7 @@ export class WithdrawFromRelease {
       confirmation: createHash("sha256")
         .update(JSON.stringify(seen))
         .digest("hex"),
+      effect,
       defaultBranch: facts.defaultBranch,
       tip,
       release,

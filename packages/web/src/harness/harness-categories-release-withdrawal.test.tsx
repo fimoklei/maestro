@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
+import { listReleaseWithdrawalChanges } from "./dialog-copy";
 import {
   installHarnessHooks,
   openPane,
@@ -13,6 +14,7 @@ import {
   withStages,
 } from "./harness-flow-fixture";
 import { stageRow } from "./stage-row-fixture";
+import type { ReleaseWithdrawalChecked } from "./use-harness";
 
 installHarnessHooks();
 
@@ -88,7 +90,7 @@ describe("Withdraw from release on the Categories row", () => {
     const dialog = await openWithdrawal();
 
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         sentence(
           "This takes every categories change merged since the latest release out of the next release on GitHub, including pull request #45.",
         ),
@@ -100,6 +102,27 @@ describe("Withdraw from release on the Categories row", () => {
     expect(withdrawals).toEqual([]);
   });
 
+  it("states the text for the effect its check returned", async () => {
+    stubHarnessServer({
+      read: { body: merged() },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          effect: "brings-back",
+        } satisfies ReleaseWithdrawalChecked,
+      },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    expect(
+      await within(dialog).findByText(
+        sentence(listReleaseWithdrawalChanges("brings-back", 45)),
+      ),
+    ).toBeVisible();
+  });
+
   it("leaves the pull request out where none is known", async () => {
     stubHarnessServer({ read: { body: merged({ mergedRequest: null }) } });
     renderHarness();
@@ -107,7 +130,7 @@ describe("Withdraw from release on the Categories row", () => {
     const dialog = await openWithdrawal();
 
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         sentence(
           "This takes every categories change merged since the latest release out of the next release on GitHub.",
         ),
@@ -118,13 +141,19 @@ describe("Withdraw from release on the Categories row", () => {
   it("names the deletion of the file where it was deleted by hand", async () => {
     stubHarnessServer({
       read: { body: merged({ change: "deletion", mergedRequest: null }) },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          effect: "brings-back",
+        } satisfies ReleaseWithdrawalChecked,
+      },
     });
     renderHarness();
 
     const dialog = await openWithdrawal();
 
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         sentence(
           "This takes the deletion of the categories file out of the next release on GitHub.",
         ),
@@ -146,12 +175,18 @@ describe("Withdraw from release on the Categories row", () => {
     async (mergedRequest, text) => {
       stubHarnessServer({
         read: { body: merged({ change: "addition", mergedRequest }) },
+        releaseWithdrawalCheck: {
+          body: {
+            confirmation: "token-1",
+            effect: "takes-out",
+          } satisfies ReleaseWithdrawalChecked,
+        },
       });
       renderHarness();
 
       const dialog = await openWithdrawal();
 
-      expect(within(dialog).getByText(sentence(text))).toBeVisible();
+      expect(await within(dialog).findByText(sentence(text))).toBeVisible();
     },
   );
 

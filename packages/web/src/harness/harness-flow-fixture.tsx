@@ -19,6 +19,7 @@ import { ToastHost } from "../ui/toast";
 import { HarnessView } from "./harness-view";
 import { rowWords } from "./item-words";
 import { stageRow as row } from "./stage-row-fixture";
+import type { ReleaseWithdrawalChecked } from "./use-harness";
 
 export { row };
 
@@ -230,7 +231,10 @@ export function stubHarnessServer(options: {
       }
       if (url === "/api/harness/release/withdraw/check") {
         const check = options.releaseWithdrawalCheck ?? {
-          body: { confirmation: "token-1" },
+          body: {
+            confirmation: "token-1",
+            effect: "reverts",
+          } satisfies ReleaseWithdrawalChecked,
         };
         await check.heldUntil;
         return jsonResponse(check.body, check.status);
