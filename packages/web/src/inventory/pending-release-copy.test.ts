@@ -1,48 +1,45 @@
 import type { PendingRelease, PrimitiveRef } from "@maestro/core";
-import { describe, expect, it } from "vitest";
-import { plainText } from "../ui/phrase";
-import { pendingReleaseLine } from "./pending-release-copy";
+import { describe, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
+import { pendingReleaseLine, stageFacts } from "./pending-release-copy";
 
 const waiting = (
   change: NonNullable<PendingRelease>["change"],
   renamedTo: string | null = null,
 ) => ({ change, renamedTo, defaultBranch: "main" });
 
-const line = (ref: PrimitiveRef, pending: ReturnType<typeof waiting>) =>
-  plainText(pendingReleaseLine(ref, pending));
+const REFS = [
+  { type: "prompt", name: "pr-review" },
+  { type: "skill", name: "tdd" },
+] as const satisfies readonly PrimitiveRef[];
+
+const CATALOGUE: readonly CopyExample[] = [
+  ...REFS.flatMap((ref) =>
+    (["edit", "deletion"] as const).map(
+      (change): CopyExample => [
+        `Pending release line · ${ref.type} · ${change}`,
+        pendingReleaseLine(ref, waiting(change)),
+      ],
+    ),
+  ),
+  [
+    "Pending release line · prompt · rename",
+    pendingReleaseLine(REFS[0], waiting("rename", "pr-check")),
+  ],
+  [
+    "Pending release line · skill · rename",
+    pendingReleaseLine(REFS[1], waiting("rename", "test-first")),
+  ],
+  [
+    "Stage facts · Pending release · edit",
+    stageFacts("pending-release", "edit").map(
+      ({ label, value }) => `${label}: ${value}`,
+    ),
+  ],
+];
 
 describe("the pending release sentence", () => {
-  it.each([
-    ["prompt", "pr-review"],
-    ["skill", "tdd"],
-  ] as const)(
-    "asks for a release of a %s's change and deletion",
-    (type, name) => {
-      expect(line({ type, name }, waiting("edit"))).toBe(
-        "Select Create a release on the Harness screen to publish the change.",
-      );
-      expect(line({ type, name }, waiting("deletion"))).toBe(
-        "Select Create a release on the Harness screen to publish the deletion.",
-      );
-    },
-  );
-
-  it("names a prompt's new name in the next release", () => {
-    expect(
-      line(
-        { type: "prompt", name: "pr-review" },
-        waiting("rename", "pr-check"),
-      ),
-    ).toBe(
-      "This prompt was renamed to pr-check in the next release. Select Create a release on the Harness screen to publish it.",
-    );
-  });
-
-  it("names a skill's new name in the next release", () => {
-    expect(
-      line({ type: "skill", name: "tdd" }, waiting("rename", "test-first")),
-    ).toBe(
-      "This skill was renamed to test-first in the next release. Select Create a release on the Harness screen to publish it.",
-    );
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 });

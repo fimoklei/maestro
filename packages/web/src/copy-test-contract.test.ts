@@ -7,10 +7,6 @@ const SRC = import.meta.dirname;
 const UNPINNED_YET = [
   "deploy-state/hand-made-notice-copy.ts",
   "deploy-state/linked-notice-copy.ts",
-  "harness/import-notice-copy.ts",
-  "harness/local-deletion-copy.ts",
-  "harness/release-withdrawal-notice-copy.ts",
-  "harness/withdraw-notice-copy.ts",
   "ui/category-menu-copy.ts",
   "ui/github-link-copy.ts",
   "ui/view-options-copy.ts",
