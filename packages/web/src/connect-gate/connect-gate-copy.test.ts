@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
   CLONE_HINT,
   CLONE_LABEL,
@@ -19,63 +20,47 @@ import {
   WELCOME_TITLE,
 } from "./connect-gate-copy";
 
+const COPY_FAILURES = [
+  "no-harness-categories",
+  "harness-categories-unread",
+  null,
+] as const;
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["Welcome title", WELCOME_TITLE],
+  ["Welcome body", WELCOME_BODY],
+  ["Connect Harness button", CONNECT_HARNESS],
+  ["Connect title", CONNECT_TITLE],
+  ["Path field label", PATH_LABEL],
+  ["Clone hint", CLONE_HINT],
+  ["Clone wait", CLONE_WAIT],
+  ["Clone folder label", CLONE_LABEL],
+  ["Connected title", CONNECTED_TITLE],
+  ["Continue to the first view", CONTINUE_TO_FIRST_VIEW],
+  ["Created title", CREATED_TITLE],
+  ["Continue to Harness", CONTINUE_TO_HARNESS],
+  ["Connected message · several items", connectedMessage(7)],
+  ["Connected message · one item", connectedMessage(1)],
+  ["Connected message · count unread", connectedMessage(null)],
+  ["Private Harness access", PRIVATE_HARNESS_ACCESS],
+  ["No skills yet", NO_SKILLS_YET],
+  ["Copy categories later hint", COPY_LATER_HINT],
+  ...COPY_FAILURES.map(
+    (code): CopyExample => [
+      `Copy failed · ${code ?? "other cause"}`,
+      connectCopyFailed(code),
+    ],
+  ),
+];
+
 describe("connect gate copy", () => {
-  it("names the Harness on the welcome screen", () => {
-    expect(WELCOME_TITLE).toBe("No Harness connected");
-    expect(WELCOME_BODY).toBe(
-      "Connect a Harness to see its skills, hooks and MCP servers.",
-    );
-    expect(CONNECT_HARNESS).toBe("Connect Harness");
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 
-  it("titles the connect screen and its fields", () => {
-    expect(CONNECT_TITLE).toBe("Connect a Harness");
-    expect(PATH_LABEL).toBe("Harness folder or GitHub URL");
-    expect(CLONE_HINT).toBe(
-      "Maestro adds one new folder here and changes nothing else.",
-    );
-    expect(CLONE_WAIT).toBe("Cloning can take a minute.");
-    expect(CLONE_LABEL).toBe("Folder for the Harness");
-  });
-
-  it("titles a finished connect and names the way on", () => {
-    expect(CONNECTED_TITLE).toBe("Harness connected");
-    expect(CONTINUE_TO_FIRST_VIEW).toBe("Continue to Skills");
-    expect(CREATED_TITLE).toBe("Harness created");
-    expect(CONTINUE_TO_HARNESS).toBe("Continue to Harness");
-  });
-
-  it("states what a connect made ready, with the item count", () => {
-    expect(connectedMessage(7)).toBe("7 items are ready in the Inventory.");
-    expect(connectedMessage(1)).toBe("1 item is ready in the Inventory.");
-    // An unread count is left out rather than shown as zero (#841).
-    expect(connectedMessage(null)).toBe(
-      "The Harness is ready in the Inventory.",
-    );
-  });
-
-  it("offers the Harness categories and states a failed copy", () => {
-    expect(COPY_LATER_HINT).toBe(
-      "You can also copy them later in Categories in Settings.",
-    );
-    expect(connectCopyFailed("no-harness-categories")).toEqual({
-      level: "error",
-      label: "Couldn't copy Harness categories",
-      message:
-        "The latest Harness release has no categories Maestro can copy. You can add your own in Categories in Settings.",
-    });
-    expect(connectCopyFailed("harness-categories-unread").message).toBe(
-      "Maestro couldn't read the latest Harness release. You can copy the categories later in Categories in Settings.",
-    );
-    expect(connectCopyFailed(null).message).toBe(
-      "You can copy them later in Categories in Settings.",
-    );
-  });
-
-  it("warns about private access and states an empty scaffold", () => {
-    expect(PRIVATE_HARNESS_ACCESS).toBe(
-      "Teammates need their own GitHub and APM access to a private Harness.",
-    );
-    expect(NO_SKILLS_YET).toBe("It has no skills yet.");
+  it("states a failed categories copy as an error", () => {
+    for (const code of COPY_FAILURES) {
+      expect(connectCopyFailed(code).level).toBe("error");
+    }
   });
 });

@@ -1,41 +1,157 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
-import { plainText } from "../ui/phrase";
 import * as updateTargetCopy from "./update-target-copy";
 import {
+  ADDED_BY_THIS_DEPLOY,
+  CHANGED,
   CHECK_EVERY_BOX,
+  type ConsentKind,
   consentLabel,
   consentPlace,
+  consentRowName,
   consentSentence,
+  DISCARD_LOCAL_EDITS,
   KEEP_WORK_BY_IMPORTING,
+  LOADING_PREVIEW,
+  NEW_IN_THIS_RELEASE,
+  NO_CONTENT_CHANGES,
+  NOT_ADDED,
   outcomeDetail,
+  outcomeHeading,
+  REMOVED_BY_THIS_RELEASE,
+  RETRY_UPDATE,
   RETRY_UPDATE_STEP,
+  UNCHANGED,
+  type UnlandedState,
+  UPDATE_AGAIN,
+  UPDATE_INCOMPLETE,
+  UPDATE_INCOMPLETE_REASON,
   UPDATE_INCOMPLETE_SENTENCE,
   updateDescription,
+  updateDialogTitle,
 } from "./update-target-copy";
 
-describe("the Update target cause", () => {
-  it("keeps the approved sentence for a missing consent", () => {
-    expect(CHECK_EVERY_BOX).toBe("Check every box.");
+const RELEASES = { from: "v0.3.2", to: "v0.3.4" };
+const COUNTS = { changed: 2, removed: 1, unchanged: 3 };
+
+type DescriptionInput = Parameters<typeof updateDescription>[0];
+
+const description = (over: Partial<DescriptionInput> = {}) =>
+  updateDescription({
+    counts: COUNTS,
+    ...RELEASES,
+    writesTo: null,
+    notDetected: [],
+    becomesEmpty: false,
+    ...over,
   });
 
-  it("keeps the approved sentence for keeping local edits", () => {
-    expect(KEEP_WORK_BY_IMPORTING).toBe(
-      "To keep the edits instead, cancel this update and select Import local edits.",
-    );
-  });
+const DESCRIPTIONS: readonly [string, Partial<DescriptionInput>][] = [
+  ["updates and removes, on a repository", {}],
+  [
+    "Global writes two folders",
+    { writesTo: ["~/.claude/skills", "~/.agents/skills"] },
+  ],
+  ["Global writes one folder", { writesTo: ["~/.claude/skills"] }],
+  ["Global writes no folder", { writesTo: [] }],
+  [
+    "one tool not detected",
+    { writesTo: ["~/.claude/skills"], notDetected: ["Codex"] },
+  ],
+  [
+    "two tools not detected",
+    { writesTo: ["~/.claude/skills"], notDetected: ["Codex", "Cursor"] },
+  ],
+  [
+    "no folder written, one tool not detected",
+    { writesTo: [], notDetected: ["Codex"] },
+  ],
+  [
+    "target becomes empty",
+    {
+      counts: { changed: 0, removed: 3, unchanged: 0 },
+      writesTo: ["~/.claude/skills"],
+      notDetected: ["Codex"],
+      becomesEmpty: true,
+    },
+  ],
+  ["removes one skill", { counts: { changed: 0, removed: 1, unchanged: 4 } }],
+  [
+    "removes several skills",
+    { counts: { changed: 0, removed: 3, unchanged: 0 } },
+  ],
+  ["updates one skill", { counts: { changed: 1, removed: 0, unchanged: 0 } }],
+  [
+    "updates several skills",
+    { counts: { changed: 12, removed: 0, unchanged: 1 } },
+  ],
+  ["moves only", { counts: { changed: 0, removed: 0, unchanged: 5 } }],
+];
 
-  it("asks the Report to retry the update, and the notice to select Retry update", () => {
-    expect(RETRY_UPDATE_STEP).toBe("Retry the update to run it again.");
-    expect(UPDATE_INCOMPLETE_SENTENCE).toBe(
-      "The update is incomplete. Select Retry update to run the same release again.",
-    );
+const CONSENTS: readonly ConsentKind[] = ["discard", "unverified"];
+
+const UNLANDED: readonly UnlandedState[] = [
+  "not-updated",
+  "missing",
+  "not-removed",
+  "not-confirmed",
+];
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["Dialog title", updateDialogTitle("Global")],
+  ...DESCRIPTIONS.map(
+    ([label, over]): CopyExample => [
+      `Description · ${label}`,
+      description(over),
+    ],
+  ),
+  ["Section · added", ADDED_BY_THIS_DEPLOY],
+  ["Section · changed", CHANGED],
+  ["Section · removed", REMOVED_BY_THIS_RELEASE],
+  ["Section · unchanged", UNCHANGED],
+  ["Section · new in this release", NEW_IN_THIS_RELEASE],
+  ["Not added", NOT_ADDED],
+  ["No content changes", NO_CONTENT_CHANGES],
+  ["Discard local edits", DISCARD_LOCAL_EDITS],
+  ["Keep the edits by importing", KEEP_WORK_BY_IMPORTING],
+  ...CONSENTS.flatMap((kind): CopyExample[] => [
+    [
+      `Consent label · ${kind} · in a folder`,
+      consentLabel(kind, "~/.claude/skills"),
+    ],
+    [`Consent label · ${kind} · in a tool`, consentLabel(kind, "Codex")],
+    [`Consent label · ${kind} · no place`, consentLabel(kind, null)],
+    [`Consent sentence · ${kind}`, consentSentence(kind, "v0.3.4")],
+  ]),
+  ["Consent row · no tool", consentRowName({ name: "tdd", tool: null })],
+  ["Consent row · in a tool", consentRowName({ name: "tdd", tool: "codex" })],
+  ["Check every box", CHECK_EVERY_BOX],
+  ["Loading the preview", LOADING_PREVIEW],
+  ["Outcome heading · landed", outcomeHeading("v0.3.4", "landed")],
+  ["Outcome heading · failed", outcomeHeading("v0.3.4", "failed")],
+  ["Outcome heading · unconfirmed", outcomeHeading("v0.3.4", "unconfirmed")],
+  ...UNLANDED.flatMap((state) =>
+    [true, false].map(
+      (retry): CopyExample => [
+        `Outcome detail · ${state} · ${retry ? "retry offered" : "no retry"}`,
+        outcomeDetail(state, RELEASES, retry),
+      ],
+    ),
+  ),
+  ["Retry update", RETRY_UPDATE],
+  ["Retry update step", RETRY_UPDATE_STEP],
+  ["Update again", UPDATE_AGAIN],
+  ["Update incomplete", UPDATE_INCOMPLETE],
+  ["Update incomplete reason", UPDATE_INCOMPLETE_REASON],
+  ["Update incomplete sentence", UPDATE_INCOMPLETE_SENTENCE],
+];
+
+describe("Update target copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 });
-
-// Contract tests: the words live once, in the copy module and the rendered
-// tests of the Update target dialog, its outcome report and the target pane.
-// These prove the rules every sentence keeps.
 
 describe("Update target copy that names a control", () => {
   const sentences = Object.entries(updateTargetCopy).flatMap(
@@ -52,187 +168,28 @@ describe("Update target copy that names a control", () => {
 });
 
 describe("a release in these sentences", () => {
-  const releases = { from: "v0.3.2", to: "v0.3.4" };
-
   it("is set apart where a failed skill stays at or loses it", () => {
-    expect(machineValues(outcomeDetail("not-updated", releases, true))).toEqual(
+    expect(machineValues(outcomeDetail("not-updated", RELEASES, true))).toEqual(
       ["v0.3.2"],
     );
-    expect(machineValues(outcomeDetail("not-removed", releases, true))).toEqual(
+    expect(machineValues(outcomeDetail("not-removed", RELEASES, true))).toEqual(
       ["v0.3.4"],
     );
   });
-});
 
-describe("the Update target description", () => {
-  const counts = { changed: 2, removed: 1, unchanged: 3 };
-  const releases = { from: "v0.3.2", to: "v0.3.4" };
-
-  it("states the change and the release move on a repository", () => {
-    const copy = updateDescription({
-      counts,
-      ...releases,
-      writesTo: null,
-      notDetected: [],
-      becomesEmpty: false,
-    });
-    expect(plainText(copy)).toBe(
-      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4.",
-    );
-    expect(machineValues(copy)).toEqual(["v0.3.2", "v0.3.4"]);
+  it("is set apart in the description, with each folder Global writes", () => {
+    expect(machineValues(description())).toEqual(["v0.3.2", "v0.3.4"]);
+    expect(
+      machineValues(
+        description({ writesTo: ["~/.claude/skills", "~/.agents/skills"] }),
+      ),
+    ).toEqual(["v0.3.2", "v0.3.4", "~/.claude/skills", "~/.agents/skills"]);
   });
 
-  it("names the folders Global writes to", () => {
-    const copy = updateDescription({
-      counts,
-      ...releases,
-      writesTo: ["~/.claude/skills", "~/.agents/skills"],
-      notDetected: [],
-      becomesEmpty: false,
-    });
-    expect(plainText(copy)).toBe(
-      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills and ~/.agents/skills.",
-    );
-    expect(machineValues(copy)).toEqual([
-      "v0.3.2",
+  it("is set apart in a discard consent", () => {
+    expect(machineValues(consentSentence("discard", "v0.3.4"))).toEqual([
       "v0.3.4",
-      "~/.claude/skills",
-      "~/.agents/skills",
     ]);
-  });
-
-  it("names one folder alone, and none when Global writes none", () => {
-    expect(
-      plainText(
-        updateDescription({
-          counts,
-          ...releases,
-          writesTo: ["~/.claude/skills"],
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe(
-      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills.",
-    );
-    expect(
-      plainText(
-        updateDescription({
-          counts,
-          ...releases,
-          writesTo: [],
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4.");
-  });
-
-  it("names each tool Global skips because it isn't detected", () => {
-    const writesTo = ["~/.claude/skills"];
-    expect(
-      plainText(
-        updateDescription({
-          counts,
-          ...releases,
-          writesTo,
-          notDetected: ["Codex"],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe(
-      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills only, because Codex isn't detected.",
-    );
-    expect(
-      plainText(
-        updateDescription({
-          counts,
-          ...releases,
-          writesTo,
-          notDetected: ["Codex", "Cursor"],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe(
-      "Updates 2 skills and removes 1, from release v0.3.2 to v0.3.4. Writes to ~/.claude/skills only, because Codex and Cursor aren't detected.",
-    );
-  });
-
-  it("states only the counts above zero", () => {
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 0, removed: 1, unchanged: 4 },
-          ...releases,
-          writesTo: null,
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Removes 1 skill, from release v0.3.2 to v0.3.4.");
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 0, removed: 3, unchanged: 0 },
-          ...releases,
-          writesTo: null,
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Removes 3 skills, from release v0.3.2 to v0.3.4.");
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 12, removed: 0, unchanged: 1 },
-          ...releases,
-          writesTo: null,
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Updates 12 skills, from release v0.3.2 to v0.3.4.");
-  });
-
-  it("states only that the target becomes Empty, without the folders", () => {
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 0, removed: 3, unchanged: 0 },
-          ...releases,
-          writesTo: ["~/.claude/skills"],
-          notDetected: ["Codex"],
-          becomesEmpty: true,
-        }),
-      ),
-    ).toBe(
-      "Removes 3 skills, from release v0.3.2 to v0.3.4. The target will become Empty.",
-    );
-  });
-
-  it("counts one skill and none", () => {
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 1, removed: 0, unchanged: 0 },
-          ...releases,
-          writesTo: null,
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Updates 1 skill, from release v0.3.2 to v0.3.4.");
-    expect(
-      plainText(
-        updateDescription({
-          counts: { changed: 0, removed: 0, unchanged: 5 },
-          ...releases,
-          writesTo: null,
-          notDetected: [],
-          becomesEmpty: false,
-        }),
-      ),
-    ).toBe("Moves from release v0.3.2 to v0.3.4.");
   });
 });
 
@@ -248,25 +205,5 @@ describe("a consent row", () => {
     );
     expect(consentPlace({ name: "tdd", tool: "codex" }, null)).toBe("Codex");
     expect(consentPlace({ name: "tdd", tool: null }, null)).toBeNull();
-  });
-
-  it("labels the consent by what it does and where, never the skill", () => {
-    expect(consentLabel("discard", "~/.claude/skills")).toBe(
-      "Discard local edits in ~/.claude/skills",
-    );
-    expect(consentLabel("discard", null)).toBe("Discard local edits");
-    expect(consentLabel("unverified", "Codex")).toBe(
-      "Overwrite unverified copy in Codex",
-    );
-    expect(consentLabel("unverified", null)).toBe("Overwrite unverified copy");
-  });
-
-  it("says what each consent costs", () => {
-    const discard = consentSentence("discard", "v0.3.4");
-    expect(plainText(discard)).toBe("Replaces the edits with release v0.3.4.");
-    expect(machineValues(discard)).toEqual(["v0.3.4"]);
-    expect(plainText(consentSentence("unverified", "v0.3.4"))).toBe(
-      "Maestro couldn't verify this copy.",
-    );
   });
 });

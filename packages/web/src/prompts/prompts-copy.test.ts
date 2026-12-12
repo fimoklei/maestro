@@ -1,76 +1,70 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { COPY_EXAMPLE } from "../ui/control-labels";
-import { plainText } from "../ui/phrase";
 import {
   COPY_PART_TEXT,
+  FINDING_LABEL,
+  NAME_NOT_VALID,
+  NAME_RULE,
   NO_FILTER_MATCH,
   NO_RELEASED_PROMPTS,
+  NO_SEARCH_MATCH,
   NOT_COPIED,
   nameNotValidNotice,
+  PATH_FACT,
   PROMPT_PARTS,
   PROMPT_PARTS_LABEL,
+  PROMPT_TEXT_HEADING,
+  PROMPTS_FACT,
   promptsFactValue,
+  SEARCH_LABEL,
+  SELECT_ALL_PROMPTS,
+  SELECT_PROMPTS,
+  selectPromptLabel,
 } from "./prompts-copy";
 
-// The approved sentences; the rendered tests of the Prompts screen show them
-// in place.
+const CATALOGUE: readonly CopyExample[] = [
+  ["Search label", SEARCH_LABEL],
+  ["Prompts fact", PROMPTS_FACT],
+  ["Prompts fact value · every prompt shown", promptsFactValue(3, 3)],
+  ["Prompts fact value · some prompts hidden", promptsFactValue(1, 3)],
+  ...(
+    [
+      ["no released prompts", NO_RELEASED_PROMPTS],
+      ["no search match", NO_SEARCH_MATCH],
+      ["no filter match", NO_FILTER_MATCH],
+    ] as const
+  ).flatMap(([state, { title, description }]): CopyExample[] => [
+    [`Empty table · ${state} · title`, title],
+    [`Empty table · ${state} · description`, description],
+  ]),
+  ["Finding label", FINDING_LABEL],
+  ["Name not valid", NAME_NOT_VALID],
+  ["Name rule", NAME_RULE],
+  ["Name not valid notice", nameNotValidNotice("Review_PR")],
+  ["Path fact", PATH_FACT],
+  ["Prompt text heading", PROMPT_TEXT_HEADING],
+  ...Object.entries(COPY_PART_TEXT).map(
+    ([part, label]): CopyExample => [`Copy icon · ${part}`, label],
+  ),
+  ["Prompt parts switch", PROMPT_PARTS_LABEL],
+  ...PROMPT_PARTS.map(
+    ({ value, label }): CopyExample => [`Prompt parts · ${value}`, label],
+  ),
+  ...Object.entries(NOT_COPIED).map(
+    ([part, notice]): CopyExample => [`Not copied · ${part}`, notice],
+  ),
+  ["Select prompts column", SELECT_PROMPTS],
+  ["Select all prompts", SELECT_ALL_PROMPTS],
+  ["Select one prompt", selectPromptLabel("pr-review")],
+];
+
 describe("Prompts copy", () => {
-  it("says how to begin: import prompts on the Harness screen", () => {
-    expect(NO_RELEASED_PROMPTS).toEqual({
-      title: "No released prompts yet",
-      description:
-        "Select Import prompts on the Harness screen to add prompts to the Harness.",
-    });
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 
-  it("says the way back is to clear the filters", () => {
-    expect(NO_FILTER_MATCH).toEqual({
-      title: "No prompts match the filters",
-      description: "Clear filters to show the prompts.",
-    });
-  });
-
-  it("names the part the browser refused to copy, as spec #1742 states it", () => {
-    expect(NOT_COPIED).toEqual({
-      text: {
-        label: "Prompt not copied",
-        message:
-          "The browser blocked the clipboard. Highlight the prompt text. Then copy it yourself.",
-      },
-      example: {
-        label: "Example not copied",
-        message:
-          "The browser blocked the clipboard. Highlight the example text. Then copy it yourself.",
-      },
-    });
-  });
-
-  it("names the block's copy icon after the part on show, and the example's menu item", () => {
-    expect(COPY_PART_TEXT).toEqual({
-      text: "Copy prompt text",
-      example: "Copy example text",
-    });
+  it("names the example's menu item", () => {
     expect(COPY_EXAMPLE).toBe("Copy example");
-  });
-
-  it("names the pane block's switch as spec #1742 states it", () => {
-    expect(PROMPT_PARTS_LABEL).toBe("Prompt or example");
-    expect(PROMPT_PARTS.map((each) => each.label)).toEqual([
-      "Prompt",
-      "Example",
-    ]);
-  });
-
-  it("words the Name not valid warning as spec #1590 states it", () => {
-    const notice = nameNotValidNotice("Review_PR");
-    expect(notice.label).toBe("Prompt name not valid");
-    expect(plainText(notice.message)).toBe(
-      "Rename Review_PR in your clone. Use lowercase letters, digits and single hyphens, like pr-review. Copy prompt still works.",
-    );
-  });
-
-  it("counts every prompt, or X of N once a search or filter hides one", () => {
-    expect(promptsFactValue(3, 3)).toBe("3");
-    expect(promptsFactValue(1, 3)).toBe("1 of 3");
   });
 });

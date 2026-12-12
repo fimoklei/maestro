@@ -5,10 +5,12 @@ import type {
   StageStatus,
 } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { CHANGE_WORD } from "./change-words";
 import {
+  ALL_RELEASED,
   alsoInWords,
   changeSentence,
   correctionLine,
@@ -17,12 +19,18 @@ import {
   detailSentence,
   harnessCounts,
   JOURNEY_EMPTY,
+  PULL_REQUEST_CARD,
   paneDetailSentence,
   pullRequestState,
   requestedReviewers,
   reviewerLine,
   reviewWord,
+  SELECT_PRIMITIVES,
+  STAGE_NAMES,
   type StageContext,
+  selectAllUnder,
+  selectionBlock,
+  selectRowLabel,
   statusReading,
 } from "./stage-copy";
 import { pullRequest } from "./stage-row-fixture";
@@ -1099,4 +1107,288 @@ describe("the Categories row", () => {
       ).toBe(text);
     },
   );
+});
+
+describe("the stage copy catalogue", () => {
+  const TYPES = [
+    { type: "skill", name: "tdd" },
+    {
+      type: "prompt",
+      name: "pr-review",
+      path: ".maestro/prompts/pr-review.md",
+      branch: "maestro/prompt.pr-review",
+    },
+  ] as const;
+  const STAGES = Object.keys(STAGE_NAMES) as HarnessStage[];
+  const byOther = { ...request, author: "mira", byOther: true };
+  const unreleased = { ...CONTEXT, releasedVersion: null };
+
+  const sentences = (
+    label: string,
+    shown: HarnessStageRow,
+    context: StageContext = CONTEXT,
+  ): CopyExample[] => {
+    const card = detailSentence(shown, context);
+    const pane = paneDetailSentence(shown, context);
+    return [
+      [`Status card · ${label}`, card],
+      ...(plainText(pane) === plainText(card)
+        ? []
+        : [[`Detail pane · ${label}`, pane] as CopyExample]),
+    ];
+  };
+
+  const stageOf = (status: StageStatus): HarnessStage =>
+    status === "not-yet-released"
+      ? "pending-release"
+      : status === "not-yet-proposed" || status === "new-local-work"
+        ? "pending-proposal"
+        : "pending-review";
+
+  const ownRows = TYPES.flatMap((item) =>
+    OWN_STATUSES.flatMap((status) =>
+      CHANGES.flatMap((change) =>
+        sentences(
+          `${item.type} · ${status} · ${change}`,
+          row(stageOf(status), status, {
+            ...item,
+            change,
+            requests: [request],
+            previousName: "testing",
+          }),
+        ),
+      ),
+    ),
+  );
+
+  const specialRows = TYPES.flatMap((item) => {
+    const at = (
+      status: StageStatus,
+      over: Partial<HarnessStageRow>,
+    ): HarnessStageRow =>
+      row(stageOf(status), status, { ...item, requests: [request], ...over });
+    return [
+      ...sentences(
+        `${item.type} · not-yet-proposed · edit · next release holds a copy`,
+        at("not-yet-proposed", { requests: [], remoteTree: "remote-tree" }),
+      ),
+      ...sentences(
+        `${item.type} · new-local-work · no pull request yet`,
+        at("new-local-work", { requests: [] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · edit · another contributor's`,
+        at("proposal-closed", { requests: [byOther] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · another contributor's`,
+        at("proposal-closed", { change: "deletion", requests: [byOther] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · another contributor's, two pull requests`,
+        at("proposal-closed", {
+          change: "deletion",
+          requests: [
+            byOther,
+            { ...pullRequest(44), author: "mira", byOther: true },
+          ],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · back in the clone`,
+        at("proposal-closed", { change: "deletion", onDisk: true }),
+      ),
+      ...sentences(
+        `${item.type} · multiple-pull-requests · two`,
+        at("multiple-pull-requests", {
+          requests: [request, pullRequest(46)],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · multiple-pull-requests · three`,
+        at("multiple-pull-requests", {
+          requests: [request, pullRequest(46), pullRequest(47)],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · waiting on another contributor`,
+        at("not-yet-proposed", { waitingOn: "octocat" }),
+      ),
+      ...sentences(
+        `${item.type} · proposed-by-other`,
+        at("proposed-by-other", {}),
+      ),
+      ...sentences(
+        `${item.type} · not-yet-released · rename · old name unknown`,
+        at("not-yet-released", { change: "rename", previousName: null }),
+      ),
+      ...(["addition", "edit", "deletion"] as const).flatMap((change) =>
+        sentences(
+          `${item.type} · not-yet-released · ${change} · no release yet`,
+          at("not-yet-released", { change }),
+          unreleased,
+        ),
+      ),
+    ];
+  });
+
+  const list = (status: StageStatus, over: Partial<HarnessStageRow> = {}) =>
+    row(stageOf(status), status, {
+      type: "categories",
+      name: "Categories",
+      requests: [request],
+      ...over,
+    });
+
+  const listRows: CopyExample[] = [
+    ...(
+      ["changes-requested", "pull-request-missing", "proposal-closed"] as const
+    ).flatMap((status) => sentences(`categories · ${status}`, list(status))),
+    ...sentences(
+      "categories · proposal-closed · another contributor's",
+      list("proposal-closed", { requests: [byOther] }),
+    ),
+    ...sentences(
+      "categories · proposed-by-other",
+      list("proposed-by-other", { waitingOn: "mira" }),
+    ),
+    ...(["addition", "edit", "deletion"] as const).flatMap((change) => [
+      ...sentences(
+        `categories · not-yet-released · ${change}`,
+        list("not-yet-released", { change }),
+      ),
+      ...sentences(
+        `categories · not-yet-released · ${change} · no release yet`,
+        list("not-yet-released", { change }),
+        unreleased,
+      ),
+    ]),
+  ];
+
+  const CATALOGUE: readonly CopyExample[] = [
+    ...STAGES.map(
+      (stage): CopyExample => [`Stage name · ${stage}`, STAGE_NAMES[stage]],
+    ),
+    ["All released", ALL_RELEASED],
+    ["Empty Harness title", JOURNEY_EMPTY.title],
+    ["Empty Harness body", JOURNEY_EMPTY.body],
+    ...ALL_STATUSES.map(
+      (status): CopyExample => [
+        `Status · ${status}`,
+        statusReading(row(stageOf(status), status)).word,
+      ],
+    ),
+    [
+      "Status · waiting on a named contributor",
+      statusReading(
+        row("pending-proposal", "not-yet-proposed", {
+          waitingOn: "octocat",
+        }),
+      ).word,
+    ],
+    ...[...TYPES, { type: "categories", name: "Categories" } as const].flatMap(
+      (item) =>
+        CHANGES.map(
+          (change): CopyExample => [
+            `Change sentence · ${item.type} · ${change}`,
+            changeSentence(
+              row("pending-review", "waiting-for-review", {
+                ...item,
+                change,
+                previousName: "testing",
+              }),
+              CONTEXT,
+            ),
+          ],
+        ),
+    ),
+    [
+      "Change sentence · skill · rename · old name unknown",
+      changeSentence(
+        row("pending-review", "waiting-for-review", { change: "rename" }),
+        CONTEXT,
+      ),
+    ],
+    ...ownRows,
+    ...specialRows,
+    ...listRows,
+    ["Select all rows", SELECT_PRIMITIVES],
+    ...STAGES.map(
+      (stage): CopyExample => [
+        `Select all under · ${stage}`,
+        selectAllUnder(stage),
+      ],
+    ),
+    ...TYPES.map(
+      (item): CopyExample => [
+        `Select a row · ${item.type}`,
+        selectRowLabel(item),
+      ],
+    ),
+    [
+      "Row not selectable · waiting on another contributor",
+      selectionBlock(
+        row("pending-proposal", "not-yet-proposed", {
+          waitingOn: "octocat",
+          requests: [request],
+        }),
+      ) ?? "",
+    ],
+    [
+      "Reviewer line",
+      reviewerLine(
+        row("pending-review", "waiting-for-review", {
+          reviewers: [
+            { kind: "user", login: "octocat" },
+            { kind: "team", slug: "acme/reviewers" },
+          ],
+        }),
+      ) ?? "",
+    ],
+    ...Object.entries(PULL_REQUEST_CARD).map(
+      ([fact, word]): CopyExample => [`Pull request card · ${fact}`, word],
+    ),
+    ...ALL_STATUSES.flatMap((status): CopyExample[] => {
+      const state = pullRequestState(row("pending-review", status));
+      const review = reviewWord(row("pending-review", status));
+      return [
+        ...(state === null
+          ? []
+          : [[`Pull request state · ${status}`, state] as CopyExample]),
+        ...(review === null
+          ? []
+          : [[`Review · ${status}`, review] as CopyExample]),
+      ];
+    }),
+    [
+      "Deployed copies line",
+      deployedCopiesLine(row("pending-proposal", "not-yet-proposed")) ?? "",
+    ],
+    ...TYPES.map(
+      (item): CopyExample => [
+        `Correction line · ${item.type}`,
+        correctionLine(row("pending-release", "not-yet-released", item)) ?? "",
+      ],
+    ),
+    [
+      "Also in · one stage",
+      crossStageLine(
+        row("pending-review", "waiting-for-review", {
+          alsoIn: ["pending-proposal"],
+        }),
+      ) ?? "",
+    ],
+    [
+      "Also in · two stages",
+      crossStageLine(
+        row("pending-review", "waiting-for-review", {
+          alsoIn: ["pending-proposal", "pending-release"],
+        }),
+      ) ?? "",
+    ],
+  ];
+
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
 });
