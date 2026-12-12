@@ -78,81 +78,61 @@ Checking your clone…
 
 Withdraw proposal for tdd
 
-## Withdraw proposal body · skill · addition · pull request open
+## Withdraw proposal body · skill · deleted · pull request open
 
 This deletes the skill folder from your clone, closes the pull request and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · skill · addition · no pull request
+## Withdraw proposal body · skill · deleted · no pull request
 
 This deletes the skill folder from your clone and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · skill · edit · pull request open
+## Withdraw proposal body · skill · replaced · pull request open
 
 This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.
 
 Deployed copies remain unchanged.
 
-## Withdraw proposal body · skill · edit · no pull request
+## Withdraw proposal body · skill · replaced · no pull request
 
 This replaces the skill folder in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.
 
 Deployed copies remain unchanged.
 
-## Withdraw proposal body · skill · deletion · pull request open
+## Withdraw proposal body · skill · put-back · pull request open
 
 This puts the skill folder back in your clone from the next release, closes the pull request and deletes the proposal branch.
 
 Deployed copies remain unchanged.
 
-## Withdraw proposal body · skill · deletion · no pull request
+## Withdraw proposal body · skill · put-back · no pull request
 
 This puts the skill folder back in your clone from the next release and deletes the proposal branch.
 
 Deployed copies remain unchanged.
 
-## Withdraw proposal body · skill · rename · pull request open
-
-This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.
-
-Deployed copies remain unchanged.
-
-## Withdraw proposal body · skill · rename · no pull request
-
-This replaces the skill folder in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.
-
-Deployed copies remain unchanged.
-
-## Withdraw proposal body · prompt · addition · pull request open
+## Withdraw proposal body · prompt · deleted · pull request open
 
 This deletes the prompt file from your clone, closes the pull request and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · prompt · addition · no pull request
+## Withdraw proposal body · prompt · deleted · no pull request
 
 This deletes the prompt file from your clone and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · prompt · edit · pull request open
+## Withdraw proposal body · prompt · replaced · pull request open
 
 This replaces the prompt file in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · prompt · edit · no pull request
+## Withdraw proposal body · prompt · replaced · no pull request
 
 This replaces the prompt file in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.
 
-## Withdraw proposal body · prompt · deletion · pull request open
+## Withdraw proposal body · prompt · put-back · pull request open
 
 This puts the prompt file back in your clone from the next release, closes the pull request and deletes the proposal branch.
 
-## Withdraw proposal body · prompt · deletion · no pull request
+## Withdraw proposal body · prompt · put-back · no pull request
 
 This puts the prompt file back in your clone from the next release and deletes the proposal branch.
-
-## Withdraw proposal body · prompt · rename · pull request open
-
-This replaces the prompt file in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.
-
-## Withdraw proposal body · prompt · rename · no pull request
-
-This replaces the prompt file in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.
 
 ## Pull request fact
 
@@ -170,10 +150,10 @@ Checking for changes not yet proposed…
   - skills/tdd/SKILL.md
   - skills/tdd/notes.md
 
-## Changes not checked
+## Withdraw proposal check failed
 
-- Heading: Changes not checked
-- Body: Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.
+- Heading: Couldn't check your clone
+- Body: Select Re-read Harness, then select Withdraw proposal again.
 - Detail: Maestro couldn't compare your clone with the proposal branch.
 
 ## Withdraw categories proposal body · pull request open

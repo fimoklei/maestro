@@ -220,6 +220,7 @@ export {
   type ProposalActionError,
   type ProposalActionResult,
   ProposalActions,
+  type WithdrawCheckResult,
   type WithdrawError,
 } from "./harness/proposal-actions";
 export type { ProposalSubject } from "./harness/proposal-subject";
@@ -258,6 +259,7 @@ export {
   type HarnessSkillTree,
   ReleasedContentReader,
 } from "./harness/released-content";
+export { REPLACE_EFFECTS, type ReplaceEffect } from "./harness/replace-effect";
 export type {
   PullRequestsBefore,
   RestartReport,

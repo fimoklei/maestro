@@ -8,10 +8,9 @@ describe("WithdrawDialog", () => {
       <WithdrawDialog
         type="skill"
         name="research"
-        change="edit"
         branch="maestro/research"
         number={45}
-        unproposed={{ kind: "read", files: [] }}
+        check={{ kind: "read", files: [], effect: "replaced" }}
         onClose={vi.fn()}
         onConfirm={vi.fn()}
         withdrawing={false}
