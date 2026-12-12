@@ -47,7 +47,7 @@
   "packages/web/src/harness/harness-proposal-actions.test.tsx": 2,
   "packages/web/src/harness/harness-propose-batch-flow.test.tsx": 20,
   "packages/web/src/harness/harness-release-flow.test.tsx": 8,
-  "packages/web/src/harness/harness-release-withdrawal-flow.test.tsx": 5,
+  "packages/web/src/harness/harness-release-withdrawal-flow.test.tsx": 2,
   "packages/web/src/harness/harness-restore-flow.test.tsx": 7,
   "packages/web/src/harness/harness-selection-flow.test.tsx": 1,
   "packages/web/src/harness/harness-view-model.test.ts": 1,
