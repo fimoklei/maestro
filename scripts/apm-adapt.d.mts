@@ -13,7 +13,9 @@ export function adaptChanges(
   deletions: { path: string }[];
 } | null;
 
-export function keepsRange(before: string, after: string): void;
+export function withCeiling(text: string, version: string): string;
+
+export function keepsRange(main: string, after: string, version: string): void;
 
 export function keepsCaptures(
   fixtures: { name: string; contents: string }[],

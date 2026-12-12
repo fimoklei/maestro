@@ -74,11 +74,15 @@ export function adaptChanges(raw, read) {
 
 const Range = z.object({ floor: z.string(), ceiling: z.string() }).loose();
 
-export function keepsRange(before, after) {
-  const [was, is] = [before, after].map((text) =>
-    shaped(Range, JSON.parse(text), "apm-range.json"),
-  );
-  if (was.floor !== is.floor || was.ceiling !== is.ceiling)
+const rangeOf = (text) => shaped(Range, JSON.parse(text), "apm-range.json");
+
+export function withCeiling(text, version) {
+  return `${JSON.stringify({ ...rangeOf(text), ceiling: versionOf(version) }, null, 2)}\n`;
+}
+
+export function keepsRange(main, after, version) {
+  const [was, is] = [main, after].map(rangeOf);
+  if (was.floor !== is.floor || is.ceiling !== version)
     throw new Error("the apm agent may move only sourceRead");
 }
 
@@ -198,11 +202,9 @@ function find() {
     ),
     "contents",
   );
-  const ceiling = shaped(
-    Range,
-    JSON.parse(Buffer.from(range.content, "base64").toString("utf8")),
-    "apm-range.json",
-  ).ceiling;
+  const { ceiling } = rangeOf(
+    Buffer.from(range.content, "base64").toString("utf8"),
+  );
   const branch = adaptBranch({
     author: pull.user.login,
     labels: pull.labels.map((label) => label.name),
@@ -216,8 +218,9 @@ function find() {
   output({
     pr: first.number,
     version: ceiling,
-    head_sha: pull.head.sha,
-    branch,
+    main_sha: execFileSync("git", ["rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim(),
     run_id: event.id,
   });
 }
@@ -229,6 +232,11 @@ const Verdict = z.object({
 
 function prepare(verdictPath, capturesDir, workRoot, evidencePath) {
   const work = resolve(workRoot);
+  const range = join(work, "apm-range.json");
+  writeFileSync(
+    range,
+    withCeiling(readFileSync(range, "utf8"), required("VERSION")),
+  );
   const verdict = shaped(
     Verdict,
     JSON.parse(readFileSync(verdictPath, "utf8")),
@@ -284,14 +292,15 @@ function open(workRoot, summaryPath, capturesDir) {
   const work = resolve(workRoot);
   const repo = required("GITHUB_REPOSITORY");
   const version = versionOf(required("VERSION"));
-  const headSha = required("HEAD_SHA");
+  const mainSha = required("MAIN_SHA");
   const branch = `apm-adapt/${version}`;
   const git = (args) =>
     execFileSync("git", ["-C", work, ...args], { encoding: "utf8" });
   git(["add", "-A"]);
   keepsRange(
-    git(["show", `${headSha}:apm-range.json`]),
+    git(["show", `${mainSha}:apm-range.json`]),
     readFileSync(join(work, "apm-range.json"), "utf8"),
+    version,
   );
   const changes = adaptChanges(
     git(["diff", "--cached", "--raw", "--no-renames", "--no-abbrev"]),
@@ -323,7 +332,7 @@ function open(workRoot, summaryPath, capturesDir) {
   );
   gh(
     ["api", "--method", "POST", `repos/${repo}/git/refs`, "--input", "-"],
-    JSON.stringify({ ref: `refs/heads/${branch}`, sha: headSha }),
+    JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainSha }),
   );
   const oid = committedOid(
     JSON.parse(
@@ -334,7 +343,7 @@ function open(workRoot, summaryPath, capturesDir) {
           variables: {
             input: {
               branch: { repositoryNameWithOwner: repo, branchName: branch },
-              expectedHeadOid: headSha,
+              expectedHeadOid: mainSha,
               message: { headline: `chore: adapt Maestro to apm ${version}` },
               fileChanges: changes,
             },

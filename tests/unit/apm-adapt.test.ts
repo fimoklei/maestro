@@ -6,6 +6,7 @@ import {
   keepsCaptures,
   keepsRange,
   pullBody,
+  withCeiling,
 } from "../../scripts/apm-adapt.mjs";
 
 const held = {
@@ -88,26 +89,42 @@ describe("adaptChanges", () => {
   });
 });
 
+describe("withCeiling", () => {
+  it("raises the ceiling as the held bump did, and keeps the rest", () => {
+    const main =
+      '{\n  "floor": "0.39.1",\n  "ceiling": "0.39.1",\n  "sourceRead": "0.39.1"\n}\n';
+
+    expect(withCeiling(main, "0.40.0")).toBe(
+      '{\n  "floor": "0.39.1",\n  "ceiling": "0.40.0",\n  "sourceRead": "0.39.1"\n}\n',
+    );
+  });
+
+  it("refuses a version that is not a plain version number", () => {
+    expect(() =>
+      withCeiling('{"floor":"0.39.1","ceiling":"0.39.1"}', "1; rm"),
+    ).toThrow("not a version number");
+  });
+});
+
 describe("keepsRange", () => {
   const range = (floor: string, ceiling: string, sourceRead: string) =>
     JSON.stringify({ floor, ceiling, sourceRead });
+  const main = range("0.39.1", "0.39.1", "0.39.1");
 
   it("lets the agent move the version its source reads were read against", () => {
     expect(() =>
-      keepsRange(
-        range("0.39.1", "0.40.0", "0.39.1"),
-        range("0.39.1", "0.40.0", "0.40.0"),
-      ),
+      keepsRange(main, range("0.39.1", "0.40.0", "0.40.0"), "0.40.0"),
     ).not.toThrow();
   });
 
   it.each([
     ["the floor", range("0.40.0", "0.40.0", "0.40.0")],
-    ["the ceiling", range("0.39.1", "0.40.1", "0.40.0")],
+    ["the ceiling past the held version", range("0.39.1", "0.40.1", "0.40.0")],
+    ["the ceiling back to main's", range("0.39.1", "0.39.1", "0.40.0")],
   ])("refuses a move of %s", (_, after) => {
-    expect(() =>
-      keepsRange(range("0.39.1", "0.40.0", "0.39.1"), after),
-    ).toThrow("the apm agent may move only sourceRead");
+    expect(() => keepsRange(main, after, "0.40.0")).toThrow(
+      "the apm agent may move only sourceRead",
+    );
   });
 });
 

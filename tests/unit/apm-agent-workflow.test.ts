@@ -42,11 +42,20 @@ describe("the apm agent workflow", () => {
     ]).toHaveLength(2);
   });
 
-  it("lets the agent use only reading, editing and the repository's own checks", () => {
+  it("lets the agent read and edit, and run no code that could read its key", () => {
     expect(step("agent", "Adapt")).toContain(
-      '--allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status:*),Bash(pnpm exec vitest run:*),Bash(pnpm lint),Bash(pnpm typecheck)"',
+      '--tools "Read,Edit,Write,Glob,Grep"\n          --permission-mode acceptEdits',
     );
+    expect(step("agent", "Adapt")).not.toMatch(/Bash|allowedTools/);
+    expect(step("agent", "Adapt")).toContain("--bare");
     expect(step("agent", "Adapt")).toMatch(/--max-budget-usd \d+/);
+  });
+
+  it("checks out only main, never the bump's branch", () => {
+    const refs = [...workflow.matchAll(/ref: (.+)/g)].map(([, ref]) => ref);
+    expect(new Set(refs)).toEqual(
+      new Set(["main", "$" + "{{ needs.find.outputs.main_sha }}"]),
+    );
   });
 
   it("installs and runs no apm in any job", () => {

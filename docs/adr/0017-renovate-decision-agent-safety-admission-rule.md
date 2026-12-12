@@ -56,7 +56,8 @@ a fixed boundary:
   **cannot merge**.
 - *Amended #2191: one exception.* When CI holds a Renovate apm bump, the apm
   agent starts itself. It holds one secret, the model API key, and no GitHub
-  token; it runs no apm and works on a copy of the bump's branch. A separate
+  token; it reads and edits files only, running no command and no apm, on a
+  copy of main with the ceiling raised. A separate
   job without the key commits its change, limited to the paths the agent may
   change, to a new branch and opens one pull request. The owner merges or
   closes it. Spending the key is the only thing the agent can do outside its
