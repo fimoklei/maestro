@@ -10,6 +10,7 @@ import type {
 } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, readNotice, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { localEditsCheckNotice } from "./import-local-edits-copy";
@@ -1133,5 +1134,152 @@ describe("a single-target removal refused over local edits", () => {
     ],
   ])("says what failed, then the step (%s)", (_, code, mark, notice) => {
     expect(readNotice(removeNotice(refusal(code), mark))).toEqual(notice);
+  });
+});
+
+const SURFACE_LABELS: Record<string, string> = {
+  deployNotice: "Deploy",
+  removeNotice: "Remove skill",
+  updatePreviewNotice: "Update preview",
+  updateNotice: "Update target",
+  "retryNotice for a deploy": "Retry deploy",
+  "retryNotice for a remove": "Retry removal",
+  "retryNotice for a update": "Retry update",
+};
+
+const surfaceLabel = (name: string) => SURFACE_LABELS[name] ?? name;
+
+const EDITS_IN_CLONE = SKILL_MARKS["edits-in-harness"];
+
+const LINKED = [
+  { kind: "tool-folder", path: "~/.claude/skills" },
+  { kind: "skill-folder", path: "~/.claude/skills/tdd" },
+] as const;
+
+const linkedRefusal = (linked: (typeof LINKED)[number]) =>
+  new HttpError(409, "unused", "destination-symlinked", { linked });
+
+const handMadeRefusal = new HttpError(409, "unused", "hand-made-skill-folder", {
+  handMade: ["~/.claude/skills/tdd"],
+});
+
+const attention = (
+  blockingCopies: {
+    name: string;
+    verdict: "local-edits" | "unverified";
+    folders: string[];
+  }[],
+  error: DeploySkillError,
+) =>
+  deployAttentionNotice(
+    {
+      name: "commit-message",
+      error,
+      forceable: true,
+      copyReceipt: "c".repeat(64),
+      blockingCopies,
+    },
+    null,
+  );
+
+const CATALOGUE: readonly CopyExample[] = [
+  ...SURFACES.flatMap(({ name, read, codes }) =>
+    [...codes, UNKNOWN_CODE].map(
+      (code): CopyExample => [
+        `${surfaceLabel(name)} · ${code === UNKNOWN_CODE ? "no known code" : code}`,
+        read(refusal(code)),
+      ],
+    ),
+  ),
+  ...SURFACES.flatMap(({ name, read }): CopyExample[] => [
+    ...LINKED.map(
+      (linked): CopyExample => [
+        `${surfaceLabel(name)} · linked ${linked.kind}`,
+        read(linkedRefusal(linked)),
+      ],
+    ),
+    [
+      `${surfaceLabel(name)} · hand-made skill folder named`,
+      read(handMadeRefusal),
+    ],
+  ]),
+  [
+    "Deploy · deployed-diverged-from-lock · Edits in your clone",
+    deployNotice(refusal("deployed-diverged-from-lock"), EDITS_IN_CLONE),
+  ],
+  ...(
+    [
+      "deployed-diverged-from-lock",
+      "deployed-diverged-pinned-per-skill",
+    ] as const
+  ).map(
+    (code): CopyExample => [
+      `Remove skill · ${code} · Edits in your clone`,
+      removeNotice(refusal(code), EDITS_IN_CLONE),
+    ],
+  ),
+  ...KINDS.map(
+    (kind): CopyExample => [
+      `${surfaceLabel(`retryNotice for a ${kind}`)} · deployed-diverged-from-lock · Edits in your clone`,
+      retryNotice(
+        refusal("deployed-diverged-from-lock"),
+        pending(kind),
+        EDITS_IN_CLONE,
+      ),
+    ],
+  ),
+  [
+    "Global update · no known code",
+    globalUpdateNotice(refusal(UNKNOWN_CODE)).notice,
+  ],
+  [
+    "Bulk deploy held · one edited skill",
+    attention(
+      [{ name: "code-review", verdict: "local-edits", folders: [] }],
+      "deployed-diverged-from-lock",
+    ),
+  ],
+  [
+    "Bulk deploy held · several edited skills",
+    attention(
+      [
+        { name: "code-review", verdict: "local-edits", folders: [] },
+        { name: "docs", verdict: "local-edits", folders: [] },
+      ],
+      "deployed-diverged-from-lock",
+    ),
+  ],
+  [
+    "Bulk deploy held · one unverified skill",
+    attention(
+      [{ name: "code-review", verdict: "unverified", folders: [] }],
+      "deployed-unverifiable",
+    ),
+  ],
+  [
+    "Bulk deploy held · several unverified skills",
+    attention(
+      [
+        { name: "code-review", verdict: "unverified", folders: [] },
+        { name: "docs", verdict: "unverified", folders: [] },
+      ],
+      "deployed-unverifiable",
+    ),
+  ],
+  [
+    "Bulk deploy held · edited and unverified skills",
+    attention(
+      [
+        { name: "code-review", verdict: "local-edits", folders: [] },
+        { name: "docs", verdict: "unverified", folders: [] },
+      ],
+      "deployed-diverged-from-lock",
+    ),
+  ],
+];
+
+describe("Deploy-state notice copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 });
