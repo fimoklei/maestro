@@ -22,6 +22,7 @@ import { SubListHeading } from "../ui/sub-list-heading";
 import { SubListRow, SubListSkeleton } from "../ui/sub-list-row";
 import {
   BEHIND_FACT,
+  deployedToLine,
   NOT_DEPLOYED_ANYWHERE,
   ofTotal,
   SOME_TARGETS_NOT_READ,
@@ -170,7 +171,9 @@ export function SkillDetailPane({
             </p>
           ) : listed ? null : (
             <p className="m-0 text-gray-11 text-meta">
-              {NOT_DEPLOYED_ANYWHERE}
+              {deletionWaits(waiting)
+                ? deployedToLine(0)
+                : NOT_DEPLOYED_ANYWHERE}
             </p>
           )}
         </section>
