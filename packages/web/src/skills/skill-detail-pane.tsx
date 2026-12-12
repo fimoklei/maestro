@@ -5,7 +5,10 @@ import type { DeployedRollup } from "../inventory/deployed-rollup";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { skillState, skillStatus } from "../inventory/skill-status";
 import { TYPE_WORD } from "../inventory/type-filter";
-import { waitingChangeCopy } from "../inventory/waiting-change-copy";
+import {
+  deletionWaits,
+  waitingChangeCopy,
+} from "../inventory/waiting-change-copy";
 import { wholeTargetName } from "../shell/target-name";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
@@ -128,7 +131,7 @@ export function SkillDetailPane({
       clampParagraph
       foot={footItems}
       footMenu={footMenu}
-      leadsWithNextStep={!selectionActive}
+      leadsWithNextStep={!selectionActive && !deletionWaits(waiting)}
       subList={
         <section>
           <SubListHeading
