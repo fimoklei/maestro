@@ -51,7 +51,7 @@
   "packages/web/src/harness/harness-restore-flow.test.tsx": 7,
   "packages/web/src/harness/harness-selection-flow.test.tsx": 1,
   "packages/web/src/harness/harness-view-model.test.ts": 1,
-  "packages/web/src/harness/harness-withdraw-flow.test.tsx": 22,
+  "packages/web/src/harness/harness-withdraw-flow.test.tsx": 16,
   "packages/web/src/harness/notice-copy.test.ts": 1,
   "packages/web/src/harness/release-dialog.test.tsx": 11,
   "packages/web/src/harness/restore-dialog.test.tsx": 11,
