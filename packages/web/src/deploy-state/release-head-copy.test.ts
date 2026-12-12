@@ -1,5 +1,6 @@
 import type { PendingOperation, ReleaseHead } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import * as releaseHeadCopy from "./release-head-copy";
@@ -8,15 +9,18 @@ import {
   behindLine,
   changedFact,
   comparedFact,
+  copyChipText,
   extraFilesFact,
+  globalBehindLine,
+  LATEST_RELEASE_UNKNOWN,
+  ON_LATEST_RELEASE,
   pinnedTagsLine,
+  RELEASE_NOT_ADOPTED,
+  RETRY_LABELS,
   UNFINISHED_REASONS,
   unfinishedOperationNotice,
 } from "./release-head-copy";
 
-// Contract tests: the words live once, in the copy module and the rendered
-// tests of the Deploy-state row and pane. These prove the rules every sentence
-// keeps, and the branches no rendered test reaches.
 const NOW = new Date("2026-09-12T10:00:00.000Z");
 
 const head = (over: Partial<ReleaseHead> = {}): ReleaseHead => ({
@@ -32,6 +36,87 @@ const KINDS: PendingOperation["kind"][] = ["deploy", "remove", "update"];
 
 const unfinished = (kind: PendingOperation["kind"]) =>
   unfinishedOperationNotice({ kind, release: "v0.3.4", desired: ["tdd"] }, []);
+
+const BEHIND_CASES = [
+  ["many skills changed", {}],
+  ["one skill changed", { changed: 1 }],
+  ["no skill changed", { changed: 0 }],
+  ["changes not read", { changed: null }],
+  ["latest release not read", { latestRelease: null }],
+] as const satisfies readonly [string, Partial<ReleaseHead>][];
+
+const COPY_CHIPS = [
+  "local-edits",
+  "edits-in-harness",
+  "hand-made-folder",
+  "unverified",
+] as const;
+
+const CATALOGUE: readonly CopyExample[] = [
+  ...BEHIND_CASES.map(
+    ([label, over]): CopyExample => [
+      `Behind line · ${label}`,
+      behindLine(head(over)),
+    ],
+  ),
+  ...BEHIND_CASES.map(
+    ([label, over]): CopyExample => [
+      `Behind hover card line · ${label}`,
+      behindCardLine(head(over)),
+    ],
+  ),
+  ["Global behind line", globalBehindLine(UNFINISHED_REASONS.deploy, head())],
+  ["On the latest release", ON_LATEST_RELEASE],
+  ["Latest release unknown", LATEST_RELEASE_UNKNOWN],
+  [
+    "Pinned tags · one release",
+    pinnedTagsLine([{ release: "v0.3.1", skills: 1 }]),
+  ],
+  [
+    "Pinned tags · two releases",
+    pinnedTagsLine([
+      { release: "v0.3.1", skills: 2 },
+      { release: "v0.3.2", skills: 1 },
+    ]),
+  ],
+  ["Release not adopted", RELEASE_NOT_ADOPTED],
+  ...KINDS.map((kind): CopyExample => [`Retry · ${kind}`, RETRY_LABELS[kind]]),
+  ...KINDS.map(
+    (kind): CopyExample => [
+      `Unfinished reason · ${kind}`,
+      UNFINISHED_REASONS[kind],
+    ],
+  ),
+  ...KINDS.map(
+    (kind): CopyExample => [
+      `Unfinished operation notice · ${kind}`,
+      unfinishedOperationNotice(
+        { kind, release: "v0.3.4", desired: ["tdd", "review"] },
+        [{ type: "skill", name: "tdd", version: "v0.3.4" }],
+      ),
+    ],
+  ),
+  [
+    "Unfinished operation notice · update · no skills named",
+    unfinishedOperationNotice({ kind: "update", release: "v0.3.4" }),
+  ],
+  ["Extra files fact · one", extraFilesFact(1)],
+  ["Extra files fact · many", extraFilesFact(3)],
+  ["Changed fact", changedFact(head()) ?? ""],
+  ["Changed fact · not read", changedFact(head({ changed: null })) ?? ""],
+  ["Compared fact", comparedFact(head(), NOW)],
+  ["Compared fact · never read", comparedFact(head({ comparedAt: null }), NOW)],
+  ...COPY_CHIPS.flatMap((copy): CopyExample[] => [
+    [`Copy chip · ${copy}`, copyChipText(copy).label],
+    [`Copy chip hint · ${copy}`, copyChipText(copy).hint],
+  ]),
+];
+
+describe("Release copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
+});
 
 describe("Release copy that names a control", () => {
   const sentences = Object.entries(releaseHeadCopy).flatMap(
@@ -59,46 +144,6 @@ describe("behindLine", () => {
   it("names no control while the latest release is unknown", () => {
     expect(line({ latestRelease: null })).not.toMatch(/Select/);
   });
-
-  it("names Update target in the hover card on every target, Global included", () => {
-    expect(plainText(behindCardLine(head()))).toBe(
-      "2 of 5 deployed skills changed in v0.3.4. Select Update target to move this target to v0.3.4.",
-    );
-  });
-
-  it.each([
-    [
-      "many skills changed",
-      2,
-      "Deployed skills changed in v0.3.4. Select Update target.",
-    ],
-    [
-      "one skill changed",
-      1,
-      "A deployed skill changed in v0.3.4. Select Update target.",
-    ],
-    [
-      "no skill changed",
-      0,
-      "No deployed skill changed in v0.3.4. Select Update target.",
-    ],
-    [
-      "the changes couldn't be read",
-      null,
-      "Changes in v0.3.4 couldn't be read. Select Update target.",
-    ],
-  ])(
-    "states the pane's reason without a count when %s",
-    (_case, changed, text) => {
-      expect(plainText(behindLine(head({ changed })))).toBe(text);
-    },
-  );
-
-  it("states only that the latest release couldn't be read", () => {
-    expect(plainText(behindLine(head({ latestRelease: null })))).toBe(
-      "Latest release couldn't be read.",
-    );
-  });
 });
 
 describe("an unfinished operation", () => {
@@ -118,26 +163,13 @@ describe("an unfinished operation", () => {
     }
     expect(new Set(Object.values(UNFINISHED_REASONS)).size).toBe(KINDS.length);
   });
-
-  it("names what a deploy and a removal left in the target", () => {
-    expect(UNFINISHED_REASONS.deploy).toBe(
-      "Some deployed skills are missing from the target.",
-    );
-    expect(UNFINISHED_REASONS.remove).toBe(
-      "The skill's files are still in the target.",
-    );
-  });
 });
 
 describe("the pane's facts", () => {
   it("counts the changed skills without naming them", () => {
     expect(changedFact(head({ changedSkills: ["tdd", "grill"] }))).toBe(
-      "2 of 5 skills",
+      changedFact(head()),
     );
-  });
-
-  it("counts one extra file as one", () => {
-    expect(extraFilesFact(1)).toBe("1 file");
   });
 
   it("states no changed count on the latest release", () => {
@@ -183,21 +215,5 @@ describe("a release in these sentences", () => {
     expect(machineValues(unfinished("update").detail ?? "")).toEqual([
       "v0.3.4",
     ]);
-  });
-});
-
-describe("copyChipText", () => {
-  it("names a hand-made skill folder and says what Maestro refuses until it moves", () => {
-    expect(releaseHeadCopy.copyChipText("hand-made-folder")).toEqual({
-      label: "Hand-made skill folder",
-      hint: "A folder Maestro didn't create already uses this skill's name. Deploys, updates and removals on this target are refused until you rename the folder or move it out of the skills folder.",
-    });
-  });
-
-  it("names Edits in your clone and says the edits await a release", () => {
-    expect(releaseHeadCopy.copyChipText("edits-in-harness")).toEqual({
-      label: "Edits in your clone",
-      hint: "Your clone of the Harness contains these edits, but the latest release doesn't.",
-    });
   });
 });
