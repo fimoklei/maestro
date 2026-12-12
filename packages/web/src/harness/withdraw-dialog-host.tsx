@@ -51,6 +51,7 @@ function Confirm({
     <WithdrawDialog
       type={target.type}
       name={target.name}
+      change={target.change}
       branch={target.branch}
       number={target.number}
       unproposed={unproposed}

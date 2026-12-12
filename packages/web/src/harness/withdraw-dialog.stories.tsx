@@ -7,6 +7,7 @@ const meta = {
   args: {
     type: "skill",
     name: "code-review",
+    change: "edit",
     branch: "maestro/code-review",
     number: 45,
     unproposed: { kind: "read", files: [] },
@@ -47,6 +48,14 @@ export const Prompt: Story = {
 
 // Proposal closed or Pull request missing: nothing to close, only the branch
 // goes (#1639).
+export const AddedSkill: Story = {
+  args: { change: "addition" },
+};
+
+export const ProposedDeletion: Story = {
+  args: { change: "deletion" },
+};
+
 export const NoOpenPullRequest: Story = {
   args: { number: null },
 };

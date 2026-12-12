@@ -9,7 +9,7 @@ import { ReleaseDialog } from "./release-dialog";
 const chosenStep = () => screen.getByRole("radio", { checked: true });
 
 const releaseSentence = (version: string) =>
-  `Tags the newest commit on main as ${version} on GitHub. Your targets keep their skills until you update them.`;
+  `This publishes the next release as ${version} on GitHub. Your targets keep their skills until you update them.`;
 
 const row = (name: string) => {
   const item = screen.getByText(name).closest("tr");
@@ -128,7 +128,7 @@ describe("ReleaseDialog", () => {
 
     expect(screen.getByText("v1.2.3")).toBeInTheDocument();
     expect(screen.queryByText("Default branch")).not.toBeInTheDocument();
-    expect(screen.getAllByText("main")).toHaveLength(1);
+    expect(screen.queryByText("main")).toBeNull();
     // The whole commit, not an abbreviation: a short hash is not the exact
     // revision the tag would point at, and need not be unique (#519).
     expect(

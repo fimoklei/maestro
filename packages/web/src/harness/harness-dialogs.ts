@@ -22,7 +22,10 @@ export type LocalDeletionTarget = PrimitiveRef & {
   localOnly: boolean;
 };
 
-export type WithdrawTarget = Pick<HarnessStageRow, "type" | "name"> & {
+export type WithdrawTarget = Pick<
+  HarnessStageRow,
+  "type" | "name" | "change"
+> & {
   branch: string;
   number: number | null;
 };

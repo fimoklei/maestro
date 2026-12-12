@@ -79,7 +79,7 @@ describe("Harness confirmation facts", () => {
     expect(within(dialog).getByText(BRANCH)).toBeVisible();
     expectDescription(
       dialog,
-      "This replaces the prompt file in your clone with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
+      "This replaces the prompt file in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
   });
 
@@ -114,13 +114,13 @@ describe("Harness confirmation facts", () => {
     expect(
       within(dialog).getByText(
         sentence(
-          "If your clone's last commit moves before you confirm, nothing is restored.",
+          "If your clone's last commit changes before you confirm, nothing is restored.",
         ),
       ),
     ).toBeVisible();
     expectDescription(
       dialog,
-      "Restore prompt brings back the file from your last local commit. Later changes don't come back.",
+      "This brings back the prompt file from your clone's last commit. Changes made after that commit don't come back.",
     );
   });
 
@@ -264,7 +264,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "This takes notes out of the next release on GitHub.",
+        "This takes the edit to notes out of the next release on GitHub.",
       );
     });
   });

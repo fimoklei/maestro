@@ -77,29 +77,41 @@ export const DELETION_CHECKING = "Checking your clone…";
 export const restoreTitle = (name: string) => `Restore ${name}`;
 
 export const restoreBody = (type: HarnessPrimitiveType): Phrase =>
-  phrase`${ITEM_WORDS[type].restoreLabel} brings back the ${ITEM_WORDS[type].holder} from your last local commit. Later changes don't come back.`;
+  phrase`This brings back the ${ITEM_WORDS[type].noun} ${ITEM_WORDS[type].holder} from your clone's last commit. Changes made after that commit don't come back.`;
 
 export const RESTORE_KEEPS_PROPOSAL = "Your proposal remains unchanged.";
 
 export const RESTORED_FROM_FACT = "Restored from";
 
 export const RESTORED_FROM_HINT =
-  "If your clone's last commit moves before you confirm, nothing is restored.";
-
-// An item no target holds has no deployed copies to mention.
-const replacesInClone = (type: HarnessPrimitiveType, then: string): Phrase => {
-  const w = ITEM_WORDS[type];
-  const kept = w.deploys ? ", not its deployed copies," : "";
-  return phrase`This replaces the ${w.noun} ${w.holder} in your clone${kept} with its copy in ${NEXT_RELEASE}${then}. You can't recover your changes.`;
-};
+  "If your clone's last commit changes before you confirm, nothing is restored.";
 
 const withDeployedCopies = (type: HarnessPrimitiveType, body: Phrase) =>
   ITEM_WORDS[type].deploys
     ? phrase`${body} Deployed copies remain unchanged.`
     : body;
 
-export const discardBody = (type: HarnessPrimitiveType): Phrase =>
-  replacesInClone(type, "");
+const CANT_RECOVER = "You can't recover your changes.";
+
+const DEPLOYED_COPIES_UNCHANGED = "Deployed copies remain unchanged.";
+
+export type ConfirmationBody = { changes: Phrase; stays: Copy | null };
+
+const keepsDeployedCopies = (
+  type: HarnessPrimitiveType,
+  changes: Phrase,
+): ConfirmationBody => ({
+  changes,
+  stays: ITEM_WORDS[type].deploys ? DEPLOYED_COPIES_UNCHANGED : null,
+});
+
+export const discardBody = (type: HarnessPrimitiveType): ConfirmationBody => {
+  const w = ITEM_WORDS[type];
+  return keepsDeployedCopies(
+    type,
+    phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. ${CANT_RECOVER}`,
+  );
+};
 
 export const discardTitle = (name: string) => `${DISCARD_CHANGE} for ${name}`;
 
@@ -110,18 +122,33 @@ export const withdrawTitle = (name: string) =>
 
 export const PULL_REQUEST_FACT = "Pull request";
 
-// In the order the withdrawal runs: the clone, then the request, then the branch.
-// With no open request there is nothing to close (#1639).
 export const withdrawBody = (
   type: HarnessPrimitiveType,
+  change: HarnessChange,
   closesRequest: boolean,
-): Phrase =>
-  replacesInClone(
-    type,
-    closesRequest
-      ? ", then closes the pull request and deletes the proposal branch"
-      : ", then deletes the proposal branch",
-  );
+): ConfirmationBody => {
+  const w = ITEM_WORDS[type];
+  const branch = closesRequest
+    ? ", closes the pull request and deletes the proposal branch"
+    : " and deletes the proposal branch";
+  switch (change) {
+    case "addition":
+      return {
+        changes: phrase`This deletes the ${w.noun} ${w.holder} from your clone${branch}. ${CANT_RECOVER}`,
+        stays: null,
+      };
+    case "deletion":
+      return keepsDeployedCopies(
+        type,
+        phrase`This puts the ${w.noun} ${w.holder} back in your clone from ${NEXT_RELEASE}${branch}.`,
+      );
+    default:
+      return keepsDeployedCopies(
+        type,
+        phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}${branch}. ${CANT_RECOVER}`,
+      );
+  }
+};
 
 // The list is built from the operator's own categories, never the clone, so
 // nothing in the clone changes.
@@ -132,8 +159,6 @@ export const listWithdrawBody = (number: number | null): string =>
 
 export const WITHDRAW_CHECKING = "Checking for changes not yet proposed…";
 
-const KEEP_OUTSIDE_CLONE = "To keep them, copy them outside your clone first.";
-
 /** The files a withdrawal would lose; null where none would be. */
 export const unproposedNotice = (
   files: readonly string[],
@@ -143,33 +168,45 @@ export const unproposedNotice = (
     : {
         level: "warning",
         label: "Changes not yet proposed",
-        message: `${WITHDRAW_PROPOSAL} discards the changes in these files. ${KEEP_OUTSIDE_CLONE}`,
+        message:
+          "These changes exist only in your clone and would be lost. To keep them, copy the files outside your clone first.",
         items: files.map((file) => phrase`${machine(file)}`),
       };
 
 export const releaseWithdrawalTitle = (name: string) =>
   `Withdraw ${name} from release`;
 
-// The commit on GitHub changes; the author's copy in the clone does not.
+const releaseWithdrawalChanges = (
+  name: string,
+  change: HarnessChange,
+  previousName: string | null,
+): Phrase => {
+  switch (change) {
+    case "edit":
+      return phrase`This takes the edit to ${named(name)} out of the next release on GitHub.`;
+    case "deletion":
+      return phrase`This takes the deletion of ${named(name)} out of the next release on GitHub.`;
+    default: {
+      const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
+      return change === "rename" && previousName !== null
+        ? phrase`${out} ${named(previousName)} returns to the next release.`
+        : out;
+    }
+  }
+};
+
 export const releaseWithdrawalBody = (
   type: HarnessPrimitiveType,
   name: string,
   change: HarnessChange,
   previousName: string | null,
-): { changes: Phrase; stays: Phrase } => {
-  const w = ITEM_WORDS[type];
-  const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
-  return {
-    changes:
-      change === "rename" && previousName !== null
-        ? phrase`${out} ${named(previousName)} returns to the next release.`
-        : out,
-    stays: withDeployedCopies(
-      type,
-      phrase`Your copy in the clone stays as it is. The ${w.noun} then waits under Pending proposal.`,
-    ),
-  };
-};
+): { changes: Phrase; stays: Phrase } => ({
+  changes: releaseWithdrawalChanges(name, change, previousName),
+  stays: withDeployedCopies(
+    type,
+    phrase`${change === "deletion" ? "Your clone" : `The ${ITEM_WORDS[type].noun} in your clone`} stays as it is. If your clone contains this ${change}, it moves to Pending proposal.`,
+  ),
+});
 
 // Every pull request replaces the whole file, so no withdrawal is partial.
 // The review read knows only the newest merged number, hence "including".
@@ -197,15 +234,13 @@ export const RELEASE_WITHDRAWAL_CHECKING = "Checking what GitHub holds…";
 export const UNPROPOSED_UNKNOWN_NOTICE: NoticeContent = {
   level: "warning",
   label: "Changes not checked",
-  message: `${WITHDRAW_PROPOSAL} discards any change you made after proposing. ${KEEP_OUTSIDE_CLONE}`,
+  message:
+    "Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.",
   detail: "Maestro couldn't compare your clone with the proposal branch.",
 };
 
-export const releaseDescription = (
-  defaultBranch: string,
-  version: string,
-): Phrase =>
-  phrase`Tags the newest commit on ${machine(defaultBranch)} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;
+export const releaseDescription = (version: string): Phrase =>
+  phrase`This publishes ${NEXT_RELEASE} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;
 
 export const NO_CHANGE_SINCE_RELEASE =
   "No change has merged since the latest release.";

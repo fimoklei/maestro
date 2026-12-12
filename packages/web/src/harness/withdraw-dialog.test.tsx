@@ -8,6 +8,7 @@ describe("WithdrawDialog", () => {
       <WithdrawDialog
         type="skill"
         name="research"
+        change="edit"
         branch="maestro/research"
         number={45}
         unproposed={{ kind: "read", files: [] }}

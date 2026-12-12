@@ -54,7 +54,7 @@ export const LoadNotice: Story = {
       level: "warning",
       label: "Changes not yet proposed",
       message:
-        "Withdraw from release discards the changes in these files. To keep them, copy them outside your clone first.",
+        "These changes exist only in your clone and would be lost. To keep them, copy the files outside your clone first.",
     },
   },
 };

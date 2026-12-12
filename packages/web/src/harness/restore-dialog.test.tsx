@@ -60,7 +60,7 @@ describe("RestoreDialog", () => {
 
     expect(
       screen.getByText(
-        "Restore skill brings back the folder from your last local commit. Later changes don't come back.",
+        "This brings back the skill folder from your clone's last commit. Changes made after that commit don't come back.",
       ),
     ).toBeInTheDocument();
   });
@@ -77,7 +77,7 @@ describe("RestoreDialog", () => {
 
     expectDescription(
       screen.getByText(COMMIT),
-      "If your clone's last commit moves before you confirm, nothing is restored.",
+      "If your clone's last commit changes before you confirm, nothing is restored.",
     );
   });
 
@@ -96,7 +96,7 @@ describe("RestoreDialog", () => {
 
     expectDescription(
       screen.getByRole("dialog"),
-      "Restore skill brings back the folder from your last local commit. Later changes don't come back.",
+      "This brings back the skill folder from your clone's last commit. Changes made after that commit don't come back.",
     );
     expect(
       screen
@@ -171,7 +171,7 @@ describe("RestoreDialog", () => {
 
       expect(
         screen.getByText(
-          "Restore prompt brings back the file from your last local commit. Later changes don't come back.",
+          "This brings back the prompt file from your clone's last commit. Changes made after that commit don't come back.",
         ),
       ).toBeInTheDocument();
     });

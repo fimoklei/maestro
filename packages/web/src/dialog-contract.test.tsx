@@ -196,6 +196,7 @@ const withdrawDialog = (
   <WithdrawDialog
     type="skill"
     name="research"
+    change="edit"
     branch="maestro/research"
     number={45}
     unproposed={unproposed}
@@ -1659,7 +1660,7 @@ const WHAT_CHANGES: {
     state: "blocked by a root SKILL.md",
     render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
     sentence:
-      "Tags the newest commit on main as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
+      "This publishes the next release as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
   },
 ];
 
@@ -2055,7 +2056,7 @@ const DESCRIPTIONS: {
     file: "harness/release-dialog.tsx",
     render: () => releaseDialog({ kind: "ready", plan: PLAN }),
     description:
-      "Tags the newest commit on main as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
+      "This publishes the next release as v1.3.0 on GitHub. Your targets keep their skills until you update them.",
   },
   {
     file: "skills/bulk-deploy-dialog.tsx",
