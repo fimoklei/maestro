@@ -175,6 +175,7 @@ export function stubHarnessServer(options: {
   restores?: Record<string, unknown>[];
   discard?: { body: unknown; status?: number };
   discards?: Record<string, unknown>[];
+  discardCheck?: { body: unknown; status?: number };
   proposal?: { body: unknown; status?: number };
   proposals?: { action: string; body: Record<string, unknown> }[];
   // Withdraw proposal's file check; no files by default.
@@ -307,6 +308,10 @@ export function stubHarnessServer(options: {
           promoted = true;
         }
         return jsonResponse(back.body, back.status);
+      }
+      if (url === "/api/harness/primitive/discard/check") {
+        const check = options.discardCheck ?? { body: { effect: "replaced" } };
+        return jsonResponse(check.body, check.status);
       }
       if (url === "/api/harness/primitive/discard") {
         options.discards?.push(JSON.parse(String(init?.body)));

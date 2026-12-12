@@ -143,6 +143,8 @@ export {
 export {
   DiscardChange,
   type DiscardChangeError,
+  type DiscardCheckResult,
+  type DiscardEffect,
 } from "./harness/discard-change";
 export { GhCliAdapter } from "./harness/gh-cli-adapter";
 export { HarnessFetchGate } from "./harness/harness-fetch-gate";

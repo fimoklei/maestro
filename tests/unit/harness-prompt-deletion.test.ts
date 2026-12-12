@@ -193,9 +193,13 @@ describe("discarding a prompt edit", () => {
     harness.workingPrompts = { "pr-review": "Review $ARGUMENTS twice\n" };
     disk.write(FILE, "Review $ARGUMENTS twice\n");
     const row = await proposalRow(useCases);
+    await expect(useCases.discard.check(PROMPT)).resolves.toEqual({
+      ok: true,
+      effect: "replaced",
+    });
 
     await expect(
-      useCases.discard.execute(PROMPT, row.remoteTree ?? ""),
+      useCases.discard.execute(PROMPT, row.remoteTree ?? "", "replaced"),
     ).resolves.toEqual({ ok: true, name: "pr-review" });
 
     expect(harness.written).toEqual([
@@ -216,7 +220,7 @@ describe("discarding a prompt edit", () => {
     const row = await proposalRow(useCases);
 
     await expect(
-      useCases.discard.execute(PROMPT, row.remoteTree ?? ""),
+      useCases.discard.execute(PROMPT, row.remoteTree ?? "", "replaced"),
     ).resolves.toEqual({ ok: false, error: "destination-unsafe" });
 
     expect(harness.written).toEqual([]);

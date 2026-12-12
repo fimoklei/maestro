@@ -1,4 +1,5 @@
 import type {
+  DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
   ReleaseWithdrawalEffect,
@@ -107,12 +108,18 @@ const keepsDeployedCopies = (
   stays: ITEM_WORDS[type].deploys ? DEPLOYED_COPIES_UNCHANGED : null,
 });
 
-export const discardBody = (type: HarnessPrimitiveType): ConfirmationBody => {
+export const discardBody = (
+  type: HarnessPrimitiveType,
+  effect: DiscardEffect,
+): ConfirmationBody => {
   const w = ITEM_WORDS[type];
-  return keepsDeployedCopies(
-    type,
-    phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. ${CANT_RECOVER}`,
-  );
+  switch (effect) {
+    case "replaced":
+      return keepsDeployedCopies(
+        type,
+        phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. ${CANT_RECOVER}`,
+      );
+  }
 };
 
 export const discardTitle = (name: string) => `${DISCARD_CHANGE} for ${name}`;

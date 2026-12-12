@@ -2,6 +2,8 @@
 // that reaches the remote and replaces it.
 
 import type {
+  DiscardCheckResult,
+  DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
   HarnessStageRow,
@@ -438,12 +440,30 @@ export function useDeleteLocalPrimitive() {
   });
 }
 
+export function useDiscardCheck(ref: PrimitiveRef) {
+  return useQuery({
+    queryKey: ["harness", "discard-check", ref.type, ref.name] as const,
+    queryFn: () =>
+      requestJson<Omit<Extract<DiscardCheckResult, { ok: true }>, "ok">>(
+        "/api/harness/primitive/discard/check",
+        { method: "POST", body: JSON.stringify(ref) },
+      ),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
 // The tree is the default-branch copy the dialog named; the server refuses one
 // that moved since (#1375).
 export function useDiscardChange() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: PrimitiveRef & { seenRemoteTree: string }) =>
+    mutationFn: (
+      request: PrimitiveRef & {
+        seenRemoteTree: string;
+        effect: DiscardEffect;
+      },
+    ) =>
       requestJson<{ name: string }>("/api/harness/primitive/discard", {
         method: "POST",
         body: JSON.stringify(request),

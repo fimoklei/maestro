@@ -29,6 +29,7 @@ import {
   connectBodySchema,
   DELETION_BODY,
   DISCARD_BODY,
+  DISCARD_CHECK_BODY,
   deletionBodySchema,
   discardBodySchema,
   IMPORT_PROMPTS_BODY,
@@ -172,12 +173,26 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     const result = await deps.discard.execute(
       refOf(body.data),
       body.data.seenRemoteTree,
+      body.data.effect,
     );
     if (!result.ok) {
       const { status } = discardErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
     return c.json({ name: result.name });
+  });
+
+  app.post("/api/harness/primitive/discard/check", async (c) => {
+    const body = await parseBody(c, primitiveRefBodySchema, DISCARD_CHECK_BODY);
+    if (!body.ok) {
+      return body.response;
+    }
+    const result = await deps.discard.check(refOf(body.data));
+    if (!result.ok) {
+      const { status } = discardErrorResponses[result.error];
+      return c.json({ error: result.error }, status);
+    }
+    return c.json({ effect: result.effect });
   });
 
   app.post("/api/harness/release/withdraw/check", async (c) => {

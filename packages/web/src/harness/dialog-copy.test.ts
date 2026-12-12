@@ -3,7 +3,7 @@ import type {
   ReleaseWithdrawalEffect,
   ReplaceEffect,
 } from "@maestro/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
   deletionTitle,
@@ -122,7 +122,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ...TYPES.map(
     (type): CopyExample => [
       `Discard change body · ${type}`,
-      paragraphs(discardBody(type)),
+      paragraphs(discardBody(type, "replaced")),
     ],
   ),
   ["Discard change hint", DISCARD_HINT],
@@ -195,8 +195,8 @@ describe("Harness dialog copy", () => {
   });
 
   it("names deployed copies only for a skill whose folder stays in the clone", () => {
-    expect(discardBody("skill").stays).not.toBeNull();
-    expect(discardBody("prompt").stays).toBeNull();
+    expect(discardBody("skill", "replaced").stays).not.toBeNull();
+    expect(discardBody("prompt", "replaced").stays).toBeNull();
     expect(withdrawBody("skill", "replaced", false).stays).not.toBeNull();
     expect(withdrawBody("skill", "put-back", false).stays).not.toBeNull();
     expect(withdrawBody("skill", "deleted", false).stays).toBeNull();
@@ -208,6 +208,10 @@ describe("Harness dialog copy", () => {
     expect(unproposedNotice([])).toBeNull();
     expect(inFlightNotice(["research"])?.level).toBe("warning");
     expect(unproposedNotice(["skills/tdd/SKILL.md"])?.level).toBe("warning");
+  });
+
+  it("states Discard change only for the replaced effect", () => {
+    expectTypeOf(discardBody).parameter(1).toEqualTypeOf<"replaced">();
   });
 
   it("blocks Withdraw proposal when the check failed", () => {

@@ -23,7 +23,8 @@ import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
 import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
 import { DeletionDialog, type DeletionMode } from "./harness/deletion-dialog";
-import { DiscardDialog } from "./harness/discard-dialog";
+import { DELETION_CHECKING } from "./harness/dialog-copy";
+import { type DiscardCheck, DiscardDialog } from "./harness/discard-dialog";
 import { EditPromptDialog } from "./harness/edit-prompt-dialog";
 import type { ImportRow } from "./harness/import-checklist-groups";
 import type { PromptFileRefusal } from "./harness/import-prompts-copy";
@@ -183,6 +184,22 @@ const releaseWithdrawalDialog = (
     onConfirm={vi.fn()}
     withdrawing={over.running ?? false}
     withdrawError={null}
+  />
+);
+
+const discardDialog = (
+  check: DiscardCheck,
+  over: { running?: boolean; onClose?: () => void } = {},
+) => (
+  <DiscardDialog
+    type="skill"
+    name="research"
+    path=".apm/skills/research"
+    check={check}
+    onClose={over.onClose ?? vi.fn()}
+    onConfirm={vi.fn()}
+    discarding={over.running ?? false}
+    discardError={null}
   />
 );
 
@@ -752,21 +769,19 @@ const ON_DIALOG: Row[] = [
   {
     file: "harness/discard-dialog.tsx",
     heading: "Discard change for research",
-    render: ({ running, onClose }) => (
-      <DiscardDialog
-        type="skill"
-        name="research"
-        path=".apm/skills/research"
-        onClose={onClose}
-        onConfirm={vi.fn()}
-        discarding={running}
-        discardError={null}
-      />
-    ),
+    render: ({ running, onClose }) =>
+      discardDialog({ kind: "read", effect: "replaced" }, { running, onClose }),
     changed: null,
     emptyForm: null,
-    loading: null,
-    loadFailed: null,
+    loading: {
+      line: DELETION_CHECKING,
+      render: () => discardDialog({ kind: "checking" }),
+    },
+    loadFailed: () =>
+      discardDialog({
+        kind: "refused",
+        notice: FAILED,
+      }),
     notices: [],
   },
   {

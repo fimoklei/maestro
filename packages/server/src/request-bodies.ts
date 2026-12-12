@@ -2,6 +2,7 @@ import {
   type BatchRequest,
   CATEGORIES_PREVIEW_KINDS,
   COPY_MODES,
+  type DiscardEffect,
   HARNESS_CHANGES,
   HARNESS_PRIMITIVE_TYPES,
   type ImportSkillsInput,
@@ -272,6 +273,7 @@ export const localDeletionBodySchema = z.object({
 export const discardBodySchema = z.object({
   ...primitiveRefShape,
   seenRemoteTree: z.string(),
+  effect: z.literal("replaced" satisfies DiscardEffect),
 });
 
 export const releaseWithdrawalCheckBodySchema = z.union([
@@ -363,7 +365,14 @@ export const DISCARD_BODY: RequestShape = {
   message:
     "Nothing was discarded. Reload the page, then discard the change again.",
   detail:
-    'The request carries a type, a name and the default-branch tree it was confirmed against: { type: "skill" | "prompt", name: string, seenRemoteTree: string }.',
+    'The request carries a type, a name, and the default-branch tree and effect it was confirmed against: { type: "skill" | "prompt", name: string, seenRemoteTree: string, effect: "replaced" }.',
+};
+
+export const DISCARD_CHECK_BODY: RequestShape = {
+  message:
+    "Nothing was discarded. Reload the page, then discard the change again.",
+  detail:
+    'The request carries a type and a name: { type: "skill" | "prompt", name: string }.',
 };
 
 export const RELEASE_WITHDRAWAL_CHECK_BODY: RequestShape = {

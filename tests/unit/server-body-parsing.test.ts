@@ -117,7 +117,11 @@ describe("POST body parsing", () => {
     { path: "/api/harness/promote/deletion", body: { seenRemoteTree: "t" } },
     { path: "/api/harness/primitive/delete", body: { seenWorkingTree: "t" } },
     { path: "/api/harness/primitive/restore", body: { seenHeadCommit: "c" } },
-    { path: "/api/harness/primitive/discard", body: { seenRemoteTree: "t" } },
+    {
+      path: "/api/harness/primitive/discard",
+      body: { seenRemoteTree: "t", effect: "replaced" },
+    },
+    { path: "/api/harness/primitive/discard/check", body: {} },
     { path: "/api/harness/proposal/create", body: {} },
     { path: "/api/harness/proposal/reopen", body: { number: 7 } },
     { path: "/api/harness/proposal/withdraw", body: { number: 7 } },
@@ -160,6 +164,26 @@ describe("POST body parsing", () => {
     const res = await makeApp().request(
       "/api/harness/proposal/withdraw",
       post(JSON.stringify({ type: "skill", name: "tdd", number: null })),
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid-body" });
+  });
+
+  it.each([
+    ["names no effect", {}],
+    ["names an effect Discard change never has", { effect: "deleted" }],
+  ])("refuses a discard that %s", async (_, effect) => {
+    const res = await makeApp().request(
+      "/api/harness/primitive/discard",
+      post(
+        JSON.stringify({
+          type: "skill",
+          name: "tdd",
+          seenRemoteTree: "t",
+          ...effect,
+        }),
+      ),
     );
 
     expect(res.status).toBe(400);

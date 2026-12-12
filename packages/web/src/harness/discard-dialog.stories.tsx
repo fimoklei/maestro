@@ -8,6 +8,7 @@ const meta = {
     type: "skill",
     name: "code-review",
     path: ".apm/skills/code-review",
+    check: { kind: "read", effect: "replaced" },
     onClose: () => {},
     onConfirm: () => {},
     discarding: false,
@@ -20,6 +21,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Ready: Story = {};
+
+export const Checking: Story = {
+  args: { check: { kind: "checking" } },
+};
+
+export const CheckRefused: Story = {
+  args: {
+    check: {
+      kind: "refused",
+      notice: {
+        level: "error",
+        label: "Couldn't read your clone",
+        message:
+          "Nothing was discarded. Select Close, then select Discard change again.",
+      },
+    },
+  },
+};
 
 export const Discarding: Story = {
   args: { discarding: true },

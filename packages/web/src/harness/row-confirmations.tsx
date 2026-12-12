@@ -1,7 +1,7 @@
 import type { HarnessStageRow, PrimitiveRef } from "@maestro/core";
 import type { ReactNode } from "react";
 import { DeletionDialog, type DeletionMode } from "./deletion-dialog";
-import { DiscardDialog } from "./discard-dialog";
+import { DiscardDialogHost } from "./discard-dialog-host";
 import type { HarnessDialogPayloads } from "./harness-dialogs";
 import { LocalDeletionDialog } from "./local-deletion-dialog";
 import { ReleaseWithdrawalDialogHost } from "./release-withdrawal-dialog-host";
@@ -77,23 +77,10 @@ export function rowConfirmations(presses: Presses): {
       />
     ),
     discard: (target) => (
-      <DiscardDialog
-        type={target.type}
-        name={target.name}
-        path={target.path}
+      <DiscardDialogHost
+        target={target}
+        write={presses.discardWrite}
         onClose={presses.closeDiscard}
-        onConfirm={() =>
-          presses.discardWrite.run(
-            {
-              type: target.type,
-              name: target.name,
-              seenRemoteTree: target.seenRemoteTree,
-            },
-            { onSuccess: presses.closeDiscard },
-          )
-        }
-        discarding={presses.discardWrite.phase === "running"}
-        discardError={presses.discardWrite.failure}
       />
     ),
     withdraw: (target) => (

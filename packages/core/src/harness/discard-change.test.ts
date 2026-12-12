@@ -105,7 +105,9 @@ describe("DiscardChange", () => {
   it("swaps the folder for its default-branch copy and clears the staging folder", async () => {
     const { discard, moved, removed, written } = build();
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: true,
       name: "tdd",
     });
@@ -125,7 +127,9 @@ describe("DiscardChange", () => {
       failMoveInto: `${SKILLS}/tdd`,
     });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "discard-failed",
     });
@@ -148,7 +152,9 @@ describe("DiscardChange", () => {
   ])("answers no-answer when %s", async (_, stages) => {
     const { discard, moved } = build({ stages });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "no-answer",
     });
@@ -160,7 +166,9 @@ describe("DiscardChange", () => {
       stages: stagesWith([row({ status: "new-local-work" })]),
     });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "already-proposed",
     });
@@ -180,7 +188,9 @@ describe("DiscardChange", () => {
       },
     });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "already-proposed",
     });
@@ -196,7 +206,9 @@ describe("DiscardChange", () => {
   ])("has nothing to discard when %s", async (_, stages) => {
     const { discard, moved } = build({ stages });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "nothing-to-discard",
     });
@@ -216,7 +228,9 @@ describe("DiscardChange", () => {
   ])("refuses a stale confirmation when %s", async (_, overrides) => {
     const { discard, moved, written } = build(overrides);
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "confirmation-stale",
     });
@@ -230,7 +244,9 @@ describe("DiscardChange", () => {
   ])("answers no-answer on %s", async (_, overrides) => {
     const { discard, moved } = build(overrides);
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "no-answer",
     });
@@ -240,7 +256,9 @@ describe("DiscardChange", () => {
   it("refuses an ambiguous working tree before reading anything else", async () => {
     const { discard, moved } = build({ ambiguity: "merge-in-progress" });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "merge-in-progress",
     });
@@ -252,7 +270,9 @@ describe("DiscardChange", () => {
       disk: { links: { [`${SKILLS}/tdd`]: "/elsewhere/tdd" } },
     });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "destination-unsafe",
     });
@@ -264,7 +284,9 @@ describe("DiscardChange", () => {
       disk: { entries: [`${SKILLS}/tdd`], unreadable: [SKILLS] },
     });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "destination-unreadable",
     });
@@ -285,19 +307,21 @@ describe("DiscardChange", () => {
       disk: { links: { [file]: "/elsewhere/pr-review.md" } },
     });
 
-    await expect(discard.execute(prompt, SEEN)).resolves.toEqual({
+    await expect(discard.execute(prompt, SEEN, "replaced")).resolves.toEqual({
       ok: false,
       error: "destination-unsafe",
     });
     expect(moved).toEqual([]);
   });
 
-  it("keeps a folder gone from disk since the rows were read as the deletion it is", async () => {
+  it("refuses a stale confirmation once the folder is gone from disk, as the effect changed", async () => {
     const { discard, moved, written } = build({ disk: { entries: [] } });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
-      error: "nothing-to-discard",
+      error: "confirmation-stale",
     });
     expect(moved).toEqual([]);
     expect(written).toEqual([]);
@@ -306,7 +330,9 @@ describe("DiscardChange", () => {
   it("fails without moving anything when the copy cannot be written", async () => {
     const { discard, moved, removed } = build({ write: "failed" });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "discard-failed",
     });
@@ -317,7 +343,9 @@ describe("DiscardChange", () => {
   it("rejects a name that is not a skill slug before resolving the Harness", async () => {
     const { discard } = build({ root: undefined });
 
-    await expect(discard.execute(skillRef("../x"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("../x"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "invalid-skill",
     });
@@ -326,7 +354,9 @@ describe("DiscardChange", () => {
   it("answers not-configured without a Harness", async () => {
     const { discard } = build({ root: undefined });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "not-configured",
     });
@@ -344,11 +374,62 @@ describe("DiscardChange", () => {
     );
     const { discard } = build({ locks });
 
-    await expect(discard.execute(skillRef("tdd"), SEEN)).resolves.toEqual({
+    await expect(
+      discard.execute(skillRef("tdd"), SEEN, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "discard-in-progress",
     });
     release();
     await holding;
+  });
+});
+
+describe("DiscardChange check", () => {
+  it("returns replaced for an edit the next release and the clone both hold", async () => {
+    const { discard } = build();
+
+    await expect(discard.check(skillRef("tdd"))).resolves.toEqual({
+      ok: true,
+      effect: "replaced",
+    });
+  });
+
+  it("has nothing to discard once the folder is gone from the clone", async () => {
+    const { discard } = build({ disk: { entries: [] } });
+
+    await expect(discard.check(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "nothing-to-discard",
+    });
+  });
+
+  it("has nothing to discard once the next release no longer holds the skill", async () => {
+    const { discard } = build({ atRemote: {} });
+
+    await expect(discard.check(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "nothing-to-discard",
+    });
+  });
+
+  it("answers no-answer when the next release cannot be read", async () => {
+    const { discard } = build({ remoteCommit: null });
+
+    await expect(discard.check(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "no-answer",
+    });
+  });
+
+  it("refuses a change that is proposed by now", async () => {
+    const { discard } = build({
+      stages: stagesWith([row({ status: "new-local-work" })]),
+    });
+
+    await expect(discard.check(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "already-proposed",
+    });
   });
 });

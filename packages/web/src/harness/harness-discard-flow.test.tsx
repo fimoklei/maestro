@@ -2,7 +2,10 @@ import type { HarnessState } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { HttpError } from "../api/http";
 import { sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import { discardBody } from "./dialog-copy";
 import {
   harnessRegion,
   installHarnessHooks,
@@ -14,6 +17,7 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import { discardNotice } from "./notice-copy";
 
 installHarnessHooks();
 
@@ -54,6 +58,80 @@ describe("Harness discard", () => {
     ).toBeInTheDocument();
   });
 
+  const confirmButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole("button", { name: /^discard change$/i });
+
+  const whenReady = (dialog: HTMLElement) =>
+    waitFor(() =>
+      expect(confirmButton(dialog)).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      ),
+    );
+
+  const noticeFor = (code: string) => {
+    const notice = discardNotice(new HttpError(409, "refused", code), {
+      type: "skill",
+      name: "code-review",
+    });
+    if (notice === null) {
+      throw new Error(`no discard notice for ${code}`);
+    }
+    return notice;
+  };
+
+  it("states the text for the effect the check returned", async () => {
+    stubHarnessServer({
+      read: { body: EDITED },
+      discardCheck: { body: { effect: "replaced" } },
+    });
+    renderHarness();
+
+    const dialog = await openDiscard();
+
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        plainText(discardBody("skill", "replaced").changes),
+      ),
+    );
+  });
+
+  it("blocks Discard change and states why when the check failed", async () => {
+    const discards: Record<string, unknown>[] = [];
+    stubHarnessServer({
+      read: { body: EDITED },
+      discardCheck: { body: { error: "no-answer" }, status: 409 },
+      discards,
+    });
+    renderHarness();
+    const dialog = await openDiscard();
+    const failed = noticeFor("no-answer");
+
+    expect(await within(dialog).findByText(failed.label)).toBeVisible();
+    expect(confirmButton(dialog)).toHaveAttribute("aria-disabled", "true");
+    expect(dialog).not.toHaveTextContent(
+      plainText(discardBody("skill", "replaced").changes),
+    );
+    await userEvent.click(confirmButton(dialog));
+    expect(discards).toEqual([]);
+  });
+
+  it("refuses with Confirmation out of date when the effect changed", async () => {
+    stubHarnessServer({
+      read: { body: EDITED },
+      discard: { body: { error: "confirmation-stale" }, status: 409 },
+    });
+    renderHarness();
+    const dialog = await openDiscard();
+    await whenReady(dialog);
+
+    await userEvent.click(confirmButton(dialog));
+
+    expect(
+      await within(dialog).findByText(noticeFor("confirmation-stale").label),
+    ).toBeVisible();
+  });
+
   it("discards nothing until the dialog is confirmed", async () => {
     const discards: Record<string, unknown>[] = [];
     stubHarnessServer({
@@ -69,7 +147,7 @@ describe("Harness discard", () => {
     expect(discards).toEqual([]);
   });
 
-  it("sends the tree the row was read against, and the row leaves Pending proposal with a toast", async () => {
+  it("sends the tree the row was read against and the effect it showed, and the row leaves Pending proposal with a toast", async () => {
     const discards: Record<string, unknown>[] = [];
     const promotions: Record<string, unknown>[] = [];
     stubHarnessServer({
@@ -80,10 +158,9 @@ describe("Harness discard", () => {
     });
     renderHarness();
     const dialog = await openDiscard();
+    await whenReady(dialog);
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /^discard change$/i }),
-    );
+    await userEvent.click(confirmButton(dialog));
 
     await waitFor(() =>
       expect(discards).toEqual([
@@ -91,6 +168,7 @@ describe("Harness discard", () => {
           type: "skill",
           name: "code-review",
           seenRemoteTree: "remote-code-review",
+          effect: "replaced",
         },
       ]),
     );
@@ -115,10 +193,9 @@ describe("Harness discard", () => {
     });
     renderHarness();
     const dialog = await openDiscard();
+    await whenReady(dialog);
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /^discard change$/i }),
-    );
+    await userEvent.click(confirmButton(dialog));
 
     await waitFor(() => expect(screen.queryByText("code-review")).toBeNull());
     // No row is left, so focus goes to the screen's Re-read.
@@ -136,10 +213,9 @@ describe("Harness discard", () => {
     });
     renderHarness();
     const dialog = await openDiscard();
+    await whenReady(dialog);
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /^discard change$/i }),
-    );
+    await userEvent.click(confirmButton(dialog));
 
     expect(
       await within(dialog).findByText("Change already proposed"),

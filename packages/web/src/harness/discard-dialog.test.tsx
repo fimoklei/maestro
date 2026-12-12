@@ -2,16 +2,23 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
-import { DiscardDialog } from "./discard-dialog";
+import { type DiscardCheck, DiscardDialog } from "./discard-dialog";
+
+const READ: DiscardCheck = { kind: "read", effect: "replaced" };
 
 const renderDialog = (
-  overrides: { discarding?: boolean; discardError?: NoticeContent | null } = {},
+  overrides: {
+    discarding?: boolean;
+    discardError?: NoticeContent | null;
+    check?: DiscardCheck;
+  } = {},
 ) =>
   render(
     <DiscardDialog
       type="skill"
       name="research"
       path=".apm/skills/research"
+      check={overrides.check ?? READ}
       onClose={vi.fn()}
       onConfirm={vi.fn()}
       discarding={overrides.discarding ?? false}
@@ -105,6 +112,7 @@ describe("DiscardDialog", () => {
           type="prompt"
           name="pr-review"
           path=".maestro/prompts/pr-review.md"
+          check={READ}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
           discarding={false}
