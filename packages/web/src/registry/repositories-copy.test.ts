@@ -1,144 +1,140 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { bandSummary } from "../ui/band-summary";
 import {
+  COLUMNS,
   EMPTY_SENTENCE,
   EMPTY_TITLE,
   FOLDER_HINT,
+  FOLDER_LABEL,
+  READY,
+  REGISTER_TITLE,
   REPOS_NOT_READ,
   REPOSITORIES_FACT,
   registerMessage,
   repositoriesCounts,
+  SCREEN,
   STATUS_READINGS,
+  UNREGISTER_REPOSITORY,
+  UNREGISTER_WHAT_STOPS,
   unregisterNotice,
+  unregisterTitle,
   WRITE_PROMISE,
 } from "./repositories-copy";
 
 const refusal = (code: string, status = 400) =>
   new HttpError(status, "ignored", code);
 
-// Approved sentences, as exact strings.
+const REGISTER_CODES = [
+  "missing",
+  "relative",
+  "not-found",
+  "not-a-directory",
+  "central-inventory",
+  "not-a-git-repo",
+  "already-registered",
+] as const;
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["Screen", SCREEN],
+  ["Register title", REGISTER_TITLE],
+  ...Object.entries(COLUMNS).map(
+    ([column, label]): CopyExample => [`Column · ${column}`, label],
+  ),
+  ["Folder field label", FOLDER_LABEL],
+  ["Folder field hint", FOLDER_HINT],
+  ["Empty title", EMPTY_TITLE],
+  ["Empty sentence", EMPTY_SENTENCE],
+  ...Object.entries(STATUS_READINGS).map(
+    ([status, { word }]): CopyExample => [`Status · ${status}`, word],
+  ),
+  ["Repositories fact", REPOSITORIES_FACT],
+  ["Ready", READY],
+  ["Repositories not read", REPOS_NOT_READ],
+  ...REGISTER_CODES.map(
+    (code): CopyExample => [
+      `Register refusal · ${code}`,
+      registerMessage(refusal(code)),
+    ],
+  ),
+  [
+    "Register refusal · uncovered code",
+    registerMessage(new HttpError(500, "Request failed with status 500.")),
+  ],
+  [
+    "Register refusal · no answer",
+    registerMessage(new TypeError("network down")),
+  ],
+  ["Write promise", WRITE_PROMISE],
+  ["Unregister title", unregisterTitle("acme-web")],
+  ["Unregister repository", UNREGISTER_REPOSITORY],
+  ["Unregister what stops", UNREGISTER_WHAT_STOPS],
+  [
+    "Unregister failed · already unregistered",
+    unregisterNotice(refusal("not-registered", 404)) ?? "",
+  ],
+  [
+    "Unregister failed · other failure",
+    unregisterNotice(new TypeError("network down")) ?? "",
+  ],
+];
+
+describe("Repositories copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
+});
+
 describe("registerMessage", () => {
-  it("names a repository already on the list", () => {
-    expect(registerMessage(refusal("already-registered"))).toBe(
-      "Already registered.",
-    );
-  });
-
-  it("refuses a folder without Git", () => {
-    expect(registerMessage(refusal("not-a-git-repo"))).toBe(
-      "Not a Git repository. Choose a folder that holds one.",
-    );
-  });
-
-  it("separates the Harness from the repositories it deploys to", () => {
-    expect(registerMessage(refusal("central-inventory"))).toBe(
-      "This folder is the Harness. Choose a repository you deploy to.",
-    );
-  });
-
-  // Rewritten with the browse listing's retirement (#1046): the reader's next
-  // move is the same whether nothing is there or a file is.
-  it("sends a path that is missing or names a file back to another pick", () => {
-    expect(registerMessage(refusal("not-found"))).toBe(
-      "No folder at this path. Choose another folder.",
-    );
-    expect(registerMessage(refusal("not-a-directory"))).toBe(
-      "No folder at this path. Choose another folder.",
-    );
-  });
-
-  it("asks for an absolute path when none was sent", () => {
-    expect(registerMessage(refusal("missing"))).toBe(
-      "Enter the repository's absolute path.",
-    );
-  });
-
-  it("shows what an absolute path looks like", () => {
-    expect(registerMessage(refusal("relative"))).toBe(
-      "Enter the repository's absolute path, for example /Users/name/code/my-repo.",
-    );
-  });
-
   it("keeps the server's own words for a request the server could not read", () => {
+    const serverWords =
+      "No path reached the server. Reload the page, then name the folder again.";
     expect(
       registerMessage(
-        new HttpError(
-          400,
-          "No path reached the server. Reload the page, then name the folder again.",
-          "invalid-body",
-          { detail: "The request carries a path: { path: string }." },
-        ),
+        new HttpError(400, serverWords, "invalid-body", {
+          detail: "The request carries a path: { path: string }.",
+        }),
       ),
-    ).toBe(
-      "No path reached the server. Reload the page, then name the folder again.",
-    );
+    ).toBe(serverWords);
   });
 
   it("never renders the wrapper's own status line for an uncovered code", () => {
     expect(
       registerMessage(new HttpError(500, "Request failed with status 500.")),
-    ).toBe("Nothing was registered. Try again.");
-  });
-
-  it("states the same for a failure that never reached the server", () => {
-    expect(registerMessage(new TypeError("network down"))).toBe(
-      "Nothing was registered. Try again.",
-    );
+    ).toBe(registerMessage(new TypeError("network down")));
   });
 });
 
-describe("the screen's own words", () => {
-  it("names each reading as a word and a glyph", () => {
-    expect(STATUS_READINGS).toEqual({
-      ready: { word: "Ready", family: "good", glyph: "✓" },
-      "folder-missing": {
-        word: "Folder missing",
-        family: "failed",
-        glyph: "✕",
-      },
-      "not-a-git-repo": {
-        word: "Not a Git repository",
-        family: "attention",
-        glyph: "⚠",
-      },
+describe("the screen's readings", () => {
+  it("gives each reading its family and glyph", () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(STATUS_READINGS).map(([status, { family, glyph }]) => [
+          status,
+          { family, glyph },
+        ]),
+      ),
+    ).toEqual({
+      ready: { family: "good", glyph: "✓" },
+      "folder-missing": { family: "failed", glyph: "✕" },
+      "not-a-git-repo": { family: "attention", glyph: "⚠" },
     });
   });
 
-  it("names the failed read of the registered repositories", () => {
-    expect(REPOS_NOT_READ.label).toBe("Couldn't read registered repositories");
-  });
-
-  it("states the empty registry and how to begin", () => {
-    expect(EMPTY_TITLE).toBe("No repositories yet");
-    expect(EMPTY_SENTENCE).toBe("Register a Git repository to deploy skills.");
-  });
-
-  it("says once that registering changes no files", () => {
-    expect(WRITE_PROMISE).toBe("Registering changes no files.");
-  });
-
-  it("states the field's one rule before the pick", () => {
-    expect(FOLDER_HINT).toBe("Must be a Git repository.");
+  it("states the failed read as an error", () => {
+    expect(REPOS_NOT_READ.level).toBe("error");
   });
 });
 
 describe("unregisterNotice", () => {
-  it("sends a repository already gone from the list to a re-read", () => {
-    expect(unregisterNotice(refusal("not-registered", 404))).toEqual({
-      level: "info",
-      label: "Repository already unregistered",
-      message: "Select Re-read Repositories to read the list again.",
-    });
-  });
-
-  it("offers Unregister again for any other failure", () => {
-    expect(unregisterNotice(new TypeError("network down"))).toEqual({
-      level: "error",
-      label: "Repository not unregistered",
-      message:
-        "The list didn't change. Select Unregister repository to try again.",
-    });
+  it("states a repository already gone as info and any other failure as an error", () => {
+    expect(unregisterNotice(refusal("not-registered", 404))?.level).toBe(
+      "info",
+    );
+    expect(unregisterNotice(new TypeError("network down"))?.level).toBe(
+      "error",
+    );
   });
 });
 
