@@ -57,7 +57,7 @@ describe("withdrawing a proposal", () => {
     const dialog = await openWithdrawal();
 
     expect(dialog).toHaveTextContent(
-      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
+      "This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
   });
 
@@ -72,7 +72,7 @@ describe("withdrawing a proposal", () => {
 
     const notice = await within(dialog).findByText("Changes not yet proposed");
     expect(dialog).toHaveTextContent(
-      "Withdraw proposal discards the changes in these files. To keep them, copy them outside your clone first.",
+      "These changes exist only in your clone and would be lost. To keep them, copy the files outside your clone first.",
     );
     expect(within(dialog).getByText("SKILL.md")).toBeVisible();
     expect(within(dialog).getByText("references/notes.md")).toBeVisible();
@@ -135,7 +135,7 @@ describe("withdrawing a proposal", () => {
       await within(dialog).findByText("Changes not checked"),
     ).toBeVisible();
     expect(dialog).toHaveTextContent(
-      "Withdraw proposal discards any change you made after proposing. To keep them, copy them outside your clone first.",
+      "Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.",
     );
     expect(
       within(dialog).getByRole("button", { name: "Withdraw proposal" }),
@@ -214,7 +214,7 @@ describe("withdrawing a proposal", () => {
       const dialog = await openWithdrawal();
 
       expect(dialog).toHaveTextContent(
-        "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
+        "This replaces the skill folder in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.",
       );
       expect(within(dialog).queryByText("Pull request")).toBeNull();
     });

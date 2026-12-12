@@ -37,8 +37,7 @@ export function DiscardDialog({
       }}
       running={discarding}
       failure={discardError}
-      changes={discardBody(type)}
-      stays={null}
+      {...discardBody(type)}
       facts={[
         // The guarantee: a discard puts back only the copy this dialog read.
         { label: ITEM_WORDS[type].Holder, value: path, hint: DISCARD_HINT },

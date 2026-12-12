@@ -70,13 +70,15 @@ describe("Harness withdraw from release", () => {
 
     expect(
       within(dialog).getByText(
-        sentence("This takes code-review out of the next release on GitHub."),
+        sentence(
+          "This takes the edit to code-review out of the next release on GitHub.",
+        ),
       ),
     ).toBeVisible();
     expect(
       within(dialog).getByText(
         sentence(
-          "Your copy in the clone stays as it is. The skill then waits under Pending proposal. Deployed copies remain unchanged.",
+          "The skill in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal. Deployed copies remain unchanged.",
         ),
       ),
     ).toBeVisible();

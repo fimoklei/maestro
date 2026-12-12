@@ -280,4 +280,44 @@ Status reading: a place the check never reads
             a release yet.
   Approved  Edits in your clone / Your clone of the Harness contains these
             edits, but the latest release doesn't.
+
+Restore dialog: the control label as the subject
+  Rejected  Restore skill brings back the folder from your last local commit.
+            Later changes don't come back.
+  Approved  This brings back the skill folder from your clone's last commit.
+            Changes made after that commit don't come back.
+
+Restore dialog hint: a vague verb
+  Rejected  If your clone's last commit moves before you confirm, nothing is
+            restored.
+  Approved  If your clone's last commit changes before you confirm, nothing
+            is restored.
+
+Discard dialog: an aside inside the sentence
+  Rejected  This replaces the skill folder in your clone, not its deployed
+            copies, with its copy in the next release.
+  Approved  This replaces the skill folder in your clone with its copy in the
+            next release. ... Deployed copies remain unchanged.
+
+Withdraw proposal dialog: one sentence for every change
+  Rejected  This replaces the skill folder in your clone with its copy in the
+            next release, ... (an added skill)
+  Approved  This deletes the skill folder from your clone, closes the pull
+            request and deletes the proposal branch.
+
+Withdraw from release dialog: a sentence true only for an addition
+  Rejected  This takes code-review out of the next release on GitHub. (an
+            edit)
+  Approved  This takes the edit to code-review out of the next release on
+            GitHub.
+
+Withdraw from release dialog: a move that needs the change in the clone
+  Rejected  Your copy in the clone stays as it is. The skill then waits under
+            Pending proposal.
+  Approved  The skill in your clone stays as it is. If your clone contains
+            this edit, it moves to Pending proposal.
+
+Release dialog: the branch and the git verb
+  Rejected  Tags the newest commit on main as v1.6.0 on GitHub.
+  Approved  This publishes the next release as v1.6.0 on GitHub.
 ```

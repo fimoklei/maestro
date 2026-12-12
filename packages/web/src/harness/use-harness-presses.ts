@@ -302,6 +302,7 @@ export function useHarnessPresses(
       dialog.open("withdraw", {
         type: row.type,
         name: row.name,
+        change: row.change,
         branch: row.branch,
         number,
       });

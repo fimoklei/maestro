@@ -1,4 +1,4 @@
-import type { HarnessStageRow } from "@maestro/core";
+import type { HarnessChange, HarnessStageRow } from "@maestro/core";
 import { BRANCH_FACT } from "../ui/band-copy";
 import { WITHDRAW_PROPOSAL } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
@@ -25,6 +25,7 @@ export type UnproposedCheck =
 export function WithdrawDialog({
   type,
   name,
+  change,
   branch,
   number,
   unproposed,
@@ -35,6 +36,7 @@ export function WithdrawDialog({
 }: {
   type: HarnessStageRow["type"];
   name: string;
+  change: HarnessChange;
   branch: string;
   // Null where no request is open: there is nothing to close.
   number: number | null;
@@ -57,12 +59,9 @@ export function WithdrawDialog({
       }}
       running={withdrawing}
       failure={withdrawError}
-      changes={
-        type === "categories"
-          ? listWithdrawBody(number)
-          : withdrawBody(type, number !== null)
-      }
-      stays={null}
+      {...(type === "categories"
+        ? { changes: listWithdrawBody(number), stays: null }
+        : withdrawBody(type, change, number !== null))}
       facts={[
         { label: BRANCH_FACT, value: branch },
         ...(number === null

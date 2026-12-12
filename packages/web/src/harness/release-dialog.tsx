@@ -86,9 +86,7 @@ export function ReleaseDialog({
             plan.previousTag === null ? "unreleased" : "released"
           ]
         ) : (
-          <PhraseText
-            copy={releaseDescription(plan.defaultBranch, plan.versions[step])}
-          />
+          <PhraseText copy={releaseDescription(plan.versions[step])} />
         )
       }
       phase={publishing ? "running" : "idle"}

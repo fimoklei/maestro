@@ -6,6 +6,7 @@ import {
   NEXT_RELEASE_COMMIT_HINT,
 } from "./deletion-copy";
 import {
+  type ConfirmationBody,
   DISCARD_HINT,
   discardBody,
   discardTitle,
@@ -20,6 +21,7 @@ import {
   releaseDescription,
   releaseWithdrawalBody,
   releaseWithdrawalTitle,
+  restoreBody,
   restoreTitle,
   rootSkillFileNotice,
   skillChecksNotice,
@@ -28,9 +30,9 @@ import {
 } from "./dialog-copy";
 
 describe("publishing a release", () => {
-  it("states the tag it pushes and that targets keep their skills", () => {
-    expect(plainText(releaseDescription("main", "v2.0.0"))).toBe(
-      "Tags the newest commit on main as v2.0.0 on GitHub. Your targets keep their skills until you update them.",
+  it("states the version it publishes and that targets keep their skills", () => {
+    expect(plainText(releaseDescription("v2.0.0"))).toBe(
+      "This publishes the next release as v2.0.0 on GitHub. Your targets keep their skills until you update them.",
     );
   });
 });
@@ -59,6 +61,11 @@ describe("withdrawing the categories list", () => {
   });
 });
 
+const readBody = ({ changes, stays }: ConfirmationBody) =>
+  stays === null
+    ? plainText(changes)
+    : `${plainText(changes)} / ${plainText(stays)}`;
+
 describe("Harness dialog copy", () => {
   it("titles each confirmation with its act and the item's name", () => {
     expect(deletionTitle("tdd")).toBe("Delete tdd");
@@ -78,45 +85,118 @@ describe("Harness dialog copy", () => {
       "If the next release changes before you confirm, nothing is discarded.",
     );
     expect(RESTORED_FROM_HINT).toBe(
-      "If your clone's last commit moves before you confirm, nothing is restored.",
+      "If your clone's last commit changes before you confirm, nothing is restored.",
     );
     expect(RESTORE_KEEPS_PROPOSAL).toBe("Your proposal remains unchanged.");
   });
 
-  it("names the pull request in a withdrawal only where one is open (#1639)", () => {
-    expect(plainText(withdrawBody("skill", true))).toBe(
-      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
-    );
-    expect(plainText(withdrawBody("skill", false))).toBe(
-      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
-    );
-  });
+  const KEPT =
+    "You can't recover your changes. / Deployed copies remain unchanged.";
+  it.each([
+    [
+      "edit",
+      true,
+      `This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. ${KEPT}`,
+    ],
+    [
+      "edit",
+      false,
+      `This replaces the skill folder in your clone with its copy in the next release and deletes the proposal branch. ${KEPT}`,
+    ],
+    [
+      "addition",
+      true,
+      "This deletes the skill folder from your clone, closes the pull request and deletes the proposal branch. You can't recover your changes.",
+    ],
+    [
+      "addition",
+      false,
+      "This deletes the skill folder from your clone and deletes the proposal branch. You can't recover your changes.",
+    ],
+    [
+      "deletion",
+      true,
+      "This puts the skill folder back in your clone from the next release, closes the pull request and deletes the proposal branch. / Deployed copies remain unchanged.",
+    ],
+    [
+      "deletion",
+      false,
+      "This puts the skill folder back in your clone from the next release and deletes the proposal branch. / Deployed copies remain unchanged.",
+    ],
+  ] as const)(
+    "states what withdrawing the proposal of a skill %s does, closing a pull request only where one is open: %s (#1639)",
+    (change, closesRequest, body) => {
+      expect(readBody(withdrawBody("skill", change, closesRequest))).toBe(body);
+    },
+  );
 
-  it("replaces a discarded change with its copy in the next release", () => {
-    expect(plainText(discardBody("skill"))).toBe(
-      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release. You can't recover your changes.",
+  it("names no deployed copies when withdrawing or discarding a prompt", () => {
+    expect(readBody(withdrawBody("prompt", "edit", false))).toBe(
+      "This replaces the prompt file in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.",
     );
-    expect(plainText(withdrawBody("prompt", false))).toBe(
-      "This replaces the prompt file in your clone with its copy in the next release, then deletes the proposal branch. You can't recover your changes.",
+    expect(readBody(withdrawBody("prompt", "deletion", false))).toBe(
+      "This puts the prompt file back in your clone from the next release and deletes the proposal branch.",
     );
-    expect(plainText(discardBody("prompt"))).toBe(
+    expect(readBody(discardBody("prompt"))).toBe(
       "This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes.",
     );
   });
 
-  const OUT = "This takes testing out of the next release on GitHub.";
-  const SKILL_STAYS =
-    "Your copy in the clone stays as it is. The skill then waits under Pending proposal. Deployed copies remain unchanged.";
+  it("replaces a discarded change with its copy in the next release", () => {
+    expect(readBody(discardBody("skill"))).toBe(
+      `This replaces the skill folder in your clone with its copy in the next release. ${KEPT}`,
+    );
+  });
+
+  it("brings back a deleted item from the clone's last commit", () => {
+    expect(plainText(restoreBody("skill"))).toBe(
+      "This brings back the skill folder from your clone's last commit. Changes made after that commit don't come back.",
+    );
+    expect(plainText(restoreBody("prompt"))).toBe(
+      "This brings back the prompt file from your clone's last commit. Changes made after that commit don't come back.",
+    );
+  });
+
+  const deployed = (stays: string) =>
+    `${stays} Deployed copies remain unchanged.`;
   it.each([
-    ["skill", "edit", OUT, SKILL_STAYS],
-    ["skill", "addition", OUT, SKILL_STAYS],
-    ["skill", "deletion", OUT, SKILL_STAYS],
-    ["skill", "rename", `${OUT} tdd returns to the next release.`, SKILL_STAYS],
+    [
+      "skill",
+      "addition",
+      "This takes testing out of the next release on GitHub.",
+      deployed(
+        "The skill in your clone stays as it is. If your clone contains this addition, it moves to Pending proposal.",
+      ),
+    ],
+    [
+      "skill",
+      "edit",
+      "This takes the edit to testing out of the next release on GitHub.",
+      deployed(
+        "The skill in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal.",
+      ),
+    ],
+    [
+      "skill",
+      "deletion",
+      "This takes the deletion of testing out of the next release on GitHub.",
+      deployed(
+        "Your clone stays as it is. If your clone contains this deletion, it moves to Pending proposal.",
+      ),
+    ],
+    [
+      "skill",
+      "rename",
+      "This takes testing out of the next release on GitHub. tdd returns to the next release.",
+      deployed(
+        "The skill in your clone stays as it is. If your clone contains this rename, it moves to Pending proposal.",
+      ),
+    ],
     [
       "prompt",
       "edit",
-      OUT,
-      "Your copy in the clone stays as it is. The prompt then waits under Pending proposal.",
+      "This takes the edit to testing out of the next release on GitHub.",
+      "The prompt in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal.",
     ],
   ] as const)(
     "states what a withdrawal from release of a %s %s changes on GitHub, then what stays",

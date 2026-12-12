@@ -132,7 +132,7 @@ describe("proposal actions", () => {
     await press("tdd", /^withdraw proposal$/i);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "This replaces the skill folder in your clone, not its deployed copies, with its copy in the next release, then closes the pull request and deletes the proposal branch. You can't recover your changes.",
+      "This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.",
     );
     // Retracting is not the publishing action, so it takes no amber fill (#876).
     expect(
