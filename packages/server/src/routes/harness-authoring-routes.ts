@@ -264,7 +264,11 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     }
     return proposalResponse(
       c,
-      await deps.proposals.withdraw(subjectOf(body.data), body.data.number),
+      await deps.proposals.withdraw(
+        subjectOf(body.data),
+        body.data.number,
+        "effect" in body.data ? body.data.effect : null,
+      ),
       withdrawErrorResponses,
     );
   });
@@ -278,12 +282,12 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     if (!body.ok) {
       return body.response;
     }
-    const result = await deps.proposals.unproposedFiles(refOf(body.data));
+    const result = await deps.proposals.checkWithdrawal(refOf(body.data));
     if (!result.ok) {
       const { status } = proposalErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
-    return c.json({ files: result.files });
+    return c.json({ files: result.files, effect: result.effect });
   });
 
   app.post("/api/harness/import/skills/check", async (c) => {

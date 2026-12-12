@@ -247,7 +247,9 @@ export function stubHarnessServer(options: {
         return jsonResponse(back.body, back.status);
       }
       if (url === "/api/harness/proposal/withdraw/check") {
-        const check = options.withdrawCheck ?? { body: { files: [] } };
+        const check = options.withdrawCheck ?? {
+          body: { files: [], effect: "replaced" },
+        };
         await check.heldUntil;
         return jsonResponse(check.body, check.status);
       }

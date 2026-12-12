@@ -1,6 +1,7 @@
 import type {
   HarnessChange,
   HarnessPrimitiveType,
+  ReplaceEffect,
   StructuralProblem,
 } from "@maestro/core";
 import { NEXT_RELEASE } from "../ui/band-copy";
@@ -124,25 +125,25 @@ export const PULL_REQUEST_FACT = "Pull request";
 
 export const withdrawBody = (
   type: HarnessPrimitiveType,
-  change: HarnessChange,
+  effect: ReplaceEffect,
   closesRequest: boolean,
 ): ConfirmationBody => {
   const w = ITEM_WORDS[type];
   const branch = closesRequest
     ? ", closes the pull request and deletes the proposal branch"
     : " and deletes the proposal branch";
-  switch (change) {
-    case "addition":
+  switch (effect) {
+    case "deleted":
       return {
         changes: phrase`This deletes the ${w.noun} ${w.holder} from your clone${branch}. ${CANT_RECOVER}`,
         stays: null,
       };
-    case "deletion":
+    case "put-back":
       return keepsDeployedCopies(
         type,
         phrase`This puts the ${w.noun} ${w.holder} back in your clone from ${NEXT_RELEASE}${branch}.`,
       );
-    default:
+    case "replaced":
       return keepsDeployedCopies(
         type,
         phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}${branch}. ${CANT_RECOVER}`,
@@ -231,13 +232,12 @@ export const listReleaseWithdrawalBody = (
 
 export const RELEASE_WITHDRAWAL_CHECKING = "Checking what GitHub holds…";
 
-export const UNPROPOSED_UNKNOWN_NOTICE: NoticeContent = {
-  level: "warning",
-  label: "Changes not checked",
-  message:
-    "Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.",
+export const WITHDRAW_CHECK_FAILED_NOTICE = {
+  level: "error",
+  label: "Couldn't check your clone",
+  message: `Select ${rereadLabel("Harness")}, then select ${WITHDRAW_PROPOSAL} again.`,
   detail: "Maestro couldn't compare your clone with the proposal branch.",
-};
+} as const satisfies NoticeContent;
 
 export const releaseDescription = (version: string): Phrase =>
   phrase`This publishes ${NEXT_RELEASE} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;

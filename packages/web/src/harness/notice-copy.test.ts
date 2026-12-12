@@ -254,6 +254,7 @@ const SURFACES: Surface[] = [
       "branch-by-other": true,
       "commit-email-missing": true,
       "branch-authors-unknown": true,
+      "confirmation-stale": true,
     }),
   ),
   ...byType(

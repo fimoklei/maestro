@@ -140,6 +140,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(response.status).toBe(200);
@@ -163,6 +164,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "lint",
         number: 45,
+        effect: "deleted",
       });
 
       expect(response.status).toBe(200);
@@ -189,6 +191,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "put-back",
       });
 
       expect(response.status).toBe(200);
@@ -214,7 +217,31 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       );
 
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ files: ["SKILL.md"] });
+      expect(await response.json()).toEqual({
+        files: ["SKILL.md"],
+        effect: "replaced",
+      });
+    });
+
+    it("refuses a withdrawal confirmed against another effect, changing nothing", async () => {
+      const app = makeApp();
+      await writeSkill("lint", "new skill");
+      await promote(app, "lint");
+      answer([request({ headBranch: "maestro/lint" })]);
+
+      const response = await proposalAction(app, "withdraw", {
+        name: "lint",
+        number: 45,
+        effect: "replaced",
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "confirmation-stale" });
+      expect(await remoteBranches()).not.toBe("");
+      await expect(
+        access(join(stages.root, ".apm", "skills", "lint")),
+      ).resolves.toBeUndefined();
+      expect(stages.review.closed).toEqual([]);
     });
 
     it("makes a teammate wait on another contributor's open proposal, on screen and at the server", async () => {
@@ -230,6 +257,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const withdrawal = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(rowsOf(state.stages.review)).toMatchObject([
@@ -257,6 +285,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const withdrawal = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 41,
+        effect: "replaced",
       });
 
       expect(await update.json()).toEqual({ error: "extra-requests" });
@@ -275,6 +304,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(response.status).toBe(409);
@@ -294,6 +324,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(await response.json()).toEqual({ error: "request-gone" });
@@ -310,6 +341,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(response.status).toBe(200);
@@ -325,6 +357,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const closed = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "replaced",
       });
 
       expect(await created.json()).toEqual({ error: "review-unavailable" });

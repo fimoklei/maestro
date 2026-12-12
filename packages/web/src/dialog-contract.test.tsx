@@ -40,10 +40,7 @@ import {
 } from "./harness/release-withdrawal-dialog";
 import { RestoreDialog } from "./harness/restore-dialog";
 import type { ImportChecklist } from "./harness/use-import-checklist";
-import {
-  type UnproposedCheck,
-  WithdrawDialog,
-} from "./harness/withdraw-dialog";
+import { type WithdrawCheck, WithdrawDialog } from "./harness/withdraw-dialog";
 import { RegisterRepositoryDialog } from "./registry/register-repository-dialog";
 import {
   renderRepositories,
@@ -190,16 +187,15 @@ const releaseWithdrawalDialog = (
 );
 
 const withdrawDialog = (
-  unproposed: UnproposedCheck,
+  check: WithdrawCheck,
   over: { running?: boolean; onClose?: () => void } = {},
 ) => (
   <WithdrawDialog
     type="skill"
     name="research"
-    change="edit"
     branch="maestro/research"
     number={45}
-    unproposed={unproposed}
+    check={check}
     onClose={over.onClose ?? vi.fn()}
     onConfirm={vi.fn()}
     withdrawing={over.running ?? false}
@@ -891,23 +887,26 @@ const ON_DIALOG: Row[] = [
     file: "harness/withdraw-dialog.tsx",
     heading: "Withdraw proposal for research",
     render: ({ running, onClose }) =>
-      withdrawDialog({ kind: "read", files: [] }, { running, onClose }),
+      withdrawDialog(
+        { kind: "read", files: [], effect: "replaced" },
+        { running, onClose },
+      ),
     changed: null,
     emptyForm: null,
     loading: {
       line: "Checking for changes not yet proposed…",
       render: () => withdrawDialog({ kind: "checking" }),
     },
-    // A failed check warns; the withdrawal stays possible.
-    loadFailed: null,
+    loadFailed: () => withdrawDialog({ kind: "failed" }),
     notices: [
       {
         label: "Changes not yet proposed",
-        render: () => withdrawDialog({ kind: "read", files: ["SKILL.md"] }),
-      },
-      {
-        label: "Changes not checked",
-        render: () => withdrawDialog({ kind: "failed" }),
+        render: () =>
+          withdrawDialog({
+            kind: "read",
+            files: ["SKILL.md"],
+            effect: "replaced",
+          }),
       },
     ],
   },
