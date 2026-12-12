@@ -466,21 +466,24 @@ describe("proposing several changes from the selection bar", () => {
     expect(within(failed).getByText("Change not proposed")).toBeInTheDocument();
   });
 
-  it("lists a pushed branch without a pull request apart, with its compare page", async () => {
-    const pushedOnly = (ref: PrimitiveRef) => ({
+  it("identifies missing pull requests during the run and links their compare pages in the report", async () => {
+    stepTimers();
+    const pushedOnly = (ref: PrimitiveRef): BatchProposal => ({
       ...proposal(ref, 0),
-      pullRequest: { state: "missing" as const, gh: "available" as const },
+      pullRequest: { state: "missing", gh: "available" },
     });
+    const first = pushedOnly(CODE_REVIEW);
     stubHarnessServer({
       read: { body: PENDING },
-      batch: finished({
-        proposed: [
-          pushedOnly(CODE_REVIEW),
-          pushedOnly(RELEASE_NOTES),
-          proposal(TDD, 12),
+      batch: {
+        progress: [
+          runningAfter([{ ok: true, ...first }], RELEASE_NOTES),
+          ...finished({
+            proposed: [first, pushedOnly(RELEASE_NOTES), proposal(TDD, 12)],
+            failed: [],
+          }).progress,
         ],
-        failed: [],
-      }),
+      },
     });
     renderHarness();
     await tickThree();
@@ -490,6 +493,15 @@ describe("proposing several changes from the selection bar", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Propose 3 changes",
     });
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText("code-review").closest("li"),
+      ).toHaveTextContent("Pull request missing"),
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Proposing…" }),
+    ).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(1000);
     await findSummary(dialog, "Proposed 1 of 3 changes");
     const missing = within(dialog).getByRole("region", {
       name: "Pull request missing · 2",
