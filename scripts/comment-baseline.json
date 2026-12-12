@@ -254,7 +254,7 @@
   "packages/web/src/harness/restore-dialog.test.tsx": 2,
   "packages/web/src/harness/restore-dialog.tsx": 4,
   "packages/web/src/harness/row-actions.ts": 49,
-  "packages/web/src/harness/stage-copy.test.ts": 29,
+  "packages/web/src/harness/stage-copy.test.ts": 28,
   "packages/web/src/harness/stage-copy.ts": 40,
   "packages/web/src/harness/stage-detail-pane.stories.tsx": 7,
   "packages/web/src/harness/stage-detail-pane.tsx": 6,

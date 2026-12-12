@@ -14,6 +14,9 @@ const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
 const hasSiblingTest = (file: string) =>
   existsSync(join(SRC, file.replace(/\.ts$/, ".test.ts")));
 
+const hasCatalogue = (file: string) =>
+  existsSync(join(SRC, file.replace(/\.ts$/, ".copy.md")));
+
 describe("copy test contract", () => {
   it("pins every copy module's sentences in a sibling test", () => {
     expect(
@@ -21,6 +24,10 @@ describe("copy test contract", () => {
         (file) => !hasSiblingTest(file) && !UNPINNED_YET.includes(file),
       ),
     ).toEqual([]);
+  });
+
+  it("lists every copy module's texts in a catalogue beside it", () => {
+    expect(copyModules.filter((file) => !hasCatalogue(file))).toEqual([]);
   });
 
   it("drops a module from the unpinned list once it has its test", () => {

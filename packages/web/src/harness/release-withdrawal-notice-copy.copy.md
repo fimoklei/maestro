@@ -316,10 +316,20 @@
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge pull requests #45 and #46 on GitHub, or select Withdraw proposal.
 
+## Withdraw from release · skill · proposal-open · three own pull requests
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge pull requests #45, #51 and #52 on GitHub, or select Withdraw proposal.
+
 ## Withdraw from release · skill · proposal-open · another contributor's pull request
 
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge or close pull request #45 on GitHub.
+
+## Withdraw from release · skill · proposal-open · two pull requests of another contributor
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release · prompt · proposal-open · one own pull request
 
@@ -331,10 +341,20 @@
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge pull requests #45 and #46 on GitHub, or select Withdraw proposal.
 
+## Withdraw from release · prompt · proposal-open · three own pull requests
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge pull requests #45, #51 and #52 on GitHub, or select Withdraw proposal.
+
 ## Withdraw from release · prompt · proposal-open · another contributor's pull request
 
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge or close pull request #45 on GitHub.
+
+## Withdraw from release · prompt · proposal-open · two pull requests of another contributor
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release · categories · proposal-open · one own pull request
 
@@ -346,10 +366,20 @@
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge or close pull requests #45 and #46 on GitHub.
 
+## Withdraw from release · categories · proposal-open · three own pull requests
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge or close pull requests #45, #51 and #52 on GitHub.
+
 ## Withdraw from release · categories · proposal-open · another contributor's pull request
 
 - Heading: Withdrawal blocked
 - Body: Nothing was withdrawn. Merge or close pull request #45 on GitHub.
+
+## Withdraw from release · categories · proposal-open · two pull requests of another contributor
+
+- Heading: Withdrawal blocked
+- Body: Nothing was withdrawn. Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release blocked · skill · one own pull request
 
@@ -359,9 +389,17 @@ Merge pull request #45 on GitHub, or select Withdraw proposal.
 
 Merge pull requests #45 and #46 on GitHub, or select Withdraw proposal.
 
+## Withdraw from release blocked · skill · three own pull requests
+
+Merge pull requests #45, #51 and #52 on GitHub, or select Withdraw proposal.
+
 ## Withdraw from release blocked · skill · another contributor's pull request
 
 Merge or close pull request #45 on GitHub.
+
+## Withdraw from release blocked · skill · two pull requests of another contributor
+
+Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release blocked · prompt · one own pull request
 
@@ -371,9 +409,17 @@ Merge pull request #45 on GitHub, or select Withdraw proposal.
 
 Merge pull requests #45 and #46 on GitHub, or select Withdraw proposal.
 
+## Withdraw from release blocked · prompt · three own pull requests
+
+Merge pull requests #45, #51 and #52 on GitHub, or select Withdraw proposal.
+
 ## Withdraw from release blocked · prompt · another contributor's pull request
 
 Merge or close pull request #45 on GitHub.
+
+## Withdraw from release blocked · prompt · two pull requests of another contributor
+
+Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release blocked · categories · one own pull request
 
@@ -383,9 +429,17 @@ Merge pull request #45 on GitHub, or select Withdraw proposal.
 
 Merge or close pull requests #45 and #46 on GitHub.
 
+## Withdraw from release blocked · categories · three own pull requests
+
+Merge or close pull requests #45, #51 and #52 on GitHub.
+
 ## Withdraw from release blocked · categories · another contributor's pull request
 
 Merge or close pull request #45 on GitHub.
+
+## Withdraw from release blocked · categories · two pull requests of another contributor
+
+Merge or close pull requests #45 and #46 on GitHub.
 
 ## Withdraw from release blocked · pull requests not read
 

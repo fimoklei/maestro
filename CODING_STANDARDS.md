@@ -34,7 +34,7 @@ a finding (`verify-ui` skill).
 the usual flow hits is a finding.
 
 **Reviewing approved copy:** a string the operator approved on its issue, and
-that its copy test pins as an exact string, is settled. Put a doubt about it in
+that its copy catalogue lists, is settled. Put a doubt about it in
 the report as a question for the operator, not as a finding.
 
 **Reviewing a rule change:** when a diff changes `.claude/rules/**`,
@@ -89,7 +89,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
-| Every copy module has a sibling test; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
+| Every copy module has a sibling test and a catalogue; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | A module in the type-aware override passes Biome's type-aware rules | Biome override in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
