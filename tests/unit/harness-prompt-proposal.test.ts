@@ -258,7 +258,9 @@ describe("a prompt in Pending review", () => {
   it("withdraws an open prompt pull request", async () => {
     const { review, useCases } = await proposed([request()]);
 
-    await expect(useCases.proposals.withdraw(PROMPT, 45)).resolves.toEqual({
+    await expect(
+      useCases.proposals.withdraw(PROMPT, 45, "put-back"),
+    ).resolves.toEqual({
       ok: true,
     });
     expect(review.closed).toEqual([45]);
@@ -272,7 +274,9 @@ describe("a prompt in Pending review", () => {
       }),
     ]);
 
-    await expect(useCases.proposals.withdraw(PROMPT, 45)).resolves.toEqual({
+    await expect(
+      useCases.proposals.withdraw(PROMPT, 45, "replaced"),
+    ).resolves.toEqual({
       ok: false,
       error: "request-gone",
     });

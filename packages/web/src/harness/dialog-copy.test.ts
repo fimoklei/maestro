@@ -1,4 +1,8 @@
-import type { HarnessChange, ReleaseWithdrawalEffect } from "@maestro/core";
+import type {
+  HarnessChange,
+  ReleaseWithdrawalEffect,
+  ReplaceEffect,
+} from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
@@ -33,8 +37,8 @@ import {
   restoreTitle,
   rootSkillFileNotice,
   skillChecksNotice,
-  UNPROPOSED_UNKNOWN_NOTICE,
   unproposedNotice,
+  WITHDRAW_CHECK_FAILED_NOTICE,
   WITHDRAW_CHECKING,
   withdrawBody,
   withdrawTitle,
@@ -49,15 +53,21 @@ const HARNESS_CHANGES = [
   "rename",
 ] as const satisfies readonly HarnessChange[];
 
+const REPLACE_EFFECTS = [
+  "deleted",
+  "replaced",
+  "put-back",
+] as const satisfies readonly ReplaceEffect[];
+
 const paragraphs = ({ changes, stays }: ConfirmationBody) =>
   stays === null ? [changes] : [changes, stays];
 
 const withdrawBodies = TYPES.flatMap((type) =>
-  HARNESS_CHANGES.flatMap((change) =>
+  REPLACE_EFFECTS.flatMap((effect) =>
     [true, false].map(
       (closesRequest): CopyExample => [
-        `Withdraw proposal body · ${type} · ${change} · ${closesRequest ? "pull request open" : "no pull request"}`,
-        paragraphs(withdrawBody(type, change, closesRequest)),
+        `Withdraw proposal body · ${type} · ${effect} · ${closesRequest ? "pull request open" : "no pull request"}`,
+        paragraphs(withdrawBody(type, effect, closesRequest)),
       ],
     ),
   ),
@@ -132,7 +142,7 @@ const CATALOGUE: readonly CopyExample[] = [
     "Changes not yet proposed",
     unproposedNotice(["skills/tdd/SKILL.md", "skills/tdd/notes.md"]) ?? "",
   ],
-  ["Changes not checked", UNPROPOSED_UNKNOWN_NOTICE],
+  ["Withdraw proposal check failed", WITHDRAW_CHECK_FAILED_NOTICE],
   [
     "Withdraw categories proposal body · pull request open",
     listWithdrawBody(45),
@@ -187,10 +197,10 @@ describe("Harness dialog copy", () => {
   it("names deployed copies only for a skill whose folder stays in the clone", () => {
     expect(discardBody("skill").stays).not.toBeNull();
     expect(discardBody("prompt").stays).toBeNull();
-    expect(withdrawBody("skill", "edit", false).stays).not.toBeNull();
-    expect(withdrawBody("skill", "deletion", false).stays).not.toBeNull();
-    expect(withdrawBody("skill", "addition", false).stays).toBeNull();
-    expect(withdrawBody("prompt", "edit", false).stays).toBeNull();
+    expect(withdrawBody("skill", "replaced", false).stays).not.toBeNull();
+    expect(withdrawBody("skill", "put-back", false).stays).not.toBeNull();
+    expect(withdrawBody("skill", "deleted", false).stays).toBeNull();
+    expect(withdrawBody("prompt", "replaced", false).stays).toBeNull();
   });
 
   it("raises a notice only where there is something to warn about", () => {
@@ -198,6 +208,10 @@ describe("Harness dialog copy", () => {
     expect(unproposedNotice([])).toBeNull();
     expect(inFlightNotice(["research"])?.level).toBe("warning");
     expect(unproposedNotice(["skills/tdd/SKILL.md"])?.level).toBe("warning");
+  });
+
+  it("blocks Withdraw proposal when the check failed", () => {
+    expect(WITHDRAW_CHECK_FAILED_NOTICE.level).toBe("error");
   });
 
   it("warns about skill checks without blocking, and blocks a root SKILL.md", () => {

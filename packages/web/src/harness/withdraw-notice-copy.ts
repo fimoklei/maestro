@@ -96,6 +96,11 @@ const withdrawHeadings = ({
       message: `Select ${rereadLabel("Harness")}, then select ${WITHDRAW_PROPOSAL} again.`,
       detail: phrase`Maestro couldn't compare the proposal branch's commit authors with ${machine("user.email")}.`,
     },
+    "confirmation-stale": {
+      level: "error",
+      label: "Confirmation out of date",
+      message: `Select ${rereadLabel("Harness")}, then select ${WITHDRAW_PROPOSAL} again.`,
+    },
     "replace-failed": {
       level: "error",
       label: "Proposal not withdrawn",
