@@ -12,6 +12,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
 import {
+  floatHolding,
+  focusByKeyboard,
   jsonResponse,
   noCategories,
   noRunningProposeRun,
@@ -244,4 +246,19 @@ describe("the actions offered on a skill whose deletion waits", () => {
       expect((await rowMenuItems())[0]).toBe("Deploy skill");
     },
   );
+});
+
+describe("the Status hover card of a skill whose deletion waits", () => {
+  it("names the deletion and its next step, as the detail pane does", async () => {
+    renderPanel(PROPOSAL);
+    await screen.findByRole("gridcell", { name: "tdd" });
+    const line =
+      "To also delete it from the Harness, select Propose change on the Harness screen.";
+
+    focusByKeyboard(screen.getByRole("grid"));
+
+    const card = floatHolding(await screen.findByText(sentence(line)));
+    expect(within(card).getByText("Pending proposal")).toBeInTheDocument();
+    expect(within(card).getByText("Deletion")).toBeInTheDocument();
+  });
 });

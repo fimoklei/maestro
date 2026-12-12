@@ -65,6 +65,15 @@ export function phrase(
   return { parts: parts.filter((part) => part !== "") };
 }
 
+export const withoutLinks = (copy: Copy): Copy =>
+  typeof copy === "string"
+    ? copy
+    : {
+        parts: copy.parts.map((part) =>
+          typeof part !== "string" && part.kind === "link" ? part.text : part,
+        ),
+      };
+
 /** The sentence as one string: for an announcement, a label or a key. */
 export function plainText(copy: Copy): string {
   return typeof copy === "string"
