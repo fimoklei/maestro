@@ -18,6 +18,7 @@ import type {
   SemverStep,
   SkillFolderOutcome,
   SkillFolderScan,
+  WithdrawFromReleaseCheck,
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
 import {
@@ -447,6 +448,11 @@ export function useDiscardChange() {
   });
 }
 
+export type ReleaseWithdrawalChecked = Omit<
+  Extract<WithdrawFromReleaseCheck, { ok: true }>,
+  "ok"
+>;
+
 // The token the server rebuilds at the press, read when a withdrawal from
 // release opens its confirmation.
 export function useReleaseWithdrawalCheck(ref: ProposalTarget) {
@@ -458,7 +464,7 @@ export function useReleaseWithdrawalCheck(ref: ProposalTarget) {
       ref.type === "categories" ? null : ref.name,
     ] as const,
     queryFn: () =>
-      requestJson<{ confirmation: string }>(
+      requestJson<ReleaseWithdrawalChecked>(
         "/api/harness/release/withdraw/check",
         { method: "POST", body: JSON.stringify(ref) },
       ),

@@ -1,6 +1,7 @@
 import type {
   HarnessChange,
   HarnessPrimitiveType,
+  ReleaseWithdrawalEffect,
   StructuralProblem,
 } from "@maestro/core";
 import { NEXT_RELEASE } from "../ui/band-copy";
@@ -176,57 +177,58 @@ export const unproposedNotice = (
 export const releaseWithdrawalTitle = (name: string) =>
   `Withdraw ${name} from release`;
 
-const releaseWithdrawalChanges = (
+export const releaseWithdrawalChanges = (
   name: string,
-  change: HarnessChange,
+  effect: ReleaseWithdrawalEffect,
   previousName: string | null,
 ): Phrase => {
-  switch (change) {
-    case "edit":
+  const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
+  switch (effect) {
+    case "takes-out":
+      return out;
+    case "reverts":
       return phrase`This takes the edit to ${named(name)} out of the next release on GitHub.`;
-    case "deletion":
+    case "brings-back":
       return phrase`This takes the deletion of ${named(name)} out of the next release on GitHub.`;
-    default: {
-      const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
-      return change === "rename" && previousName !== null
-        ? phrase`${out} ${named(previousName)} returns to the next release.`
-        : out;
-    }
+    case "renames-back":
+      return previousName === null
+        ? out
+        : phrase`${out} ${named(previousName)} returns to the next release.`;
   }
 };
 
-export const releaseWithdrawalBody = (
+export const releaseWithdrawalStays = (
   type: HarnessPrimitiveType,
-  name: string,
   change: HarnessChange,
-  previousName: string | null,
-): { changes: Phrase; stays: Phrase } => ({
-  changes: releaseWithdrawalChanges(name, change, previousName),
-  stays: withDeployedCopies(
+): Phrase =>
+  withDeployedCopies(
     type,
     phrase`${change === "deletion" ? "Your clone" : `The ${ITEM_WORDS[type].noun} in your clone`} stays as it is. If your clone contains this ${change}, it moves to Pending proposal.`,
-  ),
-});
+  );
 
 // Every pull request replaces the whole file, so no withdrawal is partial.
 // The review read knows only the newest merged number, hence "including".
-export const listReleaseWithdrawalBody = (
-  change: HarnessChange,
+export type ListReleaseWithdrawalEffect = Exclude<
+  ReleaseWithdrawalEffect,
+  "renames-back"
+>;
+
+export const listReleaseWithdrawalChanges = (
+  effect: ListReleaseWithdrawalEffect,
   mergedRequest: number | null,
-): { changes: string; stays: null } => {
+): string => {
   const including =
     mergedRequest === null ? "" : `, including pull request #${mergedRequest}`;
   const out = `This takes every categories change merged since the latest release out of the next release on GitHub${including}.`;
-  return {
+  switch (effect) {
+    case "takes-out":
+      return `${out} The latest release has no categories, so the next release then has none either.`;
+    case "reverts":
+      return out;
     // Only a hand edit deletes the file: a pull request always writes one.
-    changes:
-      change === "deletion"
-        ? "This takes the deletion of the categories file out of the next release on GitHub."
-        : change === "addition"
-          ? `${out} The latest release has no categories, so the next release then has none either.`
-          : out,
-    stays: null,
-  };
+    case "brings-back":
+      return "This takes the deletion of the categories file out of the next release on GitHub.";
+  }
 };
 
 export const RELEASE_WITHDRAWAL_CHECKING = "Checking what GitHub holds…";

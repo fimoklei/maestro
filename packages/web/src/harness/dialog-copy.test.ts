@@ -1,4 +1,4 @@
-import type { HarnessChange } from "@maestro/core";
+import type { HarnessChange, ReleaseWithdrawalEffect } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
@@ -15,7 +15,7 @@ import {
   EMPTY_RELEASE_PLAN,
   FINDING_TEXT,
   inFlightNotice,
-  listReleaseWithdrawalBody,
+  listReleaseWithdrawalChanges,
   listWithdrawBody,
   NO_CHANGE_SINCE_RELEASE,
   PENDING_RELEASE_COLUMNS,
@@ -26,7 +26,8 @@ import {
   RESTORED_FROM_HINT,
   ROOT_SKILL_FILE,
   releaseDescription,
-  releaseWithdrawalBody,
+  releaseWithdrawalChanges,
+  releaseWithdrawalStays,
   releaseWithdrawalTitle,
   restoreBody,
   restoreTitle,
@@ -62,28 +63,36 @@ const withdrawBodies = TYPES.flatMap((type) =>
   ),
 );
 
-const releaseWithdrawalBodies = TYPES.flatMap((type) =>
-  HARNESS_CHANGES.map((change): CopyExample => {
-    const { changes, stays } = releaseWithdrawalBody(
-      type,
-      "testing",
-      change,
-      "tdd",
-    );
-    return [
-      `Withdraw from release body · ${type} · ${change}`,
-      [changes, stays],
-    ];
-  }),
+const RELEASE_WITHDRAWAL_EFFECTS = [
+  "takes-out",
+  "reverts",
+  "brings-back",
+  "renames-back",
+] as const satisfies readonly ReleaseWithdrawalEffect[];
+
+const releaseWithdrawalBodies = RELEASE_WITHDRAWAL_EFFECTS.map(
+  (effect): CopyExample => [
+    `Withdraw from release body · ${effect}`,
+    releaseWithdrawalChanges("testing", effect, "tdd"),
+  ],
+);
+
+const releaseWithdrawalStaysTexts = TYPES.flatMap((type) =>
+  HARNESS_CHANGES.map(
+    (change): CopyExample => [
+      `Withdraw from release stays · ${type} · ${change}`,
+      releaseWithdrawalStays(type, change),
+    ],
+  ),
 );
 
 const listReleaseWithdrawalBodies = (
-  ["addition", "edit", "deletion"] as const
-).flatMap((change) =>
+  ["takes-out", "reverts", "brings-back"] as const
+).flatMap((effect) =>
   [45, null].map(
     (merged): CopyExample => [
-      `Withdraw categories from release body · ${change} · ${merged === null ? "no merged pull request known" : "merged pull request known"}`,
-      listReleaseWithdrawalBody(change, merged).changes,
+      `Withdraw categories from release body · ${effect} · ${merged === null ? "no merged pull request known" : "merged pull request known"}`,
+      listReleaseWithdrawalChanges(effect, merged),
     ],
   ),
 );
@@ -135,9 +144,10 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Withdraw from release title", releaseWithdrawalTitle("testing")],
   ...releaseWithdrawalBodies,
   [
-    "Withdraw from release body · skill · rename · old name unknown",
-    releaseWithdrawalBody("skill", "testing", "rename", null).changes,
+    "Withdraw from release body · renames-back · old name unknown",
+    releaseWithdrawalChanges("testing", "renames-back", null),
   ],
+  ...releaseWithdrawalStaysTexts,
   ...listReleaseWithdrawalBodies,
   ["Withdraw from release check running", RELEASE_WITHDRAWAL_CHECKING],
   ...(["import", "update", "publish"] as const).map(

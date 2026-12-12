@@ -915,7 +915,10 @@ const ON_DIALOG: Row[] = [
     file: "harness/release-withdrawal-dialog.tsx",
     heading: "Withdraw research from release",
     render: ({ running, onClose }) =>
-      releaseWithdrawalDialog({ kind: "read" }, { running, onClose }),
+      releaseWithdrawalDialog(
+        { kind: "read", effect: "reverts" },
+        { running, onClose },
+      ),
     changed: null,
     emptyForm: null,
     loading: {

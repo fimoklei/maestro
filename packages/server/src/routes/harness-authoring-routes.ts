@@ -194,7 +194,10 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
       const { status } = releaseWithdrawalErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
-    return c.json({ confirmation: result.confirmation });
+    return c.json({
+      confirmation: result.confirmation,
+      effect: result.effect,
+    });
   });
 
   app.post("/api/harness/release/withdraw", async (c) => {

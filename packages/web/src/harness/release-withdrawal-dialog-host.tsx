@@ -28,7 +28,7 @@ export function ReleaseWithdrawalDialogHost({
           ? { kind: "refused", notice: refused }
           : check.data === undefined
             ? { kind: "checking" }
-            : { kind: "read" }
+            : { kind: "read", effect: check.data.effect }
       }
       onClose={onClose}
       onConfirm={() =>
