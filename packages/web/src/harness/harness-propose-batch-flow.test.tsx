@@ -495,15 +495,12 @@ describe("proposing several changes from the selection bar", () => {
     });
     await waitFor(() =>
       expect(
-        within(dialog)
-          .getByText("release-notes")
-          .closest("li")
-          ?.querySelector("[data-spinner]"),
-      ).toBeInTheDocument(),
+        within(dialog).getByText("code-review").closest("li"),
+      ).toHaveTextContent("Pull request missing"),
     );
     expect(
-      within(dialog).getByText("code-review").closest("li"),
-    ).toHaveTextContent("Pull request missing");
+      within(dialog).getByRole("button", { name: "Proposing…" }),
+    ).toBeInTheDocument();
     await vi.advanceTimersByTimeAsync(1000);
     await findSummary(dialog, "Proposed 1 of 3 changes");
     const missing = within(dialog).getByRole("region", {
