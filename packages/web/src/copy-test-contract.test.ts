@@ -9,9 +9,6 @@ const UNPINNED_YET = [
   "harness/local-deletion-copy.ts",
   "harness/release-withdrawal-notice-copy.ts",
   "harness/withdraw-notice-copy.ts",
-  "ui/category-menu-copy.ts",
-  "ui/github-link-copy.ts",
-  "ui/view-options-copy.ts",
 ];
 
 const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
