@@ -1,4 +1,4 @@
-import type { InventorySkill } from "@maestro/core";
+import type { InventorySkill, WaitingChange } from "@maestro/core";
 import {
   CATEGORY_COLUMN,
   CATEGORY_COLUMN_META,
@@ -6,7 +6,6 @@ import {
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { inventoryRank } from "../inventory/skill-status";
 import { createDataTableColumns } from "../ui/data-table";
-import type { DataTableCardContent } from "../ui/data-table-card";
 import { NoValue } from "../ui/no-value";
 import { RowMenu } from "../ui/row-menu";
 import { ACTIONS_COLUMN_ID } from "../ui/row-menu-control";
@@ -14,7 +13,7 @@ import { ACTIONS_COLUMN_LABEL, rowActionsLabel } from "../ui/row-menu-copy";
 import { StatusBadge } from "../ui/status-badge";
 import { STATUS_COLUMN_WIDTH, type StatusReading } from "../ui/status-reading";
 import { StatusSkeleton } from "../ui/status-skeleton";
-import { ReachCard } from "./reach-card";
+import { reachCardContent } from "./reach-card-content";
 
 export type RowAction = "deploy" | "category" | "remove" | "delete";
 
@@ -30,6 +29,7 @@ export type SkillRow = InventorySkill & {
   category: string | null | undefined;
   /** The hover card's footer; null where no target was compared. */
   readAge: string | null;
+  waiting: WaitingChange | null;
   /** The ⋮ menu's items, in order. */
   actions: {
     action: RowAction;
@@ -45,21 +45,7 @@ export type SkillRow = InventorySkill & {
 // Status.
 const reachCard = {
   keyboard: true,
-  content: (row: SkillRow): DataTableCardContent | null =>
-    row.status === null
-      ? null
-      : {
-          reading: row.status,
-          body: [
-            <ReachCard
-              key="reach"
-              count={row.targets ?? 0}
-              deployments={row.deployments}
-              unreadable={row.unreadable}
-            />,
-          ],
-          readAge: row.readAge,
-        },
+  content: reachCardContent,
 };
 
 export const skillsColumns = ({

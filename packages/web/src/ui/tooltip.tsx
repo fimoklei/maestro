@@ -2,7 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { focusWasPlaced } from "./focus-origin";
-import { type Copy, plainText } from "./phrase";
+import { type Copy, plainText, withoutLinks } from "./phrase";
 import { PhraseText } from "./phrase-text";
 
 // Never holds a control.
@@ -58,16 +58,6 @@ export function Tooltip({
     </TooltipPrimitive.Provider>
   );
 }
-
-// A link reads as its words: the tooltip opens on hover, so a press never reaches it.
-const withoutLinks = (copy: Copy): Copy =>
-  typeof copy === "string"
-    ? copy
-    : {
-        parts: copy.parts.map((part) =>
-          typeof part !== "string" && part.kind === "link" ? part.text : part,
-        ),
-      };
 
 // Radix joins the content id onto any aria-describedby the child carries, and
 // only while open; the detail describes the trigger while closed too.

@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { floatHolding, focusByKeyboard, sentence } from "../test-utils";
 import { createDataTableColumns, DataTable } from "./data-table";
+import { DataTableCard } from "./data-table-card";
 import { placeFocus } from "./focus-origin";
+import { link, phrase } from "./phrase";
 import { reading } from "./status-reading";
 
 type Seed = { name: string; ripe: boolean };
@@ -267,5 +269,27 @@ describe("DataTable — a declared card", () => {
         .getAllByRole("definition")
         .map((value) => value.textContent),
     ).toEqual(["2 kg", "orchard/north → market"]);
+  });
+});
+
+describe("DataTableCard", () => {
+  it("reads a linked sentence as its words, since a card holds no control", () => {
+    render(
+      <DataTableCard
+        content={{
+          body: [
+            phrase`See it on the ${link("Harness screen", { pathname: "/harness", state: null })}.`,
+          ],
+          readAge: null,
+        }}
+        focused
+        ownsEscape={false}
+      >
+        <span>trigger</span>
+      </DataTableCard>,
+    );
+
+    const line = screen.getByText(sentence("See it on the Harness screen."));
+    expect(within(floatHolding(line)).queryByRole("link")).toBeNull();
   });
 });

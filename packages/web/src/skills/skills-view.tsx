@@ -234,6 +234,7 @@ export function SkillsView({
       deployments,
       unreadable: Boolean(rollup.unreadable),
       readAge: skillReadAge(primitive.name, targets, now),
+      waiting: waiting.get(primitive.name) ?? null,
       category: category.categoryOf(primitive.name),
       // The pane's foot holds these same items (#1065). The removal is offered only
       // from two targets, or it would repeat a target row's own (#422). It counts
@@ -435,7 +436,7 @@ export function SkillsView({
           <>
             <SkillDetailPane
               primitive={row}
-              waiting={waiting.get(row.name) ?? null}
+              waiting={row.waiting}
               rollup={rollup}
               latestRelease={latestRelease}
               deployments={row.deployments}
