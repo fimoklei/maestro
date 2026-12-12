@@ -97,8 +97,7 @@ const world = (released: string | null, merged: string | null) => {
       status: 200,
       body: {
         confirmation: expect.any(String),
-        effect: expect.any(String),
-        ownChange: null,
+        withdrawal: { type: "categories", effect: expect.any(String) },
       },
     });
     return post("/api/harness/release/withdraw", {
@@ -158,7 +157,10 @@ describe("Withdraw from release on the Categories row", () => {
 
     expect(await w.check()).toEqual({
       status: 200,
-      body: { confirmation: expect.any(String), effect, ownChange: null },
+      body: {
+        confirmation: expect.any(String),
+        withdrawal: { type: "categories", effect },
+      },
     });
   });
 

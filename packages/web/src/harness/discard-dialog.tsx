@@ -2,7 +2,7 @@ import type { DiscardEffect, HarnessPrimitiveType } from "@maestro/core";
 import { DISCARD_CHANGE } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import {
-  DELETION_CHECKING,
+  CLONE_CHECKING,
   DISCARD_HINT,
   discardBody,
   discardTitle,
@@ -56,7 +56,7 @@ export function DiscardDialog({
         // The guarantee: a discard puts back only the copy this dialog read.
         { label: ITEM_WORDS[type].Holder, value: path, hint: DISCARD_HINT },
       ]}
-      checking={check.kind === "checking" ? DELETION_CHECKING : null}
+      checking={check.kind === "checking" ? CLONE_CHECKING : null}
       loadNotice={null}
       onClose={onClose}
     />

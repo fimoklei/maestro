@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
-import type { HarnessStageRow, HarnessStages } from "./harness-stages";
+import type { HarnessPrimitiveType } from "./harness-primitive";
+import type {
+  HarnessChange,
+  HarnessStageRow,
+  HarnessStages,
+} from "./harness-stages";
 import { readLatestRelease } from "./latest-release";
 import { isOwnChange } from "./own-change";
 import { withdrawalTitle } from "./proposal-request";
@@ -18,6 +23,8 @@ import type {
   WorktreeAmbiguity,
 } from "./read-harness-state";
 import {
+  movedChangeOf,
+  type NameWithdrawalEffect,
   type ReleaseWithdrawalEffect,
   releaseWithdrawalEffect,
 } from "./release-withdrawal-effect";
@@ -37,14 +44,22 @@ export type WithdrawFromReleaseError =
   | "withdraw-in-progress"
   | "withdraw-failed";
 
+export type ItemWithdrawalEffect =
+  | { effect: NameWithdrawalEffect }
+  | { effect: "renames-back"; previousName: string };
+
+export type ReleaseWithdrawal =
+  | { type: "categories"; effect: NameWithdrawalEffect }
+  | (ItemWithdrawalEffect & {
+      type: HarnessPrimitiveType;
+      pendingProposal: HarnessChange | null;
+    });
+
 export type WithdrawFromReleaseCheck =
-  | {
-      ok: true;
-      confirmation: string;
-      effect: ReleaseWithdrawalEffect;
-      ownChange: boolean | null;
-    }
+  | { ok: true; confirmation: string; withdrawal: ReleaseWithdrawal }
   | { ok: false; error: WithdrawFromReleaseError };
+
+type CloneCopy = "own-change" | "no-own-change" | "unreadable";
 
 export type WithdrawFromReleaseResult =
   | { ok: true; name: string }
@@ -66,8 +81,7 @@ type WithdrawalPlan = {
   names: ProposalSubject[];
   selected: string;
   confirmation: string;
-  effect: ReleaseWithdrawalEffect;
-  ownChange: boolean | null;
+  withdrawal: ReleaseWithdrawal;
   defaultBranch: string;
   tip: string;
   release: string | null;
@@ -135,8 +149,7 @@ export class WithdrawFromRelease {
       : {
           ok: true,
           confirmation: plan.confirmation,
-          effect: plan.effect,
-          ownChange: plan.ownChange,
+          withdrawal: plan.withdrawal,
         };
   }
 
@@ -233,18 +246,13 @@ export class WithdrawFromRelease {
     if (effect === null) {
       return { error: "not-pending-release" };
     }
-    const ownChange = await this.ownChangeOnceReleaseCopyIsShared(
-      root,
-      names,
-      held,
-    );
-    if (ownChange === undefined) {
+    const withdrawal = await this.withdrawalOf(root, names, held, effect);
+    if (withdrawal === null) {
       return { error: "no-answer" };
     }
     const seen = [
       tip,
-      effect,
-      ownChange,
+      withdrawal,
       ...names.map((name, at) => [
         subjectKey(name),
         held[at] ?? null,
@@ -258,8 +266,7 @@ export class WithdrawFromRelease {
       confirmation: createHash("sha256")
         .update(JSON.stringify(seen))
         .digest("hex"),
-      effect,
-      ownChange,
+      withdrawal,
       defaultBranch: facts.defaultBranch,
       tip,
       release,
@@ -267,19 +274,45 @@ export class WithdrawFromRelease {
     };
   }
 
-  private async ownChangeOnceReleaseCopyIsShared(
+  private async withdrawalOf(
     root: string,
     names: ProposalSubject[],
     held: (string | null)[],
-  ): Promise<boolean | null | undefined> {
-    if (names.every((name) => name.type === "categories")) {
+    effect: ReleaseWithdrawalEffect,
+  ): Promise<ReleaseWithdrawal | null> {
+    const [selected, previous] = names;
+    if (selected === undefined) {
       return null;
     }
+    if (selected.type === "categories") {
+      return effect === "renames-back" ? null : { type: "categories", effect };
+    }
+    const copy = await this.cloneCopyOnceReleaseCopyIsShared(root, names, held);
+    if (copy === "unreadable") {
+      return null;
+    }
+    const item = {
+      type: selected.type,
+      pendingProposal: copy === "own-change" ? movedChangeOf(effect) : null,
+    };
+    if (effect !== "renames-back") {
+      return { ...item, effect };
+    }
+    return previous === undefined || previous.type === "categories"
+      ? null
+      : { ...item, effect, previousName: previous.name };
+  }
+
+  private async cloneCopyOnceReleaseCopyIsShared(
+    root: string,
+    names: ProposalSubject[],
+    held: (string | null)[],
+  ): Promise<CloneCopy> {
     const trees = await this.deps.git.readMovementTrees(root);
     if (trees === null) {
-      return undefined;
+      return "unreadable";
     }
-    return names.some((name, at) => {
+    const own = names.some((name, at) => {
       if (name.type === "categories") {
         return false;
       }
@@ -290,6 +323,7 @@ export class WithdrawFromRelease {
         working: trees[name.type].working[name.name] ?? null,
       });
     });
+    return own ? "own-change" : "no-own-change";
   }
 
   private async hashes(

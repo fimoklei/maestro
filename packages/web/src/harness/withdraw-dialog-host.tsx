@@ -1,6 +1,7 @@
 import type { PrimitiveRef } from "@maestro/core";
+import { useQuery } from "@tanstack/react-query";
 import type { WithdrawTarget } from "./harness-dialogs";
-import { proposalTargetOf, useWithdrawCheck } from "./use-harness";
+import { harnessChecks, proposalTargetOf } from "./use-harness";
 import type { useHarnessPresses } from "./use-harness-presses";
 import { type WithdrawCheck, WithdrawDialog } from "./withdraw-dialog";
 
@@ -15,7 +16,10 @@ type HostProps = {
 export function WithdrawDialogHost(props: HostProps) {
   const { type, name } = props.target;
   return type === "categories" ? (
-    <Confirm {...props} check={{ kind: "read", files: [], effect: null }} />
+    <Confirm
+      {...props}
+      check={{ kind: "read", files: [], effect: "unchanged" }}
+    />
   ) : (
     <CheckedWithdrawDialog {...props} primitive={{ type, name }} />
   );
@@ -26,7 +30,7 @@ function CheckedWithdrawDialog({
   primitive,
   ...props
 }: HostProps & { primitive: PrimitiveRef }) {
-  const check = useWithdrawCheck(primitive);
+  const check = useQuery(harnessChecks.withdraw(primitive));
   return (
     <Confirm
       {...props}

@@ -108,8 +108,7 @@ describe("Withdraw from release on the Categories row", () => {
       releaseWithdrawalCheck: {
         body: {
           confirmation: "token-1",
-          effect: "brings-back",
-          ownChange: null,
+          withdrawal: { type: "categories", effect: "brings-back" },
         } satisfies ReleaseWithdrawalChecked,
       },
     });
@@ -145,8 +144,7 @@ describe("Withdraw from release on the Categories row", () => {
       releaseWithdrawalCheck: {
         body: {
           confirmation: "token-1",
-          effect: "brings-back",
-          ownChange: null,
+          withdrawal: { type: "categories", effect: "brings-back" },
         } satisfies ReleaseWithdrawalChecked,
       },
     });
@@ -180,8 +178,7 @@ describe("Withdraw from release on the Categories row", () => {
         releaseWithdrawalCheck: {
           body: {
             confirmation: "token-1",
-            effect: "takes-out",
-            ownChange: null,
+            withdrawal: { type: "categories", effect: "takes-out" },
           } satisfies ReleaseWithdrawalChecked,
         },
       });

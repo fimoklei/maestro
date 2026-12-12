@@ -52,7 +52,7 @@ describe("withdrawing a proposal", () => {
       within(dialog).getByRole("button", { name: "Withdraw proposal" }),
     );
 
-  it.each(["deleted", "replaced", "put-back"] as const)(
+  it.each(["deleted", "replaced", "put-back", "unchanged"] as const)(
     "states the text for the effect the check returned: %s",
     async (effect) => {
       stubHarnessServer({
@@ -70,6 +70,21 @@ describe("withdrawing a proposal", () => {
       );
     },
   );
+
+  it("states the clone stays as it is where nothing in the clone changes", async () => {
+    stubHarnessServer({
+      read: { body: IN_REVIEW },
+      withdrawCheck: { body: { files: [], effect: "unchanged" } },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    const { stays } = withdrawBody("skill", "unchanged", true);
+    expect(
+      await within(dialog).findByText(sentence(plainText(stays ?? ""))),
+    ).toBeVisible();
+  });
 
   it("sends the effect it showed with the withdrawal", async () => {
     const proposals: { action: string; body: Record<string, unknown> }[] = [];

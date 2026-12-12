@@ -211,8 +211,7 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     }
     return c.json({
       confirmation: result.confirmation,
-      effect: result.effect,
-      ownChange: result.ownChange,
+      withdrawal: result.withdrawal,
     });
   });
 
@@ -286,7 +285,7 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
       await deps.proposals.withdraw(
         subjectOf(body.data),
         body.data.number,
-        "effect" in body.data ? body.data.effect : null,
+        "effect" in body.data ? body.data.effect : "unchanged",
       ),
       withdrawErrorResponses,
     );

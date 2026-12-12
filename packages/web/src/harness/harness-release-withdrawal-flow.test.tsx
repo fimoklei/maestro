@@ -83,7 +83,7 @@ describe("Harness withdraw from release", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        sentence(plainText(releaseWithdrawalStays("skill", "edit", true))),
+        sentence(plainText(releaseWithdrawalStays("skill", "edit"))),
       ),
     ).toBeVisible();
     await waitFor(() =>
@@ -99,8 +99,11 @@ describe("Harness withdraw from release", () => {
       releaseWithdrawalCheck: {
         body: {
           confirmation: "token-1",
-          effect: "brings-back",
-          ownChange: true,
+          withdrawal: {
+            type: "skill",
+            effect: "brings-back",
+            pendingProposal: "deletion",
+          },
         } satisfies ReleaseWithdrawalChecked,
       },
     });
@@ -112,9 +115,16 @@ describe("Harness withdraw from release", () => {
       await within(dialog).findByText(
         sentence(
           plainText(
-            releaseWithdrawalChanges("code-review", "brings-back", null),
+            releaseWithdrawalChanges("code-review", {
+              effect: "brings-back",
+            }),
           ),
         ),
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        sentence(plainText(releaseWithdrawalStays("skill", "deletion"))),
       ),
     ).toBeVisible();
   });
@@ -125,8 +135,11 @@ describe("Harness withdraw from release", () => {
       releaseWithdrawalCheck: {
         body: {
           confirmation: "token-1",
-          effect: "reverts",
-          ownChange: false,
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: null,
+          },
         } satisfies ReleaseWithdrawalChecked,
       },
     });
@@ -136,7 +149,7 @@ describe("Harness withdraw from release", () => {
 
     expect(
       await within(dialog).findByText(
-        sentence(plainText(releaseWithdrawalStays("skill", "edit", false))),
+        sentence(plainText(releaseWithdrawalStays("skill", null))),
       ),
     ).toBeVisible();
   });
@@ -300,8 +313,11 @@ describe("Harness withdraw from release", () => {
       releaseWithdrawalCheck: {
         body: {
           confirmation: "token-1",
-          effect: "reverts",
-          ownChange: true,
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: "edit",
+          },
         } satisfies ReleaseWithdrawalChecked,
         heldUntil: new Promise<void>((resolve) => (answer = resolve)),
       },

@@ -231,11 +231,13 @@ export function stubHarnessServer(options: {
         return jsonResponse(plan.body, plan.status);
       }
       if (url === "/api/harness/release/withdraw/check") {
+        const categories = JSON.parse(String(init?.body)).type === "categories";
         const check = options.releaseWithdrawalCheck ?? {
           body: {
             confirmation: "token-1",
-            effect: "reverts",
-            ownChange: true,
+            withdrawal: categories
+              ? { type: "categories", effect: "reverts" }
+              : { type: "skill", effect: "reverts", pendingProposal: "edit" },
           } satisfies ReleaseWithdrawalChecked,
         };
         await check.heldUntil;

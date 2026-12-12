@@ -1,14 +1,32 @@
+import type { HarnessChange } from "./harness-stages";
+
 export type ReleaseWithdrawalEffect =
   | "takes-out"
   | "reverts"
   | "brings-back"
   | "renames-back";
 
+export type NameWithdrawalEffect = Exclude<
+  ReleaseWithdrawalEffect,
+  "renames-back"
+>;
+
+const MOVED_CHANGE = {
+  "takes-out": "addition",
+  reverts: "edit",
+  "brings-back": "deletion",
+  "renames-back": "rename",
+} as const satisfies Record<ReleaseWithdrawalEffect, HarnessChange>;
+
+export const movedChangeOf = (effect: ReleaseWithdrawalEffect): HarnessChange =>
+  MOVED_CHANGE[effect];
+
 export type ReleaseHeld = { latest: string | null; next: string | null };
 
-type NameEffect = Exclude<ReleaseWithdrawalEffect, "renames-back">;
-
-const effectOfName = ({ latest, next }: ReleaseHeld): NameEffect | null => {
+const effectOfName = ({
+  latest,
+  next,
+}: ReleaseHeld): NameWithdrawalEffect | null => {
   if (latest === next) {
     return null;
   }

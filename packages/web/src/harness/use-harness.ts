@@ -17,11 +17,11 @@ import type {
   PromptImportDraft,
   ReleaseBlock,
   ReleasePlan,
-  ReplaceEffect,
   SemverStep,
   SkillFolderOutcome,
   SkillFolderScan,
   WithdrawCheckResult,
+  WithdrawEffect,
   WithdrawFromReleaseCheck,
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
@@ -32,7 +32,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { HttpError, requestJson } from "../api/http";
+import { HttpError, type OkAnswer, requestJson } from "../api/http";
 import {
   fetchInventoryPrimitives,
   INVENTORY_KEY,
@@ -358,7 +358,7 @@ export function useProposalAction() {
     }: {
       action: ProposalAction;
       number?: number | null;
-      effect?: ReplaceEffect | null;
+      effect?: WithdrawEffect;
     } & ProposalTarget) =>
       requestJson<{ ok: true }>(`/api/harness/proposal/${action}`, {
         method: "POST",
@@ -368,24 +368,6 @@ export function useProposalAction() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: HARNESS_KEY });
     },
-  });
-}
-
-// What a withdrawal would lose and do, read when its confirmation opens.
-export function useWithdrawCheck(ref: PrimitiveRef) {
-  return useQuery({
-    queryKey: ["harness", "withdraw-check", ref.type, ref.name] as const,
-    queryFn: () =>
-      requestJson<Omit<Extract<WithdrawCheckResult, { ok: true }>, "ok">>(
-        "/api/harness/proposal/withdraw/check",
-        {
-          method: "POST",
-          body: JSON.stringify(ref),
-        },
-      ),
-    // The disk is the author's to change while the dialog is open.
-    staleTime: 0,
-    gcTime: 0,
   });
 }
 
@@ -440,19 +422,6 @@ export function useDeleteLocalPrimitive() {
   });
 }
 
-export function useDiscardCheck(ref: PrimitiveRef) {
-  return useQuery({
-    queryKey: ["harness", "discard-check", ref.type, ref.name] as const,
-    queryFn: () =>
-      requestJson<Omit<Extract<DiscardCheckResult, { ok: true }>, "ok">>(
-        "/api/harness/primitive/discard/check",
-        { method: "POST", body: JSON.stringify(ref) },
-      ),
-    staleTime: 0,
-    gcTime: 0,
-  });
-}
-
 // The tree is the default-branch copy the dialog named; the server refuses one
 // that moved since (#1375).
 export function useDiscardChange() {
@@ -474,31 +443,48 @@ export function useDiscardChange() {
   });
 }
 
-export type ReleaseWithdrawalChecked = Omit<
-  Extract<WithdrawFromReleaseCheck, { ok: true }>,
-  "ok"
->;
+export type ReleaseWithdrawalChecked = OkAnswer<WithdrawFromReleaseCheck>;
 
-// The token the server rebuilds at the press, read when a withdrawal from
-// release opens its confirmation.
-export function useReleaseWithdrawalCheck(ref: ProposalTarget) {
-  return useQuery({
-    queryKey: [
-      "harness",
-      "release-withdrawal-check",
-      ref.type,
-      ref.type === "categories" ? null : ref.name,
-    ] as const,
-    queryFn: () =>
-      requestJson<ReleaseWithdrawalChecked>(
-        "/api/harness/release/withdraw/check",
-        { method: "POST", body: JSON.stringify(ref) },
-      ),
-    // GitHub may move while the dialog is open.
-    staleTime: 0,
-    gcTime: 0,
-  });
-}
+export const harnessChecks = {
+  withdraw: (ref: PrimitiveRef) =>
+    queryOptions({
+      queryKey: ["harness", "withdraw-check", ref.type, ref.name] as const,
+      queryFn: () =>
+        requestJson<OkAnswer<WithdrawCheckResult>>(
+          "/api/harness/proposal/withdraw/check",
+          { method: "POST", body: JSON.stringify(ref) },
+        ),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+  discard: (ref: PrimitiveRef) =>
+    queryOptions({
+      queryKey: ["harness", "discard-check", ref.type, ref.name] as const,
+      queryFn: () =>
+        requestJson<OkAnswer<DiscardCheckResult>>(
+          "/api/harness/primitive/discard/check",
+          { method: "POST", body: JSON.stringify(ref) },
+        ),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+  releaseWithdrawal: (ref: ProposalTarget) =>
+    queryOptions({
+      queryKey: [
+        "harness",
+        "release-withdrawal-check",
+        ref.type,
+        ref.type === "categories" ? null : ref.name,
+      ] as const,
+      queryFn: () =>
+        requestJson<ReleaseWithdrawalChecked>(
+          "/api/harness/release/withdraw/check",
+          { method: "POST", body: JSON.stringify(ref) },
+        ),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+};
 
 // `name` in the answer is the Pending proposal row the withdrawal leaves.
 export function useWithdrawFromRelease() {

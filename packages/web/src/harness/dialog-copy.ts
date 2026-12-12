@@ -2,9 +2,10 @@ import type {
   DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
-  ReleaseWithdrawalEffect,
-  ReplaceEffect,
+  ItemWithdrawalEffect,
+  NameWithdrawalEffect,
   StructuralProblem,
+  WithdrawEffect,
 } from "@maestro/core";
 import { NEXT_RELEASE } from "../ui/band-copy";
 import {
@@ -75,7 +76,7 @@ export const FINDING_TEXT: Record<StructuralProblem, string> = {
   "empty-description": "has an empty description.",
 };
 
-export const DELETION_CHECKING = "Checking your clone…";
+export const CLONE_CHECKING = "Checking your clone…";
 
 export const restoreTitle = (name: string) => `Restore ${name}`;
 
@@ -97,6 +98,8 @@ const withDeployedCopies = (type: HarnessPrimitiveType, body: Phrase) =>
 const CANT_RECOVER = "You can't recover your changes.";
 
 const DEPLOYED_COPIES_UNCHANGED = "Deployed copies remain unchanged.";
+
+const CLONE_STAYS = "Your clone stays as it is.";
 
 export type ConfirmationBody = { changes: Phrase; stays: Copy | null };
 
@@ -133,7 +136,7 @@ export const PULL_REQUEST_FACT = "Pull request";
 
 export const withdrawBody = (
   type: HarnessPrimitiveType,
-  effect: ReplaceEffect,
+  effect: WithdrawEffect,
   closesRequest: boolean,
 ): ConfirmationBody => {
   const w = ITEM_WORDS[type];
@@ -156,6 +159,13 @@ export const withdrawBody = (
         type,
         phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}${branch}. ${CANT_RECOVER}`,
       );
+    case "unchanged":
+      return {
+        changes: closesRequest
+          ? phrase`This closes the pull request and deletes the proposal branch.`
+          : phrase`This deletes the proposal branch.`,
+        stays: CLONE_STAYS,
+      };
   }
 };
 
@@ -187,47 +197,37 @@ export const releaseWithdrawalTitle = (name: string) =>
 
 export const releaseWithdrawalChanges = (
   name: string,
-  effect: ReleaseWithdrawalEffect,
-  previousName: string | null,
+  withdrawal: ItemWithdrawalEffect,
 ): Phrase => {
-  const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
-  switch (effect) {
+  switch (withdrawal.effect) {
     case "takes-out":
-      return out;
+      return phrase`This takes ${named(name)} out of the next release on GitHub.`;
     case "reverts":
       return phrase`This takes the edit to ${named(name)} out of the next release on GitHub.`;
     case "brings-back":
       return phrase`This takes the deletion of ${named(name)} out of the next release on GitHub.`;
     case "renames-back":
-      return previousName === null
-        ? out
-        : phrase`${out} ${named(previousName)} returns to the next release.`;
+      return phrase`This takes ${named(name)} out of the next release on GitHub. ${named(withdrawal.previousName)} returns to the next release.`;
   }
 };
 
 export const releaseWithdrawalStays = (
   type: HarnessPrimitiveType,
-  change: HarnessChange,
-  ownChange: boolean,
+  pendingProposal: HarnessChange | null,
 ): Phrase =>
   withDeployedCopies(
     type,
-    !ownChange
-      ? phrase`Your clone stays as it is.`
-      : change === "deletion"
-        ? phrase`Your clone stays as it is. This deletion moves to Pending proposal.`
-        : phrase`The ${ITEM_WORDS[type].noun} in your clone stays as it is. This ${change} moves to Pending proposal.`,
+    pendingProposal === null
+      ? phrase`${CLONE_STAYS}`
+      : pendingProposal === "deletion"
+        ? phrase`${CLONE_STAYS} This deletion moves to Pending proposal.`
+        : phrase`The ${ITEM_WORDS[type].noun} in your clone stays as it is. This ${pendingProposal} moves to Pending proposal.`,
   );
 
 // Every pull request replaces the whole file, so no withdrawal is partial.
 // The review read knows only the newest merged number, hence "including".
-export type ListReleaseWithdrawalEffect = Exclude<
-  ReleaseWithdrawalEffect,
-  "renames-back"
->;
-
 export const listReleaseWithdrawalChanges = (
-  effect: ListReleaseWithdrawalEffect,
+  effect: NameWithdrawalEffect,
   mergedRequest: number | null,
 ): string => {
   const including =

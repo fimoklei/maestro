@@ -256,12 +256,19 @@ export {
 export type { PendingMovement } from "./harness/release-delta";
 export type { ReleaseBlock } from "./harness/release-readiness";
 export { RELEASE_TAG_PATTERN } from "./harness/release-tag";
-export type { ReleaseWithdrawalEffect } from "./harness/release-withdrawal-effect";
+export type {
+  NameWithdrawalEffect,
+  ReleaseWithdrawalEffect,
+} from "./harness/release-withdrawal-effect";
 export {
   type HarnessSkillTree,
   ReleasedContentReader,
 } from "./harness/released-content";
-export { REPLACE_EFFECTS, type ReplaceEffect } from "./harness/replace-effect";
+export {
+  type ReplaceEffect,
+  WITHDRAW_EFFECTS,
+  type WithdrawEffect,
+} from "./harness/replace-effect";
 export type {
   PullRequestsBefore,
   RestartReport,
@@ -274,6 +281,8 @@ export type { ManifestAdvisory } from "./harness/skill-manifest";
 export type { StructuralProblem } from "./harness/validate-skill-structure";
 export type { WaitingChange } from "./harness/waiting-changes";
 export type {
+  ItemWithdrawalEffect,
+  ReleaseWithdrawal,
   WithdrawFromReleaseCheck,
   WithdrawFromReleaseError,
 } from "./harness/withdraw-from-release";

@@ -261,7 +261,7 @@
   "packages/web/src/harness/stage-row-fixture.ts": 1,
   "packages/web/src/harness/use-edit-prompt-flow.ts": 23,
   "packages/web/src/harness/use-harness-presses.ts": 37,
-  "packages/web/src/harness/use-harness.ts": 70,
+  "packages/web/src/harness/use-harness.ts": 65,
   "packages/web/src/harness/use-import-checklist.ts": 31,
   "packages/web/src/harness/use-import-prompts-flow.ts": 20,
   "packages/web/src/harness/use-pasted-prompt.ts": 14,

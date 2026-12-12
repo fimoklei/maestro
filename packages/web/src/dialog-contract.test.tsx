@@ -23,7 +23,7 @@ import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
 import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
 import { DeletionDialog, type DeletionMode } from "./harness/deletion-dialog";
-import { DELETION_CHECKING } from "./harness/dialog-copy";
+import { CLONE_CHECKING } from "./harness/dialog-copy";
 import { type DiscardCheck, DiscardDialog } from "./harness/discard-dialog";
 import { EditPromptDialog } from "./harness/edit-prompt-dialog";
 import type { ImportRow } from "./harness/import-checklist-groups";
@@ -774,7 +774,7 @@ const ON_DIALOG: Row[] = [
     changed: null,
     emptyForm: null,
     loading: {
-      line: DELETION_CHECKING,
+      line: CLONE_CHECKING,
       render: () => discardDialog({ kind: "checking" }),
     },
     loadFailed: () =>
@@ -930,7 +930,14 @@ const ON_DIALOG: Row[] = [
     heading: "Withdraw research from release",
     render: ({ running, onClose }) =>
       releaseWithdrawalDialog(
-        { kind: "read", effect: "reverts", ownChange: true },
+        {
+          kind: "read",
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: "edit",
+          },
+        },
         { running, onClose },
       ),
     changed: null,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { releaseWithdrawalEffect } from "./release-withdrawal-effect";
+import {
+  movedChangeOf,
+  releaseWithdrawalEffect,
+} from "./release-withdrawal-effect";
 
 const absent = null;
 
@@ -50,5 +53,16 @@ describe("releaseWithdrawalEffect", () => {
 
   it("names no effect without a name", () => {
     expect(releaseWithdrawalEffect([])).toBeNull();
+  });
+});
+
+describe("movedChangeOf", () => {
+  it.each([
+    ["takes-out", "addition"],
+    ["reverts", "edit"],
+    ["brings-back", "deletion"],
+    ["renames-back", "rename"],
+  ] as const)("names the clone's copy after %s a %s", (effect, change) => {
+    expect(movedChangeOf(effect)).toBe(change);
   });
 });

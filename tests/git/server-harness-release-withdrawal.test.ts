@@ -34,8 +34,10 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
     const body: unknown = await check.json();
     expect(body).toEqual({
       confirmation: expect.any(String),
-      effect: expect.any(String),
-      ownChange: expect.any(Boolean),
+      withdrawal: expect.objectContaining({
+        type: "skill",
+        effect: expect.any(String),
+      }),
     });
     return (body as { confirmation: string }).confirmation;
   };
@@ -59,7 +61,9 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
     });
     expect(check.status).toBe(200);
     const confirmation = await confirmationOf(check.clone());
-    expect(await check.json()).toMatchObject({ ownChange: true });
+    expect(await check.json()).toMatchObject({
+      withdrawal: { pendingProposal: "edit" },
+    });
 
     const response = await post(app, "/api/harness/release/withdraw", {
       name: "tdd",

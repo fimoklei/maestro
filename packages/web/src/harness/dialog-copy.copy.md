@@ -70,7 +70,7 @@ Restored from
 
 If your clone's last commit changes before you confirm, nothing is restored.
 
-## Deletion check running
+## Clone check running
 
 Checking your clone…
 
@@ -110,6 +110,18 @@ This puts the skill folder back in your clone from the next release and deletes 
 
 Deployed copies remain unchanged.
 
+## Withdraw proposal body · skill · unchanged · pull request open
+
+This closes the pull request and deletes the proposal branch.
+
+Your clone stays as it is.
+
+## Withdraw proposal body · skill · unchanged · no pull request
+
+This deletes the proposal branch.
+
+Your clone stays as it is.
+
 ## Withdraw proposal body · prompt · deleted · pull request open
 
 This deletes the prompt file from your clone, closes the pull request and deletes the proposal branch. You can't recover your changes.
@@ -133,6 +145,18 @@ This puts the prompt file back in your clone from the next release, closes the p
 ## Withdraw proposal body · prompt · put-back · no pull request
 
 This puts the prompt file back in your clone from the next release and deletes the proposal branch.
+
+## Withdraw proposal body · prompt · unchanged · pull request open
+
+This closes the pull request and deletes the proposal branch.
+
+Your clone stays as it is.
+
+## Withdraw proposal body · prompt · unchanged · no pull request
+
+This deletes the proposal branch.
+
+Your clone stays as it is.
 
 ## Pull request fact
 
@@ -184,71 +208,43 @@ This takes the deletion of testing out of the next release on GitHub.
 
 This takes testing out of the next release on GitHub. tdd returns to the next release.
 
-## Withdraw from release body · renames-back · old name unknown
-
-This takes testing out of the next release on GitHub.
-
-## Withdraw from release stays · skill · addition · clone keeps the change
+## Withdraw from release stays · skill · addition moves to Pending proposal
 
 The skill in your clone stays as it is. This addition moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release stays · skill · addition · clone lacks the change
-
-Your clone stays as it is. Deployed copies remain unchanged.
-
-## Withdraw from release stays · skill · edit · clone keeps the change
+## Withdraw from release stays · skill · edit moves to Pending proposal
 
 The skill in your clone stays as it is. This edit moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release stays · skill · edit · clone lacks the change
-
-Your clone stays as it is. Deployed copies remain unchanged.
-
-## Withdraw from release stays · skill · deletion · clone keeps the change
+## Withdraw from release stays · skill · deletion moves to Pending proposal
 
 Your clone stays as it is. This deletion moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release stays · skill · deletion · clone lacks the change
-
-Your clone stays as it is. Deployed copies remain unchanged.
-
-## Withdraw from release stays · skill · rename · clone keeps the change
+## Withdraw from release stays · skill · rename moves to Pending proposal
 
 The skill in your clone stays as it is. This rename moves to Pending proposal. Deployed copies remain unchanged.
 
-## Withdraw from release stays · skill · rename · clone lacks the change
+## Withdraw from release stays · skill · clone stays as it is
 
 Your clone stays as it is. Deployed copies remain unchanged.
 
-## Withdraw from release stays · prompt · addition · clone keeps the change
+## Withdraw from release stays · prompt · addition moves to Pending proposal
 
 The prompt in your clone stays as it is. This addition moves to Pending proposal.
 
-## Withdraw from release stays · prompt · addition · clone lacks the change
-
-Your clone stays as it is.
-
-## Withdraw from release stays · prompt · edit · clone keeps the change
+## Withdraw from release stays · prompt · edit moves to Pending proposal
 
 The prompt in your clone stays as it is. This edit moves to Pending proposal.
 
-## Withdraw from release stays · prompt · edit · clone lacks the change
-
-Your clone stays as it is.
-
-## Withdraw from release stays · prompt · deletion · clone keeps the change
+## Withdraw from release stays · prompt · deletion moves to Pending proposal
 
 Your clone stays as it is. This deletion moves to Pending proposal.
 
-## Withdraw from release stays · prompt · deletion · clone lacks the change
-
-Your clone stays as it is.
-
-## Withdraw from release stays · prompt · rename · clone keeps the change
+## Withdraw from release stays · prompt · rename moves to Pending proposal
 
 The prompt in your clone stays as it is. This rename moves to Pending proposal.
 
-## Withdraw from release stays · prompt · rename · clone lacks the change
+## Withdraw from release stays · prompt · clone stays as it is
 
 Your clone stays as it is.
 

@@ -10,7 +10,7 @@ import {
   openRequestNotice,
   ownChangeNotice,
 } from "./deletion-copy";
-import { DELETION_CHECKING } from "./dialog-copy";
+import { CLONE_CHECKING } from "./dialog-copy";
 import { HarnessConfirmation } from "./harness-confirmation";
 import { ITEM_WORDS } from "./item-words";
 import type { LocalDeletionContext } from "./local-deletion-copy";
@@ -84,7 +84,7 @@ export function DeletionDialog({
                 loadNotice: mode.ownChange ? ownChangeNotice(name) : null,
               }),
           facts: [{ label: ITEM_WORDS[type].Holder, value: mode.path }],
-          checking: mode.check === "checking" ? DELETION_CHECKING : null,
+          checking: mode.check === "checking" ? CLONE_CHECKING : null,
         };
   return (
     <HarnessConfirmation

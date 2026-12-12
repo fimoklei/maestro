@@ -1,7 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { DiscardDialog } from "./discard-dialog";
 import type { DiscardTarget } from "./harness-dialogs";
 import { discardNotice } from "./notice-copy";
-import { useDiscardCheck } from "./use-harness";
+import { harnessChecks } from "./use-harness";
 import type { useHarnessPresses } from "./use-harness-presses";
 
 export function DiscardDialogHost({
@@ -14,7 +15,7 @@ export function DiscardDialogHost({
   onClose: () => void;
 }) {
   const { type, name, path, seenRemoteTree } = target;
-  const check = useDiscardCheck({ type, name });
+  const check = useQuery(harnessChecks.discard({ type, name }));
   const refused = check.isError
     ? discardNotice(check.error, { type, name })
     : null;

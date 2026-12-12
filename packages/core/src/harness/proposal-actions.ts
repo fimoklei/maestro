@@ -30,7 +30,7 @@ import type {
   HarnessGitPort,
   WorktreeAmbiguity,
 } from "./read-harness-state";
-import type { ReplaceEffect } from "./replace-effect";
+import type { WithdrawEffect } from "./replace-effect";
 import {
   type ReplaceDeps,
   type ReplaceOutcome,
@@ -69,7 +69,7 @@ export type WithdrawError =
 export type WithdrawResult = { ok: true } | { ok: false; error: WithdrawError };
 
 export type WithdrawCheckResult =
-  | { ok: true; files: string[]; effect: ReplaceEffect | null }
+  | { ok: true; files: string[]; effect: WithdrawEffect }
   | { ok: false; error: "invalid-skill" | "not-configured" | "no-answer" };
 
 export type ProposalActionResult =
@@ -190,7 +190,7 @@ export class ProposalActions {
   async withdraw(
     subject: ProposalSubject,
     number: number | null,
-    seenEffect: ReplaceEffect | null,
+    seenEffect: WithdrawEffect,
   ): Promise<WithdrawResult> {
     if (!hasValidName(subject)) {
       return { ok: false, error: "invalid-skill" };
@@ -220,7 +220,7 @@ export class ProposalActions {
     if (atHead === null || files === null) {
       return { ok: false, error: "no-answer" };
     }
-    const effect = await readReplaceEffect(this.deps.fs, {
+    const effect = await readWithdrawEffect(this.deps.fs, {
       root,
       atCommit: atHead,
       ref,
@@ -232,7 +232,7 @@ export class ProposalActions {
     root: string,
     subject: ProposalSubject,
     number: number | null,
-    seenEffect: ReplaceEffect | null,
+    seenEffect: WithdrawEffect,
   ): Promise<WithdrawResult> {
     const checked = await this.factsAt(root, subject);
     if (!checked.ok) {
@@ -261,8 +261,8 @@ export class ProposalActions {
     }
     const effect =
       subject.type === "categories"
-        ? null
-        : await readReplaceEffect(this.deps.fs, {
+        ? "unchanged"
+        : await readWithdrawEffect(this.deps.fs, {
             root,
             atCommit: atHead,
             ref: subject,
@@ -386,6 +386,10 @@ const refusesWithdrawal = (
   }
   return checked.waiting === null ? null : "proposed-by-other";
 };
+
+const readWithdrawEffect = async (
+  ...args: Parameters<typeof readReplaceEffect>
+): Promise<WithdrawEffect> => (await readReplaceEffect(...args)) ?? "unchanged";
 
 const settle = (outcome: {
   ok: boolean;

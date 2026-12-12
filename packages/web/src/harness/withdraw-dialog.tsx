@@ -1,4 +1,4 @@
-import type { HarnessStageRow, ReplaceEffect } from "@maestro/core";
+import type { HarnessStageRow, WithdrawEffect } from "@maestro/core";
 import { BRANCH_FACT } from "../ui/band-copy";
 import { WITHDRAW_PROPOSAL } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
@@ -19,7 +19,7 @@ export type WithdrawCheck =
   | {
       kind: "read";
       files: readonly string[];
-      effect: ReplaceEffect | null;
+      effect: WithdrawEffect;
     }
   | { kind: "failed" };
 
@@ -66,7 +66,7 @@ export function WithdrawDialog({
       failure={withdrawError ?? (failed ? WITHDRAW_CHECK_FAILED_NOTICE : null)}
       {...(type === "categories"
         ? { changes: listWithdrawBody(number), stays: null }
-        : check.kind === "read" && check.effect !== null
+        : check.kind === "read"
           ? withdrawBody(type, check.effect, number !== null)
           : NO_BODY)}
       facts={[

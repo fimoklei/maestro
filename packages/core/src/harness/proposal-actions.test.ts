@@ -337,7 +337,7 @@ describe("ProposalActions · withdraw", () => {
       disk: { entries: [] },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45, null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "unchanged")).toEqual({
       ok: true,
     });
     expect(moved).toEqual([]);
@@ -678,9 +678,11 @@ describe("ProposalActions · withdraw the categories proposal", () => {
       world: withCategoriesBranch,
     });
 
-    expect(await actions.withdraw(CATEGORIES_SUBJECT, 45, null)).toEqual({
-      ok: true,
-    });
+    expect(await actions.withdraw(CATEGORIES_SUBJECT, 45, "unchanged")).toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(calls.closed).toEqual([45]);
     expect(git.deletedBranches).toEqual(["maestro/list.categories"]);
     expect(git.written).toEqual([]);
@@ -696,7 +698,9 @@ describe("ProposalActions · withdraw the categories proposal", () => {
       },
     });
 
-    expect(await actions.withdraw(CATEGORIES_SUBJECT, null, null)).toEqual({
+    expect(
+      await actions.withdraw(CATEGORIES_SUBJECT, null, "unchanged"),
+    ).toEqual({
       ok: false,
       error: "branch-by-other",
     });
@@ -880,9 +884,9 @@ describe("ProposalActions · withdrawal check", () => {
     [
       "an added skill already gone from the clone changes nothing",
       { remoteTree: {}, disk: { entries: [] } },
-      null,
+      "unchanged",
     ],
-  ] satisfies [string, Parameters<typeof build>[0], string | null][])(
+  ] satisfies [string, Parameters<typeof build>[0], string][])(
     "states the effect: %s",
     async (_case, over, effect) => {
       const { actions } = build(over);

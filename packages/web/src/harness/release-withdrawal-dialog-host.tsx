@@ -1,7 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReleaseWithdrawalItem } from "./harness-dialogs";
 import { ReleaseWithdrawalDialog } from "./release-withdrawal-dialog";
 import { releaseWithdrawalNotice } from "./release-withdrawal-notice-copy";
-import { proposalTargetOf, useReleaseWithdrawalCheck } from "./use-harness";
+import { harnessChecks, proposalTargetOf } from "./use-harness";
 import type { useHarnessPresses } from "./use-harness-presses";
 
 // Mounted only while the dialog stands, so every opening reads the token
@@ -16,7 +17,7 @@ export function ReleaseWithdrawalDialogHost({
   onClose: () => void;
 }) {
   const ref = proposalTargetOf(target);
-  const check = useReleaseWithdrawalCheck(ref);
+  const check = useQuery(harnessChecks.releaseWithdrawal(ref));
   const refused = check.isError
     ? releaseWithdrawalNotice(check.error, target)
     : null;
@@ -28,11 +29,7 @@ export function ReleaseWithdrawalDialogHost({
           ? { kind: "refused", notice: refused }
           : check.data === undefined
             ? { kind: "checking" }
-            : {
-                kind: "read",
-                effect: check.data.effect,
-                ownChange: check.data.ownChange,
-              }
+            : { kind: "read", withdrawal: check.data.withdrawal }
       }
       onClose={onClose}
       onConfirm={() =>

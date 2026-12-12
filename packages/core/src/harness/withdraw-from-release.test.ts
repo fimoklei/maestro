@@ -14,8 +14,10 @@ import type {
 } from "./harness-stages";
 import type { ProposalSubject } from "./proposal-subject";
 import type { WithdrawalPushOutcome } from "./read-harness-state";
-import type { ReleaseWithdrawalEffect } from "./release-withdrawal-effect";
-import { WithdrawFromRelease } from "./withdraw-from-release";
+import {
+  type ReleaseWithdrawal,
+  WithdrawFromRelease,
+} from "./withdraw-from-release";
 
 const ROOT = "/harness";
 const RELEASE = "commit-release";
@@ -162,64 +164,81 @@ describe("WithdrawFromRelease", () => {
     });
 
   it.each<{
-    effect: ReleaseWithdrawalEffect;
+    withdrawal: ReleaseWithdrawal;
     subject: ProposalSubject;
     row: HarnessStageRow;
     release: Content;
     merged: Content;
   }>([
     {
-      effect: "takes-out",
+      withdrawal: {
+        type: "skill",
+        effect: "takes-out",
+        pendingProposal: "addition",
+      },
       subject: skillRef("review"),
       row: releaseRow(skillRef("review"), "addition"),
       release: { skills: { tdd: "released tdd" } },
       merged: { skills: { tdd: "released tdd", review: "new review" } },
     },
     {
-      effect: "reverts",
+      withdrawal: {
+        type: "prompt",
+        effect: "reverts",
+        pendingProposal: "edit",
+      },
       subject: greet,
       row: releaseRow(greet, "edit"),
       release: { prompts: { greet: "released" } },
       merged: { prompts: { greet: "merged" } },
     },
     {
-      effect: "brings-back",
+      withdrawal: {
+        type: "skill",
+        effect: "brings-back",
+        pendingProposal: "deletion",
+      },
       subject: skillRef("tdd"),
       row: releaseRow(skillRef("tdd"), "deletion"),
       release: { skills: { tdd: "released tdd" } },
       merged: {},
     },
     {
-      effect: "renames-back",
+      withdrawal: {
+        type: "skill",
+        effect: "renames-back",
+        previousName: "tdd",
+        pendingProposal: "rename",
+      },
       subject: skillRef("testing"),
       row: renameRow,
       release: { skills: { tdd: "released tdd" } },
       merged: { skills: { testing: "released tdd" } },
     },
     {
-      effect: "takes-out",
+      withdrawal: { type: "categories", effect: "takes-out" },
       subject: CATEGORIES_SUBJECT,
       row: listRow("addition"),
       release: { skills: { tdd: "released tdd" } },
       merged: { skills: { tdd: "released tdd" }, categories: "new list" },
     },
     {
-      effect: "reverts",
+      withdrawal: { type: "categories", effect: "reverts" },
       subject: CATEGORIES_SUBJECT,
       row: listRow("edit"),
       release: { categories: "released list" },
       merged: { categories: "merged list" },
     },
     {
-      effect: "brings-back",
+      withdrawal: { type: "categories", effect: "brings-back" },
       subject: CATEGORIES_SUBJECT,
       row: listRow("deletion"),
       release: { categories: "released list" },
       merged: {},
     },
   ])(
-    "states $effect for the $subject.type change and makes the next release hold the latest release's copy",
-    async ({ effect, subject, row, release, merged }) => {
+    "states $withdrawal.effect for the $subject.type change and makes the next release hold the latest release's copy",
+    async ({ withdrawal: expected, subject, row, release, merged }) => {
       const { withdrawal, defaultBranchHolds } = build({
         release,
         merged,
@@ -230,8 +249,7 @@ describe("WithdrawFromRelease", () => {
       expect(read).toEqual({
         ok: true,
         confirmation: expect.any(String),
-        effect,
-        ownChange: subject.type === "categories" ? null : true,
+        withdrawal: expected,
       });
       if (!read.ok) return;
       await expect(
@@ -255,7 +273,7 @@ describe("WithdrawFromRelease", () => {
 
       await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
         ok: true,
-        ownChange: true,
+        withdrawal: { pendingProposal: "edit" },
       });
     });
 
@@ -265,7 +283,7 @@ describe("WithdrawFromRelease", () => {
 
       await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
         ok: true,
-        ownChange: true,
+        withdrawal: { pendingProposal: "edit" },
       });
     });
 
@@ -275,7 +293,7 @@ describe("WithdrawFromRelease", () => {
 
       await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
         ok: true,
-        ownChange: false,
+        withdrawal: { pendingProposal: null },
       });
     });
 
@@ -288,7 +306,7 @@ describe("WithdrawFromRelease", () => {
 
       await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
         ok: true,
-        ownChange: true,
+        withdrawal: { pendingProposal: "deletion" },
       });
     });
 
@@ -301,7 +319,10 @@ describe("WithdrawFromRelease", () => {
 
       await expect(
         withdrawal.inspect(skillRef("testing")),
-      ).resolves.toMatchObject({ ok: true, ownChange: true });
+      ).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: "rename" },
+      });
     });
 
     it("reads no clone copy for the categories list", async () => {
@@ -317,9 +338,11 @@ describe("WithdrawFromRelease", () => {
         ],
       });
 
-      await expect(
-        withdrawal.inspect(CATEGORIES_SUBJECT),
-      ).resolves.toMatchObject({ ok: true, ownChange: null });
+      await expect(withdrawal.inspect(CATEGORIES_SUBJECT)).resolves.toEqual({
+        ok: true,
+        confirmation: expect.any(String),
+        withdrawal: { type: "categories", effect: "reverts" },
+      });
     });
 
     it("gives no answer while the clone can't be read", async () => {
@@ -356,9 +379,9 @@ describe("WithdrawFromRelease", () => {
     git.commit("commit-deleted", {}, { parent: MERGED });
     git.tip = "commit-deleted";
 
-    expect(read).toMatchObject({ ok: true, effect: "reverts" });
+    expect(read).toMatchObject({ ok: true, withdrawal: { effect: "reverts" } });
     await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
-      effect: "brings-back",
+      withdrawal: { effect: "brings-back" },
     });
     await expect(
       withdrawal.execute(skillRef("tdd"), read.ok ? read.confirmation : ""),

@@ -69,8 +69,12 @@ export const Categories: Story = {
     type: "categories",
     name: "Categories",
     branch: "maestro/list.categories",
-    check: { kind: "read", files: [], effect: null },
+    check: { kind: "read", files: [], effect: "unchanged" },
   },
+};
+
+export const CloneUnchanged: Story = {
+  args: { check: { kind: "read", files: [], effect: "unchanged" } },
 };
 
 export const Withdrawing: Story = {

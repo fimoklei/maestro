@@ -1,7 +1,7 @@
 import type {
   HarnessChange,
-  ReleaseWithdrawalEffect,
-  ReplaceEffect,
+  ReleaseWithdrawal,
+  WithdrawEffect,
 } from "@maestro/core";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
@@ -12,8 +12,8 @@ import {
   NEXT_RELEASE_COMMIT_HINT,
 } from "./deletion-copy";
 import {
+  CLONE_CHECKING,
   type ConfirmationBody,
-  DELETION_CHECKING,
   DISCARD_HINT,
   discardBody,
   discardTitle,
@@ -54,17 +54,18 @@ const HARNESS_CHANGES = [
   "rename",
 ] as const satisfies readonly HarnessChange[];
 
-const REPLACE_EFFECTS = [
+const WITHDRAW_EFFECTS = [
   "deleted",
   "replaced",
   "put-back",
-] as const satisfies readonly ReplaceEffect[];
+  "unchanged",
+] as const satisfies readonly WithdrawEffect[];
 
 const paragraphs = ({ changes, stays }: ConfirmationBody) =>
   stays === null ? [changes] : [changes, stays];
 
 const withdrawBodies = TYPES.flatMap((type) =>
-  REPLACE_EFFECTS.flatMap((effect) =>
+  WITHDRAW_EFFECTS.flatMap((effect) =>
     [true, false].map(
       (closesRequest): CopyExample => [
         `Withdraw proposal body · ${type} · ${effect} · ${closesRequest ? "pull request open" : "no pull request"}`,
@@ -74,28 +75,31 @@ const withdrawBodies = TYPES.flatMap((type) =>
   ),
 );
 
-const RELEASE_WITHDRAWAL_EFFECTS = [
-  "takes-out",
-  "reverts",
-  "brings-back",
-  "renames-back",
-] as const satisfies readonly ReleaseWithdrawalEffect[];
+const ITEM_WITHDRAWALS = [
+  { type: "skill", effect: "takes-out", pendingProposal: null },
+  { type: "skill", effect: "reverts", pendingProposal: null },
+  { type: "skill", effect: "brings-back", pendingProposal: null },
+  {
+    type: "skill",
+    effect: "renames-back",
+    previousName: "tdd",
+    pendingProposal: null,
+  },
+] as const satisfies readonly ReleaseWithdrawal[];
 
-const releaseWithdrawalBodies = RELEASE_WITHDRAWAL_EFFECTS.map(
-  (effect): CopyExample => [
-    `Withdraw from release body · ${effect}`,
-    releaseWithdrawalChanges("testing", effect, "tdd"),
+const releaseWithdrawalBodies = ITEM_WITHDRAWALS.map(
+  (withdrawal): CopyExample => [
+    `Withdraw from release body · ${withdrawal.effect}`,
+    releaseWithdrawalChanges("testing", withdrawal),
   ],
 );
 
 const releaseWithdrawalStaysTexts = TYPES.flatMap((type) =>
-  HARNESS_CHANGES.flatMap((change) =>
-    [true, false].map(
-      (ownChange): CopyExample => [
-        `Withdraw from release stays · ${type} · ${change} · ${ownChange ? "clone keeps the change" : "clone lacks the change"}`,
-        releaseWithdrawalStays(type, change, ownChange),
-      ],
-    ),
+  [...HARNESS_CHANGES, null].map(
+    (pendingProposal): CopyExample => [
+      `Withdraw from release stays · ${type} · ${pendingProposal === null ? "clone stays as it is" : `${pendingProposal} moves to Pending proposal`}`,
+      releaseWithdrawalStays(type, pendingProposal),
+    ],
   ),
 );
 
@@ -136,7 +140,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Restore keeps the proposal", RESTORE_KEEPS_PROPOSAL],
   ["Restored from fact", RESTORED_FROM_FACT],
   ["Restored from hint", RESTORED_FROM_HINT],
-  ["Deletion check running", DELETION_CHECKING],
+  ["Clone check running", CLONE_CHECKING],
   ["Withdraw proposal title", withdrawTitle("tdd")],
   ...withdrawBodies,
   ["Pull request fact", PULL_REQUEST_FACT],
@@ -156,10 +160,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ],
   ["Withdraw from release title", releaseWithdrawalTitle("testing")],
   ...releaseWithdrawalBodies,
-  [
-    "Withdraw from release body · renames-back · old name unknown",
-    releaseWithdrawalChanges("testing", "renames-back", null),
-  ],
   ...releaseWithdrawalStaysTexts,
   ...listReleaseWithdrawalBodies,
   ["Withdraw from release check running", RELEASE_WITHDRAWAL_CHECKING],
@@ -206,13 +206,19 @@ describe("Harness dialog copy", () => {
     expect(withdrawBody("prompt", "replaced", false).stays).toBeNull();
   });
 
+  it("says the clone stays as it is where a withdrawal leaves it unchanged", () => {
+    expect(withdrawBody("skill", "unchanged", true).stays).toBe(
+      plainText(releaseWithdrawalStays("prompt", null)),
+    );
+  });
+
   it("moves the change to Pending proposal only where the clone keeps it", () => {
-    expect(plainText(releaseWithdrawalStays("prompt", "edit", true))).toContain(
+    expect(plainText(releaseWithdrawalStays("prompt", "edit"))).toContain(
       "Pending proposal",
     );
-    expect(
-      plainText(releaseWithdrawalStays("prompt", "edit", false)),
-    ).not.toContain("Pending proposal");
+    expect(plainText(releaseWithdrawalStays("prompt", null))).not.toContain(
+      "Pending proposal",
+    );
   });
 
   it("raises a notice only where there is something to warn about", () => {
