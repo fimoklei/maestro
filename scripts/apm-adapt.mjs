@@ -218,9 +218,6 @@ function find() {
   output({
     pr: first.number,
     version: ceiling,
-    main_sha: execFileSync("git", ["rev-parse", "HEAD"], {
-      encoding: "utf8",
-    }).trim(),
     run_id: event.id,
   });
 }
@@ -292,10 +289,11 @@ function open(workRoot, summaryPath, capturesDir) {
   const work = resolve(workRoot);
   const repo = required("GITHUB_REPOSITORY");
   const version = versionOf(required("VERSION"));
-  const mainSha = required("MAIN_SHA");
+
   const branch = `apm-adapt/${version}`;
   const git = (args) =>
     execFileSync("git", ["-C", work, ...args], { encoding: "utf8" });
+  const mainSha = git(["rev-parse", "HEAD"]).trim();
   git(["add", "-A"]);
   keepsRange(
     git(["show", `${mainSha}:apm-range.json`]),

@@ -25,7 +25,6 @@ jobs:
     outputs:
       pr: ${{ steps.find.outputs.pr }}
       version: ${{ steps.find.outputs.version }}
-      main_sha: ${{ steps.find.outputs.main_sha }}
       run_id: ${{ steps.find.outputs.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +67,7 @@ jobs:
       - name: Check out main to adapt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.find.outputs.main_sha }}
+          ref: main
           path: work
           persist-credentials: false
 
@@ -172,7 +171,7 @@ jobs:
       - name: Check out main to apply the change to
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.find.outputs.main_sha }}
+          ref: main
           path: work
           persist-credentials: false
 
@@ -205,7 +204,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.find.outputs.version }}
-          MAIN_SHA: ${{ needs.find.outputs.main_sha }}
           BUMP: ${{ needs.find.outputs.pr }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OPERATOR: fimoklei

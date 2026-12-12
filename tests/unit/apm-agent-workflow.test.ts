@@ -53,9 +53,7 @@ describe("the apm agent workflow", () => {
 
   it("checks out only main, never the bump's branch", () => {
     const refs = [...workflow.matchAll(/ref: (.+)/g)].map(([, ref]) => ref);
-    expect(new Set(refs)).toEqual(
-      new Set(["main", "$" + "{{ needs.find.outputs.main_sha }}"]),
-    );
+    expect(new Set(refs)).toEqual(new Set(["main"]));
   });
 
   it("installs and runs no apm in any job", () => {
