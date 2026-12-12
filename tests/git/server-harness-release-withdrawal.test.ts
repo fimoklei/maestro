@@ -32,7 +32,11 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
   // The assertion checks the shape, so the cast after it states what it proved.
   const confirmationOf = async (check: Response) => {
     const body: unknown = await check.json();
-    expect(body).toEqual({ confirmation: expect.any(String) });
+    expect(body).toEqual({
+      confirmation: expect.any(String),
+      effect: expect.any(String),
+      ownChange: expect.any(Boolean),
+    });
     return (body as { confirmation: string }).confirmation;
   };
 
@@ -54,7 +58,8 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
       name: "tdd",
     });
     expect(check.status).toBe(200);
-    const confirmation = await confirmationOf(check);
+    const confirmation = await confirmationOf(check.clone());
+    expect(await check.json()).toMatchObject({ ownChange: true });
 
     const response = await post(app, "/api/harness/release/withdraw", {
       name: "tdd",

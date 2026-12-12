@@ -1,6 +1,7 @@
 import type { HarnessChange, ReleaseWithdrawalEffect } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
+import { plainText } from "../ui/phrase";
 import {
   deletionTitle,
   NEXT_RELEASE_COMMIT_FACT,
@@ -78,11 +79,13 @@ const releaseWithdrawalBodies = RELEASE_WITHDRAWAL_EFFECTS.map(
 );
 
 const releaseWithdrawalStaysTexts = TYPES.flatMap((type) =>
-  HARNESS_CHANGES.map(
-    (change): CopyExample => [
-      `Withdraw from release stays · ${type} · ${change}`,
-      releaseWithdrawalStays(type, change),
-    ],
+  HARNESS_CHANGES.flatMap((change) =>
+    [true, false].map(
+      (ownChange): CopyExample => [
+        `Withdraw from release stays · ${type} · ${change} · ${ownChange ? "clone keeps the change" : "clone lacks the change"}`,
+        releaseWithdrawalStays(type, change, ownChange),
+      ],
+    ),
   ),
 );
 
@@ -191,6 +194,15 @@ describe("Harness dialog copy", () => {
     expect(withdrawBody("skill", "deletion", false).stays).not.toBeNull();
     expect(withdrawBody("skill", "addition", false).stays).toBeNull();
     expect(withdrawBody("prompt", "edit", false).stays).toBeNull();
+  });
+
+  it("moves the change to Pending proposal only where the clone keeps it", () => {
+    expect(plainText(releaseWithdrawalStays("prompt", "edit", true))).toContain(
+      "Pending proposal",
+    );
+    expect(
+      plainText(releaseWithdrawalStays("prompt", "edit", false)),
+    ).not.toContain("Pending proposal");
   });
 
   it("raises a notice only where there is something to warn about", () => {

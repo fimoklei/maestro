@@ -197,6 +197,7 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     return c.json({
       confirmation: result.confirmation,
       effect: result.effect,
+      ownChange: result.ownChange,
     });
   });
 

@@ -200,10 +200,15 @@ export const releaseWithdrawalChanges = (
 export const releaseWithdrawalStays = (
   type: HarnessPrimitiveType,
   change: HarnessChange,
+  ownChange: boolean,
 ): Phrase =>
   withDeployedCopies(
     type,
-    phrase`${change === "deletion" ? "Your clone" : `The ${ITEM_WORDS[type].noun} in your clone`} stays as it is. If your clone contains this ${change}, it moves to Pending proposal.`,
+    !ownChange
+      ? phrase`Your clone stays as it is.`
+      : change === "deletion"
+        ? phrase`Your clone stays as it is. This deletion moves to Pending proposal.`
+        : phrase`The ${ITEM_WORDS[type].noun} in your clone stays as it is. This ${change} moves to Pending proposal.`,
   );
 
 // Every pull request replaces the whole file, so no withdrawal is partial.

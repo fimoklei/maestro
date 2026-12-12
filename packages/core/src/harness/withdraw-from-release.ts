@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
 import type { HarnessStageRow, HarnessStages } from "./harness-stages";
 import { readLatestRelease } from "./latest-release";
+import { isOwnChange } from "./own-change";
 import { withdrawalTitle } from "./proposal-request";
 import {
   CATEGORIES_SUBJECT,
@@ -37,7 +38,12 @@ export type WithdrawFromReleaseError =
   | "withdraw-failed";
 
 export type WithdrawFromReleaseCheck =
-  | { ok: true; confirmation: string; effect: ReleaseWithdrawalEffect }
+  | {
+      ok: true;
+      confirmation: string;
+      effect: ReleaseWithdrawalEffect;
+      ownChange: boolean | null;
+    }
   | { ok: false; error: WithdrawFromReleaseError };
 
 export type WithdrawFromReleaseResult =
@@ -61,6 +67,7 @@ type WithdrawalPlan = {
   selected: string;
   confirmation: string;
   effect: ReleaseWithdrawalEffect;
+  ownChange: boolean | null;
   defaultBranch: string;
   tip: string;
   release: string | null;
@@ -107,6 +114,7 @@ export class WithdrawFromRelease {
       | "readFacts"
       | "readPrimitives"
       | "readListHash"
+      | "readMovementTrees"
       | "withdrawOnDefaultBranch"
     >;
     locks: InFlightLocks;
@@ -124,7 +132,12 @@ export class WithdrawFromRelease {
     const plan = await this.readPlan(root, subject);
     return "error" in plan
       ? { ok: false, error: plan.error }
-      : { ok: true, confirmation: plan.confirmation, effect: plan.effect };
+      : {
+          ok: true,
+          confirmation: plan.confirmation,
+          effect: plan.effect,
+          ownChange: plan.ownChange,
+        };
   }
 
   async execute(
@@ -220,9 +233,18 @@ export class WithdrawFromRelease {
     if (effect === null) {
       return { error: "not-pending-release" };
     }
+    const ownChange = await this.ownChangeOnceReleaseCopyIsShared(
+      root,
+      names,
+      held,
+    );
+    if (ownChange === undefined) {
+      return { error: "no-answer" };
+    }
     const seen = [
       tip,
       effect,
+      ownChange,
       ...names.map((name, at) => [
         subjectKey(name),
         held[at] ?? null,
@@ -237,11 +259,37 @@ export class WithdrawFromRelease {
         .update(JSON.stringify(seen))
         .digest("hex"),
       effect,
+      ownChange,
       defaultBranch: facts.defaultBranch,
       tip,
       release,
       message: messageOf(row),
     };
+  }
+
+  private async ownChangeOnceReleaseCopyIsShared(
+    root: string,
+    names: ProposalSubject[],
+    held: (string | null)[],
+  ): Promise<boolean | null | undefined> {
+    if (names.every((name) => name.type === "categories")) {
+      return null;
+    }
+    const trees = await this.deps.git.readMovementTrees(root);
+    if (trees === null) {
+      return undefined;
+    }
+    return names.some((name, at) => {
+      if (name.type === "categories") {
+        return false;
+      }
+      const released = held[at] ?? null;
+      return isOwnChange({
+        base: released,
+        shared: released,
+        working: trees[name.type].working[name.name] ?? null,
+      });
+    });
   }
 
   private async hashes(

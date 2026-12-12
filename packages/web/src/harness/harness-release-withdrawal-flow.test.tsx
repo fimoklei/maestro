@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
 import { plainText } from "../ui/phrase";
-import { releaseWithdrawalChanges } from "./dialog-copy";
+import {
+  releaseWithdrawalChanges,
+  releaseWithdrawalStays,
+} from "./dialog-copy";
 import {
   harnessRegion,
   installHarnessHooks,
@@ -80,9 +83,7 @@ describe("Harness withdraw from release", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        sentence(
-          "The skill in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal. Deployed copies remain unchanged.",
-        ),
+        sentence(plainText(releaseWithdrawalStays("skill", "edit", true))),
       ),
     ).toBeVisible();
     await waitFor(() =>
@@ -99,6 +100,7 @@ describe("Harness withdraw from release", () => {
         body: {
           confirmation: "token-1",
           effect: "brings-back",
+          ownChange: true,
         } satisfies ReleaseWithdrawalChecked,
       },
     });
@@ -113,6 +115,28 @@ describe("Harness withdraw from release", () => {
             releaseWithdrawalChanges("code-review", "brings-back", null),
           ),
         ),
+      ),
+    ).toBeVisible();
+  });
+
+  it("states the clone stays as it is where its check finds the clone lacks the change", async () => {
+    stubHarnessServer({
+      read: { body: MERGED },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          effect: "reverts",
+          ownChange: false,
+        } satisfies ReleaseWithdrawalChecked,
+      },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    expect(
+      await within(dialog).findByText(
+        sentence(plainText(releaseWithdrawalStays("skill", "edit", false))),
       ),
     ).toBeVisible();
   });
@@ -277,6 +301,7 @@ describe("Harness withdraw from release", () => {
         body: {
           confirmation: "token-1",
           effect: "reverts",
+          ownChange: true,
         } satisfies ReleaseWithdrawalChecked,
         heldUntil: new Promise<void>((resolve) => (answer = resolve)),
       },

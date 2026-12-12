@@ -15,7 +15,7 @@ const meta = {
   component: ReleaseWithdrawalDialog,
   args: {
     target: CODE_REVIEW,
-    check: { kind: "read", effect: "reverts" },
+    check: { kind: "read", effect: "reverts", ownChange: true },
     onClose: () => {},
     onConfirm: () => {},
     withdrawing: false,
@@ -36,14 +36,14 @@ export const Checking: Story = {
 export const Renamed: Story = {
   args: {
     target: { ...CODE_REVIEW, change: "rename", previousName: "review" },
-    check: { kind: "read", effect: "renames-back" },
+    check: { kind: "read", effect: "renames-back", ownChange: true },
   },
 };
 
 export const Added: Story = {
   args: {
     target: { ...CODE_REVIEW, change: "addition" },
-    check: { kind: "read", effect: "takes-out" },
+    check: { kind: "read", effect: "takes-out", ownChange: true },
   },
 };
 
@@ -57,7 +57,13 @@ export const DeletedPrompt: Story = {
       previousName: null,
       mergedRequest: null,
     },
-    check: { kind: "read", effect: "brings-back" },
+    check: { kind: "read", effect: "brings-back", ownChange: true },
+  },
+};
+
+export const CloneLacksChange: Story = {
+  args: {
+    check: { kind: "read", effect: "reverts", ownChange: false },
   },
 };
 
@@ -77,7 +83,7 @@ export const Categories: Story = {
 export const CategoriesNotInLatestRelease: Story = {
   args: {
     target: { ...CATEGORIES, change: "addition" },
-    check: { kind: "read", effect: "takes-out" },
+    check: { kind: "read", effect: "takes-out", ownChange: null },
   },
 };
 
@@ -139,6 +145,6 @@ export const ConfirmationOutOfDate: Story = {
 export const CategoriesFileDeleted: Story = {
   args: {
     target: { ...CATEGORIES, change: "deletion" },
-    check: { kind: "read", effect: "brings-back" },
+    check: { kind: "read", effect: "brings-back", ownChange: null },
   },
 };

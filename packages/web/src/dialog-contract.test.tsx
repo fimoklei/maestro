@@ -916,7 +916,7 @@ const ON_DIALOG: Row[] = [
     heading: "Withdraw research from release",
     render: ({ running, onClose }) =>
       releaseWithdrawalDialog(
-        { kind: "read", effect: "reverts" },
+        { kind: "read", effect: "reverts", ownChange: true },
         { running, onClose },
       ),
     changed: null,

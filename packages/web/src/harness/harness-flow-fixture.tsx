@@ -234,6 +234,7 @@ export function stubHarnessServer(options: {
           body: {
             confirmation: "token-1",
             effect: "reverts",
+            ownChange: true,
           } satisfies ReleaseWithdrawalChecked,
         };
         await check.heldUntil;
