@@ -15,9 +15,11 @@ import type {
   PromptImportDraft,
   ReleaseBlock,
   ReleasePlan,
+  ReplaceEffect,
   SemverStep,
   SkillFolderOutcome,
   SkillFolderScan,
+  WithdrawCheckResult,
   WithdrawFromReleaseCheck,
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
@@ -354,6 +356,7 @@ export function useProposalAction() {
     }: {
       action: ProposalAction;
       number?: number | null;
+      effect?: ReplaceEffect | null;
     } & ProposalTarget) =>
       requestJson<{ ok: true }>(`/api/harness/proposal/${action}`, {
         method: "POST",
@@ -366,15 +369,18 @@ export function useProposalAction() {
   });
 }
 
-// The files a withdrawal would lose, read when its confirmation opens.
+// What a withdrawal would lose and do, read when its confirmation opens.
 export function useWithdrawCheck(ref: PrimitiveRef) {
   return useQuery({
     queryKey: ["harness", "withdraw-check", ref.type, ref.name] as const,
     queryFn: () =>
-      requestJson<{ files: string[] }>("/api/harness/proposal/withdraw/check", {
-        method: "POST",
-        body: JSON.stringify(ref),
-      }),
+      requestJson<Omit<Extract<WithdrawCheckResult, { ok: true }>, "ok">>(
+        "/api/harness/proposal/withdraw/check",
+        {
+          method: "POST",
+          body: JSON.stringify(ref),
+        },
+      ),
     // The disk is the author's to change while the dialog is open.
     staleTime: 0,
     gcTime: 0,

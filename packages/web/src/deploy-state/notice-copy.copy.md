@@ -794,6 +794,12 @@
 - Body: Nothing was deployed. Rename or move the folder ~/.claude/skills/tdd, then deploy again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
 
+## Deploy · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was deployed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then deploy again.
+- Detail: Maestro didn't create these folders, and they have the same names as skills this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+
 ## Remove skill · linked tool-folder
 
 - Heading: Linked tool folder
@@ -811,6 +817,12 @@
 - Heading: Hand-made skill folder
 - Body: Nothing was removed. Rename or move the folder ~/.claude/skills/tdd, then select Remove skill again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
+
+## Remove skill · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was removed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Remove skill again.
+- Detail: Maestro didn't create these folders, and they have the same names as skills that stay on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
 ## Update preview · linked tool-folder
 
@@ -830,6 +842,12 @@
 - Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Update target again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
+## Update preview · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Update target again.
+- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
+
 ## Update target · linked tool-folder
 
 - Heading: Linked tool folder
@@ -847,6 +865,12 @@
 - Heading: Hand-made skill folder
 - Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Update target again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
+
+## Update target · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Update target again.
+- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Retry deploy · linked tool-folder
 
@@ -866,6 +890,12 @@
 - Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry deploy again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
 
+## Retry deploy · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry deploy again.
+- Detail: Maestro didn't create these folders, and they have the same names as skills this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+
 ## Retry removal · linked tool-folder
 
 - Heading: Linked tool folder
@@ -884,6 +914,12 @@
 - Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry removal again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
+## Retry removal · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry removal again.
+- Detail: Maestro didn't create these folders, and they have the same names as skills that stay on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
+
 ## Retry update · linked tool-folder
 
 - Heading: Linked tool folder
@@ -901,6 +937,32 @@
 - Heading: Hand-made skill folder
 - Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry update again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
+
+## Retry update · hand-made skill folders named
+
+- Heading: Hand-made skill folder
+- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
+- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
+
+## Any surface · malformed request
+
+- Heading: Maestro couldn't start the action
+- Body: Maestro couldn't start this change. Reload the page, then try again.
+
+## Remove skill · local edits in a former Claude Code folder
+
+- Heading: Local edits
+- Body: Global doesn't write to ~/.claude-work/skills because CLAUDE_CONFIG_DIR changed. Delete the copy yourself, or move it out of the folder to keep your edits. Then select Remove skill again.
+
+## Remove skill · local edits in two former Claude Code folders
+
+- Heading: Local edits
+- Body: Global doesn't write to ~/.claude-old/skills and ~/.claude-work/skills because CLAUDE_CONFIG_DIR changed. Delete the copies yourself, or move them out of these folders to keep your edits. Then select Remove skill again.
+
+## Remove skill · local edits in a former folder and an undetected tool's folder
+
+- Heading: Local edits
+- Body: Global doesn't write to ~/.agents/skills because its tool isn't detected, or to ~/.claude-work/skills because CLAUDE_CONFIG_DIR changed. Delete the copies yourself, or move them out of these folders to keep your edits. Then select Remove skill again.
 
 ## Deploy · deployed-diverged-from-lock · Edits in your clone
 
@@ -947,6 +1009,11 @@
 
 - Heading: Local edits
 - Body: code-review and docs have local edits. Select Deploy commit-message again to replace their edits with the latest release.
+
+## Bulk deploy held · edited skills, the row's own among them
+
+- Heading: Local edits
+- Body: code-review and commit-message have local edits. Select Deploy commit-message again to replace their edits with the latest release.
 
 ## Bulk deploy held · one unverified skill
 

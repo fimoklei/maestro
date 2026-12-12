@@ -154,6 +154,7 @@ export const WITHDRAW_CODES = codes<WithdrawError>({
   "branch-by-other": true,
   "commit-email-missing": true,
   "branch-authors-unknown": true,
+  "confirmation-stale": true,
 });
 
 export const DISCARD_CHANGE_CODES = codes<DiscardChangeError>({

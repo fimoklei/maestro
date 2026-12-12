@@ -151,6 +151,11 @@
 - Body: Select Re-read Harness, then select Withdraw proposal again.
 - Detail: Maestro couldn't compare the proposal branch's commit authors with user.email.
 
+## Withdraw proposal · skill · pull request open · confirmation-stale
+
+- Heading: Confirmation out of date
+- Body: Select Re-read Harness, then select Withdraw proposal again.
+
 ## Withdraw proposal · skill · pull request open · no answer from the server
 
 - Heading: Proposal not withdrawn
@@ -319,6 +324,11 @@
 - Body: Select Re-read Harness, then select Withdraw proposal again.
 - Detail: Maestro couldn't compare the proposal branch's commit authors with user.email.
 
+## Withdraw proposal · prompt · pull request open · confirmation-stale
+
+- Heading: Confirmation out of date
+- Body: Select Re-read Harness, then select Withdraw proposal again.
+
 ## Withdraw proposal · prompt · pull request open · no answer from the server
 
 - Heading: Proposal not withdrawn
@@ -486,6 +496,11 @@
 - Heading: Branch authors not checked
 - Body: Select Re-read Harness, then select Withdraw proposal again.
 - Detail: Maestro couldn't compare the proposal branch's commit authors with user.email.
+
+## Withdraw proposal · categories · pull request open · confirmation-stale
+
+- Heading: Confirmation out of date
+- Body: Select Re-read Harness, then select Withdraw proposal again.
 
 ## Withdraw proposal · categories · pull request open · no answer from the server
 

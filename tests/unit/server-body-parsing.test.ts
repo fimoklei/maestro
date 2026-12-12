@@ -39,7 +39,7 @@ describe("POST body parsing", () => {
     message:
       "Nothing was withdrawn. Reload the page, then withdraw the proposal again.",
     detail:
-      'The request carries a type, a name and a pull-request number or null: { type: "skill" | "prompt", name: string, number: number | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
+      'The request carries a type, a name, a pull-request number or null and the effect it was confirmed against: { type: "skill" | "prompt", name: string, number: number | null, effect: "deleted" | "replaced" | "put-back" | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
   };
 
   const PROMPT_CHECK_SHAPE = {
@@ -143,10 +143,27 @@ describe("POST body parsing", () => {
   it("passes a withdrawal with a null number through to the use case", async () => {
     const res = await makeApp().request(
       "/api/harness/proposal/withdraw",
-      post(JSON.stringify({ type: "skill", name: "tdd", number: null })),
+      post(
+        JSON.stringify({
+          type: "skill",
+          name: "tdd",
+          number: null,
+          effect: "replaced",
+        }),
+      ),
     );
 
     expect(await res.json()).not.toMatchObject({ error: "invalid-body" });
+  });
+
+  it("refuses a skill withdrawal that names no effect", async () => {
+    const res = await makeApp().request(
+      "/api/harness/proposal/withdraw",
+      post(JSON.stringify({ type: "skill", name: "tdd", number: null })),
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid-body" });
   });
 
   it.each([

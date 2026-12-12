@@ -64,6 +64,8 @@ paths:
 - Query a sentence that holds a name with `sentence("…")` from
   `packages/web/src/test-utils.tsx`, never `getByText` or a negative
   `queryByText` of the whole sentence.
+- Outside a copy module's sibling test, take a sentence from the copy function;
+  never retype it.
 
 ## Fakes
 

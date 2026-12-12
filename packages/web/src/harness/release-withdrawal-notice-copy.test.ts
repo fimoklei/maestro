@@ -32,8 +32,16 @@ const OPEN: readonly [string, Pick<Item, "openRequests" | "openByOther">][] = [
   ["one own pull request", { openRequests: [45], openByOther: false }],
   ["two own pull requests", { openRequests: [45, 46], openByOther: false }],
   [
+    "three own pull requests",
+    { openRequests: [45, 51, 52], openByOther: false },
+  ],
+  [
     "another contributor's pull request",
     { openRequests: [45], openByOther: true },
+  ],
+  [
+    "two pull requests of another contributor",
+    { openRequests: [45, 46], openByOther: true },
   ],
 ];
 

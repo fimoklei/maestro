@@ -301,7 +301,9 @@ describe("ProposalActions · withdraw", () => {
       review: readOf([request()]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
+      ok: true,
+    });
     expect(git.written).toEqual([
       { type: "skill", name: "tdd", commit: "head", into: STAGING },
     ]);
@@ -320,7 +322,9 @@ describe("ProposalActions · withdraw", () => {
       remoteTree: {},
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, "deleted")).toEqual({
+      ok: true,
+    });
     expect(git.written).toEqual([]);
     expect(moved).toEqual([[`${SKILLS}/tdd`, `${STAGING}/discarded`]]);
     expect(removed).toEqual([STAGING]);
@@ -333,7 +337,9 @@ describe("ProposalActions · withdraw", () => {
       disk: { entries: [] },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, null)).toEqual({
+      ok: true,
+    });
     expect(moved).toEqual([]);
     expect(removed).toEqual([]);
     expect(calls.closed).toEqual([45]);
@@ -346,7 +352,9 @@ describe("ProposalActions · withdraw", () => {
       disk: { entries: [] },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, "put-back")).toEqual({
+      ok: true,
+    });
     expect(git.written).toEqual([
       { type: "skill", name: "tdd", commit: "head", into: STAGING },
     ]);
@@ -367,7 +375,11 @@ describe("ProposalActions · withdraw", () => {
     });
 
     expect(
-      await actions.withdraw({ type: "prompt", name: "review" }, 45),
+      await actions.withdraw(
+        { type: "prompt", name: "review" },
+        45,
+        "put-back",
+      ),
     ).toEqual({ ok: true });
     expect(git.written).toEqual([
       { type: "prompt", name: "review", commit: "prompt-head", into: STAGING },
@@ -381,7 +393,7 @@ describe("ProposalActions · withdraw", () => {
       failMoveInto: `${STAGING}/discarded`,
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "replace-failed",
     });
@@ -395,7 +407,7 @@ describe("ProposalActions · withdraw", () => {
       failMoveInto: `${SKILLS}/tdd`,
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "replace-failed",
     });
@@ -411,7 +423,7 @@ describe("ProposalActions · withdraw", () => {
       write: { ok: false, error: "failed" },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "close-failed",
     });
@@ -427,7 +439,7 @@ describe("ProposalActions · withdraw", () => {
       },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "branch-delete-failed",
     });
@@ -442,7 +454,7 @@ describe("ProposalActions · withdraw", () => {
       },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "merge-in-progress",
     });
@@ -459,7 +471,7 @@ describe("ProposalActions · withdraw", () => {
       },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "push-elsewhere",
     });
@@ -474,7 +486,7 @@ describe("ProposalActions · withdraw", () => {
       disk: { links: { [`${SKILLS}/tdd`]: "/elsewhere" } },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "put-back")).toEqual({
       ok: false,
       error: "destination-unsafe",
     });
@@ -491,7 +503,7 @@ describe("ProposalActions · withdraw", () => {
       () => new Promise<void>((resolve) => (release = resolve)),
     );
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "withdraw-in-progress",
     });
@@ -505,7 +517,7 @@ describe("ProposalActions · withdraw", () => {
       review: readOf([request({ number: 41 }), request({ number: 44 })]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 41)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 41, "replaced")).toEqual({
       ok: false,
       error: "extra-requests",
     });
@@ -517,7 +529,7 @@ describe("ProposalActions · withdraw", () => {
       review: readOf([request({ number: 44 })]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "request-gone",
     });
@@ -531,7 +543,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       review: readOf([request({ state: "closed" })]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: true,
     });
     expect(moved).toEqual([
@@ -545,7 +557,7 @@ describe("ProposalActions · withdraw without an open request", () => {
   it("withdraws a branch no pull request was ever opened over", async () => {
     const { actions, calls, git } = build({ review: readOf([]) });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: true,
     });
     expect(calls.closed).toEqual([]);
@@ -557,7 +569,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       review: readOf([request()]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: false,
       error: "request-exists",
     });
@@ -574,7 +586,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       ]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: false,
       error: "proposed-by-other",
     });
@@ -590,7 +602,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: false,
       error: "branch-by-other",
     });
@@ -606,7 +618,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: false,
       error: "branch-by-other",
     });
@@ -626,10 +638,12 @@ describe("ProposalActions · withdraw without an open request", () => {
         },
       });
 
-      expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
-        ok: false,
-        error,
-      });
+      expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual(
+        {
+          ok: false,
+          error,
+        },
+      );
       expect(moved).toEqual([]);
       expect(git.deletedBranches).toEqual([]);
     },
@@ -643,7 +657,7 @@ describe("ProposalActions · withdraw without an open request", () => {
       ]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), null)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), null, "replaced")).toEqual({
       ok: true,
     });
     expect(git.deletedBranches).toEqual(["maestro/tdd"]);
@@ -664,7 +678,7 @@ describe("ProposalActions · withdraw the categories proposal", () => {
       world: withCategoriesBranch,
     });
 
-    expect(await actions.withdraw(CATEGORIES_SUBJECT, 45)).toEqual({
+    expect(await actions.withdraw(CATEGORIES_SUBJECT, 45, null)).toEqual({
       ok: true,
     });
     expect(calls.closed).toEqual([45]);
@@ -682,7 +696,7 @@ describe("ProposalActions · withdraw the categories proposal", () => {
       },
     });
 
-    expect(await actions.withdraw(CATEGORIES_SUBJECT, null)).toEqual({
+    expect(await actions.withdraw(CATEGORIES_SUBJECT, null, null)).toEqual({
       ok: false,
       error: "branch-by-other",
     });
@@ -696,7 +710,7 @@ describe("ProposalActions · another contributor's proposal", () => {
   it("refuses to withdraw another contributor's open request", async () => {
     const { actions, calls, git, moved } = build({ review: readOf([theirs]) });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "proposed-by-other",
     });
@@ -743,7 +757,9 @@ describe("ProposalActions · another contributor's proposal", () => {
       review: readOf([request({ author: "FimoKlei" })]),
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
+      ok: true,
+    });
     expect(calls.closed).toEqual([45]);
   });
 
@@ -753,7 +769,9 @@ describe("ProposalActions · another contributor's proposal", () => {
       viewer: { outcome: "unavailable" },
     });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({ ok: true });
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
+      ok: true,
+    });
     expect(calls.closed).toEqual([45]);
   });
 });
@@ -766,7 +784,7 @@ describe("ProposalActions · what authorizes an action", () => {
       ok: false,
       error: "not-configured",
     });
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "not-configured",
     });
@@ -824,7 +842,7 @@ describe("ProposalActions · what authorizes an action", () => {
   it("refuses when the review read did not answer", async () => {
     const { actions, calls } = build({ review: { outcome: "failed" } });
 
-    expect(await actions.withdraw(skillRef("tdd"), 45)).toEqual({
+    expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
       ok: false,
       error: "review-unknown",
     });
@@ -832,7 +850,7 @@ describe("ProposalActions · what authorizes an action", () => {
   });
 });
 
-describe("ProposalActions · unproposed files", () => {
+describe("ProposalActions · withdrawal check", () => {
   it("names the files a withdrawal would lose", async () => {
     const { actions } = build({
       world: (git) => {
@@ -840,9 +858,48 @@ describe("ProposalActions · unproposed files", () => {
       },
     });
 
-    expect(await actions.unproposedFiles(skillRef("tdd"))).toEqual({
+    expect(await actions.checkWithdrawal(skillRef("tdd"))).toEqual({
       ok: true,
       files: ["SKILL.md", "references/notes.md"],
+      effect: "replaced",
+    });
+  });
+
+  it.each([
+    ["an added skill is deleted", { remoteTree: {} }, "deleted"],
+    [
+      "a proposed deletion is put back",
+      { promoteTree: {}, disk: { entries: [] } },
+      "put-back",
+    ],
+    [
+      "a proposed deletion re-created in the clone is replaced",
+      { promoteTree: {} },
+      "replaced",
+    ],
+    [
+      "an added skill already gone from the clone changes nothing",
+      { remoteTree: {}, disk: { entries: [] } },
+      null,
+    ],
+  ] satisfies [string, Parameters<typeof build>[0], string | null][])(
+    "states the effect: %s",
+    async (_case, over, effect) => {
+      const { actions } = build(over);
+
+      expect(await actions.checkWithdrawal(skillRef("tdd"))).toMatchObject({
+        ok: true,
+        effect,
+      });
+    },
+  );
+
+  it("states no answer when the next release could not be read", async () => {
+    const { actions } = build({ remoteTree: null });
+
+    expect(await actions.checkWithdrawal(skillRef("tdd"))).toEqual({
+      ok: false,
+      error: "no-answer",
     });
   });
 
@@ -853,7 +910,7 @@ describe("ProposalActions · unproposed files", () => {
       },
     });
 
-    expect(await actions.unproposedFiles(skillRef("tdd"))).toEqual({
+    expect(await actions.checkWithdrawal(skillRef("tdd"))).toEqual({
       ok: false,
       error: "no-answer",
     });
@@ -862,9 +919,33 @@ describe("ProposalActions · unproposed files", () => {
   it("refuses a name that is not a skill", async () => {
     const { actions } = build();
 
-    expect(await actions.unproposedFiles(skillRef("../etc"))).toEqual({
+    expect(await actions.checkWithdrawal(skillRef("../etc"))).toEqual({
       ok: false,
       error: "invalid-skill",
     });
   });
+});
+
+describe("ProposalActions · withdraw against a changed effect", () => {
+  it.each([
+    ["the next release dropped the skill", { remoteTree: {} }],
+    ["the clone lost the folder", { disk: { entries: [] } }],
+  ] satisfies [string, Parameters<typeof build>[0]][])(
+    "refuses when %s, changing nothing",
+    async (_case, over) => {
+      const { actions, calls, git, moved } = build({
+        review: readOf([request()]),
+        ...over,
+      });
+
+      expect(await actions.withdraw(skillRef("tdd"), 45, "replaced")).toEqual({
+        ok: false,
+        error: "confirmation-stale",
+      });
+      expect(git.written).toEqual([]);
+      expect(moved).toEqual([]);
+      expect(calls.closed).toEqual([]);
+      expect(git.deletedBranches).toEqual([]);
+    },
+  );
 });

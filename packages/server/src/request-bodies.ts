@@ -8,6 +8,7 @@ import {
   type PrimitiveRef,
   type PromptImportDraft,
   type PullRequestsBefore,
+  REPLACE_EFFECTS,
 } from "@maestro/core";
 import {
   type PromptFields,
@@ -250,7 +251,11 @@ export const proposalBodySchema = z.object({
 
 const withdrawNumber = z.number().int().positive().nullable();
 export const withdrawBodySchema = z.union([
-  z.object({ ...primitiveRefShape, number: withdrawNumber }),
+  z.object({
+    ...primitiveRefShape,
+    number: withdrawNumber,
+    effect: z.enum(REPLACE_EFFECTS).nullable(),
+  }),
   z.object({ ...listSubjectShape, number: withdrawNumber }),
 ]);
 
@@ -325,7 +330,7 @@ export const WITHDRAW_BODY: RequestShape = {
   message:
     "Nothing was withdrawn. Reload the page, then withdraw the proposal again.",
   detail:
-    'The request carries a type, a name and a pull-request number or null: { type: "skill" | "prompt", name: string, number: number | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
+    'The request carries a type, a name, a pull-request number or null and the effect it was confirmed against: { type: "skill" | "prompt", name: string, number: number | null, effect: "deleted" | "replaced" | "put-back" | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
 };
 
 export const WITHDRAW_CHECK_BODY: RequestShape = {
