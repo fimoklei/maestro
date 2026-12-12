@@ -4,12 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC = import.meta.dirname;
 
-const UNPINNED_YET = [
-  "harness/import-notice-copy.ts",
-  "harness/local-deletion-copy.ts",
-  "harness/release-withdrawal-notice-copy.ts",
-  "harness/withdraw-notice-copy.ts",
-];
+const UNPINNED_YET: readonly string[] = [];
 
 const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((file) => file.split("\\").join("/"))
