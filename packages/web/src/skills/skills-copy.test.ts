@@ -1,152 +1,199 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import * as skillsCopy from "./skills-copy";
 import {
+  BEHIND_FACT,
   BULK_DEPLOY_NO_ANSWER,
+  BULK_DEPLOY_TARGET,
   bulkDeployDescription,
+  bulkDeployDidNotRun,
   bulkDeployReportHeading,
+  bulkDeployTitle,
+  bulkRemoveReportHeading,
+  bulkRemoveTitle,
+  CHOOSE_A_TARGET,
+  checkingTargetsLine,
+  DEPLOY_SKILLS,
   deployedToLine,
   globalOptionLabel,
+  moreTargetsLine,
   NO_FILTER_MATCH,
   NO_RELEASED_SKILLS,
+  NO_SEARCH_MATCH,
   NO_TARGET_CHOSEN,
   NO_TARGET_REMOVABLE,
   NOT_DEPLOYED_ANYWHERE,
+  ofTotal,
+  REMOVE_FROM_TARGET,
+  removeFromAllLabel,
+  removeFromCountLabel,
+  SEARCH_LABEL,
+  SELECT_ALL_SKILLS,
+  SELECT_SKILLS,
+  SKILLS_FACT,
+  SOME_TARGETS_NOT_READ,
+  STATUS_FACT,
+  selectSkillLabel,
   skillStateLine,
+  skillsFactValue,
   TARGETS_LOADING,
+  targetsWithoutLocalEditsNotice,
+  toDeployLegend,
+  upToDateLegend,
 } from "./skills-copy";
 
-// Contract tests: the words live once, in the copy module and the rendered
-// tests of the Skills screen, its pane and its bulk dialogs. These prove the
-// rules every sentence keeps, and the branches no rendered test reaches.
+const LONG_TARGET = "…/clients/acme/a-repository-with-a-very-long-name";
 
-describe("the bulk causes", () => {
-  it("keeps the approved sentences", () => {
-    expect(TARGETS_LOADING).toBe("Loading targets…");
-    expect(NO_TARGET_CHOSEN).toBe("Choose a target.");
-    expect(NO_TARGET_REMOVABLE).toBe("No target can be removed.");
-    expect(BULK_DEPLOY_NO_ANSWER).toBe(
-      "The Maestro server didn't respond. Deploy to this target again.",
-    );
+const BEHIND = {
+  kind: "behind" as const,
+  count: 2,
+  total: 3,
+  from: "v1.3.2",
+  to: "v1.4.0",
+  updatable: true,
+};
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["No released skills · title", NO_RELEASED_SKILLS.title],
+  ["No released skills · description", NO_RELEASED_SKILLS.description],
+  ["No search match · title", NO_SEARCH_MATCH.title],
+  ["No search match · description", NO_SEARCH_MATCH.description],
+  ["No filter match · title", NO_FILTER_MATCH.title],
+  ["No filter match · description", NO_FILTER_MATCH.description],
+  ["Search label", SEARCH_LABEL],
+  ["Select skills column", SELECT_SKILLS],
+  ["Select one skill", selectSkillLabel("tdd")],
+  ["Select all skills", SELECT_ALL_SKILLS],
+  ["Skills fact", SKILLS_FACT],
+  ["Skills fact value · every skill shown", skillsFactValue(3, 3)],
+  ["Skills fact value · some skills hidden", skillsFactValue(1, 3)],
+  ["Deploy skills action", DEPLOY_SKILLS],
+  ["Deploy skills title · one", bulkDeployTitle(1)],
+  ["Deploy skills title · several", bulkDeployTitle(3)],
+  ["Deploy skills target field", BULK_DEPLOY_TARGET],
+  ["Choose a target placeholder", CHOOSE_A_TARGET],
+  ["Targets loading", TARGETS_LOADING],
+  ["No target chosen", NO_TARGET_CHOSEN],
+  ["Global option · tools detected", globalOptionLabel(["claude", "codex"])],
+  ["Global option · tools unknown", globalOptionLabel(undefined)],
+  ["Global option · no tool detected", globalOptionLabel([])],
+  ["To deploy legend", toDeployLegend(2)],
+  ["Already up to date legend", upToDateLegend(1)],
+  [
+    "Deploy skills description · every skill up to date",
+    bulkDeployDescription(0, "maestro"),
+  ],
+  ["Deploy skills description · one", bulkDeployDescription(1, "maestro")],
+  ["Deploy skills description · several", bulkDeployDescription(2, "maestro")],
+  [
+    "Deploy skills description · long target name",
+    bulkDeployDescription(2, LONG_TARGET),
+  ],
+  ["Deploy did not run", bulkDeployDidNotRun("Global")],
+  ["Deploy got no answer", BULK_DEPLOY_NO_ANSWER],
+  [
+    "Deploy skills Report heading · none of one deployed",
+    bulkDeployReportHeading(0, 1, "Global"),
+  ],
+  [
+    "Deploy skills Report heading · some of several deployed",
+    bulkDeployReportHeading(1, 3, "Global"),
+  ],
+  [
+    "Deploy skills Report heading · every one deployed",
+    bulkDeployReportHeading(3, 3, "Global"),
+  ],
+  [
+    "Deploy skills Report heading · nothing tried",
+    bulkDeployReportHeading(0, 0, "Global"),
+  ],
+  [
+    "Deploy skills Report heading · long target name",
+    bulkDeployReportHeading(1, 2, LONG_TARGET),
+  ],
+  ["Remove title · one target", bulkRemoveTitle("tdd", 1)],
+  ["Remove title · several targets", bulkRemoveTitle("tdd", 3)],
+  ["Checking targets · one", checkingTargetsLine(1, 0)],
+  ["Checking targets · several", checkingTargetsLine(3, 2)],
+  ["Remove Report heading · every target", bulkRemoveReportHeading(3, 3)],
+  ["Remove Report heading · some targets", bulkRemoveReportHeading(2, 3)],
+  ["Targets without local edits · one", targetsWithoutLocalEditsNotice(1)],
+  ["Targets without local edits · several", targetsWithoutLocalEditsNotice(3)],
+  ["Remove from count · one", removeFromCountLabel(1)],
+  ["Remove from count · several", removeFromCountLabel(3)],
+  ["Deployed to · no target", deployedToLine(0)],
+  ["Deployed to · one target", deployedToLine(1)],
+  ["Deployed to · several targets", deployedToLine(3)],
+  ["More targets", moreTargetsLine(2)],
+  ["Some targets not read", SOME_TARGETS_NOT_READ],
+  ["Status fact", STATUS_FACT],
+  ["Behind fact", BEHIND_FACT],
+  ["Behind fact value", ofTotal(2, 3)],
+  [
+    "Skill state · local edits · one of several",
+    skillStateLine({ kind: "local-edits", count: 1, total: 3 }),
+  ],
+  [
+    "Skill state · local edits · every target",
+    skillStateLine({ kind: "local-edits", count: 2, total: 2 }),
+  ],
+  [
+    "Skill state · edits in the Harness",
+    skillStateLine({ kind: "edits-in-harness", count: 1, total: 2 }),
+  ],
+  ["Skill state · behind · several", skillStateLine(BEHIND)],
+  [
+    "Skill state · behind · one",
+    skillStateLine({ ...BEHIND, count: 1, total: 1 }),
+  ],
+  [
+    "Skill state · behind · different older releases",
+    skillStateLine({ ...BEHIND, from: null }),
+  ],
+  [
+    "Skill state · behind · latest release tag not read",
+    skillStateLine({ ...BEHIND, to: null }),
+  ],
+  [
+    "Skill state · behind · not updatable",
+    skillStateLine({ ...BEHIND, updatable: false }),
+  ],
+  ["Skill state · unknown", skillStateLine({ kind: "unknown" })],
+  ["Skill state · up to date", skillStateLine({ kind: "up-to-date" })],
+  ["Not deployed anywhere", NOT_DEPLOYED_ANYWHERE],
+  ["Remove from target", REMOVE_FROM_TARGET],
+  ["Remove from all targets", removeFromAllLabel(3)],
+  ["No target removable", NO_TARGET_REMOVABLE],
+];
+
+describe("Skills copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 });
 
 describe("the Deploy skills description", () => {
-  const read = (count: number, target: string) =>
-    plainText(bulkDeployDescription(count, target));
-
-  it("says every skill is already up to date when the deploy sends none", () => {
-    const description = bulkDeployDescription(0, "maestro");
-
-    expect(plainText(description)).toBe(
-      "Every skill is already up to date on maestro.",
-    );
-    expect(description).toEqual(
-      expect.objectContaining({
-        parts: expect.arrayContaining([{ kind: "name", text: "maestro" }]),
-      }),
-    );
-  });
-
-  it("counts the skills the deploy sends, in one and many", () => {
-    expect(read(1, "maestro")).toBe(
-      "Deploys 1 skill to maestro. Deploy skips skills that are already up to date.",
-    );
-    expect(read(2, "maestro")).toBe(
-      "Deploys 2 skills to maestro. Deploy skips skills that are already up to date.",
-    );
-  });
-
-  it("sets a long target name whole, as a name", () => {
-    const target = "…/clients/acme/a-repository-with-a-very-long-name";
-    const description = bulkDeployDescription(2, target);
-
-    expect(plainText(description)).toBe(
-      "Deploys 2 skills to …/clients/acme/a-repository-with-a-very-long-name. Deploy skips skills that are already up to date.",
-    );
-    expect(description).toEqual(
-      expect.objectContaining({
-        parts: expect.arrayContaining([{ kind: "name", text: target }]),
-      }),
-    );
+  it("sets the target whole, as a name", () => {
+    for (const [count, target] of [
+      [0, "maestro"],
+      [2, LONG_TARGET],
+    ] as const) {
+      expect(bulkDeployDescription(count, target)).toEqual(
+        expect.objectContaining({
+          parts: expect.arrayContaining([{ kind: "name", text: target }]),
+        }),
+      );
+    }
   });
 });
 
 describe("the Deploy skills Report heading", () => {
-  it("counts the deployed skills against the skills the run tried, in one and many", () => {
-    expect(bulkDeployReportHeading(0, 1, "Global")).toBe(
-      "Deployed 0 of 1 skill to Global",
-    );
-    expect(bulkDeployReportHeading(1, 3, "Global")).toBe(
-      "Deployed 1 of 3 skills to Global",
-    );
-    expect(bulkDeployReportHeading(3, 3, "Global")).toBe(
-      "Deployed 3 of 3 skills to Global",
-    );
-  });
-
   it("says what the dialog said when the run tried no skill", () => {
-    expect(bulkDeployReportHeading(0, 0, "Global")).toBe(
-      "Every skill is already up to date on Global",
-    );
     expect(`${bulkDeployReportHeading(0, 0, "maestro")}.`).toBe(
       plainText(bulkDeployDescription(0, "maestro")),
     );
-  });
-
-  it("sets a long target name whole", () => {
-    expect(
-      bulkDeployReportHeading(
-        1,
-        2,
-        "…/clients/acme/a-repository-with-a-very-long-name",
-      ),
-    ).toBe(
-      "Deployed 1 of 2 skills to …/clients/acme/a-repository-with-a-very-long-name",
-    );
-  });
-});
-
-describe("the empty screen", () => {
-  it("says how to begin: import skills on the Harness screen", () => {
-    expect(NO_RELEASED_SKILLS).toEqual({
-      title: "No released skills yet",
-      description:
-        "Select Import skills on the Harness screen to add skills to the Harness.",
-    });
-  });
-});
-
-describe("the filtered-out screen", () => {
-  it("says the way back is to clear the filters", () => {
-    expect(NO_FILTER_MATCH).toEqual({
-      title: "No skills match the filters",
-      description: "Clear filters to show the skills.",
-    });
-  });
-});
-
-describe("a skill on no target", () => {
-  it("keeps the hover card's sentence", () => {
-    expect(deployedToLine(0)).toBe("Not deployed to any target.");
-  });
-
-  it("tells the pane's reader where to deploy it", () => {
-    expect(NOT_DEPLOYED_ANYWHERE).toBe(
-      "Not deployed to any target. Deploy it to a repository or to Global.",
-    );
-  });
-});
-
-describe("globalOptionLabel", () => {
-  it("names no tool, since several tools read one folder", () => {
-    expect(globalOptionLabel(["claude", "codex"])).toBe("Global");
-    expect(globalOptionLabel(["claude"])).toBe("Global");
-  });
-
-  it("keeps plain Global while the tool set is unknown", () => {
-    expect(globalOptionLabel(undefined)).toBe("Global");
   });
 });
 

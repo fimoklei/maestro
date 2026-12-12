@@ -1,10 +1,13 @@
 import type { ReportSkill } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
   type FolderReport,
   folderLines,
   heldLine,
   updatedToLine,
+  WRITTEN_TO,
+  type WrittenToLine,
   writtenToLine,
 } from "./written-to-copy";
 
@@ -22,7 +25,171 @@ const folder = (
 const written = (name: string): ReportSkill => ({ name, state: "written" });
 const missing = (name: string): ReportSkill => ({ name, state: "missing" });
 
-// Approved strings, as exact strings.
+const notConfirmed = (name: string): ReportSkill => ({
+  name,
+  state: "not-confirmed",
+});
+const notUpdated = (name: string, stillAt: string | null): ReportSkill => ({
+  name,
+  state: "not-updated",
+  stillAt,
+});
+
+const shown = ({ fact, details, step }: WrittenToLine) => [
+  fact,
+  ...details.map(({ label, value }) => `${label}: ${value}`),
+  ...(step === null ? [] : [step]),
+];
+
+const SKIPPED = folder([], { detected: false, tool: "codex" });
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["Written to", WRITTEN_TO],
+  [
+    "Deploy · all skills deployed",
+    shown(
+      writtenToLine(folder([written("code-review"), written("tdd")]), true),
+    ),
+  ],
+  [
+    "Deploy · one skill deployed",
+    shown(writtenToLine(folder([written("tdd")]), true)),
+  ],
+  [
+    "Deploy · one refused",
+    shown(
+      writtenToLine(
+        folder([
+          written("commit-message"),
+          {
+            name: "code-review",
+            state: "refused",
+            reason: "local-diverged-from-tag",
+          },
+        ]),
+        false,
+      ),
+    ),
+  ],
+  [
+    "Deploy · one missing · retry offered",
+    shown(
+      writtenToLine(
+        folder([written("code-review"), missing("commit-message")]),
+        true,
+      ),
+    ),
+  ],
+  [
+    "Deploy · all missing · retry offered",
+    shown(writtenToLine(folder([missing("tdd"), missing("review")]), true)),
+  ],
+  [
+    "Deploy · one of one missing",
+    shown(writtenToLine(folder([missing("tdd")]), false)),
+  ],
+  [
+    "Deploy · not updated, with and without a release",
+    shown(
+      writtenToLine(
+        folder([
+          written("tdd"),
+          notUpdated("code-review", "v1.1.0"),
+          notUpdated("commit-message", null),
+        ]),
+        false,
+      ),
+    ),
+  ],
+  [
+    "Deploy · not removed",
+    shown(
+      writtenToLine(
+        folder([written("tdd"), { name: "review", state: "not-removed" }]),
+        false,
+      ),
+    ),
+  ],
+  [
+    "Deploy · nothing confirmed",
+    shown(writtenToLine(folder([notConfirmed("tdd")]), true)),
+  ],
+  [
+    "Deploy · one not confirmed",
+    shown(
+      writtenToLine(folder([written("tdd"), notConfirmed("review")]), false),
+    ),
+  ],
+  ["Deploy · tool not detected", shown(writtenToLine(SKIPPED, true))],
+  [
+    "Update · all at the release",
+    shown(
+      updatedToLine(folder([written("code-review"), written("tdd")]), {
+        release: "v2.0.0",
+        retry: false,
+      }),
+    ),
+  ],
+  [
+    "Update · one not updated · retry offered",
+    shown(
+      updatedToLine(
+        folder([written("tdd"), notUpdated("code-review", "v1.1.0")]),
+        {
+          release: "v2.0.0",
+          retry: true,
+        },
+      ),
+    ),
+  ],
+  [
+    "Update · two not updated",
+    shown(
+      updatedToLine(
+        folder([notUpdated("code-review", null), notUpdated("tdd", "v1.0.0")]),
+        { release: "v2.0.0", retry: false },
+      ),
+    ),
+  ],
+  [
+    "Update · one missing · retry offered",
+    shown(
+      updatedToLine(
+        folder([written("code-review"), missing("commit-message")]),
+        {
+          release: "v2.0.0",
+          retry: true,
+        },
+      ),
+    ),
+  ],
+  [
+    "Update · mixed outcomes",
+    shown(
+      updatedToLine(
+        folder([
+          written("tdd"),
+          missing("review"),
+          notUpdated("code-review", "v1.1.0"),
+        ]),
+        { release: "v2.0.0", retry: false },
+      ),
+    ),
+  ],
+  [
+    "Update · tool not detected",
+    shown(updatedToLine(SKIPPED, { release: "v2.0.0", retry: true })),
+  ],
+  ["Held deploy · several skills", shown(heldLine(2))],
+  ["Held deploy · one skill", shown(heldLine(1))],
+];
+
+describe("Written to copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
+});
+
 describe("Written to line", () => {
   it("counts the skills a clean folder got, with no fold", () => {
     expect(

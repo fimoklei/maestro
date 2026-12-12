@@ -1,20 +1,6 @@
-import type {
-  DeleteLocalError,
-  DiscardChangeError,
-  HarnessPrimitiveType,
-  HarnessStateError,
-  LocalEditsRefusal,
-  PromoteDeletionError,
-  PromoteError,
-  ProposalActionError,
-  PublishReleaseError,
-  ReleasePlanError,
-  RestoreError,
-  WithdrawError,
-  WithdrawFromReleaseError,
-} from "@maestro/core";
+import type { HarnessPrimitiveType } from "@maestro/core";
 import { describe, expect, it } from "vitest";
-import { HttpError } from "../api/http";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, readNotice, unselectedControls } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
 import { plainText } from "../ui/phrase";
@@ -25,6 +11,7 @@ import {
   deletionNotice,
   discardNotice,
   harnessStateNotice,
+  NOTHING_TO_RELEASE,
   promoteNotice,
   proposalNotice,
   publishReleaseNotice,
@@ -33,6 +20,7 @@ import {
   releasePublishedNotice,
   restoredNotice,
   restoreNotice,
+  STALE_NEXT_RELEASE,
   stageReadNotice,
   staleStatusNotice,
 } from "./notice-copy";
@@ -40,25 +28,27 @@ import {
   openProposalCause,
   releaseWithdrawalNotice,
 } from "./release-withdrawal-notice-copy";
+import {
+  DELETE_LOCAL_CODES,
+  DISCARD_CHANGE_CODES,
+  HARNESS_STATE_CODES,
+  LOCAL_EDITS_REFUSALS,
+  PROMOTE_CODES,
+  PROMOTE_DELETION_CODES,
+  PROPOSAL_ACTION_CODES,
+  PUBLISH_RELEASE_CODES,
+  RELEASE_PLAN_CODES,
+  RESTORE_CODES,
+  refusal,
+  refusalExamples,
+  UNKNOWN_CODE,
+  WITHDRAW_CODES,
+  WITHDRAW_FROM_RELEASE_CODES,
+} from "./server-codes-fixture";
 import { withdrawNotice } from "./withdraw-notice-copy";
 
 // Contract tests: the words live once, in the copy module and the flow test
 // that renders them. These prove the rules every row keeps.
-
-// A Record so a code the server can send, or one it no longer sends, fails the
-// typecheck until the list matches the core union.
-const codes = <Code extends string>(all: Record<Code, true>) =>
-  // Object.keys widens each key to string; the Record holds only Codes.
-  Object.keys(all) as Code[];
-
-const HARNESS_STATE = codes<HarnessStateError>({
-  "not-configured": true,
-  "no-usable-origin": true,
-});
-
-const UNKNOWN_CODE = "a-code-this-build-predates";
-
-const refusal = (code: string) => new HttpError(422, "", code);
 
 type Surface = {
   name: string;
@@ -87,75 +77,21 @@ const SURFACES: Surface[] = [
   {
     name: "harnessStateNotice",
     read: harnessStateNotice,
-    codes: HARNESS_STATE,
+    codes: HARNESS_STATE_CODES,
   },
-  { name: "refreshNotice", read: refreshNotice, codes: HARNESS_STATE },
+  { name: "refreshNotice", read: refreshNotice, codes: HARNESS_STATE_CODES },
   {
     name: "releasePlanNotice",
     read: releasePlanNotice,
-    codes: codes<ReleasePlanError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "no-answer": true,
-    }),
+    codes: RELEASE_PLAN_CODES,
   },
   {
     name: "publishReleaseNotice",
     read: publishReleaseNotice,
-    codes: codes<PublishReleaseError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "no-answer": true,
-      "empty-delta": true,
-      "root-skill-file": true,
-      "already-released": true,
-      "plan-changed": true,
-      "publish-failed": true,
-      "publish-in-progress": true,
-    }),
+    codes: PUBLISH_RELEASE_CODES,
   },
-  ...byType(
-    "promoteNotice",
-    promoteNotice,
-    codes<PromoteError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "invalid-skill": true,
-      "no-answer": true,
-      "skill-missing": true,
-      "destination-unsafe": true,
-      "push-elsewhere": true,
-      "source-changed": true,
-      "concurrent-change": true,
-      "extra-requests": true,
-      "proposed-by-other": true,
-      "promote-failed": true,
-      "promote-in-progress": true,
-    }),
-  ),
-  ...byType(
-    "deletionNotice",
-    deletionNotice,
-    codes<PromoteDeletionError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "invalid-skill": true,
-      "no-answer": true,
-      "confirmation-stale": true,
-      "not-deleted": true,
-      "sparse-checkout": true,
-      "merge-in-progress": true,
-      "rebase-in-progress": true,
-      "unresolved-conflicts": true,
-      unreadable: true,
-      "push-elsewhere": true,
-      "source-changed": true,
-      "extra-requests": true,
-      "proposed-by-other": true,
-      "promote-failed": true,
-      "promote-in-progress": true,
-    }),
-  ),
+  ...byType("promoteNotice", promoteNotice, PROMOTE_CODES),
+  ...byType("deletionNotice", deletionNotice, PROMOTE_DELETION_CODES),
   ...(
     [
       ["harness", "skill"],
@@ -167,57 +103,14 @@ const SURFACES: Surface[] = [
     name: `localDeletionNotice on ${screen} for ${type}`,
     read: (error: unknown) =>
       localDeletionNotice(error, { type, name: "tdd", screen }),
-    codes: codes<DeleteLocalError>({
-      "not-configured": true,
-      "invalid-skill": true,
-      "already-gone": true,
-      "no-answer": true,
-      "confirmation-stale": true,
-      "destination-unsafe": true,
-      "destination-unreadable": true,
-      "delete-failed": true,
-      "delete-in-progress": true,
-    }),
+    codes: DELETE_LOCAL_CODES,
   })),
   {
     name: "proposalNotice",
     read: proposalNotice,
-    codes: codes<ProposalActionError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "invalid-skill": true,
-      "no-answer": true,
-      "review-unavailable": true,
-      "review-unknown": true,
-      "request-gone": true,
-      "extra-requests": true,
-      "request-exists": true,
-      "proposed-by-other": true,
-      "action-failed": true,
-    }),
+    codes: PROPOSAL_ACTION_CODES,
   },
-  ...byType(
-    "restoreNotice",
-    restoreNotice,
-    codes<RestoreError>({
-      "not-configured": true,
-      "invalid-skill": true,
-      "head-moved": true,
-      "staged-changes": true,
-      "not-in-commit": true,
-      "destination-exists": true,
-      "destination-unsafe": true,
-      "destination-unreadable": true,
-      "source-unreadable": true,
-      "sparse-checkout": true,
-      "merge-in-progress": true,
-      "rebase-in-progress": true,
-      "unresolved-conflicts": true,
-      unreadable: true,
-      "restore-in-progress": true,
-      "restore-failed": true,
-    }),
-  ),
+  ...byType("restoreNotice", restoreNotice, RESTORE_CODES),
   ...byType(
     "withdrawNotice",
     (error, type) =>
@@ -227,56 +120,12 @@ const SURFACES: Surface[] = [
         branch: "maestro/tdd",
         number: 45,
       }),
-    codes<WithdrawError>({
-      "not-configured": true,
-      "no-usable-origin": true,
-      "invalid-skill": true,
-      "no-answer": true,
-      "review-unavailable": true,
-      "review-unknown": true,
-      "request-gone": true,
-      "extra-requests": true,
-      "request-exists": true,
-      "proposed-by-other": true,
-      "action-failed": true,
-      "push-elsewhere": true,
-      "sparse-checkout": true,
-      "merge-in-progress": true,
-      "rebase-in-progress": true,
-      "unresolved-conflicts": true,
-      unreadable: true,
-      "destination-unsafe": true,
-      "destination-unreadable": true,
-      "withdraw-in-progress": true,
-      "replace-failed": true,
-      "close-failed": true,
-      "branch-delete-failed": true,
-      "branch-by-other": true,
-      "commit-email-missing": true,
-      "branch-authors-unknown": true,
-      "confirmation-stale": true,
-    }),
+    WITHDRAW_CODES,
   ),
   ...byType(
     "discardNotice",
     (error, type) => discardNotice(error, { type, name: "tdd" }),
-    codes<DiscardChangeError>({
-      "not-configured": true,
-      "invalid-skill": true,
-      "sparse-checkout": true,
-      "merge-in-progress": true,
-      "rebase-in-progress": true,
-      "unresolved-conflicts": true,
-      unreadable: true,
-      "no-answer": true,
-      "already-proposed": true,
-      "nothing-to-discard": true,
-      "confirmation-stale": true,
-      "destination-unsafe": true,
-      "destination-unreadable": true,
-      "discard-in-progress": true,
-      "discard-failed": true,
-    }),
+    DISCARD_CHANGE_CODES,
   ),
   ...byType(
     "releaseWithdrawalNotice",
@@ -287,27 +136,56 @@ const SURFACES: Surface[] = [
         openRequests: null,
         openByOther: false,
       }),
-    codes<WithdrawFromReleaseError>({
-      "not-configured": true,
-      "invalid-skill": true,
-      "sparse-checkout": true,
-      "merge-in-progress": true,
-      "rebase-in-progress": true,
-      "unresolved-conflicts": true,
-      unreadable: true,
-      "no-answer": true,
-      "not-pending-release": true,
-      "proposal-open": true,
-      "confirmation-stale": true,
-      "clone-not-current": true,
-      "push-refused": true,
-      offline: true,
-      "push-elsewhere": true,
-      "withdraw-in-progress": true,
-      "withdraw-failed": true,
-    }),
+    WITHDRAW_FROM_RELEASE_CODES,
   ),
 ];
+
+const NOTICE_COPY_SURFACES = SURFACES.filter(
+  ({ name }) =>
+    !/^(localDeletionNotice|withdrawNotice|releaseWithdrawalNotice)/.test(name),
+);
+
+const noop = () => {};
+const READ_AT = "2026-08-03T11:56:00.000Z";
+
+const CATALOGUE: readonly CopyExample[] = [
+  ["Nothing to release", NOTHING_TO_RELEASE],
+  ["Next release changed", STALE_NEXT_RELEASE],
+  ...NOTICE_COPY_SURFACES.flatMap(({ name, read, codes }) =>
+    refusalExamples(name, read, codes),
+  ),
+  ["Concurrent change", CONCURRENT_CHANGE_NOTICE],
+  ...(["offline", "fetch-failed"] as const).map(
+    (outcome): CopyExample => [
+      `Status out of date · ${outcome}`,
+      staleStatusNotice({ outcome, lastFetchedAt: READ_AT }, noop) ?? "",
+    ],
+  ),
+  ...(["unavailable", "unknown"] as const).map(
+    (outcome): CopyExample => [
+      `Stage not read · ${outcome}`,
+      stageReadNotice({ outcome }, "Read 5 minutes ago", noop) ?? "",
+    ],
+  ),
+  [
+    "Release published, Inventory not read",
+    releasePublishedNotice("v1.5.0", noop),
+  ],
+  ...TYPES.flatMap((type) =>
+    [true, false].map(
+      (hasRequest): CopyExample => [
+        `Restored, status out of date · ${type} · ${hasRequest ? "proposal open" : "no proposal"}`,
+        restoredNotice(type, hasRequest, noop),
+      ],
+    ),
+  ),
+];
+
+describe("notice copy catalogue", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
+});
 
 const surface = (name: string) => {
   const found = SURFACES.find((each) => each.name === name);
@@ -579,47 +457,17 @@ describe("a folder that changed or holds a link", () => {
 });
 
 describe("localEditsRefusal", () => {
-  const REFUSALS = codes<LocalEditsRefusal>({
-    "not-configured": true,
-    "destination-unsafe": true,
-    "source-unreadable": true,
-    "outside-root": true,
-    "deployed-copy": true,
-    "origin-unproven": true,
-    "missing-manifest": true,
-    "invalid-frontmatter": true,
-    "empty-description": true,
-    "replaces-own-change": true,
-    "nothing-to-carry-back": true,
-    "invalid-name": true,
-    "name-taken": true,
-    "not-found": true,
-    "not-a-directory": true,
-    "destination-exists": true,
-    "unsafe-link": true,
-    "hard-linked-file": true,
-    "special-file": true,
-    "too-many-files": true,
-    "too-large": true,
-    "source-changed": true,
-    "copy-failed": true,
-    "not-an-update": true,
-    unverified: true,
-    "copy-not-selected": true,
-    "copy-not-offered": true,
-    "no-local-edits": true,
-    "undoes-newer-changes": true,
-  });
-
   it("states every refusal as a sentence of its own", () => {
-    const sentences = REFUSALS.map((refusal) => localEditsRefusal({ refusal }));
+    const sentences = LOCAL_EDITS_REFUSALS.map((refusal) =>
+      localEditsRefusal({ refusal }),
+    );
 
     expect(sentences.every((each) => each.endsWith("."))).toBe(true);
     expect(new Set(sentences).size).toBe(sentences.length);
   });
 
   it("names every control it points to as select {Control}", () => {
-    for (const refusal of REFUSALS) {
+    for (const refusal of LOCAL_EDITS_REFUSALS) {
       expect(
         unselectedControls(localEditsRefusal({ refusal })),
         refusal,
