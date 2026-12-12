@@ -5,7 +5,10 @@ import type { DeployedRollup } from "../inventory/deployed-rollup";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { skillState, skillStatus } from "../inventory/skill-status";
 import { TYPE_WORD } from "../inventory/type-filter";
-import { waitingChangeCopy } from "../inventory/waiting-change-copy";
+import {
+  deletionWaits,
+  waitingChangeCopy,
+} from "../inventory/waiting-change-copy";
 import { wholeTargetName } from "../shell/target-name";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
@@ -19,6 +22,7 @@ import { SubListHeading } from "../ui/sub-list-heading";
 import { SubListRow, SubListSkeleton } from "../ui/sub-list-row";
 import {
   BEHIND_FACT,
+  deployedToLine,
   NOT_DEPLOYED_ANYWHERE,
   ofTotal,
   SOME_TARGETS_NOT_READ,
@@ -128,7 +132,7 @@ export function SkillDetailPane({
       clampParagraph
       foot={footItems}
       footMenu={footMenu}
-      leadsWithNextStep={!selectionActive}
+      leadsWithNextStep={!selectionActive && !deletionWaits(waiting)}
       subList={
         <section>
           <SubListHeading
@@ -167,7 +171,9 @@ export function SkillDetailPane({
             </p>
           ) : listed ? null : (
             <p className="m-0 text-gray-11 text-meta">
-              {NOT_DEPLOYED_ANYWHERE}
+              {deletionWaits(waiting)
+                ? deployedToLine(0)
+                : NOT_DEPLOYED_ANYWHERE}
             </p>
           )}
         </section>

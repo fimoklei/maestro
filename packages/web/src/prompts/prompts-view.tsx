@@ -23,6 +23,7 @@ import {
 } from "../inventory/clone-reading";
 import { PaneDeletion } from "../inventory/pane-deletion";
 import { filterByName } from "../inventory/type-filter";
+import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
 import {
   NOT_RELEASED_YET,
@@ -244,7 +245,10 @@ export function PromptsView({
   const all = prompts ?? [];
   const rows: PromptRow[] = all.map((prompt) => {
     // The pane's name warning or Pending release fact says what comes first.
-    const editable = prompt.nameValid && !leavesDefaultBranch(prompt);
+    const editable =
+      prompt.nameValid &&
+      !leavesDefaultBranch(prompt) &&
+      !deletionWaits(waiting.get(prompt.name));
     const copyExampleItem: PromptItem = {
       action: "copyExample",
       label: COPY_EXAMPLE,

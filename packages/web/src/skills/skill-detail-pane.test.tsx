@@ -417,6 +417,26 @@ describe("SkillDetailPane", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(["pending-proposal", "pending-review", "pending-release"] as const)(
+    "states the skill is deployed nowhere, without a deploy step, while its deletion waits under %s",
+    (stage) => {
+      renderPane({
+        deployments: [],
+        waiting: {
+          type: "skill",
+          name: "tdd",
+          stage,
+          change: "deletion",
+          renamedTo: null,
+        },
+      });
+
+      expect(
+        screen.getByText(sentence("Not deployed to any target.")),
+      ).toBeInTheDocument();
+    },
+  );
+
   // The target list, busy while a read behind it runs.
   const targetList = () =>
     screen.getByText("Deployed to").parentElement?.querySelector("ul") ?? null;

@@ -17,6 +17,10 @@ const proposedDeletionLine = (
     : phrase`The deletion is waiting for review. See its pull request on the ${harness}.`;
 };
 
+export const deletionWaits = (
+  waiting: WaitingChange | null | undefined,
+): boolean => waiting?.change === "deletion";
+
 export type WaitingChangeCopy = { facts: Fact[]; line: Phrase };
 
 export const waitingChangeCopy = (
