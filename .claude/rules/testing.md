@@ -35,6 +35,7 @@ paths:
 
 - One file, for TDD red/green: `./node_modules/.bin/vitest run <path-from-repo-root>`,
   without `--root` (it breaks the root config's project globs).
+- Types: `pnpm typecheck`.
 - `pnpm verify` fails on an export only tests use. Test through the real entry
   point, or remove the `export`.
 
