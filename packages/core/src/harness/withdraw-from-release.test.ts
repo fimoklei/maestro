@@ -231,6 +231,7 @@ describe("WithdrawFromRelease", () => {
         ok: true,
         confirmation: expect.any(String),
         effect,
+        ownChange: subject.type === "categories" ? null : true,
       });
       if (!read.ok) return;
       await expect(
@@ -239,6 +240,98 @@ describe("WithdrawFromRelease", () => {
       await defaultBranchHolds(release);
     },
   );
+
+  describe("whether the clone's copy stays an Own change", () => {
+    const edited = (working: Content) =>
+      build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: { skills: { tdd: "merged tdd" } },
+        working,
+        rows: [releaseRow(skillRef("tdd"), "edit")],
+      });
+
+    it("keeps it for a clone that pulled the change", async () => {
+      const { withdrawal } = edited({ skills: { tdd: "merged tdd" } });
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        ownChange: true,
+      });
+    });
+
+    it("keeps it for a clone that holds only a local copy of the change", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "merged tdd" } });
+      git.head = RELEASE;
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        ownChange: true,
+      });
+    });
+
+    it("drops it for a clone without the change", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "released tdd" } });
+      git.head = RELEASE;
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        ownChange: false,
+      });
+    });
+
+    it("keeps a deletion the clone pulled", async () => {
+      const { withdrawal } = build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: {},
+        rows: [releaseRow(skillRef("tdd"), "deletion")],
+      });
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        ownChange: true,
+      });
+    });
+
+    it("keeps a rename the clone pulled", async () => {
+      const { withdrawal } = build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: { skills: { testing: "released tdd" } },
+        rows: [renameRow],
+      });
+
+      await expect(
+        withdrawal.inspect(skillRef("testing")),
+      ).resolves.toMatchObject({ ok: true, ownChange: true });
+    });
+
+    it("reads no clone copy for the categories list", async () => {
+      const { withdrawal } = build({
+        release: { categories: "released list" },
+        merged: { categories: "merged list" },
+        rows: [
+          releaseRow({ type: "skill", name: "categories" }, "edit", {
+            type: "categories",
+            name: "categories",
+            path: HARNESS_CATEGORIES_FILE,
+          }),
+        ],
+      });
+
+      await expect(
+        withdrawal.inspect(CATEGORIES_SUBJECT),
+      ).resolves.toMatchObject({ ok: true, ownChange: null });
+    });
+
+    it("gives no answer while the clone can't be read", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "merged tdd" } });
+      git.unreadable.add("working");
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toEqual({
+        ok: false,
+        error: "no-answer",
+      });
+    });
+  });
 
   it("refuses an item the releases hold alike, whatever the stage read says", async () => {
     const { withdrawal } = build({

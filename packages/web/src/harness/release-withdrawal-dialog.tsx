@@ -15,7 +15,7 @@ import { rowWords } from "./item-words";
 /** The confirmation's own read: ready, or why it refused. */
 export type ReleaseWithdrawalCheck =
   | { kind: "checking" }
-  | { kind: "read"; effect: ReleaseWithdrawalEffect }
+  | { kind: "read"; effect: ReleaseWithdrawalEffect; ownChange: boolean | null }
   | { kind: "refused"; notice: NoticeContent };
 
 const changesOf = (
@@ -66,7 +66,11 @@ export function ReleaseWithdrawalDialog({
       }
       changes={check.kind === "read" ? changesOf(target, check.effect) : null}
       stays={
-        type === "categories" ? null : releaseWithdrawalStays(type, change)
+        type === "categories" ||
+        check.kind !== "read" ||
+        check.ownChange === null
+          ? null
+          : releaseWithdrawalStays(type, change, check.ownChange)
       }
       facts={[{ label: rowWords(type).Holder, value: path }]}
       checking={check.kind === "checking" ? RELEASE_WITHDRAWAL_CHECKING : null}
