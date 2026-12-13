@@ -26,6 +26,8 @@ const FIXTURE_URL_FORMS = [
 
 export const FIXTURE_RELEASES = ["v1.0.0", "v1.1.0", "v2.0.0"];
 
+export const FIXTURE_AUTHOR_EMAIL = "fixture@maestro.invalid";
+
 export const releasesUpTo = (release) =>
   FIXTURE_RELEASES.slice(0, FIXTURE_RELEASES.indexOf(release) + 1);
 
@@ -35,7 +37,7 @@ const FIXED_GIT_ENV = {
   GIT_CONFIG_GLOBAL: devNull,
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "Maestro fixture",
-  GIT_AUTHOR_EMAIL: "fixture@maestro.invalid",
+  GIT_AUTHOR_EMAIL: FIXTURE_AUTHOR_EMAIL,
   GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z",
   GIT_COMMITTER_NAME: "Maestro fixture",
   GIT_COMMITTER_EMAIL: "fixture@maestro.invalid",
@@ -140,6 +142,17 @@ export function pushDeletionBranch({ workDir, bareDir, skill }) {
   git(workDir, ["push", "-q", bareDir, `HEAD:refs/heads/maestro/${skill}`]);
   git(workDir, ["checkout", "-q", "main"]);
   return head;
+}
+
+export function pushAdditionBranch({ workDir, bareDir, skill, text }) {
+  const path = join(".apm", "skills", skill, "SKILL.md");
+  git(workDir, ["checkout", "-q", "-b", `maestro/${skill}`, "main"]);
+  mkdirSync(dirname(join(workDir, path)), { recursive: true });
+  writeFileSync(join(workDir, path), text);
+  git(workDir, ["add", path]);
+  git(workDir, ["commit", "-q", "-m", `Add ${skill}`]);
+  git(workDir, ["push", "-q", bareDir, `HEAD:refs/heads/maestro/${skill}`]);
+  git(workDir, ["checkout", "-q", "main"]);
 }
 
 export function pullClone(cloneDir) {
