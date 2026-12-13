@@ -151,6 +151,7 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
 
     const response = await post(app, "discard", {
       seenRemoteTree: await remoteTree(app),
+      effect: "replaced",
     });
 
     expect(response.status).toBe(200);
@@ -177,6 +178,7 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
 
     const response = await post(app, "discard", {
       seenRemoteTree: await remoteTree(app),
+      effect: "replaced",
     });
 
     expect(response.status).toBe(409);

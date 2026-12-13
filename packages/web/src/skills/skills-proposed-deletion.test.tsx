@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
+import { waitingChangeCopy } from "../inventory/waiting-change-copy";
 import {
   floatHolding,
   focusByKeyboard,
@@ -22,6 +23,7 @@ import {
   renderWithQuery,
   sentence,
 } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { SkillsPanel } from "./skills-panel";
 
 const deletionRow = (
@@ -252,12 +254,14 @@ describe("the Status hover card of a skill whose deletion waits", () => {
   it("names the deletion and its next step, as the detail pane does", async () => {
     renderPanel(PROPOSAL);
     await screen.findByRole("gridcell", { name: "tdd" });
-    const line =
-      "To also delete it from the Harness, select Propose change on the Harness screen.";
+    const line = waitingChangeCopy(TDD, PROPOSAL.waiting[0] ?? null)?.line;
+    if (line === undefined) throw new Error("no waiting copy");
 
     focusByKeyboard(screen.getByRole("grid"));
 
-    const card = floatHolding(await screen.findByText(sentence(line)));
+    const card = floatHolding(
+      await screen.findByText(sentence(plainText(line))),
+    );
     expect(within(card).getByText("Pending proposal")).toBeInTheDocument();
     expect(within(card).getByText("Deletion")).toBeInTheDocument();
   });

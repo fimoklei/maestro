@@ -9,6 +9,7 @@ import type { SkillDeployment } from "../inventory/skill-deployments";
 import { expectDescription, openFootMenu, sentence } from "../test-utils";
 import type { FootItem } from "../ui/foot-actions";
 import { SkillDetailPane } from "./skill-detail-pane";
+import { deployedToLine } from "./skills-copy";
 
 const tdd: InventorySkill = {
   type: "skill",
@@ -431,9 +432,7 @@ describe("SkillDetailPane", () => {
         },
       });
 
-      expect(
-        screen.getByText(sentence("Not deployed to any target.")),
-      ).toBeInTheDocument();
+      expect(screen.getByText(sentence(deployedToLine(0)))).toBeInTheDocument();
     },
   );
 
