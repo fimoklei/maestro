@@ -108,6 +108,9 @@ Run from the repo root:
 
 - `pnpm test:affected` while building; after merging branches,
   `pnpm test:affected --since origin/main`.
+- Before pushing a branch that merged other branches, merge `origin/main`
+  into it, then run `pnpm lint`, `pnpm typecheck` and
+  `pnpm test:affected --since origin/main`.
 - CI runs the full suite on the pull request, so skip `pnpm test` and
   `pnpm verify` locally unless asked, also when a change reaches every lane
   (`vitest.config.ts`, a test helper): push and read CI. A sub-agent brief
