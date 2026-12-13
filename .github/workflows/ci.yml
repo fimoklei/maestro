@@ -251,9 +251,10 @@ jobs:
           node-version-file: base/.nvmrc
 
       - name: Install the script dependencies
+        working-directory: base
         run: |
           corepack enable
-          pnpm --dir base install --frozen-lockfile --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Name the ceiling
         id: ceiling

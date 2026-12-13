@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { touchesApm } from "../../scripts/apm-lane.mjs";
 import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
@@ -133,11 +133,14 @@ describe("the CI workflow", () => {
     );
     expect(fixturesJob).toContain("path: head");
     const commands = [
-      ...fixturesJob.matchAll(/\b(node|pnpm|npx|bash|sh)\s+(--dir\s+)?\S+/g),
+      ...fixturesJob.matchAll(/\b(node|pnpm|npx|bash|sh)\s+\S+/g),
     ].map(([command]) => command);
     expect(commands.length).toBeGreaterThan(0);
     for (const command of commands)
-      expect(command).toMatch(/^(node base\/scripts\/|pnpm --dir base$)/);
+      expect(command).toMatch(/^(node base\/scripts\/|pnpm install$)/);
+    expect(fixturesJob).toMatch(
+      /working-directory: base\n\s+run: \|\n\s+corepack enable\n\s+pnpm install /,
+    );
   });
 
   it("installs the scripts' dependencies without their install scripts where a job runs a script without the setup", () => {
@@ -148,9 +151,7 @@ describe("the CI workflow", () => {
     );
     expect(scriptJobs.length).toBeGreaterThan(0);
     for (const body of scriptJobs)
-      expect(body).toMatch(
-        /pnpm (--dir base )?install --frozen-lockfile --ignore-scripts/,
-      );
+      expect(body).toMatch(/pnpm install --frozen-lockfile --ignore-scripts/);
   });
 
   it("starts CI on the head that the fixture commit made", () => {
@@ -193,4 +194,15 @@ describe("the browser-check workflow", () => {
     );
     expect(browserCheckWorkflow).not.toMatch(token);
   });
+});
+
+describe("every workflow's pnpm", () => {
+  it.each(readdirSync(".github/workflows"))(
+    "%s runs pnpm from the project it installs, so corepack reads that project's pnpm version",
+    (name) => {
+      expect(readFileSync(`.github/workflows/${name}`, "utf8")).not.toMatch(
+        /pnpm --dir/,
+      );
+    },
+  );
 });
