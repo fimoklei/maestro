@@ -5,6 +5,20 @@ What to do when the installed `apm` version is newer than the `ceiling` in
 `docs/apm-behavior.md` and every claim resting on it are stale: treat them as
 hypotheses, not facts.
 
+## Who runs it
+
+- **A release the gate passes:** nobody. CI runs steps 1 and 2 and Renovate
+  merges the bump.
+- **A held release:** the apm agent (`.github/workflows/apm-agent.yml`, its
+  brief `.github/apm-agent-prompt.md`). It refreshes the fixtures, diffs the
+  apm source from `sourceRead`, does steps 3 to 5 and opens one pull request
+  with old against new per changed fixture; CI runs the tests on it. It runs
+  no command: the open-bug,
+  `CLAUDE_CONFIG_DIR` and upgrade-path measurements of step 5 stay with
+  whoever merges, and its summary names the issues.
+- **By hand:** only when the agent's run failed, or for a measurement it could
+  not make. Then follow every step below.
+
 ## Safety first
 
 - Every `-g` command runs against a sandbox `HOME`, never the real home

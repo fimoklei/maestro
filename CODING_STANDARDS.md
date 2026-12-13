@@ -100,6 +100,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
 | Only the apm bump automerges, through Renovate | `tests/unit/renovate-config.test.ts` |
+| The apm agent holds only the model key and runs no apm; a job without the key commits only the paths it may change | `tests/unit/apm-agent-workflow.test.ts`, `tests/unit/apm-adapt.test.ts` |
 | Every copy reading reads the same on a Repository and on Global | `packages/core/src/deploy-state/copy-reading-parity.test.ts` |
 
 Run from the repo root:
