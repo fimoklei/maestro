@@ -2,12 +2,14 @@ import {
   type BatchRequest,
   CATEGORIES_PREVIEW_KINDS,
   COPY_MODES,
+  type DiscardEffect,
   HARNESS_CHANGES,
   HARNESS_PRIMITIVE_TYPES,
   type ImportSkillsInput,
   type PrimitiveRef,
   type PromptImportDraft,
   type PullRequestsBefore,
+  WITHDRAW_EFFECTS,
 } from "@maestro/core";
 import {
   type PromptFields,
@@ -250,7 +252,11 @@ export const proposalBodySchema = z.object({
 
 const withdrawNumber = z.number().int().positive().nullable();
 export const withdrawBodySchema = z.union([
-  z.object({ ...primitiveRefShape, number: withdrawNumber }),
+  z.object({
+    ...primitiveRefShape,
+    number: withdrawNumber,
+    effect: z.enum(WITHDRAW_EFFECTS),
+  }),
   z.object({ ...listSubjectShape, number: withdrawNumber }),
 ]);
 
@@ -267,6 +273,7 @@ export const localDeletionBodySchema = z.object({
 export const discardBodySchema = z.object({
   ...primitiveRefShape,
   seenRemoteTree: z.string(),
+  effect: z.literal("replaced" satisfies DiscardEffect),
 });
 
 export const releaseWithdrawalCheckBodySchema = z.union([
@@ -325,7 +332,7 @@ export const WITHDRAW_BODY: RequestShape = {
   message:
     "Nothing was withdrawn. Reload the page, then withdraw the proposal again.",
   detail:
-    'The request carries a type, a name and a pull-request number or null: { type: "skill" | "prompt", name: string, number: number | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
+    'The request carries a type, a name, a pull-request number or null and the effect it was confirmed against: { type: "skill" | "prompt", name: string, number: number | null, effect: "deleted" | "replaced" | "put-back" | "unchanged" }, or the categories list and a number or null: { type: "categories", number: number | null }.',
 };
 
 export const WITHDRAW_CHECK_BODY: RequestShape = {
@@ -358,7 +365,14 @@ export const DISCARD_BODY: RequestShape = {
   message:
     "Nothing was discarded. Reload the page, then discard the change again.",
   detail:
-    'The request carries a type, a name and the default-branch tree it was confirmed against: { type: "skill" | "prompt", name: string, seenRemoteTree: string }.',
+    'The request carries a type, a name, and the default-branch tree and effect it was confirmed against: { type: "skill" | "prompt", name: string, seenRemoteTree: string, effect: "replaced" }.',
+};
+
+export const DISCARD_CHECK_BODY: RequestShape = {
+  message:
+    "Nothing was discarded. Reload the page, then discard the change again.",
+  detail:
+    'The request carries a type and a name: { type: "skill" | "prompt", name: string }.',
 };
 
 export const RELEASE_WITHDRAWAL_CHECK_BODY: RequestShape = {

@@ -1,7 +1,11 @@
 import type {
+  DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
+  ItemWithdrawalEffect,
+  NameWithdrawalEffect,
   StructuralProblem,
+  WithdrawEffect,
 } from "@maestro/core";
 import { NEXT_RELEASE } from "../ui/band-copy";
 import {
@@ -72,7 +76,7 @@ export const FINDING_TEXT: Record<StructuralProblem, string> = {
   "empty-description": "has an empty description.",
 };
 
-export const DELETION_CHECKING = "Checking your clone…";
+export const CLONE_CHECKING = "Checking your clone…";
 
 export const restoreTitle = (name: string) => `Restore ${name}`;
 
@@ -95,6 +99,8 @@ const CANT_RECOVER = "You can't recover your changes.";
 
 const DEPLOYED_COPIES_UNCHANGED = "Deployed copies remain unchanged.";
 
+const CLONE_STAYS = "Your clone stays as it is.";
+
 export type ConfirmationBody = { changes: Phrase; stays: Copy | null };
 
 const keepsDeployedCopies = (
@@ -105,12 +111,18 @@ const keepsDeployedCopies = (
   stays: ITEM_WORDS[type].deploys ? DEPLOYED_COPIES_UNCHANGED : null,
 });
 
-export const discardBody = (type: HarnessPrimitiveType): ConfirmationBody => {
+export const discardBody = (
+  type: HarnessPrimitiveType,
+  effect: DiscardEffect,
+): ConfirmationBody => {
   const w = ITEM_WORDS[type];
-  return keepsDeployedCopies(
-    type,
-    phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. ${CANT_RECOVER}`,
-  );
+  switch (effect) {
+    case "replaced":
+      return keepsDeployedCopies(
+        type,
+        phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}. ${CANT_RECOVER}`,
+      );
+  }
 };
 
 export const discardTitle = (name: string) => `${DISCARD_CHANGE} for ${name}`;
@@ -124,29 +136,36 @@ export const PULL_REQUEST_FACT = "Pull request";
 
 export const withdrawBody = (
   type: HarnessPrimitiveType,
-  change: HarnessChange,
+  effect: WithdrawEffect,
   closesRequest: boolean,
 ): ConfirmationBody => {
   const w = ITEM_WORDS[type];
   const branch = closesRequest
     ? ", closes the pull request and deletes the proposal branch"
     : " and deletes the proposal branch";
-  switch (change) {
-    case "addition":
+  switch (effect) {
+    case "deleted":
       return {
         changes: phrase`This deletes the ${w.noun} ${w.holder} from your clone${branch}. ${CANT_RECOVER}`,
         stays: null,
       };
-    case "deletion":
+    case "put-back":
       return keepsDeployedCopies(
         type,
         phrase`This puts the ${w.noun} ${w.holder} back in your clone from ${NEXT_RELEASE}${branch}.`,
       );
-    default:
+    case "replaced":
       return keepsDeployedCopies(
         type,
         phrase`This replaces the ${w.noun} ${w.holder} in your clone with its copy in ${NEXT_RELEASE}${branch}. ${CANT_RECOVER}`,
       );
+    case "unchanged":
+      return {
+        changes: closesRequest
+          ? phrase`This closes the pull request and deletes the proposal branch.`
+          : phrase`This deletes the proposal branch.`,
+        stays: CLONE_STAYS,
+      };
   }
 };
 
@@ -176,68 +195,63 @@ export const unproposedNotice = (
 export const releaseWithdrawalTitle = (name: string) =>
   `Withdraw ${name} from release`;
 
-const releaseWithdrawalChanges = (
+export const releaseWithdrawalChanges = (
   name: string,
-  change: HarnessChange,
-  previousName: string | null,
+  withdrawal: ItemWithdrawalEffect,
 ): Phrase => {
-  switch (change) {
-    case "edit":
+  switch (withdrawal.effect) {
+    case "takes-out":
+      return phrase`This takes ${named(name)} out of the next release on GitHub.`;
+    case "reverts":
       return phrase`This takes the edit to ${named(name)} out of the next release on GitHub.`;
-    case "deletion":
+    case "brings-back":
       return phrase`This takes the deletion of ${named(name)} out of the next release on GitHub.`;
-    default: {
-      const out = phrase`This takes ${named(name)} out of the next release on GitHub.`;
-      return change === "rename" && previousName !== null
-        ? phrase`${out} ${named(previousName)} returns to the next release.`
-        : out;
-    }
+    case "renames-back":
+      return phrase`This takes ${named(name)} out of the next release on GitHub. ${named(withdrawal.previousName)} returns to the next release.`;
   }
 };
 
-export const releaseWithdrawalBody = (
+export const releaseWithdrawalStays = (
   type: HarnessPrimitiveType,
-  name: string,
-  change: HarnessChange,
-  previousName: string | null,
-): { changes: Phrase; stays: Phrase } => ({
-  changes: releaseWithdrawalChanges(name, change, previousName),
-  stays: withDeployedCopies(
+  pendingProposal: HarnessChange | null,
+): Phrase =>
+  withDeployedCopies(
     type,
-    phrase`${change === "deletion" ? "Your clone" : `The ${ITEM_WORDS[type].noun} in your clone`} stays as it is. If your clone contains this ${change}, it moves to Pending proposal.`,
-  ),
-});
+    pendingProposal === null
+      ? phrase`${CLONE_STAYS}`
+      : pendingProposal === "deletion"
+        ? phrase`${CLONE_STAYS} This deletion moves to Pending proposal.`
+        : phrase`The ${ITEM_WORDS[type].noun} in your clone stays as it is. This ${pendingProposal} moves to Pending proposal.`,
+  );
 
 // Every pull request replaces the whole file, so no withdrawal is partial.
 // The review read knows only the newest merged number, hence "including".
-export const listReleaseWithdrawalBody = (
-  change: HarnessChange,
+export const listReleaseWithdrawalChanges = (
+  effect: NameWithdrawalEffect,
   mergedRequest: number | null,
-): { changes: string; stays: null } => {
+): string => {
   const including =
     mergedRequest === null ? "" : `, including pull request #${mergedRequest}`;
   const out = `This takes every categories change merged since the latest release out of the next release on GitHub${including}.`;
-  return {
+  switch (effect) {
+    case "takes-out":
+      return `${out} The latest release has no categories, so the next release then has none either.`;
+    case "reverts":
+      return out;
     // Only a hand edit deletes the file: a pull request always writes one.
-    changes:
-      change === "deletion"
-        ? "This takes the deletion of the categories file out of the next release on GitHub."
-        : change === "addition"
-          ? `${out} The latest release has no categories, so the next release then has none either.`
-          : out,
-    stays: null,
-  };
+    case "brings-back":
+      return "This takes the deletion of the categories file out of the next release on GitHub.";
+  }
 };
 
 export const RELEASE_WITHDRAWAL_CHECKING = "Checking what GitHub holds…";
 
-export const UNPROPOSED_UNKNOWN_NOTICE: NoticeContent = {
-  level: "warning",
-  label: "Changes not checked",
-  message:
-    "Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.",
+export const WITHDRAW_CHECK_FAILED_NOTICE = {
+  level: "error",
+  label: "Couldn't check your clone",
+  message: `Select ${rereadLabel("Harness")}, then select ${WITHDRAW_PROPOSAL} again.`,
   detail: "Maestro couldn't compare your clone with the proposal branch.",
-};
+} as const satisfies NoticeContent;
 
 export const releaseDescription = (version: string): Phrase =>
   phrase`This publishes ${NEXT_RELEASE} as ${machine(version)} on GitHub. Your targets keep their skills until you update them.`;

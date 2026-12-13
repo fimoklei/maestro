@@ -45,3 +45,5 @@ async function httpError(res: Response): Promise<HttpError> {
     body,
   );
 }
+
+export type OkAnswer<T> = Omit<Extract<T, { ok: true }>, "ok">;

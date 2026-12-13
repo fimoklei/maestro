@@ -1,23 +1,29 @@
-import type { HarnessChange, HarnessStageRow } from "@maestro/core";
+import type { HarnessStageRow, WithdrawEffect } from "@maestro/core";
 import { BRANCH_FACT } from "../ui/band-copy";
 import { WITHDRAW_PROPOSAL } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import {
   listWithdrawBody,
   PULL_REQUEST_FACT,
-  UNPROPOSED_UNKNOWN_NOTICE,
   unproposedNotice,
+  WITHDRAW_CHECK_FAILED_NOTICE,
   WITHDRAW_CHECKING,
   withdrawBody,
   withdrawTitle,
 } from "./dialog-copy";
 import { HarnessConfirmation } from "./harness-confirmation";
 
-/** The files only the clone holds, as the confirmation's own read found them. */
-export type UnproposedCheck =
+/** The confirmation's own read: the files only the clone holds, and what the withdrawal does to the item. */
+export type WithdrawCheck =
   | { kind: "checking" }
-  | { kind: "read"; files: readonly string[] }
+  | {
+      kind: "read";
+      files: readonly string[];
+      effect: WithdrawEffect;
+    }
   | { kind: "failed" };
+
+const NO_BODY = { changes: null, stays: null } as const;
 
 // The confirmation a withdrawal takes before the clone, the pull request, if
 // one is open, and the branch change (#1638). Presentational — the host owns the reads and the
@@ -25,10 +31,9 @@ export type UnproposedCheck =
 export function WithdrawDialog({
   type,
   name,
-  change,
   branch,
   number,
-  unproposed,
+  check,
   onClose,
   onConfirm,
   withdrawing,
@@ -36,16 +41,16 @@ export function WithdrawDialog({
 }: {
   type: HarnessStageRow["type"];
   name: string;
-  change: HarnessChange;
   branch: string;
   // Null where no request is open: there is nothing to close.
   number: number | null;
-  unproposed: UnproposedCheck;
+  check: WithdrawCheck;
   onClose: () => void;
   onConfirm: () => void;
   withdrawing: boolean;
   withdrawError: NoticeContent | null;
 }) {
+  const failed = check.kind === "failed";
   return (
     <HarnessConfirmation
       type={type}
@@ -54,29 +59,24 @@ export function WithdrawDialog({
       action={{
         label: WITHDRAW_PROPOSAL,
         verb: "withdraw",
-        unavailable: null,
+        unavailable: failed ? WITHDRAW_CHECK_FAILED_NOTICE.label : null,
         run: onConfirm,
       }}
       running={withdrawing}
-      failure={withdrawError}
+      failure={withdrawError ?? (failed ? WITHDRAW_CHECK_FAILED_NOTICE : null)}
       {...(type === "categories"
         ? { changes: listWithdrawBody(number), stays: null }
-        : withdrawBody(type, change, number !== null))}
+        : check.kind === "read"
+          ? withdrawBody(type, check.effect, number !== null)
+          : NO_BODY)}
       facts={[
         { label: BRANCH_FACT, value: branch },
         ...(number === null
           ? []
           : [{ label: PULL_REQUEST_FACT, value: `#${number}` }]),
       ]}
-      checking={unproposed.kind === "checking" ? WITHDRAW_CHECKING : null}
-      // The check is advisory: a failed read warns and leaves the action on.
-      loadNotice={
-        unproposed.kind === "read"
-          ? unproposedNotice(unproposed.files)
-          : unproposed.kind === "failed"
-            ? UNPROPOSED_UNKNOWN_NOTICE
-            : null
-      }
+      checking={check.kind === "checking" ? WITHDRAW_CHECKING : null}
+      loadNotice={check.kind === "read" ? unproposedNotice(check.files) : null}
       onClose={onClose}
     />
   );

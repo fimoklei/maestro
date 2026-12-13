@@ -7,10 +7,9 @@ const meta = {
   args: {
     type: "skill",
     name: "code-review",
-    change: "edit",
     branch: "maestro/code-review",
     number: 45,
-    unproposed: { kind: "read", files: [] },
+    check: { kind: "read", files: [], effect: "replaced" },
     onClose: () => {},
     onConfirm: () => {},
     withdrawing: false,
@@ -25,17 +24,21 @@ type Story = StoryObj<typeof meta>;
 export const Ready: Story = {};
 
 export const Checking: Story = {
-  args: { unproposed: { kind: "checking" } },
+  args: { check: { kind: "checking" } },
 };
 
 export const UnproposedChanges: Story = {
   args: {
-    unproposed: { kind: "read", files: ["SKILL.md", "references/notes.md"] },
+    check: {
+      kind: "read",
+      files: ["SKILL.md", "references/notes.md"],
+      effect: "replaced",
+    },
   },
 };
 
 export const CheckFailed: Story = {
-  args: { unproposed: { kind: "failed" } },
+  args: { check: { kind: "failed" } },
 };
 
 export const Prompt: Story = {
@@ -49,11 +52,11 @@ export const Prompt: Story = {
 // Proposal closed or Pull request missing: nothing to close, only the branch
 // goes (#1639).
 export const AddedSkill: Story = {
-  args: { change: "addition" },
+  args: { check: { kind: "read", files: [], effect: "deleted" } },
 };
 
 export const ProposedDeletion: Story = {
-  args: { change: "deletion" },
+  args: { check: { kind: "read", files: [], effect: "put-back" } },
 };
 
 export const NoOpenPullRequest: Story = {
@@ -66,8 +69,12 @@ export const Categories: Story = {
     type: "categories",
     name: "Categories",
     branch: "maestro/list.categories",
-    unproposed: { kind: "read", files: [] },
+    check: { kind: "read", files: [], effect: "unchanged" },
   },
+};
+
+export const CloneUnchanged: Story = {
+  args: { check: { kind: "read", files: [], effect: "unchanged" } },
 };
 
 export const Withdrawing: Story = {

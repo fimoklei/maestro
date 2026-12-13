@@ -1,59 +1,65 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
+  BACK_TO_APP,
+  CHANGE_LOCATION,
   CHANGE_LOCATION_SENTENCE,
+  CHANGE_LOCATION_STEP,
   CONNECTED_HARNESS,
   FOLDER_HINT,
+  FOLDER_LABEL,
   GITHUB_NOT_READ,
+  GITHUB_REPOSITORY,
   INTERFACE_THEME,
   INTERFACE_THEME_LABELS,
   INTERFACE_THEME_SENTENCE,
+  LATEST_RELEASE,
+  LOCAL_CLONE,
   LOCATION,
+  PERSONAL,
+  SET_LOCATION,
+  SETTINGS,
   setLocationMessage,
   THEME,
 } from "./settings-copy";
 
-// Approved sentences, as exact strings.
-describe("Harness location copy", () => {
-  it("names the two sections", () => {
-    expect(CONNECTED_HARNESS).toBe("Connected Harness");
-    expect(LOCATION).toBe("Location");
+const CATALOGUE: readonly CopyExample[] = [
+  ["Settings", SETTINGS],
+  ["Back to app", BACK_TO_APP],
+  ["Personal group heading", PERSONAL],
+  ["Connected Harness section", CONNECTED_HARNESS],
+  ["Local clone fact", LOCAL_CLONE],
+  ["GitHub repository fact", GITHUB_REPOSITORY],
+  ["GitHub repository not read", GITHUB_NOT_READ],
+  ["Latest release fact", LATEST_RELEASE],
+  ["Location section", LOCATION],
+  ["Change Harness location button", CHANGE_LOCATION],
+  ["Change Harness location step", CHANGE_LOCATION_STEP],
+  ["Change Harness location sentence", CHANGE_LOCATION_SENTENCE],
+  ["Set Harness location title", SET_LOCATION],
+  ["Folder field label", FOLDER_LABEL],
+  ["Folder field hint", FOLDER_HINT],
+  ...(["missing", "not-an-inventory"] as const).map(
+    (code): CopyExample => [
+      `Folder refusal · ${code}`,
+      setLocationMessage(code) ?? "",
+    ],
+  ),
+  ["Theme section", THEME],
+  ["Interface theme row", INTERFACE_THEME],
+  ["Interface theme sentence", INTERFACE_THEME_SENTENCE],
+  ...Object.entries(INTERFACE_THEME_LABELS).map(
+    ([theme, label]): CopyExample => [`Interface theme · ${theme}`, label],
+  ),
+];
+
+describe("Settings copy", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 
-  it("states a GitHub repository it couldn't read", () => {
-    expect(GITHUB_NOT_READ).toBe("Couldn't read");
-  });
-
-  it("says what Change Harness location does and what the field takes", () => {
-    expect(CHANGE_LOCATION_SENTENCE).toBe(
-      "Point Maestro at another local Harness clone.",
-    );
-    expect(FOLDER_HINT).toBe("Must be a local Harness clone.");
-  });
-
-  it("never offers a URL in a refusal of the folder field", () => {
-    expect(setLocationMessage("missing")).toBe(
-      "Type the path to a local Harness clone.",
-    );
-    expect(setLocationMessage("not-an-inventory")).toBe(
-      "Choose a folder that holds a Harness.",
-    );
-    // Every other code keeps the connect gate's sentence.
+  it("leaves every other refusal of the folder field to the connect gate", () => {
     expect(setLocationMessage("scaffoldable")).toBeUndefined();
     expect(setLocationMessage(null)).toBeUndefined();
-  });
-});
-
-describe("Appearance copy", () => {
-  it("names the Theme section, its one row and the three values", () => {
-    expect(THEME).toBe("Theme");
-    expect(INTERFACE_THEME).toBe("Interface theme");
-    expect(INTERFACE_THEME_SENTENCE).toBe(
-      "System follows your operating system.",
-    );
-    expect(INTERFACE_THEME_LABELS).toEqual({
-      system: "System",
-      light: "Light",
-      dark: "Dark",
-    });
   });
 });

@@ -12,8 +12,12 @@ import type {
   HarnessStageRow,
   HarnessStages,
 } from "./harness-stages";
+import type { ProposalSubject } from "./proposal-subject";
 import type { WithdrawalPushOutcome } from "./read-harness-state";
-import { WithdrawFromRelease } from "./withdraw-from-release";
+import {
+  type ReleaseWithdrawal,
+  WithdrawFromRelease,
+} from "./withdraw-from-release";
 
 const ROOT = "/harness";
 const RELEASE = "commit-release";
@@ -23,7 +27,14 @@ const FETCHED = { outcome: "fetched" as const, lastFetchedAt: "2026-10-25" };
 const greet = { type: "prompt", name: "greet" } as const;
 const CATEGORIES_SUBJECT = { type: "categories" } as const;
 
-type Content = { skills?: Skills; prompts?: Prompts };
+type Content = { skills?: Skills; prompts?: Prompts; categories?: string };
+
+const HARNESS_CATEGORIES_FILE = ".maestro/categories.yml";
+
+const filesOf = (content: Content): Record<string, string> =>
+  content.categories === undefined
+    ? {}
+    : { [HARNESS_CATEGORIES_FILE]: content.categories };
 
 const releaseRow = (
   ref: PrimitiveRef,
@@ -77,11 +88,13 @@ function build(seed: {
   if (seed.release !== null) {
     git.commit(RELEASE, seed.release.skills ?? {}, {
       prompts: seed.release.prompts ?? {},
+      files: filesOf(seed.release),
     });
     git.tags = [{ name: "v0.1.0", commit: RELEASE }];
   }
   git.commit(MERGED, seed.merged.skills ?? {}, {
     prompts: seed.merged.prompts ?? {},
+    files: filesOf(seed.merged),
   });
   git.tip = MERGED;
   git.head = MERGED;
@@ -103,6 +116,7 @@ function build(seed: {
     expected += 1;
     const id = git.commit(`expected-${expected}`, content.skills ?? {}, {
       prompts: content.prompts ?? {},
+      files: filesOf(content),
     });
     const at = async (ref: string | null) =>
       ref === null
@@ -111,6 +125,9 @@ function build(seed: {
             `${a.type}/${a.name}`.localeCompare(`${b.type}/${b.name}`),
           );
     expect(await at(git.tip)).toEqual(await at(id));
+    expect(
+      await git.readListHash(ROOT, git.tip ?? "", CATEGORIES_SUBJECT),
+    ).toEqual(await git.readListHash(ROOT, id, CATEGORIES_SUBJECT));
   };
   const workingHarness = () => ({
     skills: { ...git.working },
@@ -139,6 +156,239 @@ async function confirmed(
 }
 
 describe("WithdrawFromRelease", () => {
+  const listRow = (change: HarnessChange) =>
+    releaseRow({ type: "skill", name: "categories" }, change, {
+      type: "categories",
+      name: "categories",
+      path: HARNESS_CATEGORIES_FILE,
+    });
+
+  it.each<{
+    withdrawal: ReleaseWithdrawal;
+    subject: ProposalSubject;
+    row: HarnessStageRow;
+    release: Content;
+    merged: Content;
+  }>([
+    {
+      withdrawal: {
+        type: "skill",
+        effect: "takes-out",
+        pendingProposal: "addition",
+      },
+      subject: skillRef("review"),
+      row: releaseRow(skillRef("review"), "addition"),
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { tdd: "released tdd", review: "new review" } },
+    },
+    {
+      withdrawal: {
+        type: "prompt",
+        effect: "reverts",
+        pendingProposal: "edit",
+      },
+      subject: greet,
+      row: releaseRow(greet, "edit"),
+      release: { prompts: { greet: "released" } },
+      merged: { prompts: { greet: "merged" } },
+    },
+    {
+      withdrawal: {
+        type: "skill",
+        effect: "brings-back",
+        pendingProposal: "deletion",
+      },
+      subject: skillRef("tdd"),
+      row: releaseRow(skillRef("tdd"), "deletion"),
+      release: { skills: { tdd: "released tdd" } },
+      merged: {},
+    },
+    {
+      withdrawal: {
+        type: "skill",
+        effect: "renames-back",
+        previousName: "tdd",
+        pendingProposal: "rename",
+      },
+      subject: skillRef("testing"),
+      row: renameRow,
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { testing: "released tdd" } },
+    },
+    {
+      withdrawal: { type: "categories", effect: "takes-out" },
+      subject: CATEGORIES_SUBJECT,
+      row: listRow("addition"),
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { tdd: "released tdd" }, categories: "new list" },
+    },
+    {
+      withdrawal: { type: "categories", effect: "reverts" },
+      subject: CATEGORIES_SUBJECT,
+      row: listRow("edit"),
+      release: { categories: "released list" },
+      merged: { categories: "merged list" },
+    },
+    {
+      withdrawal: { type: "categories", effect: "brings-back" },
+      subject: CATEGORIES_SUBJECT,
+      row: listRow("deletion"),
+      release: { categories: "released list" },
+      merged: {},
+    },
+  ])(
+    "states $withdrawal.effect for the $subject.type change and makes the next release hold the latest release's copy",
+    async ({ withdrawal: expected, subject, row, release, merged }) => {
+      const { withdrawal, defaultBranchHolds } = build({
+        release,
+        merged,
+        rows: [row],
+      });
+
+      const read = await withdrawal.inspect(subject);
+      expect(read).toEqual({
+        ok: true,
+        confirmation: expect.any(String),
+        withdrawal: expected,
+      });
+      if (!read.ok) return;
+      await expect(
+        withdrawal.execute(subject, read.confirmation),
+      ).resolves.toMatchObject({ ok: true });
+      await defaultBranchHolds(release);
+    },
+  );
+
+  describe("whether the clone's copy stays an Own change", () => {
+    const edited = (working: Content) =>
+      build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: { skills: { tdd: "merged tdd" } },
+        working,
+        rows: [releaseRow(skillRef("tdd"), "edit")],
+      });
+
+    it("keeps it for a clone that pulled the change", async () => {
+      const { withdrawal } = edited({ skills: { tdd: "merged tdd" } });
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: "edit" },
+      });
+    });
+
+    it("keeps it for a clone that holds only a local copy of the change", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "merged tdd" } });
+      git.head = RELEASE;
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: "edit" },
+      });
+    });
+
+    it("drops it for a clone without the change", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "released tdd" } });
+      git.head = RELEASE;
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: null },
+      });
+    });
+
+    it("keeps a deletion the clone pulled", async () => {
+      const { withdrawal } = build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: {},
+        rows: [releaseRow(skillRef("tdd"), "deletion")],
+      });
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: "deletion" },
+      });
+    });
+
+    it("keeps a rename the clone pulled", async () => {
+      const { withdrawal } = build({
+        release: { skills: { tdd: "released tdd" } },
+        merged: { skills: { testing: "released tdd" } },
+        rows: [renameRow],
+      });
+
+      await expect(
+        withdrawal.inspect(skillRef("testing")),
+      ).resolves.toMatchObject({
+        ok: true,
+        withdrawal: { pendingProposal: "rename" },
+      });
+    });
+
+    it("reads no clone copy for the categories list", async () => {
+      const { withdrawal } = build({
+        release: { categories: "released list" },
+        merged: { categories: "merged list" },
+        rows: [
+          releaseRow({ type: "skill", name: "categories" }, "edit", {
+            type: "categories",
+            name: "categories",
+            path: HARNESS_CATEGORIES_FILE,
+          }),
+        ],
+      });
+
+      await expect(withdrawal.inspect(CATEGORIES_SUBJECT)).resolves.toEqual({
+        ok: true,
+        confirmation: expect.any(String),
+        withdrawal: { type: "categories", effect: "reverts" },
+      });
+    });
+
+    it("gives no answer while the clone can't be read", async () => {
+      const { withdrawal, git } = edited({ skills: { tdd: "merged tdd" } });
+      git.unreadable.add("working");
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toEqual({
+        ok: false,
+        error: "no-answer",
+      });
+    });
+  });
+
+  it("refuses an item the releases hold alike, whatever the stage read says", async () => {
+    const { withdrawal } = build({
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { tdd: "released tdd" } },
+      rows: [releaseRow(skillRef("tdd"), "edit")],
+    });
+
+    await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "not-pending-release",
+    });
+  });
+
+  it("refuses as stale when the effect changed after the confirmation", async () => {
+    const { withdrawal, git } = build({
+      release: { skills: { tdd: "released tdd" } },
+      merged: { skills: { tdd: "merged tdd" } },
+      rows: [releaseRow(skillRef("tdd"), "edit")],
+    });
+    const read = await withdrawal.inspect(skillRef("tdd"));
+    git.commit("commit-deleted", {}, { parent: MERGED });
+    git.tip = "commit-deleted";
+
+    expect(read).toMatchObject({ ok: true, withdrawal: { effect: "reverts" } });
+    await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
+      withdrawal: { effect: "brings-back" },
+    });
+    await expect(
+      withdrawal.execute(skillRef("tdd"), read.ok ? read.confirmation : ""),
+    ).resolves.toEqual({ ok: false, error: "confirmation-stale" });
+    expect(git.withdrawals).toEqual([]);
+  });
+
   describe("makes the default branch equal to the latest release for the item", () => {
     it("puts the released copy of a changed skill back, and nothing else moves", async () => {
       const { withdrawal, defaultBranchHolds } = build({
@@ -268,7 +518,10 @@ describe("WithdrawFromRelease", () => {
     ] as const)("names the %o", async (ref, subject) => {
       const { withdrawal, git } = build({
         release: null,
-        merged: ref.type === "skill" ? { skills: { tdd: "x" } } : {},
+        merged:
+          ref.type === "skill"
+            ? { skills: { tdd: "x" } }
+            : { prompts: { greet: "x" } },
         rows: [releaseRow(ref, "addition")],
       });
       const token = await confirmed(withdrawal, ref);

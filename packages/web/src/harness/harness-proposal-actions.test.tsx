@@ -148,7 +148,12 @@ describe("proposal actions", () => {
       expect(proposals).toEqual([
         {
           action: "withdraw",
-          body: { type: "skill", name: "tdd", number: 45 },
+          body: {
+            type: "skill",
+            name: "tdd",
+            number: 45,
+            effect: "replaced",
+          },
         },
       ]),
     );
@@ -342,7 +347,12 @@ describe("proposal actions", () => {
       expect(proposals).toEqual([
         {
           action: "withdraw",
-          body: { type: "skill", name: "tdd", number: 45 },
+          body: {
+            type: "skill",
+            name: "tdd",
+            number: 45,
+            effect: "replaced",
+          },
         },
       ]),
     );

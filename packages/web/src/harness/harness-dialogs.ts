@@ -12,7 +12,7 @@ type RestoreTarget = PrimitiveRef & {
   hasRequest: boolean;
 };
 
-type DiscardTarget = PrimitiveRef & {
+export type DiscardTarget = PrimitiveRef & {
   path: string;
   seenRemoteTree: string;
 };

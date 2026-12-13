@@ -1,22 +1,27 @@
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { keyHint } from "./data-table-copy";
 
-describe("keyHint", () => {
-  it("says every key, one sentence each", () => {
-    expect(
-      keyHint({ checksRows: true, checksAll: true, opensMenu: true }),
-    ).toBe(
-      "Space or X checks a row. Ctrl+A checks all rows. Shift+F10 opens the row menu.",
-    );
-  });
+const hint = (keys: Parameters<typeof keyHint>[0]) => keyHint(keys) ?? "";
 
-  it("leaves out a key the table has no use for", () => {
-    expect(
-      keyHint({ checksRows: false, checksAll: false, opensMenu: true }),
-    ).toBe("Shift+F10 opens the row menu.");
-    expect(
-      keyHint({ checksRows: true, checksAll: false, opensMenu: false }),
-    ).toBe("Space or X checks a row.");
+const CATALOGUE: readonly CopyExample[] = [
+  [
+    "Key hint · checks rows, checks all, opens the row menu",
+    hint({ checksRows: true, checksAll: true, opensMenu: true }),
+  ],
+  [
+    "Key hint · checks rows only",
+    hint({ checksRows: true, checksAll: false, opensMenu: false }),
+  ],
+  [
+    "Key hint · opens the row menu only",
+    hint({ checksRows: false, checksAll: false, opensMenu: true }),
+  ],
+];
+
+describe("keyHint", () => {
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 
   it("says nothing where no key applies", () => {

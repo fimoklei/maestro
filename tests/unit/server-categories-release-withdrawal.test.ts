@@ -95,7 +95,10 @@ const world = (released: string | null, merged: string | null) => {
     const checked = await check();
     expect(checked).toEqual({
       status: 200,
-      body: { confirmation: expect.any(String) },
+      body: {
+        confirmation: expect.any(String),
+        withdrawal: { type: "categories", effect: expect.any(String) },
+      },
     });
     return post("/api/harness/release/withdraw", {
       type: "categories",
@@ -142,6 +145,23 @@ describe("Withdraw from release on the Categories row", () => {
     await w.withdraw();
 
     expect(await w.fileOnMain()).toBe("absent");
+  });
+
+  it.each([
+    ["reverts", RELEASED, MERGED],
+    ["takes-out", null, MERGED],
+    ["brings-back", RELEASED, null],
+  ] as const)("names %s in its check", async (effect, released, merged) => {
+    const w = world(released, merged);
+    await w.state();
+
+    expect(await w.check()).toEqual({
+      status: 200,
+      body: {
+        confirmation: expect.any(String),
+        withdrawal: { type: "categories", effect },
+      },
+    });
   });
 
   it("brings back a file removed by hand", async () => {

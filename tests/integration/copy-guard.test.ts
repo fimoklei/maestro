@@ -344,6 +344,34 @@ describe("copy guard", () => {
     expect(findOffenders(root)).toEqual([]);
   });
 
+  it("checks every copy catalogue's texts for retired words, not its labels", () => {
+    plant(
+      "packages/web/src/harness/withdraw-copy.copy.md",
+      [
+        "# harness/withdraw-copy.ts",
+        "",
+        "## Body · refreshed clone",
+        "",
+        "Maestro refreshed your clone.",
+        "",
+        "## Notice",
+        "",
+        "- Heading: Couldn't withdraw",
+        "- Body: Nothing was fetched.",
+        "",
+      ].join("\n"),
+    );
+    plant(
+      "packages/web/src/harness/import-prompts-copy.copy.md",
+      "# harness/import-prompts-copy.ts\n\n## Confirm · one prompt\n\nImport prompt\n\n## Confirm · one prompt undoes newer changes\n\nImport prompt · 1 undoes newer changes\n",
+    );
+
+    expect(findOffenders(root)).toEqual([
+      "packages/web/src/harness/withdraw-copy.copy.md:5: refreshed",
+      "packages/web/src/harness/withdraw-copy.copy.md:10: fetched",
+    ]);
+  });
+
   it("refuses You can in a detail pane's paragraph, which names its foot control", () => {
     const sentence =
       'export const a = "You can update this target to v1.2.0.";\nexport const b = "You can\'t undo this.";\n';

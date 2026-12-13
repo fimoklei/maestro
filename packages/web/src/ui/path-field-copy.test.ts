@@ -1,51 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { chooserNotice } from "./path-field-copy";
 
 const refusal = (code: string) => new HttpError(409, "unused", code);
 
+const CODES = ["chooser-failed", "chooser-busy", "chooser-unavailable"];
+
+const notice = (error: unknown) => {
+  const shown = chooserNotice(error);
+  if (shown === null) throw new Error("Expected a chooser notice");
+  return shown;
+};
+
+const CATALOGUE: readonly CopyExample[] = [
+  ...CODES.map(
+    (code): CopyExample => [
+      `Folder chooser notice · ${code}`,
+      notice(refusal(code)),
+    ],
+  ),
+  [
+    "Folder chooser notice · failure no code covers",
+    notice(new TypeError("fetch failed")),
+  ],
+];
+
 describe("folder chooser notices", () => {
-  it.each([
-    [
-      "chooser-failed",
-      {
-        level: "error",
-        label: "Folder chooser didn't work",
-        message: "The field didn't change. Type or paste the folder path.",
-      },
-    ],
-    [
-      "chooser-busy",
-      {
-        level: "error",
-        label: "Folder chooser already open",
-        message:
-          "The field didn't change. Choose the folder in the open chooser.",
-      },
-    ],
-    [
-      "chooser-unavailable",
-      {
-        level: "error",
-        label: "No folder chooser on this computer",
-        message: "The field didn't change. Type or paste the folder path.",
-      },
-    ],
-  ])("%s", (code, notice) => {
-    expect(chooserNotice(refusal(code))).toEqual({
-      ...notice,
-      detail: undefined,
-    });
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 
-  it("states a failure no code covers", () => {
-    expect(chooserNotice(new TypeError("fetch failed"))).toEqual({
-      level: "error",
-      label: "Folder chooser didn't open",
-      message:
-        "The field didn't change. Select Browse to try again, or type the folder path.",
-      detail: undefined,
-    });
+  it("states every chooser failure as an error", () => {
+    for (const error of [
+      ...CODES.map(refusal),
+      new TypeError("fetch failed"),
+    ]) {
+      expect(chooserNotice(error)?.level).toBe("error");
+    }
   });
 
   it("says nothing without a failure", () => {

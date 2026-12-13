@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { CANCEL, CLOSE } from "./dialog-copy";
 
+const CATALOGUE: readonly CopyExample[] = [
+  ["Leave control · before the action", CANCEL],
+  ["Leave control · after the action", CLOSE],
+];
+
 describe("Dialog copy", () => {
-  it("names the leave control before and after the action", () => {
-    expect(CANCEL).toBe("Cancel");
-    expect(CLOSE).toBe("Close");
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
   });
 });

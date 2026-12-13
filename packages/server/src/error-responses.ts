@@ -284,6 +284,7 @@ export const withdrawErrorResponses: ErrorTable<WithdrawError> = {
   "branch-by-other": { status: 409 },
   "commit-email-missing": { status: 409 },
   "branch-authors-unknown": { status: 409 },
+  "confirmation-stale": { status: 409 },
   "replace-failed": { status: 500 },
   "close-failed": { status: 502 },
   "branch-delete-failed": { status: 502 },

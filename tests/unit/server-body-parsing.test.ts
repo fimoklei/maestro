@@ -39,7 +39,7 @@ describe("POST body parsing", () => {
     message:
       "Nothing was withdrawn. Reload the page, then withdraw the proposal again.",
     detail:
-      'The request carries a type, a name and a pull-request number or null: { type: "skill" | "prompt", name: string, number: number | null }, or the categories list and a number or null: { type: "categories", number: number | null }.',
+      'The request carries a type, a name, a pull-request number or null and the effect it was confirmed against: { type: "skill" | "prompt", name: string, number: number | null, effect: "deleted" | "replaced" | "put-back" | "unchanged" }, or the categories list and a number or null: { type: "categories", number: number | null }.',
   };
 
   const PROMPT_CHECK_SHAPE = {
@@ -117,7 +117,11 @@ describe("POST body parsing", () => {
     { path: "/api/harness/promote/deletion", body: { seenRemoteTree: "t" } },
     { path: "/api/harness/primitive/delete", body: { seenWorkingTree: "t" } },
     { path: "/api/harness/primitive/restore", body: { seenHeadCommit: "c" } },
-    { path: "/api/harness/primitive/discard", body: { seenRemoteTree: "t" } },
+    {
+      path: "/api/harness/primitive/discard",
+      body: { seenRemoteTree: "t", effect: "replaced" },
+    },
+    { path: "/api/harness/primitive/discard/check", body: {} },
     { path: "/api/harness/proposal/create", body: {} },
     { path: "/api/harness/proposal/reopen", body: { number: 7 } },
     { path: "/api/harness/proposal/withdraw", body: { number: 7 } },
@@ -143,10 +147,52 @@ describe("POST body parsing", () => {
   it("passes a withdrawal with a null number through to the use case", async () => {
     const res = await makeApp().request(
       "/api/harness/proposal/withdraw",
-      post(JSON.stringify({ type: "skill", name: "tdd", number: null })),
+      post(
+        JSON.stringify({
+          type: "skill",
+          name: "tdd",
+          number: null,
+          effect: "replaced",
+        }),
+      ),
     );
 
     expect(await res.json()).not.toMatchObject({ error: "invalid-body" });
+  });
+
+  it.each([
+    ["names no effect", {}],
+    ["names a null effect", { effect: null }],
+  ])("refuses a skill withdrawal that %s", async (_case, effect) => {
+    const res = await makeApp().request(
+      "/api/harness/proposal/withdraw",
+      post(
+        JSON.stringify({ type: "skill", name: "tdd", number: null, ...effect }),
+      ),
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid-body" });
+  });
+
+  it.each([
+    ["names no effect", {}],
+    ["names an effect Discard change never has", { effect: "deleted" }],
+  ])("refuses a discard that %s", async (_, effect) => {
+    const res = await makeApp().request(
+      "/api/harness/primitive/discard",
+      post(
+        JSON.stringify({
+          type: "skill",
+          name: "tdd",
+          seenRemoteTree: "t",
+          ...effect,
+        }),
+      ),
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid-body" });
   });
 
   it.each([

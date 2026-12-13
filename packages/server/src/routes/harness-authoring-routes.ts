@@ -29,6 +29,7 @@ import {
   connectBodySchema,
   DELETION_BODY,
   DISCARD_BODY,
+  DISCARD_CHECK_BODY,
   deletionBodySchema,
   discardBodySchema,
   IMPORT_PROMPTS_BODY,
@@ -172,12 +173,26 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     const result = await deps.discard.execute(
       refOf(body.data),
       body.data.seenRemoteTree,
+      body.data.effect,
     );
     if (!result.ok) {
       const { status } = discardErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
     return c.json({ name: result.name });
+  });
+
+  app.post("/api/harness/primitive/discard/check", async (c) => {
+    const body = await parseBody(c, primitiveRefBodySchema, DISCARD_CHECK_BODY);
+    if (!body.ok) {
+      return body.response;
+    }
+    const result = await deps.discard.check(refOf(body.data));
+    if (!result.ok) {
+      const { status } = discardErrorResponses[result.error];
+      return c.json({ error: result.error }, status);
+    }
+    return c.json({ effect: result.effect });
   });
 
   app.post("/api/harness/release/withdraw/check", async (c) => {
@@ -194,7 +209,10 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
       const { status } = releaseWithdrawalErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
-    return c.json({ confirmation: result.confirmation });
+    return c.json({
+      confirmation: result.confirmation,
+      withdrawal: result.withdrawal,
+    });
   });
 
   app.post("/api/harness/release/withdraw", async (c) => {
@@ -264,7 +282,11 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     }
     return proposalResponse(
       c,
-      await deps.proposals.withdraw(subjectOf(body.data), body.data.number),
+      await deps.proposals.withdraw(
+        subjectOf(body.data),
+        body.data.number,
+        "effect" in body.data ? body.data.effect : "unchanged",
+      ),
       withdrawErrorResponses,
     );
   });
@@ -278,12 +300,12 @@ export function registerHarnessAuthoringRoutes(app: Hono, deps: Deps) {
     if (!body.ok) {
       return body.response;
     }
-    const result = await deps.proposals.unproposedFiles(refOf(body.data));
+    const result = await deps.proposals.checkWithdrawal(refOf(body.data));
     if (!result.ok) {
       const { status } = proposalErrorResponses[result.error];
       return c.json({ error: result.error }, status);
     }
-    return c.json({ files: result.files });
+    return c.json({ files: result.files, effect: result.effect });
   });
 
   app.post("/api/harness/import/skills/check", async (c) => {

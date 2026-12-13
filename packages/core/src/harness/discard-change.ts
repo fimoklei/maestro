@@ -5,6 +5,7 @@ import type { PrimitiveRef } from "./harness-primitive";
 import { inspectPrimitiveEntry } from "./harness-primitive-dir";
 import type { HarnessStages } from "./harness-stages";
 import type { HarnessGitPort, WorktreeAmbiguity } from "./read-harness-state";
+import { type ReplaceEffect, replaceEffect } from "./replace-effect";
 import {
   type ReplaceDeps,
   type ReplaceOutcome,
@@ -27,6 +28,30 @@ export type DiscardChangeError =
 export type DiscardChangeResult =
   | { ok: true; name: string }
   | { ok: false; error: DiscardChangeError };
+
+export type DiscardEffect = Extract<ReplaceEffect, "replaced">;
+
+type DiscardCheckError = Exclude<
+  DiscardChangeError,
+  "confirmation-stale" | "discard-in-progress" | "discard-failed"
+>;
+
+export type DiscardCheckResult =
+  | { ok: true; effect: DiscardEffect }
+  | { ok: false; error: DiscardCheckError };
+
+type DiscardRead =
+  | {
+      ok: true;
+      rowTree: string | null;
+      nextReleaseTree: string | undefined;
+      commit: string;
+      atCommit: NonNullable<
+        Awaited<ReturnType<HarnessGitPort["readPrimitives"]>>
+      >;
+      effect: ReplaceEffect | null;
+    }
+  | { ok: false; error: DiscardCheckError };
 
 const DISCARD_ERROR: Record<
   Exclude<ReplaceOutcome, "replaced">,
@@ -60,9 +85,27 @@ export class DiscardChange {
     this.deps = deps;
   }
 
+  async check(ref: PrimitiveRef): Promise<DiscardCheckResult> {
+    if (!isValidSkillSlug(ref.name)) {
+      return { ok: false, error: "invalid-skill" };
+    }
+    const root = await this.deps.resolveRoot();
+    if (root === undefined) {
+      return { ok: false, error: "not-configured" };
+    }
+    const read = await this.read(root, ref);
+    if (!read.ok) {
+      return read;
+    }
+    return read.effect === "replaced"
+      ? { ok: true, effect: read.effect }
+      : { ok: false, error: "nothing-to-discard" };
+  }
+
   async execute(
     ref: PrimitiveRef,
     seenRemoteTree: string,
+    seenEffect: DiscardEffect,
   ): Promise<DiscardChangeResult> {
     if (!isValidSkillSlug(ref.name)) {
       return { ok: false, error: "invalid-skill" };
@@ -72,7 +115,7 @@ export class DiscardChange {
       return { ok: false, error: "not-configured" };
     }
     const run = await this.deps.locks.run(root, () =>
-      this.discard(root, ref, seenRemoteTree),
+      this.discard(root, ref, seenRemoteTree, seenEffect),
     );
     return run.ok ? run.value : { ok: false, error: "discard-in-progress" };
   }
@@ -81,7 +124,31 @@ export class DiscardChange {
     root: string,
     ref: PrimitiveRef,
     seenRemoteTree: string,
+    seenEffect: DiscardEffect,
   ): Promise<DiscardChangeResult> {
+    const read = await this.read(root, ref);
+    if (!read.ok) {
+      return read;
+    }
+    if (
+      read.rowTree !== seenRemoteTree ||
+      read.nextReleaseTree !== seenRemoteTree ||
+      read.effect !== seenEffect
+    ) {
+      return { ok: false, error: "confirmation-stale" };
+    }
+    const replaced = await replaceFromCommit(this.deps, {
+      root,
+      commit: read.commit,
+      atCommit: read.atCommit,
+      refs: [ref],
+    });
+    return replaced === "replaced"
+      ? { ok: true, name: ref.name }
+      : { ok: false, error: DISCARD_ERROR[replaced] };
+  }
+
+  private async read(root: string, ref: PrimitiveRef): Promise<DiscardRead> {
     const ambiguity = await this.deps.git.readWorktreeAmbiguity(root);
     if (ambiguity !== null) {
       return { ok: false, error: ambiguity };
@@ -107,9 +174,6 @@ export class DiscardChange {
     if (row?.status !== "not-yet-proposed" || row.change === "deletion") {
       return { ok: false, error: "nothing-to-discard" };
     }
-    if (row.remoteTree !== seenRemoteTree) {
-      return { ok: false, error: "confirmation-stale" };
-    }
 
     const commit = (await this.deps.git.readFacts(root)).defaultBranchCommit;
     const atCommit =
@@ -117,25 +181,21 @@ export class DiscardChange {
     if (commit === null || atCommit === null) {
       return { ok: false, error: "no-answer" };
     }
-    const hash = atCommit.find(isRef)?.hash;
-    if (hash !== seenRemoteTree) {
-      return { ok: false, error: "confirmation-stale" };
-    }
 
     if (entry.kind === "unreadable") {
       return { ok: false, error: "destination-unreadable" };
     }
-    if (entry.kind === "absent") {
-      return { ok: false, error: "nothing-to-discard" };
-    }
-    const replaced = await replaceFromCommit(this.deps, {
-      root,
+    const held = atCommit.find(isRef);
+    return {
+      ok: true,
+      rowTree: row.remoteTree,
+      nextReleaseTree: held?.hash,
       commit,
       atCommit,
-      refs: [ref],
-    });
-    return replaced === "replaced"
-      ? { ok: true, name: ref.name }
-      : { ok: false, error: DISCARD_ERROR[replaced] };
+      effect: replaceEffect({
+        nextRelease: held !== undefined,
+        clone: entry.kind === "plain",
+      }),
+    };
   }
 }

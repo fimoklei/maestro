@@ -3,6 +3,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import { WITHDRAW_CHECK_FAILED_NOTICE, withdrawBody } from "./dialog-copy";
 import {
   installHarnessHooks,
   RELEASED,
@@ -50,21 +52,96 @@ describe("withdrawing a proposal", () => {
       within(dialog).getByRole("button", { name: "Withdraw proposal" }),
     );
 
-  it("states that the folder, the pull request and the branch all go", async () => {
-    stubHarnessServer({ read: { body: IN_REVIEW } });
+  it.each(["deleted", "replaced", "put-back", "unchanged"] as const)(
+    "states the text for the effect the check returned: %s",
+    async (effect) => {
+      stubHarnessServer({
+        read: { body: IN_REVIEW },
+        withdrawCheck: { body: { files: [], effect } },
+      });
+      renderHarness();
+
+      const dialog = await openWithdrawal();
+
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent(
+          plainText(withdrawBody("skill", effect, true).changes),
+        ),
+      );
+    },
+  );
+
+  it("states the clone stays as it is where nothing in the clone changes", async () => {
+    stubHarnessServer({
+      read: { body: IN_REVIEW },
+      withdrawCheck: { body: { files: [], effect: "unchanged" } },
+    });
     renderHarness();
 
     const dialog = await openWithdrawal();
 
-    expect(dialog).toHaveTextContent(
-      "This replaces the skill folder in your clone with its copy in the next release, closes the pull request and deletes the proposal branch. You can't recover your changes.",
+    const { stays } = withdrawBody("skill", "unchanged", true);
+    expect(
+      await within(dialog).findByText(sentence(plainText(stays ?? ""))),
+    ).toBeVisible();
+  });
+
+  it("sends the effect it showed with the withdrawal", async () => {
+    const proposals: { action: string; body: Record<string, unknown> }[] = [];
+    stubHarnessServer({
+      read: { body: IN_REVIEW },
+      withdrawCheck: { body: { files: [], effect: "deleted" } },
+      proposals,
+    });
+    renderHarness();
+    const dialog = await openWithdrawal();
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Withdraw proposal" }),
+      ).not.toHaveAttribute("aria-disabled", "true"),
     );
+
+    await confirm(dialog);
+
+    await waitFor(() =>
+      expect(proposals).toEqual([
+        {
+          action: "withdraw",
+          body: { type: "skill", name: "tdd", number: 45, effect: "deleted" },
+        },
+      ]),
+    );
+  });
+
+  it("refuses with Confirmation out of date when the effect changed", async () => {
+    stubHarnessServer({
+      read: { body: IN_REVIEW },
+      proposal: { body: { error: "confirmation-stale" }, status: 409 },
+    });
+    renderHarness();
+    const dialog = await openWithdrawal();
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Withdraw proposal" }),
+      ).not.toHaveAttribute("aria-disabled", "true"),
+    );
+
+    await confirm(dialog);
+
+    expect(
+      await within(dialog).findByText("Confirmation out of date"),
+    ).toBeVisible();
   });
 
   it("lists the files whose changes were never proposed", async () => {
     stubHarnessServer({
       read: { body: IN_REVIEW },
-      withdrawCheck: { body: { files: ["SKILL.md", "references/notes.md"] } },
+      withdrawCheck: {
+        body: {
+          files: ["SKILL.md", "references/notes.md"],
+          effect: "replaced",
+        },
+      },
     });
     renderHarness();
 
@@ -91,7 +168,9 @@ describe("withdrawing a proposal", () => {
       ).not.toHaveAttribute("aria-disabled", "true"),
     );
     expect(within(dialog).queryByText("Changes not yet proposed")).toBeNull();
-    expect(within(dialog).queryByText("Changes not checked")).toBeNull();
+    expect(
+      within(dialog).queryByText(WITHDRAW_CHECK_FAILED_NOTICE.label),
+    ).toBeNull();
   });
 
   it("holds the withdrawal until the file check answers", async () => {
@@ -100,7 +179,7 @@ describe("withdrawing a proposal", () => {
     stubHarnessServer({
       read: { body: IN_REVIEW },
       withdrawCheck: {
-        body: { files: [] },
+        body: { files: [], effect: "replaced" },
         heldUntil: new Promise<void>((resolve) => (answer = resolve)),
       },
       proposals,
@@ -120,7 +199,7 @@ describe("withdrawing a proposal", () => {
     );
   });
 
-  it("warns, keeps the action enabled and still withdraws, when the files could not be compared", async () => {
+  it("blocks the withdrawal and names the recovery when the check failed", async () => {
     const proposals: { action: string; body: Record<string, unknown> }[] = [];
     stubHarnessServer({
       read: { body: IN_REVIEW },
@@ -132,23 +211,16 @@ describe("withdrawing a proposal", () => {
     const dialog = await openWithdrawal();
 
     expect(
-      await within(dialog).findByText("Changes not checked"),
+      await within(dialog).findByText(WITHDRAW_CHECK_FAILED_NOTICE.label),
     ).toBeVisible();
     expect(dialog).toHaveTextContent(
-      "Withdrawing the proposal discards any change you made after proposing. To keep your changes, copy them outside your clone first.",
+      plainText(WITHDRAW_CHECK_FAILED_NOTICE.message),
     );
     expect(
       within(dialog).getByRole("button", { name: "Withdraw proposal" }),
-    ).not.toHaveAttribute("aria-disabled");
+    ).toHaveAttribute("aria-disabled", "true");
     await confirm(dialog);
-    await waitFor(() =>
-      expect(proposals).toEqual([
-        {
-          action: "withdraw",
-          body: { type: "skill", name: "tdd", number: 45 },
-        },
-      ]),
-    );
+    expect(proposals).toEqual([]);
   });
 
   it("closes the dialog and confirms the withdrawal in a toast once the row is gone", async () => {
@@ -213,8 +285,10 @@ describe("withdrawing a proposal", () => {
 
       const dialog = await openWithdrawal();
 
-      expect(dialog).toHaveTextContent(
-        "This replaces the skill folder in your clone with its copy in the next release and deletes the proposal branch. You can't recover your changes.",
+      await waitFor(() =>
+        expect(dialog).toHaveTextContent(
+          plainText(withdrawBody("skill", "replaced", false).changes),
+        ),
       );
       expect(within(dialog).queryByText("Pull request")).toBeNull();
     });
@@ -234,7 +308,12 @@ describe("withdrawing a proposal", () => {
         expect(proposals).toEqual([
           {
             action: "withdraw",
-            body: { type: "skill", name: "tdd", number: null },
+            body: {
+              type: "skill",
+              name: "tdd",
+              number: null,
+              effect: "replaced",
+            },
           },
         ]),
       );
@@ -246,7 +325,7 @@ describe("withdrawing a proposal", () => {
     it("lists the files whose changes were never proposed", async () => {
       stubHarnessServer({
         read: { body: MISSING },
-        withdrawCheck: { body: { files: ["SKILL.md"] } },
+        withdrawCheck: { body: { files: ["SKILL.md"], effect: "replaced" } },
       });
       renderHarness();
 

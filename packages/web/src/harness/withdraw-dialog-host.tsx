@@ -1,8 +1,9 @@
 import type { PrimitiveRef } from "@maestro/core";
+import { useQuery } from "@tanstack/react-query";
 import type { WithdrawTarget } from "./harness-dialogs";
-import { proposalTargetOf, useWithdrawCheck } from "./use-harness";
+import { harnessChecks, proposalTargetOf } from "./use-harness";
 import type { useHarnessPresses } from "./use-harness-presses";
-import { type UnproposedCheck, WithdrawDialog } from "./withdraw-dialog";
+import { type WithdrawCheck, WithdrawDialog } from "./withdraw-dialog";
 
 type HostProps = {
   target: WithdrawTarget;
@@ -15,27 +16,30 @@ type HostProps = {
 export function WithdrawDialogHost(props: HostProps) {
   const { type, name } = props.target;
   return type === "categories" ? (
-    <Confirm {...props} unproposed={{ kind: "read", files: [] }} />
+    <Confirm
+      {...props}
+      check={{ kind: "read", files: [], effect: "unchanged" }}
+    />
   ) : (
     <CheckedWithdrawDialog {...props} primitive={{ type, name }} />
   );
 }
 
-// Reads the files the withdrawal would lose while the confirmation stands.
+// Reads what the withdrawal would do while the confirmation stands.
 function CheckedWithdrawDialog({
   primitive,
   ...props
 }: HostProps & { primitive: PrimitiveRef }) {
-  const check = useWithdrawCheck(primitive);
+  const check = useQuery(harnessChecks.withdraw(primitive));
   return (
     <Confirm
       {...props}
-      unproposed={
+      check={
         check.isPending
           ? { kind: "checking" }
           : check.isError
             ? { kind: "failed" }
-            : { kind: "read", files: check.data.files }
+            : { kind: "read", ...check.data }
       }
     />
   );
@@ -45,27 +49,30 @@ function Confirm({
   target,
   write,
   onClose,
-  unproposed,
-}: HostProps & { unproposed: UnproposedCheck }) {
+  check,
+}: HostProps & { check: WithdrawCheck }) {
   return (
     <WithdrawDialog
       type={target.type}
       name={target.name}
-      change={target.change}
       branch={target.branch}
       number={target.number}
-      unproposed={unproposed}
+      check={check}
       onClose={onClose}
-      onConfirm={() =>
+      onConfirm={() => {
+        if (check.kind !== "read") {
+          return;
+        }
         write.run(
           {
             action: "withdraw",
             ...proposalTargetOf(target),
             number: target.number,
+            ...(target.type === "categories" ? {} : { effect: check.effect }),
           },
           { onSuccess: onClose },
-        )
-      }
+        );
+      }}
       withdrawing={write.phase === "running"}
       withdrawError={write.failure}
     />

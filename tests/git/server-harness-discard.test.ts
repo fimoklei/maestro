@@ -25,7 +25,14 @@ describe("Discard change over HTTP", { timeout: 40_000 }, () => {
     app.request("/api/harness/primitive/discard", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ type: "skill", ...body }),
+      body: JSON.stringify({ type: "skill", effect: "replaced", ...body }),
+    });
+
+  const check = (app: HarnessStagesApp, name: string) =>
+    app.request("/api/harness/primitive/discard/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "skill", name }),
     });
 
   const trees = async () => {
@@ -81,6 +88,29 @@ describe("Discard change over HTTP", { timeout: 40_000 }, () => {
     );
     const rows = rowsOf((await stages.read(app)).stages.proposal);
     expect(rows.map((row) => row.name)).toEqual(["scratch"]);
+  });
+
+  it("the check states that the discard replaces the folder", async () => {
+    const app = makeApp();
+    await editTdd();
+    await seenRemoteTree(app);
+
+    const response = await check(app, "tdd");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ effect: "replaced" });
+  });
+
+  it("the check finds nothing to discard once the folder is gone from the clone", async () => {
+    const app = makeApp();
+    await editTdd();
+    await seenRemoteTree(app);
+    await rm(folder("tdd"), { recursive: true });
+
+    const response = await check(app, "tdd");
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "nothing-to-discard" });
   });
 
   it.each([

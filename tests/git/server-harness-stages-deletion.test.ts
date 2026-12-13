@@ -137,6 +137,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       const response = await proposalAction(app, "withdraw", {
         name: "tdd",
         number: 45,
+        effect: "put-back",
       });
 
       expect(response.status).toBe(200);

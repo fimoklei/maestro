@@ -4,17 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC = import.meta.dirname;
 
-const UNPINNED_YET = [
-  "deploy-state/hand-made-notice-copy.ts",
-  "deploy-state/linked-notice-copy.ts",
-  "harness/import-notice-copy.ts",
-  "harness/local-deletion-copy.ts",
-  "harness/release-withdrawal-notice-copy.ts",
-  "harness/withdraw-notice-copy.ts",
-  "ui/category-menu-copy.ts",
-  "ui/github-link-copy.ts",
-  "ui/view-options-copy.ts",
-];
+const UNPINNED_YET: readonly string[] = [];
 
 const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((file) => file.split("\\").join("/"))
@@ -24,6 +14,9 @@ const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
 const hasSiblingTest = (file: string) =>
   existsSync(join(SRC, file.replace(/\.ts$/, ".test.ts")));
 
+const hasCatalogue = (file: string) =>
+  existsSync(join(SRC, file.replace(/\.ts$/, ".copy.md")));
+
 describe("copy test contract", () => {
   it("pins every copy module's sentences in a sibling test", () => {
     expect(
@@ -31,6 +24,10 @@ describe("copy test contract", () => {
         (file) => !hasSiblingTest(file) && !UNPINNED_YET.includes(file),
       ),
     ).toEqual([]);
+  });
+
+  it("lists every copy module's texts in a catalogue beside it", () => {
+    expect(copyModules.filter((file) => !hasCatalogue(file))).toEqual([]);
   });
 
   it("drops a module from the unpinned list once it has its test", () => {

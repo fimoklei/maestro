@@ -9,6 +9,7 @@ import {
   type PrimitiveEntryFs,
 } from "./harness-primitive-dir";
 import type { HarnessGitPort } from "./read-harness-state";
+import { type ReplaceEffect, replaceEffect } from "./replace-effect";
 
 export type ReplaceDeps = {
   fs: PrimitiveEntryFs & Pick<FileSystemPort, "ensureDir">;
@@ -28,6 +29,8 @@ type Item = {
   held: boolean;
 };
 
+type Move = Item & { effect: ReplaceEffect };
+
 export async function replaceFromCommit(
   deps: ReplaceDeps,
   {
@@ -46,15 +49,19 @@ export async function replaceFromCommit(
   if (!Array.isArray(located)) {
     return located;
   }
-  const items = located.filter(
-    (item) => item.held || item.entry.kind === "plain",
-  );
-  const staged: { item: Item; staging: string }[] = [];
+  const items = located.flatMap((item): Move[] => {
+    const effect = replaceEffect({
+      nextRelease: item.held,
+      clone: item.entry.kind === "plain",
+    });
+    return effect === null ? [] : [{ ...item, effect }];
+  });
+  const staged: { item: Move; staging: string }[] = [];
   try {
     for (const item of items) {
       const staging = await deps.copyFs.createStagingDir(item.entry.dir);
       staged.push({ item, staging });
-      if (item.held) {
+      if (item.effect !== "deleted") {
         const written = await deps.git.writePrimitiveInto(
           root,
           item.ref,
@@ -74,6 +81,23 @@ export async function replaceFromCommit(
       await deps.copyFs.removePath(staging).catch(() => {});
     }
   }
+}
+
+export async function readReplaceEffect(
+  fs: PrimitiveEntryFs,
+  {
+    root,
+    atCommit,
+    ref,
+  }: { root: string; atCommit: readonly PrimitiveRef[]; ref: PrimitiveRef },
+): Promise<ReplaceEffect | null> {
+  const entry = await inspectPrimitiveEntry(fs, root, ref);
+  return replaceEffect({
+    nextRelease: atCommit.some(
+      (each) => each.type === ref.type && each.name === ref.name,
+    ),
+    clone: entry.kind === "plain",
+  });
 }
 
 async function locate(
@@ -119,7 +143,7 @@ async function locate(
 
 async function swapIn(
   deps: ReplaceDeps,
-  staged: readonly { item: Item; staging: string }[],
+  staged: readonly { item: Move; staging: string }[],
 ): Promise<boolean> {
   const done: [string, string][] = [];
   const move = async (from: string, to: string) => {
@@ -128,10 +152,10 @@ async function swapIn(
   };
   try {
     for (const { item, staging } of staged) {
-      if (item.entry.kind === "plain") {
+      if (item.effect !== "put-back") {
         await move(item.entry.path, join(staging, "discarded"));
       }
-      if (item.held) {
+      if (item.effect !== "deleted") {
         await move(join(staging, primitiveEntry(item.ref)), item.entry.path);
       }
     }

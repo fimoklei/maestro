@@ -19,6 +19,7 @@ import { ToastHost } from "../ui/toast";
 import { HarnessView } from "./harness-view";
 import { rowWords } from "./item-words";
 import { stageRow as row } from "./stage-row-fixture";
+import type { ReleaseWithdrawalChecked } from "./use-harness";
 
 export { row };
 
@@ -174,6 +175,7 @@ export function stubHarnessServer(options: {
   restores?: Record<string, unknown>[];
   discard?: { body: unknown; status?: number };
   discards?: Record<string, unknown>[];
+  discardCheck?: { body: unknown; status?: number };
   proposal?: { body: unknown; status?: number };
   proposals?: { action: string; body: Record<string, unknown> }[];
   // Withdraw proposal's file check; no files by default.
@@ -229,8 +231,14 @@ export function stubHarnessServer(options: {
         return jsonResponse(plan.body, plan.status);
       }
       if (url === "/api/harness/release/withdraw/check") {
+        const categories = JSON.parse(String(init?.body)).type === "categories";
         const check = options.releaseWithdrawalCheck ?? {
-          body: { confirmation: "token-1" },
+          body: {
+            confirmation: "token-1",
+            withdrawal: categories
+              ? { type: "categories", effect: "reverts" }
+              : { type: "skill", effect: "reverts", pendingProposal: "edit" },
+          } satisfies ReleaseWithdrawalChecked,
         };
         await check.heldUntil;
         return jsonResponse(check.body, check.status);
@@ -247,7 +255,9 @@ export function stubHarnessServer(options: {
         return jsonResponse(back.body, back.status);
       }
       if (url === "/api/harness/proposal/withdraw/check") {
-        const check = options.withdrawCheck ?? { body: { files: [] } };
+        const check = options.withdrawCheck ?? {
+          body: { files: [], effect: "replaced" },
+        };
         await check.heldUntil;
         return jsonResponse(check.body, check.status);
       }
@@ -301,6 +311,10 @@ export function stubHarnessServer(options: {
           promoted = true;
         }
         return jsonResponse(back.body, back.status);
+      }
+      if (url === "/api/harness/primitive/discard/check") {
+        const check = options.discardCheck ?? { body: { effect: "replaced" } };
+        return jsonResponse(check.body, check.status);
       }
       if (url === "/api/harness/primitive/discard") {
         options.discards?.push(JSON.parse(String(init?.body)));

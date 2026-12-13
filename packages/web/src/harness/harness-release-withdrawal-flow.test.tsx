@@ -3,6 +3,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import {
+  releaseWithdrawalChanges,
+  releaseWithdrawalStays,
+} from "./dialog-copy";
 import {
   harnessRegion,
   installHarnessHooks,
@@ -14,6 +19,7 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import type { ReleaseWithdrawalChecked } from "./use-harness";
 
 installHarnessHooks();
 
@@ -69,7 +75,7 @@ describe("Harness withdraw from release", () => {
     const dialog = await openWithdrawal();
 
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         sentence(
           "This takes the edit to code-review out of the next release on GitHub.",
         ),
@@ -77,9 +83,7 @@ describe("Harness withdraw from release", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        sentence(
-          "The skill in your clone stays as it is. If your clone contains this edit, it moves to Pending proposal. Deployed copies remain unchanged.",
-        ),
+        sentence(plainText(releaseWithdrawalStays("skill", "edit"))),
       ),
     ).toBeVisible();
     await waitFor(() =>
@@ -87,6 +91,67 @@ describe("Harness withdraw from release", () => {
     );
     expect(within(dialog).queryByText("Changes not yet proposed")).toBeNull();
     expect(withdrawals).toEqual([]);
+  });
+
+  it("states the text for the effect its check returned", async () => {
+    stubHarnessServer({
+      read: { body: MERGED },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          withdrawal: {
+            type: "skill",
+            effect: "brings-back",
+            pendingProposal: "deletion",
+          },
+        } satisfies ReleaseWithdrawalChecked,
+      },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    expect(
+      await within(dialog).findByText(
+        sentence(
+          plainText(
+            releaseWithdrawalChanges("code-review", {
+              effect: "brings-back",
+            }),
+          ),
+        ),
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        sentence(plainText(releaseWithdrawalStays("skill", "deletion"))),
+      ),
+    ).toBeVisible();
+  });
+
+  it("states the clone stays as it is where its check finds the clone lacks the change", async () => {
+    stubHarnessServer({
+      read: { body: MERGED },
+      releaseWithdrawalCheck: {
+        body: {
+          confirmation: "token-1",
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: null,
+          },
+        } satisfies ReleaseWithdrawalChecked,
+      },
+    });
+    renderHarness();
+
+    const dialog = await openWithdrawal();
+
+    expect(
+      await within(dialog).findByText(
+        sentence(plainText(releaseWithdrawalStays("skill", null))),
+      ),
+    ).toBeVisible();
   });
 
   it("sends the confirmation it was given, then selects the row under Pending proposal", async () => {
@@ -246,7 +311,14 @@ describe("Harness withdraw from release", () => {
     stubHarnessServer({
       read: { body: MERGED },
       releaseWithdrawalCheck: {
-        body: { confirmation: "token-1" },
+        body: {
+          confirmation: "token-1",
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: "edit",
+          },
+        } satisfies ReleaseWithdrawalChecked,
         heldUntil: new Promise<void>((resolve) => (answer = resolve)),
       },
     });

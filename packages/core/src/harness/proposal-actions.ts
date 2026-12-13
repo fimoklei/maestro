@@ -30,9 +30,11 @@ import type {
   HarnessGitPort,
   WorktreeAmbiguity,
 } from "./read-harness-state";
+import type { WithdrawEffect } from "./replace-effect";
 import {
   type ReplaceDeps,
   type ReplaceOutcome,
+  readReplaceEffect,
   replaceFromCommit,
 } from "./replace-from-commit";
 
@@ -59,14 +61,15 @@ export type WithdrawError =
   | "branch-by-other"
   | "commit-email-missing"
   | "branch-authors-unknown"
+  | "confirmation-stale"
   | "replace-failed"
   | "close-failed"
   | "branch-delete-failed";
 
 export type WithdrawResult = { ok: true } | { ok: false; error: WithdrawError };
 
-export type UnproposedFilesResult =
-  | { ok: true; files: string[] }
+export type WithdrawCheckResult =
+  | { ok: true; files: string[]; effect: WithdrawEffect }
   | { ok: false; error: "invalid-skill" | "not-configured" | "no-answer" };
 
 export type ProposalActionResult =
@@ -187,6 +190,7 @@ export class ProposalActions {
   async withdraw(
     subject: ProposalSubject,
     number: number | null,
+    seenEffect: WithdrawEffect,
   ): Promise<WithdrawResult> {
     if (!hasValidName(subject)) {
       return { ok: false, error: "invalid-skill" };
@@ -196,12 +200,12 @@ export class ProposalActions {
       return { ok: false, error: "not-configured" };
     }
     const run = await this.deps.locks.run(root, () =>
-      this.withdrawAt(root, subject, number),
+      this.withdrawAt(root, subject, number, seenEffect),
     );
     return run.ok ? run.value : { ok: false, error: "withdraw-in-progress" };
   }
 
-  async unproposedFiles(ref: PrimitiveRef): Promise<UnproposedFilesResult> {
+  async checkWithdrawal(ref: PrimitiveRef): Promise<WithdrawCheckResult> {
     if (!isValidSkillSlug(ref.name)) {
       return { ok: false, error: "invalid-skill" };
     }
@@ -209,16 +213,26 @@ export class ProposalActions {
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
+    const head = (await this.deps.git.readFacts(root)).defaultBranchCommit;
+    const atHead =
+      head === null ? null : await this.deps.git.readPrimitives(root, head);
     const files = await this.deps.git.readUnproposedFiles(root, ref);
-    return files === null
-      ? { ok: false, error: "no-answer" }
-      : { ok: true, files };
+    if (atHead === null || files === null) {
+      return { ok: false, error: "no-answer" };
+    }
+    const effect = await readWithdrawEffect(this.deps.fs, {
+      root,
+      atCommit: atHead,
+      ref,
+    });
+    return { ok: true, files, effect };
   }
 
   private async withdrawAt(
     root: string,
     subject: ProposalSubject,
     number: number | null,
+    seenEffect: WithdrawEffect,
   ): Promise<WithdrawResult> {
     const checked = await this.factsAt(root, subject);
     if (!checked.ok) {
@@ -244,6 +258,17 @@ export class ProposalActions {
           : await this.deps.git.readPrimitives(root, head);
     if (head === null || atHead === null) {
       return { ok: false, error: "no-answer" };
+    }
+    const effect =
+      subject.type === "categories"
+        ? "unchanged"
+        : await readWithdrawEffect(this.deps.fs, {
+            root,
+            atCommit: atHead,
+            ref: subject,
+          });
+    if (effect !== seenEffect) {
+      return { ok: false, error: "confirmation-stale" };
     }
     if (number === null) {
       const authorship = await this.deps.git.readAuthoredHere(
@@ -361,6 +386,10 @@ const refusesWithdrawal = (
   }
   return checked.waiting === null ? null : "proposed-by-other";
 };
+
+const readWithdrawEffect = async (
+  ...args: Parameters<typeof readReplaceEffect>
+): Promise<WithdrawEffect> => (await readReplaceEffect(...args)) ?? "unchanged";
 
 const settle = (outcome: {
   ok: boolean;

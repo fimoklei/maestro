@@ -5,10 +5,12 @@ import type {
   StageStatus,
 } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { CHANGE_WORD } from "./change-words";
 import {
+  ALL_RELEASED,
   alsoInWords,
   changeSentence,
   correctionLine,
@@ -17,24 +19,21 @@ import {
   detailSentence,
   harnessCounts,
   JOURNEY_EMPTY,
+  PULL_REQUEST_CARD,
   paneDetailSentence,
   pullRequestState,
   requestedReviewers,
   reviewerLine,
   reviewWord,
+  SELECT_PRIMITIVES,
+  STAGE_NAMES,
   type StageContext,
+  selectAllUnder,
+  selectionBlock,
+  selectRowLabel,
   statusReading,
 } from "./stage-copy";
 import { pullRequest } from "./stage-row-fixture";
-
-describe("the empty Harness", () => {
-  it("says how to begin: import, then propose for review", () => {
-    expect(JOURNEY_EMPTY).toEqual({
-      title: "No changes yet",
-      body: "Import skills or prompts, then propose them for review.",
-    });
-  });
-});
 
 // Contract tests: the words live once, in the copy module and the rendered
 // Harness tests. These prove the rules every reading and sentence keeps.
@@ -327,133 +326,6 @@ describe("Detail sentences", () => {
     }
   });
 
-  it.each<[StageStatus, Partial<HarnessStageRow>, string, string | null]>([
-    [
-      "not-yet-proposed",
-      { waitingOn: "octocat" },
-      "octocat has pull request #45 open for this prompt. Wait until it is merged or closed.",
-      null,
-    ],
-    [
-      "not-yet-proposed",
-      { change: "deletion" },
-      "This prompt is deleted in your clone but still in the next release. Select Propose change to propose the deletion.",
-      null,
-    ],
-    [
-      "not-yet-proposed",
-      { change: "addition" },
-      "This prompt isn't in the next release yet. Select Propose change to send it for review.",
-      null,
-    ],
-    [
-      "new-local-work",
-      { requests: [] },
-      "You edited this prompt after preparing its proposal. Select Update proposal to send the edits.",
-      null,
-    ],
-    [
-      "new-local-work",
-      {},
-      "You edited this prompt after pull request #45. Select Update proposal to send the edits.",
-      null,
-    ],
-    [
-      "changes-requested",
-      { change: "deletion" },
-      "A reviewer asked for changes on the deletion in pull request #45. Make the changes in your clone, then select Update proposal under Pending proposal.",
-      null,
-    ],
-    [
-      "changes-requested",
-      {},
-      "A reviewer asked for changes on pull request #45. Make the changes in your clone, then select Update proposal under Pending proposal.",
-      null,
-    ],
-    [
-      "draft",
-      { change: "deletion" },
-      "Pull request #45 proposes deleting this prompt and is still a draft. Select View pull request to mark it ready for review.",
-      null,
-    ],
-    [
-      "waiting-for-review",
-      { change: "deletion" },
-      "Pull request #45 proposes deleting this prompt and is waiting for a reviewer.",
-      null,
-    ],
-    [
-      "approved-awaiting-merge",
-      { change: "deletion" },
-      "Pull request #45 proposes deleting this prompt and is approved. Select View pull request to merge it.",
-      null,
-    ],
-    [
-      "proposed-by-other",
-      {},
-      "Another contributor has pull request #45 open for this prompt. Wait until it is merged or closed.",
-      null,
-    ],
-    [
-      "not-yet-released",
-      { change: "addition" },
-      "This prompt was added after release v1.4.0. Select Create a release to publish it.",
-      "This prompt is in no release yet. Select Create a release to publish it.",
-    ],
-    [
-      "not-yet-released",
-      { change: "edit" },
-      "This prompt changed after release v1.4.0. Select Create a release to publish it.",
-      "This prompt is in no release yet. Select Create a release to publish it.",
-    ],
-    [
-      "not-yet-released",
-      { change: "rename" },
-      "This prompt was renamed from testing. Select Create a release to publish it.",
-      null,
-    ],
-    [
-      "not-yet-released",
-      { change: "rename", previousName: null },
-      "This prompt was renamed. Select Create a release to publish it.",
-      null,
-    ],
-    [
-      "not-yet-released",
-      { change: "deletion" },
-      "This prompt was deleted after release v1.4.0. Select Create a release to publish the deletion.",
-      "This prompt was deleted. Select Create a release to publish the deletion.",
-    ],
-  ])(
-    "words a prompt's %s row as approved (%o)",
-    (status, over, text, unreleased) => {
-      const prompt = { type: "prompt", name: "pr-review", ...over } as const;
-
-      expect(plainText(detail(status, prompt))).toBe(text);
-      if (unreleased !== null) {
-        expect(
-          plainText(
-            detail(status, prompt, { ...CONTEXT, releasedVersion: null }),
-          ),
-        ).toBe(unreleased);
-      }
-    },
-  );
-
-  it("says a prompt's file is back after its deletion was closed", () => {
-    expect(
-      plainText(
-        detail("proposal-closed", {
-          type: "prompt",
-          change: "deletion",
-          onDisk: true,
-        }),
-      ),
-    ).toBe(
-      "Pull request #45 was closed without merging. The file is back in your clone, so the prompt stays in the Harness.",
-    );
-  });
-
   it("states what a rename was renamed from", () => {
     expect(
       plainText(detail("not-yet-released", { change: "rename" })),
@@ -471,9 +343,11 @@ describe("Detail sentences", () => {
       ),
     );
 
-    expect(sentence).toBe(
-      "Your local copy differs from the next release. Select Propose change to send it for review. Or select Discard change to match the next release.",
-    );
+    expect(
+      [...sentence.matchAll(/[Ss]elect (Propose change|Discard change)/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(["Propose change", "Discard change"]);
   });
 
   // One next action: Restore skill stays in the row menu (#1396).
@@ -598,13 +472,12 @@ describe("Detail sentences", () => {
 
   // The author compares with the next release, never a git branch (#1731).
   it("names the next release it compared against when no proposal exists", () => {
-    expect(
-      plainText(
-        detailSentence(row("pending-proposal", "not-yet-proposed"), CONTEXT),
-      ),
-    ).toBe(
-      "Your local copy differs from the next release. Select Propose change to send it for review.",
+    const sentence = plainText(
+      detailSentence(row("pending-proposal", "not-yet-proposed"), CONTEXT),
     );
+
+    expect(sentence).toContain("the next release");
+    expect(sentence).not.toMatch(/branch/);
   });
 
   it.each([
@@ -662,68 +535,6 @@ describe("the detail pane's sentence", () => {
     row("pending-proposal", status, { requests: [request], ...over });
   const byOther = { ...request, author: "mira", byOther: true };
 
-  it.each<[StageStatus, Partial<HarnessStageRow>, string]>([
-    [
-      "not-yet-proposed",
-      { change: "addition", requests: [] },
-      "This skill isn't in the next release yet. Select Propose change.",
-    ],
-    [
-      "not-yet-proposed",
-      { change: "addition", requests: [], type: "prompt" },
-      "This prompt isn't in the next release yet. Select Propose change.",
-    ],
-    [
-      "not-yet-proposed",
-      { requests: [], remoteTree: "remote-tdd" },
-      "Your local copy differs from the next release. Select Propose change, or select Discard change to match the next release.",
-    ],
-    [
-      "not-yet-proposed",
-      { requests: [] },
-      "Your local copy differs from the next release. Select Propose change.",
-    ],
-    [
-      "not-yet-proposed",
-      { change: "deletion", requests: [] },
-      "This skill is deleted in your clone but still in the next release. Select Propose change.",
-    ],
-    [
-      "not-yet-proposed",
-      { change: "deletion", requests: [], type: "prompt" },
-      "This prompt is deleted in your clone but still in the next release. Select Propose change.",
-    ],
-    [
-      "new-local-work",
-      {},
-      "You edited this skill after pull request #45. Select Update proposal.",
-    ],
-    [
-      "new-local-work",
-      { requests: [], type: "prompt" },
-      "You edited this prompt after preparing its proposal. Select Update proposal.",
-    ],
-    [
-      "pull-request-missing",
-      { requests: [] },
-      "The proposal branch is on GitHub without a pull request. Select Create pull request.",
-    ],
-    [
-      "proposal-closed",
-      {},
-      "Pull request #45 was closed without merging. Select Reopen proposal.",
-    ],
-    [
-      "proposal-closed",
-      { requests: [byOther] },
-      "mira's pull request #45 was closed without merging. Select Propose change to propose your own change.",
-    ],
-  ])("words a %s row in the pane (%o)", (status, over, text) => {
-    expect(plainText(paneDetailSentence(pane(status, over), CONTEXT))).toBe(
-      text,
-    );
-  });
-
   it.each<[StageStatus, Partial<HarnessStageRow>]>([
     ["not-yet-proposed", { change: "addition", requests: [] }],
     ["not-yet-proposed", { requests: [] }],
@@ -747,11 +558,11 @@ describe("the detail pane's sentence", () => {
       requests: [byOther],
     });
 
-    for (const sentence of [detailSentence, paneDetailSentence]) {
-      expect(plainText(sentence(deletion, CONTEXT))).toBe(
-        "mira's pull request #45 was closed without merging. Select View pull request.",
-      );
-    }
+    const sentence = plainText(detailSentence(deletion, CONTEXT));
+
+    expect(plainText(paneDetailSentence(deletion, CONTEXT))).toBe(sentence);
+    expect(sentence).toMatch(/Select View pull request\.$/);
+    expect(sentence).not.toMatch(/Propose change/);
   });
 
   it("names the numbered link the menu shows when the closed deletion has several requests", () => {
@@ -763,11 +574,10 @@ describe("the detail pane's sentence", () => {
       ],
     });
 
-    for (const sentence of [detailSentence, paneDetailSentence]) {
-      expect(plainText(sentence(deletion, CONTEXT))).toBe(
-        "mira's pull request #45 was closed without merging. Select View pull request #45.",
-      );
-    }
+    const sentence = plainText(detailSentence(deletion, CONTEXT));
+
+    expect(plainText(paneDetailSentence(deletion, CONTEXT))).toBe(sentence);
+    expect(sentence).toMatch(/Select View pull request #45\.$/);
   });
 
   it.each<[StageStatus, Partial<HarnessStageRow>]>([
@@ -866,18 +676,16 @@ describe("deployed copies line", () => {
 // A merged change waiting for release is corrected, not withdrawn, when only
 // its content is wrong (#1685).
 describe("correction line", () => {
-  it("tells the reader to edit the prompt on a Pending release prompt row", () => {
-    expect(
-      correctionLine(
-        row("pending-release", "not-yet-released", { type: "prompt" }),
-      ),
-    ).toBe("To correct this change, edit the prompt.");
-  });
-
-  it("names the deployed copy and Import local edits on a Pending release skill row", () => {
-    expect(correctionLine(row("pending-release", "not-yet-released"))).toBe(
-      "To correct this change, edit the deployed copy. Then select Import local edits on Deploy-state.",
+  it("states a correction of its own on a Pending release prompt row and skill row", () => {
+    const prompt = correctionLine(
+      row("pending-release", "not-yet-released", { type: "prompt" }),
     );
+    const skill = correctionLine(row("pending-release", "not-yet-released"));
+
+    expect(prompt).not.toBeNull();
+    expect(skill).not.toBeNull();
+    expect(prompt).not.toEqual(skill);
+    expect(skill).toContain("select Import local edits");
   });
 
   it("says nothing on a deleted prompt, which offers no Edit prompt", () => {
@@ -988,9 +796,9 @@ describe("harnessCounts", () => {
         "pending-release",
       ]),
     ).toEqual([
-      { word: "Pending review", count: 1, family: "attention" },
+      { word: STAGE_NAMES["pending-review"], count: 1, family: "attention" },
       {
-        word: "Pending release",
+        word: STAGE_NAMES["pending-release"],
         count: 2,
         family: "attention",
         gate: true,
@@ -999,104 +807,286 @@ describe("harnessCounts", () => {
   });
 });
 
-// Approved and drafted sentences for the categories list, as exact strings.
-describe("the Categories row", () => {
+describe("the stage copy catalogue", () => {
+  const TYPES = [
+    { type: "skill", name: "tdd" },
+    {
+      type: "prompt",
+      name: "pr-review",
+      path: ".maestro/prompts/pr-review.md",
+      branch: "maestro/prompt.pr-review",
+    },
+  ] as const;
+  const STAGES = Object.keys(STAGE_NAMES) as HarnessStage[];
+  const byOther = { ...request, author: "mira", byOther: true };
+  const unreleased = { ...CONTEXT, releasedVersion: null };
+
+  const sentences = (
+    label: string,
+    shown: HarnessStageRow,
+    context: StageContext = CONTEXT,
+  ): CopyExample[] => {
+    const card = detailSentence(shown, context);
+    const pane = paneDetailSentence(shown, context);
+    return [
+      [`Status card · ${label}`, card],
+      ...(plainText(pane) === plainText(card)
+        ? []
+        : [[`Detail pane · ${label}`, pane] as CopyExample]),
+    ];
+  };
+
+  const stageOf = (status: StageStatus): HarnessStage =>
+    status === "not-yet-released"
+      ? "pending-release"
+      : status === "not-yet-proposed" || status === "new-local-work"
+        ? "pending-proposal"
+        : "pending-review";
+
+  const ownRows = TYPES.flatMap((item) =>
+    OWN_STATUSES.flatMap((status) =>
+      CHANGES.flatMap((change) =>
+        sentences(
+          `${item.type} · ${status} · ${change}`,
+          row(stageOf(status), status, {
+            ...item,
+            change,
+            requests: [request],
+            previousName: "testing",
+          }),
+        ),
+      ),
+    ),
+  );
+
+  const specialRows = TYPES.flatMap((item) => {
+    const at = (
+      status: StageStatus,
+      over: Partial<HarnessStageRow>,
+    ): HarnessStageRow =>
+      row(stageOf(status), status, { ...item, requests: [request], ...over });
+    return [
+      ...sentences(
+        `${item.type} · not-yet-proposed · edit · next release holds a copy`,
+        at("not-yet-proposed", { requests: [], remoteTree: "remote-tree" }),
+      ),
+      ...sentences(
+        `${item.type} · new-local-work · no pull request yet`,
+        at("new-local-work", { requests: [] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · edit · another contributor's`,
+        at("proposal-closed", { requests: [byOther] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · another contributor's`,
+        at("proposal-closed", { change: "deletion", requests: [byOther] }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · another contributor's, two pull requests`,
+        at("proposal-closed", {
+          change: "deletion",
+          requests: [
+            byOther,
+            { ...pullRequest(44), author: "mira", byOther: true },
+          ],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · proposal-closed · deletion · back in the clone`,
+        at("proposal-closed", { change: "deletion", onDisk: true }),
+      ),
+      ...sentences(
+        `${item.type} · multiple-pull-requests · two`,
+        at("multiple-pull-requests", {
+          requests: [request, pullRequest(46)],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · multiple-pull-requests · three`,
+        at("multiple-pull-requests", {
+          requests: [request, pullRequest(46), pullRequest(47)],
+        }),
+      ),
+      ...sentences(
+        `${item.type} · waiting on another contributor`,
+        at("not-yet-proposed", { waitingOn: "octocat" }),
+      ),
+      ...sentences(
+        `${item.type} · proposed-by-other`,
+        at("proposed-by-other", {}),
+      ),
+      ...sentences(
+        `${item.type} · not-yet-released · rename · old name unknown`,
+        at("not-yet-released", { change: "rename", previousName: null }),
+      ),
+      ...(["addition", "edit", "deletion"] as const).flatMap((change) =>
+        sentences(
+          `${item.type} · not-yet-released · ${change} · no release yet`,
+          at("not-yet-released", { change }),
+          unreleased,
+        ),
+      ),
+    ];
+  });
+
   const list = (status: StageStatus, over: Partial<HarnessStageRow> = {}) =>
-    row("pending-review", status, {
+    row(stageOf(status), status, {
       type: "categories",
       name: "Categories",
       requests: [request],
       ...over,
     });
 
-  it.each<[HarnessChange, string]>([
-    [
-      "addition",
-      "This change adds Harness categories to github.com/acme/harness.",
-    ],
-    [
-      "edit",
-      "This change replaces the Harness categories in github.com/acme/harness.",
-    ],
-    [
-      "deletion",
-      "This change deletes the Harness categories from github.com/acme/harness.",
-    ],
-  ])("states a %s of the list", (change, text) => {
-    expect(
-      plainText(
-        changeSentence(list("waiting-for-review", { change }), CONTEXT),
+  const listRows: CopyExample[] = [
+    ...(
+      ["changes-requested", "pull-request-missing", "proposal-closed"] as const
+    ).flatMap((status) => sentences(`categories · ${status}`, list(status))),
+    ...sentences(
+      "categories · proposal-closed · another contributor's",
+      list("proposal-closed", { requests: [byOther] }),
+    ),
+    ...sentences(
+      "categories · proposed-by-other",
+      list("proposed-by-other", { waitingOn: "mira" }),
+    ),
+    ...(["addition", "edit", "deletion"] as const).flatMap((change) => [
+      ...sentences(
+        `categories · not-yet-released · ${change}`,
+        list("not-yet-released", { change }),
       ),
-    ).toBe(text);
-  });
+      ...sentences(
+        `categories · not-yet-released · ${change} · no release yet`,
+        list("not-yet-released", { change }),
+        unreleased,
+      ),
+    ]),
+  ];
 
-  it.each<[StageStatus, Partial<HarnessStageRow>, string]>([
+  const CATALOGUE: readonly CopyExample[] = [
+    ...STAGES.map(
+      (stage): CopyExample => [`Stage name · ${stage}`, STAGE_NAMES[stage]],
+    ),
+    ["All released", ALL_RELEASED],
+    ["Empty Harness title", JOURNEY_EMPTY.title],
+    ["Empty Harness body", JOURNEY_EMPTY.body],
+    ...ALL_STATUSES.map(
+      (status): CopyExample => [
+        `Status · ${status}`,
+        statusReading(row(stageOf(status), status)).word,
+      ],
+    ),
     [
-      "changes-requested",
-      {},
-      "A reviewer asked for changes on pull request #45. To send your current categories, open Categories in Settings and select Update pull request.",
+      "Status · waiting on a named contributor",
+      statusReading(
+        row("pending-proposal", "not-yet-proposed", {
+          waitingOn: "octocat",
+        }),
+      ).word,
+    ],
+    ...[...TYPES, { type: "categories", name: "Categories" } as const].flatMap(
+      (item) =>
+        CHANGES.map(
+          (change): CopyExample => [
+            `Change sentence · ${item.type} · ${change}`,
+            changeSentence(
+              row("pending-review", "waiting-for-review", {
+                ...item,
+                change,
+                previousName: "testing",
+              }),
+              CONTEXT,
+            ),
+          ],
+        ),
+    ),
+    [
+      "Change sentence · skill · rename · old name unknown",
+      changeSentence(
+        row("pending-review", "waiting-for-review", { change: "rename" }),
+        CONTEXT,
+      ),
+    ],
+    ...ownRows,
+    ...specialRows,
+    ...listRows,
+    ["Select all rows", SELECT_PRIMITIVES],
+    ...STAGES.map(
+      (stage): CopyExample => [
+        `Select all under · ${stage}`,
+        selectAllUnder(stage),
+      ],
+    ),
+    ...TYPES.map(
+      (item): CopyExample => [
+        `Select a row · ${item.type}`,
+        selectRowLabel(item),
+      ],
+    ),
+    [
+      "Row not selectable · waiting on another contributor",
+      selectionBlock(
+        row("pending-proposal", "not-yet-proposed", {
+          waitingOn: "octocat",
+          requests: [request],
+        }),
+      ) ?? "",
     ],
     [
-      "pull-request-missing",
-      { requests: [] },
-      "The proposal branch is on GitHub without a pull request. To create one, open Categories in Settings and select Create pull request.",
+      "Reviewer line",
+      reviewerLine(
+        row("pending-review", "waiting-for-review", {
+          reviewers: [
+            { kind: "user", login: "octocat" },
+            { kind: "team", slug: "acme/reviewers" },
+          ],
+        }),
+      ) ?? "",
+    ],
+    ...Object.entries(PULL_REQUEST_CARD).map(
+      ([fact, word]): CopyExample => [`Pull request card · ${fact}`, word],
+    ),
+    ...ALL_STATUSES.flatMap((status): CopyExample[] => {
+      const state = pullRequestState(row("pending-review", status));
+      const review = reviewWord(row("pending-review", status));
+      return [
+        ...(state === null
+          ? []
+          : [[`Pull request state · ${status}`, state] as CopyExample]),
+        ...(review === null
+          ? []
+          : [[`Review · ${status}`, review] as CopyExample]),
+      ];
+    }),
+    [
+      "Deployed copies line",
+      deployedCopiesLine(row("pending-proposal", "not-yet-proposed")) ?? "",
+    ],
+    ...TYPES.map(
+      (item): CopyExample => [
+        `Correction line · ${item.type}`,
+        correctionLine(row("pending-release", "not-yet-released", item)) ?? "",
+      ],
+    ),
+    [
+      "Also in · one stage",
+      crossStageLine(
+        row("pending-review", "waiting-for-review", {
+          alsoIn: ["pending-proposal"],
+        }),
+      ) ?? "",
     ],
     [
-      "proposal-closed",
-      {},
-      "Pull request #45 was closed without merging. To propose your current categories as a new pull request, open Categories in Settings and select Create pull request.",
+      "Also in · two stages",
+      crossStageLine(
+        row("pending-review", "waiting-for-review", {
+          alsoIn: ["pending-proposal", "pending-release"],
+        }),
+      ) ?? "",
     ],
-    [
-      "proposal-closed",
-      { requests: [{ ...pullRequest(46), author: "mira", byOther: true }] },
-      "mira's pull request #46 was closed without merging. To propose your own categories, open Categories in Settings and select Create pull request.",
-    ],
-    [
-      "proposed-by-other",
-      { waitingOn: "mira", requests: [pullRequest(46)] },
-      "mira has pull request #46 open for the Harness categories. Wait until it is merged or closed.",
-    ],
-  ])("says what a %s list waits for", (status, over, text) => {
-    expect(plainText(detailSentence(list(status, over), CONTEXT))).toBe(text);
-  });
+  ];
 
-  it.each<[HarnessChange, string | null, string]>([
-    [
-      "addition",
-      "v1.4.0",
-      "The Harness categories were added after release v1.4.0. Select Create a release to publish them.",
-    ],
-    [
-      "addition",
-      null,
-      "The Harness categories are in no release yet. Select Create a release to publish them.",
-    ],
-    [
-      "edit",
-      null,
-      "The Harness categories are in no release yet. Select Create a release to publish them.",
-    ],
-    [
-      "edit",
-      "v1.4.0",
-      "The Harness categories changed after release v1.4.0. Select Create a release to publish the change.",
-    ],
-    [
-      "deletion",
-      "v1.4.0",
-      "The Harness categories were deleted after release v1.4.0. Select Create a release to publish the deletion.",
-    ],
-  ])(
-    "says a %s of the list waits for a release after %s",
-    (change, releasedVersion, text) => {
-      const pending = row("pending-release", "not-yet-released", {
-        type: "categories",
-        name: "Categories",
-        change,
-      });
-      expect(
-        plainText(detailSentence(pending, { ...CONTEXT, releasedVersion })),
-      ).toBe(text);
-    },
-  );
+  it("renders every variant as its catalogue lists it", async () => {
+    await expectCopyCatalogue(CATALOGUE);
+  });
 });

@@ -23,7 +23,8 @@ import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
 import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
 import { DeletionDialog, type DeletionMode } from "./harness/deletion-dialog";
-import { DiscardDialog } from "./harness/discard-dialog";
+import { CLONE_CHECKING } from "./harness/dialog-copy";
+import { type DiscardCheck, DiscardDialog } from "./harness/discard-dialog";
 import { EditPromptDialog } from "./harness/edit-prompt-dialog";
 import type { ImportRow } from "./harness/import-checklist-groups";
 import type { PromptFileRefusal } from "./harness/import-prompts-copy";
@@ -40,10 +41,7 @@ import {
 } from "./harness/release-withdrawal-dialog";
 import { RestoreDialog } from "./harness/restore-dialog";
 import type { ImportChecklist } from "./harness/use-import-checklist";
-import {
-  type UnproposedCheck,
-  WithdrawDialog,
-} from "./harness/withdraw-dialog";
+import { type WithdrawCheck, WithdrawDialog } from "./harness/withdraw-dialog";
 import { RegisterRepositoryDialog } from "./registry/register-repository-dialog";
 import {
   renderRepositories,
@@ -189,17 +187,32 @@ const releaseWithdrawalDialog = (
   />
 );
 
+const discardDialog = (
+  check: DiscardCheck,
+  over: { running?: boolean; onClose?: () => void } = {},
+) => (
+  <DiscardDialog
+    type="skill"
+    name="research"
+    path=".apm/skills/research"
+    check={check}
+    onClose={over.onClose ?? vi.fn()}
+    onConfirm={vi.fn()}
+    discarding={over.running ?? false}
+    discardError={null}
+  />
+);
+
 const withdrawDialog = (
-  unproposed: UnproposedCheck,
+  check: WithdrawCheck,
   over: { running?: boolean; onClose?: () => void } = {},
 ) => (
   <WithdrawDialog
     type="skill"
     name="research"
-    change="edit"
     branch="maestro/research"
     number={45}
-    unproposed={unproposed}
+    check={check}
     onClose={over.onClose ?? vi.fn()}
     onConfirm={vi.fn()}
     withdrawing={over.running ?? false}
@@ -756,21 +769,19 @@ const ON_DIALOG: Row[] = [
   {
     file: "harness/discard-dialog.tsx",
     heading: "Discard change for research",
-    render: ({ running, onClose }) => (
-      <DiscardDialog
-        type="skill"
-        name="research"
-        path=".apm/skills/research"
-        onClose={onClose}
-        onConfirm={vi.fn()}
-        discarding={running}
-        discardError={null}
-      />
-    ),
+    render: ({ running, onClose }) =>
+      discardDialog({ kind: "read", effect: "replaced" }, { running, onClose }),
     changed: null,
     emptyForm: null,
-    loading: null,
-    loadFailed: null,
+    loading: {
+      line: CLONE_CHECKING,
+      render: () => discardDialog({ kind: "checking" }),
+    },
+    loadFailed: () =>
+      discardDialog({
+        kind: "refused",
+        notice: FAILED,
+      }),
     notices: [],
   },
   {
@@ -891,23 +902,26 @@ const ON_DIALOG: Row[] = [
     file: "harness/withdraw-dialog.tsx",
     heading: "Withdraw proposal for research",
     render: ({ running, onClose }) =>
-      withdrawDialog({ kind: "read", files: [] }, { running, onClose }),
+      withdrawDialog(
+        { kind: "read", files: [], effect: "replaced" },
+        { running, onClose },
+      ),
     changed: null,
     emptyForm: null,
     loading: {
       line: "Checking for changes not yet proposed…",
       render: () => withdrawDialog({ kind: "checking" }),
     },
-    // A failed check warns; the withdrawal stays possible.
-    loadFailed: null,
+    loadFailed: () => withdrawDialog({ kind: "failed" }),
     notices: [
       {
         label: "Changes not yet proposed",
-        render: () => withdrawDialog({ kind: "read", files: ["SKILL.md"] }),
-      },
-      {
-        label: "Changes not checked",
-        render: () => withdrawDialog({ kind: "failed" }),
+        render: () =>
+          withdrawDialog({
+            kind: "read",
+            files: ["SKILL.md"],
+            effect: "replaced",
+          }),
       },
     ],
   },
@@ -915,7 +929,17 @@ const ON_DIALOG: Row[] = [
     file: "harness/release-withdrawal-dialog.tsx",
     heading: "Withdraw research from release",
     render: ({ running, onClose }) =>
-      releaseWithdrawalDialog({ kind: "read" }, { running, onClose }),
+      releaseWithdrawalDialog(
+        {
+          kind: "read",
+          withdrawal: {
+            type: "skill",
+            effect: "reverts",
+            pendingProposal: "edit",
+          },
+        },
+        { running, onClose },
+      ),
     changed: null,
     emptyForm: null,
     loading: {
