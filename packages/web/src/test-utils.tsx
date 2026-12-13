@@ -121,6 +121,15 @@ export async function chooseDeployTarget(
 }
 
 /** Opens a pane foot's ⋯, where the items besides the primary and the edit item sit (#1744). */
+export async function openRowMenu(name: string) {
+  await userEvent.click(
+    await within(await screen.findByRole("grid")).findByRole("button", {
+      name: `Actions for ${name}`,
+    }),
+  );
+  return within(await screen.findByRole("menu"));
+}
+
 export async function openFootMenu(pane: HTMLElement, name: string) {
   await userEvent.click(
     within(pane).getByRole("button", { name: `Actions for ${name}` }),

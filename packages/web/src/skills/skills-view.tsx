@@ -29,6 +29,7 @@ import {
   UP_TO_DATE,
 } from "../inventory/skill-status";
 import { filterByName } from "../inventory/type-filter";
+import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { RegisteredRepo } from "../registry/use-registry";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
@@ -222,6 +223,10 @@ export function SkillsView({
     const status = skillStatus(rollup);
     const deployments = skillDeployments(primitive.name, targets);
     const removable = bulkRemoveTargets(primitive.name, targets).length;
+    const deployItem = { action: "deploy" as const, label: DEPLOY_SKILL };
+    const categoryItems = category.offered
+      ? [{ action: "category" as const, label: SET_CATEGORY }]
+      : [];
     return {
       ...primitive,
       status,
@@ -229,15 +234,15 @@ export function SkillsView({
       deployments,
       unreadable: Boolean(rollup.unreadable),
       readAge: skillReadAge(primitive.name, targets, now),
+      waiting: waiting.get(primitive.name) ?? null,
       category: category.categoryOf(primitive.name),
       // The pane's foot holds these same items (#1065). The removal is offered only
       // from two targets, or it would repeat a target row's own (#422). It counts
       // what the removal covers: global is one target, whatever its tools (#1436).
       actions: [
-        { action: "deploy", label: DEPLOY_SKILL },
-        ...(category.offered
-          ? [{ action: "category" as const, label: SET_CATEGORY }]
-          : []),
+        ...(deletionWaits(waiting.get(primitive.name))
+          ? [...categoryItems, deployItem]
+          : [deployItem, ...categoryItems]),
         ...(removable >= 2
           ? [
               {
@@ -431,7 +436,7 @@ export function SkillsView({
           <>
             <SkillDetailPane
               primitive={row}
-              waiting={waiting.get(row.name) ?? null}
+              waiting={row.waiting}
               rollup={rollup}
               latestRelease={latestRelease}
               deployments={row.deployments}

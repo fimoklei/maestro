@@ -1,7 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { FactList, FactRow } from "./fact-list";
 import { HoverCard } from "./hover-card";
-import { type Copy, plainText } from "./phrase";
+import { type Copy, plainText, withoutLinks } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { StatusBadge } from "./status-badge";
 import type { StatusReading } from "./status-reading";
@@ -63,7 +63,7 @@ export function DataTableCard({
               <div key={index}>{line}</div>
             ) : (
               <p key={plainText(line)} className="m-0 text-gray-12">
-                <PhraseText copy={line} />
+                <PhraseText copy={withoutLinks(line)} />
               </p>
             ),
           )}

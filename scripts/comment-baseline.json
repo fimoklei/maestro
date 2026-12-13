@@ -589,7 +589,7 @@
   "packages/web/src/ui/toast.stories.tsx": 2,
   "packages/web/src/ui/toast.tsx": 4,
   "packages/web/src/ui/tooltip.stories.tsx": 1,
-  "packages/web/src/ui/tooltip.tsx": 10,
+  "packages/web/src/ui/tooltip.tsx": 9,
   "packages/web/src/ui/use-detail-pane-focus.ts": 8,
   "packages/web/src/ui/use-dismiss.test.tsx": 1,
   "packages/web/src/ui/use-dismiss.ts": 10,

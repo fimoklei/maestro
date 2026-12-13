@@ -14,6 +14,7 @@ import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
 import {
   jsonResponse,
   noCategories,
+  openRowMenu,
   renderWithQuery,
   sentence,
 } from "../test-utils";
@@ -201,5 +202,56 @@ describe("a prompt whose deletion is proposed but not merged", () => {
     );
     expect(pane.queryByText("Stage")).toBeNull();
     expect(pane.queryByText("Change")).toBeNull();
+  });
+});
+
+describe("Edit prompt on a prompt whose deletion waits", () => {
+  it.each([
+    ["Pending proposal", PROPOSAL],
+    ["Pending review", REVIEW],
+  ] as const)(
+    "under %s, leaves the row menu and shows disabled at the foot",
+    async (_stage, harness) => {
+      renderPanel(harness);
+      const pane = await openPane();
+      await waitFor(() =>
+        expect(paneFacts(pane)).toContainEqual(["Change", "Deletion"]),
+      );
+
+      expect(pane.getByRole("button", { name: "Edit prompt" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      const menu = await openRowMenu("standup");
+      expect(
+        menu.getByRole("menuitem", { name: "Copy prompt" }),
+      ).toBeInTheDocument();
+      expect(menu.queryByRole("menuitem", { name: "Edit prompt" })).toBeNull();
+    },
+  );
+
+  it("stays offered while only an edit waits under Pending proposal", async () => {
+    renderPanel(
+      withStages(RELEASED, {
+        proposal: [
+          row("pending-proposal", "standup", "not-yet-proposed", {
+            type: "prompt",
+            change: "edit",
+          }),
+        ],
+      }),
+    );
+    const pane = await openPane();
+    await waitFor(() =>
+      expect(paneFacts(pane)).toContainEqual(["Latest release", "v0.5.0"]),
+    );
+
+    expect(
+      pane.getByRole("button", { name: "Edit prompt" }),
+    ).not.toHaveAttribute("aria-disabled");
+    const menu = await openRowMenu("standup");
+    expect(
+      menu.getByRole("menuitem", { name: "Edit prompt" }),
+    ).toBeInTheDocument();
   });
 });
