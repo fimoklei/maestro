@@ -68,6 +68,9 @@
                 "importNames": ["exec", "execSync"],
                 "message": "Start a process with execFile or spawn and an args array."
               },
+              "fuse.js": {
+                "message": "Search through searchRows in ui/search-rows.ts."
+              },
               "child_process": {
                 "message": "Import node:child_process."
               }
@@ -129,6 +132,29 @@
                   },
                   "child_process": {
                     "message": "Start a process through runProcess or runProcessBytes in process/run-process.ts."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/web/src/ui/search-rows.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": {
+                    "importNames": ["exec", "execSync"],
+                    "message": "Start a process with execFile or spawn and an args array."
+                  },
+                  "child_process": {
+                    "message": "Import node:child_process."
                   }
                 }
               }

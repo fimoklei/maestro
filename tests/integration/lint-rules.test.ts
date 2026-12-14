@@ -84,6 +84,17 @@ describe("lint rules", () => {
     expect(lint("packages/server/src/probe.ts", source)).not.toContain(message);
   });
 
+  it("lets only the search module import fuse.js", () => {
+    const message = "Search through searchRows in ui/search-rows.ts.";
+    const source = 'import Fuse from "fuse.js";\nexport const f = Fuse;\n';
+
+    expect(lint("packages/web/src/skills/probe.ts", source)).toContain(message);
+    expect(lint("packages/web/src/ui/probe.ts", source)).toContain(message);
+    expect(lint("packages/web/src/ui/search-rows.ts", source)).not.toContain(
+      message,
+    );
+  });
+
   it("refuses the hover card outside the shared building blocks", () => {
     const source =
       'import { HoverCard } from "../ui/hover-card";\nexport const h = HoverCard;\n';
