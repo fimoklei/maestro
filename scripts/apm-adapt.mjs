@@ -126,6 +126,21 @@ export function evidenceMarkdown(fixtures) {
   ].join("\n");
 }
 
+const BRIEF_PLACEHOLDERS = [
+  "VERSION",
+  "FROM",
+  "EVIDENCE",
+  "SOURCE_DIFF",
+  "SUMMARY",
+];
+
+export function briefFor(template, env) {
+  return BRIEF_PLACEHOLDERS.reduce((brief, name) => {
+    if (!env[name]) throw new Error(`the brief needs ${name}`);
+    return brief.replaceAll(`$${name}`, env[name]);
+  }, template);
+}
+
 export function pullBody({ version, summary, evidence, runUrl, bump }) {
   const head = [
     `Adapts Maestro to apm ${version}, held on #${bump}. Made by the apm agent from [this run](${runUrl}); merge or close it.`,
@@ -459,6 +474,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, ...rest] = process.argv.slice(2);
   if (mode === "find" && rest.length === 0) find();
   else if (mode === "prepare" && rest.length === 4) prepare(...rest);
+  else if (mode === "brief" && rest.length === 1)
+    process.stdout.write(briefFor(readFileSync(rest[0], "utf8"), process.env));
   else if (mode === "open" && rest.length === 3) open(...rest);
   else {
     console.error(
