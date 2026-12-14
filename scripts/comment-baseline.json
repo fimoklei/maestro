@@ -285,7 +285,7 @@
   "packages/web/src/inventory/skill-deployments.ts": 17,
   "packages/web/src/inventory/skill-status.test.ts": 6,
   "packages/web/src/inventory/skill-status.ts": 6,
-  "packages/web/src/inventory/type-filter.ts": 4,
+  "packages/web/src/inventory/type-filter.ts": 2,
   "packages/web/src/inventory/use-connect-inventory.ts": 8,
   "packages/web/src/inventory/use-deploy-skill.ts": 11,
   "packages/web/src/inventory/use-inventory.test.tsx": 2,

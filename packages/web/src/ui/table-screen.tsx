@@ -26,6 +26,7 @@ import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
+import type { SearchHit } from "./search-rows";
 import { StatusRegion } from "./status-region";
 import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
@@ -54,8 +55,8 @@ type TableScreenBase<T extends RowData> = {
   rereading: boolean;
   /** Skeleton rows on a first read, before any row is known. */
   firstReadRows: number;
-  /** The screen's own narrowing, such as a search; an open pane survives it. */
-  shown?: (row: T) => boolean;
+  /** What `searchRows` found, or null with an empty search box; an open pane survives it. */
+  search?: SearchHit<T>[] | null;
   /** Rows carry a checkbox for a bulk action. */
   selection?: DataTableProps<T>["selection"];
   /** Read-only rows under a row, such as Global's folders. */
@@ -108,7 +109,7 @@ export function TableScreen<T extends RowData>({
   band,
   rereading,
   firstReadRows,
-  shown,
+  search = null,
   view,
   selection,
   subRows,
@@ -125,8 +126,10 @@ export function TableScreen<T extends RowData>({
   const getTriggerElement = useCallback(() => gridRef.current, []);
   const { openId, open } = state;
 
+  const found =
+    search === null ? null : new Set(search.map((hit) => rowId(hit.row)));
   const visible = rows.filter(
-    (row) => (shown?.(row) ?? true) && (view?.shown(row) ?? true),
+    (row) => (found?.has(rowId(row)) ?? true) && (view?.shown(row) ?? true),
   );
   const openRow =
     pane === undefined

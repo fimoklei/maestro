@@ -314,7 +314,12 @@ function Grove({
         columns={TREE_COLUMNS}
         rowId={(row) => row.name}
         groups={BY_GROVE}
-        shown={(row) => !hidden(row)}
+        search={rows
+          .filter((row) => !hidden(row))
+          .map((row) => ({
+            row,
+            marked: { name: null, description: null, category: null },
+          }))}
         pane={(row, frame) => (
           <DetailPane
             title={row.name}

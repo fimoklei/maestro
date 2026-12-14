@@ -309,6 +309,47 @@ describe("SkillsView — band 2", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("finds a skill by a word from its description or its category", async () => {
+    stubPendingFetch();
+    renderView({
+      assignments: [{ type: "skill", name: "tdd", category: "Planning" }],
+      categoryNames: ["Planning"],
+    });
+    const search = screen.getByRole("searchbox", { name: "Search Skills" });
+
+    await userEvent.type(search, "terse");
+    expect(
+      within(grid()).getByRole("gridcell", { name: "caveman" }),
+    ).toBeInTheDocument();
+    expect(within(grid()).queryByRole("gridcell", { name: "tdd" })).toBeNull();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "planning");
+    expect(
+      within(grid()).getByRole("gridcell", { name: "tdd" }),
+    ).toBeInTheDocument();
+    expect(
+      within(grid()).queryByRole("gridcell", { name: "caveman" }),
+    ).toBeNull();
+  });
+
+  it("finds a skill by its description while Display hides Description", async () => {
+    stubPendingFetch();
+    renderView();
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "terse",
+    );
+
+    expect(dataRowNames()).toEqual(["caveman"]);
+  });
+
   it("tells the user when the search matches no skills", async () => {
     stubPendingFetch();
     renderView();

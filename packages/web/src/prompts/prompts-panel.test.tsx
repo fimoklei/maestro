@@ -574,3 +574,45 @@ describe("PromptsPanel — Name not valid", () => {
     expect(factValue("Prompts")).toBe("1 of 2");
   });
 });
+
+describe("PromptsPanel — search", () => {
+  it("finds a prompt by a word from its description and counts it as X of N", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "yesterday",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "standup" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("gridcell", { name: "pr-review" })).toBeNull();
+    expect(factValue("Prompts")).toBe("1 of 2");
+  });
+
+  it("finds a prompt by its description while Display hides Description", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+    await user.click(screen.getByRole("button", { name: "Display" }));
+    await user.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await user.keyboard("{Escape}");
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "pull request",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "pr-review" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("gridcell", { name: "standup" })).toBeNull();
+  });
+});

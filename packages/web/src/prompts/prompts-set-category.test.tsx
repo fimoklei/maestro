@@ -68,6 +68,26 @@ describe("Set category on Prompts", () => {
     expect(categoryFact(review)).toHaveTextContent("No category");
   });
 
+  it("finds a prompt by its category name in the search box", async () => {
+    stubServer({
+      assignments: [{ type: "prompt", name: "standup", category: "Planning" }],
+    });
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "standup" });
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "planing",
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("gridcell", { name: "pr-review" })).toBeNull(),
+    );
+    expect(
+      screen.getByRole("gridcell", { name: "standup" }),
+    ).toBeInTheDocument();
+  });
+
   // #1744: the foot shows Copy prompt and Edit prompt; the rest sit behind ⋯.
   it("puts Set category first behind the pane foot's ⋯", async () => {
     stubServer();

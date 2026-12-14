@@ -22,7 +22,6 @@ import {
   inClone,
 } from "../inventory/clone-reading";
 import { PaneDeletion } from "../inventory/pane-deletion";
-import { filterByName } from "../inventory/type-filter";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
 import {
@@ -52,6 +51,7 @@ import { type Reading, readFreshness, useFreshnessLine } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
 import { named, phrase } from "../ui/phrase";
+import { searchRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
 import { TableScreen } from "../ui/table-screen";
 import { type ReadFailure, useTableScreen } from "../ui/use-table-screen";
@@ -313,10 +313,9 @@ export function PromptsView({
     [],
   );
 
-  const matched = new Set(filterByName(rows, query).map((row) => row.name));
-  const searched = (row: PromptRow) => matched.has(row.name);
-  const shownNames = rows
-    .filter((row) => searched(row) && view.shown(row))
+  const search = searchRows(rows, query);
+  const shownNames = (search?.map((hit) => hit.row) ?? rows)
+    .filter((row) => view.shown(row))
     .map((row) => row.name);
   const shownCount = shownNames.length;
   const reread = rereadLabel(screen.name);
@@ -380,7 +379,7 @@ export function PromptsView({
         rows={rows}
         columns={columns}
         rowId={(row) => row.name}
-        shown={searched}
+        search={search}
         view={view}
         noMatch={view.filterCount > 0 ? NO_FILTER_MATCH : NO_SEARCH_MATCH}
         empty={{
