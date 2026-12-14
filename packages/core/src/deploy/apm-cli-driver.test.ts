@@ -521,6 +521,23 @@ describe("ApmCliDriver.removeSkill", () => {
     ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
   });
 
+  it("classifies the floor apm's uninstall stop over a linked tool folder", async () => {
+    const stoppedOutput = [
+      "[>] Uninstalling 1 package...",
+      "[+] fimoklei/maestro-test-harness - found in apm.yml",
+      "[x] Uninstall stopped: apm.lock.yaml records paths APM does not manage:",
+      "[x]   - .claude/skills/tdd",
+      "[x]   - .claude/skills/tdd/SKILL.md",
+      "[i] Restore apm.lock.yaml from version control or run 'apm install' to repair it, then retry; no APM writes were made.",
+    ].join("\n");
+    const { run } = rejectingRun({ stdout: stoppedOutput });
+    const driver = new ApmCliDriver({ run });
+
+    await expect(
+      driver.removeSkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
+    ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
+  });
+
   it("fails closed when apm kept an edited file and aborted part-way", async () => {
     const { run } = fakeRun(uninstallRetainedEditOutput);
     const driver = new ApmCliDriver({ run });

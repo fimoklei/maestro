@@ -42,15 +42,21 @@ const INSTALL_FAILURE_SIGNALS = [
   /some requested packages were skipped/,
 ];
 
+const SYMLINKED_PATH_COMPONENT_PHRASE =
+  "refusing deployment through a symlinked path component";
+
 const LINKED_DESTINATION_PHRASES = [
   "unsafe skill destination",
-  "refusing deployment through a symlinked path component",
+  "is a symlink -- refusing to deploy",
+  SYMLINKED_PATH_COMPONENT_PHRASE,
 ];
 
 const UNMANAGED_CONFLICT_PHRASE = "conflicts with unmanaged file";
 
-const UNINSTALL_LINKED_PHRASE =
-  "uninstall stopped: apm.lock.yaml records paths apm does not manage";
+const UNINSTALL_LINKED_PHRASES = [
+  "uninstall stopped: apm.lock.yaml records paths apm does not manage",
+  SYMLINKED_PATH_COMPONENT_PHRASE,
+];
 
 const UNINSTALL_SUCCESS_MARKER = /uninstall complete: removed \d+ packages?\b/;
 
@@ -200,7 +206,7 @@ export class ApmCliDriver implements ApmDriverPort {
     }
     const output = outputOf(outcome);
     if (!removeSucceeded(output)) {
-      return normalizeCommandOutput(output).includes(UNINSTALL_LINKED_PHRASE)
+      return uninstallMetLink(output)
         ? { ok: false, reason: "destination-symlinked" }
         : { ok: false };
     }
@@ -308,6 +314,11 @@ function removeSucceeded(output: string): boolean {
     UNINSTALL_SUCCESS_MARKER.test(haystack) &&
     !UNINSTALL_INCOMPLETE_SIGNALS.some((signal) => signal.test(haystack))
   );
+}
+
+function uninstallMetLink(output: string): boolean {
+  const haystack = normalizeCommandOutput(output);
+  return UNINSTALL_LINKED_PHRASES.some((phrase) => haystack.includes(phrase));
 }
 
 function removedSelectedProfileOnly(outcome: ProcessOutcome): boolean {

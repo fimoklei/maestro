@@ -1,3 +1,6 @@
+[!] A new version of APM is available: 0.40.2 (current: 0.39.4)
+Run 'apm self-update' to update the APM CLI binary.
+
 [*] Created apm.yml
 [i] Targets set: claude, codex (persisted to apm.yml)
 [*] Validating 1 package...
@@ -7,4 +10,4 @@
 [x] Refusing deployment through a symlinked path component: .claude/skills. Replace the symlink with a regular directory or remove it, then retry.
 [i] Run with --verbose for detailed diagnostics
 [i] Removed apm.yml created by the failed install.
-[x] Install failed after 0.2s.
+[x] Install failed after 0.3s.

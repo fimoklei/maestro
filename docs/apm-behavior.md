@@ -16,13 +16,22 @@ On an apm upgrade it is re-verified and rewritten section by section per
 `docs/agents/apm-upgrade.md` — sections are replaced, never appended to with
 version deltas; `git log` on this file is the version history.
 
-The last re-run (#1991): the real-apm canaries, the integration suite and every fixture
-captured by a single command, plus hand measurements in a sandbox `HOME`
-for the claims no fixture holds, and a diff of the source-read functions
-against the previous apm. The sections that rest on the retired `apm-spike-833`
-repository (mid-install failure) were **not** re-run byte for byte; the
-root-package canary covers their contracts on the `ceiling`, and their measurements
-still read as 0.29.0's.
+The last re-run (0.39.4, by the apm agent): CI re-captured every fixture taken
+by a single command on the `ceiling`, and the apm source was diffed from
+`sourceRead` to the `ceiling`. The functions that diff touches were re-read
+and are marked "re-read on 0.39.4" below. The rest of the "(source)" claims
+still read as of `sourceRead`. No hand measurement was made on 0.39.4: the
+hand-measured claims still carry the version they were measured on. The
+sections that rest on the retired `apm-spike-833` repository (mid-install
+failure) were **not** re-run byte for byte; the root-package canary covers
+their contracts on the `ceiling`, and their measurements still read as
+0.29.0's.
+
+Since 0.39.4's captures, a capture made while a newer apm is released opens
+with `[!] A new version of APM is available: <new> (current: <old>)`,
+`Run 'apm self-update' to update the APM CLI binary.` and a blank line, on
+stdout. The banner matches no signal phrase and no table row. It is inert
+for every parser.
 
 Two grades of evidence back these claims, and they re-verify differently:
 
@@ -57,7 +66,8 @@ With `CI` set and a lockfile present, apm installs as `--frozen`
 (`[i] CI is set and apm.lock.yaml exists: installing as --frozen`): a bare
 `apm install -g` after a switch of `CLAUDE_CONFIG_DIR` then fails because the
 lockfile does not record the new folder's files (measured on Ubuntu 24.04,
-#1993). The fixture capture unsets `CI`.
+#1993). The fixture capture unsets `CI`. On 0.39.4 every frozen refusal's
+remedy names `apm install --no-frozen` (source, `core/remediation.py`).
 
 ### Reference grammar
 
@@ -103,9 +113,11 @@ The deploy path must not trust the exit code:
    never at `install`. The message goes to **stderr**, stdout stays empty.
    It carries apm's two fixed phrases, `Authentication failed` and `No token
    available`; only these classify auth-required. git's own passthrough line
-   on 0.38.1 (`fatal: Authentication failed for '<url>'`) carries the first
-   phrase too, so it classifies the same way; never match the env hints, and
-   never echo the matched text (`security.md`). A nonexistent-but-authorized
+   now reads `fatal: could not read Username for 'https://github.com':
+   terminal prompts disabled` (0.39.4: apm runs git with prompts that never
+   answer, source `set_non_answering_prompts`). It no longer carries either
+   phrase; apm's own two phrases still precede it. Never match the env
+   hints or git's line, and never echo the matched text (`security.md`). A nonexistent-but-authorized
    ref produces the same "all probes failed … verify the path and ref" text as
    a missing-auth install, so the install stage cannot distinguish auth from a
    typo'd ref — which is why auth is classified at `view`, where the signal
@@ -118,33 +130,58 @@ The deploy path must not trust the exit code:
    state already up to date`. A failed run ends with `Installation failed …`
    or `Install failed after <t>s.`; an `Installed …` line can still carry
    ` with <n> error(s)` or `; some requested packages were skipped`
-   (source). Every observed failure exits 1 or prints no success line; an
+   (source; `core/command_logger.py` re-read on 0.39.4, which drops only the
+   `Kept user-edited file` cleanup lines). Every observed failure exits 1 or prints no success line; an
    absent success line is failure, fail-closed, regardless of exit code. A
    same-ref re-deploy prints `(already in apm.yml)`, `[+] … (cached)`,
    `|-- (files unchanged)` and the `No changes` line. Fixtures:
    `apm-install-ok.txt`, `apm-install-no-changes.txt`,
    `apm-install-narrowed.txt`, `apm-install-probes-failed.txt`,
    `apm-install-symlink-refused.txt`.
-3. **`Unsafe skill destination '<path>'; refusing deployment.` = a linked
-   destination.** Measured 2026-11-25 and again on 0.39.1 (2026-11-27) for a
-   leaf symlink (`.claude/skills/<name>` → a real folder) and a
-   directory-level symlink (`.claude/skills` → a real folder), per subpath
-   ref and per global root package: the install writes nothing and prints
-   `Install failed after <t>s.`. For the directory-level link the quoted
-   path is the link's target (`real-skills/tdd/SKILL.md`), not
-   `.claude/skills`. A directory-level symlink is **no longer** a working
-   layout. In a consuming repo the same link, its target inside or outside
-   the repo, fails earlier with `Refusing deployment through a symlinked path
-   component: .claude/skills. Replace the symlink with a regular directory or
-   remove it, then retry.` and writes nothing. An uninstall after the folder
-   became a link stops with `Uninstall stopped: apm.lock.yaml records paths
-   APM does not manage:`, one line per recorded path, then `… no APM writes
-   were made.` (0.39.1, 2026-11-27). The driver reads all three phrases as a
-   linked destination. The uninstall phrase can name paths that are no link,
-   so Remove names a link only when Maestro's own check finds one. Fixtures: `apm-install-tool-folder-linked-global.txt`,
-   `apm-install-tool-folder-linked-repo.txt`,
-   `apm-uninstall-tool-folder-linked.txt`.
-   Two other linked shapes crash instead, with `Cannot translate
+3. **A linked destination fails the install, and apm says so in one of three
+   phrases.** Every case below writes nothing.
+   - *Leaf symlink, global subpath ref* (`~/.claude/skills/<name>` → a real
+     folder, `-g`). On 0.39.4 the install resolves the package, prints
+     `[+] <user scope> (local)` and `|-- (files unchanged)`, then a
+     `[x] 1 package failed:` block whose row ends `Failed to integrate
+     primitives from cached package: Skill destination <home>/.claude/skills/<name>
+     is a symlink -- refusing to deploy`. It closes with `Installation failed
+     with 1 error(s) in <t>s. No install transaction changes were committed.`
+     The path is the link itself, written out in full. 0.39.1 printed
+     `Unsafe skill destination 'linked-tdd/SKILL.md'; refusing deployment.`
+     (the link's target) and `Install failed after <t>s.` instead. Fixture: `apm-install-symlink-refused.txt`.
+   - *Directory-level symlink, global root package* (`~/.claude/skills` → a
+     real folder): `Unsafe skill destination '<path>'; refusing deployment.`
+     then `Install failed after <t>s.` The quoted path is the link's target
+     (`real-skills/tdd/SKILL.md`), not `.claude/skills`. Last captured on
+     0.39.1. It is not among the fixtures the 0.39.4 run changed, but its
+     row carries no "verified unchanged" mark either. Fixture:
+     `apm-install-tool-folder-linked-global.txt`.
+   - *Directory-level symlink in a consuming repo*, target inside or outside
+     the repo: `Refusing deployment through a symlinked path component:
+     .claude/skills. Replace the symlink with a regular directory or remove
+     it, then retry.` then `Install failed after <t>s.` (0.39.4). Fixture:
+     `apm-install-tool-folder-linked-repo.txt`.
+   - *Uninstall after the tool folder became a link* (per repo). On 0.39.4
+     it stops with the same `Refusing deployment through a symlinked path
+     component: .claude/skills. …` phrase, after `[x] Error uninstalling
+     packages:`, and names the link. 0.39.1 stopped instead with `Uninstall
+     stopped: apm.lock.yaml records paths APM does not manage:`, one line per
+     recorded path, then `… no APM writes were made.`. That phrase could name
+     paths that are no link. Fixture: `apm-uninstall-tool-folder-linked.txt`.
+
+   A directory-level symlink is **not** a working layout. The driver reads
+   every phrase above, 0.39.1's included (the `floor`), as a linked
+   destination. Remove still names a link only when Maestro's own check finds
+   one. Source, re-read on 0.39.4 (`integration/targets.py::user_scope_link_policy`):
+   at `-g` apm now writes through, and keeps, links the user owns at or below
+   each tool's root folder (a dotfiles-managed `~/.claude`). Project scope
+   still refuses every link. The leaf capture above shows that a link at
+   `~/.claude/skills/<name>` is still refused at `-g`. Which other `-g`
+   links apm now follows is unmeasured.
+
+   Two other linked shapes crashed instead (measured before 0.39.4, not
+   re-run), with `Cannot translate
    PosixPath(…) to a lockfile path: path is outside the project tree … This
    is a bug -- please report it.`: a **dangling** leaf symlink, and a leaf
    symlink under a **per-repo root package**. Neither names the link; the
@@ -311,6 +348,10 @@ deployments:                    # one row per deployed file per deploy root
 - Deploy-state reads `resolved_ref` (version), `virtual_path` (identity +
   name), `package_type` (primitive type) — nothing else. Its Zod schema
   ignores unknown keys, so additive shape changes are inert for the reader.
+  Since 0.39.4 apm keeps a `deployments[]` row key it does not know when it
+  rewrites the lockfile, and refuses a row whose `kind` it does not know
+  (source, `core/deployment_state.py`, re-read on 0.39.4). Neither reaches a
+  key the reader reads.
 - **apm writes `lockfile_version: '4'` and adds `manifest_targets`**;
   `generated_at` stays absent (diffed against
   `apm.lock.tag-pinned-v0.5.1.yaml` and
@@ -379,6 +420,10 @@ deployments:                    # one row per deployed file per deploy root
   `user_primitive_overrides` entry) → `~/.config/opencode/skills`. The six
   that remain — `copilot`, `cursor`, `gemini`, `codex`, `windsurf`,
   `agent-skills` — still read `.agents`, so reconciliation never reclaims it.
+  The 0.39.1 → 0.39.4 diff of `integration/targets.py` leaves every
+  `root_dir`, `deploy_root` and `user_root_dir` as it was. It adds the
+  `-g` link policy (§ Install signals, item 3) and a scope flag on each
+  target profile.
   Since ADR-0011's #1557 amendment it never reclaims `.claude` either:
   Cursor, OpenCode and Devin Desktop read that folder too.
 - **`claude` honours `CLAUDE_CONFIG_DIR` at user scope (measured 2026-11-11,
@@ -455,8 +500,10 @@ answer.
 the latest *matching* ref", and an exact tag's only matching ref is itself.
 On a `#v0.5.0` dep with `v0.5.1` available it prints `[+] All dependencies
 already at their latest matching refs.` and leaves the `apm.yml` ref and the
-lockfile's `resolved_ref` and `resolved_commit` unchanged; on the CI runner
-the output opened with one more `[i]` line. Fixture: `apm-update-noop.txt`.
+lockfile's `resolved_ref` and `resolved_commit` unchanged. On 0.39.4 the
+output opens with `[i] 'apm update' refreshes APM dependencies. Run 'apm
+self-update' to update the APM CLI binary.`, then `[>] Checking upstream for
+revision-pin freshness...`. Fixture: `apm-update-noop.txt`.
 
 What bumps a pin: `apm install <ref>#<latest-tag> -t …`. It rewrites the
 `apm.yml` dep and the lockfile (`resolved_ref` + `resolved_commit`), after
@@ -788,9 +835,19 @@ Maestro's own detection:
 
 ## Global scope — `-g`
 
-`-g` derives everything from `Path.home()` — metadata (`~/.apm/` holding
-`apm.yml`, `apm.lock.yaml`, `apm_modules/`) and deployed primitives — with
-no env override (source: `core/scope.py`, re-read on 0.29.0). A missing
+`-g` writes its metadata (`apm.yml`, `apm.lock.yaml`, `apm_modules/`) to
+the user metadata folder, `~/.apm/` by default, and its deployed primitives
+under `Path.home()`. Source, `core/scope.py`, re-read on 0.39.4: apm's own
+docstrings name that folder `$APM_HOME` (`get_apm_home`, `is_user_workspace`),
+and one says `APM_HOME` may be `HOME` itself. So the folder has an
+environment override. The 0.29.0 reading "no env override" does not hold,
+on 0.39.1 either, where the same `get_apm_home` call stands in the diff's
+unchanged lines. The body of `get_apm_home` is not in the diff. What the
+variable is called and what it defaults to were read from docstrings only,
+not measured. Maestro reads `~/.apm/apm.lock.yaml` and sets no such
+variable. New in 0.39.4: when `HOME` is itself a project (a `~/apm.yml`
+beside a user manifest kept elsewhere), `-g` leaves `~/.apm/`'s own
+primitives to that project (`home_project_owns_root_local`). A missing
 global lockfile means nothing deployed (empty, not an error). A global
 install still appends `apm_modules/` to the **cwd's** `.gitignore` — run
 global deploys from a neutral cwd.
@@ -804,7 +861,12 @@ global deploys from a neutral cwd.
 - **`-t` is honoured literally; apm never checks tool presence** (source:
   `core/target_detection.py::resolve_effective_target_decision` returns an
   explicit `-t` first, before the manifest and the filesystem scan; each
-  token is validated against the known target names). `-t claude,codex` on a machine without Codex writes both
+  token is validated against the known target names). Re-read on 0.39.4:
+  the diff leaves that function alone. It changes `resolve_targets`, whose
+  order is now flag > `apm.yml` `targets:` > detected signals > the targets
+  the project lockfile recorded. The last applies only when no tool is
+  detected, and it prints `No harness detected; using targets recorded in
+  apm.lock.yaml: …` on stderr. Maestro always passes `-t`. `-t claude,codex` on a machine without Codex writes both
   subtrees, exit 0, no warning.
 - **No apm command lists globally-installed tools.** `apm targets --json` is
   project-scoped — it scans the cwd for markers; in a repo holding only
@@ -825,7 +887,10 @@ global deploys from a neutral cwd.
   install -g -t claude` over a lockfile written by `-t claude,codex` keeps
   the `.agents` `deployed_file_hashes` and leaves the `.agents/skills/<name>`
   files on disk — re-measured on 0.38.1 (all six `.agents` files and their
-  hashes survived, `targets:` kept both tools). Source, present on 0.38.1:
+  hashes survived, `targets:` kept both tools). Source, present on 0.38.1,
+  and none of the three functions below is touched by the 0.39.1 → 0.39.4
+  diff (`install/phases/targets.py` changes only how target folders are
+  created; `core/deployment_state.py` adds a re-attribution of `legacy` rows):
   `install/phases/targets.py::_read_yaml_targets` and
   `declared_target_profiles` source the declared target universe from the
   consumer's `apm.yml`, and `core/deployment_state.py::_is_stale` keeps
@@ -917,4 +982,10 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
 - Whether a single-file prompt ref reads `outdated` at a newer tag that
   leaves its prompt unchanged: source says it does; unmeasured.
 - Project auto-detect with only `.github/` present: one run failed with
-  `No harness detected`, exit 2; not investigated.
+  `No harness detected`, exit 2; not investigated. Since 0.39.4 a project
+  whose lockfile records targets falls back to them instead (§ Global
+  scope); unmeasured.
+- Which `-g` links apm 0.39.4 writes through (§ Install signals, item 3): a
+  linked `~/.claude` itself, or a link inside it whose target lies outside
+  it. The only 0.39.4 capture with a `-g` link is the leaf link of
+  `apm-install-symlink-refused.txt`, which apm still refuses.
