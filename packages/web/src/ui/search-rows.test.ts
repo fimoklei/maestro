@@ -27,8 +27,10 @@ const ROWS: Row[] = [
   },
 ];
 
-const found = (query: string): string[] | null =>
-  searchRows(ROWS, query)?.map((hit) => hit.row.name) ?? null;
+const names = (rows: Row[], query: string): string[] | null =>
+  searchRows(rows, query)?.map((hit) => hit.row.name) ?? null;
+
+const found = (query: string): string[] | null => names(ROWS, query);
 
 describe("searchRows", () => {
   it("runs no search for an empty or blank search text", () => {
@@ -71,6 +73,38 @@ describe("searchRows", () => {
   it("does not take an unrelated near word for a match", () => {
     expect(found("commute")).toEqual([]);
     expect(found("gift")).toEqual([]);
+  });
+
+  it("puts a match in the name above a match in the category or the description", () => {
+    const rows: Row[] = [
+      { name: "pr-tools", description: "git review", category: "git" },
+      { name: "review", description: "Reads the diff.", category: "git" },
+    ];
+
+    expect(names(rows, "git review")).toEqual(["review", "pr-tools"]);
+  });
+
+  it("puts an exact match above a match with a typo", () => {
+    const rows: Row[] = [
+      { name: "second-look", description: "Reviw.", category: null },
+      {
+        name: "pair",
+        description:
+          "Use this whenever you want somebody else to review the branch first before merging anything at all into the main line.",
+        category: null,
+      },
+    ];
+
+    expect(names(rows, "review")).toEqual(["pair", "second-look"]);
+  });
+
+  it("puts a name that starts with the search text above one that only contains it", () => {
+    const rows: Row[] = [
+      { name: "pre-review", description: "Short.", category: null },
+      { name: "review-all", description: "Short.", category: null },
+    ];
+
+    expect(names(rows, "review")).toEqual(["review-all", "pre-review"]);
   });
 
   it("marks, per field, the text and the ranges each typed word matched", () => {

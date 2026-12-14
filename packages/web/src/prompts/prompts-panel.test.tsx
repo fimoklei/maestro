@@ -594,6 +594,46 @@ describe("PromptsPanel — search", () => {
     expect(factValue("Prompts")).toBe("1 of 2");
   });
 
+  it("puts the best match first with no sort arrow, and brings the sort back once the search box is empty", async () => {
+    const user = userEvent.setup();
+    const reviewAll = {
+      ...STANDUP,
+      name: "review-all",
+      description: "Short.",
+      path: ".maestro/prompts/review-all.md",
+    } satisfies InventoryPrimitive;
+    stubApi([PR_REVIEW, reviewAll]);
+    renderPanel();
+    const table = await screen.findByRole("grid", { name: /prompts/i });
+    await screen.findByRole("gridcell", { name: "pr-review" });
+    const nameHeader = within(table).getByRole("columnheader", {
+      name: /name/i,
+    });
+    const names = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent);
+    await user.click(within(nameHeader).getByRole("button"));
+    const search = screen.getByRole("searchbox", { name: "Search Prompts" });
+
+    await user.type(search, "review");
+
+    expect(names()).toEqual([
+      expect.stringContaining("review-all"),
+      expect.stringContaining("pr-review"),
+    ]);
+    expect(nameHeader).toHaveAttribute("aria-sort", "none");
+
+    await user.clear(search);
+
+    expect(names()).toEqual([
+      expect.stringContaining("pr-review"),
+      expect.stringContaining("review-all"),
+    ]);
+    expect(nameHeader).toHaveAttribute("aria-sort", "ascending");
+  });
+
   it("finds a prompt by its description while Display hides Description", async () => {
     const user = userEvent.setup();
     stubApi([PR_REVIEW, STANDUP]);

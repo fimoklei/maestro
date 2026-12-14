@@ -7,8 +7,10 @@ import {
   createColumnHelper,
   createSortedRowModel,
   metaHelper,
+  type OnChangeFn,
   type RowData,
   rowSortingFeature,
+  type SortingState,
   sortFn_alphanumeric,
   sortFn_text,
   tableFeatures,
@@ -133,6 +135,7 @@ export interface DataTableProps<T extends RowData> {
   arriving: boolean;
   groups?: DataTableGroups<T>;
   onRowOrderChange?: (ids: string[]) => void;
+  sorting?: { state: SortingState; onChange: OnChangeFn<SortingState> };
   subRows?: (row: T) => readonly DataTableSubRow[];
   settled: { rows: readonly string[]; cue: number } | null;
   ref?: Ref<HTMLTableElement>;
@@ -162,6 +165,7 @@ export function DataTable<T extends RowData>({
   arriving,
   groups,
   onRowOrderChange,
+  sorting,
   subRows,
   settled,
   ref,
@@ -188,7 +192,9 @@ export function DataTable<T extends RowData>({
     getRowId: (row) => getRowId(row),
     enableSortingRemoval: false,
     sortDescFirst: false,
+    ...(sorting === undefined ? {} : { onSortingChange: sorting.onChange }),
     state: {
+      ...(sorting === undefined ? {} : { sorting: sorting.state }),
       columnVisibility: {
         ...columnVisibility,
         ...Object.fromEntries(fit.hidden.map((id) => [id, false])),
