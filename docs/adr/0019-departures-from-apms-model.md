@@ -178,7 +178,7 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
   folder (the variable was set or unset after a deploy), it deletes the
   selected profile's copies, keeps the package in `apm.yml` and prints
   `from the selected profile only`; repeating it changes nothing (0.38.1,
-  0.39.1; #1973).
+  0.39.1, fixtures unchanged on 0.39.4; #1973).
 - **This route:** on that signal the driver runs the same named uninstall
   once per former Claude Code folder: a `deployments[]` row with
   `target: claude` under a root other than the current one. For `.claude`

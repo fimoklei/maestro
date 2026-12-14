@@ -44,6 +44,22 @@ const linkedToolFolderUninstallOutput = fixture(
   "apm-uninstall-tool-folder-linked.txt",
 );
 
+const floorLinkedToolFolderGlobalOutput = [
+  "[i] Removed apm.yml created by the failed install.",
+  "[x] Failed to install APM dependencies: Unsafe skill destination 'real-skills/tdd/SKILL.md'; refusing deployment.",
+  "[i] Run with --verbose for detailed diagnostics",
+  "[x] Install failed after 1.0s.",
+].join("\n");
+
+const floorLinkedToolFolderUninstallOutput = [
+  "[>] Uninstalling 1 package...",
+  "[+] fimoklei/maestro-test-harness - found in apm.yml",
+  "[x] Uninstall stopped: apm.lock.yaml records paths APM does not manage:",
+  "[x]   - .claude/skills/tdd",
+  "[x]   - .claude/skills/tdd/SKILL.md",
+  "[i] Restore apm.lock.yaml from version control or run 'apm install' to repair it, then retry; no APM writes were made.",
+].join("\n");
+
 const UNINSTALL_OK_SUMMARY = "[*] Uninstall complete: removed 1 package";
 
 const uninstallOkOutput = fixture("apm-uninstall-ok.txt");
@@ -422,7 +438,7 @@ describe("ApmCliDriver.deploySkill", () => {
   });
 
   it.each([
-    ["a Global tool folder", linkedToolFolderGlobalOutput],
+    ["a Global tool folder", floorLinkedToolFolderGlobalOutput],
     ["a consuming repo's tool folder", linkedToolFolderRepoOutput],
   ])("classifies apm's refusal of %s that is a link", async (_case, stdout) => {
     const { run } = rejectingRun({ stdout });
@@ -431,6 +447,23 @@ describe("ApmCliDriver.deploySkill", () => {
     await expect(
       driver.deploySkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
     ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
+  });
+
+  it("reads an install that wrote through a linked Global tool folder as the success apm reports", async () => {
+    const { run } = fakeRun(linkedToolFolderGlobalOutput);
+    const driver = new ApmCliDriver({
+      run,
+      prepareGlobalCwd: async () => "/scratch",
+    });
+
+    await expect(
+      driver.deploySkill({
+        target: { kind: "global" },
+        ref,
+        skills: ["tdd"],
+        tools: ["claude"],
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("does not leak raw apm output in the failure it reports", async () => {
@@ -512,14 +545,26 @@ describe("ApmCliDriver.removeSkill", () => {
     ).resolves.toEqual({ ok: false });
   });
 
-  it("classifies apm's refusal to uninstall through a linked tool folder", async () => {
-    const { run } = rejectingRun({ stdout: linkedToolFolderUninstallOutput });
-    const driver = new ApmCliDriver({ run });
+  it.each([
+    ["", linkedToolFolderUninstallOutput],
+    [
+      " in the wording of apm's floor version",
+      floorLinkedToolFolderUninstallOutput,
+    ],
+  ])(
+    "classifies apm's refusal to uninstall through a linked tool folder%s",
+    async (_case, stdout) => {
+      const { run } = rejectingRun({ stdout });
+      const driver = new ApmCliDriver({ run });
 
-    await expect(
-      driver.removeSkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
-    ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
-  });
+      await expect(
+        driver.removeSkill({
+          target: { kind: "repo", repoPath: "/repo" },
+          ref,
+        }),
+      ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
+    },
+  );
 
   it("fails closed when apm kept an edited file and aborted part-way", async () => {
     const { run } = fakeRun(uninstallRetainedEditOutput);

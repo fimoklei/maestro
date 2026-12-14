@@ -25,9 +25,11 @@ to `.claude/skills/`, because Claude Code does not read `.agents/skills/`.
 
 ## The topology decision (grill outcome, 2026-07-18)
 
-> **Retired (#1972).** apm 0.38.1 and later refuse a directory-level link as
-> well (`docs/apm-behavior.md` § Install signals, item 3). A linked tool folder
-> is no longer a supported layout; keep `~/.claude/skills` a real folder.
+> **Retired (#1972).** apm 0.38.1 and 0.39.1 refuse a directory-level link
+> as well; 0.39.4 writes through one at `-g` again but refuses it in a repo
+> (`docs/apm-behavior.md` § Install signals, item 3). Maestro refuses a linked
+> tool folder itself, so it is not a supported layout; keep
+> `~/.claude/skills` a real folder.
 
 Replace the 57 per-skill symlinks in `~/.claude/skills/` with **one
 directory-level symlink** `~/.claude/skills -> ~/.agents/skills`. Measured on
