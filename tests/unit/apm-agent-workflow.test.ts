@@ -47,7 +47,9 @@ describe("the apm agent workflow", () => {
       '--tools "Read,Edit,Write,Glob,Grep"\n          --permission-mode acceptEdits',
     );
     expect(step("agent", "Adapt")).not.toMatch(/Bash|allowedTools/);
-    expect(step("agent", "Adapt")).toContain("--restricted");
+    expect(step("agent", "Adapt")).toContain(
+      "--restricted\n          --strict-mcp-config\n          --settings '{\"disableAllHooks\":true}'",
+    );
     expect(step("agent", "Adapt")).not.toContain("--bare");
     expect(step("agent", "Adapt")).toMatch(/--max-budget-usd \d+/);
   });
