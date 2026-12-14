@@ -78,4 +78,10 @@ describe("the apm agent workflow", () => {
     );
     expect(job("find")).toContain("node scripts/apm-adapt.mjs find");
   });
+
+  it("keeps the agent's transcript, with the tools it started with, in the handover", () => {
+    expect(step("agent", "Adapt")).toMatch(
+      /--output-format stream-json\n\s+--verbose\n\s+> "\$RUNNER_TEMP\/handover\/transcript\.jsonl"/,
+    );
+  });
 });

@@ -10,7 +10,14 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { committedOid } from "./apm-fixture-commit.mjs";
-import { caseNames, markRows, writeChanged } from "./capture-apm-fixtures.mjs";
+import {
+  caseNames,
+  exitChanges,
+  markRows,
+  refreshedExits,
+  withExits,
+  writeChanged,
+} from "./capture-apm-fixtures.mjs";
 import { shaped } from "./lib/shape.mjs";
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -105,9 +112,16 @@ export function evidenceMarkdown(fixtures) {
   return [
     "## Fixtures, old against new",
     "",
-    ...fixtures.flatMap(({ name, diff }) => {
+    ...fixtures.flatMap(({ name, diff, exit }) => {
       const fence = fenceFor(diff);
-      return [`### \`${name}\``, "", `${fence}diff`, diff, fence, ""];
+      return [
+        `### \`${name}\``,
+        "",
+        ...(exit ? [`Exit ${exit.from} → ${exit.to}.`, ""] : []),
+        ...(diff === ""
+          ? ["Output unchanged.", ""]
+          : [`${fence}diff`, diff, fence, ""]),
+      ];
     }),
   ].join("\n");
 }
@@ -169,6 +183,20 @@ const Pull = z.object({
 
 const Contents = z.object({ content: z.string() });
 
+const OpenPulls = z.array(z.object({ number: z.int().positive() }));
+
+const pullOpenFrom = (repo, branch) =>
+  shaped(
+    OpenPulls,
+    JSON.parse(
+      gh([
+        "api",
+        `repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${repo.split("/")[0]}:${branch}`)}`,
+      ]),
+    ),
+    "open pull requests",
+  ).length > 0;
+
 const branchExists = (repo, branch) => {
   try {
     gh(["api", `repos/${repo}/branches/${encodeURIComponent(branch)}`]);
@@ -211,7 +239,7 @@ function find() {
     version: ceiling,
     heldLabel: required("HELD_LABEL"),
   });
-  if (branch === null || branchExists(repo, branch)) return none();
+  if (branch === null || pullOpenFrom(repo, branch)) return none();
   console.log(
     `apm agent: adapting #${first.number} to apm ${ceiling} on ${branch}`,
   );
@@ -225,6 +253,7 @@ function find() {
 const Verdict = z.object({
   role: z.literal("ceiling"),
   captures: z.record(z.string(), z.string()),
+  exits: z.record(z.string(), z.int().nullable()).default({}),
 });
 
 function prepare(verdictPath, capturesDir, workRoot, evidencePath) {
@@ -246,15 +275,37 @@ function prepare(verdictPath, capturesDir, workRoot, evidencePath) {
   );
   const written = writeChanged(work, capturesDir, results);
   const readme = join(work, "tests/fixtures/README.md");
-  writeFileSync(readme, markRows(readFileSync(readme, "utf8"), results));
+  const before = readFileSync(readme, "utf8");
+  const after = withExits(
+    markRows(before, results),
+    refreshedExits(results, new Map(Object.entries(verdict.exits))),
+  );
+  writeFileSync(readme, after);
   writeFileSync(
     evidencePath,
-    evidenceMarkdown(fixtureDiffs(work, written, [])),
+    evidenceMarkdown(fixtureEvidence(work, written, [], before, after)),
   );
   console.log(`apm agent: ${written.length} fixture(s) refreshed`);
 }
 
 const FIXTURES = "tests/fixtures/";
+const README = `${FIXTURES}README.md`;
+
+const fixtureEvidence = (work, names, staged, before, after) => {
+  const changed = new Map(
+    exitChanges(before, after).map(({ name, from, to }) => [
+      name,
+      { from, to },
+    ]),
+  );
+  return fixtureDiffs(
+    work,
+    [...new Set([...names, ...changed.keys()])],
+    staged,
+  ).map((each) =>
+    changed.has(each.name) ? { ...each, exit: changed.get(each.name) } : each,
+  );
+};
 
 const fixtureDiffs = (work, names, staged) =>
   names.map((name) => ({
@@ -320,18 +371,33 @@ function open(workRoot, summaryPath, capturesDir) {
       : null,
   );
   const evidence = evidenceMarkdown(
-    fixtureDiffs(
+    fixtureEvidence(
       work,
       fixtures
         .map(({ name }) => name)
         .filter((name) => caseNames.includes(name)),
       ["--cached"],
+      git(["show", `${mainSha}:${README}`]),
+      readFileSync(join(work, README), "utf8"),
     ),
   );
-  gh(
-    ["api", "--method", "POST", `repos/${repo}/git/refs`, "--input", "-"],
-    JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainSha }),
-  );
+  if (branchExists(repo, branch))
+    gh(
+      [
+        "api",
+        "--method",
+        "PATCH",
+        `repos/${repo}/git/refs/heads/${branch}`,
+        "--input",
+        "-",
+      ],
+      JSON.stringify({ sha: mainSha, force: true }),
+    );
+  else
+    gh(
+      ["api", "--method", "POST", `repos/${repo}/git/refs`, "--input", "-"],
+      JSON.stringify({ ref: `refs/heads/${branch}`, sha: mainSha }),
+    );
   const oid = committedOid(
     JSON.parse(
       gh(

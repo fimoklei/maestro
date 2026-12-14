@@ -231,7 +231,7 @@ async function main() {
   });
   writeFileSync(
     join(reports, "verdict.json"),
-    `${JSON.stringify({ role, verdict, summary, refreshed, captures: captured ? Object.fromEntries(verdicts) : {} }, null, 2)}\n`,
+    `${JSON.stringify({ role, verdict, summary, refreshed, captures: captured ? Object.fromEntries(verdicts) : {}, exits: captured ? Object.fromEntries(run.exits) : {} }, null, 2)}\n`,
   );
   console.log(`\napm gate: ${verdict}`);
   for (const { kind, name } of summary) console.log(`- ${kind}: ${name}`);

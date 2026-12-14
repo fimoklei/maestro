@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { checkQuota } from "./github-quota.mjs";
+import { checkQuota, waitForReset } from "./github-quota.mjs";
 
 const THROTTLE_LINE = "GitHub API rate limit hit";
 
@@ -45,7 +45,7 @@ const comparable = (text) => {
 
 export const sameOutput = (a, b) => comparable(a) === comparable(b);
 
-const MARKS = { same: " ✓=", differs: "", new: " ✚" };
+const MARKS = { same: " ✓=", differs: "", "exit-mismatch": "", new: " ✚" };
 
 export function markRows(readme, verdicts) {
   return readme.replace(/^\| `([^`]+)`(?: ✓=| ✚)? \|/gm, (row, name) =>
@@ -53,6 +53,28 @@ export function markRows(readme, verdicts) {
       ? `| \`${name}\`${MARKS[verdicts.get(name)]} |`
       : row,
   );
+}
+
+const EXIT_ROW = /^(\| `([^`]+)`(?: ✓=| ✚)? \|(?:[^|\n]*\|){2} )(\d+)( \|)/gm;
+
+export const recordedExits = (readme) =>
+  new Map(
+    [...readme.matchAll(EXIT_ROW)].map(([, , name, exit]) => [
+      name,
+      Number(exit),
+    ]),
+  );
+
+export const withExits = (readme, exits) =>
+  readme.replace(EXIT_ROW, (row, head, name, _exit, tail) =>
+    exits.has(name) ? `${head}${exits.get(name)}${tail}` : row,
+  );
+
+export function exitChanges(before, after) {
+  const was = recordedExits(before);
+  return [...recordedExits(after)]
+    .filter(([name, to]) => was.has(name) && was.get(name) !== to)
+    .map(([name, to]) => ({ name, from: was.get(name), to }));
 }
 
 /** How one capture relates to its committed fixture. */
@@ -76,14 +98,12 @@ const cases = [
   {
     name: "apm-install-ok.txt",
     capture: ["install", `${REF}#v0.5.0`, "-t", "claude"],
-    exit: 0,
   },
   {
     name: "apm-install-no-changes.txt",
     setup: (s) => s.apm(["install", `${REF47}#v0.6.0`, "-t", "claude,codex"]),
     capture: ["install", `${REF47}#v0.6.0`, "-t", "claude,codex"],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-install-probes-failed.txt",
@@ -93,7 +113,6 @@ const cases = [
       "-t",
       "claude",
     ],
-    exit: 1,
   },
   {
     name: "apm-install-symlink-refused.txt",
@@ -107,7 +126,6 @@ const cases = [
     },
     cwd: "neutral",
     capture: ["install", `${REF}#v0.5.1`, "-g", "-t", "claude"],
-    exit: 1,
   },
   {
     name: "apm-install-tool-folder-linked-global.txt",
@@ -119,7 +137,6 @@ const cases = [
     cwd: "neutral",
     capture: ["install", ROOT, "--skill", "tdd", "-g", "-t", "claude"],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-install-tool-folder-linked-repo.txt",
@@ -130,7 +147,6 @@ const cases = [
     },
     capture: ["install", ROOT, "--skill", "tdd", "-t", "claude,codex"],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-uninstall-tool-folder-linked.txt",
@@ -141,7 +157,6 @@ const cases = [
     },
     capture: ["uninstall", ROOT],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-install-narrowed.txt",
@@ -164,7 +179,6 @@ const cases = [
     },
     capture: ["install", ROOT, "--skill", "47", "-t", "claude,codex"],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-install-unknown-skill.txt",
@@ -179,7 +193,6 @@ const cases = [
       "claude,codex",
     ],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-install-unmanaged-conflict.txt",
@@ -198,7 +211,6 @@ const cases = [
       "claude,codex",
     ],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-install-unmanaged-conflict-other-tool.txt",
@@ -227,19 +239,16 @@ const cases = [
       "claude,codex",
     ],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-view-versions.txt",
     capture: ["view", HARNESS, "versions"],
     streams: "out",
-    exit: 0,
   },
   {
     name: "apm-view-auth-failed.txt",
     capture: ["view", MISSING, "versions"],
     streams: "err",
-    exit: 1,
   },
   {
     name: "apm-outdated-could-not-check.txt",
@@ -261,7 +270,6 @@ const cases = [
     capture: ["outdated"],
     columns: 200,
     streams: "out",
-    exit: 0,
   },
   {
     name: "apm-outdated-global.txt",
@@ -270,7 +278,6 @@ const cases = [
     capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
-    exit: 0,
   },
   {
     name: "apm-outdated-global-uptodate.txt",
@@ -279,21 +286,18 @@ const cases = [
     capture: ["outdated", "-g"],
     columns: 200,
     streams: "out",
-    exit: 0,
   },
   {
     name: "apm-update-noop.txt",
     setup: (s) => s.apm(["install", `${REF}#v0.5.0`, "-t", "claude"]),
     capture: ["update", "-y", "-t", "claude,codex"],
     columns: 120,
-    exit: 0,
   },
   {
     name: "apm-targets-claude.json",
     setup: (s) => mkdirSync(join(s.repo, ".claude")),
     capture: ["targets", "--json"],
     streams: "out",
-    exit: 0,
   },
   // Three uninstalls in one repo, in this order.
   {
@@ -309,21 +313,18 @@ const cases = [
     },
     capture: ["uninstall", "--dry-run", "-v", `${REF}#v0.5.1`],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-ok.txt",
     sameSandbox: true,
     capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-not-found.txt",
     sameSandbox: true,
     capture: ["uninstall", `${REF}#v0.5.1`],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-uninstall-retained.txt",
@@ -333,7 +334,6 @@ const cases = [
     },
     capture: ["uninstall", "-v", `${REF}#v0.5.1`],
     columns: 200,
-    exit: 1,
   },
   {
     name: "apm-uninstall-global-ok.txt",
@@ -345,7 +345,6 @@ const cases = [
     },
     capture: ["uninstall", "-g", "-v", `${REF}#v0.5.1`],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-claude-config-dir.txt",
@@ -355,7 +354,6 @@ const cases = [
     capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-only.txt",
@@ -367,14 +365,12 @@ const cases = [
     capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-retry.txt",
     sameSandbox: true,
     capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-only-reverse.txt",
@@ -385,7 +381,6 @@ const cases = [
     },
     capture: ["uninstall", SAMPLE, "-g"],
     columns: 200,
-    exit: 0,
   },
   {
     name: "apm-uninstall-selected-profile-retry-reverse.txt",
@@ -393,7 +388,6 @@ const cases = [
     capture: ["uninstall", SAMPLE, "-g"],
     env: claudeWork,
     columns: 200,
-    exit: 0,
   },
 ];
 
@@ -496,7 +490,7 @@ export async function inParallel(items, limit, work) {
 
 const PARALLEL_SANDBOXES = 4;
 
-async function captureChain(chain, { repoRoot, root, outDir, names }) {
+async function captureChain(chain, { repoRoot, root, outDir, names, exits }) {
   const results = [];
   let box;
   for (const row of chain) {
@@ -510,24 +504,49 @@ async function captureChain(chain, { repoRoot, root, outDir, names }) {
       ? readFileSync(fixture, "utf8")
       : null;
     let result;
+    let exit = null;
     try {
       await row.setup?.(box);
+      const captured = await capture(box, row, join(outDir, row.name));
+      exit = captured.exit;
       result = verdict({
-        ...(await capture(box, row, join(outDir, row.name))),
-        expectedExit: row.exit,
+        ...captured,
+        expectedExit: exits.get(row.name),
         committed,
       });
     } catch (error) {
       result = `error: ${error.message}`;
     }
-    results.push([row.name, result]);
+    results.push([row.name, result, exit]);
   }
   return results;
 }
 
+const QUOTA_CHECKS = 3;
+
+async function quotaForRun() {
+  let quota = await checkQuota(FULL_RUN_QUOTA);
+  for (let check = 1; check < QUOTA_CHECKS; check += 1) {
+    const wait = waitForReset(quota, Date.now());
+    if (quota.ok || wait === null) break;
+    console.log(
+      `anonymous GitHub quota: ${quota.remaining} left, need ${FULL_RUN_QUOTA}; waiting for the reset at ${quota.resetAt}`,
+    );
+    await new Promise((done) => setTimeout(done, wait));
+    quota = await checkQuota(FULL_RUN_QUOTA);
+  }
+  console.log(
+    `anonymous GitHub quota for the captures: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}`,
+  );
+  return quota;
+}
+
 export async function captureAll(repoRoot, names) {
-  const quota = await checkQuota(FULL_RUN_QUOTA);
+  const quota = await quotaForRun();
   if (!quota.ok) return { status: "quota-short", quota };
+  const exits = recordedExits(
+    readFileSync(join(repoRoot, "tests/fixtures/README.md"), "utf8"),
+  );
   const outDir = join(repoRoot, ".logs/apm-captures");
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
@@ -535,26 +554,46 @@ export async function captureAll(repoRoot, names) {
   console.log(execFileSync("apm", ["--version"], { encoding: "utf8" }).trim());
 
   const verdicts = new Map();
+  const capturedExits = new Map();
   try {
     const chains = await inParallel(
       sandboxChains(cases),
       PARALLEL_SANDBOXES,
-      (chain) => captureChain(chain, { repoRoot, root, outDir, names }),
+      (chain) => captureChain(chain, { repoRoot, root, outDir, names, exits }),
     );
-    for (const [name, result] of chains.flat()) {
+    for (const [name, result, exit] of chains.flat()) {
       verdicts.set(name, result);
+      capturedExits.set(name, exit);
       console.log(`${result.padEnd(14)} ${name}`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  return { status: "captured", quota, verdicts, outDir };
+  return {
+    status: "captured",
+    quota,
+    verdicts,
+    exits: capturedExits,
+    outDir,
+  };
 }
+
+const REFRESHED = new Set(["differs", "new", "exit-mismatch"]);
+
+export const refreshedExits = (verdicts, exits) =>
+  new Map(
+    [...verdicts]
+      .filter(
+        ([name, result]) =>
+          result === "exit-mismatch" && Number.isInteger(exits.get(name)),
+      )
+      .map(([name]) => [name, exits.get(name)]),
+  );
 
 export function writeChanged(repoRoot, outDir, verdicts) {
   const written = [];
   for (const [name, result] of verdicts) {
-    if (result === "differs" || result === "new") {
+    if (REFRESHED.has(result)) {
       copyFileSync(join(outDir, name), join(repoRoot, "tests/fixtures", name));
       written.push(name);
     }
@@ -569,7 +608,7 @@ async function main() {
     repoRoot,
     onlyAt === -1 ? caseNames : process.argv.slice(onlyAt + 1),
   );
-  const { quota, verdicts, outDir } = run;
+  const { quota, verdicts, exits, outDir } = run;
   if (run.status === "quota-short") {
     console.error(
       `anonymous GitHub quota: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}; resets ${quota.resetAt ?? "unknown"}. Captures taken now would hold the rate-limit line.`,
@@ -579,7 +618,13 @@ async function main() {
   if (process.argv.includes("--write")) {
     writeChanged(repoRoot, outDir, verdicts);
     const readme = join(repoRoot, "tests/fixtures/README.md");
-    writeFileSync(readme, markRows(readFileSync(readme, "utf8"), verdicts));
+    writeFileSync(
+      readme,
+      withExits(
+        markRows(readFileSync(readme, "utf8"), verdicts),
+        refreshedExits(verdicts, exits),
+      ),
+    );
     console.log("fixtures and README marks written");
   }
   console.log(`captures in ${outDir}`);

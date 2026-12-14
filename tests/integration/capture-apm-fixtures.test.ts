@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  exitChanges,
   inParallel,
   markRows,
   normalizeHome,
+  recordedExits,
   sandboxChains,
   verdict,
+  withExits,
 } from "../../scripts/capture-apm-fixtures.mjs";
 
 describe("sandboxChains", () => {
@@ -121,6 +124,7 @@ describe("markRows", () => {
         ["apm-a.txt", "same"],
         ["apm-b.txt", "differs"],
         ["apm-c.txt", "new"],
+        ["apm-by-hand.txt", "exit-mismatch"],
       ]),
     );
 
@@ -128,7 +132,46 @@ describe("markRows", () => {
       "| `apm-a.txt` ✓= | `apm install a` |",
       "| `apm-b.txt` | `apm install b` |",
       "| `apm-c.txt` ✚ | `apm install c` |",
-      "| `apm-by-hand.txt` ✚ | by hand |",
+      "| `apm-by-hand.txt` | by hand |",
     ]);
+  });
+});
+
+describe("the README's Exit column", () => {
+  const readme = [
+    "| Fixture | Command | Conditions | Exit | Streams |",
+    "|---|---|---|---|---|",
+    "| `apm-a.txt` ✓= | `apm install a` | fresh repo | 0 | out+err |",
+    "| `apm-b.txt` | `apm install b` | linked folder | 1 | out+err |",
+    "",
+  ].join("\n");
+
+  it("records the exit each fixture's command ends with", () => {
+    expect(recordedExits(readme)).toEqual(
+      new Map([
+        ["apm-a.txt", 0],
+        ["apm-b.txt", 1],
+      ]),
+    );
+  });
+
+  it("rewrites only the exits it is given", () => {
+    const rewritten = withExits(readme, new Map([["apm-b.txt", 0]]));
+
+    expect(recordedExits(rewritten)).toEqual(
+      new Map([
+        ["apm-a.txt", 0],
+        ["apm-b.txt", 0],
+      ]),
+    );
+    expect(rewritten.split("\n")[3]).toBe(
+      "| `apm-b.txt` | `apm install b` | linked folder | 0 | out+err |",
+    );
+  });
+
+  it("names each fixture whose recorded exit changed", () => {
+    expect(
+      exitChanges(readme, withExits(readme, new Map([["apm-b.txt", 0]]))),
+    ).toEqual([{ name: "apm-b.txt", from: 1, to: 0 }]);
   });
 });
