@@ -42,6 +42,8 @@ const EDIT_WAITS: WaitingChange = {
 function openCard(row: SkillRow) {
   render(
     <DataTable
+      sorting={{ state: [], onChange: () => {} }}
+      marked={() => null}
       arriving={false}
       settled={null}
       label="Skills table"

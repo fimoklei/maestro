@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "./cn";
 import { MarkedText } from "./marked-text";
-import type { MarkedText as Marked } from "./search-rows";
+import type { MatchRanges } from "./search-rows";
 import { STATUS_TOKENS } from "./status-family";
 import type { StatusReading } from "./status-reading";
 import { Tooltip } from "./tooltip";
@@ -15,7 +15,7 @@ export function DataTableName({
   name: string;
   /** Null: no finding. */
   mark: StatusReading | null;
-  marked: Marked | null;
+  marked: MatchRanges | null;
 }) {
   const [shortened, setShortened] = useState(false);
   const text = (
@@ -31,7 +31,10 @@ export function DataTableName({
         observer.observe(element);
         return () => observer.disconnect();
       }}
-      className="block truncate font-medium text-gray-12"
+      className={cn(
+        "block truncate",
+        marked === null ? "font-medium text-gray-12" : "text-gray-11",
+      )}
     >
       {marked === null ? name : <MarkedText {...marked} />}
     </span>

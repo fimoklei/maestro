@@ -1,8 +1,8 @@
-import type { MarkedText as Marked } from "./search-rows";
+import type { MatchRanges } from "./search-rows";
 
 const READS_ON_IN_ONE_WORD = { display: "inline" } as const;
 
-export function MarkedText({ text, ranges }: Marked) {
+export function MarkedText({ text, ranges }: MatchRanges) {
   const parts: { text: string; marked: boolean; start: number }[] = [];
   let at = 0;
   for (const [start, end] of [...ranges].sort(([a], [b]) => a - b)) {
@@ -21,6 +21,7 @@ export function MarkedText({ text, ranges }: Marked) {
         part.marked ? (
           <b
             key={part.start}
+            data-search-match
             style={READS_ON_IN_ONE_WORD}
             className="font-medium text-gray-12"
           >

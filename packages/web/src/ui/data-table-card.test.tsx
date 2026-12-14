@@ -70,6 +70,8 @@ function renderSeeds(
 ) {
   return render(
     <DataTable
+      sorting={{ state: [], onChange: () => {} }}
+      marked={() => null}
       arriving={false}
       settled={null}
       label="Seed table"

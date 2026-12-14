@@ -57,7 +57,7 @@ import { placeFocus } from "../ui/focus-origin";
 import { type Reading, readFreshness } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
-import { searchRows } from "../ui/search-rows";
+import { searchRows, shownRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
 import { TableScreen, type TableScreenOutcome } from "../ui/table-screen";
 import { useNow } from "../ui/use-now";
@@ -280,9 +280,9 @@ export function SkillsView({
   );
 
   const search = searchRows(rows, query);
-  const shownNames = (search?.map((hit) => hit.row) ?? rows)
-    .filter((row) => view.shown(row))
-    .map((row) => row.name);
+  const shownNames = shownRows(rows, search, (row) => view.shown(row)).map(
+    (row) => row.name,
+  );
   const latestRelease = harness?.latestRelease;
 
   const targetItems = (deployment: SkillDeployment): ActionsMenuItem[] => {

@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const InAName: Story = {
   render: (args) => (
-    <span className="block w-64 truncate font-medium text-gray-12 text-row">
+    <span className="block w-64 truncate text-gray-11 text-row">
       <MarkedText {...args} />
     </span>
   ),

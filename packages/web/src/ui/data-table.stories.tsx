@@ -30,6 +30,8 @@ const meta = {
     getRowId: (row: Row) => row.name,
     arriving: false,
     settled: null,
+    sorting: { state: [], onChange: () => {} },
+    marked: () => null,
   },
   decorators: [
     (Story) => (

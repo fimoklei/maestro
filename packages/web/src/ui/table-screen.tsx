@@ -26,7 +26,12 @@ import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
-import type { MarkedText, SearchHit } from "./search-rows";
+import {
+  type MatchRanges,
+  type SearchedField,
+  type SearchHit,
+  shownRows,
+} from "./search-rows";
 import { StatusRegion } from "./status-region";
 import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
@@ -55,8 +60,7 @@ type TableScreenBase<T extends RowData> = {
   rereading: boolean;
   /** Skeleton rows on a first read, before any row is known. */
   firstReadRows: number;
-  /** What `searchRows` found, or null with an empty search box; an open pane survives it. */
-  search?: SearchHit<T>[] | null;
+  search: SearchHit<T>[] | null;
   /** Rows carry a checkbox for a bulk action. */
   selection?: DataTableProps<T>["selection"];
   /** Read-only rows under a row, such as Global's folders. */
@@ -73,6 +77,17 @@ type TableScreenBase<T extends RowData> = {
   children?: ReactNode;
   /** The outcome of the reader's own action at the top of the panel, closable. */
   outcome?: TableScreenOutcome | null;
+};
+
+const searchedFieldOf = (columnId: string): SearchedField | null => {
+  switch (columnId) {
+    case "name":
+    case "description":
+    case "category":
+      return columnId;
+    default:
+      return null;
+  }
 };
 
 export type TableScreenOutcome = {
@@ -109,7 +124,7 @@ export function TableScreen<T extends RowData>({
   band,
   rereading,
   firstReadRows,
-  search = null,
+  search,
   view,
   selection,
   subRows,
@@ -136,23 +151,11 @@ export function TableScreen<T extends RowData>({
   const markedById = new Map(
     (search ?? []).map((hit) => [rowId(hit.row), hit.marked]),
   );
-  const marked = (id: string, columnId: string): MarkedText | null => {
-    const fields = markedById.get(id);
-    return fields !== undefined && columnId in fields
-      ? fields[columnId as keyof typeof fields]
-      : null;
+  const marked = (id: string, columnId: string): MatchRanges | null => {
+    const field = searchedFieldOf(columnId);
+    return field === null ? null : (markedById.get(id)?.[field] ?? null);
   };
-  const rank =
-    search === null
-      ? null
-      : new Map(search.map((hit, at) => [rowId(hit.row), at]));
-  const visible = (
-    rank === null
-      ? rows
-      : rows
-          .filter((row) => rank.has(rowId(row)))
-          .sort((a, b) => (rank.get(rowId(a)) ?? 0) - (rank.get(rowId(b)) ?? 0))
-  ).filter((row) => view?.shown(row) ?? true);
+  const visible = shownRows(rows, search, (row) => view?.shown(row) ?? true);
   const openRow =
     pane === undefined
       ? null

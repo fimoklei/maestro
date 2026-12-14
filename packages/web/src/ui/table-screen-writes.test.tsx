@@ -67,6 +67,7 @@ function Orchard({
   return (
     <>
       <TableScreen
+        search={null}
         state={state}
         action={
           <button type="button" onClick={() => setPlanting(true)}>
@@ -706,6 +707,7 @@ function Landing({
   return (
     <>
       <TableScreen
+        search={null}
         state={state}
         action={null}
         rereading={reading}

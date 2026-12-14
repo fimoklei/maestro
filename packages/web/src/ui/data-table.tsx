@@ -49,7 +49,7 @@ import {
   type RowMenuControl,
   RowMenuControlContext,
 } from "./row-menu-control";
-import type { MarkedText as Marked } from "./search-rows";
+import type { MatchRanges } from "./search-rows";
 import { Skeleton } from "./skeleton";
 import type { StatusFamily } from "./status-family";
 import type { StatusReading } from "./status-reading";
@@ -137,10 +137,10 @@ export interface DataTableProps<T extends RowData> {
   arriving: boolean;
   groups?: DataTableGroups<T>;
   onRowOrderChange?: (ids: string[]) => void;
-  sorting?: { state: SortingState; onChange: OnChangeFn<SortingState> };
+  sorting: { state: SortingState; onChange: OnChangeFn<SortingState> };
   subRows?: (row: T) => readonly DataTableSubRow[];
   settled: { rows: readonly string[]; cue: number } | null;
-  marked?: (rowId: string, columnId: string) => Marked | null;
+  marked: (rowId: string, columnId: string) => MatchRanges | null;
   ref?: Ref<HTMLTableElement>;
 }
 
@@ -196,9 +196,9 @@ export function DataTable<T extends RowData>({
     getRowId: (row) => getRowId(row),
     enableSortingRemoval: false,
     sortDescFirst: false,
-    ...(sorting === undefined ? {} : { onSortingChange: sorting.onChange }),
+    onSortingChange: sorting.onChange,
     state: {
-      ...(sorting === undefined ? {} : { sorting: sorting.state }),
+      sorting: sorting.state,
       columnVisibility: {
         ...columnVisibility,
         ...Object.fromEntries(fit.hidden.map((id) => [id, false])),
@@ -464,7 +464,7 @@ export function DataTable<T extends RowData>({
           {row.getVisibleCells().map((cell) => {
             const meta = cell.column.columnDef.meta;
             const card = cards.get(cell.column.id);
-            const match = marked?.(id, cell.column.id) ?? null;
+            const match = marked(id, cell.column.id);
             const value =
               cell.column.id === nameColumn && nameOf !== undefined ? (
                 <DataTableName

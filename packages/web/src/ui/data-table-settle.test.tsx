@@ -33,6 +33,8 @@ type Settled = { rows: readonly string[]; cue: number };
 function Table({ settled = null }: { settled?: Settled | null }) {
   return (
     <DataTable
+      sorting={{ state: [], onChange: () => {} }}
+      marked={() => null}
       label="Fruit table"
       columns={columns}
       data={fruits}

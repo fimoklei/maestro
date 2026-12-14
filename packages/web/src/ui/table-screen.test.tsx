@@ -84,6 +84,7 @@ function FruitScreen({
   onState?.(state);
   return (
     <TableScreen
+      search={null}
       state={state}
       action={<button type="button">Plant fruit</button>}
       rows={rows}
@@ -974,6 +975,7 @@ function PlantScreen({ withPane = false }: { withPane?: boolean }) {
   });
   return (
     <TableScreen
+      search={null}
       state={state}
       rows={PLANTS}
       columns={PLANT_COLUMNS}

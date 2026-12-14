@@ -51,7 +51,7 @@ import { type Reading, readFreshness, useFreshnessLine } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
 import { named, phrase } from "../ui/phrase";
-import { searchRows } from "../ui/search-rows";
+import { searchRows, shownRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
 import { TableScreen } from "../ui/table-screen";
 import { type ReadFailure, useTableScreen } from "../ui/use-table-screen";
@@ -314,9 +314,9 @@ export function PromptsView({
   );
 
   const search = searchRows(rows, query);
-  const shownNames = (search?.map((hit) => hit.row) ?? rows)
-    .filter((row) => view.shown(row))
-    .map((row) => row.name);
+  const shownNames = shownRows(rows, search, (row) => view.shown(row)).map(
+    (row) => row.name,
+  );
   const shownCount = shownNames.length;
   const reread = rereadLabel(screen.name);
 

@@ -601,6 +601,25 @@ describe("SkillsView — search highlight", () => {
     expect(searchMarks(rowNamed(grid(), "caveman"))).toEqual(["cave"]);
   });
 
+  it("dims the rest of a name around its match, and leaves a name without a match as it reads", async () => {
+    stubPendingFetch();
+    renderView();
+
+    await userEvent.type(search(), "cave");
+    const mark = rowNamed(grid(), "caveman").querySelector(
+      "[data-search-match]",
+    );
+    expect(mark).toHaveClass("font-medium", "text-gray-12");
+    expect(mark?.parentElement).toHaveClass("text-gray-11");
+    expect(mark?.parentElement).not.toHaveClass("font-medium");
+
+    await userEvent.clear(search());
+    await userEvent.type(search(), "terse");
+    expect(
+      within(rowNamed(grid(), "caveman")).getByText("caveman"),
+    ).toHaveClass("font-medium", "text-gray-12");
+  });
+
   it("marks the matched words in Description and Category", async () => {
     stubPendingFetch();
     renderView({

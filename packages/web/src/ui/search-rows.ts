@@ -6,7 +6,7 @@ export type Searchable = {
   category?: string | null;
 };
 
-export type MarkedText = {
+export type MatchRanges = {
   text: string;
   ranges: [start: number, end: number][];
 };
@@ -14,13 +14,13 @@ export type MarkedText = {
 export type SearchHit<T> = {
   row: T;
   marked: {
-    name: MarkedText | null;
-    description: MarkedText | null;
-    category: MarkedText | null;
+    name: MatchRanges | null;
+    description: MatchRanges | null;
+    category: MatchRanges | null;
   };
 };
 
-type SearchedField = keyof SearchHit<Searchable>["marked"];
+export type SearchedField = keyof SearchHit<Searchable>["marked"];
 
 const SEARCHED_FIELDS: SearchedField[] = ["name", "description", "category"];
 
@@ -34,13 +34,13 @@ const SNIPPET_AFTER = 20;
 const WORDS_BEFORE_MATCH = 3;
 const ELLIPSIS = "…";
 
-function snippet(marked: MarkedText): MarkedText {
+function snippet(marked: MatchRanges): MatchRanges {
   const first = Math.min(...marked.ranges.map(([start]) => start));
   if (first <= SNIPPET_AFTER) return marked;
   const wordStarts = [...marked.text.slice(0, first).matchAll(/\S+/g)].map(
     (word) => word.index,
   );
-  const cut = wordStarts.at(-WORDS_BEFORE_MATCH) ?? 0;
+  const cut = wordStarts.at(-WORDS_BEFORE_MATCH) ?? wordStarts.at(-1) ?? 0;
   if (cut === 0) return marked;
   const shift = ELLIPSIS.length - cut;
   return {
@@ -67,7 +67,7 @@ export function searchRows<T extends Searchable>(
     includeMatches: true,
   });
   const hits = fuse.search(text).map(({ item, matches = [] }) => {
-    const markedIn = (field: SearchedField): MarkedText | null => {
+    const markedIn = (field: SearchedField): MatchRanges | null => {
       const match = matches.find((found) => found.key === field);
       if (match?.value === undefined) return null;
       return {
@@ -92,14 +92,12 @@ export function searchRows<T extends Searchable>(
   const words = wordsOf(text);
   const rank = (hit: SearchHit<T>): number[] => {
     const name = wordsOf(hit.row.name).join(" ");
-    const fields = SEARCHED_FIELDS.map((field) =>
-      wordsOf(hit.row[field] ?? "").join(" "),
+    const exact = SEARCHED_FIELDS.every((field) =>
+      matchedExactly(hit.marked[field], words),
     );
     return [
       hit.marked.name === null ? 1 : 0,
-      words.every((word) => fields.some((field) => field.includes(word)))
-        ? 0
-        : 1,
+      exact ? 0 : 1,
       name.startsWith(words.join(" ")) ? 0 : 1,
     ];
   };
@@ -111,6 +109,19 @@ export function searchRows<T extends Searchable>(
     })
     .map(({ hit }) => hit);
 }
+
+const matchedExactly = (marked: MatchRanges | null, words: string[]): boolean =>
+  marked === null ||
+  marked.ranges.every(([start, end]) => {
+    const matched = marked.text.slice(start, end).toLowerCase();
+    return words.some((word) => matched.includes(word));
+  });
+
+export const shownRows = <T>(
+  rows: T[],
+  search: SearchHit<T>[] | null,
+  shown: (row: T) => boolean,
+): T[] => (search?.map((hit) => hit.row) ?? rows).filter(shown);
 
 const wordsOf = (text: string): string[] =>
   text

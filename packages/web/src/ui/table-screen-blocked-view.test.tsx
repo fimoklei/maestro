@@ -77,6 +77,7 @@ function EmptyGarden({
   });
   return (
     <TableScreen
+      search={null}
       state={state}
       band={band(settled || failed ? "fetched" : null)}
       rows={[]}

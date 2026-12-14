@@ -61,6 +61,8 @@ function RowArriveReference() {
         </Button>
       </div>
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         key={replays}
         label="Skills table"
         columns={SKILL_COLUMNS}
@@ -288,6 +290,8 @@ function RowSettleReference() {
         </Button>
       </div>
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         label="Targets table"
         columns={SETTLING_COLUMNS}
         data={cue % 2 === 1 ? AFTER : BEFORE}

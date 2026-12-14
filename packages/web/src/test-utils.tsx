@@ -260,7 +260,9 @@ export function rowNamed(grid: HTMLElement, name: string): HTMLElement {
 }
 
 export const searchMarks = (row: HTMLElement): string[] =>
-  [...row.querySelectorAll("b")].map((mark) => mark.textContent ?? "");
+  [...row.querySelectorAll("[data-search-match]")].map(
+    (mark) => mark.textContent ?? "",
+  );
 
 /** Every element reports these widths; happy-dom lays nothing out. */
 export function measureAs(scrollWidth: number, clientWidth: number) {

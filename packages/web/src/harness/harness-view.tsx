@@ -356,6 +356,7 @@ export function HarnessView({
 
   return (
     <TableScreen
+      search={null}
       state={table}
       action={
         state === undefined ? null : (

@@ -1,3 +1,4 @@
+import type { SortingState } from "@tanstack/react-table";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -19,27 +20,38 @@ const columns = createDataTableColumns<Fruit>((helper) => [
   helper.accessor("colour", { header: "Colour", enableSorting: false }),
 ]);
 
+function SortingFruitTable(
+  props: Partial<React.ComponentProps<typeof DataTable<Fruit>>>,
+) {
+  const [sorting, setSorting] = useState<SortingState>([]);
+  return (
+    <DataTable
+      sorting={{ state: sorting, onChange: setSorting }}
+      marked={() => null}
+      arriving={false}
+      settled={null}
+      label="Fruit table"
+      columns={columns}
+      data={fruits}
+      getRowId={(fruit) => fruit.name}
+      selection={{
+        label: "Pick",
+        rowLabel: (fruit) => `Pick ${fruit.name}`,
+        selected: new Set(),
+        onToggle: () => {},
+      }}
+      {...props}
+    />
+  );
+}
+
 function renderTable(
   props: Partial<React.ComponentProps<typeof DataTable<Fruit>>> = {},
 ) {
   return render(
     <>
       <button type="button">Before</button>
-      <DataTable
-        arriving={false}
-        settled={null}
-        label="Fruit table"
-        columns={columns}
-        data={fruits}
-        getRowId={(fruit) => fruit.name}
-        selection={{
-          label: "Pick",
-          rowLabel: (fruit) => `Pick ${fruit.name}`,
-          selected: new Set(),
-          onToggle: () => {},
-        }}
-        {...props}
-      />
+      <SortingFruitTable {...props} />
       <button type="button">After</button>
     </>,
   );
@@ -52,6 +64,8 @@ function FoldingFruitTable() {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   return (
     <DataTable
+      sorting={{ state: [], onChange: () => {} }}
+      marked={() => null}
       arriving={false}
       settled={null}
       label="Fruit table"
@@ -219,6 +233,8 @@ describe("DataTable", () => {
     };
     const { rerender } = render(
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -236,6 +252,8 @@ describe("DataTable", () => {
 
     rerender(
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -349,6 +367,8 @@ describe("DataTable", () => {
   it("shows every column again once no visibility is passed", () => {
     const table = (columnVisibility?: { colour: boolean }) => (
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -552,6 +572,8 @@ describe("DataTable", () => {
 
     rerender(
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -591,6 +613,8 @@ describe("DataTable", () => {
     ]);
     render(
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -620,6 +644,8 @@ describe("DataTable", () => {
     ]);
     render(
       <DataTable
+        sorting={{ state: [], onChange: () => {} }}
+        marked={() => null}
         arriving={false}
         settled={null}
         label="Fruit table"
@@ -695,6 +721,8 @@ type PlantsProps = Partial<React.ComponentProps<typeof DataTable<Plant>>>;
 const plantsTable = (props: PlantsProps = {}) => (
   <div>
     <DataTable
+      sorting={{ state: [], onChange: () => {} }}
+      marked={() => null}
       arriving={false}
       settled={null}
       label="Plant table"
@@ -820,6 +848,8 @@ describe("DataTable column priority", () => {
     render(
       <div>
         <DataTable
+          sorting={{ state: [], onChange: () => {} }}
+          marked={() => null}
           arriving={false}
           settled={null}
           label="Plant table"
@@ -855,6 +885,8 @@ describe("DataTable column priority", () => {
     render(
       <div>
         <DataTable
+          sorting={{ state: [], onChange: () => {} }}
+          marked={() => null}
           arriving={false}
           settled={null}
           label="Plant table"
