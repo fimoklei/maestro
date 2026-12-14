@@ -30,6 +30,11 @@ export function evidenceMarkdown(
   }[],
 ): string;
 
+export function briefFor(
+  template: string,
+  env: Record<string, string | undefined>,
+): string;
+
 export function pullBody(parts: {
   version: string;
   summary: string;

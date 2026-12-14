@@ -47,7 +47,8 @@ describe("the apm agent workflow", () => {
       '--tools "Read,Edit,Write,Glob,Grep"\n          --permission-mode acceptEdits',
     );
     expect(step("agent", "Adapt")).not.toMatch(/Bash|allowedTools/);
-    expect(step("agent", "Adapt")).toContain("--bare");
+    expect(step("agent", "Adapt")).toContain("--restricted");
+    expect(step("agent", "Adapt")).not.toContain("--bare");
     expect(step("agent", "Adapt")).toMatch(/--max-budget-usd \d+/);
   });
 
@@ -82,6 +83,12 @@ describe("the apm agent workflow", () => {
   it("keeps the agent's transcript, with the tools it started with, in the handover", () => {
     expect(step("agent", "Adapt")).toMatch(
       /--output-format stream-json\n\s+--verbose\n\s+> "\$RUNNER_TEMP\/handover\/transcript\.jsonl"/,
+    );
+  });
+
+  it("hands the agent its brief with every placeholder filled", () => {
+    expect(step("agent", "Adapt")).toContain(
+      'node ../base/scripts/apm-adapt.mjs brief ../base/.github/apm-agent-prompt.md > "$RUNNER_TEMP/brief.md" &&\n          claude -p "$(cat "$RUNNER_TEMP/brief.md")"',
     );
   });
 });

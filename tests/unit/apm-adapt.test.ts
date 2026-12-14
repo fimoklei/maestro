@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adaptBranch,
   adaptChanges,
+  briefFor,
   evidenceMarkdown,
   keepsCaptures,
   keepsRange,
@@ -161,6 +162,33 @@ describe("keepsCaptures", () => {
         capture,
       ),
     ).toThrow("not the capture CI made: apm-install-ok.txt");
+  });
+});
+
+describe("briefFor", () => {
+  const env = {
+    VERSION: "0.39.4",
+    FROM: "0.39.1",
+    EVIDENCE: "/tmp/evidence.md",
+    SOURCE_DIFF: "/tmp/apm-source.diff",
+    SUMMARY: "/tmp/handover/summary.md",
+  };
+
+  it("fills each placeholder from the environment", () => {
+    expect(
+      briefFor(
+        "Adapt to $VERSION from $FROM; read $EVIDENCE, $SOURCE_DIFF; write $SUMMARY.",
+        env,
+      ),
+    ).toBe(
+      "Adapt to 0.39.4 from 0.39.1; read /tmp/evidence.md, /tmp/apm-source.diff; write /tmp/handover/summary.md.",
+    );
+  });
+
+  it("refuses to start the agent on a placeholder it cannot fill", () => {
+    expect(() =>
+      briefFor("Adapt to $VERSION.", { ...env, VERSION: "" }),
+    ).toThrow("VERSION");
   });
 });
 

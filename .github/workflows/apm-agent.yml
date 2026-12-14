@@ -131,8 +131,9 @@ jobs:
           SUMMARY: ${{ runner.temp }}/handover/summary.md
           FROM: ${{ steps.source.outputs.from }}
         run: >-
-          claude -p "$(cat ../base/.github/apm-agent-prompt.md)"
-          --bare
+          node ../base/scripts/apm-adapt.mjs brief ../base/.github/apm-agent-prompt.md > "$RUNNER_TEMP/brief.md" &&
+          claude -p "$(cat "$RUNNER_TEMP/brief.md")"
+          --restricted
           --model claude-opus-5-5
           --max-budget-usd 15
           --add-dir "$RUNNER_TEMP"
