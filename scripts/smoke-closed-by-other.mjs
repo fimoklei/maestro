@@ -50,6 +50,12 @@ export function closedByOtherMismatch({ stages }) {
   return `scenario "${CLOSED_BY_OTHER_SCENARIO}": ${EXPECTED}, got "${row.status}" "${row.change}" by ${byOther ? "another contributor" : "the viewer"}`;
 }
 
+export const CLOSED_BY_OTHER = {
+  name: CLOSED_BY_OTHER_SCENARIO,
+  summary: CLOSED_BY_OTHER_SUMMARY,
+  seed: seedClosedByOther,
+};
+
 export async function seedClosedByOther(api, paths) {
   const headOid = pushDeletionBranch({
     workDir: paths.work,

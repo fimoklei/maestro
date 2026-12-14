@@ -23,11 +23,7 @@ import {
   releasesUpTo,
 } from "./fixture-harness.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
-import {
-  CLOSED_BY_OTHER_SCENARIO,
-  CLOSED_BY_OTHER_SUMMARY,
-  seedClosedByOther,
-} from "./smoke-closed-by-other.mjs";
+import { CLOSED_BY_OTHER } from "./smoke-closed-by-other.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
 import {
   editCopyByHand,
@@ -43,6 +39,7 @@ import {
   releaseHarnessCategories,
 } from "./smoke-harness-categories.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
+import { OWN_PROPOSAL } from "./smoke-own-proposal.mjs";
 import {
   mirroredReleases,
   releaseMirrorProblem,
@@ -270,6 +267,7 @@ const OFFLINE_SCENARIO = "harness-offline";
 const EMPTY_HARNESS_SCENARIO = "harness-empty";
 // Port 1 refuses every connection, so git reports "Failed to connect".
 const UNREACHABLE_ORIGIN = "http://127.0.0.1:1/";
+const PULL_REQUEST_SCENARIOS = [CLOSED_BY_OTHER, OWN_PROPOSAL];
 
 /** Every scenario `--scenario` seeds, with one line saying what it seeds. */
 export const SCENARIO_CATALOG = [
@@ -295,7 +293,7 @@ export const SCENARIO_CATALOG = [
       "No tool's marker file in the sandbox home and no repository but the other named scenarios': Global detects no tool, and alone it shows No targets yet.",
   },
   { name: HARNESS_CATEGORIES_SCENARIO, summary: HARNESS_CATEGORIES_SUMMARY },
-  { name: CLOSED_BY_OTHER_SCENARIO, summary: CLOSED_BY_OTHER_SUMMARY },
+  ...PULL_REQUEST_SCENARIOS.map(({ name, summary }) => ({ name, summary })),
 ];
 
 export const SCENARIO_NAMES = SCENARIO_CATALOG.map(({ name }) => name);
@@ -727,7 +725,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     HARNESS_SCENARIO,
     OFFLINE_SCENARIO,
     EMPTY_HARNESS_SCENARIO,
-    CLOSED_BY_OTHER_SCENARIO,
+    ...PULL_REQUEST_SCENARIOS.map(({ name }) => name),
   ];
   if (names.some((name) => harnessScenarios.includes(name)))
     seeded.push(paths.clone);
@@ -759,8 +757,9 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     );
     if (mismatch !== null) problems.push(mismatch);
   }
-  if (names.includes(CLOSED_BY_OTHER_SCENARIO)) {
-    const mismatch = await seedClosedByOther(api, paths);
+  for (const { name, seed } of PULL_REQUEST_SCENARIOS) {
+    if (!names.includes(name)) continue;
+    const mismatch = await seed(api, paths);
     if (mismatch !== null) problems.push(mismatch);
   }
   // After every other Harness read: from here on no fetch of the clone
