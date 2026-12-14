@@ -97,6 +97,7 @@ export function RepositoriesView() {
 
   return (
     <TableScreen
+      search={null}
       state={screen}
       action={
         <Button variant="primary" onClick={() => setRegistering(true)}>

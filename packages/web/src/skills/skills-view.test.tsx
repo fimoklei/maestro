@@ -22,6 +22,8 @@ import {
   openFootMenu,
   readyView,
   renderWithQuery,
+  rowNamed,
+  searchMarks,
   sentence,
   stubResizeObserver,
 } from "../test-utils";
@@ -309,6 +311,47 @@ describe("SkillsView — band 2", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("finds a skill by a word from its description or its category", async () => {
+    stubPendingFetch();
+    renderView({
+      assignments: [{ type: "skill", name: "tdd", category: "Planning" }],
+      categoryNames: ["Planning"],
+    });
+    const search = screen.getByRole("searchbox", { name: "Search Skills" });
+
+    await userEvent.type(search, "terse");
+    expect(
+      within(grid()).getByRole("gridcell", { name: "caveman" }),
+    ).toBeInTheDocument();
+    expect(within(grid()).queryByRole("gridcell", { name: "tdd" })).toBeNull();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "planning");
+    expect(
+      within(grid()).getByRole("gridcell", { name: "tdd" }),
+    ).toBeInTheDocument();
+    expect(
+      within(grid()).queryByRole("gridcell", { name: "caveman" }),
+    ).toBeNull();
+  });
+
+  it("finds a skill by its description while Display hides Description", async () => {
+    stubPendingFetch();
+    renderView();
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "terse",
+    );
+
+    expect(dataRowNames()).toEqual(["caveman"]);
+  });
+
   it("tells the user when the search matches no skills", async () => {
     stubPendingFetch();
     renderView();
@@ -543,6 +586,98 @@ describe("SkillsView — band 2", () => {
   });
 });
 
+describe("SkillsView — search highlight", () => {
+  const search = () => screen.getByRole("searchbox", { name: "Search Skills" });
+
+  it("marks the matched part of a name, which still reads as one word", async () => {
+    stubPendingFetch();
+    renderView();
+
+    await userEvent.type(search(), "cave");
+
+    expect(
+      within(grid()).getByRole("gridcell", { name: "caveman" }),
+    ).toBeInTheDocument();
+    expect(searchMarks(rowNamed(grid(), "caveman"))).toEqual(["cave"]);
+  });
+
+  it("dims the rest of a name around its match, and leaves a name without a match as it reads", async () => {
+    stubPendingFetch();
+    renderView();
+
+    await userEvent.type(search(), "cave");
+    const mark = rowNamed(grid(), "caveman").querySelector(
+      "[data-search-match]",
+    );
+    expect(mark).toHaveClass("font-medium", "text-gray-12");
+    expect(mark?.parentElement).toHaveClass("text-gray-11");
+    expect(mark?.parentElement).not.toHaveClass("font-medium");
+
+    await userEvent.clear(search());
+    await userEvent.type(search(), "terse");
+    expect(
+      within(rowNamed(grid(), "caveman")).getByText("caveman"),
+    ).toHaveClass("font-medium", "text-gray-12");
+  });
+
+  it("marks the matched words in Description and Category", async () => {
+    stubPendingFetch();
+    renderView({
+      assignments: [{ type: "skill", name: "tdd", category: "Planning" }],
+      categoryNames: ["Planning"],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Category" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(search(), "development planning");
+
+    expect(searchMarks(rowNamed(grid(), "tdd"))).toEqual([
+      "development",
+      "Planning",
+    ]);
+  });
+
+  it("shows a long description from a few words before its match while the box holds text", async () => {
+    stubPendingFetch();
+    const description = "Use whenever a commit is about to be made.";
+    renderView({
+      primitives: [
+        {
+          type: "skill",
+          name: "workflow-commit",
+          path: ".apm/skills/workflow-commit",
+          pendingRelease: null,
+          description,
+        },
+      ],
+    });
+
+    await userEvent.type(search(), "made");
+    expect(cellsOf("workflow-commit")).toContain("…about to be made.");
+
+    await userEvent.clear(search());
+    expect(cellsOf("workflow-commit")).toContain(description);
+    expect(searchMarks(rowNamed(grid(), "workflow-commit"))).toEqual([]);
+  });
+
+  it("shows a row that matched only in a column Display hides without a mark", async () => {
+    stubPendingFetch();
+    renderView();
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(search(), "terse");
+
+    expect(searchMarks(rowNamed(grid(), "caveman"))).toEqual([]);
+  });
+});
+
 describe("SkillsView — band 2 facts", () => {
   const band2 = () =>
     htmlElement(
@@ -762,6 +897,78 @@ describe("SkillsView — sorting", () => {
     );
 
     expect(dataRowNames()).toEqual(["search-a", "search-b", "search-c"]);
+  });
+
+  const reviews: InventorySkill[] = [
+    {
+      type: "skill",
+      name: "pre-review",
+      path: ".apm/skills/pre-review",
+      pendingRelease: null,
+      description: "Short.",
+    },
+    {
+      type: "skill",
+      name: "review-all",
+      path: ".apm/skills/review-all",
+      pendingRelease: null,
+      description: "Short.",
+    },
+  ];
+  const nameHeader = () =>
+    within(grid()).getByRole("columnheader", { name: /name/i });
+
+  it("puts the best match first inside each Display group while searching", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Status" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "review",
+    );
+
+    const rows = within(grid()).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Not deployed 2",
+      expect.stringContaining("review-all"),
+      expect.stringContaining("pre-review"),
+    ]);
+  });
+
+  it("shows no sort arrow while searching, and brings the sort back once the search box is empty", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.click(within(nameHeader()).getByRole("button"));
+    const search = screen.getByRole("searchbox", { name: "Search Skills" });
+
+    await userEvent.type(search, "review");
+
+    expect(dataRowNames()).toEqual(["review-all", "pre-review"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "none");
+
+    await userEvent.clear(search);
+
+    expect(dataRowNames()).toEqual(["pre-review", "review-all"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("sorts a search result by the header clicked during the search", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "review",
+    );
+
+    await userEvent.click(within(nameHeader()).getByRole("button"));
+
+    expect(dataRowNames()).toEqual(["pre-review", "review-all"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "ascending");
   });
 
   it("sorts by status, worst reading first", async () => {

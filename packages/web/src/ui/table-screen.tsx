@@ -1,4 +1,4 @@
-import type { RowData } from "@tanstack/react-table";
+import type { RowData, SortingState } from "@tanstack/react-table";
 import { RefreshCw } from "lucide-react";
 import {
   type ReactNode,
@@ -26,6 +26,12 @@ import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
+import {
+  type MatchRanges,
+  type SearchedField,
+  type SearchHit,
+  shownRows,
+} from "./search-rows";
 import { StatusRegion } from "./status-region";
 import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
@@ -54,8 +60,7 @@ type TableScreenBase<T extends RowData> = {
   rereading: boolean;
   /** Skeleton rows on a first read, before any row is known. */
   firstReadRows: number;
-  /** The screen's own narrowing, such as a search; an open pane survives it. */
-  shown?: (row: T) => boolean;
+  search: SearchHit<T>[] | null;
   /** Rows carry a checkbox for a bulk action. */
   selection?: DataTableProps<T>["selection"];
   /** Read-only rows under a row, such as Global's folders. */
@@ -72,6 +77,17 @@ type TableScreenBase<T extends RowData> = {
   children?: ReactNode;
   /** The outcome of the reader's own action at the top of the panel, closable. */
   outcome?: TableScreenOutcome | null;
+};
+
+const searchedFieldOf = (columnId: string): SearchedField | null => {
+  switch (columnId) {
+    case "name":
+    case "description":
+    case "category":
+      return columnId;
+    default:
+      return null;
+  }
 };
 
 export type TableScreenOutcome = {
@@ -108,7 +124,7 @@ export function TableScreen<T extends RowData>({
   band,
   rereading,
   firstReadRows,
-  shown,
+  search,
   view,
   selection,
   subRows,
@@ -121,13 +137,25 @@ export function TableScreen<T extends RowData>({
   children,
 }: TableScreenProps<T>) {
   const [order, setOrder] = useState<string[]>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [searchSorting, setSearchSorting] = useState<SortingState>([]);
+  const [searched, setSearched] = useState(false);
+  if ((search !== null) !== searched) {
+    setSearched(search !== null);
+    setSearchSorting([]);
+  }
   const gridRef = useRef<HTMLTableElement>(null);
   const getTriggerElement = useCallback(() => gridRef.current, []);
   const { openId, open } = state;
 
-  const visible = rows.filter(
-    (row) => (shown?.(row) ?? true) && (view?.shown(row) ?? true),
+  const markedById = new Map(
+    (search ?? []).map((hit) => [rowId(hit.row), hit.marked]),
   );
+  const marked = (id: string, columnId: string): MatchRanges | null => {
+    const field = searchedFieldOf(columnId);
+    return field === null ? null : (markedById.get(id)?.[field] ?? null);
+  };
+  const visible = shownRows(rows, search, (row) => view?.shown(row) ?? true);
   const openRow =
     pane === undefined
       ? null
@@ -348,8 +376,14 @@ export function TableScreen<T extends RowData>({
                             open(openId === rowId(row) ? null : rowId(row))
                     }
                     onRowOrderChange={setOrder}
+                    sorting={
+                      search === null
+                        ? { state: sorting, onChange: setSorting }
+                        : { state: searchSorting, onChange: setSearchSorting }
+                    }
                     selection={selection}
                     subRows={subRows}
+                    marked={marked}
                     settled={
                       glowing && glow.cue !== null
                         ? { rows: glow.rows, cue: glow.cue }

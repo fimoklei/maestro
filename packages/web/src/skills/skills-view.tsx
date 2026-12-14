@@ -28,7 +28,6 @@ import {
   skillStatus,
   UP_TO_DATE,
 } from "../inventory/skill-status";
-import { filterByName } from "../inventory/type-filter";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { RegisteredRepo } from "../registry/use-registry";
 import type { ActionsMenuItem } from "../ui/actions-menu";
@@ -58,6 +57,7 @@ import { placeFocus } from "../ui/focus-origin";
 import { type Reading, readFreshness } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
+import { searchRows, shownRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
 import { TableScreen, type TableScreenOutcome } from "../ui/table-screen";
 import { useNow } from "../ui/use-now";
@@ -279,11 +279,10 @@ export function SkillsView({
     [openFromMenu],
   );
 
-  const matched = new Set(filterByName(rows, query).map((row) => row.name));
-  const searched = (row: SkillRow) => matched.has(row.name);
-  const shownNames = rows
-    .filter((row) => searched(row) && view.shown(row))
-    .map((row) => row.name);
+  const search = searchRows(rows, query);
+  const shownNames = shownRows(rows, search, (row) => view.shown(row)).map(
+    (row) => row.name,
+  );
   const latestRelease = harness?.latestRelease;
 
   const targetItems = (deployment: SkillDeployment): ActionsMenuItem[] => {
@@ -376,7 +375,7 @@ export function SkillsView({
       rows={rows}
       columns={columns}
       rowId={(row) => row.name}
-      shown={searched}
+      search={search}
       view={view}
       noMatch={view.filterCount > 0 ? NO_FILTER_MATCH : NO_SEARCH_MATCH}
       empty={{

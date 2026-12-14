@@ -64,6 +64,7 @@ function Screen({
   return (
     <div style={{ height: 480 }}>
       <TableScreen
+        search={null}
         state={state}
         action={<Button variant="primary">Register repository</Button>}
         rereading={false}

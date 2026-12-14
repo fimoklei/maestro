@@ -10,6 +10,7 @@ import { DetailPane } from "./detail-pane";
 import { Dialog } from "./dialog";
 import { GitHubMark } from "./github-mark-link";
 import { Icon } from "./icon";
+import type { SearchHit } from "./search-rows";
 import { TableScreen, type TableScreenProps } from "./table-screen";
 import { type TableScreenState, useTableScreen } from "./use-table-screen";
 import { useViewOptions } from "./use-view-options";
@@ -45,7 +46,7 @@ type ScreenProps = {
 } & Partial<
   Pick<
     TableScreenProps<Fruit>,
-    | "shown"
+    | "search"
     | "notice"
     | "groups"
     | "band"
@@ -83,6 +84,7 @@ function FruitScreen({
   onState?.(state);
   return (
     <TableScreen
+      search={null}
       state={state}
       action={<button type="button">Plant fruit</button>}
       rows={rows}
@@ -188,6 +190,12 @@ const ORCHARD: Band = {
 
 const SEARCH = "Search the fruit";
 
+const hitsOf = (rows: Fruit[]): SearchHit<Fruit>[] =>
+  rows.map((row) => ({
+    row,
+    marked: { name: null, description: null, category: null },
+  }));
+
 function SearchedFruit({ iconBelowRem = 18 }: { iconBelowRem?: number }) {
   const [value, setValue] = useState("");
   return (
@@ -201,7 +209,11 @@ function SearchedFruit({ iconBelowRem = 18 }: { iconBelowRem?: number }) {
           iconBelowRem,
         },
       }}
-      shown={(row) => row.name.includes(value)}
+      search={
+        value === ""
+          ? null
+          : hitsOf(FRUIT.filter((row) => row.name.includes(value)))
+      }
     />
   );
 }
@@ -560,7 +572,7 @@ describe("TableScreen", () => {
         act(() => vi.advanceTimersByTime(500));
         act(() => vi.advanceTimersByTime(400));
 
-        rerender(<FruitScreen shown={() => false} />);
+        rerender(<FruitScreen search={[]} />);
         rerender(<FruitScreen />);
 
         expect(pearRow()).not.toHaveAttribute("data-motion");
@@ -778,7 +790,7 @@ describe("TableScreen", () => {
         <FruitScreen
           withPane
           openOnArrival="apple"
-          shown={(row) => row.name !== "apple"}
+          search={hitsOf(FRUIT.filter((row) => row.name !== "apple"))}
         />,
       );
 
@@ -963,6 +975,7 @@ function PlantScreen({ withPane = false }: { withPane?: boolean }) {
   });
   return (
     <TableScreen
+      search={null}
       state={state}
       rows={PLANTS}
       columns={PLANT_COLUMNS}

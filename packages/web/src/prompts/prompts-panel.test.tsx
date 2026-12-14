@@ -10,6 +10,8 @@ import {
   jsonResponse,
   noCategories,
   renderWithQuery,
+  rowNamed,
+  searchMarks,
   sentence,
 } from "../test-utils";
 import { ToastHost } from "../ui/toast";
@@ -572,5 +574,106 @@ describe("PromptsPanel — Name not valid", () => {
       screen.getByRole("gridcell", { name: "Name not valid Review_PR" }),
     ).toBeInTheDocument();
     expect(factValue("Prompts")).toBe("1 of 2");
+  });
+});
+
+describe("PromptsPanel — search", () => {
+  it("finds a prompt by a word from its description and counts it as X of N", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "yesterday",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "standup" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("gridcell", { name: "pr-review" })).toBeNull();
+    expect(factValue("Prompts")).toBe("1 of 2");
+  });
+
+  it("marks the matched text in Name and Description", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "review",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "pr-review" }),
+    ).toBeInTheDocument();
+    expect(
+      searchMarks(rowNamed(screen.getByRole("grid"), "pr-review")),
+    ).toEqual(["review", "Review"]);
+  });
+
+  it("puts the best match first with no sort arrow, and brings the sort back once the search box is empty", async () => {
+    const user = userEvent.setup();
+    const reviewAll = {
+      ...STANDUP,
+      name: "review-all",
+      description: "Short.",
+      path: ".maestro/prompts/review-all.md",
+    } satisfies InventoryPrimitive;
+    stubApi([PR_REVIEW, reviewAll]);
+    renderPanel();
+    const table = await screen.findByRole("grid", { name: /prompts/i });
+    await screen.findByRole("gridcell", { name: "pr-review" });
+    const nameHeader = within(table).getByRole("columnheader", {
+      name: /name/i,
+    });
+    const names = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent);
+    await user.click(within(nameHeader).getByRole("button"));
+    const search = screen.getByRole("searchbox", { name: "Search Prompts" });
+
+    await user.type(search, "review");
+
+    expect(names()).toEqual([
+      expect.stringContaining("review-all"),
+      expect.stringContaining("pr-review"),
+    ]);
+    expect(nameHeader).toHaveAttribute("aria-sort", "none");
+
+    await user.clear(search);
+
+    expect(names()).toEqual([
+      expect.stringContaining("pr-review"),
+      expect.stringContaining("review-all"),
+    ]);
+    expect(nameHeader).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("finds a prompt by its description while Display hides Description", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+    await user.click(screen.getByRole("button", { name: "Display" }));
+    await user.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await user.keyboard("{Escape}");
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "pull request",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "pr-review" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("gridcell", { name: "standup" })).toBeNull();
   });
 });

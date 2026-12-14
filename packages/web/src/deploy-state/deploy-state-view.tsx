@@ -296,6 +296,7 @@ export function DeployStateView({
 
   return (
     <TableScreen
+      search={null}
       state={state}
       band={{
         summary: {
