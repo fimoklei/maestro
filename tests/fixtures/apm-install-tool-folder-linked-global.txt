@@ -1,3 +1,6 @@
+[!] A new version of APM is available: 0.40.3 (current: 0.39.4)
+Run 'apm self-update' to update the APM CLI binary.
+
 [i] Installing to user scope (/Users/dev/.apm/)
 [*] Created /Users/dev/.apm/apm.yml
 [i] Targets set: claude (persisted to /Users/dev/.apm/apm.yml)
@@ -7,7 +10,8 @@
 [>] Installing 1 new package...
 [>] Resolving fimoklei/maestro-test-harness...
   [+] fimoklei/maestro-test-harness #v0.6.0 @9cb082fd
-[i] Removed apm.yml created by the failed install.
-[x] Failed to install APM dependencies: Unsafe skill destination 'real-skills/tdd/SKILL.md'; refusing deployment.
-[i] Run with --verbose for detailed diagnostics
-[x] Install failed after 1.0s.
+  |-- 1 skill(s) integrated -> .claude/skills/
+  [+] <user scope> (local)
+  |-- (files unchanged)
+
+[*] Installed 1 APM dependency in 1.1s.
