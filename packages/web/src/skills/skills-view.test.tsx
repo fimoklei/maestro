@@ -880,6 +880,78 @@ describe("SkillsView — sorting", () => {
     expect(dataRowNames()).toEqual(["search-a", "search-b", "search-c"]);
   });
 
+  const reviews: InventorySkill[] = [
+    {
+      type: "skill",
+      name: "pre-review",
+      path: ".apm/skills/pre-review",
+      pendingRelease: null,
+      description: "Short.",
+    },
+    {
+      type: "skill",
+      name: "review-all",
+      path: ".apm/skills/review-all",
+      pendingRelease: null,
+      description: "Short.",
+    },
+  ];
+  const nameHeader = () =>
+    within(grid()).getByRole("columnheader", { name: /name/i });
+
+  it("puts the best match first inside each Display group while searching", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Status" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "review",
+    );
+
+    const rows = within(grid()).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Not deployed 2",
+      expect.stringContaining("review-all"),
+      expect.stringContaining("pre-review"),
+    ]);
+  });
+
+  it("shows no sort arrow while searching, and brings the sort back once the search box is empty", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.click(within(nameHeader()).getByRole("button"));
+    const search = screen.getByRole("searchbox", { name: "Search Skills" });
+
+    await userEvent.type(search, "review");
+
+    expect(dataRowNames()).toEqual(["review-all", "pre-review"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "none");
+
+    await userEvent.clear(search);
+
+    expect(dataRowNames()).toEqual(["pre-review", "review-all"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("sorts a search result by the header clicked during the search", async () => {
+    stubPendingFetch();
+    renderView({ primitives: reviews });
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Skills" }),
+      "review",
+    );
+
+    await userEvent.click(within(nameHeader()).getByRole("button"));
+
+    expect(dataRowNames()).toEqual(["pre-review", "review-all"]);
+    expect(nameHeader()).toHaveAttribute("aria-sort", "ascending");
+  });
+
   it("sorts by status, worst reading first", async () => {
     stubPendingFetch();
     renderView({ targets: [deployedTo(["caveman"], [])] });

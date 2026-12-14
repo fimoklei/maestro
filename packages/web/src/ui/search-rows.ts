@@ -66,7 +66,7 @@ export function searchRows<T extends Searchable>(
     threshold: 0.2,
     includeMatches: true,
   });
-  return fuse.search(text).map(({ item, matches = [] }) => {
+  const hits = fuse.search(text).map(({ item, matches = [] }) => {
     const markedIn = (field: SearchedField): MarkedText | null => {
       const match = matches.find((found) => found.key === field);
       if (match?.value === undefined) return null;
@@ -89,4 +89,31 @@ export function searchRows<T extends Searchable>(
       },
     };
   });
+  const words = wordsOf(text);
+  const rank = (hit: SearchHit<T>): number[] => {
+    const name = wordsOf(hit.row.name).join(" ");
+    const fields = SEARCHED_FIELDS.map((field) =>
+      wordsOf(hit.row[field] ?? "").join(" "),
+    );
+    return [
+      hit.marked.name === null ? 1 : 0,
+      words.every((word) => fields.some((field) => field.includes(word)))
+        ? 0
+        : 1,
+      name.startsWith(words.join(" ")) ? 0 : 1,
+    ];
+  };
+  const ranked = hits.map((hit) => ({ hit, rank: rank(hit) }));
+  return ranked
+    .sort((a, b) => {
+      const step = a.rank.findIndex((value, at) => value !== b.rank[at]);
+      return step === -1 ? 0 : (a.rank[step] ?? 0) - (b.rank[step] ?? 0);
+    })
+    .map(({ hit }) => hit);
 }
+
+const wordsOf = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[\s-]+/)
+    .filter((word) => word !== "");

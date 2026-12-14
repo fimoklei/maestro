@@ -1,4 +1,4 @@
-import type { RowData } from "@tanstack/react-table";
+import type { RowData, SortingState } from "@tanstack/react-table";
 import { RefreshCw } from "lucide-react";
 import {
   type ReactNode,
@@ -122,12 +122,17 @@ export function TableScreen<T extends RowData>({
   children,
 }: TableScreenProps<T>) {
   const [order, setOrder] = useState<string[]>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [searchSorting, setSearchSorting] = useState<SortingState>([]);
+  const [searched, setSearched] = useState(false);
+  if ((search !== null) !== searched) {
+    setSearched(search !== null);
+    setSearchSorting([]);
+  }
   const gridRef = useRef<HTMLTableElement>(null);
   const getTriggerElement = useCallback(() => gridRef.current, []);
   const { openId, open } = state;
 
-  const found =
-    search === null ? null : new Set(search.map((hit) => rowId(hit.row)));
   const markedById = new Map(
     (search ?? []).map((hit) => [rowId(hit.row), hit.marked]),
   );
@@ -137,9 +142,17 @@ export function TableScreen<T extends RowData>({
       ? fields[columnId as keyof typeof fields]
       : null;
   };
-  const visible = rows.filter(
-    (row) => (found?.has(rowId(row)) ?? true) && (view?.shown(row) ?? true),
-  );
+  const rank =
+    search === null
+      ? null
+      : new Map(search.map((hit, at) => [rowId(hit.row), at]));
+  const visible = (
+    rank === null
+      ? rows
+      : rows
+          .filter((row) => rank.has(rowId(row)))
+          .sort((a, b) => (rank.get(rowId(a)) ?? 0) - (rank.get(rowId(b)) ?? 0))
+  ).filter((row) => view?.shown(row) ?? true);
   const openRow =
     pane === undefined
       ? null
@@ -360,6 +373,11 @@ export function TableScreen<T extends RowData>({
                             open(openId === rowId(row) ? null : rowId(row))
                     }
                     onRowOrderChange={setOrder}
+                    sorting={
+                      search === null
+                        ? { state: sorting, onChange: setSorting }
+                        : { state: searchSorting, onChange: setSearchSorting }
+                    }
                     selection={selection}
                     subRows={subRows}
                     marked={marked}
