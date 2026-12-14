@@ -51,7 +51,7 @@ describe("waitForReset", () => {
   const short = { ok: false, remaining: 12, resetMs: RESET * 1000 };
 
   it("waits until just after the reset when the quota falls short", () => {
-    expect(waitForReset(short, RESET * 1000 - 600_000)).toBe(605_000);
+    expect(waitForReset(short, RESET * 1000 - 600_000)).toBe(630_000);
   });
 
   it("does not wait when the quota covers the run", () => {

@@ -21,7 +21,7 @@ export async function checkQuota(needed, get = fetch) {
   }
 }
 
-const AFTER_RESET_MS = 5_000;
+const AFTER_RESET_MS = 30_000;
 const LONGEST_WAIT_MS = 3_600_000 + AFTER_RESET_MS;
 
 export function waitForReset(quota, now) {

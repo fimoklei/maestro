@@ -522,15 +522,23 @@ async function captureChain(chain, { repoRoot, root, outDir, names, exits }) {
   return results;
 }
 
+const QUOTA_CHECKS = 3;
+
 async function quotaForRun() {
-  const quota = await checkQuota(FULL_RUN_QUOTA);
-  const wait = waitForReset(quota, Date.now());
-  if (quota.ok || wait === null) return quota;
+  let quota = await checkQuota(FULL_RUN_QUOTA);
+  for (let check = 1; check < QUOTA_CHECKS; check += 1) {
+    const wait = waitForReset(quota, Date.now());
+    if (quota.ok || wait === null) break;
+    console.log(
+      `anonymous GitHub quota: ${quota.remaining} left, need ${FULL_RUN_QUOTA}; waiting for the reset at ${quota.resetAt}`,
+    );
+    await new Promise((done) => setTimeout(done, wait));
+    quota = await checkQuota(FULL_RUN_QUOTA);
+  }
   console.log(
-    `anonymous GitHub quota: ${quota.remaining} left, need ${FULL_RUN_QUOTA}; waiting for the reset at ${quota.resetAt}`,
+    `anonymous GitHub quota for the captures: ${quota.remaining ?? "unknown"} left, need ${FULL_RUN_QUOTA}`,
   );
-  await new Promise((done) => setTimeout(done, wait));
-  return checkQuota(FULL_RUN_QUOTA);
+  return quota;
 }
 
 export async function captureAll(repoRoot, names) {
