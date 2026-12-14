@@ -40,12 +40,14 @@ import {
 import { GridCell } from "./grid-cell";
 import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { MarkedText } from "./marked-text";
 import { rowArriveMark, rowSettleMark, useMotionCue } from "./motion";
 import {
   ACTIONS_COLUMN_ID,
   type RowMenuControl,
   RowMenuControlContext,
 } from "./row-menu-control";
+import type { MarkedText as Marked } from "./search-rows";
 import { Skeleton } from "./skeleton";
 import type { StatusFamily } from "./status-family";
 import type { StatusReading } from "./status-reading";
@@ -135,6 +137,7 @@ export interface DataTableProps<T extends RowData> {
   onRowOrderChange?: (ids: string[]) => void;
   subRows?: (row: T) => readonly DataTableSubRow[];
   settled: { rows: readonly string[]; cue: number } | null;
+  marked?: (rowId: string, columnId: string) => Marked | null;
   ref?: Ref<HTMLTableElement>;
 }
 
@@ -164,6 +167,7 @@ export function DataTable<T extends RowData>({
   onRowOrderChange,
   subRows,
   settled,
+  marked,
   ref,
 }: DataTableProps<T>) {
   const headRow = useRef<HTMLTableRowElement>(null);
@@ -454,14 +458,18 @@ export function DataTable<T extends RowData>({
           {row.getVisibleCells().map((cell) => {
             const meta = cell.column.columnDef.meta;
             const card = cards.get(cell.column.id);
+            const match = marked?.(id, cell.column.id) ?? null;
             const value =
               cell.column.id === nameColumn && nameOf !== undefined ? (
                 <DataTableName
                   name={nameOf(row.original)}
                   mark={markOf?.(row.original) ?? null}
+                  marked={match}
                 />
-              ) : (
+              ) : match === null ? (
                 <table.FlexRender cell={cell} />
+              ) : (
+                <MarkedText {...match} />
               );
             return (
               <GridCell

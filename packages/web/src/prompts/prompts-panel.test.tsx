@@ -10,6 +10,8 @@ import {
   jsonResponse,
   noCategories,
   renderWithQuery,
+  rowNamed,
+  searchMarks,
   sentence,
 } from "../test-utils";
 import { ToastHost } from "../ui/toast";
@@ -592,6 +594,25 @@ describe("PromptsPanel — search", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("gridcell", { name: "pr-review" })).toBeNull();
     expect(factValue("Prompts")).toBe("1 of 2");
+  });
+
+  it("marks the matched text in Name and Description", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "review",
+    );
+
+    expect(
+      screen.getByRole("gridcell", { name: "pr-review" }),
+    ).toBeInTheDocument();
+    expect(
+      searchMarks(rowNamed(screen.getByRole("grid"), "pr-review")),
+    ).toEqual(["review", "Review"]);
   });
 
   it("finds a prompt by its description while Display hides Description", async () => {

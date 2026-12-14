@@ -6,7 +6,7 @@ export type Searchable = {
   category?: string | null;
 };
 
-type MarkedText = {
+export type MarkedText = {
   text: string;
   ranges: [start: number, end: number][];
 };
@@ -29,6 +29,25 @@ const FIELD_WEIGHT: Record<SearchedField, number> = {
   category: 2,
   description: 1,
 };
+
+const SNIPPET_AFTER = 20;
+const WORDS_BEFORE_MATCH = 3;
+const ELLIPSIS = "…";
+
+function snippet(marked: MarkedText): MarkedText {
+  const first = Math.min(...marked.ranges.map(([start]) => start));
+  if (first <= SNIPPET_AFTER) return marked;
+  const wordStarts = [...marked.text.slice(0, first).matchAll(/\S+/g)].map(
+    (word) => word.index,
+  );
+  const cut = wordStarts.at(-WORDS_BEFORE_MATCH) ?? 0;
+  if (cut === 0) return marked;
+  const shift = ELLIPSIS.length - cut;
+  return {
+    text: ELLIPSIS + marked.text.slice(cut),
+    ranges: marked.ranges.map(([start, end]) => [start + shift, end + shift]),
+  };
+}
 
 export function searchRows<T extends Searchable>(
   rows: T[],
@@ -59,11 +78,13 @@ export function searchRows<T extends Searchable>(
         ]),
       };
     };
+    const descriptionMarked = markedIn("description");
     return {
       row: item,
       marked: {
         name: markedIn("name"),
-        description: markedIn("description"),
+        description:
+          descriptionMarked === null ? null : snippet(descriptionMarked),
         category: markedIn("category"),
       },
     };

@@ -92,6 +92,24 @@ describe("searchRows", () => {
     });
   });
 
+  it("starts a description a few words before a match that sits past its start", () => {
+    const [hit] = searchRows(ROWS, "made") ?? [];
+
+    expect(hit?.marked.description).toEqual({
+      text: "…about to be made.",
+      ranges: [[13, 17]],
+    });
+  });
+
+  it("keeps a description whole when its match sits near the start", () => {
+    const [hit] = searchRows(ROWS, "whenever") ?? [];
+
+    expect(hit?.marked.description).toEqual({
+      text: "Use whenever a commit is about to be made.",
+      ranges: [[4, 12]],
+    });
+  });
+
   it("marks a category match and leaves the fields without one unmarked", () => {
     const [hit] = searchRows(ROWS, "writing") ?? [];
 

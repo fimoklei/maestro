@@ -22,6 +22,8 @@ import {
   openFootMenu,
   readyView,
   renderWithQuery,
+  rowNamed,
+  searchMarks,
   sentence,
   stubResizeObserver,
 } from "../test-utils";
@@ -581,6 +583,79 @@ describe("SkillsView — band 2", () => {
     );
 
     expect(onReread).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SkillsView — search highlight", () => {
+  const search = () => screen.getByRole("searchbox", { name: "Search Skills" });
+
+  it("marks the matched part of a name, which still reads as one word", async () => {
+    stubPendingFetch();
+    renderView();
+
+    await userEvent.type(search(), "cave");
+
+    expect(
+      within(grid()).getByRole("gridcell", { name: "caveman" }),
+    ).toBeInTheDocument();
+    expect(searchMarks(rowNamed(grid(), "caveman"))).toEqual(["cave"]);
+  });
+
+  it("marks the matched words in Description and Category", async () => {
+    stubPendingFetch();
+    renderView({
+      assignments: [{ type: "skill", name: "tdd", category: "Planning" }],
+      categoryNames: ["Planning"],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Category" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(search(), "development planning");
+
+    expect(searchMarks(rowNamed(grid(), "tdd"))).toEqual([
+      "development",
+      "Planning",
+    ]);
+  });
+
+  it("shows a long description from a few words before its match while the box holds text", async () => {
+    stubPendingFetch();
+    const description = "Use whenever a commit is about to be made.";
+    renderView({
+      primitives: [
+        {
+          type: "skill",
+          name: "workflow-commit",
+          path: ".apm/skills/workflow-commit",
+          pendingRelease: null,
+          description,
+        },
+      ],
+    });
+
+    await userEvent.type(search(), "made");
+    expect(cellsOf("workflow-commit")).toContain("…about to be made.");
+
+    await userEvent.clear(search());
+    expect(cellsOf("workflow-commit")).toContain(description);
+    expect(searchMarks(rowNamed(grid(), "workflow-commit"))).toEqual([]);
+  });
+
+  it("shows a row that matched only in a column Display hides without a mark", async () => {
+    stubPendingFetch();
+    renderView();
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Description" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(search(), "terse");
+
+    expect(searchMarks(rowNamed(grid(), "caveman"))).toEqual([]);
   });
 });
 

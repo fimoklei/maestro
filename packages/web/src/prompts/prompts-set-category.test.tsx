@@ -10,7 +10,12 @@ import {
   statusRegion,
   stubCategoryServer,
 } from "../categories/category-server-test-helpers";
-import { openFootMenu, renderWithQuery } from "../test-utils";
+import {
+  openFootMenu,
+  renderWithQuery,
+  rowNamed,
+  searchMarks,
+} from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { PromptsPanel } from "./prompts-panel";
 
@@ -86,6 +91,30 @@ describe("Set category on Prompts", () => {
     expect(
       screen.getByRole("gridcell", { name: "standup" }),
     ).toBeInTheDocument();
+  });
+
+  it("marks the matched category name in the Category cell", async () => {
+    stubServer({
+      assignments: [{ type: "prompt", name: "standup", category: "Planning" }],
+    });
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "standup" });
+    await userEvent.click(screen.getByRole("button", { name: "Display" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Category" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "planning",
+    );
+
+    await waitFor(() =>
+      expect(
+        searchMarks(rowNamed(screen.getByRole("grid"), "standup")),
+      ).toEqual(["Planning"]),
+    );
   });
 
   // #1744: the foot shows Copy prompt and Edit prompt; the rest sit behind ⋯.

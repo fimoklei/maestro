@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { cn } from "./cn";
+import { MarkedText } from "./marked-text";
+import type { MarkedText as Marked } from "./search-rows";
 import { STATUS_TOKENS } from "./status-family";
 import type { StatusReading } from "./status-reading";
 import { Tooltip } from "./tooltip";
@@ -8,10 +10,12 @@ import { Tooltip } from "./tooltip";
 export function DataTableName({
   name,
   mark,
+  marked,
 }: {
   name: string;
   /** Null: no finding. */
   mark: StatusReading | null;
+  marked: Marked | null;
 }) {
   const [shortened, setShortened] = useState(false);
   const text = (
@@ -29,7 +33,7 @@ export function DataTableName({
       }}
       className="block truncate font-medium text-gray-12"
     >
-      {name}
+      {marked === null ? name : <MarkedText {...marked} />}
     </span>
   );
   const shown = shortened ? <Tooltip label={name}>{text}</Tooltip> : text;

@@ -247,6 +247,21 @@ export const machineValues = (copy: Copy): string[] =>
         typeof part !== "string" && part.kind === "machine" ? [part.text] : [],
       );
 
+export function rowNamed(grid: HTMLElement, name: string): HTMLElement {
+  const row = within(grid)
+    .getAllByRole("row")
+    .find((candidate) =>
+      within(candidate)
+        .queryAllByRole("gridcell")
+        .some((cell) => cell.textContent === name),
+    );
+  if (row === undefined) throw new Error(`no row for ${name}`);
+  return row;
+}
+
+export const searchMarks = (row: HTMLElement): string[] =>
+  [...row.querySelectorAll("b")].map((mark) => mark.textContent ?? "");
+
 /** Every element reports these widths; happy-dom lays nothing out. */
 export function measureAs(scrollWidth: number, clientWidth: number) {
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(

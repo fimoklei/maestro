@@ -26,7 +26,7 @@ import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
-import type { SearchHit } from "./search-rows";
+import type { MarkedText, SearchHit } from "./search-rows";
 import { StatusRegion } from "./status-region";
 import type { LandedWrites, TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
@@ -128,6 +128,15 @@ export function TableScreen<T extends RowData>({
 
   const found =
     search === null ? null : new Set(search.map((hit) => rowId(hit.row)));
+  const markedById = new Map(
+    (search ?? []).map((hit) => [rowId(hit.row), hit.marked]),
+  );
+  const marked = (id: string, columnId: string): MarkedText | null => {
+    const fields = markedById.get(id);
+    return fields !== undefined && columnId in fields
+      ? fields[columnId as keyof typeof fields]
+      : null;
+  };
   const visible = rows.filter(
     (row) => (found?.has(rowId(row)) ?? true) && (view?.shown(row) ?? true),
   );
@@ -353,6 +362,7 @@ export function TableScreen<T extends RowData>({
                     onRowOrderChange={setOrder}
                     selection={selection}
                     subRows={subRows}
+                    marked={marked}
                     settled={
                       glowing && glow.cue !== null
                         ? { rows: glow.rows, cue: glow.cue }

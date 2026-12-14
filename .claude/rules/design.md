@@ -64,6 +64,14 @@ width. A sentence about the choice sits under the cards in `meta`, gray 11.
   Keep the primary action neutral (slate 12).
 - Put at most one coloured mark in a row.
 
+**Search match.** While the search box holds text, set the matched part of a
+Name, Description or Category cell apart with `MarkedText`: medium weight and
+gray 12, no colour, no background, inside the cell's own text so a screen
+reader reads the word whole. A Description whose first match starts past its
+20th character starts three words before it, after a leading `…`; with an
+empty box the cell shows its start again. A row that matched only in a hidden
+column shows no mark. Measured: `docs/research/2229-search-highlight.md`.
+
 **Status.**
 - Show a status badge as a `GLOSSARY.md` word plus its family's dot. A mark
   without a visible word keeps its family's glyph.
