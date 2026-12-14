@@ -8,8 +8,10 @@ Every other section names the version it was captured on. Each
 Command-output fixture is in one of three states — the difference matters
 when you audit one:
 
-- **Re-captured** — the `ceiling`'s output differed from the older capture and
-  overwrote it: every row without a mark below.
+- **Re-captured** — the `ceiling`'s output or exit differed from the older
+  capture and overwrote it, Exit cell included: every row without a mark below.
+
+The capture script reads each command's expected exit from the Exit column.
 - **New** (✚ below) — first captured on the `ceiling`.
 - **Verified unchanged** (✓= below) — the `ceiling`'s output matched, so nothing
   was written and git still shows the older capture date.

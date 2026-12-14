@@ -23,7 +23,11 @@ export function keepsCaptures(
 ): void;
 
 export function evidenceMarkdown(
-  fixtures: { name: string; diff: string }[],
+  fixtures: {
+    name: string;
+    diff: string;
+    exit?: { from: number; to: number };
+  }[],
 ): string;
 
 export function pullBody(parts: {

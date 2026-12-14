@@ -39,11 +39,7 @@ describe("apm runs", () => {
     const box = sandbox(apm.dir);
 
     await box.apm(["install"]);
-    await capture(
-      box,
-      { capture: ["outdated"], exit: 0 },
-      join(apm.dir, "out.txt"),
-    );
+    await capture(box, { capture: ["outdated"] }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual([
       "install auth-first=1 pat=unset ci=unset",
@@ -56,11 +52,7 @@ describe("apm runs", () => {
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", "1");
     const box = sandbox(apm.dir);
 
-    await capture(
-      box,
-      { capture: ["view"], exit: 0 },
-      join(apm.dir, "out.txt"),
-    );
+    await capture(box, { capture: ["view"] }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual(["view auth-first=unset pat=unset ci=unset"]);
   });
@@ -71,11 +63,7 @@ describe("apm runs", () => {
     const box = sandbox(apm.dir);
 
     await box.apm(["install"]);
-    await capture(
-      box,
-      { capture: ["update"], exit: 0 },
-      join(apm.dir, "out.txt"),
-    );
+    await capture(box, { capture: ["update"] }, join(apm.dir, "out.txt"));
 
     expect(apm.runs()).toEqual([
       "install auth-first=1 pat=unset ci=unset",

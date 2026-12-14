@@ -182,6 +182,20 @@ describe("evidenceMarkdown", () => {
     expect(text).toContain("````diff\n+```\n+# injected\n````");
   });
 
+  it("names a changed exit, also when the output stayed the same", () => {
+    const text = evidenceMarkdown([
+      {
+        name: "apm-install-tool-folder-linked-global.txt",
+        diff: "",
+        exit: { from: 1, to: 0 },
+      },
+    ]);
+
+    expect(text).toContain("Exit 1 → 0.");
+    expect(text).toContain("Output unchanged.");
+    expect(text).not.toContain("```diff\n\n```");
+  });
+
   it("says when no fixture changed", () => {
     expect(evidenceMarkdown([])).toContain("No fixture changed");
   });

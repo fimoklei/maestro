@@ -8,7 +8,7 @@ export function markRows(
 export function verdict(capture: {
   text: string;
   exit: number | null;
-  expectedExit: number;
+  expectedExit: number | undefined;
   /** The committed fixture; null when none exists yet. */
   committed: string | null;
 }): "new" | "throttled" | "exit-mismatch" | "same" | "differs";
@@ -30,7 +30,6 @@ export function capture(
   box: Sandbox,
   row: {
     capture: string[];
-    exit: number;
     columns?: number;
     streams?: "out" | "err";
     env?: (box: Sandbox) => Record<string, string>;
@@ -47,3 +46,20 @@ export function inParallel<Item, Result>(
   limit: number,
   work: (item: Item) => Promise<Result>,
 ): Promise<Result[]>;
+
+export function recordedExits(readme: string): Map<string, number>;
+
+export function withExits(
+  readme: string,
+  exits: ReadonlyMap<string, number>,
+): string;
+
+export function exitChanges(
+  before: string,
+  after: string,
+): { name: string; from: number; to: number }[];
+
+export function refreshedExits(
+  verdicts: ReadonlyMap<string, string>,
+  exits: ReadonlyMap<string, number | null>,
+): Map<string, number>;

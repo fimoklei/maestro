@@ -138,6 +138,9 @@ jobs:
           --add-dir "$RUNNER_TEMP"
           --tools "Read,Edit,Write,Glob,Grep"
           --permission-mode acceptEdits
+          --output-format stream-json
+          --verbose
+          > "$RUNNER_TEMP/handover/transcript.jsonl"
 
       - name: Hand over the change
         run: |
