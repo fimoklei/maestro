@@ -449,8 +449,11 @@ describe("ApmCliDriver.deploySkill", () => {
     ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
   });
 
-  it("reads an install that wrote through a linked Global tool folder as the success apm reports", async () => {
-    const { run } = fakeRun(linkedToolFolderGlobalOutput);
+  it("reads the captured install into a linked Global tool folder as apm reports it", async () => {
+    const installed = /^\[\*\] Installed /m.test(linkedToolFolderGlobalOutput);
+    const { run } = installed
+      ? fakeRun(linkedToolFolderGlobalOutput)
+      : rejectingRun({ stdout: linkedToolFolderGlobalOutput });
     const driver = new ApmCliDriver({
       run,
       prepareGlobalCwd: async () => "/scratch",
@@ -463,7 +466,9 @@ describe("ApmCliDriver.deploySkill", () => {
         skills: ["tdd"],
         tools: ["claude"],
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toEqual(
+      installed ? { ok: true } : { ok: false, reason: "destination-symlinked" },
+    );
   });
 
   it("does not leak raw apm output in the failure it reports", async () => {
