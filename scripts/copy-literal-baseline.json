@@ -1,6 +1,6 @@
 {
   "packages/web/src/connect-gate/connect-flow.tsx": 2,
-  "packages/web/src/connect-gate/connect-form.tsx": 4,
+  "packages/web/src/connect-gate/connect-form.tsx": 3,
   "packages/web/src/connect-gate/connect-success-view.tsx": 1,
   "packages/web/src/deploy-state/deploy-state-columns.tsx": 1,
   "packages/web/src/deploy-state/remove-ledger-rows.ts": 3,

@@ -14,6 +14,7 @@ import {
   CLONE_LABEL,
   CLONE_WAIT,
   CONNECT_HARNESS,
+  HOME_FOLDER,
   PATH_LABEL,
 } from "./connect-gate-copy";
 
@@ -105,7 +106,7 @@ export function ConnectForm({
               <PathField
                 label={CLONE_LABEL}
                 hint={CLONE_HINT}
-                placeholder="your home folder"
+                placeholder={HOME_FOLDER}
                 className="placeholder:text-gray-11"
                 value={cloneParent}
                 onChange={onCloneParentChange}
@@ -133,7 +134,7 @@ export function ConnectForm({
               <span className="break-all text-gray-12">
                 {cloneParent.trim() === "" ? (
                   <>
-                    your home folder/<MachineValue>{cloneChild}</MachineValue>
+                    {HOME_FOLDER}/<MachineValue>{cloneChild}</MachineValue>
                   </>
                 ) : (
                   <MachineValue>{`${cloneParent.trim()}/${cloneChild}`}</MachineValue>
