@@ -4,7 +4,7 @@ import { OWNER_REPO, pushDeletionBranch } from "./fixture-harness.mjs";
 import { ghPullsPath } from "./smoke-gh.mjs";
 
 export const CLOSED_BY_OTHER_SCENARIO = "harness-closed-by-other";
-export const CLOSED_BY_OTHER_SUMMARY =
+const CLOSED_BY_OTHER_SUMMARY =
   "Another contributor's closed pull request that deleted commit-message, which your clone deletes too.";
 
 const SKILL = "commit-message";
@@ -56,7 +56,7 @@ export const CLOSED_BY_OTHER = {
   seed: seedClosedByOther,
 };
 
-export async function seedClosedByOther(api, paths) {
+async function seedClosedByOther(api, paths) {
   const headOid = pushDeletionBranch({
     workDir: paths.work,
     bareDir: paths.bare,
