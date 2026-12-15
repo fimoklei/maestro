@@ -1,3 +1,5 @@
+import { SKILLS_FACT } from "../skills/skills-copy";
+import { RELEASE_FACT } from "../ui/band-copy";
 import { createDataTableColumns } from "../ui/data-table";
 import type { DataTableCardContent } from "../ui/data-table-card";
 import { githubColumn } from "../ui/github-column";
@@ -9,6 +11,7 @@ import { ACTIONS_COLUMN_LABEL, rowActionsLabel } from "../ui/row-menu-copy";
 import { StatusBadge } from "../ui/status-badge";
 import { STATUS_COLUMN_WIDTH } from "../ui/status-reading";
 import { StatusSkeleton } from "../ui/status-skeleton";
+import { STATUS_LABEL } from "../ui/view-options-copy";
 import { ORIGIN_NOT_READ, TARGET_LABEL } from "./deploy-state-copy";
 import { targetRowItems } from "./target-menu";
 import { statusCard, type TargetRow } from "./target-rows";
@@ -78,7 +81,7 @@ export const deployStateColumns = ({
     },
     {
       ...helper.accessor("status", {
-        header: "Status",
+        header: STATUS_LABEL,
         cell: ({ row }) =>
           row.original.status === null ? (
             <StatusSkeleton />
@@ -96,7 +99,7 @@ export const deployStateColumns = ({
       status: (row) => row.status,
     },
     helper.accessor("release", {
-      header: "Release",
+      header: RELEASE_FACT,
       enableSorting: false,
       cell: ({ row }) =>
         row.original.release === null ? (
@@ -109,7 +112,7 @@ export const deployStateColumns = ({
       meta: { width: 43, priority: 3 },
     }),
     helper.accessor("skills", {
-      header: "Skills",
+      header: SKILLS_FACT,
       cell: ({ row }) => {
         const skills = row.original.skills;
         return skills === null ? null : skills === 0 ? (

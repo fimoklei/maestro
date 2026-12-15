@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues } from "../test-utils";
 import {
+  CHANGED_FACT,
   CHECKING_LOCAL_EDITS,
+  COMPARED_FACT,
+  DEPLOYED_SKILLS,
   deployStateNotRead,
   deviatingFoldersValue,
+  EXTRA_FILES_FACT,
   FOLDER_MISSING_LINE,
   FOLDER_MISSING_REASON,
   FORMER_CLAUDE_FOLDER,
@@ -33,6 +37,7 @@ import {
   REPO_NOT_READ,
   REPO_NOT_READ_LINE,
   REPOSITORIES,
+  REPOSITORY,
   REREAD_AFTER_TOOL_START,
   skillsMissingLine,
   strayCopiesLine,
@@ -42,6 +47,7 @@ import {
   TARGETS_FACT,
   TIMED_OUT_HINT,
   UNREACHED_HINT,
+  VERSION_UNKNOWN,
   VIEW_SKILL_ON_GITHUB,
   WRITES_TO,
 } from "./deploy-state-copy";
@@ -60,7 +66,13 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Target label", TARGET_LABEL],
   ["Global", GLOBAL],
   ["Repositories", REPOSITORIES],
+  ["Repository", REPOSITORY],
   ["Targets fact", TARGETS_FACT],
+  ["Changed fact", CHANGED_FACT],
+  ["Compared fact", COMPARED_FACT],
+  ["Extra files fact", EXTRA_FILES_FACT],
+  ["Deployed skills", DEPLOYED_SKILLS],
+  ["Version unknown", VERSION_UNKNOWN],
   ["Register step", REGISTER_STEP],
   ["No repositories", NO_REPOSITORIES],
   ["No filter match · title", NO_FILTER_MATCH.title],

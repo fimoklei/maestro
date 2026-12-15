@@ -11,6 +11,8 @@ import {
 import { inventoryPathFor } from "../inventory/inventory-views";
 import { type DeployTarget, sameTarget } from "../inventory/use-deploy-skill";
 import { REGISTRY_KEY, useRegistry } from "../registry/use-registry";
+import { SKILLS_FACT } from "../skills/skills-copy";
+import { RELEASE_FACT } from "../ui/band-copy";
 import { type Freshness, freshnessLine } from "../ui/freshness";
 import { Icon } from "../ui/icon";
 import { type Copy, plainText } from "../ui/phrase";
@@ -19,6 +21,7 @@ import { TableScreen } from "../ui/table-screen";
 import { useNow } from "../ui/use-now";
 import { useTableScreen } from "../ui/use-table-screen";
 import { useViewOptions, type ViewOptions } from "../ui/use-view-options";
+import { STATUS_LABEL } from "../ui/view-options-copy";
 import {
   deployStateColumns,
   type TargetAction,
@@ -66,9 +69,9 @@ const BY_TARGET = {
   },
 };
 const COLUMN_OPTIONS = [
-  { value: "release", label: "Release" },
-  { value: "status", label: "Status" },
-  { value: "skills", label: "Skills" },
+  { value: "release", label: RELEASE_FACT },
+  { value: "status", label: STATUS_LABEL },
+  { value: "skills", label: SKILLS_FACT },
 ];
 
 // Band 2 widths in rem, tuned in `pnpm smoke`: the labels go first, then the
