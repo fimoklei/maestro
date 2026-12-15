@@ -61,5 +61,12 @@
     "source": null,
     "deploy_dir": ".kiro/",
     "needs": ".kiro/"
+  },
+  {
+    "target": "pi",
+    "status": "inactive",
+    "source": null,
+    "deploy_dir": ".pi/",
+    "needs": ".pi/"
   }
 ]

@@ -16,9 +16,9 @@ On an apm upgrade it is re-verified and rewritten section by section per
 `docs/agents/apm-upgrade.md` — sections are replaced, never appended to with
 version deltas; `git log` on this file is the version history.
 
-The last re-run (apm 0.39.4, by the apm agent): CI re-captured every fixture
+The last re-run (apm 0.40.0, by the apm agent): CI re-captured every fixture
 captured by a single command and ran the canaries, and the apm source was
-diffed from 0.39.1 to 0.39.4 for every "(source)" claim. No hand measurement
+diffed from 0.39.4 to 0.40.0 for every "(source)" claim. No hand measurement
 was re-run: a claim dated on 0.39.1 or earlier with no fixture still reads as
 that version's measurement. The sections that rest on the retired
 `apm-spike-833` repository (mid-install failure) were **not** re-run byte for
@@ -86,9 +86,10 @@ no error to catch:
 | `dev.azure.com/org/proj/repo/skills/tdd#v1` | `skills/tdd` | `org/proj/repo` |
 | `gitlab.com/o/r/skills/tdd#v1` | **None** | `o/r/skills/tdd` |
 
-Re-read on 0.39.4 (source, `models/dependency/reference.py`,
-`host_virtual.py`): the host gate is unchanged. apm now lowercases the host
-and drops a trailing dot before the gate (`dependency_host` / `bare_host`),
+Re-read on 0.40.0 (source, `models/dependency/reference.py`,
+`host_virtual.py`, neither touched since 0.39.4): the host gate is unchanged.
+apm lowercases the host and drops a trailing dot before the gate
+(`dependency_host` / `bare_host`),
 so `GitHub.com/o/r/skills/tdd` reads like `github.com/…`; the SSH and
 Artifactory parsers moved to `reference_support.py` unchanged in behaviour as
 far as the diff shows. Two additions since 0.26.0 do not reach Maestro's
@@ -109,7 +110,7 @@ The deploy path must not trust the exit code:
    never at `install`. The message goes to **stderr**, stdout stays empty.
    It carries apm's two fixed phrases, `Authentication failed` and `No token
    available`; only these classify auth-required. git's own passthrough line
-   after `stderr:` varies with the machine's git credentials: on 0.39.4 with
+   after `stderr:` varies with the machine's git credentials: on 0.40.0 with
    none it reads `fatal: could not read Username for 'https://github.com':
    terminal prompts disabled`, which carries no auth phrase (on 0.38.1 it read
    `fatal: Authentication failed for '<url>'`). Never match the passthrough or
@@ -119,8 +120,9 @@ The deploy path must not trust the exit code:
    typo'd ref — which is why auth is classified at `view`, where the signal
    is clean. Fixture: `apm-view-auth-failed.txt` (stderr).
 2. **Success = a summary line, not the exit code.** The install summary
-   (source, `core/command_logger.py`, re-read on 0.39.4: only two
-   retained-edit warning methods left it) ends a run with exactly one of:
+   (source, `core/command_logger.py`, untouched between 0.39.4 and 0.40.0;
+   no summary phrase changes anywhere in that diff) ends a run with exactly
+   one of:
    `Installed <n> APM dependenc…`, `Cleaned <n> stale file(s)` (a narrowing
    that installed nothing new), `Updated apm.lock.yaml`, `Updated local
    content`, `Removed <n> stale MCP server(s)`, or `No changes -- install
@@ -135,7 +137,8 @@ The deploy path must not trust the exit code:
    `apm-install-narrowed.txt`, `apm-install-probes-failed.txt`,
    `apm-install-symlink-refused.txt`.
 3. **A linked destination: apm refuses it everywhere except a linked
-   folder at `-g`.** The fixtures, all re-captured on 0.39.4:
+   folder at `-g`.** The fixtures, all re-run on 0.40.0 (only the update
+   banner and the timings moved):
    - *Leaf link at `-g`* (`~/.claude/skills/<name>` → a real folder): exit 1,
      `Failed to integrate primitives from cached package: Skill destination
      <home>/.claude/skills/<name> is a symlink -- refusing to deploy` and
@@ -147,8 +150,9 @@ The deploy path must not trust the exit code:
      APM dependency`. apm writes the skill through the link into
      `~/real-skills`. Fixture: `apm-install-tool-folder-linked-global.txt`.
      The source (`utils/user_link_policy.py`,
-     `integration/targets.py::user_scope_link_policy`, new in 0.39.4) says
-     why: at `-g`, apm writes through a link the current user owns at or
+     `integration/targets.py::user_scope_link_policy`, which on 0.40.0
+     delegates to `integration/user_scope_links.py::enter_user_scope_link_policy`,
+     the same body moved) says why: at `-g`, apm writes through a link the current user owns at or
      below a harness root (a dotfiles-managed `~/.claude`, or a link inside
      it), keeps the link, refuses a link someone else owns, and never
      deletes through a link. The lockfile records such a path as spelled
@@ -179,7 +183,7 @@ The deploy path must not trust the exit code:
    refuses a linked skills folder of each tool it writes to, and a linked
    skill folder, before every write (#1972), so a linked tool folder stays an
    unsupported layout. A link higher up (`~/.claude` itself) is not
-   something that check looks for; apm 0.39.4 writes through it at `-g`
+   something that check looks for; apm 0.40.0 writes through it at `-g`
    (source, not measured).
    Two other linked shapes crash instead, with `Cannot translate
    PosixPath(…) to a lockfile path: path is outside the project tree … This
@@ -196,13 +200,14 @@ The deploy path must not trust the exit code:
    remote prints `[!] Org policy not applied (outcome=no_git_remote, …)`.
    When a newer apm release exists, any command may open with `[!] A new
    version of APM is available: <new> (current: <installed>)` and `Run 'apm
-   self-update' to update the APM CLI binary.` on stdout (the 0.39.4 install
-   and `view … versions` captures open with it). All match none of the signal
+   self-update' to update the APM CLI binary.` on stdout (the 0.40.0 install
+   and `view … versions` captures open with it). `apm list` and `apm
+   discover` never run that check (source, `cli.py` `_OFFLINE_VERBS`). All match none of the signal
    phrases — inert for classification.
 5. **A throttled pre-flight probe prints an `[i]` line and continues.**
    The validation step probes a public repo **anonymously** before spending
-   the token (source, `install/validation.py`; re-read on 0.39.4, where the
-   throttle check now also reads the response body), so an IP address whose
+   the token (source, `install/validation.py`, untouched between 0.39.4 and
+   0.40.0; its throttle check also reads the response body), so an IP address whose
    unauthenticated GitHub quota is spent prints `[i] GitHub API rate limit
    hit while checking github.com; skipping the pre-flight accessibility
    probe …` on every default install and lets the download step verify
@@ -226,8 +231,12 @@ The deploy path must not trust the exit code:
    completed.
 7. **An unknown `-t` token is an error, not a fallback** (source,
    `core/target_detection.py::_validate_canonical_v2` raises
-   `UnknownTargetError`; unchanged on 0.39.4, which also runs it over target
-   names read back from a lockfile).
+   `UnknownTargetError`, also over target names read back from a lockfile;
+   the function is outside every 0.40.0 hunk). The known names now come from
+   one catalog, `core/target_catalog.py`, which adds a stable `pi` target
+   (Pi coding agent, included in `all`). In `apm.yml` `targets:`, an
+   experimental target is accepted while its feature flag is on
+   (`core/apm_yml.py::_validate_canonical`).
 
 ### Root package and its Selection
 
@@ -315,7 +324,7 @@ and re-measured on 0.39.1 (2026-11-27). Fixtures:
   no lockfile entry lists a path in it under `deployed_files` and the
   pending operation did not set it aside, and refuses it before the install.
 - **A symlinked leaf fails the whole install, and so does a linked tool
-  folder in a repo**; at `-g` apm 0.39.4 writes through a linked tool folder
+  folder in a repo**; at `-g` apm 0.40.0 writes through a linked tool folder
   the user owns (§ Install signals, item 3). Maestro refuses a linked
   destination before the install either way.
 
@@ -381,11 +390,13 @@ deployments:                    # one row per deployed file per deploy root
   `deps/lockfile.py::LockedDependency`) declares optional fields a skill
   install leaves absent — `host_type`, `port`, `registry_prefix`,
   `resolved_tag`, `skill_subset`, marketplace provenance — all inert for the
-  reader. Re-read on 0.39.4: helpers moved to `deps/lockfile_support.py`,
-  the field registry moved to `deps/lockfile_fields.py`, keys apm does not
-  know are now carried through a rewrite, a `deployments[]` row with an
-  unknown `kind` is refused, and the version written is still `'4'`. No
-  lockfile was re-captured. Maestro's parse needs no change.
+  reader. Re-read on 0.40.0: helpers live in `deps/lockfile_support.py`
+  and the field registry in `deps/lockfile_fields.py` (neither touched since
+  0.39.4); keys apm does not know are carried through a rewrite, a
+  `deployments[]` row with an unknown `kind` is refused, and the version
+  written is still `'4'`. The one `deps/lockfile.py` hunk makes a read of an
+  unchanged lockfile reuse the earlier parse (`deps/lockfile_read_memo.py`);
+  no key moves. No lockfile was re-captured. Maestro's parse needs no change.
 - The reader filters `package_type === "claude_skill"`; a two-tool entry
   holds multiple `deployed_files`, so a skill is surfaced once per entry,
   not once per file.
@@ -413,25 +424,34 @@ deployments:                    # one row per deployed file per deploy root
 - A two-tool install (`-t claude,codex`) writes **one** entry with deployed
   files under both `.claude/skills/<name>` and `.agents/skills/<name>` —
   codex uses the cross-client agent-skills dir; there is no `.codex/skills`.
-- **`.agents/skills/` has ten readers per repo and six per home; `.claude/skills/`
-  has one (source).** Read from `apm_cli/integration/targets.py` in 0.29.0,
-  and re-read on 0.39.4, whose diff leaves every target's roots as they were
-  and adds only the `-g` link policy (§ Install signals, item 3):
-  at project scope each target's skills primitive either overrides
+- **`.agents/skills/` has eleven readers per repo and six per home;
+  `.claude/skills/` has one (source).** Read from
+  `apm_cli/integration/targets.py` in 0.29.0 and re-read on 0.40.0, whose
+  diff adds the `pi` target and leaves every other target's roots as they
+  were: at project scope each target's skills primitive either overrides
   `deploy_root` to `.agents` — `copilot`, `cursor`, `opencode`, `gemini`,
-  `codex`, `windsurf` — or inherits a `root_dir` of `.agents` —
+  `codex`, `windsurf`, `pi` — or inherits a `root_dir` of `.agents` —
   `antigravity`, `agent-skills`, `openclaw`, `hermes`. `claude` (`.claude`),
-  `kiro` (`.kiro`) and the two new targets `grok-build` / `grok-cloud`
-  (`.grok`) deploy skills elsewhere, so the catalog additions did not move
-  the count. At **user scope** `for_scope` swaps `root_dir` for
-  `user_root_dir`, which moves four readers off `~/.agents/skills/`:
+  `kiro` (`.kiro`) and `grok-build` / `grok-cloud` (`.grok`) deploy skills
+  elsewhere. At **user scope** `for_scope` swaps `root_dir` for
+  `user_root_dir`, which moves five readers off `~/.agents/skills/`:
   `antigravity` → `~/.gemini/antigravity-cli/skills`, `openclaw` →
-  `~/.openclaw/skills`, `hermes` → `~/.hermes/skills`, and `opencode` (a
-  `user_primitive_overrides` entry) → `~/.config/opencode/skills`. The six
-  that remain — `copilot`, `cursor`, `gemini`, `codex`, `windsurf`,
-  `agent-skills` — still read `.agents`, so reconciliation never reclaims it.
-  Since ADR-0011's #1557 amendment it never reclaims `.claude` either:
-  Cursor, OpenCode and Devin Desktop read that folder too.
+  `~/.openclaw/skills`, `hermes` → `~/.hermes/skills`, and, through a
+  `user_primitive_overrides` entry, `opencode` → `~/.config/opencode/skills`
+  and `pi` → `~/.pi/agent/skills` (moved by `PI_CODING_AGENT_DIR`, as
+  `CLAUDE_CONFIG_DIR` moves `claude`'s). The six that remain — `copilot`,
+  `cursor`, `gemini`, `codex`, `windsurf`, `agent-skills` — still read
+  `.agents`, so reconciliation never reclaims it. Since ADR-0011's #1557
+  amendment it never reclaims `.claude` either: Cursor, OpenCode and Devin
+  Desktop read that folder too.
+- **A repo's emptied `.agents/` folder goes with its last file (source, not
+  measured).** apm's cleanup keeps a project target root only when a target
+  is detected by that folder (`integration/base_integrator.py::_target_root_dirs`,
+  filtered on `detect_by_dir` since 0.40.0). No target is detected by
+  `.agents`, so a cleanup that removes the folder's last file now removes
+  the folder too; `.claude/` stays. Install creates a target root up
+  front only for a target detected by its folder that deploys more than
+  skills (`TargetProfile.materializes_root`); others appear on first write.
 - **`claude` honours `CLAUDE_CONFIG_DIR` at user scope (measured 2026-11-11,
   #1796; re-measured inside `HOME` on 0.38.1, 2026-11-25, outside `HOME`
   not re-run).** With it set, `-g` writes `$CLAUDE_CONFIG_DIR/skills/<name>`, not
@@ -452,7 +472,7 @@ deployments:                    # one row per deployed file per deploy root
 No `--json` (`-v` lists available tags, `-j` sets the parallel-check count).
 The output is a human table drawn in ASCII — `|` between cells, `+---+`
 rules — never box-drawing characters (source, `utils/console.py::new_table`
-refuses any other box; untouched between 0.39.1 and 0.39.4); the parser sits behind the driver port,
+refuses any other box; untouched between 0.39.1 and 0.40.0); the parser sits behind the driver port,
 integration-tested against captured output. Rich truncates the Package
 column to terminal width — capture and parse non-TTY with `COLUMNS=200`
 (`WIDE_COLUMNS` in `apm-cli-driver.ts`, the width production sets); never
@@ -555,9 +575,9 @@ tag (`apm view`) + install at that tag; no other apm command is involved.
   cause, not investigated here. The owned case still ends in a failed update,
   so refusing a linked destination before apm runs stays the right order.
   Captures: `apm-1217-*.txt`, `apm.lock.1217-*.yaml`, `links-1217-*.txt`.
-  Both `apm-1217-*` outputs were last run on 0.29.0; 0.39.4's `-g` link
-  policy (follow a user-owned link, never delete through one) may change
-  both cases and was not measured.
+  Both `apm-1217-*` outputs were last run on 0.29.0; the `-g` link policy
+  apm has carried since 0.39.4 (follow a user-owned link, never delete
+  through one) may change both cases and was not measured.
 
 ## Remove — `apm uninstall`
 
@@ -626,7 +646,7 @@ entry went.
    either. Fixture: `apm-uninstall-retained.txt`. Maestro's removal guard
    refuses a diverged copy in front of this (`apm-driver.md` § Remove, #775).
 4. **`CLAUDE_CONFIG_DIR` scopes an uninstall to one folder** (measured
-   2026-11-25, #1947; all five fixtures verified unchanged on 0.39.4). With the copies only under `$CLAUDE_CONFIG_DIR` the
+   2026-11-25, #1947; all five fixtures verified unchanged on 0.40.0). With the copies only under `$CLAUDE_CONFIG_DIR` the
    uninstall completes like item 1 and removes that folder's copies. After a
    switch of folder (§ Lockfile: copies under both `.claude` and
    `$CLAUDE_CONFIG_DIR`), an uninstall with the variable set removes only
@@ -654,7 +674,7 @@ entry went.
    is deleted: `[x] Error uninstalling packages: Refusing deployment through
    a symlinked path component: .claude/skills. …`, exit 1 (§ Install
    signals, item 3; fixture `apm-uninstall-tool-folder-linked.txt`). At `-g`
-   the 0.39.4 source pins every user-owned link on the paths it removes
+   the 0.40.0 source pins every user-owned link on the paths it removes
    before any change, deletes apm's files below a user-owned linked folder
    and keeps the link (`commands/uninstall/engine.py::_pin_recorded_links`,
    `integration/cleanup.py`); a link it may not follow fails the run with
@@ -735,13 +755,13 @@ and `docs/research/1564-apm-ignored-paths.md`, which hold the full tables.
 ### What an install delivers
 
 - **The deploy plan is a closed allowlist** (source,
-  `install/deployable_source_plan.py:65-234`, untouched in 0.39.4; every
-  integrator drops a file the plan lacks, `integration/base_integrator.py:162-172`
-  by the 0.39.4 hunk offsets, the logic untouched). Prompts come
+  `install/deployable_source_plan.py:65-234`, untouched through 0.40.0;
+  every integrator drops a file the plan lacks, `integration/base_integrator.py`
+  lines 168-178 by the 0.40.0 hunk offsets, the logic untouched). Prompts come
   only from root `*.prompt.md` and `.apm/prompts/*.prompt.md`: the plan
   admits `.apm/prompts/**`, but the integrators glob without recursion
   (`integration/prompt_integrator.py:35`, `command_integrator.py:191-195`;
-  untouched by 0.39.4, the latter moved two lines down by an import).
+  neither glob touched by 0.40.0).
   Measured: 14 other candidate paths, among them
   `.maestro/prompts/<name>.md`, `prompts/`, `library/`, root `commands/`
   and `.apm/prompts/sub/`, reached no tool folder and no `deployed_files`
@@ -756,7 +776,7 @@ and `docs/research/1564-apm-ignored-paths.md`, which hold the full tables.
   serve it.
 - **`includes: auto` has no effect on delivery**; install reads it only for
   the consumer's policy check (source, `install/phases/policy_gate.py`
-  `run`, lines 119-126 since 0.39.4 added a function above it).
+  `run`, lines 119-126, untouched by 0.40.0).
   The recursive `**/*.prompt.md` globs belong to `apm compile`, `apm run`
   and link resolution, none of which writes a deployed file during install.
 - **A `SKILL.md` at the Harness root ships the whole repo except `.apm/`**
@@ -771,9 +791,8 @@ and `docs/research/1564-apm-ignored-paths.md`, which hold the full tables.
   uninstall succeed.
 - **The Harness's own `targets:` narrows delivery.** apm intersects the
   consumer's `-t` with the package's declared targets (source,
-  `install/target_filter.py:72-120`; the one 0.39.4 hunk there changes only
-  how incomplete hook cleanup is reported; measured with `targets: [claude,
-  codex]`). The scaffold leaves `targets:` commented out.
+  `install/target_filter.py:72-120`, untouched by 0.40.0; measured with
+  `targets: [claude, codex]`). The scaffold leaves `targets:` commented out.
 - `apm_modules/` (and `~/.apm/apm_modules/` at `-g`) holds the full
   checkout, every undelivered file included. No tool reads it.
 
@@ -785,6 +804,7 @@ and `docs/research/1564-apm-ignored-paths.md`, which hold the full tables.
 | copilot | `.github/prompts/<name>.prompt.md` | `~/.copilot/prompts/<name>.prompt.md` | byte-identical |
 | cursor, opencode, windsurf, grok-build | own `commands/` or `workflows/` folder | own user folder | command transform |
 | gemini | `.gemini/commands/<name>.toml` | `~/.gemini/commands/<name>.toml` | TOML; `$ARGUMENTS` → `{{args}}` |
+| pi | `.pi/prompts/<name>.md` | `~/.pi/agent/prompts/<name>.md` | command transform (source, `integration/targets.py`; not measured) |
 | codex | — | — | no prompt primitive |
 
 With an explicit `-t`, apm creates any missing tool folder.
@@ -796,10 +816,11 @@ key with a warning. `input:` becomes `arguments:` plus `argument-hint`, and
 is normalised, the final newline is dropped, and a prompt without front
 matter gets a `---\n{}\n---\n\n` header. `$ARGUMENTS` and `$1` pass through.
 Compare a transformed copy with its `deployed_file_hashes` entry, never with
-its source. Since 0.39.4 a link in a deployed prompt or skill to a file that
-a skill of the same install deploys points at that deployed copy rather than
-into `apm_modules/` (source, `integration/base_integrator.py::init_target_link_resolver`,
-apm #5733); not measured.
+its source. A link in a deployed prompt or skill to a file that a skill of
+the same install deploys points at that deployed copy rather than into
+`apm_modules/` (source, `integration/base_integrator.py::init_target_link_resolver`,
+apm #5733; on 0.40.0 the prompt integrator sets the resolver up only when it
+has a prompt to deploy); not measured.
 
 ### Lockfile, drift and edits
 
@@ -822,7 +843,8 @@ apm's producer guide ("Author a skill", read 2026-07-28) says *"Keep
 sentence: *"This is the agent-skills convention, not an APM check."* Matching
 the code on 0.29.0: `grep -rn "5000"` and
 `grep -rniE "max_lines|token_budget|max_tokens|line_limit"` over `apm_cli`
-each find nothing, and no line the 0.39.4 diff adds matches either. No
+each find nothing, and no line the 0.39.4 or 0.40.0 diff adds matches
+either. No
 source names a tokenizer, so the token half is
 uncheckable offline — measurements and the reasoning are in
 `docs/research/356-skill-md-token-budget.md`.
@@ -849,7 +871,7 @@ Maestro's own detection:
 - **Source drift:** tree-diff the local `.apm/skills/<name>` subtree against the
   freshly resolved **latest** tag (`local-diverged-from-tag`, via
   `InventoryGitAdapter`) — never recompute `content_hash`.
-- **Paths apm never deploys** (source-read, 0.39.4): a skill copy skips every
+- **Paths apm never deploys** (source-read, 0.40.0): a skill copy skips every
   `__pycache__/` folder, every `.pyc` or `.pyo` file and the `.apm-pin`
   cache marker, and lists none of them in `deployed_files`. Source:
   `security/gate.py` `is_generated_python_artifact` (line 311) and
@@ -857,19 +879,24 @@ Maestro's own detection:
   `integration/skill_support.py:84` and `install/deployed_paths.py`
   (line 211 on 0.39.1; the 0.39.4 hunks there add `-g` link handling, not
   this call); the marker name is `install/cache_pin.py:49`. `gate.py`,
-  `skill_support.py` and `cache_pin.py` are untouched by 0.39.4. A release that tracks such a
-  file therefore holds a file no copy can hold; `skill-content` drops them
-  from every tree before a comparison.
+  `deployed_paths.py` and `cache_pin.py` are untouched by 0.40.0, and its
+  one `skill_support.py` hunk (line 176) does not reach that call. Install
+  and update also delete a `__pycache__` folder that a skill script left
+  inside a deployed skill folder, unless it holds a link or a file that is
+  not bytecode (source, `integration/skill_bytecode.py`, new in 0.40.0; not
+  measured). A release that tracks such a file therefore holds a file no
+  copy can hold; `skill-content` drops them from every tree before a
+  comparison.
 
 ## Global scope — `-g`
 
 `-g` derives everything from `Path.home()` — metadata (`~/.apm/` holding
 `apm.yml`, `apm.lock.yaml`, `apm_modules/`) and deployed primitives
-(source: `core/scope.py`, re-read on 0.39.4). The 0.39.4 code names the
-metadata folder `$APM_HOME` (`get_apm_home`, whose body the diff does not
-show, so whether an environment variable moves it was not re-read); the
-deploy root stays `Path.home()`. New in 0.39.4: when `HOME` also holds a
-project `apm.yml` distinct from the user manifest, a `-g` command leaves the
+(source: `core/scope.py`, untouched between 0.39.4 and 0.40.0). The code
+names the metadata folder `$APM_HOME` (`get_apm_home`, whose body neither
+diff shows, so whether an environment variable moves it was not re-read);
+the deploy root stays `Path.home()`. When `HOME` also holds a project
+`apm.yml` distinct from the user manifest, a `-g` command leaves the
 primitives in `~/.apm/` to that project (`home_project_owns_root_local`). A missing
 global lockfile means nothing deployed (empty, not an error). A global
 install still appends `apm_modules/` to the **cwd's** `.gitignore` — run
@@ -884,17 +911,29 @@ global deploys from a neutral cwd.
 - **`-t` is honoured literally; apm never checks tool presence** (source:
   `core/target_detection.py::resolve_effective_target_decision` returns an
   explicit `-t` first, before the manifest and the filesystem scan; each
-  token is validated against the known target names; untouched by 0.39.4).
-  `-t claude,codex` on a machine without Codex writes both
-  subtrees, exit 0, no warning. New in 0.39.4 (source,
-  `resolve_targets`): with no `-t`, no `targets:` and no harness detected,
+  token is validated against the known target names; outside every 0.40.0
+  hunk). `-t claude,codex` on a machine without Codex writes both
+  subtrees, exit 0, no warning. Auto-detect, used only without `-t`, now
+  reads its folder list from `core/target_catalog.py` (`AUTO_DETECT_ORDER`),
+  which adds `.pi/`. With no `-t`, no `targets:` and no harness detected
+  (source, `resolve_targets`),
   install falls back to the targets the project lockfile records and prints
   `No harness detected; using targets recorded in apm.lock.yaml: …` to
   stderr; Maestro always passes `-t`.
 - **No apm command lists globally-installed tools.** `apm targets --json` is
   project-scoped — it scans the cwd for markers; in a repo holding only
-  `.claude/` it lists nine rows (`grok-build` joined the eight of 0.26.0;
-  `grok-cloud` is not a project target). Fixture: `apm-targets-claude.json`.
+  `.claude/` it lists ten rows, `claude` alone `active` and the rest
+  `inactive` with a project-relative `deploy_dir` (0.40.0 added `pi`, `.pi/`;
+  `grok-cloud` is not a project target). Fixture: `apm-targets-claude.json`,
+  read by `tests/unit/apm-behavior-claims.test.ts`. `apm list` (rewritten
+  in 0.40.0; source, `commands/list_cmd.py`, `lens/`) is a read-only,
+  offline inventory of skills, agents, instructions, MCP servers, hooks and
+  plugins in the project and the user folders, each with a status
+  (`locked`, `modified`, `missing`, `untracked`, `edits not tracked`). It
+  reports copies on disk, not which tools are installed; how it marks a
+  harness "detected" was not read. Maestro does not call it, and it was not
+  measured. Its old job, listing `apm.yml` scripts, moved to `apm run
+  --list`.
   A bare `apm install <ref> -g` with no `-t` falls back to the cross-client
   `agent-skills` target: measured on 0.29.0 it wrote `~/.agents/skills/<name>`
   only, no `~/.claude`, and left `~/.copilot`, `~/.cache` and `~/Library`
@@ -910,17 +949,21 @@ global deploys from a neutral cwd.
   install -g -t claude` over a lockfile written by `-t claude,codex` keeps
   the `.agents` `deployed_file_hashes` and leaves the `.agents/skills/<name>`
   files on disk — re-measured on 0.38.1 (all six `.agents` files and their
-  hashes survived, `targets:` kept both tools). Source, unchanged on 0.39.4
-  (its `targets.py` hunks only refuse a looping or dangling linked target
-  root before creating roots):
+  hashes survived, `targets:` kept both tools). Source, re-read on 0.40.0
+  (its one `install/phases/targets.py` hunk only changes which target roots
+  are created up front; `core/deployment_state.py` is untouched):
   `install/phases/targets.py::_read_yaml_targets` and
   `declared_target_profiles` source the declared target universe from the
   consumer's `apm.yml`, and `core/deployment_state.py::_is_stale` keeps
   every row unless `intent.authoritative_targets` is set (false on the
-  uninstall path); 0.39.4 adds only a re-attribution of an owner's own rows
-  an older apm wrote under the `legacy` target. Pruning
+  uninstall path); an owner's own rows an older apm wrote under the
+  `legacy` target are re-attributed to it (since 0.39.4). Pruning
   fires on the install's own active targets or on a row for a known target
-  the manifest does not declare — never on `-t`. Because the first install
+  the manifest does not declare — never on `-t`. A target counts as
+  declarable when it is stable or, since 0.40.0, an experimental target
+  whose flag is on (`install/helpers/reconciliation_scope.py`,
+  `core/apm_yml.py::is_manifest_target`); `claude` and `codex` are stable,
+  so nothing changes for them. Because the first install
   persists `targets:` and a narrower `-t` does not rewrite it, the declared
   universe stays wide. Maestro's reconciliation is ADR-0013, and since #1557
   it reclaims nothing: the `.agents` and `.claude` ghost files are left on
@@ -953,7 +996,7 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
   gates apm offers are `apm pack --check-versions` and `--check-clean`, both
   reading local `apm.yml`/artifact state, never git (source,
   `marketplace/version_check.py`: "No git, no network", re-read on 0.29.0,
-  untouched by 0.39.4). →
+  untouched through 0.40.0). →
   `docs/research/354-marketplace-as-release-gate.md`
 - **`apm compile --validate` cannot fail on a skill content defect.**
   `validate_primitives` routes every primitive and link error into a
@@ -961,7 +1004,7 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
   `All primitives validated successfully!` marker fires over a file that
   failed to parse (source, `compilation/agents_compiler.py`, re-read on
   0.29.0: `errors = []` still returned empty; the one 0.39.4 hunk there is
-  in the write path, not validation). Exit 1 only for a missing
+  in the write path, not validation, and 0.40.0 leaves the file untouched). Exit 1 only for a missing
   `apm.yml`, no APM content, or a discovery exception. "No APM content"
   includes the canonical Harness — a skill at `.apm/skills/<name>/SKILL.md`
   exits 1 exactly like an empty repo (0.26.0 measurement). →
@@ -971,11 +1014,11 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
   `--target codex` rewrites `AGENTS.md`; `--target claude` rewrites
   `CLAUDE.md`; both replace existing content with a generated build. Only
   `--validate` and `--dry-run` are safe in a repo whose `AGENTS.md`/`CLAUDE.md`
-  are owned (source, `commands/compile/cli.py`, re-read on 0.29.0). Since
-  0.39.4 a compile refuses before its first write when a root context file
-  is not a regular file, a symlink say (`agents_compiler.py`,
-  `refuse_unsafe_output`); a regular hand-authored file is still
-  overwritten. →
+  are owned (source, `commands/compile/cli.py`, re-read on 0.29.0,
+  untouched by 0.40.0). A compile refuses before its first write when a
+  root context file is not a regular file, a symlink say
+  (`agents_compiler.py`, `refuse_unsafe_output`, since 0.39.4); a regular
+  hand-authored file is still overwritten. →
   `docs/research/346-apm-proof-owner.md`
 - **A ref's subpath is literal, with no discovery fallback**, and is baked
   into an immutable tag — a renamed or moved skill breaks every pin to its
@@ -988,7 +1031,7 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
   the silent `package_type: invalid` case, which needs the directory to
   exist without a `SKILL.md`. → `docs/research/344-repo-shape.md`
 - **The 500-line / 5000-token `SKILL.md` rule is agentskills.io's convention,
-  not apm's.** No such constant in the 0.29.0 code, nor added by 0.39.4; `core` enforces the
+  not apm's.** No such constant in the 0.29.0 code, nor added by 0.39.4 or 0.40.0; `core` enforces the
   500-line proxy only, the token half is uncheckable offline. →
   `docs/research/356-skill-md-token-budget.md` (full detail already at
   "Skill body budget" above)
@@ -1011,9 +1054,12 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
 - Whether a single-file prompt ref reads `outdated` at a newer tag that
   leaves its prompt unchanged: source says it does; unmeasured.
 - Project auto-detect with only `.github/` present: one run failed with
-  `No harness detected`, exit 2; not investigated. Since 0.39.4 a project
-  whose lockfile records targets falls back to those (§ Global scope).
+  `No harness detected`, exit 2; not investigated. A project whose lockfile
+  records targets falls back to those (§ Global scope).
 - `-g` through a link above the skills folder (a dotfiles-managed
   `~/.claude`), a `-g` uninstall through a linked tool folder, and what the
-  lockfile records for either: source-read on 0.39.4 only (§ Install
+  lockfile records for either: source-read on 0.40.0 only (§ Install
   signals, item 3; § Uninstall signals, item 5).
+- The `pi` target's folders, the emptied-`.agents/` removal, the
+  `__pycache__` prune and `apm list`: source-read on 0.40.0 only (§ Lockfile,
+  § Content drift, § Global scope).

@@ -21,4 +21,22 @@ describe("apm behaviour Maestro relies on without parsing it", () => {
       /installed \d+ apm dependenc|updated apm\.lock\.yaml/i,
     );
   });
+
+  it("lists targets from the project folder alone, so a repo holding only .claude/ shows claude alone active", () => {
+    const rows = JSON.parse(fixture("apm-targets-claude.json")) as {
+      target: string;
+      status: string;
+      source: string | null;
+      deploy_dir: string;
+    }[];
+
+    expect(
+      rows
+        .filter((row) => row.status === "active")
+        .map((row) => [row.target, row.source]),
+    ).toEqual([["claude", ".claude/"]]);
+    expect(rows.map((row) => row.deploy_dir)).not.toContainEqual(
+      expect.stringMatching(/^[~/]/),
+    );
+  });
 });
