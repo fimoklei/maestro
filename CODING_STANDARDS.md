@@ -91,6 +91,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | A test other than a copy module's sibling test spells out no catalogue sentence; the count per file only shrinks | `copy-catalogue-ratchet` in `pnpm lint` |
 | Every copy module has a sibling test and a catalogue; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
+| Every element Geist Mono sets keeps page translation off (`translate="no"`), glyphs and text boxes excepted | `packages/web/src/machine-value-contract.test.ts` |
 | A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | A module in the type-aware override passes Biome's type-aware rules | Biome override in `pnpm lint`; `tests/integration/lint-rules.test.ts` |

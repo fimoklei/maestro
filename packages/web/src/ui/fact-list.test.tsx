@@ -53,6 +53,8 @@ describe("FactList", () => {
     );
 
     expect(screen.getByText("v0.3.4")).toHaveClass("font-mono");
+    expect(screen.getByText("v0.3.4")).toHaveAttribute("translate", "no");
+    expect(screen.getByText("Repository")).not.toHaveAttribute("translate");
     expect(screen.getByText("Repository")).not.toHaveClass("font-mono");
     for (const label of ["Kind", "Release"]) {
       const dt = screen.getByText(label);

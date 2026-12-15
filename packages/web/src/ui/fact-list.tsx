@@ -59,6 +59,7 @@ export function FactRow({
     <>
       <dt className="font-ui text-gray-11 text-meta">{label}</dt>
       <dd
+        translate={machine ? "no" : undefined}
         className={cn(
           "m-0 min-w-0 text-gray-12",
           // The tooltip trigger shortens itself, so its focus ring is not clipped.

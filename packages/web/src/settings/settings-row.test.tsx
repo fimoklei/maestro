@@ -29,6 +29,7 @@ describe("SettingsRow", () => {
     const value = screen.getByText(path);
     expect(value).toHaveAttribute("title", path);
     expect(value).toHaveClass("font-mono", "truncate");
+    expect(value).toHaveAttribute("translate", "no");
   });
 
   it("sets a plain word in the interface font", () => {

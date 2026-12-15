@@ -118,7 +118,12 @@ const CATALOGUE: readonly CopyExample[] = [
   ...CONSENTS.flatMap((kind): CopyExample[] => [
     [
       `Consent label · ${kind} · in a folder`,
-      consentLabel(kind, "~/.claude/skills"),
+      consentLabel(
+        kind,
+        consentPlace({ name: "tdd", tool: "claude" }, [
+          { path: "~/.claude/skills", tool: "claude" },
+        ]),
+      ),
     ],
     [`Consent label · ${kind} · in a tool`, consentLabel(kind, "Codex")],
     [`Consent label · ${kind} · no place`, consentLabel(kind, null)],
@@ -199,10 +204,10 @@ describe("a consent row", () => {
     { path: "~/.agents/skills", tool: "codex" },
   ];
 
-  it("names the folder on Global, the tool on a repository, else nothing", () => {
-    expect(consentPlace({ name: "tdd", tool: "codex" }, FOLDERS)).toBe(
-      "~/.agents/skills",
-    );
+  it("names the folder on Global as a machine value, the tool on a repository, else nothing", () => {
+    const folder = consentPlace({ name: "tdd", tool: "codex" }, FOLDERS);
+    expect(folder).not.toBeNull();
+    expect(machineValues(folder ?? "")).toEqual(["~/.agents/skills"]);
     expect(consentPlace({ name: "tdd", tool: "codex" }, null)).toBe("Codex");
     expect(consentPlace({ name: "tdd", tool: null }, null)).toBeNull();
   });

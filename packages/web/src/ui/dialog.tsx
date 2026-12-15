@@ -6,6 +6,7 @@ import { cn } from "./cn";
 import { CANCEL, CLOSE } from "./dialog-copy";
 import { placeFocus } from "./focus-origin";
 import { GatedButton } from "./gated-button";
+import { MachineValue } from "./machine-value";
 import { Notice, type NoticeContent } from "./notice";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
@@ -219,7 +220,7 @@ export function Dialog({
                   {version === null ? null : (
                     <>
                       {" "}
-                      <span className="font-mono">{version}</span>
+                      <MachineValue>{version}</MachineValue>
                     </>
                   )}
                 </h2>

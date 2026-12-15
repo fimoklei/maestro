@@ -3,6 +3,7 @@ import { previewCloneChild } from "../shell/clone-destination-preview";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { placeFocus } from "../ui/focus-origin";
+import { MachineValue } from "../ui/machine-value";
 import { Notice, type NoticeContent } from "../ui/notice";
 import { PathField } from "../ui/path-field";
 import { StatusLine } from "../ui/status-line";
@@ -129,8 +130,14 @@ export function ConnectForm({
           <div className="flex flex-wrap items-center gap-inline">
             <span className="font-ui text-gray-11 text-meta">
               Clone into{" "}
-              <span className="break-all font-mono text-gray-12">
-                {`${cloneParent.trim() || "your home folder"}/${cloneChild}`}
+              <span className="break-all text-gray-12">
+                {cloneParent.trim() === "" ? (
+                  <>
+                    your home folder/<MachineValue>{cloneChild}</MachineValue>
+                  </>
+                ) : (
+                  <MachineValue>{`${cloneParent.trim()}/${cloneChild}`}</MachineValue>
+                )}
               </span>
             </span>
             {cloneOpen ? null : (

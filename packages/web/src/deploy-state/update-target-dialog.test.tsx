@@ -141,6 +141,14 @@ describe("UpdateTargetDialog on Global", () => {
     });
     expect(discard).not.toBeChecked();
     expect(overwrite).not.toBeChecked();
+    expect(within(rowOf("tdd")).getByText("~/.agents/skills")).toHaveAttribute(
+      "translate",
+      "no",
+    );
+    expect(within(rowOf("jobs")).getByText("~/.claude/skills")).toHaveAttribute(
+      "translate",
+      "no",
+    );
     expectDescription(discard, "Replaces the edits with release v0.3.4.");
     expectDescription(overwrite, "Maestro couldn't verify this copy.");
     expect(screen.queryByRole("heading", { name: "Local edits" })).toBeNull();
@@ -178,6 +186,7 @@ describe("UpdateTargetDialog on a repository", () => {
         name: "Overwrite unverified copy",
       }),
     ).toBeInTheDocument();
+    expect(within(rowOf("tdd")).queryByText("Codex")).toBeNull();
   });
 });
 

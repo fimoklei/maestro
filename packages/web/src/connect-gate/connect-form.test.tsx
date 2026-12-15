@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
+import { sentence } from "../test-utils";
 import type { FolderChooser } from "../ui/use-folder-chooser";
 import { ConnectForm } from "./connect-form";
 
@@ -179,7 +180,19 @@ describe("ConnectForm", () => {
     it("names the home folder while no folder has been chosen", () => {
       renderForm({ path: URL });
 
-      expect(screen.getByText("your home folder/harness")).toBeInTheDocument();
+      expect(
+        screen.getByText(sentence("your home folder/harness")),
+      ).toBeInTheDocument();
+      expect(screen.getByText("harness")).toHaveAttribute("translate", "no");
+    });
+
+    it("keeps a browser's page translation off the clone path", () => {
+      renderForm({ path: URL, cloneParent: "/Users/me/Work" });
+
+      expect(screen.getByText("/Users/me/Work/harness")).toHaveAttribute(
+        "translate",
+        "no",
+      );
     });
 
     it("shows no destination for a local path, which is not cloned", () => {

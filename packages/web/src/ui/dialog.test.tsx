@@ -253,6 +253,7 @@ describe("Dialog", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Remove tdd v1.2.0" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("v1.2.0")).toHaveAttribute("translate", "no");
   });
 
   describe("while the action runs", () => {
