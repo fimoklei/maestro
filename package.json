@@ -39,6 +39,8 @@
     "comment-ratchet": "node scripts/comment-ratchet.mjs",
     "typed-response-ratchet": "node scripts/typed-response-ratchet.mjs",
     "copy-catalogue-ratchet": "node scripts/copy-catalogue-ratchet.mjs",
+    "copy-duplicate-ratchet": "node scripts/copy-duplicate-ratchet.mjs",
+    "copy-literal-ratchet": "node scripts/copy-literal-ratchet.mjs",
     "copy-guard": "node scripts/copy-guard.mjs",
     "copy:update": "vitest run --project web copy --update",
     "copy:print": "node scripts/copy-print.mjs",
@@ -47,7 +49,7 @@
     "rules-guard": "node scripts/rules-guard.mjs",
     "private-name-guard": "node scripts/private-name-guard.mjs",
     "doc-paths-guard": "node scripts/doc-paths-guard.mjs",
-    "lint": "biome check --error-on-warnings . && node scripts/comment-guard.mjs && node scripts/comment-ratchet.mjs && node scripts/typed-response-ratchet.mjs && node scripts/copy-catalogue-ratchet.mjs && node scripts/rules-guard.mjs && node scripts/private-name-guard.mjs && node scripts/doc-paths-guard.mjs && node scripts/copy-guard.mjs && node scripts/design-guard.mjs && node scripts/impeccable-guard.mjs && knip --production --include exports,types",
+    "lint": "biome check --error-on-warnings . && node scripts/comment-guard.mjs && node scripts/comment-ratchet.mjs && node scripts/typed-response-ratchet.mjs && node scripts/copy-catalogue-ratchet.mjs && node scripts/copy-literal-ratchet.mjs && node scripts/copy-duplicate-ratchet.mjs && node scripts/rules-guard.mjs && node scripts/private-name-guard.mjs && node scripts/doc-paths-guard.mjs && node scripts/copy-guard.mjs && node scripts/design-guard.mjs && node scripts/impeccable-guard.mjs && knip --production --include exports,types",
     "format": "biome check --write .",
     "verify": "node scripts/verify.mjs"
   },
