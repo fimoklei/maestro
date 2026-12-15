@@ -28,7 +28,8 @@ rests on ADR-0003's model — Maestro deploys from the central inventory's
 GitHub remote — not on what apm's parser happens to accept in any version.
 Re-read against the 0.29.0 parser in #774 and the 0.39.4 parser: the host
 gate is unchanged; 0.39.4 only lowercases the host and drops a trailing dot
-before applying it.
+before applying it. 0.40.0 leaves the parser modules
+(`models/dependency/reference.py`, `host_virtual.py`) untouched.
 
 ## Decision
 
