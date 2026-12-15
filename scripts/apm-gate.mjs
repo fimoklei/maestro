@@ -191,15 +191,13 @@ async function main() {
   mkdirSync(reports, { recursive: true });
 
   const canaryReport = join(reports, "canaries.json");
-  const [run] = await Promise.all([
-    captureAll(repoRoot, caseNames),
-    vitestRun(
-      repoRoot,
-      ["bash", "scripts/run-apm-canary.sh"],
-      [],
-      canaryReport,
-    ),
-  ]);
+  const run = await captureAll(repoRoot, caseNames);
+  await vitestRun(
+    repoRoot,
+    ["bash", "scripts/run-apm-canary.sh"],
+    [],
+    canaryReport,
+  );
   const { verdicts, outDir } = run;
   const captured = run.status === "captured";
   const captures = !captured

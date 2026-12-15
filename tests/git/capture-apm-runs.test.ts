@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -69,5 +70,14 @@ describe("apm runs", () => {
       "install auth-first=1 pat=unset ci=unset",
       "update auth-first=unset pat=unset ci=unset",
     ]);
+  });
+
+  it("starts each sandbox with apm's daily update check already done", () => {
+    const apm = fakeApm();
+    const box = sandbox(apm.dir);
+
+    expect(
+      existsSync(join(box.home, ".cache", "apm", "last_version_check")),
+    ).toBe(true);
   });
 });
