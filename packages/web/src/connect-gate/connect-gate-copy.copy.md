@@ -32,6 +32,10 @@ Cloning can take a minute.
 
 Folder for the Harness
 
+## Home folder
+
+your home folder
+
 ## Connected title
 
 Harness connected

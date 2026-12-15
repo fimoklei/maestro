@@ -67,6 +67,7 @@ export function ChoiceCards<V extends string>({
               </span>
               <span
                 id={`${id}-${option.value}`}
+                translate="no"
                 className="truncate font-mono text-gray-11 text-meta"
               >
                 {option.detail}

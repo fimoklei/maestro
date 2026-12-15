@@ -331,7 +331,11 @@ export function UpdateTargetDialog({
       : atRisk
           .filter(({ row }) => row.name === name)
           .map(({ kind, row }) => ({
-            label: consentLabel(kind, consentPlace(row, folders)),
+            label: (
+              <PhraseText
+                copy={consentLabel(kind, consentPlace(row, folders))}
+              />
+            ),
             sentence: (
               <PhraseText copy={consentSentence(kind, preview.chosenRelease)} />
             ),

@@ -39,6 +39,20 @@ describe("Fact", () => {
     expect(label).not.toHaveClass("uppercase");
   });
 
+  it("keeps a browser's page translation off a machine value only", () => {
+    render(
+      <dl>
+        <Fact label="Previous tag" value="v1.2.3" />
+        <Fact label="State" value="Not released yet" machine={false} />
+      </dl>,
+    );
+
+    expect(screen.getByText("v1.2.3")).toHaveAttribute("translate", "no");
+    expect(screen.getByText("Not released yet")).not.toHaveAttribute(
+      "translate",
+    );
+  });
+
   it("leaves a short value unwrapped", () => {
     render(
       <dl>

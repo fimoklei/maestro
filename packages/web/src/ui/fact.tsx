@@ -35,6 +35,7 @@ export function Fact({
           wrap && "break-all",
         )}
         title={title}
+        translate={machine ? "no" : undefined}
         aria-describedby={hint ? hintId : undefined}
       >
         {value}

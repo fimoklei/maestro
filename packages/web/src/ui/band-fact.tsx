@@ -33,6 +33,7 @@ export function BandFact({
       </dt>
       <dd
         title={value}
+        translate={machine ? "no" : undefined}
         className={cn("m-0 truncate text-gray-12", machine && "font-mono")}
       >
         <GitHubFactLink page={github} value={value} />

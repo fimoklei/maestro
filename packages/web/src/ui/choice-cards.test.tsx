@@ -34,6 +34,10 @@ describe("ChoiceCards", () => {
     const major = within(group).getByRole("radio", { name: "Major" });
     expect(major).toHaveAccessibleDescription("v2.0.0");
     expect(within(group).getByText("v2.0.0")).toHaveClass("font-mono");
+    expect(within(group).getByText("v2.0.0")).toHaveAttribute(
+      "translate",
+      "no",
+    );
   });
 
   it("checks the chosen option and reports a new pick", async () => {

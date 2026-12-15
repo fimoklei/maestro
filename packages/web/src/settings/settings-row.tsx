@@ -72,6 +72,7 @@ export function SettingsRow({
       {value === undefined ? null : (
         <span
           title={value}
+          translate={machine ? "no" : undefined}
           className={cn(
             "min-w-0 truncate text-gray-11",
             machine ? "font-mono text-meta" : "font-ui text-row",

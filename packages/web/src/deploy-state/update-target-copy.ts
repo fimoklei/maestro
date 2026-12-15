@@ -97,19 +97,16 @@ export type ConsentKind = "discard" | "unverified";
 export const consentPlace = (
   row: CopyConsentRow,
   folders: readonly { path: string; tool: string }[] | null,
-): string | null => {
+): Copy | null => {
   const folder = folders?.find((held) => held.tool === row.tool);
-  if (folder !== undefined) return folder.path;
+  if (folder !== undefined) return phrase`${machine(folder.path)}`;
   return row.tool === null ? null : toolDisplayName(row.tool);
 };
 
-export const consentLabel = (
-  kind: ConsentKind,
-  place: string | null,
-): string => {
+export const consentLabel = (kind: ConsentKind, place: Copy | null): Copy => {
   const action =
     kind === "discard" ? DISCARD_LOCAL_EDITS : OVERWRITE_UNVERIFIED;
-  return place === null ? action : `${action} in ${place}`;
+  return place === null ? action : phrase`${action} in ${place}`;
 };
 
 export const consentSentence = (kind: ConsentKind, release: string): Copy =>
