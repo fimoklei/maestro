@@ -12,9 +12,33 @@ Global
 
 Repositories
 
+## Repository
+
+Repository
+
 ## Targets fact
 
 Targets
+
+## Changed fact
+
+Changed
+
+## Compared fact
+
+Compared
+
+## Extra files fact
+
+Extra files
+
+## Deployed skills
+
+Deployed skills
+
+## Version unknown
+
+(version unknown)
 
 ## Register step
 

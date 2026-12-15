@@ -6,7 +6,11 @@ import { rowActionsLabel } from "../ui/row-menu-copy";
 import { SubListGroup } from "../ui/sub-list-group";
 import { SubListHeading } from "../ui/sub-list-heading";
 import { SubListRow } from "../ui/sub-list-row";
-import { packageBehindNotice, VIEW_SKILL_ON_GITHUB } from "./deploy-state-copy";
+import {
+  DEPLOYED_SKILLS,
+  packageBehindNotice,
+  VIEW_SKILL_ON_GITHUB,
+} from "./deploy-state-copy";
 import { ImportLocalEditsAction } from "./import-local-edits-action";
 import { RemoveSkillFlow } from "./remove-skill-flow";
 import type { SkillListRow } from "./skill-list-row";
@@ -97,7 +101,7 @@ export function SelectedSkills({
   return (
     <section>
       <SubListHeading
-        label="Deployed skills"
+        label={DEPLOYED_SKILLS}
         count={primitives.length}
         headingRef={headingRef}
       />

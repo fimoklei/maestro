@@ -5,7 +5,7 @@ import { HttpError } from "../api/http";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { machine, named, type Phrase, phrase } from "../ui/phrase";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
-import { GLOBAL } from "./deploy-state-copy";
+import { GLOBAL, VERSION_UNKNOWN } from "./deploy-state-copy";
 import { type DeployStateNotice, removeNotice } from "./notice-copy";
 import type { RemoveDialogTarget } from "./remove-ledger-rows";
 import { removePreflightView } from "./remove-preflight-view";
@@ -30,8 +30,7 @@ type RemovedSkill = {
 // What a landed removal's done sentence names.
 function removedName({ name, version, target }: RemovedSkill): Phrase {
   const scope = target.kind === "repo" ? named(target.name) : GLOBAL;
-  const release =
-    version === undefined ? "(version unknown)" : machine(version);
+  const release = version === undefined ? VERSION_UNKNOWN : machine(version);
   return phrase`${named(name)} ${release} from ${scope}`;
 }
 

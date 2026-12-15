@@ -26,8 +26,17 @@ export const TARGET_LABEL = "Target";
 
 export const GLOBAL = "Global";
 export const REPOSITORIES = "Repositories";
+export const REPOSITORY = "Repository";
 
 export const TARGETS_FACT = "Targets";
+
+export const CHANGED_FACT = "Changed";
+export const COMPARED_FACT = "Compared";
+export const EXTRA_FILES_FACT = "Extra files";
+
+export const DEPLOYED_SKILLS = "Deployed skills";
+
+export const VERSION_UNKNOWN = "(version unknown)";
 
 // Register repository on the Repositories screen is the only registration
 // control, so every sentence that needs one names both.

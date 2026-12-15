@@ -1,10 +1,15 @@
 import { type ReactNode, useRef } from "react";
+import { FOLDER_LABEL } from "../registry/repositories-copy";
+import { LATEST_RELEASE_FACT, RELEASE_FACT } from "../ui/band-copy";
 import { DetailPane, type PaneNotice } from "../ui/detail-pane";
 import { placeFocus } from "../ui/focus-origin";
 import type { FootItem } from "../ui/foot-actions";
 import { GitHubFactLink } from "../ui/github-fact-link";
 import { GitHubMarkLink } from "../ui/github-mark-link";
 import {
+  CHANGED_FACT,
+  COMPARED_FACT,
+  EXTRA_FILES_FACT,
   FOLDER_MISSING_LINE,
   GLOBAL,
   globalLocalEditsLine,
@@ -12,6 +17,7 @@ import {
   ORIGIN_NOT_READ,
   otherOriginLine,
   REPO_NOT_READ_LINE,
+  REPOSITORY,
   TARGET_LABEL,
 } from "./deploy-state-copy";
 import { GlobalFolders } from "./global-folders";
@@ -133,11 +139,11 @@ export function TargetDetailPane({
         facts={[
           {
             label: TARGET_LABEL,
-            value: row.group === GLOBAL ? "Global" : "Repository",
+            value: row.group === GLOBAL ? GLOBAL : REPOSITORY,
           },
           row.path
             ? {
-                label: "Folder path",
+                label: FOLDER_LABEL,
                 value: row.path,
                 machine: true,
                 fullValue: row.path,
@@ -153,7 +159,7 @@ export function TargetDetailPane({
             : null,
           head
             ? {
-                label: "Release",
+                label: RELEASE_FACT,
                 value: (
                   <GitHubFactLink
                     page={row.releaseGitHub}
@@ -166,7 +172,7 @@ export function TargetDetailPane({
           latestRelease === null
             ? null
             : {
-                label: "Latest release",
+                label: LATEST_RELEASE_FACT,
                 value: (
                   <GitHubFactLink
                     page={row.latestReleaseGitHub}
@@ -175,15 +181,18 @@ export function TargetDetailPane({
                 ),
                 machine: true,
               },
-          changed === null ? null : { label: "Changed", value: changed },
+          changed === null ? null : { label: CHANGED_FACT, value: changed },
           head
             ? {
-                label: "Compared",
+                label: COMPARED_FACT,
                 value: screenComparedFact(head, compared),
               }
             : null,
           row.extraFiles
-            ? { label: "Extra files", value: extraFilesFact(row.extraFiles) }
+            ? {
+                label: EXTRA_FILES_FACT,
+                value: extraFilesFact(row.extraFiles),
+              }
             : null,
         ]}
         paragraph={[...why, ...row.skipped.map(skippedEntryText)]}
