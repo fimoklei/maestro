@@ -391,11 +391,9 @@ const cases = [
   },
 ];
 
-const CAPTURED_COMMANDS_CALLS = 20;
-const SETUP_INSTALLS = 16;
-const CALLS_PER_ANONYMOUS_INSTALL = 2;
-const FULL_RUN_QUOTA =
-  CAPTURED_COMMANDS_CALLS + SETUP_INSTALLS * CALLS_PER_ANONYMOUS_INSTALL;
+const MEASURED_RUN_CALLS = 29;
+const QUOTA_MARGIN = 7;
+const FULL_RUN_QUOTA = MEASURED_RUN_CALLS + QUOTA_MARGIN;
 
 function baseEnv() {
   const env = { ...process.env, NO_COLOR: "1" };
@@ -425,6 +423,9 @@ export function sandbox(root) {
   const neutral = join(home, "neutral");
   mkdirSync(repo);
   mkdirSync(neutral);
+  const updateCheck = join(home, ".cache", "apm");
+  mkdirSync(updateCheck, { recursive: true });
+  writeFileSync(join(updateCheck, "last_version_check"), "");
   execFileSync("git", ["init", "-q"], { cwd: repo });
   const env = (columns) => ({
     ...baseEnv(),
