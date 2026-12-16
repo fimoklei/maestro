@@ -1,7 +1,6 @@
 import type { HarnessStageRow } from "@maestro/core";
 
 export const OWN_PROPOSAL_SCENARIO: string;
-export const OWN_PROPOSAL_SUMMARY: string;
 
 export function seedOwnProposalBranch(paths: {
   work: string;
