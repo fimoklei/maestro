@@ -8,7 +8,7 @@ import {
 import { ghPullsPath } from "./smoke-gh.mjs";
 
 export const OWN_PROPOSAL_SCENARIO = "harness-own-proposal";
-export const OWN_PROPOSAL_SUMMARY =
+const OWN_PROPOSAL_SUMMARY =
   "Your own proposal of a new skill, pr-description, pushed with no pull request, so the Harness offers Withdraw proposal.";
 
 const SKILL = "pr-description";
@@ -70,7 +70,7 @@ export const OWN_PROPOSAL = {
   seed: seedOwnProposal,
 };
 
-export async function seedOwnProposal(api, paths) {
+async function seedOwnProposal(api, paths) {
   seedOwnProposalBranch(paths);
   const pulls = ghPullsPath(paths.sandboxDir);
   if (!existsSync(pulls)) writeFileSync(pulls, "[]");
