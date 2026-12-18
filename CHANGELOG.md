@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.1.5 — 2026-12-18
+
+### New Features
+- **Made Global one target with its folders.** Deploy-state used to show a row per tool. It now shows one Global row, with each Global folder under it by path, such as `~/.claude/skills` and `~/.agents/skills`. Global's detail pane says which folder holds which problem: a word and counts per folder, and the folder beside each skill that needs work. (#1809, #1839, #1924, #1928)
+- **Added importing and proposing several skills and prompts at once.** The Import menu now holds Import skills and Import prompts, and each takes one item or many. Select rows under Pending proposal, then select Propose changes. Each item still gets its own pull request. An empty Harness screen offers the same Import menu. (#1842, #1884, #1889, #2139, #2140)
+- **Added shared categories.** A Harness can now carry one list of categories for the team. In Settings › Categories, select Copy from Harness to take that list, or Propose to Harness to send yours back as a pull request. The first screen offers Copy Harness categories too. (#1919)
+- **Added search by name, description and category.** The search box on Skills and Prompts puts the best match first and marks it. Word order doesn't matter, and a small typo still finds the row. (#2231)
+- **Kept the view in the address.** Filters, grouping, hidden columns and the open detail pane now live in the URL. A reload or a shared link opens the same view. (#2239)
+- **Showed a waiting deletion on Skills and Prompts.** A skill or prompt whose deletion still waits for review or release now says so in its detail pane and Status hover card, with the next step. Skills and Prompts stop offering Deploy skill and Edit prompt for it. (#2150, #2208, #2209)
+- **Added two readings for deployed copies.** A copy that your clone of the Harness already contains reads Edits in your clone, not Local edits. A folder Maestro didn't make that uses a skill's name reads Hand-made skill folder, not Unverified. (#1864, #2036, #2038, #2186)
+- **Added motion.** Rows glow when their status changes, the status dot pulses while a write runs, the detail pane slides in and the counts at the top roll. Motion stays off when your system asks for reduced motion. (#2107, #2252)
+- **Made every pane and dialog name its next step.** Each sentence names the control to select. Each local-edits reading has one short next step on every screen. Update target now sits in the foot of a target's detail pane, after the sentence that asks you to import local edits first. Harness rows name the change as Addition, Edit, Rename or Deletion. (#1922, #1964, #2063, #2066, #2116, #2137, #2174)
+- **Made empty screens say how to begin.** Skills, for example, tells you to select Import skills on the Harness screen. (#1952)
+- **Showed the whole value in a Deployed to hover card.** The mark on each row opens it, and paths show in a monospace font. (#1925, #1929)
+
+### Bug Fixes
+- **Refused writes that apm would break halfway.** Since apm 0.38.1, some deploys failed after apm had already changed files, which left an Unfinished operation. Maestro now refuses them first and says what to fix: a Hand-made skill folder, a tool folder that is a link, a per-skill entry an older Maestro left in `apm.yml`, or a Remove while a skill that stays has Local edits. When you agree to replace a copy, Maestro moves it aside first and puts it back if the install fails. (#2012, #2016, #2017, #2022, #2049)
+- **Stopped Propose changes from hanging.** The dialog now follows a run on the server and keeps working through a cockpit restart. A pushed branch without a pull request reads Pull request missing. (#2070, #2190)
+- **Stopped Maestro from moving your clone.** Reading the Harness used to fast-forward your clone. Maestro now reads the team's state from what it fetched and leaves your checkout alone. Withdraw from release works from any checkout. (#2062, #2109)
+- **Followed `CLAUDE_CONFIG_DIR`.** Global now reads and writes Claude Code's skills folder where you set it, and Remove finishes after you switch folders. (#1875, #2014)
+- **Fixed pull request status on busy Harnesses.** Maestro read only the newest 100 pull requests of the repository. It now reads them per proposal branch. (#2162)
+- **Stopped a false Not updated on skills with Python files.** apm never deploys `__pycache__` folders or `.pyc` files, so Maestro skips them when it compares copies. (#2054, #2058)
+- **Detected Codex when you only ran `codex exec`.** (#1977)
+- **Pointed a deploy to a Behind target at Update target.** It used to refuse as Harness copy unreleased. (#1847, #2157)
+- **Let Import and Delete skill through unless your clone holds work found nowhere else.** (#2170)
+- **Showed Folder missing for a registered repository whose folder is gone.** (#1967)
+- **Removed "Package also behind" from a target that deploys the whole Harness.** (#2040)
+- **Fixed the Deploy skills Report heading.** It counted skills under Already up to date as deployed. (#2152)
+- **Named each refused target in Remove with its detail pane reading.** (#2163)
+- **Kept a closed detail pane closed on the Harness screen.** (#2241)
+- **Stopped table screens from scrolling into empty space.** (#2118)
+- **Stopped the Name column from shrinking for a moment when a detail pane opens.** (#1932)
+- **Kept tooltips and menus clear of other controls.** Tooltips open below their control, none opens when Maestro moves focus itself, and the category menu no longer jumps sides while you type. (#2115, #2119, #2146)
+- **Fixed dialog and pane sentences that named the wrong control or said too much.** Dialog descriptions are at most two sentences, and Harness dialogs say what each change does. (#1873, #1953, #2110, #2173, #2192)
+- **Showed the replace choice under Name in Import prompts.** (#2179)
+- **Kept browser translation off paths, versions and commands.** (#2237)
+- **Hid developer details in request errors.** (#1855)
+
 ## v0.1.4 — 2026-11-02
 
 ### New Features
