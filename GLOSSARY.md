@@ -24,8 +24,12 @@ _Avoid_: artifact (too generic), capability (too abstract), asset.
 A directory containing a `SKILL.md` file (YAML frontmatter + Markdown body) that teaches an AI coding assistant how to perform a specific task according to your standards. Conforms to the open skill surface.
 _Avoid_: prompt (a different primitive), rule, instruction.
 
+**Maestro skill**:
+A skill Maestro writes into the Harness at each release, which nobody edits by hand; APM delivers it like any other skill.
+_Avoid_: system skill (*system* names the operating system), add-on, built-in skill.
+
 **Prompt**:
-A reusable text you copy from Prompts and paste into an AI coding assistant. The Harness keeps each prompt as one `<name>.md` file in `.maestro/prompts/`. APM never delivers it, so a prompt has no targets (ADR-0019 §8).
+A reusable text you copy from Prompts and paste into an AI coding assistant. The Harness keeps each prompt as one `<name>.md` file in `.maestro/prompts/`. APM never delivers a prompt on its own, so a prompt has no targets; its text travels only inside the **Maestro skill** `maestro-suggest-prompt` (ADR-0019 §8).
 _Avoid_: snippet, template, command, prompt in APM's sense (a `.prompt.md` file APM delivers to every prompt-capable tool of a target).
 
 **Example**:
