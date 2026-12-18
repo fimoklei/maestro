@@ -52,6 +52,7 @@ export function RepositoriesView() {
     settled: registry.isSuccess,
     failure: registry.isError ? REPOS_NOT_READ : null,
     readFailed: registry.isError,
+    summary: null,
     onReread: () => {
       queryClient.invalidateQueries({ queryKey: REGISTRY_KEY });
       for (const path of paths)

@@ -10,6 +10,7 @@ Issues and PRDs for this repo live as GitHub issues on `fimoklei/maestro`. Use t
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
+- **Steer an existing issue** (a triage Agent Brief, a grill answer, a design pass): write it into the body with `gh issue edit <number> --body-file <path>`, never into a comment, so every reader of the body gets the current scope. A brief goes on top; the report it replaces stays below it under `## Report`.
 
 Triage label names: `docs/agents/triage-labels.md`.
 
@@ -26,8 +27,6 @@ Create a GitHub issue.
 ## When a skill publishes a spec
 
 Create the issue with `--label spec`, alongside `ready-for-agent`. A spec for a new capability is a **sub-issue** of its job (label `job`, see the Legend in `docs/jobs.md`); attach it with the recipe below, the job as parent. A spec that improves something already built opens its body with the line `Small work: improves <what>, no job.`
-
-A decision about an existing spec (a grill answer, a design pass) goes into its body with `gh issue edit <spec> --body-file <path>`, never into a comment.
 
 ## When a skill breaks a spec into tickets
 

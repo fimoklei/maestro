@@ -4,7 +4,7 @@ import type {
   SemverStep,
 } from "@maestro/core";
 import { ChevronDown, FolderGit2, FolderInput, Tag } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
 import { useRereadInventory } from "../shell/use-reread-inventory";
@@ -45,7 +45,7 @@ import {
 import type { HarnessDialogPayloads } from "./harness-dialogs";
 import { proposalRow } from "./harness-route";
 import {
-  harnessAnnouncement,
+  harnessSummary,
   inFlightNames,
   releaseCause,
   releaseEnabled,
@@ -120,6 +120,7 @@ export function HarnessView({
     failure: harnessStateNotice(harness.error) ?? refreshNotice(refresh.error),
     // A write is followed by the Harness read, never by a fetch from GitHub.
     readFailed: harness.isError,
+    summary: state === undefined ? null : harnessSummary(state, new Date()),
     onReread: fetchRemote,
   });
   const reread = table.reread;
@@ -311,31 +312,6 @@ export function HarnessView({
     releaseRead?.outcome === "read" && releaseRead.rows.length === 0;
   const byTitle = (key: string): StageSection | undefined =>
     sections.find((section) => section.title === key);
-
-  // A read moves rows between stages and the table repaints under the
-  // keyboard, so the move is reported; the first read is not a move (#868).
-  // A press's own done sentence outranks it.
-  const counts =
-    state === undefined
-      ? null
-      : sections
-          .map((section) =>
-            section.read.outcome === "read" ? section.read.rows.length : "?",
-          )
-          .join(" ");
-  const heardCounts = useRef<string | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: fires on each landed read
-  useEffect(() => {
-    if (counts === null || state === undefined) return;
-    if (
-      !table.settling &&
-      heardCounts.current !== null &&
-      heardCounts.current !== counts
-    ) {
-      table.report(harnessAnnouncement(state, new Date()));
-    }
-    heardCounts.current = counts;
-  }, [harness.dataUpdatedAt]);
 
   return (
     <TableScreen

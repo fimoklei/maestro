@@ -64,7 +64,7 @@ export function HarnessLocationPage() {
     name: SCREEN,
     reading,
     notice: readNotice,
-    busy: null,
+    table: null,
   });
   const releasedVersion = harness.isSuccess
     ? harness.data.releasedVersion

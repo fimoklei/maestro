@@ -64,6 +64,7 @@ function EmptyGarden({
         }
       : null,
     readFailed: failed,
+    summary: null,
     onReread: () => {},
   });
   const view = useViewOptions<Plant>([], {

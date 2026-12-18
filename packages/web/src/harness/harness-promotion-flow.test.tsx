@@ -147,6 +147,36 @@ describe("Harness promotion", () => {
     );
   });
 
+  it("says the press's done sentence after a read slow enough to show the skeleton", async () => {
+    const promotions: Record<string, unknown>[] = [];
+    const slowAfterPromote = {
+      body: ON_DISK,
+      afterPromote: REVIEWED,
+      get heldUntil() {
+        return promotions.length === 0
+          ? undefined
+          : new Promise<void>((resolve) => setTimeout(resolve, 2500));
+      },
+    };
+    stubHarnessServer({
+      read: slowAfterPromote,
+      promote: { body: PUSHED },
+      promotions,
+    });
+    renderHarness();
+    await stageRows("Pending proposal");
+
+    await promoteRow("lint-rules");
+
+    await waitFor(
+      async () => expect(await stageRows("Pending review")).toHaveLength(1),
+      { timeout: 5000 },
+    );
+    await waitFor(() =>
+      expect(harnessRegion()).toHaveTextContent(/^Proposed lint-rules\.$/),
+    );
+  }, 10_000);
+
   it("lands the keyboard on the promoted row, not on a later stage's twin", async () => {
     // lint-rules holds a row in every stage. The press made a Pending review
     // row, so that is where the keyboard goes — Pending release only mounts

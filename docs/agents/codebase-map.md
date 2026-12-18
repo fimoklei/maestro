@@ -40,6 +40,9 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   lives in `packages/web/src/deploy-state/target-status.ts`.
 - **Shared building blocks** (components, hooks, status tokens):
   `packages/web/src/ui/`; its stories show each state.
+- **What a screen's status region says** (busy label, done sentence, loaded
+  sentence, the toast a write becomes): `packages/web/src/ui/screen-status-model.ts`,
+  fed by `useScreenStatus` in `screen-status.tsx`.
 - **Visible sentences**: `packages/web/src/<feature>/*-copy.ts` (`busy-copy.ts` in `ui/`).
   Grep those modules first.
 - **Harness strip status text**: `packages/web/src/harness/harness-view-model.ts`;

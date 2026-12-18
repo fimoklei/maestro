@@ -77,6 +77,7 @@ function FruitScreen({
     settled,
     failure: failed ? NOT_READ : null,
     readFailed: failed,
+    summary: null,
     onReread,
   });
   onState?.(state);
@@ -1000,6 +1001,7 @@ function PlantScreen({ withPane = false }: { withPane?: boolean }) {
     settled: true,
     failure: null,
     readFailed: false,
+    summary: null,
     onReread: () => {},
   });
   const view = useViewOptions(PLANTS, {

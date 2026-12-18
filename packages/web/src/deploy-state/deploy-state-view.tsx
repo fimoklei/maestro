@@ -120,6 +120,7 @@ export function DeployStateView({
     settled: isRead,
     failure: notRead.length > 0 ? deployStateNotRead(notRead) : null,
     readFailed: notRead.length > 0,
+    summary: null,
     // Invalidated, not refetched by hand: that also drops drift's 5-minute
     // cache, so a pressed re-read is really fresh.
     onReread: () => {
