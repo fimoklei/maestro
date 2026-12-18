@@ -2,6 +2,7 @@ import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { motionMark } from "./motion";
 
 export interface SelectOption {
   value: string;
@@ -36,6 +37,7 @@ export function Select({
       onValueChange={onValueChange}
     >
       <RadixSelect.Trigger
+        {...motionMark("press")}
         aria-labelledby={labelledBy}
         className={cn(
           "inline-flex h-control min-w-32 cursor-pointer items-center justify-between gap-inline rounded-control border border-edge bg-transparent px-cell font-medium font-ui text-gray-12 text-row",
@@ -50,6 +52,7 @@ export function Select({
       </RadixSelect.Trigger>
       <RadixSelect.Portal>
         <RadixSelect.Content
+          {...motionMark("float-in")}
           position="popper"
           side="bottom"
           align="end"

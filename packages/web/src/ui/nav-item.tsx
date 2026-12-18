@@ -2,6 +2,7 @@ import { type MouseEventHandler, type ReactNode, useId } from "react";
 import { UNKNOWN_COUNT } from "../shell/sidebar-copy";
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { motionMark } from "./motion";
 import { SignalDot } from "./signal-dot";
 import { Tooltip } from "./tooltip";
 
@@ -38,6 +39,7 @@ export function NavItem({
   const signalId = useId();
   const button = (
     <button
+      {...motionMark("press")}
       type="button"
       onClick={onClick}
       disabled={disabled}

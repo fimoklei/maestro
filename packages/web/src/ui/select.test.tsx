@@ -50,6 +50,27 @@ function Unchosen() {
 }
 
 describe("Select", () => {
+  it("presses its trigger in with the press motion", () => {
+    render(<Labelled />);
+
+    expect(
+      screen.getByRole("combobox", { name: "Interface theme" }),
+    ).toHaveAttribute("data-motion", "press");
+  });
+
+  it("opens its list with float-in, below its trigger", async () => {
+    render(<Labelled />);
+
+    await userEvent.click(
+      screen.getByRole("combobox", { name: "Interface theme" }),
+    );
+
+    const list = await screen.findByRole("listbox");
+    const floating = list.closest("[data-motion]");
+    expect(floating).toHaveAttribute("data-motion", "float-in");
+    expect(floating).toHaveAttribute("data-side", "bottom");
+  });
+
   it("takes its accessible name from the visible label and shows the value", () => {
     render(<Labelled />);
 

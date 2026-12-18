@@ -16,6 +16,7 @@ const MOTION_DURATIONS = {
   "count-roll": { enter: 260 },
   "float-in": { enter: 150, exit: 120 },
   "toast-in": { enter: 240, exit: 170 },
+  press: { enter: 160 },
 } as const satisfies Record<
   string,
   { enter: number; exit?: number; sequence?: number }

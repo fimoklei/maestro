@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef } from "react";
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { motionMark } from "./motion";
 
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: "primary" | "success" | "ghost" | "quiet" | "dashed" | "danger";
@@ -73,6 +74,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      {...motionMark("press")}
       type={type}
       aria-busy={busy || undefined}
       aria-disabled={busy || blocked || undefined}

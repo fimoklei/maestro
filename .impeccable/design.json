@@ -484,8 +484,8 @@
       },
       {
         "name": "ease-exit",
-        "value": "ease-in",
-        "easing": "ease-in",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
         "purpose": "The exit easing of every named motion that leaves.",
         "reducedMotion": "Not used: every named motion is instant."
       },
@@ -523,7 +523,7 @@
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
         "exit": {
           "value": "140ms",
-          "easing": "ease-in"
+          "easing": "cubic-bezier(0.23, 1, 0.32, 1)"
         },
         "purpose": "The detail pane opening: opacity and translateX 14px to 0; closing: 8px out. Selecting another row while it is open moves nothing.",
         "reducedMotion": "Instant: the end state shows at once."
@@ -541,9 +541,9 @@
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
         "exit": {
           "value": "120ms",
-          "easing": "ease-in"
+          "easing": "cubic-bezier(0.23, 1, 0.32, 1)"
         },
-        "purpose": "An anchored floating layer (row menu, actions menu, category menu, view options, hover card) opening and closing: opacity, translateY 4px away from its control toward the side it opened on, and scale 0.97 to 1 from the control's corner. The selection bar rises 4px with no scale. Never a dialog.",
+        "purpose": "An anchored floating layer (row menu, actions menu, category menu, view options, hover card, select) opening and closing: opacity, translateY 4px away from its control toward the side it opened on, and scale 0.97 to 1 from the control's corner. The selection bar rises 4px with no scale. Never a dialog.",
         "reducedMotion": "Instant: the end state shows at once."
       },
       {
@@ -552,10 +552,17 @@
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
         "exit": {
           "value": "170ms",
-          "easing": "ease-in"
+          "easing": "cubic-bezier(0.23, 1, 0.32, 1)"
         },
         "purpose": "A toast appearing and leaving: opacity plus translateY 8px. Keep sonner's own motion where it matches.",
         "reducedMotion": "Instant; sonner stills itself."
+      },
+      {
+        "name": "press",
+        "value": "160ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "A button, a sidebar nav item or a select trigger held down: scale 1 to 0.97 from its centre, and back on release. Never while disabled, aria-disabled or busy. Its colour, background and border keep the quick hover fade.",
+        "reducedMotion": "No scale: the control stays still."
       },
       {
         "name": "loop",
@@ -589,7 +596,7 @@
         "name": "gate-arrival",
         "value": "whole sequence within 600ms, cubic-bezier(0.16, 1, 0.3, 1), on opacity, translateY, scaleX and blur, once on mount",
         "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "The connect gate's welcome only (ADR-0022), its own named motion beside the seven of ADR-0037. Its rule is gray, not amber: amber means Attention and never decorates (ADR-0033).",
+        "purpose": "The connect gate's welcome only (ADR-0022), its own named motion beside those of ADR-0037 and ADR-0039. Its rule is gray, not amber: amber means Attention and never decorates (ADR-0033).",
         "reducedMotion": "Nothing runs."
       }
     ],
@@ -710,7 +717,7 @@
       "Write sizes in rem so 200% zoom keeps working.",
       "Mark the identifier in a row with weight 500, and let colour carry the rest of the rank.",
       "Right-align a count and give it tabular figures.",
-      "Move something only through a named motion, with its token duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on ease-in.",
+      "Move something only through a named motion, with its token duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on cubic-bezier(0.23, 1, 0.32, 1).",
       "Stop write-pulse after three rings, so no motion runs past 5s.",
       "Keep the spinner turning under reduced motion; it is the only sign of busy.",
       "Stamp data-theme on the root before first paint, so the wrong theme never flashes.",
@@ -727,7 +734,7 @@
       "Never write a colour, a size or a spacing as a literal value in a component.",
       "Never go below 12px.",
       "Never set a font size in px; the ramp is in rem.",
-      "Never move anything outside the named motions, never with overshoot, and scale only in float-in, from 0.97.",
+      "Never move anything outside the named motions, never with overshoot, and scale only in float-in and press, to 0.97.",
       "Never add a motion without amending ADR-0037: its token, its design-rules line and its story land in the same change.",
       "Never move a dialog or the Report.",
       "Never stack shadow levels: there is one shadow.",
