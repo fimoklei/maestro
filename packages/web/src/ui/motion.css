@@ -242,3 +242,23 @@
     --y: translateY(calc(var(--lift) * -8px));
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="press"] {
+    transition-property: color, background-color, border-color, transform;
+    transition-duration:
+      var(--motion-quick), var(--motion-quick), var(--motion-quick),
+      var(--motion-press);
+    transition-timing-function:
+      var(--motion-quick-ease), var(--motion-quick-ease),
+      var(--motion-quick-ease), var(--motion-ease-enter);
+  }
+  [data-motion="press"]:active:not(
+    :disabled,
+    [data-disabled],
+    [aria-disabled="true"],
+    [aria-busy="true"]
+  ) {
+    transform: scale(0.97);
+  }
+}

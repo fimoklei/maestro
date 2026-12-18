@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06 (spec [#2080](https://github.com/fimoklei/maestro/issues/2080); values from the prototype reviewed on 2026-12-04)
 - **Amends** ADR-0022 (points 1 and 3) and ADR-0033 (point 8).
+- **Amended 2026-12-18** by ADR-0039: an eighth motion, press; scale in
+  float-in and press; exits ease out on `cubic-bezier(0.23, 1, 0.32, 1)`.
 
 ## Context
 

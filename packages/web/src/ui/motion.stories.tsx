@@ -5,16 +5,41 @@ import { BandRow } from "./band";
 import { Button } from "./button";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
+import { NavItem } from "./nav-item";
+import { Select } from "./select";
 import { SelectionBar } from "./selection-bar";
 import { StatusBadge } from "./status-badge";
 import { reading, type StatusReading } from "./status-reading";
 import { showSuccess, ToastHost } from "./toast";
 
+const THEMES = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
 function FloatInReference() {
   const [replays, setReplays] = useState(0);
+  const [theme, setTheme] = useState("system");
   return (
     <div style={{ display: "grid", gap: 24, width: 560 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <span id="float-in-theme">Interface theme</span>
+          <Select
+            labelledBy="float-in-theme"
+            value={theme}
+            options={THEMES}
+            disabled={false}
+            onValueChange={setTheme}
+          />
+        </span>
         <ActionsMenu
           label="Actions for be-ambitious"
           items={[
@@ -111,7 +136,7 @@ export const FloatIn: Story = {
     docs: {
       description: {
         story:
-          "150 ms in, 120 ms out. Open the ⋯ menu: it fades in, moves 4px away from its control and grows from 97%. Press Replay: the selection bar rises 4px.",
+          "150 ms in, 120 ms out. Open the ⋯ menu or the Interface theme select: it fades in, moves 4px away from its control and grows from 97%, and leaves the same way. Press Replay: the selection bar rises 4px.",
       },
     },
   },
@@ -338,6 +363,52 @@ export const ToastIn: Story = {
       description: {
         story:
           "240 ms in, 170 ms out. Press Show a toast: it rises 8px while it fades in, and falls back 8px while it fades out after five seconds. ToastHost in toast.tsx marks the toaster, and motion.css sets this motion over sonner's own 400 ms slide.",
+      },
+    },
+  },
+};
+
+function PressReference() {
+  const [active, setActive] = useState("Skills");
+  const [theme, setTheme] = useState("system");
+  return (
+    <div style={{ display: "grid", gap: 24, width: 320 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        <Button>Deploy</Button>
+        <Button variant="quiet">Copy ref</Button>
+        <Button blocked>Blocked</Button>
+      </div>
+      <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <span id="press-theme">Interface theme</span>
+        <Select
+          labelledBy="press-theme"
+          value={theme}
+          options={THEMES}
+          disabled={false}
+          onValueChange={setTheme}
+        />
+      </span>
+      <div style={{ display: "grid", gap: 2 }}>
+        {["Skills", "Prompts", "Deploy-state"].map((label) => (
+          <NavItem
+            key={label}
+            label={label}
+            active={label === active}
+            onClick={() => setActive(label)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const Press: Story = {
+  render: () => <PressReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "160 ms with the enter easing. Hold a button, a nav item or the select trigger down: it shrinks to 97% and springs back on release. A blocked button stays still.",
       },
     },
   },

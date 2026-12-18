@@ -328,8 +328,9 @@ dialog.
 ### Motion
 
 Motion comes only from named motions, each tied to a status change or to the
-operator's own action (ADR-0037). Arrivals ease in on
-cubic-bezier(0.2, 0.8, 0.2, 1); exits use ease-in.
+operator's own action (ADR-0037, ADR-0039). Arrivals ease in on
+cubic-bezier(0.2, 0.8, 0.2, 1); exits ease out on
+cubic-bezier(0.23, 1, 0.32, 1).
 
 - **row-settle** (word 140ms each way, dot 300ms, glow 1600ms ease-out): a
   write lands and its result stays in view. Every touched row's word
@@ -348,10 +349,14 @@ cubic-bezier(0.2, 0.8, 0.2, 1); exits use ease-in.
   right while it fades in, and out 8px.
 - **count-roll** (260ms): a band 2 summary count that changes while shown;
   the old figure leaves upward, the new one enters from below.
-- **float-in** (150ms in, 120ms out): an anchored menu, the view options or a
-  hover card fades in, moves 4px away from its control and grows from 0.97.
+- **float-in** (150ms in, 120ms out): an anchored menu, the view options, a
+  select's list or a hover card fades in, moves 4px away from its control and
+  grows from 0.97.
   The selection bar rises 4px with no scale. A dialog never moves.
 - **toast-in** (240ms in, 170ms out): a toast rises 8px while it fades in.
+- **press** (160ms): a button, a nav item or a select trigger held down
+  scales to 0.97 and springs back on release; never while disabled,
+  aria-disabled or busy.
 
 A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on
 a 1400ms linear loop; the busy spinner turns on 800ms linear. A hover card
@@ -370,7 +375,7 @@ on mount. Its rule is gray, never amber.
 something that does not float.
 
 **The Named Motion Rule.** Never move anything outside the named motions,
-never with overshoot, and scale only in float-in, from 0.97.
+never with overshoot, and scale only in float-in and press, to 0.97.
 
 ## Shapes
 
@@ -450,7 +455,8 @@ left edge instead of a box.
   the rank.
 - **Do** right-align a count with tabular figures.
 - **Do** move something only through a named motion, with its token
-  duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on ease-in.
+  duration: enter on cubic-bezier(0.2, 0.8, 0.2, 1), exit on
+  cubic-bezier(0.23, 1, 0.32, 1).
 - **Do** stop write-pulse after three rings, so no motion runs past 5s.
 - **Do** keep the spinner turning under reduced motion.
 - **Do** stamp `data-theme` and `color-scheme` on the root before first paint,
@@ -471,7 +477,7 @@ left edge instead of a box.
 - **Don't** write a colour, size or spacing as a literal value in a component.
 - **Don't** go below 12px, or set a font size in px.
 - **Don't** move anything outside the named motions, use overshoot, or scale
-  anything but float-in, from 0.97.
+  anything but float-in and press, to 0.97.
 - **Don't** add a motion without amending ADR-0037: its token, its
   design-rules line and its story land in the same change.
 - **Don't** move a dialog or the Report.

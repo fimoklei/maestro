@@ -483,7 +483,7 @@ describe("scroll regions", () => {
 describe("named motions", () => {
   const moduleDurations = [
     ...readFileSync(join(SRC_DIR, "ui/motion.ts"), "utf8").matchAll(
-      /"([a-z-]+)": \{ enter: (\d+)(?:, exit: (\d+))?(?:, sequence: \d+)? \}/g,
+      /"?([a-z-]+)"?: \{ enter: (\d+)(?:, exit: (\d+))?(?:, sequence: \d+)? \}/g,
     ),
   ].map(
     ([, name, enter, exit]) =>
@@ -612,7 +612,7 @@ describe("named motions", () => {
     ).toBeNull();
   });
 
-  it("the module lists all seven motions", () => {
+  it("the module lists all eight motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",
       "write-pulse",
@@ -621,7 +621,35 @@ describe("named motions", () => {
       "count-roll",
       "float-in",
       "toast-in",
+      "press",
     ]);
+  });
+
+  it("press keeps the hover colour fade beside its scale", () => {
+    const hoverHelper = readFileSync(
+      join(SRC_DIR, "ui/hover-transition.ts"),
+      "utf8",
+    );
+    const hoverProperties =
+      hoverHelper.match(/transition-\[([^\]]+)\]/)?.[1]?.split(",") ?? [];
+    const pressProperties = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /\[data-motion="press"\]\s*\{([^{}]*)\}/g,
+      ),
+    ].flatMap(
+      ([, body]) =>
+        (body ?? "")
+          .match(/transition-property:([^;]*)/)?.[1]
+          ?.split(",")
+          .map((property) => property.trim()) ?? [],
+    );
+
+    expect(hoverHelper).toContain(
+      `duration-${Number.parseInt(token("quick")?.value ?? "", 10)} `,
+    );
+    expect(hoverHelper).toContain(`motion-safe:${token("quick")?.easing}"`);
+    expect(hoverProperties).not.toEqual([]);
+    expect(pressProperties).toEqual([...hoverProperties, "transform"]);
   });
 
   it.each(moduleDurations)(
@@ -654,6 +682,22 @@ describe("named motions", () => {
     expect(themeCss).toMatch(
       new RegExp(`--motion-row-arrive-sequence:\\s*${sequence}ms;`),
     );
+  });
+
+  it("every exit leaves on the ease-out exit curve, never ease-in", () => {
+    const exits = motionTokens.flatMap((entry) =>
+      entry.exit === undefined
+        ? []
+        : [[entry.name, (entry.exit as { easing?: string }).easing]],
+    );
+
+    expect(token("ease-exit")?.easing).toBe("cubic-bezier(0.23, 1, 0.32, 1)");
+    expect(exits).toEqual([
+      ["pane-enter", "cubic-bezier(0.23, 1, 0.32, 1)"],
+      ["float-in", "cubic-bezier(0.23, 1, 0.32, 1)"],
+      ["toast-in", "cubic-bezier(0.23, 1, 0.32, 1)"],
+    ]);
+    expect(JSON.stringify(motionTokens)).not.toContain('"ease-in"');
   });
 
   it.each(["ease-enter", "ease-exit"])(

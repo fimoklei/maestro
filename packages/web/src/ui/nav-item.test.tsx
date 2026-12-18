@@ -3,6 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { NavItem } from "./nav-item";
 
 describe("NavItem", () => {
+  it("presses in with the press motion", () => {
+    render(<NavItem label="Skills" />);
+    expect(screen.getByRole("button", { name: "Skills" })).toHaveAttribute(
+      "data-motion",
+      "press",
+    );
+  });
+
   it("renders a button carrying its label", () => {
     render(<NavItem label="Deploy-state" />);
     expect(

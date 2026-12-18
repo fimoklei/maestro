@@ -3,6 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { Button } from "./button";
 
 describe("Button", () => {
+  it("presses in with the press motion", () => {
+    render(<Button>go</Button>);
+    expect(screen.getByRole("button", { name: "go" })).toHaveAttribute(
+      "data-motion",
+      "press",
+    );
+  });
+
   it("renders a real button carrying its label and a default type of button", () => {
     render(<Button>deploy →</Button>);
     const button = screen.getByRole("button", { name: "deploy →" });
