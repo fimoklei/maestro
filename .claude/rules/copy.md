@@ -322,4 +322,15 @@ Withdraw from release dialog: a move that needs the change in the clone
 Release dialog: the branch and the git verb
   Rejected  Tags the newest commit on main as v1.6.0 on GitHub.
   Approved  This publishes the next release as v1.6.0 on GitHub.
+
+Settings page: how the product does it, not what the reader gets
+  Rejected  Maestro writes this skill at each release.
+  Approved  Your AI coding assistant suggests the prompt from your Harness
+            that fits your task.
+
+Notice: the product's own part instead of what becomes available
+  Rejected  Not in a release yet / Create a release on the Harness screen.
+            Maestro adds the skill to it.
+  Approved  Not available yet / Create a release on the Harness screen to
+            make prompt suggestions available.
 ```

@@ -165,6 +165,11 @@ Nine entries. Each names what APM says, what this route does, and the verdict:
   targets: the operator copies its latest released text from **Prompts**. It
   changes through the route a skill takes: proposal, review, merge, release
   (#1590).
+- **Amended 2026-12-18 (#2247):** prompt text also travels inside the
+  **Maestro skill** `maestro-suggest-prompt`, which Maestro writes into
+  `.apm/skills/` at each release (ADR-0038) and APM delivers to a target that
+  selects it. The files in `.maestro/prompts/` stay undelivered, a prompt
+  still has no targets, and no prompt becomes a slash command.
 - **Why:** the operator chooses where a prompt goes by pasting it. APM would
   deliver every prompt to every target, as a slash command (#1403, #1560). A prompt that must become a slash command becomes a skill.
 - **Accepted cost:** Maestro keeps a folder APM knows nothing about. The
