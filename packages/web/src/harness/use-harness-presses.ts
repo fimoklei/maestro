@@ -61,6 +61,14 @@ const landsIn =
     rows: [pressedRow(stage, pressed)],
   });
 
+// A push always lands in Pending review, whichever stage it was pressed in:
+// the branch is now ahead (#581, #865). Its row's pane opens there.
+const opensInReview = (_data: unknown, pressed: ProposalTarget): Subject => ({
+  name: pressedName(pressed),
+  rows: [pressedRow("pending-review", pressed)],
+  opens: true,
+});
+
 // Only the list's own presses reach the categories row: View pull request,
 // Open Categories in Settings, Withdraw proposal and Withdraw from release.
 const primitiveOf = ({ type, name }: HarnessStageRow): PrimitiveRef | null =>
@@ -79,7 +87,7 @@ export function useHarnessPresses(
   const promoteWrite = useWriteAction(promote, {
     screen,
     action: "propose",
-    subject: landsIn("pending-review"),
+    subject: opensInReview,
     // A failure follows a press, so the variables are set.
     failure: (error) =>
       promoteNotice(error, promote.variables?.type ?? "skill"),
@@ -96,7 +104,7 @@ export function useHarnessPresses(
   const deletionWrite = useWriteAction(deletion, {
     screen,
     action: "delete",
-    subject: landsIn("pending-review"),
+    subject: opensInReview,
     failure: (error) =>
       deletionNotice(error, deletion.variables?.type ?? "skill"),
   });
@@ -175,6 +183,7 @@ export function useHarnessPresses(
                 name: withdrawn.name,
               }),
             ],
+            opens: true,
           },
     // A failure shows only in the dialog, so its item stands.
     failure: (error) =>
@@ -253,28 +262,6 @@ export function useHarnessPresses(
           }
         : null;
 
-  // The row a landed push moved to. It always lands in Pending review,
-  // whichever stage it was pressed in — the branch is now ahead (#581, #865).
-  const movedSkill = promote.isSuccess
-    ? promotedSkill
-    : deletion.isSuccess
-      ? (deletion.variables ?? null)
-      : null;
-  const withdrawn = releaseWithdrawal.isSuccess
-    ? releaseWithdrawal.variables
-    : undefined;
-  const withdrawnFromRelease =
-    withdrawn === undefined || withdrawn.type === "categories"
-      ? null
-      : pressedRow("pending-proposal", {
-          type: withdrawn.type,
-          name: releaseWithdrawal.data?.name ?? withdrawn.name,
-        });
-  const movedTo =
-    movedSkill === null
-      ? withdrawnFromRelease
-      : pressedRow("pending-review", movedSkill);
-
   // Edit prompt opens a dialog flow the view holds.
   const handlers: Omit<RowActionHandlers, "edit" | "openCategories"> = {
     promote: (row) => {
@@ -286,16 +273,23 @@ export function useHarnessPresses(
         dialog.open("deletion", { ...row, ...item });
         return;
       }
-      promoteWrite.run(item);
+      promoteWrite.run(item, { opensOnRefusal: rowId(row) });
     },
     create: (row) => {
       const item = primitiveOf(row);
-      if (item !== null) proposalWrite.run({ action: "create", ...item });
+      if (item !== null)
+        proposalWrite.run(
+          { action: "create", ...item },
+          { opensOnRefusal: rowId(row) },
+        );
     },
     reopen: (row, number) => {
       const item = primitiveOf(row);
       if (item !== null)
-        proposalWrite.run({ action: "reopen", ...item, number });
+        proposalWrite.run(
+          { action: "reopen", ...item, number },
+          { opensOnRefusal: rowId(row) },
+        );
     },
     withdraw: (row, number) => {
       proposalAction.reset();
@@ -374,7 +368,6 @@ export function useHarnessPresses(
     handlers,
     running,
     failure,
-    movedTo,
     // Left unreset, so a landed deletion still names the row that just moved
     // after its dialog closes. The next press resets it (#580, #581).
     closeConfirmation: close("deletion"),

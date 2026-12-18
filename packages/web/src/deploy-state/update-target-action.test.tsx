@@ -30,7 +30,7 @@ function Host() {
   const [open, setOpen] = useState(false);
   return (
     <ScreenWritesContext.Provider
-      value={{ report: () => {}, settle: () => {} }}
+      value={{ report: () => {}, settle: () => {}, open: () => {} }}
     >
       <button type="button" onClick={() => setOpen(true)}>
         Open

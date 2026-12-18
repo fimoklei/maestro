@@ -26,8 +26,8 @@ export function ScreenHost({ children }: { children: ReactNode }) {
     onReread: () => {},
   });
   const writes = useMemo(
-    () => ({ report: state.report, settle: state.settle }),
-    [state.report, state.settle],
+    () => ({ report: state.report, settle: state.settle, open: state.open }),
+    [state.report, state.settle, state.open],
   );
   return (
     <ScreenWritesContext.Provider value={writes}>

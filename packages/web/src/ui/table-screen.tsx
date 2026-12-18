@@ -184,6 +184,7 @@ export function TableScreen<T extends RowData>({
     );
   useLayoutEffect(() => {
     state.inView.current = inView;
+    state.inTable.current = (id) => rows.some((row) => rowId(row) === id);
   });
   const [glowedWrites, setGlowedWrites] = useState<LandedWrites | null>(null);
   const [glow, setGlow] = useState<{
@@ -199,8 +200,8 @@ export function TableScreen<T extends RowData>({
   }
   const glowing = useMotionCue("row-settle", glow.cue);
   const writes = useMemo(
-    () => ({ report: state.report, settle: state.settle }),
-    [state.report, state.settle],
+    () => ({ report: state.report, settle: state.settle, open: state.open }),
+    [state.report, state.settle, state.open],
   );
   // An unread group says so in its own line, so it is never drawn as empty.
   const speaking =
