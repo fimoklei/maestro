@@ -119,7 +119,9 @@ Run from the repo root:
 - CI runs the full suite on the pull request, so skip `pnpm test` and
   `pnpm verify` locally unless asked, also when a change reaches every lane
   (`vitest.config.ts`, a test helper): push and read CI. A sub-agent brief
-  repeats this line instead of naming its own test commands.
+  repeats this line instead of naming its own test commands. An issue's
+  acceptance criterion that names `pnpm test`, `pnpm test:web` or
+  `pnpm verify` is met by green CI.
 
 ## Adding a rule
 
