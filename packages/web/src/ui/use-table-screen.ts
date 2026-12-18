@@ -86,9 +86,11 @@ export function useTableScreen({
 }): TableScreenState {
   const [params, setParams] = useSearchParams();
   const openId = params.get(OPEN);
+  const setParamsRef = useRef(setParams);
+  setParamsRef.current = setParams;
   const open = useCallback(
     (id: string | null) =>
-      setParams(
+      setParamsRef.current(
         (current) => {
           const next = new URLSearchParams(current);
           if (id === null) next.delete(OPEN);
@@ -97,7 +99,7 @@ export function useTableScreen({
         },
         { replace: true },
       ),
-    [setParams],
+    [],
   );
   const [addedId, setAddedId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());

@@ -106,6 +106,29 @@ describe("Harness promotion", () => {
     );
   });
 
+  it("closes the pane a promotion opened once Close is pressed", async () => {
+    stubHarnessServer({
+      read: { body: ON_DISK, afterPromote: REVIEWED },
+      promote: { body: PUSHED },
+    });
+    renderHarness();
+
+    await promoteRow("lint-rules");
+    const pane = await screen.findByRole("complementary", {
+      name: "lint-rules detail",
+    });
+    await waitFor(() => expect(pane).toHaveTextContent("Pending review"));
+    await userEvent.click(
+      within(pane).getByRole("button", { name: "Close lint-rules detail" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("complementary", { name: "lint-rules detail" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it("keeps the press's done sentence in the status region when the stage counts change", async () => {
     stubHarnessServer({
       read: { body: ON_DISK, afterPromote: REVIEWED },
