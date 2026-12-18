@@ -76,7 +76,7 @@ export function renderWithQuery(ui: ReactNode) {
   return { ...rendered, queryClient };
 }
 
-const ignoreWrites = { report: () => {}, settle: () => {} };
+const ignoreWrites = { report: () => {}, settle: () => {}, open: () => {} };
 
 type SeenUrl = { location: Location; navigation: NavigationType };
 

@@ -24,6 +24,7 @@ export const openRowLink = (pathname: string, rowId: string) => ({
 });
 
 export type LandedWrites = {
+  opened: () => Extract<WriteResult, { opens: true }> | undefined;
   inRegion: (inView: (row: string) => boolean) => readonly WriteResult[];
 };
 
@@ -45,6 +46,7 @@ export type TableScreenState = {
   landedWrites: LandedWrites | null;
   /** Whether a row id is in view now; `TableScreen` keeps it current. */
   inView: RefObject<(row: string) => boolean>;
+  inTable: RefObject<(row: string) => boolean>;
   /** The row whose detail pane is open. */
   openId: string | null;
   open: (id: string | null) => void;
@@ -111,6 +113,7 @@ export function useTableScreen({
     });
   const [pending, setPending] = useState<readonly WriteResult[]>([]);
   const inView = useRef<(row: string) => boolean>(() => false);
+  const inTable = useRef<(row: string) => boolean>(() => false);
   const settle = useCallback(
     (result: WriteResult) => setPending((held) => [...held, result]),
     [],
@@ -131,14 +134,22 @@ export function useTableScreen({
     () =>
       readLanded
         ? {
-            inRegion: (inView: (row: string) => boolean) =>
-              pending.filter(
+            opened: () =>
+              readFailed
+                ? undefined
+                : pending
+                    .filter(opens)
+                    .findLast(({ rows }) => inTable.current(rows[0])),
+            inRegion(inView: (row: string) => boolean) {
+              const opened = this.opened();
+              return pending.filter(
                 (result) =>
                   !readFailed &&
                   "rows" in result &&
                   result.rows.length > 0 &&
-                  result.rows.every(inView),
-              ),
+                  result.rows.every((row) => inView(row) || result === opened),
+              );
+            },
           }
         : null,
     [readLanded, pending, readFailed],
@@ -149,6 +160,8 @@ export function useTableScreen({
   useEffect(() => {
     if (landedWrites === null) return;
     setPending([]);
+    const opened = landedWrites.opened();
+    if (opened !== undefined) open(opened.rows[0]);
     const shown = landedWrites.inRegion(inView.current);
     status.report(shown.map((result) => plainText(result.sentence)).join(" "));
     for (const result of pending) {
@@ -164,6 +177,7 @@ export function useTableScreen({
     settling: pending.length > 0,
     landedWrites,
     inView,
+    inTable,
     openId,
     open,
     addedId,
@@ -178,3 +192,7 @@ export function useTableScreen({
     announcement: status.announcement,
   };
 }
+
+const opens = (
+  result: WriteResult,
+): result is Extract<WriteResult, { opens: true }> => "opens" in result;

@@ -194,14 +194,6 @@ export function HarnessView({
       : harnessPromptReadNotice(readRefusal.error);
 
   const failure = presses.failure();
-  const failedId = failure?.id ?? null;
-  useEffect(() => {
-    if (failedId !== null) open(failedId);
-  }, [failedId, open]);
-  const { movedTo } = presses;
-  useEffect(() => {
-    if (movedTo !== null) open(movedTo);
-  }, [movedTo, open]);
 
   // The plain read paints the clone before the open-time check has caught it
   // up, so where the clone stands is stated only once a check has answered.

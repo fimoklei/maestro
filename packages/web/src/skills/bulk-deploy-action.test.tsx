@@ -408,7 +408,11 @@ describe("BulkDeployAction", () => {
     const region: string[] = [];
     renderWithQuery(
       <ScreenWritesContext.Provider
-        value={{ report: (write) => region.push(write), settle: () => {} }}
+        value={{
+          report: (write) => region.push(write),
+          settle: () => {},
+          open: () => {},
+        }}
       >
         <BulkDeployAction
           stagedNames={["tdd", "review"]}

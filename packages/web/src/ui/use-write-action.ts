@@ -14,6 +14,7 @@ type Count = { count: number; one: string; many: string };
 type Touched =
   /** The table rows the write touches, by row id; none where it touches no row. */
   | { rows: readonly string[] }
+  | { rows: readonly [string]; opens: true }
   /** An item that left the row it stood under, as a skill removed from a target: no row shows it. */
   | { leftItsRow: true };
 
@@ -29,6 +30,7 @@ export type ScreenWrites = {
   report: Report;
   /** Holds a landed write; the screen picks region or toast once its read lands. */
   settle: (result: WriteResult) => void;
+  open: (id: string) => void;
 };
 
 /** The table screen's writes, for a write mounted inside the screen. */
@@ -54,6 +56,7 @@ export type WriteAction<TData, TVariables, TFailure = NoticeContent> = {
     then?: {
       onSuccess?: (data: TData, variables: TVariables) => void;
       onError?: (error: unknown) => void;
+      opensOnRefusal?: string;
     },
   ) => void;
 };
@@ -85,14 +88,20 @@ type Feedback<TData, TVariables> = Delivery<TData> & {
 function delivered<TData>(delivery: Delivery<TData>): {
   report: Report;
   deliver: (result: WriteResult, data: TData) => void;
+  open: ((id: string) => void) | null;
 } {
   if ("screen" in delivery) {
-    return { report: delivery.screen.report, deliver: delivery.screen.settle };
+    return {
+      report: delivery.screen.report,
+      deliver: delivery.screen.settle,
+      open: delivery.screen.open,
+    };
   }
   if ("show" in delivery) {
     const { report, show } = delivery;
     return {
       report,
+      open: null,
       deliver: ({ sentence }) => {
         if (show === "region") {
           report(plainText(sentence));
@@ -106,6 +115,7 @@ function delivered<TData>(delivery: Delivery<TData>): {
   const { report, handOver } = delivery;
   return {
     report,
+    open: null,
     deliver: (result, data) => {
       report("");
       handOver(result, data);
@@ -125,7 +135,7 @@ export function useWriteAction<TData, TVariables, TFailure = NoticeContent>(
     failure: (error: unknown) => TFailure | null;
   },
 ): WriteAction<TData, TVariables, TFailure> {
-  const { report, deliver } = delivered(options);
+  const { report, deliver, open } = delivered(options);
   const landed = (key: ActionKey, data: TData, variables: TVariables) => {
     const subject = options.subject(data, variables);
     if (subject === null) {
@@ -152,6 +162,7 @@ export function useWriteAction<TData, TVariables, TFailure = NoticeContent>(
         },
         onError: (error) => {
           report("");
+          if (then?.opensOnRefusal !== undefined) open?.(then.opensOnRefusal);
           then?.onError?.(error);
         },
       });
