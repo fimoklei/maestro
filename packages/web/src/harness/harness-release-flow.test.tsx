@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { describe, expect, it } from "vitest";
 import { useInventory } from "../inventory/use-inventory";
-import { expectTooltipCause, renderWithQuery, sentence } from "../test-utils";
+import { expectTooltipCause, renderAtUrl, sentence } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import {
   installHarnessHooks,
@@ -358,12 +358,13 @@ describe("Harness release", () => {
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
     });
-    renderWithQuery(
+    renderAtUrl(
       <StrictMode>
-        <HarnessView openPrimitive={null} written={null} />
+        <HarnessView written={null} />
         <InventoryProbe />
         <ToastHost />
       </StrictMode>,
+      "/harness",
     );
     await waitFor(() =>
       expect(
@@ -398,12 +399,13 @@ describe("Harness release", () => {
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
     });
-    renderWithQuery(
+    renderAtUrl(
       <StrictMode>
-        <HarnessView openPrimitive={null} written={null} />
+        <HarnessView written={null} />
         <InventoryProbe />
         <ToastHost />
       </StrictMode>,
+      "/harness",
     );
 
     const release = await screen.findByRole("button", {
@@ -438,12 +440,13 @@ describe("Harness release", () => {
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
       inventory: { afterPublish: { body: {}, status: 500 } },
     });
-    renderWithQuery(
+    renderAtUrl(
       <StrictMode>
-        <HarnessView openPrimitive={null} written={null} />
+        <HarnessView written={null} />
         <InventoryProbe />
         <ToastHost />
       </StrictMode>,
+      "/harness",
     );
     await waitFor(() =>
       expect(
@@ -531,11 +534,12 @@ describe("Harness release", () => {
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
       inventory: { afterPublish: { body: {}, status: 500 } },
     });
-    renderWithQuery(
+    renderAtUrl(
       <StrictMode>
-        <HarnessView openPrimitive={null} written={null} />
+        <HarnessView written={null} />
         <IdleInventoryProbe />
       </StrictMode>,
+      "/harness",
     );
 
     const release = await screen.findByRole("button", {

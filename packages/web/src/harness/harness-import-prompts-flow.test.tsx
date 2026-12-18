@@ -13,7 +13,7 @@ import {
   jsonResponse,
   noCategories,
   noRunningProposeRun,
-  renderWithQuery,
+  renderAtUrl,
 } from "../test-utils";
 import {
   chooseFilesSource,
@@ -138,7 +138,7 @@ describe("Harness import prompts flow", () => {
   ])("opens the Import menu with %s on its first item", async (_, key) => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     const trigger = await findBandImport();
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
@@ -154,7 +154,7 @@ describe("Harness import prompts flow", () => {
   it("offers one Import prompts item and no single-prompt import", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     await user.click(await findBandImport());
 
@@ -169,7 +169,7 @@ describe("Harness import prompts flow", () => {
   it("imports the chosen files in one call and reports each", async () => {
     const server = stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
 
     await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP]);
@@ -228,7 +228,7 @@ describe("Harness import prompts flow", () => {
   it("imports one chosen file as the file holds it, CRLF and example included, and shows the Report", async () => {
     const server = stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
 
     await chooseFiles(user, dialog, [
@@ -259,7 +259,7 @@ describe("Harness import prompts flow", () => {
   it("lists each file that cannot be imported with one reason", async () => {
     const server = stubServer({ taken: ["commit-tips"] });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
 
     await chooseFiles(user, dialog, [
@@ -301,7 +301,7 @@ describe("Harness import prompts flow", () => {
   it("lists a file whose prompt the Harness holds apart, unchecked, naming the prompt it replaces", async () => {
     stubServer({ taken: ["commit-tips"] });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
 
     await chooseFiles(user, dialog, [RELEASE_NOTES, COMMIT_TIPS]);
@@ -321,7 +321,7 @@ describe("Harness import prompts flow", () => {
   it("replaces a held prompt only once its file is ticked, and reports it as Edit", async () => {
     const server = stubServer({ taken: ["commit-tips"] });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES, COMMIT_TIPS]);
     await waitFor(() => group(dialog, /Already in the Harness · 1/));
@@ -352,7 +352,7 @@ describe("Harness import prompts flow", () => {
   it("sends only the checked files", async () => {
     const server = stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP]);
 
@@ -374,7 +374,7 @@ describe("Harness import prompts flow", () => {
   it("opens empty again after Cancel, with no chosen file left", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const first = await openImportPrompts(user);
     await chooseFiles(user, first, [RELEASE_NOTES, STANDUP]);
     await user.click(
@@ -390,7 +390,7 @@ describe("Harness import prompts flow", () => {
   it("blocks the import until a file is chosen and checked", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
 
     await expectTooltipCause(
@@ -419,7 +419,7 @@ describe("Harness import prompts flow", () => {
         }) satisfies ImportPromptsAnswer,
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP]);
 
@@ -447,7 +447,7 @@ describe("Harness import prompts flow", () => {
       answer: () => ({ error: "import-in-progress" }),
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES]);
 
@@ -464,7 +464,7 @@ describe("Harness import prompts flow", () => {
   it("reads the Harness again when the answer breaks, since some files may have landed", async () => {
     const server = stubServer({ status: 500, answer: () => ({}) });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES]);
     const reads = server.harnessReads();

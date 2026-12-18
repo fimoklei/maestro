@@ -118,7 +118,7 @@ function stubServer({
 
 function renderSidebar() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/"]}>
       <Sidebar />
     </MemoryRouter>,
   );
@@ -291,7 +291,7 @@ describe("Harness counter", () => {
   it("states the number of pending rows the Harness table shows", async () => {
     stubServer({ harness: PENDING });
     renderWithQuery(
-      <MemoryRouter initialEntries={["/harness"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/harness"]}>
         <AppRoutes />
       </MemoryRouter>,
     );

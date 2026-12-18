@@ -353,7 +353,7 @@ describe("BulkRemoveRun", () => {
     renderWithQuery(
       <>
         <Opener targets={[ACME_WEB]} />
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <DeployStateView listFit={() => true} />
         </MemoryRouter>
       </>,
@@ -442,7 +442,7 @@ describe("BulkRemoveRun", () => {
     renderWithQuery(
       <>
         <Opener targets={[ACME_WEB]} />
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <DeployStateView listFit={() => true} />
         </MemoryRouter>
       </>,

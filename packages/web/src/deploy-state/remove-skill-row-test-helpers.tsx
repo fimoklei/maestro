@@ -5,7 +5,7 @@ import { type ReactNode, useMemo } from "react";
 import { toast } from "sonner";
 import { vi } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import { jsonResponse, renderAtUrl } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { useTableScreen } from "../ui/use-table-screen";
 import { ScreenWritesContext } from "../ui/use-write-action";
@@ -24,7 +24,6 @@ export function ScreenHost({ children }: { children: ReactNode }) {
     failure: null,
     readFailed: false,
     onReread: () => {},
-    openOnArrival: null,
   });
   const writes = useMemo(
     () => ({ report: state.report, settle: state.settle }),
@@ -129,7 +128,7 @@ export function renderRow({
       />
     </ScreenHost>
   );
-  const { rerender } = renderWithQuery(list(primitives));
+  const { rerender } = renderAtUrl(list(primitives), "/");
   const withoutTdd = () => rerender(list([]));
   return { onRemoved, withoutTdd };
 }

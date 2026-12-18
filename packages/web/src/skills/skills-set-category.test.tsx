@@ -38,7 +38,7 @@ const stubServer = (
 
 function renderPanel() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory/skills"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/inventory/skills"]}>
       <SkillsPanel />
       <ToastHost />
     </MemoryRouter>,

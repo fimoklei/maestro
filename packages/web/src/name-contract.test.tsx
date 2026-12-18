@@ -19,11 +19,8 @@ const PLAIN: Record<string, Record<string, string>> = {
     "`Rename ${name}`": "dialog title",
     "`Delete ${name}`": "dialog title",
   },
-  "categories/category-count-links.tsx": {
-    "`?${new URLSearchParams({ category: name })}`": "link URL",
-  },
   "categories/category-view.ts": {
-    "`category:${name}`": "key",
+    "`?${new URLSearchParams({ [PARAM]: name })}`": "link URL",
   },
   "deploy-state/import-local-edits-copy.ts": {
     "`${IMPORT_LOCAL_EDITS} from ${target}`": "dialog title",

@@ -123,7 +123,6 @@ export function PromptsView({
   onEdited,
   assignments,
   categoryNames,
-  initialCategory,
 }: {
   /** Undefined until the Inventory has been read once. */
   prompts: InventoryPrompt[] | undefined;
@@ -131,8 +130,6 @@ export function PromptsView({
   assignments: CategoryList["assignments"] | undefined;
   /** The category list's names in order; undefined while unread. */
   categoryNames: readonly string[] | undefined;
-  /** The category Filter starts at, from the URL; null for All. */
-  initialCategory: string | null;
   /** The connected Harness: undefined until read, null where its read failed. */
   harness: HarnessFacts | null | undefined;
   /** Every reading the prompts rest on. */
@@ -161,7 +158,6 @@ export function PromptsView({
     failure,
     readFailed: failure !== null,
     onReread,
-    openOnArrival: null,
   });
   const [query, setQuery] = useState("");
   const [deletion, setDeletion] = useState<Deletion | null>(null);
@@ -288,7 +284,6 @@ export function PromptsView({
     names: categoryNames,
     of: (row: PromptRow) => row.category,
     rows,
-    initial: initialCategory,
   });
   const view = useViewOptions(rows, {
     ...byCategory,
@@ -296,8 +291,9 @@ export function PromptsView({
       ...byCategory.oneOf,
       {
         label: FINDING_LABEL,
-        options: [{ value: NAME_NOT_VALID, label: NAME_NOT_VALID }],
-        of: (row) => (row.nameValid ? "" : NAME_NOT_VALID),
+        param: "finding",
+        options: [{ value: "name-not-valid", label: NAME_NOT_VALID }],
+        of: (row) => (row.nameValid ? "" : "name-not-valid"),
         initial: "all",
       },
     ],

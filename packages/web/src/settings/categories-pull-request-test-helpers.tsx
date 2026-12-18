@@ -71,7 +71,10 @@ export function stubServer({
 
 export const renderPage = () =>
   renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/categories"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/categories"]}
+    >
       <Routes>
         <Route path="/settings/categories" element={<CategoriesPage />} />
         <Route path="/harness" element={<p>Harness screen</p>} />

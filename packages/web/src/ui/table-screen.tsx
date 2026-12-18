@@ -161,6 +161,15 @@ export function TableScreen<T extends RowData>({
       ? null
       : (rows.find((row) => rowId(row) === openId) ?? null);
   const openIndex = openId === null ? -1 : order.indexOf(openId);
+  const openNamesNoRow =
+    pane !== undefined &&
+    openId !== null &&
+    openRow === null &&
+    state.settled &&
+    !state.reading;
+  useEffect(() => {
+    if (openNamesNoRow) open(null);
+  }, [openNamesNoRow, open]);
   const shownGroups = view === undefined ? groups : view.groups;
   // In view: its pane is open, or a Filter shows it and its group is open.
   // A layout effect, so it is current before the screen's settling effect.

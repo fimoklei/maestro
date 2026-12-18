@@ -166,7 +166,7 @@ describe("Tooltip", () => {
     render(
       <Tooltip
         label="Behind"
-        detail={phrase`See ${link("Skills", { pathname: "/skills", state: null })}.`}
+        detail={phrase`See ${link("Skills", { pathname: "/skills", search: "" })}.`}
       >
         <button type="button" aria-label="Behind">
           ↓

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   jsonResponse,
   noRunningProposeRun,
-  renderWithQuery,
+  renderAtUrl,
   sentence,
 } from "../test-utils";
 import {
@@ -102,7 +102,7 @@ async function openWithFiles(
   user: ReturnType<typeof userEvent.setup>,
   files: File[],
 ) {
-  renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+  renderAtUrl(<HarnessView written={null} />, "/harness");
   await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import prompts" }),

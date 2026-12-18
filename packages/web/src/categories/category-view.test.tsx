@@ -2,11 +2,12 @@ import type { CategoryList, InventoryPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { MemoryRouter, useLocation, useNavigationType } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PromptsPanel } from "../prompts/prompts-panel";
 import { SkillsPanel } from "../skills/skills-panel";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import { jsonResponse, renderAtUrl, renderWithQuery } from "../test-utils";
+import { categorySearch } from "./category-view";
 
 // Filter, Display and the Category column on Skills and Prompts, over a
 // stubbed server, opened from a URL as a Settings count link opens them.
@@ -151,18 +152,10 @@ const SCREENS: Screen[] = [
 
 const renderAt = (entry: string, panel: ReactNode) =>
   renderWithQuery(
-    <MemoryRouter initialEntries={[entry]}>{panel}</MemoryRouter>,
+    <MemoryRouter useTransitions={false} initialEntries={[entry]}>
+      {panel}
+    </MemoryRouter>,
   );
-
-// The path with its query, and how the router got there.
-function LocationProbe() {
-  const { pathname, search } = useLocation();
-  return (
-    <output data-testid="location">
-      {`${pathname}${search} ${useNavigationType()}`}
-    </output>
-  );
-}
 
 // The table's lines in order: a group header as its words and count, a row
 // as its name.
@@ -265,7 +258,7 @@ describe.each(SCREENS)("Category on $name", (each) => {
 
   it("opens filtered to the category its URL names", async () => {
     stubServer();
-    renderAt(`${each.path}?category=Planning`, each.panel);
+    renderAt(`${each.path}${categorySearch("Planning")}`, each.panel);
 
     await waitFor(() =>
       expect(lines(each.rows)).toEqual([
@@ -279,20 +272,11 @@ describe.each(SCREENS)("Category on $name", (each) => {
     ).toHaveAttribute("aria-checked", "true");
   });
 
-  it("takes the category out of the URL once read, in place, and keeps the filter", async () => {
+  it("keeps the category in the URL, and puts a later Filter pick there in place", async () => {
     stubServer();
-    renderAt(
-      `${each.path}?category=Planning`,
-      <>
-        {each.panel}
-        <LocationProbe />
-      </>,
-    );
-
-    await waitFor(() =>
-      expect(screen.getByTestId("location")).toHaveTextContent(
-        `${each.path} REPLACE`,
-      ),
+    const { url } = renderAtUrl(
+      each.panel,
+      `${each.path}${categorySearch("Planning")}`,
     );
     await waitFor(() =>
       expect(lines(each.rows)).toEqual([
@@ -300,6 +284,33 @@ describe.each(SCREENS)("Category on $name", (each) => {
         ...each.planning,
       ]),
     );
+    expect(url.search()).toBe("?category=Planning");
+
+    const menu = await openMenu(/^Filter/);
+    await userEvent.click(
+      within(menu).getByRole("menuitemradio", { name: "Code review" }),
+    );
+
+    expect(url.search()).toBe("?category=Code+review");
+    expect(url.navigation()).toBe("REPLACE");
+
+    await userEvent.click(
+      within(await openMenu(/^Filter/)).getByRole("menuitemradio", {
+        name: "No category",
+      }),
+    );
+    expect(url.search()).toBe("?category=No+category");
+  });
+
+  it("offers no Filter item for a category named all, and reads it in the URL as All", async () => {
+    stubServer({ names: [...NAMES, "all"] });
+    renderAt(`${each.path}?category=all`, each.panel);
+
+    await waitFor(() => expect(lines(each.rows)).toEqual(each.grouped));
+    const menu = await openMenu(/^Filter$/);
+    expect(
+      within(menu).queryByRole("menuitemradio", { name: "all" }),
+    ).not.toBeInTheDocument();
   });
 
   it("reads a URL category that matches no category as All", async () => {

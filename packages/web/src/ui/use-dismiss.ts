@@ -52,7 +52,7 @@ function handleDocumentPointerDown(event: PointerEvent) {
 function handleDocumentClick() {
   const entry = pressedOutside;
   pressedOutside = null;
-  if (entry) closeIfTop(entry, "press");
+  if (entry) queueMicrotask(() => closeIfTop(entry, "press"));
 }
 
 function ensureListenersAttached() {

@@ -433,12 +433,9 @@ export function renderHarness() {
   // — the open-time refresh must still be one request.
   return renderWithQuery(
     <StrictMode>
-      <MemoryRouter initialEntries={["/harness"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/harness"]}>
         <Routes>
-          <Route
-            path="/harness"
-            element={<HarnessView openPrimitive={null} written={null} />}
-          />
+          <Route path="/harness" element={<HarnessView written={null} />} />
           {/* Where Open Categories in Settings lands. */}
           <Route
             path={CATEGORIES_PAGE.to}

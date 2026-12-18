@@ -848,7 +848,7 @@ describe("Deploy-state — Re-read and freshness", () => {
 describe("Deploy-state — rows and their menu", () => {
   it("opens the pane of the target another screen asked for", async () => {
     stubServer(() => ({ global: TWO_TOOLS }));
-    renderDeployState({ openTarget: "global" });
+    renderDeployState("global");
 
     expect(
       await screen.findByRole("complementary", { name: "Global detail" }),
@@ -860,7 +860,7 @@ describe("Deploy-state — rows and their menu", () => {
       repos: ["/Users/me/a", "/Users/me/b"],
       global: TWO_TOOLS,
     }));
-    renderDeployState({ openTarget: "repo:/Users/me/b" });
+    renderDeployState("repo:/Users/me/b");
 
     expect(
       await screen.findByRole("complementary", { name: "…/me/b detail" }),
@@ -869,7 +869,7 @@ describe("Deploy-state — rows and their menu", () => {
 
   it("opens no pane and states nothing for a repository it does not list", async () => {
     stubServer(() => ({ repos: ["/Users/me/a"], global: TWO_TOOLS }));
-    renderDeployState({ openTarget: "repo:/Users/me/gone" });
+    renderDeployState("repo:/Users/me/gone");
 
     await findRow("…/me/a");
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();

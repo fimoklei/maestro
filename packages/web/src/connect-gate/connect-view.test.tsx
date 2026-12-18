@@ -48,7 +48,7 @@ function stubApi({
 
 function renderView() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/welcome/connect"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/welcome/connect"]}>
       <Routes>
         <Route path="/welcome/connect" element={<ConnectView />} />
         <Route path="/inventory/skills" element={<div>inventory-landed</div>} />

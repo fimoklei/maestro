@@ -8,7 +8,8 @@ paths:
 ## Server-state vs UI-state — the core split
 
 - **Server-state** (inventory, deploy-state, registry) is owned by **TanStack Query**, never `useState`. After any mutation, invalidate the affected query — that is how panels update without a manual reload.
-- **UI-state** (field text, selection, panel open) is plain `useState`. Never in a query, never pushed to the server.
+- **UI-state** (field text, selection, a dialog open) is plain `useState`. Never in a query, never pushed to the server.
+- What a table screen shows (Filter, Display and the open detail pane) lives in the URL, read and written only through `useViewOptions` and `useTableScreen`. Search text, collapsed groups, row selection and dialogs stay `useState`.
 - Never fetch server-state with `fetch` inside `useEffect`.
 - Never override the query client's `retry: false`.
 - Re-read unasked only on open, plus Deploy-state's rows on tab return. A

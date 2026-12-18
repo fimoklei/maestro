@@ -1,9 +1,10 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GitBranch, Tag, Trees } from "lucide-react";
 import { useState } from "react";
+import { Link, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { htmlElement, stubResizeObserver } from "../test-utils";
+import { htmlElement, renderAtUrl, stubResizeObserver } from "../test-utils";
 import type { Band } from "./band";
 import { createDataTableColumns } from "./data-table";
 import { DetailPane } from "./detail-pane";
@@ -40,7 +41,6 @@ type ScreenProps = {
   failed?: boolean;
   rows?: Fruit[];
   onReread?: () => void;
-  openOnArrival?: string | null;
   withPane?: boolean;
   onState?: (state: TableScreenState) => void;
 } & Partial<
@@ -67,7 +67,6 @@ function FruitScreen({
   failed = false,
   rows = FRUIT,
   onReread = () => {},
-  openOnArrival = null,
   withPane = false,
   onState,
   ...rest
@@ -79,7 +78,6 @@ function FruitScreen({
     failure: failed ? NOT_READ : null,
     readFailed: failed,
     onReread,
-    openOnArrival,
   });
   onState?.(state);
   return (
@@ -221,7 +219,7 @@ function SearchedFruit({ iconBelowRem = 18 }: { iconBelowRem?: number }) {
 describe("TableScreen", () => {
   it("heads the panel with the screen name and its primary action, Re-read in band 2", async () => {
     const onReread = vi.fn();
-    render(<FruitScreen onReread={onReread} />);
+    renderAtUrl(<FruitScreen onReread={onReread} />, "/");
 
     const band1 = screen
       .getByRole("heading", { level: 1, name: "Fruit" })
@@ -258,7 +256,7 @@ describe("TableScreen", () => {
     };
 
     it("states the facts in order, then the read age, before Re-read", () => {
-      render(<FruitScreen band={ORCHARD} />);
+      renderAtUrl(<FruitScreen band={ORCHARD} />, "/");
 
       expect(shown()).toEqual([
         "Origin",
@@ -276,7 +274,7 @@ describe("TableScreen", () => {
     });
 
     it("shows each fact's label and value, its icon adding nothing to the name", () => {
-      render(<FruitScreen band={ORCHARD} />);
+      renderAtUrl(<FruitScreen band={ORCHARD} />, "/");
 
       const terms = within(band2()).getAllByRole("term");
       expect(terms.map((term) => term.textContent)).toEqual([
@@ -300,7 +298,7 @@ describe("TableScreen", () => {
 
     it("drops whole facts in rank order as the band narrows, the read age and unruled facts kept", () => {
       const reportWidth = stubResizeObserver();
-      render(<FruitScreen band={ORCHARD} />);
+      renderAtUrl(<FruitScreen band={ORCHARD} />, "/");
 
       act(() => reportWidth(50 * 16));
       expect(shown()).toEqual([
@@ -321,7 +319,7 @@ describe("TableScreen", () => {
 
     it("never drops a fact before one of a lower rank", () => {
       const reportWidth = stubResizeObserver();
-      render(
+      renderAtUrl(
         <FruitScreen
           band={{
             facts: [
@@ -346,6 +344,7 @@ describe("TableScreen", () => {
             writing: false,
           }}
         />,
+        "/",
       );
 
       act(() => reportWidth(25 * 16));
@@ -360,7 +359,7 @@ describe("TableScreen", () => {
       const icon = () => screen.queryByRole("button", { name: SEARCH });
 
       it("sits after the read age, before Re-read, and narrows the rows", async () => {
-        render(<SearchedFruit />);
+        renderAtUrl(<SearchedFruit />, "/");
 
         const box = field();
         const read = within(band2()).getByText("4 min ago");
@@ -378,7 +377,7 @@ describe("TableScreen", () => {
 
       it("stays a field while facts drop, then becomes an icon last", () => {
         const reportWidth = stubResizeObserver();
-        render(<SearchedFruit />);
+        renderAtUrl(<SearchedFruit />, "/");
 
         act(() => reportWidth(20 * 16));
         expect(shown()).toEqual(["Trees", "4 min ago"]);
@@ -393,7 +392,7 @@ describe("TableScreen", () => {
 
       it("drops every fact with a drop rule once it is an icon, whatever their widths", () => {
         const reportWidth = stubResizeObserver();
-        render(<SearchedFruit iconBelowRem={60} />);
+        renderAtUrl(<SearchedFruit iconBelowRem={60} />, "/");
 
         act(() => reportWidth(50 * 16));
 
@@ -403,7 +402,7 @@ describe("TableScreen", () => {
 
       it("opens the field from the icon by keyboard, and Esc returns to the icon", async () => {
         const reportWidth = stubResizeObserver();
-        render(<SearchedFruit />);
+        renderAtUrl(<SearchedFruit />, "/");
         act(() => reportWidth(17 * 16));
 
         htmlElement(icon()).focus();
@@ -421,7 +420,7 @@ describe("TableScreen", () => {
   });
 
   it("spins Re-read while the screen re-reads", () => {
-    const { rerender } = render(<FruitScreen rereading />);
+    const { rerender } = renderAtUrl(<FruitScreen rereading />, "/");
 
     expect(reread()).toHaveAttribute("aria-busy", "true");
     rerender(<FruitScreen />);
@@ -430,7 +429,7 @@ describe("TableScreen", () => {
 
   it("lets a dismissed notice hand focus back to Re-read", () => {
     let state: TableScreenState | undefined;
-    render(<FruitScreen onState={(each) => (state = each)} />);
+    renderAtUrl(<FruitScreen onState={(each) => (state = each)} />, "/");
 
     act(() => state?.rereadRef.current?.focus());
 
@@ -438,7 +437,7 @@ describe("TableScreen", () => {
   });
 
   it("hands focus to Re-read without its tooltip when the reader closes an outcome notice", async () => {
-    render(<Outcome />);
+    renderAtUrl(<Outcome />, "/");
 
     await userEvent.click(
       screen.getByRole("button", { name: "Close Fruit not planted" }),
@@ -450,7 +449,7 @@ describe("TableScreen", () => {
 
   it("hands rows a checkbox and floats the screen's selection bar under the table", async () => {
     const onToggle = vi.fn();
-    render(
+    renderAtUrl(
       <FruitScreen
         selection={{
           label: "Select fruit",
@@ -461,6 +460,7 @@ describe("TableScreen", () => {
         }}
         selectionBar={<div role="toolbar" aria-label="1 fruit chosen" />}
       />,
+      "/",
     );
 
     await userEvent.click(
@@ -476,7 +476,7 @@ describe("TableScreen", () => {
   describe("reads", () => {
     it("shows no skeleton for a read under 1.3 s, and says nothing of it", () => {
       vi.useFakeTimers();
-      const { rerender } = render(<FruitScreen reading />);
+      const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
 
       act(() => vi.advanceTimersByTime(1200));
       rerender(<FruitScreen />);
@@ -488,7 +488,7 @@ describe("TableScreen", () => {
 
     it("shows the skeleton past 1.3 s for at least 0.5 s, announcing both ends", () => {
       vi.useFakeTimers();
-      const { rerender } = render(<FruitScreen reading />);
+      const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
 
       act(() => vi.advanceTimersByTime(1300));
       expect(grid()).toHaveAttribute("aria-busy", "true");
@@ -507,7 +507,7 @@ describe("TableScreen", () => {
 
       it("marks the rows that replace a first read's skeleton, until the sequence ends", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen reading />);
+        const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
         act(() => vi.advanceTimersByTime(1300));
 
         rerender(<FruitScreen />);
@@ -520,7 +520,7 @@ describe("TableScreen", () => {
 
       it("marks the rows that replace the skeleton of a pressed Re-read", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen />);
+        const { rerender } = renderAtUrl(<FruitScreen />, "/");
 
         act(() => reread().click());
         rerender(<FruitScreen reading />);
@@ -532,7 +532,7 @@ describe("TableScreen", () => {
 
       it("shows the rows at once after a read nobody pressed, its skeleton shown", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen />);
+        const { rerender } = renderAtUrl(<FruitScreen />, "/");
 
         rerender(<FruitScreen reading />);
         act(() => vi.advanceTimersByTime(1300));
@@ -545,7 +545,7 @@ describe("TableScreen", () => {
 
       it("marks a row's sub-rows with the row", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen reading />);
+        const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
         act(() => vi.advanceTimersByTime(1300));
 
         rerender(
@@ -566,7 +566,7 @@ describe("TableScreen", () => {
 
       it("shows the rows at once when the table returns after the sequence", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen reading />);
+        const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
         act(() => vi.advanceTimersByTime(1300));
         rerender(<FruitScreen />);
         act(() => vi.advanceTimersByTime(500));
@@ -580,7 +580,7 @@ describe("TableScreen", () => {
 
       it("shows a first read's rows at once once a later read shows the skeleton", () => {
         vi.useFakeTimers();
-        const { rerender } = render(<FruitScreen reading />);
+        const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
         rerender(<FruitScreen />);
 
         rerender(<FruitScreen reading />);
@@ -594,8 +594,9 @@ describe("TableScreen", () => {
 
     it("draws the screen's own skeleton count on a first read, a known count after", () => {
       vi.useFakeTimers();
-      const { rerender } = render(
+      const { rerender } = renderAtUrl(
         <FruitScreen reading settled={false} rows={[]} firstReadRows={8} />,
+        "/",
       );
 
       act(() => vi.advanceTimersByTime(1300));
@@ -607,7 +608,7 @@ describe("TableScreen", () => {
     });
 
     it("marks the table region busy while it reads, shown or not", () => {
-      const { rerender } = render(<FruitScreen reading />);
+      const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
 
       expect(grid().parentElement).toHaveAttribute("aria-busy", "true");
       rerender(<FruitScreen />);
@@ -617,7 +618,7 @@ describe("TableScreen", () => {
     it("states a failed read in one notice that re-reads, the rows kept, announced only by the notice", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const onReread = vi.fn();
-      const { rerender } = render(<FruitScreen reading />);
+      const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
       act(() => vi.advanceTimersByTime(1300));
 
       rerender(<FruitScreen failed settled={false} onReread={onReread} />);
@@ -634,14 +635,14 @@ describe("TableScreen", () => {
     });
 
     it("puts a screen-specific notice in place of the screen-wide one", () => {
-      render(<FruitScreen failed notice={<p>Harness notices</p>} />);
+      renderAtUrl(<FruitScreen failed notice={<p>Harness notices</p>} />, "/");
 
       expect(screen.getByText("Harness notices")).toBeInTheDocument();
       expect(screen.queryByText("Fruit not read")).not.toBeInTheDocument();
     });
 
     it("states a read that answered with no rows as its empty state, with its action", () => {
-      render(<FruitScreen rows={[]} />);
+      renderAtUrl(<FruitScreen rows={[]} />, "/");
 
       expect(
         screen.getByRole("heading", { level: 2, name: "No fruit yet" }),
@@ -657,7 +658,7 @@ describe("TableScreen", () => {
 
     // An unread group is never drawn as empty.
     it("draws a group that has something to say in place of the empty state", () => {
-      render(
+      renderAtUrl(
         <FruitScreen
           rows={[]}
           groups={{
@@ -667,6 +668,7 @@ describe("TableScreen", () => {
             messageText: () => "Red fruit wasn't read.",
           }}
         />,
+        "/",
       );
 
       expect(
@@ -677,14 +679,14 @@ describe("TableScreen", () => {
 
     // One notice per band: the failure blocks most, so it stands alone.
     it("shows a failed read in place of the empty state", () => {
-      render(<FruitScreen rows={[]} failed />);
+      renderAtUrl(<FruitScreen rows={[]} failed />, "/");
 
       expect(screen.getByText("Fruit not read")).toBeInTheDocument();
       expect(screen.queryByText("No fruit yet")).not.toBeInTheDocument();
     });
 
     it("shows no empty state before a read answers", () => {
-      render(<FruitScreen rows={[]} settled={false} reading />);
+      renderAtUrl(<FruitScreen rows={[]} settled={false} reading />, "/");
 
       expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     });
@@ -694,8 +696,9 @@ describe("TableScreen", () => {
     it("says a reported write in the region until a newer read replaces it", () => {
       vi.useFakeTimers();
       let state: TableScreenState | undefined;
-      const { rerender } = render(
+      const { rerender } = renderAtUrl(
         <FruitScreen onState={(each) => (state = each)} />,
+        "/",
       );
 
       act(() => state?.report("Planting…"));
@@ -710,7 +713,7 @@ describe("TableScreen", () => {
 
     it("stays silent on a write reported as silence", () => {
       let state: TableScreenState | undefined;
-      render(<FruitScreen onState={(each) => (state = each)} />);
+      renderAtUrl(<FruitScreen onState={(each) => (state = each)} />, "/");
 
       act(() => state?.report("Planting…"));
       act(() => state?.report(""));
@@ -727,8 +730,9 @@ describe("TableScreen", () => {
 
     it("holds which groups are collapsed, as the reader folds them", async () => {
       let state: TableScreenState | undefined;
-      render(
+      renderAtUrl(
         <FruitScreen groups={byColour} onState={(each) => (state = each)} />,
+        "/",
       );
 
       await userEvent.click(
@@ -751,7 +755,7 @@ describe("TableScreen", () => {
       screen.queryByRole("complementary", { name: `${name} detail` });
 
     it("opens the active row's pane on Enter", async () => {
-      render(<FruitScreen withPane />);
+      renderAtUrl(<FruitScreen withPane />, "/");
 
       grid().focus();
       await userEvent.keyboard("{Enter}");
@@ -760,10 +764,57 @@ describe("TableScreen", () => {
       expect(pane("pear")).toHaveTextContent("1 of 3");
     });
 
-    it("opens the row a navigation asked for", () => {
-      render(<FruitScreen withPane openOnArrival="cherry" />);
+    it("opens the row the URL names", () => {
+      renderAtUrl(<FruitScreen withPane />, "/?open=cherry");
 
       expect(pane("cherry")).toBeInTheDocument();
+    });
+
+    it("keeps the open row in the URL in place, and drops it on close", async () => {
+      const { url } = renderAtUrl(<FruitScreen withPane />, "/?keep=1");
+      grid().focus();
+      await userEvent.keyboard("{Enter}");
+      expect(url.search()).toBe("?keep=1&open=pear");
+      expect(url.navigation()).toBe("REPLACE");
+
+      await userEvent.keyboard("{Escape}");
+      expect(url.search()).toBe("?keep=1");
+    });
+
+    it("leaves for a link pressed outside the open pane", async () => {
+      const { url } = renderAtUrl(
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <FruitScreen withPane />
+                <Link to="/away">Away</Link>
+              </>
+            }
+          />
+          <Route path="/away" element={<p>Away screen</p>} />
+        </Routes>,
+        "/?open=pear",
+      );
+
+      await userEvent.click(screen.getByRole("link", { name: "Away" }));
+
+      expect(url.pathname()).toBe("/away");
+      expect(screen.getByText("Away screen")).toBeInTheDocument();
+    });
+
+    it("drops an open row that names no row once the rows are read", () => {
+      const { rerender, url } = renderAtUrl(
+        <FruitScreen withPane reading settled={false} />,
+        "/?open=quince",
+      );
+      expect(url.search()).toBe("?open=quince");
+
+      rerender(<FruitScreen withPane />);
+
+      expect(pane("quince")).not.toBeInTheDocument();
+      expect(url.search()).toBe("");
     });
 
     it("pages in the table's order, not the rows' order", async () => {
@@ -771,7 +822,7 @@ describe("TableScreen", () => {
         key: (row: Fruit) => row.colour,
         order: ["red", "green"],
       };
-      render(<FruitScreen withPane groups={groups} openOnArrival="cherry" />);
+      renderAtUrl(<FruitScreen withPane groups={groups} />, "/?open=cherry");
 
       // Grouped: apple, cherry, then pear.
       expect(pane("cherry")).toHaveTextContent("2 of 3");
@@ -782,14 +833,14 @@ describe("TableScreen", () => {
     });
 
     it("keeps the pane open when the screen's narrowing hides its row", () => {
-      const { rerender } = render(
-        <FruitScreen withPane openOnArrival="apple" />,
+      const { rerender } = renderAtUrl(
+        <FruitScreen withPane />,
+        "/?open=apple",
       );
 
       rerender(
         <FruitScreen
           withPane
-          openOnArrival="apple"
           search={hitsOf(FRUIT.filter((row) => row.name !== "apple"))}
         />,
       );
@@ -799,7 +850,7 @@ describe("TableScreen", () => {
     });
 
     it("closes on Esc and returns focus to the table", async () => {
-      render(<FruitScreen withPane />);
+      renderAtUrl(<FruitScreen withPane />, "/");
       grid().focus();
       await userEvent.keyboard("{Enter}");
 
@@ -810,7 +861,7 @@ describe("TableScreen", () => {
     });
 
     it("closes on its ✕", async () => {
-      render(<FruitScreen withPane openOnArrival="pear" />);
+      renderAtUrl(<FruitScreen withPane />, "/?open=pear");
 
       await userEvent.click(
         screen.getByRole("button", { name: "Close pear detail" }),
@@ -839,7 +890,7 @@ describe("TableScreen", () => {
       );
 
     it("lands on the next row", async () => {
-      const { rerender } = render(<FruitScreen columns={PEELS} />);
+      const { rerender } = renderAtUrl(<FruitScreen columns={PEELS} />, "/");
       await userEvent.click(peel("pear"));
 
       rerender(<FruitScreen columns={PEELS} rows={FRUIT.slice(1)} />);
@@ -849,7 +900,7 @@ describe("TableScreen", () => {
     });
 
     it("lands on the previous row when the last one leaves", async () => {
-      const { rerender } = render(<FruitScreen columns={PEELS} />);
+      const { rerender } = renderAtUrl(<FruitScreen columns={PEELS} />, "/");
       await userEvent.click(peel("cherry"));
 
       rerender(<FruitScreen columns={PEELS} rows={FRUIT.slice(0, 2)} />);
@@ -859,8 +910,9 @@ describe("TableScreen", () => {
     });
 
     it("lands on Re-read when no row is left", async () => {
-      const { rerender } = render(
+      const { rerender } = renderAtUrl(
         <FruitScreen columns={PEELS} rows={FRUIT.slice(0, 1)} />,
+        "/",
       );
       await userEvent.click(peel("pear"));
 
@@ -870,7 +922,7 @@ describe("TableScreen", () => {
     });
 
     it("leaves focus that stands elsewhere", async () => {
-      const { rerender } = render(<FruitScreen columns={PEELS} />);
+      const { rerender } = renderAtUrl(<FruitScreen columns={PEELS} />, "/");
       await userEvent.click(peel("pear"));
       await userEvent.click(
         htmlElement(
@@ -906,7 +958,7 @@ describe("TableScreen", () => {
             {null}
           </Dialog>
         ) : null;
-      const { rerender } = render(<FruitScreen columns={PEELS} />);
+      const { rerender } = renderAtUrl(<FruitScreen columns={PEELS} />, "/");
       await userEvent.click(peel("pear"));
       rerender(<FruitScreen columns={PEELS}>{dialog(true)}</FruitScreen>);
       await screen.findByRole("dialog");
@@ -949,12 +1001,12 @@ function PlantScreen({ withPane = false }: { withPane?: boolean }) {
     failure: null,
     readFailed: false,
     onReread: () => {},
-    openOnArrival: withPane ? "box" : null,
   });
   const view = useViewOptions(PLANTS, {
     oneOf: [
       {
         label: "Kind",
+        param: "kind",
         options: [
           { value: "Tree", label: "Trees" },
           { value: "Shrub", label: "Shrubs" },
@@ -1018,7 +1070,7 @@ async function choose(menu: RegExp, role: string, name: string) {
 
 describe("TableScreen view options", () => {
   it("puts Filter and Display beside Re-read in band 2", () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     for (const name of ["Re-read Garden", "Filter", "Display"]) {
       expect(
@@ -1028,7 +1080,7 @@ describe("TableScreen view options", () => {
   });
 
   it("narrows the rows by status and counts the active filters on Filter", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     await choose(/^Filter/, "menuitemcheckbox", "Wilting");
 
@@ -1039,7 +1091,7 @@ describe("TableScreen view options", () => {
   });
 
   it("narrows the rows by kind, and says so when nothing matches", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     await choose(/^Filter/, "menuitemradio", "Shrubs");
     expect(lines()).toEqual(["boxShrub"]);
@@ -1069,7 +1121,7 @@ describe("TableScreen view options", () => {
   });
 
   it("groups by status worst first, an unread row last", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     await choose(/^Display/, "menuitemradio", "Status");
 
@@ -1084,7 +1136,7 @@ describe("TableScreen view options", () => {
   });
 
   it("groups by the screen's own grouping", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     await choose(/^Display/, "menuitemradio", "Kind");
 
@@ -1098,7 +1150,7 @@ describe("TableScreen view options", () => {
   });
 
   it("keeps a collapsed group collapsed while a filter leaves no row", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
     await choose(/^Display/, "menuitemradio", "Kind");
     await userEvent.click(
       screen.getByRole("button", { name: "Collapse Tree" }),
@@ -1114,7 +1166,7 @@ describe("TableScreen view options", () => {
   });
 
   it("switches a column off and on from Display", async () => {
-    render(<PlantScreen />);
+    renderAtUrl(<PlantScreen />, "/");
 
     await choose(/^Display/, "menuitemcheckbox", "Kind");
     expect(
@@ -1128,7 +1180,7 @@ describe("TableScreen view options", () => {
   });
 
   it("keeps the open pane when a filter hides its row", async () => {
-    render(<PlantScreen withPane />);
+    renderAtUrl(<PlantScreen withPane />, "/?open=box");
 
     // By keyboard: a press outside the pane would close it.
     screen.getByRole("button", { name: "Filter" }).focus();

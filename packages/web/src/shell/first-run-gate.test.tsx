@@ -58,7 +58,7 @@ function stubServerConfigFailsOnce({
 
 function renderAt(path: string) {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );

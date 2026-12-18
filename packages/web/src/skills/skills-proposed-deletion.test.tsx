@@ -116,7 +116,7 @@ function renderPanel(harness: HarnessState) {
     }),
   );
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/inventory"]}>
       <Routes>
         <Route path="/inventory" element={<SkillsPanel />} />
         <Route path="/harness" element={<HarnessRowProbe />} />

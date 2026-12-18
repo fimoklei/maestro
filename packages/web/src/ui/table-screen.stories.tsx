@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FolderGit2 } from "lucide-react";
+import { MemoryRouter } from "react-router";
 import { Button } from "./button";
 import { createDataTableColumns } from "./data-table";
 import { StatusBadge } from "./status-badge";
@@ -49,10 +50,17 @@ function Screen({
       : null,
     readFailed: failed,
     onReread: () => {},
-    openOnArrival: null,
   });
   const view = useViewOptions(rows, {
-    oneOf: [{ label: "Kind", options: [], of: () => "", initial: "all" }],
+    oneOf: [
+      {
+        label: "Kind",
+        param: "kind",
+        options: [],
+        of: () => "",
+        initial: "all",
+      },
+    ],
     status: {
       words: ["Folder missing", "Ready"],
       of: (row) => row.status.word,
@@ -106,6 +114,13 @@ const meta = {
   title: "Core/TableScreen",
   component: Screen,
   args: { rows: REPOS, failed: false },
+  decorators: [
+    (Story) => (
+      <MemoryRouter useTransitions={false}>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
 } satisfies Meta<typeof Screen>;
 
 export default meta;

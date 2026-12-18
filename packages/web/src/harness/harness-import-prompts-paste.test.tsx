@@ -18,7 +18,7 @@ import {
   expectTooltipCause,
   jsonResponse,
   noRunningProposeRun,
-  renderWithQuery,
+  renderAtUrl,
 } from "../test-utils";
 import {
   findBandImport,
@@ -129,7 +129,7 @@ const PASTED = [
 ].join("\n");
 
 async function openPasteText(user: ReturnType<typeof userEvent.setup>) {
-  renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+  renderAtUrl(<HarnessView written={null} />, "/harness");
   await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import prompts" }),

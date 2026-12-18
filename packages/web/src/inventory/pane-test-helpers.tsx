@@ -1,13 +1,8 @@
-import { useLocation } from "react-router";
-import { harnessArrival } from "../harness/harness-route";
+import { useSearchParams } from "react-router";
 
 export function HarnessRowProbe() {
-  const open = harnessArrival(useLocation().state).openPrimitive;
-  return (
-    <p>
-      harness opens {open?.stage} {open?.type} {open?.name}
-    </p>
-  );
+  const [params] = useSearchParams();
+  return <p>harness opens {params.get("open")?.split(":").join(" ")}</p>;
 }
 
 export const paneFacts = (pane: {

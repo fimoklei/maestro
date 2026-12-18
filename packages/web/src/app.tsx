@@ -8,7 +8,7 @@ export function App() {
   // index.html stamped the theme before first paint; this keeps System live.
   useEffect(followSystemTheme, []);
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <AppRoutes />
       {/* One host for every toast in the cockpit. */}
       <ToastHost />

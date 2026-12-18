@@ -1,10 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  jsonResponse,
-  noRunningProposeRun,
-  renderWithQuery,
-} from "../test-utils";
+import { jsonResponse, noRunningProposeRun, renderAtUrl } from "../test-utils";
 import { RELEASED, row, withStages } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -17,7 +13,7 @@ const prompt = {
   path: ".maestro/prompts/pr-check.md",
 } as const;
 
-describe("the row the Harness screen is sent to open", () => {
+describe("the row the Harness screen's URL opens", () => {
   it("opens the row in the stage it names, not the Pending proposal of the same name", async () => {
     vi.stubGlobal(
       "fetch",
@@ -36,15 +32,9 @@ describe("the row the Harness screen is sent to open", () => {
           ),
       ),
     );
-    renderWithQuery(
-      <HarnessView
-        openPrimitive={{
-          type: "prompt",
-          name: "pr-check",
-          stage: "pending-release",
-        }}
-        written={null}
-      />,
+    renderAtUrl(
+      <HarnessView written={null} />,
+      "/harness?open=pending-release:prompt:pr-check",
     );
 
     const pane = await screen.findByRole("complementary", {

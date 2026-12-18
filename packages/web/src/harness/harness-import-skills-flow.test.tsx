@@ -11,7 +11,7 @@ import {
   jsonResponse,
   noCategories,
   noRunningProposeRun,
-  renderWithQuery,
+  renderAtUrl,
 } from "../test-utils";
 import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
@@ -112,7 +112,7 @@ describe("Harness import of several skills", () => {
   it("opens empty again after Cancel, with no folder or list left", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const first = await openImportSkills(user);
     await user.click(
       within(first).getByRole("checkbox", { name: "code-review" }),
@@ -132,7 +132,7 @@ describe("Harness import of several skills", () => {
   it("lists the folders inside the chosen one, with what cannot be imported apart", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     const dialog = await openImportSkills(user);
 
@@ -162,7 +162,7 @@ describe("Harness import of several skills", () => {
   it("lists a folder the Harness holds apart, unchecked, naming the skill it replaces", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     const dialog = await openImportSkills(user);
 
@@ -194,7 +194,7 @@ describe("Harness import of several skills", () => {
       ],
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportSkills(user);
 
     const owned = within(dialog).getByRole("group", {
@@ -239,7 +239,7 @@ describe("Harness import of several skills", () => {
       ],
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportSkills(user);
 
     await user.click(within(dialog).getByRole("checkbox", { name: "tdd" }));
@@ -283,7 +283,7 @@ describe("Harness import of several skills", () => {
       ],
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportSkills(user);
 
     await user.click(within(dialog).getByRole("checkbox", { name: "tdd" }));
@@ -332,7 +332,7 @@ describe("Harness import of several skills", () => {
   it("states the empty Folder path on submit, and lists a typed folder on the next", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
@@ -363,7 +363,7 @@ describe("Harness import of several skills", () => {
   it("blocks the import while nothing is ticked", async () => {
     const { imports } = stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportSkills(user);
 
     await user.click(
@@ -398,7 +398,7 @@ describe("Harness import of several skills", () => {
       outcomes: [{ entry: "tdd", name: "tdd", refusal: null, replaces: false }],
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
@@ -430,7 +430,7 @@ describe("Harness import of several skills", () => {
   it("offers one skills item in the Import menu", async () => {
     stubServer({});
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     await user.click(await findBandImport());
 
@@ -447,7 +447,7 @@ describe("Harness import of several skills", () => {
       scan: { folderBlocker: "outside-root", folder: null, folders: [] },
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),
@@ -491,7 +491,7 @@ describe("Harness import of several skills", () => {
       },
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     const dialog = await openImportSkills(user);
 
@@ -511,7 +511,7 @@ describe("Harness import of several skills", () => {
       scan: { folderBlocker: null, folder: FOLDER, folders: [] },
     });
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     await user.click(await findBandImport());
     await user.click(
       await screen.findByRole("menuitem", { name: "Import skills" }),

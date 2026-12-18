@@ -3,12 +3,20 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import {
+  type Location,
+  MemoryRouter,
+  type NavigationType,
+  useLocation,
+  useNavigationType,
+} from "react-router";
 import { expect, vi } from "vitest";
 import { createQueryClient } from "./api/query-client";
 import type { HeldCategoryAdd } from "./categories/use-held-category-add";
@@ -69,6 +77,65 @@ export function renderWithQuery(ui: ReactNode) {
 }
 
 const ignoreWrites = { report: () => {}, settle: () => {} };
+
+type SeenUrl = { location: Location; navigation: NavigationType };
+
+function UrlProbe({ seen }: { seen: { current: SeenUrl | null } }) {
+  seen.current = { location: useLocation(), navigation: useNavigationType() };
+  return null;
+}
+
+function urlProbe() {
+  const seen: { current: SeenUrl | null } = { current: null };
+  const last = () => {
+    if (seen.current === null) throw new Error("the router never rendered");
+    return seen.current;
+  };
+  return {
+    probe: <UrlProbe seen={seen} />,
+    url: {
+      search: () => decodeURIComponent(last().location.search),
+      pathname: () => last().location.pathname,
+      navigation: () => last().navigation,
+    },
+  };
+}
+
+export function renderAtUrl(ui: ReactNode, url: string) {
+  const queryClient = createQueryClient();
+  const { probe, url: now } = urlProbe();
+  const rendered = render(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>
+        <ScreenWritesContext.Provider value={ignoreWrites}>
+          <MemoryRouter initialEntries={[url]} useTransitions={false}>
+            {children}
+            {probe}
+          </MemoryRouter>
+        </ScreenWritesContext.Provider>
+      </QueryClientProvider>
+    ),
+  });
+  return { ...rendered, queryClient, url: now };
+}
+
+export function renderHookAtUrl<Result, Props>(
+  hook: (props: Props) => Result,
+  url: string,
+  initialProps?: Props,
+) {
+  const { probe, url: now } = urlProbe();
+  const rendered = renderHook(hook, {
+    initialProps,
+    wrapper: ({ children }) => (
+      <MemoryRouter initialEntries={[url]} useTransitions={false}>
+        {children}
+        {probe}
+      </MemoryRouter>
+    ),
+  });
+  return { ...rendered, url: now };
+}
 
 /** Puts setTimeout on a clock `passTime` moves at once; real time moves it too. */
 export function fakeTimeouts() {

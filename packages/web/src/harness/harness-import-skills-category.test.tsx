@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   jsonResponse,
   noRunningProposeRun,
-  renderWithQuery,
+  renderAtUrl,
   sentence,
 } from "../test-utils";
 import { findBandImport, RELEASED } from "./harness-flow-fixture";
@@ -106,7 +106,7 @@ afterEach(() => {
 });
 
 async function openImportSkills(user: ReturnType<typeof userEvent.setup>) {
-  renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+  renderAtUrl(<HarnessView written={null} />, "/harness");
   await user.click(await findBandImport());
   await user.click(
     await screen.findByRole("menuitem", { name: "Import skills" }),

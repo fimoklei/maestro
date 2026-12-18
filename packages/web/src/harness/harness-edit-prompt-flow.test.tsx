@@ -7,7 +7,7 @@ import {
   jsonResponse,
   noRunningProposeRun,
   openFootMenu,
-  renderWithQuery,
+  renderAtUrl,
   sentence,
 } from "../test-utils";
 import {
@@ -92,7 +92,7 @@ const settled = async () => {
 };
 
 const render = async () => {
-  renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+  renderAtUrl(<HarnessView written={null} />, "/harness");
   await settled();
 };
 

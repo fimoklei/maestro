@@ -3,9 +3,8 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { HttpError } from "../api/http";
 import { useCategories } from "../categories/use-categories";
-import { useCategoryParam } from "../categories/use-category-param";
 import { DEPLOY_STATE_KEY } from "../deploy-state/use-deploy-state";
-import type { HarnessArrival } from "../harness/harness-route";
+import { type HarnessArrival, proposalLink } from "../harness/harness-route";
 import { harnessHeadings } from "../harness/notice-copy";
 import { useDeletionCheck, useHarness } from "../harness/use-harness";
 import { cloneReading } from "../inventory/clone-reading";
@@ -16,7 +15,7 @@ import { waitingByName } from "../inventory/waiting-by-name";
 import { useRegistry } from "../registry/use-registry";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import { queryReading } from "../ui/freshness";
-import type { ReadFailure } from "../ui/use-table-screen";
+import { openRowLink, type ReadFailure } from "../ui/use-table-screen";
 import { SkillsView } from "./skills-view";
 import { useDeploymentTargets } from "./use-deployment-targets";
 
@@ -41,7 +40,6 @@ export function SkillsPanel() {
   const harness = useHarness();
   const categories = useCategories();
   const check = useDeletionCheck();
-  const initialCategory = useCategoryParam();
   // Read on arrival only; dismissing it forgets it.
   const { state } = useLocation();
   const [arrival, setArrival] = useState(() => inventoryArrival(state));
@@ -68,7 +66,6 @@ export function SkillsPanel() {
         categories.isSuccess ? categories.data.assignments : undefined
       }
       categoryNames={categories.data?.categories.map((each) => each.name)}
-      initialCategory={initialCategory}
       repos={repos}
       registryReady={registry.isSuccess}
       targets={targets}
@@ -97,17 +94,14 @@ export function SkillsPanel() {
       }
       onOpenHarness={() => navigate("/harness")}
       // Deploy-state is the index route; it opens the row it is sent (#1065).
-      onShowTarget={(rowId) => navigate("/", { state: { openTarget: rowId } })}
+      onShowTarget={(rowId) => navigate(openRowLink("/", rowId))}
       clone={cloneReading(harness, check, "skill")}
       waiting={waitingByName(harness.data, "skill")}
       // The work lands on the Harness view, as Import local edits does
       // (#1385).
       onDeleted={(name, written) =>
-        navigate("/harness", {
-          state: {
-            openPrimitive: { type: "skill", name },
-            written,
-          } satisfies HarnessArrival,
+        navigate(proposalLink({ type: "skill", name }), {
+          state: { written } satisfies HarnessArrival,
         })
       }
     />

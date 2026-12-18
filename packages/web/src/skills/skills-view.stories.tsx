@@ -1,5 +1,6 @@
 import type { InventorySkill } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { connectCopyFailed } from "../connect-gate/connect-gate-copy";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
@@ -131,13 +132,14 @@ const meta = {
     onDeleted: () => {},
     assignments: undefined,
     categoryNames: undefined,
-    initialCategory: null,
   },
   decorators: [
     (Story) => (
-      <div style={{ height: 600 }}>
-        <Story />
-      </div>
+      <MemoryRouter useTransitions={false}>
+        <div style={{ height: 600 }}>
+          <Story />
+        </div>
+      </MemoryRouter>
     ),
   ],
 } satisfies Meta<typeof SkillsView>;

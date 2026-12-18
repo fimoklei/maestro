@@ -105,7 +105,10 @@ function stubApi(
 
 function renderPanel() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory/prompts"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/inventory/prompts"]}
+    >
       <PromptsPanel />
       <ToastHost />
     </MemoryRouter>,

@@ -280,7 +280,7 @@ describe("DataTableCard", () => {
       <DataTableCard
         content={{
           body: [
-            phrase`See it on the ${link("Harness screen", { pathname: "/harness", state: null })}.`,
+            phrase`See it on the ${link("Harness screen", { pathname: "/harness", search: "" })}.`,
           ],
           readAge: null,
         }}

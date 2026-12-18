@@ -36,7 +36,10 @@ function stubServer(harness: HarnessCategories, own: CategoryList = OWN) {
 
 const renderPage = () =>
   renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/categories"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/categories"]}
+    >
       <CategoriesPage />
     </MemoryRouter>,
   );

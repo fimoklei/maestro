@@ -58,7 +58,7 @@ const requested = (requests: string[], read: string) =>
 
 async function renderAt(path: string, requests: string[], reads: string[]) {
   renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );

@@ -3,16 +3,16 @@ import type {
   GlobalFolderState,
   GlobalTargetState,
   PendingOperation,
-  PrimitiveRef,
   SkippedEntry,
 } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useSearchParams } from "react-router";
 import { vi } from "vitest";
 import { inventoryPathFor } from "../inventory/inventory-views";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { ToastHost } from "../ui/toast";
+import { openRowLink } from "../ui/use-table-screen";
 import { DeployStateView } from "./deploy-state-view";
 
 // Answered by URL. A body is served with 200; `{ status, body }` sets the status.
@@ -145,21 +145,21 @@ export const landed = (names: string[]) =>
 
 // Stands in for the Harness screen: shows which skill it was asked to open.
 function HarnessProbe() {
-  const state = useLocation().state as {
-    openPrimitive?: PrimitiveRef;
-  } | null;
-  return (
-    <p>harness view {state?.openPrimitive?.name ?? "with no skill open"}</p>
-  );
+  const [params] = useSearchParams();
+  const open = params.get("open");
+  return <p>harness view {open?.split(":").at(-1) ?? "with no skill open"}</p>;
 }
 
 /** `fits` answers the pane's "does Deployed skills fit" measurement. */
 export function renderDeployState(
-  state?: { openTarget: string },
+  open?: string,
   { fits = true }: { fits?: boolean } = {},
 ) {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[{ pathname: "/", state }]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={[open === undefined ? "/" : openRowLink("/", open)]}
+    >
       <Routes>
         <Route path="/" element={<DeployStateView listFit={() => fits} />} />
         <Route

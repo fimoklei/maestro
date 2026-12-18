@@ -81,7 +81,7 @@ function stubServer({
 
 async function connect() {
   renderWithQuery(
-    <MemoryRouter initialEntries={["/welcome/connect"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/welcome/connect"]}>
       <AppRoutes />
     </MemoryRouter>,
   );

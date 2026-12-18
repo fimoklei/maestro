@@ -116,7 +116,10 @@ function stubServer({
 
 const renderPage = () =>
   renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/categories"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/categories"]}
+    >
       <CategoriesPage />
     </MemoryRouter>,
   );
@@ -472,7 +475,10 @@ describe("Settings › Categories", () => {
 
 const renderWithToasts = () =>
   renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/categories"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/categories"]}
+    >
       <CategoriesPage />
       <ToastHost />
     </MemoryRouter>,

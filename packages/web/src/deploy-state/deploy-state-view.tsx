@@ -1,7 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LayoutList, Target } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { driftViewModel } from "../drift/drift-view-model";
 import {
   DRIFT_KEY,
@@ -57,8 +57,8 @@ import { globalDeployStateQueryOptions } from "./use-global-deploy-state";
 import { useRetryOperation } from "./use-retry-operation";
 
 const KIND_OPTIONS = [
-  { value: GLOBAL, label: GLOBAL },
-  { value: REPOSITORIES, label: REPOSITORIES },
+  { value: "global", label: GLOBAL },
+  { value: "repositories", label: REPOSITORIES },
 ];
 const BY_TARGET = {
   value: "kind",
@@ -104,7 +104,6 @@ export function DeployStateView({
     })),
   });
   const repoDrift = useQueries({ queries: repoPaths.map(driftQueryOptions) });
-  const location = useLocation();
 
   const notRead = [
     ...(globalDeploy.isError ? (["global"] as const) : []),
@@ -128,8 +127,6 @@ export function DeployStateView({
       queryClient.invalidateQueries({ queryKey: DEPLOY_STATE_KEY });
       queryClient.invalidateQueries({ queryKey: DRIFT_KEY });
     },
-    openOnArrival:
-      (location.state as { openTarget?: string } | null)?.openTarget ?? null,
   });
 
   const now = useNow();
@@ -268,8 +265,9 @@ export function DeployStateView({
     oneOf: [
       {
         label: TARGET_LABEL,
+        param: "target",
         options: KIND_OPTIONS,
-        of: (row) => row.group,
+        of: (row) => (row.group === GLOBAL ? "global" : "repositories"),
         initial: "all",
       },
     ],

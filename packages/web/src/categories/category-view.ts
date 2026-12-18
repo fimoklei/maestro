@@ -1,16 +1,18 @@
 import type { RowData } from "@tanstack/react-table";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import type { ViewOptionsConfig } from "../ui/use-view-options";
+import { ALL_VALUE } from "../ui/view-params";
 import { CATEGORY_FACT } from "./categories-copy";
 
 /** A row's category: null for none, undefined while the list is unread. */
 type CategoryOf<T> = (row: T) => string | null | undefined;
 
-// Filter values carry a prefix, so no category name can be the All value.
-const filterValue = (name: string) => `category:${name}`;
-const NO_CATEGORY_VALUE = "none";
-
 const GROUPING = "category";
+const PARAM = "category";
+
+/** The search that opens a screen with its Category filter at `name`. */
+export const categorySearch = (name: string) =>
+  `?${new URLSearchParams({ [PARAM]: name })}`;
 
 /** The optional Category column on Skills and Prompts: off until Display shows it. */
 export const CATEGORY_COLUMN = {
@@ -35,13 +37,10 @@ export function categoryView<T extends RowData>({
   names,
   of,
   rows,
-  initial,
 }: {
   names: readonly string[] | undefined;
   of: CategoryOf<T>;
   rows: readonly T[];
-  /** The category a URL names; null for All. */
-  initial: string | null;
 }): Pick<ViewOptionsConfig<T>, "oneOf" | "groupings" | "defaultGrouping"> {
   if (names === undefined || names.length === 0) {
     return { oneOf: [], groupings: [], defaultGrouping: "none" };
@@ -50,16 +49,15 @@ export function categoryView<T extends RowData>({
     oneOf: [
       {
         label: CATEGORY_FACT,
+        param: PARAM,
         options: [
-          ...names.map((name) => ({ value: filterValue(name), label: name })),
-          { value: NO_CATEGORY_VALUE, label: NO_CATEGORY },
+          ...names
+            .filter((name) => name !== ALL_VALUE)
+            .map((name) => ({ value: name, label: name })),
+          { value: NO_CATEGORY, label: NO_CATEGORY },
         ],
-        of: (row) => {
-          const category = of(row);
-          return category == null ? NO_CATEGORY_VALUE : filterValue(category);
-        },
-        // A name the list does not hold reads as All.
-        initial: initial === null ? "all" : filterValue(initial),
+        of: (row) => of(row) ?? NO_CATEGORY,
+        initial: ALL_VALUE,
       },
     ],
     groupings: [
