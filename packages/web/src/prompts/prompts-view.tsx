@@ -210,10 +210,7 @@ export function PromptsView({
           localDeletion: localDeletions.has(name),
         });
   const copy = (prompt: InventoryPrompt, part: PromptPart) =>
-    copyWrite.run(
-      { prompt, part },
-      { onError: () => screen.open(prompt.name) },
-    );
+    copyWrite.run({ prompt, part }, { opensOnRefusal: prompt.name });
   const run: Record<RowAction, (prompt: InventoryPrompt) => void> = {
     copy: (prompt) => copy(prompt, "text"),
     copyExample: (prompt) => copy(prompt, "example"),
