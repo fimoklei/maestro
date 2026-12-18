@@ -53,7 +53,7 @@ Run `apm --version`. If it prints no version, fix that before you continue.
 **2. Get Maestro and start it**
 
 ```sh
-git clone --branch v0.1.4 https://github.com/fimoklei/maestro.git
+git clone --branch v0.1.5 https://github.com/fimoklei/maestro.git
 cd maestro
 corepack enable
 node scripts/bootstrap.mjs
@@ -74,7 +74,7 @@ Four words appear everywhere in the cockpit:
 - **Harness** — a GitHub repository that holds the skills your team shares.
   Each release of the Harness is a git tag.
 - **Target** — a place a skill is deployed to: a project you registered, or
-  the global folder a tool reads.
+  Global, the skills folders your tools read for all your work.
 - **Deploy** — copy one skill, at one released version, into one target.
 - **Prompt** — a reusable text in the Harness. You copy it from Prompts and
   paste it into your coding agent. Prompts are not deployed.
@@ -88,10 +88,11 @@ The first screen asks for a Harness. Give it one of these:
 
 After that, the daily loop is:
 
-1. **Deploy** a skill from Skills to a project or to your global folder.
+1. **Deploy** a skill from Skills to a project or to Global.
 2. **Update** a target when the Harness has a newer release.
-3. **Import** a skill or prompt into the Harness, or edit one, and **propose
-   the change**. Maestro opens a pull request on the Harness.
+3. **Import** skills or prompts into the Harness, one or many at a time, or
+   edit one, and **propose the changes**. Maestro opens a pull request on the
+   Harness for each one.
 4. After the pull request is merged, **publish a release**. Maestro cuts a new
    tag, and the change reaches your team. A merged change you no longer want
    leaves the next release with **Withdraw from release**.
@@ -103,13 +104,15 @@ After that, the daily loop is:
 
 To keep a long list in order, sort skills and prompts into categories of your
 own. Open the Harness button at the top left, choose **Settings**, then
-**Categories**. Your teammates do not see them.
+**Categories**. Your teammates see your list only after you select **Propose
+to Harness**, and **Copy from Harness** takes the list your team shares. The
+search box on Skills and Prompts matches names, descriptions and categories.
 
 ## Requirements
 
 - macOS, Linux or Windows
 - git, and Node 24 or newer with pnpm (through `corepack enable`)
-- APM
+- APM 0.39.1 to 0.40.0. The start script warns when yours is outside that range.
 - A GitHub account that can read your Harness. Run `gh auth login` once, so
   git can fetch without a password prompt. The `gh` CLI is optional; without
   it, Maestro does not show pull request status.
