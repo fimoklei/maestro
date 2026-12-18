@@ -229,7 +229,7 @@ describe("SkillDetailPane", () => {
     ).toBeTruthy();
     expect(
       within(release).getByRole("link", { name: "Harness screen" }),
-    ).toHaveAttribute("href", "/harness");
+    ).toHaveAttribute("href", "/harness?open=pending-release%3Askill%3Atdd");
   });
 
   it("names the new name and branch of a merged skill rename", () => {

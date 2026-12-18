@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { type HarnessArrival, proposalRow } from "../harness/harness-route";
+import {
+  type HarnessArrival,
+  proposalLink,
+  proposalRow,
+} from "../harness/harness-route";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { toggleStaged } from "../ui/bulk-selection";
 import { useScreenReport, useWriteAction } from "../ui/use-write-action";
@@ -51,15 +55,12 @@ export function ImportLocalEditsAction({
     handOver: (written, { outcomes: landed }) => {
       const [one] = landed;
       onClose();
-      navigate("/harness", {
-        state: {
-          openPrimitive:
-            landed.length === 1 && one !== undefined
-              ? skillRef(one.name)
-              : undefined,
-          written,
-        } satisfies HarnessArrival,
-      });
+      navigate(
+        landed.length === 1 && one !== undefined
+          ? proposalLink(skillRef(one.name))
+          : "/harness",
+        { state: { written } satisfies HarnessArrival },
+      );
     },
     failure: localEditsImportNotice,
   });

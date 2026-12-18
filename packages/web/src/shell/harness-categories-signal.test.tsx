@@ -84,7 +84,7 @@ function stubServer({ changed }: { changed: boolean }) {
 
 const renderApp = (path: string) =>
   renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );

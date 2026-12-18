@@ -1,6 +1,6 @@
 import type { RowData } from "@tanstack/react-table";
 import { ListFilter, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { type BandCount, countOf, type StatusChip } from "./band-summary";
 import type { RowGroups } from "./data-table";
 import { NOT_READ_YET } from "./freshness";
@@ -15,19 +15,25 @@ import {
   NONE,
   STATUS_LABEL,
 } from "./view-options-copy";
+import {
+  ALL_VALUE,
+  readView,
+  type ViewDefaults,
+  type ViewState,
+  writeView,
+} from "./view-params";
 
 type Option = { value: string; label: string };
 type Groups<T extends RowData> = RowGroups<T>;
 
 type OneOfFilter<T extends RowData> = {
   label: string;
+  param: string;
   options: readonly Option[];
   of: (row: T) => string;
   /** The value it starts at; one that matches no option reads as All. */
   initial: string;
 };
-
-const ALL_VALUE = "all";
 
 export interface ViewOptionsConfig<T extends RowData> {
   /** The one-of filters, such as Target on Deploy-state. "All" is added to each. */
@@ -72,19 +78,7 @@ export function useViewOptions<T extends RowData>(
   config: ViewOptionsConfig<T>,
 ): ViewOptions<T> {
   const { oneOf, status } = config;
-  // Keyed by filter label; a filter without a pick stands at its initial value.
-  const [picks, setPicks] = useState<ReadonlyMap<string, string>>(new Map());
-  const [statuses, setStatuses] = useState<ReadonlySet<string>>(new Set());
-  const [pickedGrouping, setGrouping] = useState<string | null>(null);
-  const grouping = pickedGrouping ?? config.defaultGrouping;
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(
-    () =>
-      new Set(
-        config.columns
-          .filter((column) => column.off)
-          .map((column) => column.value),
-      ),
-  );
+  const [params, setParams] = useSearchParams();
 
   const groupings = [
     { value: "none", label: NONE, groups: undefined },
@@ -102,17 +96,34 @@ export function useViewOptions<T extends RowData>(
           },
         ]),
   ];
-  // The value checked against the options on every render, so a value that
-  // matches none, now or after the options change, reads as All.
-  const filters = oneOf.map((filter) => {
-    const value = picks.get(filter.label) ?? filter.initial;
-    return {
-      ...filter,
-      value: filter.options.some((option) => option.value === value)
-        ? value
-        : ALL_VALUE,
-    };
-  });
+  const defaults: ViewDefaults = {
+    oneOf: oneOf.map((filter) => ({
+      param: filter.param,
+      options: filter.options.map((option) => option.value),
+      initial: filter.initial,
+    })),
+    statuses: status?.words ?? [],
+    groupings: groupings.map((each) => each.value),
+    grouping: config.defaultGrouping,
+    columns: config.columns.map((column) => column.value),
+    hidden: config.columns
+      .filter((column) => column.off)
+      .map((column) => column.value),
+  };
+  const view = readView(params, defaults);
+  const { statuses, grouping, hidden } = view;
+  const change = (next: (current: ViewState) => Partial<ViewState>) =>
+    setParams(
+      (current) => {
+        const read = readView(current, defaults);
+        return writeView(current, { ...read, ...next(read) }, defaults);
+      },
+      { replace: true },
+    );
+  const filters = oneOf.map((filter) => ({
+    ...filter,
+    value: view.picks.get(filter.param) ?? ALL_VALUE,
+  }));
   const active = filters.filter((filter) => filter.value !== ALL_VALUE);
   const filterCount = active.length + statuses.size;
 
@@ -128,10 +139,11 @@ export function useViewOptions<T extends RowData>(
     hidden,
     filterCount,
     blocked: rows.length === 0,
-    clearFilters: () => {
-      setPicks(new Map(oneOf.map((filter) => [filter.label, ALL_VALUE])));
-      setStatuses(new Set());
-    },
+    clearFilters: () =>
+      change(() => ({
+        picks: new Map(oneOf.map((filter) => [filter.param, ALL_VALUE])),
+        statuses: new Set(),
+      })),
     statusCounts: (chips) => {
       if (status === null) return [];
       const words = rows.map(status.of);
@@ -143,13 +155,13 @@ export function useViewOptions<T extends RowData>(
           filter: {
             pressed,
             onToggle: () =>
-              setStatuses((current) => {
-                const next = new Set(current);
+              change((current) => {
+                const next = new Set(current.statuses);
                 for (const word of covers) {
                   if (pressed) next.delete(word);
                   else next.add(word);
                 }
-                return next;
+                return { statuses: next };
               }),
           },
         };
@@ -167,7 +179,9 @@ export function useViewOptions<T extends RowData>(
             options: [{ value: ALL_VALUE, label: ALL }, ...filter.options],
             value: filter.value,
             onChange: (value: string) =>
-              setPicks((current) => new Map(current).set(filter.label, value)),
+              change((current) => ({
+                picks: new Map(current.picks).set(filter.param, value),
+              })),
           })),
           ...(status === null
             ? []
@@ -181,7 +195,9 @@ export function useViewOptions<T extends RowData>(
                   })),
                   values: statuses,
                   onToggle: (value: string) =>
-                    setStatuses((current) => toggle(current, value)),
+                    change((current) => ({
+                      statuses: toggle(current.statuses, value),
+                    })),
                 },
               ]),
         ],
@@ -199,7 +215,8 @@ export function useViewOptions<T extends RowData>(
                   label: GROUP_BY_LABEL,
                   options: groupings,
                   value: grouping,
-                  onChange: setGrouping,
+                  onChange: (value: string) =>
+                    change(() => ({ grouping: value })),
                 },
               ]),
           {
@@ -214,7 +231,8 @@ export function useViewOptions<T extends RowData>(
                 .map((column) => column.value)
                 .filter((value) => !hidden.has(value)),
             ),
-            onToggle: (value) => setHidden((current) => toggle(current, value)),
+            onToggle: (value) =>
+              change((current) => ({ hidden: toggle(current.hidden, value) })),
           },
         ],
       },

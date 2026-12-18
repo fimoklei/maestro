@@ -1,5 +1,6 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { renderHookAtUrl } from "../test-utils";
 import type { OptionMenuProps } from "./option-menu";
 import { useViewOptions, type ViewOptionsConfig } from "./use-view-options";
 
@@ -18,18 +19,28 @@ const CHIPS = [
   { word: "Trouble", family: "failed", covers: ["Wilting", "Dry"] },
 ] as const;
 
-const setup = () =>
-  renderHook(() =>
-    useViewOptions(PLANTS, {
-      oneOf: [{ label: "Kind", options: [], of: () => "tree", initial: "all" }],
-      status: {
-        words: ["Wilting", "Dry", "Healthy"],
-        of: (row) => row.status,
-      },
-      groupings: [],
-      defaultGrouping: "none",
-      columns: [],
-    }),
+const setup = (url = "/") =>
+  renderHookAtUrl(
+    () =>
+      useViewOptions(PLANTS, {
+        oneOf: [
+          {
+            label: "Kind",
+            param: "kind",
+            options: [],
+            of: () => "tree",
+            initial: "all",
+          },
+        ],
+        status: {
+          words: ["Wilting", "Dry", "Healthy"],
+          of: (row) => row.status,
+        },
+        groupings: [],
+        defaultGrouping: "none",
+        columns: [],
+      }),
+    url,
   );
 
 describe("useViewOptions statusCounts", () => {
@@ -84,16 +95,24 @@ describe("useViewOptions statusCounts", () => {
 
 describe("useViewOptions on a table with no Status column", () => {
   it("offers no Status filter and no grouping, only the columns", () => {
-    const { result } = renderHook(() =>
-      useViewOptions(PLANTS, {
-        oneOf: [
-          { label: "Kind", options: [], of: () => "tree", initial: "all" },
-        ],
-        status: null,
-        groupings: [],
-        defaultGrouping: "none",
-        columns: [{ value: "status", label: "Status" }],
-      }),
+    const { result } = renderHookAtUrl(
+      () =>
+        useViewOptions(PLANTS, {
+          oneOf: [
+            {
+              label: "Kind",
+              param: "kind",
+              options: [],
+              of: () => "tree",
+              initial: "all",
+            },
+          ],
+          status: null,
+          groupings: [],
+          defaultGrouping: "none",
+          columns: [{ value: "status", label: "Status" }],
+        }),
+      "/",
     );
     const [filter, display] = result.current.menus;
 
@@ -116,6 +135,7 @@ const SHRUBS: Shrub[] = [
 
 const SOIL = {
   label: "Soil",
+  param: "soil",
   options: [
     { value: "clay", label: "Clay" },
     { value: "sand", label: "Sand" },
@@ -124,6 +144,7 @@ const SOIL = {
 };
 const LIGHT = {
   label: "Light",
+  param: "light",
   options: [
     { value: "sun", label: "Sun" },
     { value: "shade", label: "Shade" },
@@ -140,15 +161,17 @@ const radio = (menu: OptionMenuProps, label: string) => {
 const shrubsShown = (shown: (row: Shrub) => boolean) =>
   SHRUBS.filter(shown).map((row) => row.name);
 
-const shrubView = (oneOf: ViewOptionsConfig<Shrub>["oneOf"]) =>
-  renderHook(() =>
-    useViewOptions(SHRUBS, {
-      oneOf,
-      status: null,
-      groupings: [],
-      defaultGrouping: "none",
-      columns: [],
-    }),
+const shrubView = (oneOf: ViewOptionsConfig<Shrub>["oneOf"], url = "/") =>
+  renderHookAtUrl(
+    () =>
+      useViewOptions(SHRUBS, {
+        oneOf,
+        status: null,
+        groupings: [],
+        defaultGrouping: "none",
+        columns: [],
+      }),
+    url,
   );
 
 describe("useViewOptions one-of filters", () => {
@@ -216,8 +239,8 @@ describe("useViewOptions default grouping", () => {
     groups: { key: LIGHT.of },
   };
   const groupedBy = (defaultGrouping: string) =>
-    renderHook(
-      ({ grouping }) =>
+    renderHookAtUrl(
+      ({ grouping }: { grouping: string }) =>
         useViewOptions(SHRUBS, {
           oneOf: [],
           status: null,
@@ -225,7 +248,8 @@ describe("useViewOptions default grouping", () => {
           defaultGrouping: grouping,
           columns: [],
         }),
-      { initialProps: { grouping: defaultGrouping } },
+      "/",
+      { grouping: defaultGrouping },
     );
   const groupBy = (menu: OptionMenuProps) => radio(menu, "Group by");
 
@@ -250,17 +274,19 @@ describe("useViewOptions default grouping", () => {
 
 describe("useViewOptions columns", () => {
   it("starts a column marked off hidden, until Display switches it on", () => {
-    const { result } = renderHook(() =>
-      useViewOptions(PLANTS, {
-        oneOf: [],
-        status: null,
-        groupings: [],
-        defaultGrouping: "none",
-        columns: [
-          { value: "status", label: "Status" },
-          { value: "soil", label: "Soil", off: true },
-        ],
-      }),
+    const { result } = renderHookAtUrl(
+      () =>
+        useViewOptions(PLANTS, {
+          oneOf: [],
+          status: null,
+          groupings: [],
+          defaultGrouping: "none",
+          columns: [
+            { value: "status", label: "Status" },
+            { value: "soil", label: "Soil", off: true },
+          ],
+        }),
+      "/",
     );
     const columns = () => {
       const section = result.current.menus[1].sections[0];
@@ -272,5 +298,64 @@ describe("useViewOptions columns", () => {
     expect([...columns().values]).toEqual(["status"]);
     act(() => columns().onToggle("soil"));
     expect([...result.current.hidden]).toEqual([]);
+  });
+});
+
+describe("useViewOptions in the URL", () => {
+  const BY_SOIL = { value: "soil", label: "Soil", groups: { key: SOIL.of } };
+  const fullView = (url: string) =>
+    renderHookAtUrl(
+      () =>
+        useViewOptions(SHRUBS, {
+          oneOf: [{ ...SOIL, initial: "all" }],
+          status: {
+            words: ["Dry", "Healthy"],
+            of: (row) => (row.light === "sun" ? "Dry" : "Healthy"),
+          },
+          groupings: [BY_SOIL],
+          defaultGrouping: "none",
+          columns: [
+            { value: "soil", label: "Soil" },
+            { value: "light", label: "Light", off: true },
+          ],
+        }),
+      url,
+    );
+
+  it("opens at the view the URL names", () => {
+    const { result } = fullView(
+      "/?soil=clay&status=Healthy&group=soil&hide=soil,light",
+    );
+
+    expect(radio(result.current.menus[0], "Soil").value).toBe("clay");
+    expect(shrubsShown(result.current.shown)).toEqual(["holly"]);
+    expect(result.current.groups).toBe(BY_SOIL.groups);
+    expect([...result.current.hidden].sort()).toEqual(["light", "soil"]);
+  });
+
+  it("writes each change to the URL in place, only where it leaves the default", () => {
+    const { result, url } = fullView("/?open=box");
+    expect(url.search()).toBe("?open=box");
+
+    act(() => radio(result.current.menus[0], "Soil").onChange("sand"));
+    act(() =>
+      result.current
+        .statusCounts([
+          { word: "Dry", family: "attention", covers: ["Dry"] },
+        ])[0]
+        ?.filter?.onToggle(),
+    );
+    act(() => radio(result.current.menus[1], "Group by").onChange("status"));
+    const columns = result.current.menus[1].sections[1];
+    if (columns?.kind !== "check") throw new Error("no columns section");
+    act(() => columns.onToggle("light"));
+
+    expect(url.search()).toBe(
+      "?open=box&soil=sand&status=Dry&group=status&hide=",
+    );
+    expect(url.navigation()).toBe("REPLACE");
+
+    act(() => result.current.clearFilters());
+    expect(url.search()).toBe("?open=box&group=status&hide=");
   });
 });

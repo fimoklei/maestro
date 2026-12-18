@@ -3,11 +3,7 @@ import type { PromptFile } from "@maestro/core/prompt-file";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  jsonResponse,
-  noRunningProposeRun,
-  renderWithQuery,
-} from "../test-utils";
+import { jsonResponse, noRunningProposeRun, renderAtUrl } from "../test-utils";
 import { openRowMenu, RELEASED, row, withStages } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -64,7 +60,7 @@ function stubServer() {
 }
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>) {
-  renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+  renderAtUrl(<HarnessView written={null} />, "/harness");
   const menu = await openRowMenu("pr-review", "Pending proposal", "prompt");
   await user.click(within(menu).getByRole("menuitem", { name: "Edit prompt" }));
   return screen.findByRole("dialog", { name: "Edit pr-review" });

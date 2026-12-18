@@ -4,12 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  fakeTimeouts,
-  passTime,
-  renderWithQuery,
-  sentence,
-} from "../test-utils";
+import { fakeTimeouts, passTime, renderAtUrl, sentence } from "../test-utils";
 import { doneSentence } from "./busy-copy";
 import { createDataTableColumns } from "./data-table";
 import { DetailPane } from "./detail-pane";
@@ -62,7 +57,6 @@ function Orchard({
     failure: null,
     readFailed: false,
     onReread: () => {},
-    openOnArrival: null,
   });
   return (
     <>
@@ -154,7 +148,7 @@ const dialog = () => screen.getByRole("dialog", { name: "Plant fruit" });
 const PLUM: Subject = { name: "plum", rows: ["plum"] };
 
 async function startPlanting(answer: Promise<void>, subject: Subject | null) {
-  renderWithQuery(<Orchard answer={answer} subject={subject} />);
+  renderAtUrl(<Orchard answer={answer} subject={subject} />, "/");
   await userEvent.click(screen.getByRole("button", { name: "Plant fruit" }));
   await userEvent.click(
     within(dialog()).getByRole("button", { name: "Plant fruit" }),
@@ -288,7 +282,6 @@ function Grove({
     failure: failed ? GROVE_NOT_READ : older,
     readFailed: failed,
     onReread: () => void reread(),
-    openOnArrival: null,
   });
   const reread = async () => {
     setReading(true);
@@ -370,7 +363,7 @@ async function prune(
   before?: () => Promise<void>,
 ) {
   const read = deferred();
-  renderWithQuery(<Grove read={read.promise} {...props} />);
+  renderAtUrl(<Grove read={read.promise} {...props} />, "/");
   await before?.();
   await userEvent.click(screen.getByRole("button", { name: "Prune" }));
   return read;
@@ -420,7 +413,7 @@ describe("a write's result, once the read after it lands", () => {
 
   it("says it in the region when the row's pane is open, though its group is collapsed", async () => {
     const read = deferred();
-    renderWithQuery(<Grove read={read.promise} after={TREES} subject={OAK} />);
+    renderAtUrl(<Grove read={read.promise} after={TREES} subject={OAK} />, "/");
     await userEvent.click(screen.getByText("oak"));
     await userEvent.click(
       screen.getByRole("button", { name: "Collapse north" }),
@@ -663,7 +656,7 @@ describe("row-settle after a write on a table screen", () => {
 
   it("marks no row after a read no write asked for", async () => {
     const read = deferred();
-    renderWithQuery(<Grove read={read.promise} after={TREES} subject={OAK} />);
+    renderAtUrl(<Grove read={read.promise} after={TREES} subject={OAK} />, "/");
     await userEvent.click(
       screen.getByRole("button", { name: "Re-read Grove" }),
     );
@@ -694,7 +687,6 @@ function Landing({
     failure: null,
     readFailed: false,
     onReread: () => {},
-    openOnArrival: handed.rows[0] ?? null,
   });
   const { settle } = state;
   useEffect(() => {
@@ -728,11 +720,12 @@ function Landing({
 describe("a write's result handed to the screen it ends on", () => {
   it("says it in the region once the first read opens its row", async () => {
     const read = deferred();
-    renderWithQuery(
+    renderAtUrl(
       <Landing
         read={read.promise}
         handed={{ sentence: doneSentence("remove", "oak"), rows: ["oak"] }}
       />,
+      "/?open=oak",
     );
     expect(region()).not.toHaveTextContent("Removed oak.");
 

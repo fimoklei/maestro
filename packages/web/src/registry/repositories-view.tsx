@@ -10,7 +10,7 @@ import { REGISTER_REPOSITORY } from "../ui/control-labels";
 import { queryReading, readFreshness, targetReadings } from "../ui/freshness";
 import { Icon } from "../ui/icon";
 import { TableScreen } from "../ui/table-screen";
-import { useTableScreen } from "../ui/use-table-screen";
+import { openRowLink, useTableScreen } from "../ui/use-table-screen";
 import { RegisterRepositoryAction } from "./register-repository-action";
 import {
   type RepositoryAction,
@@ -59,7 +59,6 @@ export function RepositoriesView() {
           queryKey: deployStateQueryOptions(path).queryKey,
         });
     },
-    openOnArrival: null,
   });
   const [unregistering, setUnregistering] = useState<RepositoryRow | null>(
     null,
@@ -80,7 +79,7 @@ export function RepositoriesView() {
 
   const onAction = (row: RepositoryRow, action: RepositoryAction) => {
     if (action === "view") {
-      navigate("/", { state: { openTarget: repoRowId(row.path) } });
+      navigate(openRowLink("/", repoRowId(row.path)));
       return;
     }
     setUnregistering(row);

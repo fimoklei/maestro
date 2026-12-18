@@ -2,11 +2,7 @@ import type { ImportPromptCheck, SkillFolderScan } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  jsonResponse,
-  noRunningProposeRun,
-  renderWithQuery,
-} from "../test-utils";
+import { jsonResponse, noRunningProposeRun, renderAtUrl } from "../test-utils";
 import {
   chooseFilesSource,
   findBandImport,
@@ -84,7 +80,7 @@ describe("Harness import checklist", () => {
   it("checks every new skill folder again once another folder is chosen", async () => {
     stubServer();
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImport(user, "Import skills");
     await user.click(within(dialog).getByRole("button", { name: "Browse" }));
     await user.click(
@@ -110,7 +106,7 @@ describe("Harness import checklist", () => {
   it("checks every new prompt file again once files are chosen anew", async () => {
     stubServer();
     const user = userEvent.setup();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImport(user, "Import prompts");
     await chooseFilesSource(user, dialog);
     const input = dialog.querySelector('input[type="file"]');

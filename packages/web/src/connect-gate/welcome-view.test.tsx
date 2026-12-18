@@ -6,7 +6,7 @@ import { WelcomeView } from "./welcome-view";
 
 function renderView() {
   return render(
-    <MemoryRouter initialEntries={["/welcome"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/welcome"]}>
       <Routes>
         <Route path="/welcome" element={<WelcomeView />} />
         <Route path="/welcome/connect" element={<div>connect-screen</div>} />

@@ -23,7 +23,7 @@ function stubEmptyServer() {
 
 function renderAt(path: string) {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <Link to="/welcome/connect">Go to connect</Link>
       <AppRoutes />
     </MemoryRouter>,
@@ -31,6 +31,23 @@ function renderAt(path: string) {
 }
 
 describe("AppRoutes", () => {
+  it.each([
+    "/",
+    "/inventory/skills",
+    "/inventory/prompts",
+    "/repositories",
+    "/harness",
+  ])(
+    "holds one table screen on %s, so the view keys in its URL are its own",
+    async (path) => {
+      stubEmptyServer();
+      renderAt(path);
+
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    },
+  );
+
   it("lands on the Deploy-state view at the root route", async () => {
     stubEmptyServer();
     renderAt("/");

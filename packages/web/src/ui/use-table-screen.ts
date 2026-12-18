@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useSearchParams } from "react-router";
 import { rereadLabel } from "./control-labels";
 import { useMotionCue } from "./motion";
 import type { NoticeContent } from "./notice";
@@ -13,6 +14,14 @@ import { plainText } from "./phrase";
 import { useScreenStatus } from "./screen-status";
 import { showSuccess } from "./toast";
 import type { WriteResult } from "./use-write-action";
+
+const OPEN = "open";
+
+/** A link to a table screen with one row's detail pane open. */
+export const openRowLink = (pathname: string, rowId: string) => ({
+  pathname,
+  search: `?${new URLSearchParams({ [OPEN]: rowId })}`,
+});
 
 export type LandedWrites = {
   inRegion: (inView: (row: string) => boolean) => readonly WriteResult[];
@@ -62,7 +71,6 @@ export function useTableScreen({
   failure,
   readFailed,
   onReread,
-  openOnArrival,
 }: {
   /** The screen name, as `Re-read {screen name}` and the announcements say it. */
   name: string;
@@ -75,10 +83,22 @@ export function useTableScreen({
   /** The read a write is followed by failed: its result is then never in view. */
   readFailed: boolean;
   onReread: () => void;
-  /** The row a navigation asked this screen to open, read on mount only. */
-  openOnArrival: string | null;
 }): TableScreenState {
-  const [openId, setOpenId] = useState(openOnArrival);
+  const [params, setParams] = useSearchParams();
+  const openId = params.get(OPEN);
+  const open = useCallback(
+    (id: string | null) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (id === null) next.delete(OPEN);
+          else next.set(OPEN, id);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
   const [addedId, setAddedId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggleGroup = (key: string) =>
@@ -143,7 +163,7 @@ export function useTableScreen({
     landedWrites,
     inView,
     openId,
-    open: setOpenId,
+    open,
     addedId,
     markAdded: setAddedId,
     collapsed,

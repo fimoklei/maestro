@@ -99,7 +99,10 @@ function stubServer({
 
 const renderPage = () =>
   renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/categories"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/categories"]}
+    >
       <CategoriesPage />
     </MemoryRouter>,
   );

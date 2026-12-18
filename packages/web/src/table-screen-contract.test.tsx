@@ -38,6 +38,7 @@ import {
   noCategories,
   passTime,
   readyView,
+  renderAtUrl,
   renderWithQuery,
   shownFloats,
 } from "./test-utils";
@@ -147,7 +148,7 @@ const skillsLeaves = (): RowLeaves => {
         ),
       );
       return renderWithQuery(
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <SkillsPanel />
         </MemoryRouter>,
       );
@@ -188,7 +189,7 @@ const renderPrompts = (names: () => readonly string[]) => {
     ),
   );
   return renderWithQuery(
-    <MemoryRouter>
+    <MemoryRouter useTransitions={false}>
       <PromptsPanel />
     </MemoryRouter>,
   );
@@ -296,11 +297,10 @@ const renderSkillsRow = () => {
     "fetch",
     vi.fn(() => new Promise<Response>(() => {})),
   );
-  renderWithQuery(
+  renderAtUrl(
     <SkillsView
       assignments={undefined}
       categoryNames={undefined}
-      initialCategory={null}
       primitives={[TDD]}
       repos={[]}
       registryReady
@@ -324,6 +324,7 @@ const renderSkillsRow = () => {
       waiting={new Map()}
       onDeleted={() => {}}
     />,
+    "/inventory/skills",
   );
 };
 
@@ -579,7 +580,7 @@ const ON_TABLE_SCREEN: Row[] = [
         ),
       );
       renderWithQuery(
-        <MemoryRouter>
+        <MemoryRouter useTransitions={false}>
           <SkillsPanel />
         </MemoryRouter>,
       );
@@ -598,7 +599,7 @@ const ON_TABLE_SCREEN: Row[] = [
           ),
         );
         renderWithQuery(
-          <MemoryRouter>
+          <MemoryRouter useTransitions={false}>
             <SkillsPanel />
           </MemoryRouter>,
         );
@@ -618,11 +619,10 @@ const ON_TABLE_SCREEN: Row[] = [
           "fetch",
           vi.fn(() => new Promise<Response>(() => {})),
         );
-        renderWithQuery(
+        renderAtUrl(
           <SkillsView
             assignments={undefined}
             categoryNames={undefined}
-            initialCategory={null}
             primitives={[TDD]}
             repos={[]}
             registryReady
@@ -649,6 +649,7 @@ const ON_TABLE_SCREEN: Row[] = [
             waiting={new Map()}
             onDeleted={() => {}}
           />,
+          "/inventory/skills",
         );
       },
       name: "tdd",

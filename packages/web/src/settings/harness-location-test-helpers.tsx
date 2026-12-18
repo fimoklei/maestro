@@ -98,7 +98,10 @@ export function stubServer(state: FakeServer = {}) {
 
 export function renderPage() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/settings/harness-location"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/settings/harness-location"]}
+    >
       <HarnessLocationPage />
     </MemoryRouter>,
   );

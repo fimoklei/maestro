@@ -1,8 +1,7 @@
 // A sentence whose names and machine values render apart from the words
 // around them, while a screen reader hears the sentence unchanged.
 
-/** A screen in the cockpit, with the router state it opens with. */
-export type LinkTarget = { pathname: string; state: unknown };
+export type LinkTarget = { pathname: string; search: string };
 
 type Mark =
   | { kind: "name" | "machine"; text: string }

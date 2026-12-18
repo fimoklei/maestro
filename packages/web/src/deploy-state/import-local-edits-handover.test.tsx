@@ -83,7 +83,7 @@ function Back() {
 
 function renderApp() {
   renderWithQuery(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={["/"]} useTransitions={false}>
       <Routes>
         <Route path="/" element={<DeployStateView listFit={() => true} />} />
         <Route

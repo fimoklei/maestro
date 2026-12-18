@@ -1,11 +1,7 @@
 import type { HarnessStageRow, HarnessState } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  jsonResponse,
-  noRunningProposeRun,
-  renderWithQuery,
-} from "../test-utils";
+import { jsonResponse, noRunningProposeRun, renderAtUrl } from "../test-utils";
 import { RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
@@ -60,11 +56,9 @@ describe("Harness import flow", () => {
           noRunningProposeRun(input) ?? jsonResponse(IMPORTED_HARNESS),
       ),
     );
-    renderWithQuery(
-      <HarnessView
-        openPrimitive={{ type: "skill", name: "code-review" }}
-        written={null}
-      />,
+    renderAtUrl(
+      <HarnessView written={null} />,
+      "/harness?open=pending-proposal:skill:code-review",
     );
 
     const pane = await screen.findByRole("complementary", {

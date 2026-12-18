@@ -12,7 +12,7 @@ import {
   expectTooltipCause,
   htmlElement,
   jsonResponse,
-  renderWithQuery,
+  renderAtUrl,
   sentence,
 } from "../test-utils";
 import { RemoveSkillFlow } from "./remove-skill-flow";
@@ -109,7 +109,7 @@ function renderFlow({
   vi.stubGlobal("fetch", fetchMock);
   const onCancel = vi.fn();
   const onRemoved = vi.fn();
-  const { unmount } = renderWithQuery(
+  const { unmount } = renderAtUrl(
     <ScreenHost>
       <RemoveSkillFlow
         skillName="tdd"
@@ -120,6 +120,7 @@ function renderFlow({
         onRemoved={onRemoved}
       />
     </ScreenHost>,
+    "/",
   );
   const removeCalls = () =>
     fetchMock.mock.calls.filter(([path]) => path === "/api/deploy/remove");

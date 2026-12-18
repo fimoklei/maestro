@@ -21,7 +21,7 @@ import {
   measureAs,
   openFootMenu,
   readyView,
-  renderWithQuery,
+  renderAtUrl,
   rowNamed,
   searchMarks,
   sentence,
@@ -120,7 +120,6 @@ type Props = ComponentProps<typeof SkillsView>;
 const baseProps: Props = {
   assignments: undefined,
   categoryNames: undefined,
-  initialCategory: null,
   primitives,
   repos: [],
   registryReady: true,
@@ -141,7 +140,7 @@ const baseProps: Props = {
 };
 
 function renderView(props: Partial<Props> = {}) {
-  return renderWithQuery(<SkillsView {...baseProps} {...props} />);
+  return renderAtUrl(<SkillsView {...baseProps} {...props} />, "/");
 }
 
 async function openRow(name: string) {

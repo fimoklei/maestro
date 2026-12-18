@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { inventoryPathFor } from "../inventory/inventory-views";
 import { TextLink } from "../ui/text-link";
 import { countInCategory, countWords, NO_ITEMS } from "./categories-copy";
+import { categorySearch } from "./category-view";
 
 // A Settings › Categories row's counts, each a link to its screen filtered to
 // the row (design.md → Frame).
@@ -21,7 +22,7 @@ export function CategoryCountLinks({
       ["prompt", prompts],
     ] as const
   ).filter(([, count]) => count > 0);
-  const search = `?${new URLSearchParams({ category: name })}`;
+  const search = categorySearch(name);
   return (
     <span className="font-ui text-gray-11 text-row">
       {counts.length === 0

@@ -48,7 +48,7 @@ const skillsFact = () => factValue("Skills");
 
 function renderPanel() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/inventory"]}>
       <SkillsPanel />
     </MemoryRouter>,
   );
@@ -396,7 +396,7 @@ describe("SkillsPanel", () => {
       }),
     );
     renderWithQuery(
-      <MemoryRouter initialEntries={["/inventory"]}>
+      <MemoryRouter useTransitions={false} initialEntries={["/inventory"]}>
         <SkillsPanel />
         <RereadTrigger />
       </MemoryRouter>,

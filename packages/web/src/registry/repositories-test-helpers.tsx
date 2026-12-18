@@ -1,6 +1,6 @@
 import type { GitHubPage, ReleaseHead, RepoStatus } from "@maestro/core";
 import { screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useSearchParams } from "react-router";
 import { vi } from "vitest";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { ToastHost } from "../ui/toast";
@@ -115,7 +115,7 @@ export function stubRegistry(state: FakeRegistry) {
 
 export function renderRepositories() {
   return renderWithQuery(
-    <MemoryRouter initialEntries={["/repositories"]}>
+    <MemoryRouter useTransitions={false} initialEntries={["/repositories"]}>
       <Routes>
         <Route path="/repositories" element={<RepositoriesView />} />
         <Route path="/" element={<DeployStateStandIn />} />
@@ -126,11 +126,11 @@ export function renderRepositories() {
 }
 
 function DeployStateStandIn() {
-  const state = useLocation().state as { openTarget?: string } | null;
+  const [params] = useSearchParams();
   return (
     <>
       <h1>Deploy-state screen</h1>
-      <p>opens {state?.openTarget ?? "nothing"}</p>
+      <p>opens {params.get("open") ?? "nothing"}</p>
     </>
   );
 }

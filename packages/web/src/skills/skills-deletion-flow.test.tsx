@@ -91,7 +91,7 @@ function stubServer(options: { harness?: Answer; check?: Answer }) {
 
 function renderSkills() {
   renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory"]}>
+    <MemoryRouter initialEntries={["/inventory"]} useTransitions={false}>
       <Routes>
         <Route path="inventory" element={<SkillsPanel />} />
         <Route path="harness" element={<HarnessScreen />} />

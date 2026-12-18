@@ -63,7 +63,7 @@ function stubServer() {
 
 function renderApp(path: string) {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );

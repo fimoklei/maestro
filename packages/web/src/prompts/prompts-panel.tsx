@@ -2,8 +2,7 @@ import type { HarnessState } from "@maestro/core";
 import { useNavigate } from "react-router";
 import { HttpError } from "../api/http";
 import { useCategories } from "../categories/use-categories";
-import { useCategoryParam } from "../categories/use-category-param";
-import type { HarnessArrival } from "../harness/harness-route";
+import { type HarnessArrival, proposalLink } from "../harness/harness-route";
 import { harnessHeadings } from "../harness/notice-copy";
 import { useDeletionCheck, useHarness } from "../harness/use-harness";
 import { cloneReading } from "../inventory/clone-reading";
@@ -34,7 +33,6 @@ export function PromptsPanel() {
   const navigate = useNavigate();
   const check = useDeletionCheck();
   const categories = useCategories();
-  const initialCategory = useCategoryParam();
   // A disconnected Harness is a different list, so no old row stays and the
   // screen states it as the Harness screen does; any other failure keeps the
   // previous rows.
@@ -43,11 +41,8 @@ export function PromptsPanel() {
   // A write to the clone lands on the Harness view, as Delete skill's does
   // (#1385); no row there leaves nothing selected.
   const landOnHarness = (name: string, written: WriteResult) =>
-    navigate("/harness", {
-      state: {
-        openPrimitive: { type: "prompt", name },
-        written,
-      } satisfies HarnessArrival,
+    navigate(proposalLink({ type: "prompt", name }), {
+      state: { written } satisfies HarnessArrival,
     });
 
   return (
@@ -57,7 +52,6 @@ export function PromptsPanel() {
         categories.isSuccess ? categories.data.assignments : undefined
       }
       categoryNames={categories.data?.categories.map((each) => each.name)}
-      initialCategory={initialCategory}
       harness={
         harness.isSuccess
           ? {

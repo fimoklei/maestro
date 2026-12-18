@@ -2,7 +2,7 @@ import type { HarnessState } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { renderWithQuery } from "../test-utils";
+import { renderAtUrl } from "../test-utils";
 import {
   harnessRegion,
   installHarnessHooks,
@@ -278,16 +278,14 @@ describe("Harness promotion", () => {
       ],
     });
     stubHarnessServer({ read: { body: OPEN_REQUEST } });
-    const first = renderWithQuery(
-      <HarnessView openPrimitive={null} written={null} />,
-    );
+    const first = renderAtUrl(<HarnessView written={null} />, "/harness");
     const before = await openRowMenu("lint-rules", "Pending review");
     expect(
       within(before).getByRole("menuitem", { name: /view pull request/i }),
     ).toHaveAttribute("href", "https://github.com/acme/harness/pull/45");
 
     first.unmount();
-    renderWithQuery(<HarnessView openPrimitive={null} written={null} />);
+    renderAtUrl(<HarnessView written={null} />, "/harness");
 
     const after = await openRowMenu("lint-rules", "Pending review");
     expect(

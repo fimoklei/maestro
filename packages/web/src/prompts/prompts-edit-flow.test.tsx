@@ -171,7 +171,10 @@ function stubServer(options: {
 
 function renderPrompts() {
   renderWithQuery(
-    <MemoryRouter initialEntries={["/inventory/prompts"]}>
+    <MemoryRouter
+      useTransitions={false}
+      initialEntries={["/inventory/prompts"]}
+    >
       <Routes>
         <Route path="inventory/prompts" element={<PromptsPanel />} />
         <Route path="harness" element={<HarnessScreen />} />

@@ -12,8 +12,7 @@ export function PhraseText({ copy }: { copy: Copy }) {
       <TextLink
         // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder.
         key={index}
-        to={part.to.pathname}
-        state={part.to.state}
+        to={part.to}
       >
         {part.text}
       </TextLink>

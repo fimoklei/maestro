@@ -141,7 +141,6 @@ export function SkillsView({
   onDeleted,
   assignments,
   categoryNames,
-  initialCategory,
 }: {
   /** Undefined until the Inventory has been read once. */
   primitives: InventorySkill[] | undefined;
@@ -149,8 +148,6 @@ export function SkillsView({
   assignments: CategoryList["assignments"] | undefined;
   /** The category list's names in order; undefined while unread. */
   categoryNames: readonly string[] | undefined;
-  /** The category Filter starts at, from the URL; null for All. */
-  initialCategory: string | null;
   repos: RegisteredRepo[];
   registryReady: boolean;
   // Every deploy target, for the per-row status and reach (#272). Empty until
@@ -184,7 +181,6 @@ export function SkillsView({
     failure,
     readFailed: failure !== null,
     onReread,
-    openOnArrival: null,
   });
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<PaneDialog | null>(null);
@@ -262,7 +258,6 @@ export function SkillsView({
       names: categoryNames,
       of: (row) => row.category,
       rows,
-      initial: initialCategory,
     }),
     status: {
       words: INVENTORY_STATUS_WORDS,

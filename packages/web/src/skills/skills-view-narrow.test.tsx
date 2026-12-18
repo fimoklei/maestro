@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
-import { renderWithQuery } from "../test-utils";
+import { renderAtUrl } from "../test-utils";
 import { SkillsView } from "./skills-view";
 
 // Band 2 at a phone-width window: 460px leaves the band about 26rem (#1492).
@@ -41,11 +41,10 @@ describe("Skills band 2 at a narrow window", () => {
       vi.fn(() => new Promise<Response>(() => {})),
     );
     const ran = driftViewModel({ data: { behind: [] }, isError: false });
-    renderWithQuery(
+    renderAtUrl(
       <SkillsView
         assignments={undefined}
         categoryNames={undefined}
-        initialCategory={null}
         primitives={["tdd", "caveman", "brain"].map((name) => ({
           type: "skill",
           name,
@@ -85,6 +84,7 @@ describe("Skills band 2 at a narrow window", () => {
         waiting={new Map()}
         onDeleted={() => {}}
       />,
+      "/",
     );
 
     expect(screen.getByText("just now")).toBeVisible();

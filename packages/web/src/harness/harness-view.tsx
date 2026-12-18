@@ -43,7 +43,7 @@ import {
   rowId,
 } from "./harness-columns";
 import type { HarnessDialogPayloads } from "./harness-dialogs";
-import { type OpenPrimitive, proposalRow } from "./harness-route";
+import { proposalRow } from "./harness-route";
 import {
   harnessAnnouncement,
   inFlightNames,
@@ -101,10 +101,8 @@ const LABELS_BELOW_REM = 62;
 const COUNTS_BELOW_REM = 20;
 
 export function HarnessView({
-  openPrimitive,
   written,
 }: {
-  openPrimitive: OpenPrimitive | null;
   /** A write another screen ended here; said once the read under way lands. */
   written: WriteResult | null;
 }) {
@@ -123,13 +121,6 @@ export function HarnessView({
     // A write is followed by the Harness read, never by a fetch from GitHub.
     readFailed: harness.isError,
     onReread: fetchRemote,
-    openOnArrival:
-      openPrimitive === null
-        ? null
-        : rowId({
-            ...openPrimitive,
-            stage: openPrimitive.stage ?? "pending-proposal",
-          }),
   });
   const reread = table.reread;
   const { open, settle } = table;

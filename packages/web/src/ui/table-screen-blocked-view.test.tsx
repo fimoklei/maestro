@@ -1,7 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { expectTooltipCause } from "../test-utils";
+import { expectTooltipCause, renderAtUrl } from "../test-utils";
 import type { Band } from "./band";
 import { createDataTableColumns, type RowGroups } from "./data-table";
 import { TableScreen } from "./table-screen";
@@ -65,7 +65,6 @@ function EmptyGarden({
       : null,
     readFailed: failed,
     onReread: () => {},
-    openOnArrival: null,
   });
   const view = useViewOptions<Plant>([], {
     oneOf: [],
@@ -99,25 +98,25 @@ const menus = () =>
 
 describe("TableScreen Filter and Display on a screen with no rows", () => {
   it("give the failed-read notice's heading when the read failed", () => {
-    render(<EmptyGarden settled={false} failed />);
+    renderAtUrl(<EmptyGarden settled={false} failed />, "/");
 
     for (const menu of menus()) expectTooltipCause(menu, /Garden not read/);
   });
 
   it("give the summary's Not read yet before a read answers", () => {
-    render(<EmptyGarden settled={false} />);
+    renderAtUrl(<EmptyGarden settled={false} />, "/");
 
     for (const menu of menus()) expectTooltipCause(menu, "Not read yet");
   });
 
   it("give the empty state's heading once a read answered with no rows", () => {
-    render(<EmptyGarden />);
+    renderAtUrl(<EmptyGarden />, "/");
 
     for (const menu of menus()) expectTooltipCause(menu, "No plants yet");
   });
 
   it("give the first group line drawn in place of the empty state", () => {
-    render(<EmptyGarden groups={PLACES} />);
+    renderAtUrl(<EmptyGarden groups={PLACES} />, "/");
 
     for (const menu of menus()) {
       expectTooltipCause(menu, "No beds are dug yet.");
@@ -127,7 +126,7 @@ describe("TableScreen Filter and Display on a screen with no rows", () => {
   it("stay open to use while a re-read's skeleton stands in for the empty state", () => {
     vi.useFakeTimers();
     try {
-      render(<EmptyGarden reading groups={PLACES} />);
+      renderAtUrl(<EmptyGarden reading groups={PLACES} />, "/");
       act(() => {
         vi.advanceTimersByTime(1300);
       });
@@ -142,7 +141,7 @@ describe("TableScreen Filter and Display on a screen with no rows", () => {
   });
 
   it("open nothing while blocked", async () => {
-    render(<EmptyGarden />);
+    renderAtUrl(<EmptyGarden />, "/");
 
     for (const menu of menus()) {
       await userEvent.click(menu);

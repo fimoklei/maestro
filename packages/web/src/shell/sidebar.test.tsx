@@ -49,7 +49,7 @@ function stubServer({
 
 function renderSidebar(path = "/") {
   return renderWithQuery(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter useTransitions={false} initialEntries={[path]}>
       <Sidebar />
     </MemoryRouter>,
   );
