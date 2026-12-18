@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const SHOW_AFTER_MS = 1300;
-const HOLD_MS = 500;
+export const SHOW_AFTER_MS = 1300;
+export const HOLD_MS = 500;
 
 export function useReadSkeleton(reading: boolean): {
   visible: boolean;

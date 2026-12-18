@@ -61,7 +61,7 @@ export function CategoriesPage() {
     name: SCREEN,
     reading: categories.isFetching,
     notice: readNotice,
-    busy: null,
+    table: null,
   });
 
   // After an add, focus lands on the new row: a frame later, once the closing

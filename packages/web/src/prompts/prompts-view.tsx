@@ -157,6 +157,7 @@ export function PromptsView({
     settled: prompts !== undefined,
     failure,
     readFailed: failure !== null,
+    summary: null,
     onReread,
   });
   const [query, setQuery] = useState("");

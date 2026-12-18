@@ -8,6 +8,7 @@ import { NOT_RELEASED_YET } from "../ui/band-copy";
 import { freshnessLine, OFFLINE, READ_FAILED } from "../ui/freshness";
 import type { NoticeContent } from "../ui/notice";
 import { type Copy, machine, phrase } from "../ui/phrase";
+import type { ReadSummary } from "../ui/screen-status-model";
 import { CATEGORIES_NAME } from "./item-words";
 import { NOTHING_TO_RELEASE } from "./notice-copy";
 import { STAGE_NAMES } from "./stage-copy";
@@ -85,7 +86,7 @@ export const stageSections = (state: HarnessState): StageSection[] =>
   ].map((section) => ({ ...section, title: STAGE_NAMES[section.stage] }));
 
 // Counts, never statuses: the row itself states why it is where it is (#868).
-export const harnessAnnouncement = (state: HarnessState, now: Date): string => {
+const harnessAnnouncement = (state: HarnessState, now: Date): string => {
   const stages = stageSections(state).map((section) => {
     if (section.read.outcome !== "read") {
       return `${section.title} wasn't read.`;
@@ -105,6 +106,18 @@ export const harnessAnnouncement = (state: HarnessState, now: Date): string => {
   );
   return `${stages.join(" ")} ${line}.`;
 };
+
+export const harnessSummary = (
+  state: HarnessState,
+  now: Date,
+): ReadSummary => ({
+  key: stageSections(state)
+    .map((section) =>
+      section.read.outcome === "read" ? section.read.rows.length : "?",
+    )
+    .join(" "),
+  text: harnessAnnouncement(state, now),
+});
 
 // `offline` and `fetch-failed` are the two no-answer classes, and only they
 // close Release: a plan off a picture the remote never answered for could

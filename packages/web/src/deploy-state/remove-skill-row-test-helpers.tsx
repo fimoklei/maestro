@@ -23,6 +23,7 @@ export function ScreenHost({ children }: { children: ReactNode }) {
     settled: true,
     failure: null,
     readFailed: false,
+    summary: null,
     onReread: () => {},
   });
   const writes = useMemo(

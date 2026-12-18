@@ -33,7 +33,7 @@ import {
   shownRows,
 } from "./search-rows";
 import { StatusRegion } from "./status-region";
-import type { LandedWrites, TableScreenState } from "./use-table-screen";
+import type { TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
 import { ScreenWritesContext } from "./use-write-action";
 import { CLEAR_FILTERS } from "./view-options-copy";
@@ -172,7 +172,6 @@ export function TableScreen<T extends RowData>({
   }, [openNamesNoRow, open]);
   const shownGroups = view === undefined ? groups : view.groups;
   // In view: its pane is open, or a Filter shows it and its group is open.
-  // A layout effect, so it is current before the screen's settling effect.
   const inView = (id: string) =>
     (openRow !== null && openId === id) ||
     visible.some(
@@ -186,19 +185,8 @@ export function TableScreen<T extends RowData>({
     state.inView.current = inView;
     state.inTable.current = (id) => rows.some((row) => rowId(row) === id);
   });
-  const [glowedWrites, setGlowedWrites] = useState<LandedWrites | null>(null);
-  const [glow, setGlow] = useState<{
-    rows: readonly string[];
-    cue: number | null;
-  }>({ rows: [], cue: null });
-  if (state.landedWrites !== null && state.landedWrites !== glowedWrites) {
-    setGlowedWrites(state.landedWrites);
-    const rows = state.landedWrites
-      .inRegion(inView)
-      .flatMap((result) => ("rows" in result ? result.rows : []));
-    if (rows.length > 0) setGlow({ rows, cue: (glow.cue ?? 0) + 1 });
-  }
-  const glowing = useMotionCue("row-settle", glow.cue);
+  const glow = state.settledWrites;
+  const glowing = useMotionCue("row-settle", glow?.cue ?? null);
   const writes = useMemo(
     () => ({ report: state.report, settle: state.settle, open: state.open }),
     [state.report, state.settle, state.open],
@@ -394,11 +382,7 @@ export function TableScreen<T extends RowData>({
                     selection={selection}
                     subRows={subRows}
                     marked={marked}
-                    settled={
-                      glowing && glow.cue !== null
-                        ? { rows: glow.rows, cue: glow.cue }
-                        : null
-                    }
+                    settled={glowing ? glow : null}
                   />
                   {/* In the scroller: under a short list it follows the last
                       row, under a long one it sticks to the panel's foot. */}

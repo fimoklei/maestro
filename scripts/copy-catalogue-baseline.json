@@ -100,7 +100,6 @@
   "packages/web/src/ui/report.test.tsx": 12,
   "packages/web/src/ui/text-area-field.test.tsx": 1,
   "packages/web/src/ui/tooltip.test.tsx": 1,
-  "packages/web/src/ui/use-status-region.test.ts": 2,
   "tests/integration/copy-catalogue-ratchet.test.ts": 13,
   "tests/integration/copy-guard.test.ts": 2,
   "tests/unit/server-body-parsing.test.ts": 6,

@@ -56,6 +56,7 @@ function Orchard({
     settled: true,
     failure: null,
     readFailed: false,
+    summary: null,
     onReread: () => {},
   });
   return (
@@ -281,6 +282,7 @@ function Grove({
     settled: !failed,
     failure: failed ? GROVE_NOT_READ : older,
     readFailed: failed,
+    summary: null,
     onReread: () => void reread(),
   });
   const reread = async () => {
@@ -686,6 +688,7 @@ function Landing({
     settled: !reading,
     failure: null,
     readFailed: false,
+    summary: null,
     onReread: () => {},
   });
   const { settle } = state;

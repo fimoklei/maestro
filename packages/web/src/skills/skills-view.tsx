@@ -180,6 +180,7 @@ export function SkillsView({
     settled: primitives !== undefined,
     failure,
     readFailed: failure !== null,
+    summary: null,
     onReread,
   });
   const [query, setQuery] = useState("");
