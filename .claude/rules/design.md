@@ -151,7 +151,8 @@ Pick the form from this table. Add no other form, and no banner.
 **Waiting and freshness.**
 - Redesign any action that would take over 10 s. Show no progress bar without
   real progress.
-- Move only through the named motions in `ui/motion.ts` (ADR-0037, ADR-0039):
+- Move only through the named motions in `ui/motion.ts` (ADR-0037, ADR-0039,
+  ADR-0040):
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card, select, tooltip) opening and closing, by pointer or
     keyboard focus, and the selection bar appearing. Never a dialog.

@@ -81,7 +81,7 @@ describe("RowMenu", () => {
     expect(trigger()).toHaveAttribute("data-motion", "press");
   });
 
-  it("reads busy while its row's write runs, which the press rule skips", () => {
+  it("keeps the press mark and reads aria-busy while its row's write runs", () => {
     render(
       <RowMenu
         label="Actions for tdd"

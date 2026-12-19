@@ -261,6 +261,7 @@
     animation: dialog-enter var(--motion-dialog-enter) var(--motion-ease-enter);
   }
   [data-motion="dialog-enter"] [data-dialog-panel] {
+    transform-origin: center;
     animation: dialog-panel-enter var(--motion-dialog-enter)
       var(--motion-ease-enter);
   }

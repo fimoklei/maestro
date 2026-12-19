@@ -37,6 +37,8 @@ backdrop appear in one frame, the only large layer that does not move.
    Dialogs enter with dialog-enter and close at once; the Report inside a
    dialog does not move. The panel fades in and scales from 0.97 at its
    centre, the backdrop fades in, in 200 ms on `ease-enter`, once on mount.
+   The panel's fade is the backdrop's opacity, which it sits inside, so the
+   panel carries no fade of its own that would double it.
    The dialog module marks it once for every dialog. Focus lands where it
    lands today; the entrance never delays it.
 5. Under reduced motion none of these move; only the spinner keeps turning.

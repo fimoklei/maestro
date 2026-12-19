@@ -328,7 +328,7 @@ dialog.
 ### Motion
 
 Motion comes only from named motions, each tied to a status change or to the
-operator's own action (ADR-0037, ADR-0039). Arrivals ease in on
+operator's own action (ADR-0037, ADR-0039, ADR-0040). Arrivals ease in on
 cubic-bezier(0.2, 0.8, 0.2, 1); exits ease out on
 cubic-bezier(0.23, 1, 0.32, 1).
 
@@ -341,22 +341,29 @@ cubic-bezier(0.23, 1, 0.32, 1).
   of a row whose write runs, and behind the band 2 summary dot while any write
   on the screen runs. It stops after about 4.2s, under the 5s of WCAG 2.2.2,
   or at once when the write lands.
-- **row-arrive** (240ms per row, whole sequence within 400ms): rows replacing
-  the skeleton after a pressed Re-read or a screen's first read fade in and
-  rise 4px, one after another. Never after a read the operator did not ask
-  for.
+- **row-arrive** (240ms per row, whole sequence within 400ms): rows, or the
+  table screen's empty state, replacing the skeleton after a pressed Re-read
+  or a screen's first read fade in and rise 4px, one row after another; the
+  empty state arrives as one element. Never after a read the operator did not
+  ask for, and never for the no-match state or an empty state in a dialog or
+  on Settings.
 - **pane-enter** (220ms in, 140ms out): the detail pane slides in 14px from the
   right while it fades in, and out 8px.
 - **count-roll** (260ms): a band 2 summary count that changes while shown;
   the old figure leaves upward, the new one enters from below.
 - **float-in** (150ms in, 120ms out): an anchored menu, the view options, a
-  select's list or a hover card fades in, moves 4px away from its control and
-  grows from 0.97.
-  The selection bar rises 4px with no scale. A dialog never moves.
+  select's list, a hover card or a tooltip, opened by pointer or keyboard
+  focus, fades in, moves 4px away from its control and grows from 0.97.
+  The selection bar rises 4px with no scale. Never a dialog.
 - **toast-in** (240ms in, 170ms out): a toast rises 8px while it fades in.
-- **press** (160ms): a button, a nav item or a select trigger held down
-  scales to 0.97 and springs back on release; never while disabled,
+- **press** (160ms): a button, a nav item, a select trigger, a row's ⋮, the
+  Harness menu button, a band 2 count chip or a segment of a segmented control
+  held down scales to 0.97 and springs back on release; never while disabled,
   aria-disabled or busy.
+- **dialog-enter** (200ms): every dialog entering, once on mount, also one
+  that reopens on load; the backdrop fades in, and the panel fades in and
+  grows from 0.97 at its centre. Closing stays instant, the Report does not
+  move, and focus lands at once.
 
 A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on
 a 1400ms linear loop; the busy spinner turns on 800ms linear. A hover card
@@ -375,7 +382,8 @@ on mount. Its rule is gray, never amber.
 something that does not float.
 
 **The Named Motion Rule.** Never move anything outside the named motions,
-never with overshoot, and scale only in float-in and press, to 0.97.
+never with overshoot, and scale only in float-in, press and dialog-enter, to
+0.97.
 
 ## Shapes
 
@@ -477,10 +485,10 @@ left edge instead of a box.
 - **Don't** write a colour, size or spacing as a literal value in a component.
 - **Don't** go below 12px, or set a font size in px.
 - **Don't** move anything outside the named motions, use overshoot, or scale
-  anything but float-in and press, to 0.97.
+  anything but float-in, press and dialog-enter, to 0.97.
 - **Don't** add a motion without amending ADR-0037: its token, its
   design-rules line and its story land in the same change.
-- **Don't** move a dialog or the Report.
+- **Don't** move the Report, or a dialog other than by dialog-enter.
 - **Don't** stack shadow levels; there is one shadow.
 - **Don't** give a primitive type a hue.
 - **Don't** edit `tokens.css` or `DESIGN.md` by hand; change `design.json` and

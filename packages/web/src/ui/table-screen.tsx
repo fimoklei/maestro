@@ -213,6 +213,7 @@ export function TableScreen<T extends RowData>({
               ),
             }
         : empty;
+  const emptyArrives = state.arriving && rows.length === 0;
   // Filter and Display give the words the frame drew in place of rows; while
   // skeleton rows stand in, it drew no cause, so they stay usable.
   const drawnCause = (): string | undefined => {
@@ -392,9 +393,8 @@ export function TableScreen<T extends RowData>({
                 <>
                   {emptyState === undefined ? null : (
                     <div
-                      {...(state.arriving && rows.length === 0
-                        ? motionMark("row-arrive")
-                        : {})}
+                      className="flex flex-col"
+                      {...(emptyArrives ? motionMark("row-arrive") : {})}
                     >
                       <EmptyState headingLevel={2} {...emptyState} />
                     </div>
