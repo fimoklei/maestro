@@ -2,6 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { focusWasPlaced } from "./focus-origin";
+import { motionMark } from "./motion";
 import { type Copy, plainText, withoutLinks } from "./phrase";
 import { PhraseText } from "./phrase-text";
 
@@ -36,6 +37,7 @@ export function Tooltip({
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             id={contentId}
+            {...motionMark("float-in")}
             side="bottom"
             sideOffset={6}
             collisionPadding={8}

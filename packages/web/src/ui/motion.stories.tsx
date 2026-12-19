@@ -11,6 +11,7 @@ import { SelectionBar } from "./selection-bar";
 import { StatusBadge } from "./status-badge";
 import { reading, type StatusReading } from "./status-reading";
 import { showSuccess, ToastHost } from "./toast";
+import { Tooltip } from "./tooltip";
 
 const THEMES = [
   { value: "system", label: "System" },
@@ -137,6 +138,34 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu or the Interface theme select: it fades in, moves 4px away from its control and grows from 97%, and leaves the same way. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function TooltipFloatInReference() {
+  return (
+    <div style={{ display: "flex", gap: 8, height: 120 }}>
+      <Tooltip label="Re-read Skills">
+        <Button variant="quiet">Re-read</Button>
+      </Tooltip>
+      <Tooltip label="Filter">
+        <Button variant="quiet">Filter</Button>
+      </Tooltip>
+      <Tooltip label="Display">
+        <Button variant="quiet">Display</Button>
+      </Tooltip>
+    </div>
+  );
+}
+
+export const TooltipFloatIn: Story = {
+  render: () => <TooltipFloatInReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "150 ms in, 120 ms out. Point at Re-read and wait: its tooltip fades in, moves 4px down from the button and grows from 97%, and leaves the same way.",
       },
     },
   },

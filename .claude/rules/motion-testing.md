@@ -12,6 +12,7 @@ paths:
   - "packages/web/src/ui/actions-menu.test.tsx"
   - "packages/web/src/ui/option-menu.test.tsx"
   - "packages/web/src/ui/hover-card.test.tsx"
+  - "packages/web/src/ui/tooltip.test.tsx"
   - "packages/web/src/ui/selection-bar.test.tsx"
   - "packages/web/src/ui/status-badge.test.tsx"
   - "packages/web/src/ui/button.test.tsx"

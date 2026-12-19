@@ -102,6 +102,25 @@ describe("Tooltip", () => {
     expect(floatSide(floatHolding(await shownTooltip()))).toBe("bottom");
   });
 
+  it("floats in like the cockpit's other anchored floats", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tooltip label="Re-read Fruit">
+        <button type="button" aria-label="Re-read Fruit">
+          ↻
+        </button>
+      </Tooltip>,
+    );
+
+    await user.tab();
+
+    const float = floatHolding(await shownTooltip());
+    expect(float.querySelector("[data-side]")).toHaveAttribute(
+      "data-motion",
+      "float-in",
+    );
+  });
+
   it("adds no description that repeats a label-only tooltip's name", async () => {
     const user = userEvent.setup();
     render(
