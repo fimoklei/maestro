@@ -20,7 +20,7 @@ import { EmptyState, type EmptyStateProps } from "./empty-state";
 import { placeFocus } from "./focus-origin";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
-import { useMotionCue } from "./motion";
+import { motionMark, useMotionCue } from "./motion";
 import { Notice, type NoticeContent } from "./notice";
 import { OptionMenu } from "./option-menu";
 import { Panel } from "./panel";
@@ -391,7 +391,13 @@ export function TableScreen<T extends RowData>({
               ) : (
                 <>
                   {emptyState === undefined ? null : (
-                    <EmptyState headingLevel={2} {...emptyState} />
+                    <div
+                      {...(state.arriving && rows.length === 0
+                        ? motionMark("row-arrive")
+                        : {})}
+                    >
+                      <EmptyState headingLevel={2} {...emptyState} />
+                    </div>
                   )}
                   {selectionBar}
                 </>

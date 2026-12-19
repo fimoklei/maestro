@@ -156,8 +156,10 @@ Pick the form from this table. Add no other form, and no banner.
     options, hover card, select) opening and closing, a tooltip on its first
     open and closing, and the selection bar appearing. A tooltip that opens at
     once within the skip window after another does not move. Never a dialog.
-  - row-arrive: the rows that replace the skeleton after a pressed Re-read or
-    a screen's first read. Never after a read nobody pressed.
+  - row-arrive: the rows, or a table screen's empty state, that replace the
+    skeleton after a pressed Re-read or a screen's first read. Never after a
+    read nobody pressed, never for the no-match state, never for an empty
+    state in a dialog or on Settings.
   - write-pulse: a write running on a row (its ⋮ spins) rings the row's
     status dot, and band 2's dot while any write on the screen runs; three
     rings, then still.

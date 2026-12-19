@@ -58,6 +58,7 @@ type ScreenProps = {
     | "columns"
     | "children"
     | "outcome"
+    | "noMatch"
   >
 >;
 
@@ -590,6 +591,72 @@ describe("TableScreen", () => {
         act(() => vi.advanceTimersByTime(500));
 
         expect(pearRow()).not.toHaveAttribute("data-motion");
+      });
+
+      describe("of the empty state", () => {
+        const arrivingAround = (heading: string) =>
+          screen
+            .getByRole("heading", { name: heading })
+            .closest('[data-motion="row-arrive"]');
+
+        it("marks the empty state that replaces a first read's skeleton, until the sequence ends", () => {
+          vi.useFakeTimers();
+          const { rerender } = renderAtUrl(
+            <FruitScreen reading settled={false} rows={[]} />,
+            "/",
+          );
+          act(() => vi.advanceTimersByTime(1300));
+
+          rerender(<FruitScreen rows={[]} />);
+          act(() => vi.advanceTimersByTime(500));
+          expect(arrivingAround("No fruit yet")).not.toBeNull();
+
+          act(() => vi.advanceTimersByTime(400));
+          expect(arrivingAround("No fruit yet")).toBeNull();
+        });
+
+        it("marks the empty state that replaces the skeleton of a pressed Re-read", () => {
+          vi.useFakeTimers();
+          const { rerender } = renderAtUrl(<FruitScreen rows={[]} />, "/");
+
+          act(() => reread().click());
+          rerender(<FruitScreen reading rows={[]} />);
+          rerender(<FruitScreen rows={[]} />);
+          act(() => vi.advanceTimersByTime(500));
+
+          expect(arrivingAround("No fruit yet")).not.toBeNull();
+        });
+
+        it("shows the empty state at once after a read nobody pressed", () => {
+          vi.useFakeTimers();
+          const { rerender } = renderAtUrl(<FruitScreen rows={[]} />, "/");
+
+          rerender(<FruitScreen reading rows={[]} />);
+          act(() => vi.advanceTimersByTime(1300));
+          rerender(<FruitScreen rows={[]} />);
+          act(() => vi.advanceTimersByTime(500));
+
+          expect(arrivingAround("No fruit yet")).toBeNull();
+        });
+
+        it("shows the no-match state at once, even while rows arrive", () => {
+          vi.useFakeTimers();
+          const noMatch = {
+            title: "No fruit matches",
+            description: "Change the search to see fruit.",
+          };
+          const { rerender } = renderAtUrl(
+            <FruitScreen reading noMatch={noMatch} />,
+            "/",
+          );
+          act(() => vi.advanceTimersByTime(1300));
+
+          rerender(<FruitScreen noMatch={noMatch} />);
+          act(() => vi.advanceTimersByTime(500));
+          rerender(<FruitScreen noMatch={noMatch} search={[]} />);
+
+          expect(arrivingAround("No fruit matches")).toBeNull();
+        });
       });
     });
 
