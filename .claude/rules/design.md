@@ -155,8 +155,10 @@ Pick the form from this table. Add no other form, and no banner.
   - float-in: an anchored float (row menu, actions menu, category menu, view
     options, hover card, select) opening and closing, and the selection bar
     appearing. Never a dialog.
-  - row-arrive: the rows that replace the skeleton after a pressed Re-read or
-    a screen's first read. Never after a read nobody pressed.
+  - row-arrive: the rows, or a table screen's empty state, that replace the
+    skeleton after a pressed Re-read or a screen's first read. Never after a
+    read nobody pressed, never for the no-match state, never for an empty
+    state in a dialog or on Settings.
   - write-pulse: a write running on a row (its ⋮ spins) rings the row's
     status dot, and band 2's dot while any write on the screen runs; three
     rings, then still.
