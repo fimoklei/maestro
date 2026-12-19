@@ -514,8 +514,8 @@
         "value": "240ms",
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
         "sequence": "400ms",
-        "purpose": "Rows replacing the skeleton after a pressed Re-read or a screen's first read, never after a read the operator did not ask for: opacity 0 to 1 and translateY 4px to 0, one row after another. The stagger shortens so the whole sequence ends within 400ms; rows past the cap start with the last staggered row. Rows are clickable at once.",
-        "reducedMotion": "Rows show at once."
+        "purpose": "Rows, or the table screen's empty state, replacing the skeleton after a pressed Re-read or a screen's first read, never after a read the operator did not ask for: opacity 0 to 1 and translateY 4px to 0, one row after another; the empty state arrives as one element, without delay. The no-match state a search or Filter produces, and an empty state in a dialog or on Settings, never move. The stagger shortens so the whole sequence ends within 400ms; rows past the cap start with the last staggered row. Rows are clickable at once.",
+        "reducedMotion": "Rows and the empty state show at once."
       },
       {
         "name": "pane-enter",
