@@ -5,6 +5,7 @@ import { BandRow } from "./band";
 import { Button } from "./button";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
+import { Dialog } from "./dialog";
 import { NavItem } from "./nav-item";
 import { Select } from "./select";
 import { SelectionBar } from "./selection-bar";
@@ -401,6 +402,56 @@ function PressReference() {
     </div>
   );
 }
+
+function DialogEnterReference() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button variant="quiet" onClick={() => setOpen(true)}>
+        Open the dialog
+      </Button>
+      {open ? (
+        <Dialog
+          title="Restore research"
+          version={null}
+          announce={false}
+          phase="idle"
+          action={{
+            label: "Restore skill",
+            verb: "restore",
+            tone: "primary",
+            unavailable: null,
+            onRun: () => setOpen(false),
+          }}
+          failure={null}
+          description={null}
+          fieldsChanged={false}
+          onClose={() => setOpen(false)}
+          band={null}
+          below={null}
+        >
+          <input
+            aria-label="Name"
+            placeholder="research"
+            className="placeholder:text-gray-11"
+          />
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+export const DialogEnter: Story = {
+  render: () => <DialogEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "200 ms with the enter easing. Press Open the dialog: the backdrop fades in and the panel fades in and grows from 97% at its centre, while the Name field already holds focus. Cancel closes it at once.",
+      },
+    },
+  },
+};
 
 export const Press: Story = {
   render: () => <PressReference />,

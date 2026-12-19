@@ -612,7 +612,7 @@ describe("named motions", () => {
     ).toBeNull();
   });
 
-  it("the module lists all eight motions", () => {
+  it("the module lists all nine motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",
       "write-pulse",
@@ -622,6 +622,7 @@ describe("named motions", () => {
       "float-in",
       "toast-in",
       "press",
+      "dialog-enter",
     ]);
   });
 

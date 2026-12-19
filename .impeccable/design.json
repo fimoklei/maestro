@@ -565,6 +565,13 @@
         "reducedMotion": "No scale: the control stays still."
       },
       {
+        "name": "dialog-enter",
+        "value": "200ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Every dialog entering, once on mount, also one that reopens on load: the backdrop fades in, and the panel fades in and scales from 0.97 to 1 from its centre. Closing stays instant. The Report inside a dialog does not move, and focus lands at once.",
+        "reducedMotion": "Instant: the dialog shows at once."
+      },
+      {
         "name": "loop",
         "value": "1400ms",
         "easing": "linear",
@@ -734,9 +741,9 @@
       "Never write a colour, a size or a spacing as a literal value in a component.",
       "Never go below 12px.",
       "Never set a font size in px; the ramp is in rem.",
-      "Never move anything outside the named motions, never with overshoot, and scale only in float-in and press, to 0.97.",
+      "Never move anything outside the named motions, never with overshoot, and scale only in float-in, press and dialog-enter, to 0.97.",
       "Never add a motion without amending ADR-0037: its token, its design-rules line and its story land in the same change.",
-      "Never move a dialog or the Report.",
+      "Never move the Report, or a dialog other than by dialog-enter.",
       "Never stack shadow levels: there is one shadow.",
       "Never give a primitive type a hue. It is its plain word in gray 11.",
       "Never edit tokens.css or DESIGN.md by hand; change design.json and regenerate."
