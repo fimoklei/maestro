@@ -134,6 +134,7 @@
   --motion-toast-in: 240ms;
   --motion-toast-in-exit: 170ms;
   --motion-press: 160ms;
+  --motion-dialog-enter: 200ms;
   --motion-loop: 1400ms;
   --motion-loop-ease: linear;
   --motion-spin: 800ms;

@@ -245,6 +245,27 @@
   }
 }
 
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-panel-enter {
+  from {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="dialog-enter"] {
+    animation: dialog-enter var(--motion-dialog-enter) var(--motion-ease-enter);
+  }
+  [data-motion="dialog-enter"] [data-dialog-panel] {
+    animation: dialog-panel-enter var(--motion-dialog-enter)
+      var(--motion-ease-enter);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="press"] {
     transition-property: color, background-color, border-color, transform;

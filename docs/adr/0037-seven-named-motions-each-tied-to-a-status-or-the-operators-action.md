@@ -58,7 +58,8 @@ and `ease-in` for every exit.
    hover-card waits stand.
 4. **Reduced motion.** Under `prefers-reduced-motion` every named motion is
    gone and its end state shows at once. Only the spinner keeps turning.
-5. **Dialogs and the Report do not move.**
+5. **Replaced by ADR-0040 point 4:** dialogs enter with dialog-enter and
+   close at once; the Report does not move.
 6. **The rule an agent applies: motion only from the named list.** A new
    motion amends this ADR and adds, in the same change, its token in
    `design.json`, its line in the design rules and its Storybook story. One

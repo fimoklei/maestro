@@ -7,6 +7,7 @@ import { CANCEL, CLOSE } from "./dialog-copy";
 import { placeFocus } from "./focus-origin";
 import { GatedButton } from "./gated-button";
 import { MachineValue } from "./machine-value";
+import { motionMark } from "./motion";
 import { Notice, type NoticeContent } from "./notice";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
@@ -145,10 +146,14 @@ export function Dialog({
       }}
     >
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-50 bg-backdrop">
+        <Radix.Overlay
+          {...motionMark("dialog-enter")}
+          className="fixed inset-0 z-50 bg-backdrop"
+        >
           <ScrollRegion className="h-full">
             <Radix.Content
               ref={panelRef}
+              data-dialog-panel=""
               aria-modal="true"
               aria-label={version === null ? title : `${title} ${version}`}
               aria-describedby={describedBy}

@@ -177,6 +177,9 @@ Pick the form from this table. Add no other form, and no banner.
     down (`:active`) scales to 0.97 and springs back on release. Never while
     disabled, `aria-disabled` or busy, so a ⋮ whose row's write runs stays
     still.
+  - dialog-enter: every dialog opening, once on mount, also one that reopens
+    on load: the backdrop fades in, the panel fades in and scales from 0.97.
+    Closing stays instant; the Report and focus never wait on it.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**
