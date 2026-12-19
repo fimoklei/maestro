@@ -561,7 +561,7 @@
         "name": "press",
         "value": "160ms",
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
-        "purpose": "A button, a sidebar nav item or a select trigger held down: scale 1 to 0.97 from its centre, and back on release. Never while disabled, aria-disabled or busy. Its colour, background and border keep the quick hover fade.",
+        "purpose": "A button, a sidebar nav item, a select trigger, a row's ⋮, the Harness menu button, a band 2 count chip or a segment of a segmented control held down: scale 1 to 0.97 from its centre, and back on release. Never while disabled, aria-disabled or busy. Its colour, background and border keep the quick hover fade.",
         "reducedMotion": "No scale: the control stays still."
       },
       {

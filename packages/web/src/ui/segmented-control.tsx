@@ -1,5 +1,6 @@
 import { cn } from "./cn";
 import { HOVER_TRANSITION } from "./hover-transition";
+import { motionMark } from "./motion";
 
 interface Segment<V extends string> {
   value: V;
@@ -31,6 +32,7 @@ export function SegmentedControl<V extends string>({
         const active = segment.value === value;
         return (
           <button
+            {...motionMark("press")}
             key={segment.value}
             type="button"
             aria-pressed={active}

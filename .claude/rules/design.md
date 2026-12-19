@@ -170,9 +170,11 @@ Pick the form from this table. Add no other form, and no banner.
     glows in its family's step 3; that glow may add a second coloured surface
     to the row for its 1.6 s.
   - toast-in: a toast appearing and leaving.
-  - press: a button, a nav item or a select trigger held down (`:active`)
-    scales to 0.97 and springs back on release. Never while disabled,
-    `aria-disabled` or busy.
+  - press: a button, a nav item, a select trigger, a row's ⋮, the Harness
+    menu button, a band 2 count chip or a segment of a segmented control held
+    down (`:active`) scales to 0.97 and springs back on release. Never while
+    disabled, `aria-disabled` or busy, so a ⋮ whose row's write runs stays
+    still.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

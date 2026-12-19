@@ -7,6 +7,7 @@ import { ActionsMenu } from "../ui/actions-menu";
 import { cn } from "../ui/cn";
 import { HOVER_TRANSITION } from "../ui/hover-transition";
 import { Icon } from "../ui/icon";
+import { motionMark } from "../ui/motion";
 import { PhraseText } from "../ui/phrase-text";
 import { SignalDot } from "../ui/signal-dot";
 import { SETTINGS } from "./screens";
@@ -38,6 +39,7 @@ export function HarnessButton() {
       ]}
       trigger={
         <button
+          {...motionMark("press")}
           type="button"
           aria-describedby={signal === null ? undefined : signalId}
           className={cn(

@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-18 (issue [#2250](https://github.com/fimoklei/maestro/issues/2250))
 - **Amends** ADR-0037 (the named list, the exit easing, and point 3's scale).
+- **Amended 2026-12-19** by ADR-0040: press also covers a row's ⋮, the
+  Harness menu button, a band 2 count chip and a segment.
 
 ## Context
 

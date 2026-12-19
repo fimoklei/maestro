@@ -180,6 +180,19 @@ describe("BandRow", () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
+  it("presses a count chip in with the press motion", () => {
+    renderBand(
+      band(READ, [
+        { ...BEHIND, filter: { pressed: false, onToggle: () => {} } },
+      ]),
+    );
+
+    expect(screen.getByRole("button", { name: "Behind 4" })).toHaveAttribute(
+      "data-motion",
+      "press",
+    );
+  });
+
   it("marks an active chip pressed, with a ×", () => {
     renderBand(
       band(READ, [

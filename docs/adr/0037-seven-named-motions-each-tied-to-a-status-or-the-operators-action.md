@@ -5,6 +5,8 @@
 - **Amends** ADR-0022 (points 1 and 3) and ADR-0033 (point 8).
 - **Amended 2026-12-18** by ADR-0039: an eighth motion, press; scale in
   float-in and press; exits ease out on `cubic-bezier(0.23, 1, 0.32, 1)`.
+- **Amended 2026-12-19** by ADR-0040: a ninth motion, dialog-enter, replaces
+  point 5; press, float-in and row-arrive reach more places.
 
 ## Context
 

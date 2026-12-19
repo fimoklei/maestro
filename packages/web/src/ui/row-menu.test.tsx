@@ -75,6 +75,26 @@ describe("RowMenu", () => {
     expect(trigger()).not.toHaveFocus();
   });
 
+  it("presses in with the press motion", () => {
+    renderMenu({ movesFocus: false, tabStop: true });
+
+    expect(trigger()).toHaveAttribute("data-motion", "press");
+  });
+
+  it("reads busy while its row's write runs, which the press rule skips", () => {
+    render(
+      <RowMenu
+        label="Actions for tdd"
+        items={[{ label: "Update target", movesFocus: false }]}
+        tabStop
+        busy
+      />,
+    );
+
+    expect(trigger()).toHaveAttribute("data-motion", "press");
+    expect(trigger()).toHaveAttribute("aria-busy", "true");
+  });
+
   // One visibility mode for table and sub-list rows: hidden at rest, shown on
   // hover, on the active row, while open and where nothing hovers. The
   // browser check measures it; happy-dom renders no CSS.
