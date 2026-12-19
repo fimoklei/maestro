@@ -745,7 +745,7 @@ describe("named motions", () => {
     expect(literal).toEqual([]);
   });
 
-  it("float-in enters on an open and a tooltip's delayed open, never an instant open", () => {
+  it("float-in enters on every open, a tooltip's delayed and instant open too", () => {
     const enters = [
       ...withoutComments(moduleCss?.source ?? "").matchAll(
         /([^{}]+)\{[^{}]*animation:\s*float-in\s[^{}]*\}/g,
@@ -757,6 +757,7 @@ describe("named motions", () => {
     expect(enters).toEqual([
       '[data-motion="float-in"][data-state="open"]',
       '[data-motion="float-in"][data-state="delayed-open"]',
+      '[data-motion="float-in"][data-state="instant-open"]',
     ]);
   });
 

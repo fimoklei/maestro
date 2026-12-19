@@ -58,7 +58,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="float-in"][data-state="open"],
-  [data-motion="float-in"][data-state="delayed-open"] {
+  [data-motion="float-in"][data-state="delayed-open"],
+  [data-motion="float-in"][data-state="instant-open"] {
     transform-origin: var(--radix-popper-transform-origin);
     animation: float-in var(--motion-float-in) var(--motion-ease-enter);
   }

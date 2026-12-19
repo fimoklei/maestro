@@ -165,7 +165,7 @@ export const TooltipFloatIn: Story = {
     docs: {
       description: {
         story:
-          "150 ms in, 120 ms out. Point at Re-read and wait: its tooltip fades in, moves 4px down from the button and grows from 97%, and leaves the same way.",
+          "150 ms in, 120 ms out. Point at a button, or Tab onto it: its tooltip fades in, moves 4px down from the button and grows from 97%, and leaves the same way.",
       },
     },
   },

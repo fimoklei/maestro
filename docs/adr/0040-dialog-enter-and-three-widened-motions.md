@@ -21,11 +21,12 @@ backdrop appear in one frame, the only large layer that does not move.
    exclusions (disabled, `aria-disabled`, `aria-busy`) keep a ⋮ still while
    its row's write runs. The ⋮ gains the 150 ms hover colour fade that comes
    with the press rule; its reveal on row hover (opacity) stays instant.
-2. **float-in widens to the tooltip's delayed open.** The tooltip content
-   takes the float-in mark, and float-in's enter rule also runs on Radix's
-   `delayed-open`. A tooltip that opens instantly (`instant-open`, within
-   the skip window after another tooltip) does not move; the exit runs on
-   `closed`. The origin and side rules apply unchanged.
+2. **float-in widens to the tooltip.** The tooltip content takes the
+   float-in mark, and float-in's enter rule also runs on Radix's
+   `delayed-open` and `instant-open`, so a tooltip moves on every open, by
+   pointer or by keyboard focus; the exit runs on `closed`. Each tooltip has
+   its own provider, so no skip window is shared. The origin and side rules
+   apply unchanged.
 3. **row-arrive widens to the empty state.** The table screen marks the
    element around its empty state with row-arrive when that state replaces
    the skeleton after a screen's first read or a pressed Re-read. Never for
@@ -54,7 +55,5 @@ backdrop appear in one frame, the only large layer that does not move.
 
 - **An exit motion for dialogs.** Close would need the dialog to outlive its
   owner's state, and Cancel and Close should feel immediate.
-- **Animating every tooltip open.** Sweeping the pointer across a toolbar
-  would replay the motion on each label and make reading them slow.
 - **Marking the empty state component itself.** It also stands in places
   that never read a screen, where it must stay still.

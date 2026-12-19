@@ -153,9 +153,8 @@ Pick the form from this table. Add no other form, and no banner.
   real progress.
 - Move only through the named motions in `ui/motion.ts` (ADR-0037, ADR-0039):
   - float-in: an anchored float (row menu, actions menu, category menu, view
-    options, hover card, select) opening and closing, a tooltip on its first
-    open and closing, and the selection bar appearing. A tooltip that opens at
-    once within the skip window after another does not move. Never a dialog.
+    options, hover card, select, tooltip) opening and closing, by pointer or
+    keyboard focus, and the selection bar appearing. Never a dialog.
   - row-arrive: the rows, or a table screen's empty state, that replace the
     skeleton after a pressed Re-read or a screen's first read. Never after a
     read nobody pressed, never for the no-match state, never for an empty
