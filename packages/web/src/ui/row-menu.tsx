@@ -5,6 +5,7 @@ import { Spinner } from "./button";
 import { cn } from "./cn";
 import { FOCUS_RING } from "./focus-ring";
 import { Icon } from "./icon";
+import { motionMark } from "./motion";
 import { RowMenuControlContext } from "./row-menu-control";
 
 /** A row item declares where focus goes: on, such as into the pane, or back to ⋮. */
@@ -36,6 +37,7 @@ export function RowMenu({
       control={grid}
       trigger={
         <button
+          {...motionMark("press")}
           type="button"
           tabIndex={tabStop ? undefined : -1}
           aria-busy={busy || undefined}

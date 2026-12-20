@@ -151,12 +151,15 @@ Pick the form from this table. Add no other form, and no banner.
 **Waiting and freshness.**
 - Redesign any action that would take over 10 s. Show no progress bar without
   real progress.
-- Move only through the named motions in `ui/motion.ts` (ADR-0037, ADR-0039):
+- Move only through the named motions in `ui/motion.ts` (ADR-0037, ADR-0039,
+  ADR-0040):
   - float-in: an anchored float (row menu, actions menu, category menu, view
-    options, hover card, select) opening and closing, and the selection bar
-    appearing. Never a dialog.
-  - row-arrive: the rows that replace the skeleton after a pressed Re-read or
-    a screen's first read. Never after a read nobody pressed.
+    options, hover card, select, tooltip) opening and closing, by pointer or
+    keyboard focus, and the selection bar appearing. Never a dialog.
+  - row-arrive: the rows, or a table screen's empty state, that replace the
+    skeleton after a pressed Re-read or a screen's first read. Never after a
+    read nobody pressed, never for the no-match state, never for an empty
+    state in a dialog or on Settings.
   - write-pulse: a write running on a row (its ⋮ spins) rings the row's
     status dot, and band 2's dot while any write on the screen runs; three
     rings, then still.
@@ -170,9 +173,14 @@ Pick the form from this table. Add no other form, and no banner.
     glows in its family's step 3; that glow may add a second coloured surface
     to the row for its 1.6 s.
   - toast-in: a toast appearing and leaving.
-  - press: a button, a nav item or a select trigger held down (`:active`)
-    scales to 0.97 and springs back on release. Never while disabled,
-    `aria-disabled` or busy.
+  - press: a button, a nav item, a select trigger, a row's ⋮, the Harness
+    menu button, a band 2 count chip or a segment of a segmented control held
+    down (`:active`) scales to 0.97 and springs back on release. Never while
+    disabled, `aria-disabled` or busy, so a ⋮ whose row's write runs stays
+    still.
+  - dialog-enter: every dialog opening, once on mount, also one that reopens
+    on load: the backdrop fades in, the panel fades in and scales from 0.97.
+    Closing stays instant; the Report and focus never wait on it.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

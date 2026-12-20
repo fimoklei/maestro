@@ -167,6 +167,16 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 
+  it("enters with dialog-enter: the mark holds the panel, which carries its part", () => {
+    renderDialog();
+    const panel = screen.getByRole("dialog");
+
+    expect(panel).toHaveAttribute("data-dialog-panel");
+    expect(
+      document.querySelector('[data-motion="dialog-enter"]'),
+    ).toContainElement(panel);
+  });
+
   it("is described by nothing without a description", () => {
     renderDialog();
     expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");

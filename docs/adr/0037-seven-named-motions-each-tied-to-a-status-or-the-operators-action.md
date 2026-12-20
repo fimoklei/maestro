@@ -5,6 +5,8 @@
 - **Amends** ADR-0022 (points 1 and 3) and ADR-0033 (point 8).
 - **Amended 2026-12-18** by ADR-0039: an eighth motion, press; scale in
   float-in and press; exits ease out on `cubic-bezier(0.23, 1, 0.32, 1)`.
+- **Amended 2026-12-19** by ADR-0040: a ninth motion, dialog-enter, replaces
+  point 5; press, float-in and row-arrive reach more places.
 
 ## Context
 
@@ -56,7 +58,8 @@ and `ease-in` for every exit.
    hover-card waits stand.
 4. **Reduced motion.** Under `prefers-reduced-motion` every named motion is
    gone and its end state shows at once. Only the spinner keeps turning.
-5. **Dialogs and the Report do not move.**
+5. **Replaced by ADR-0040 point 4:** dialogs enter with dialog-enter and
+   close at once; the Report does not move.
 6. **The rule an agent applies: motion only from the named list.** A new
    motion amends this ADR and adds, in the same change, its token in
    `design.json`, its line in the design rules and its Storybook story. One

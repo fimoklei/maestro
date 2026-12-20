@@ -156,6 +156,15 @@ describe("Sidebar", () => {
     ).toBeInTheDocument();
   });
 
+  it("presses the Harness menu button in with the press motion", async () => {
+    stubServer();
+    renderSidebar();
+
+    expect(
+      await screen.findByRole("button", { name: /harness menu/i }),
+    ).toHaveAttribute("data-motion", "press");
+  });
+
   it("does not repeat the Harness name inside its menu", async () => {
     stubServer();
     renderSidebar();

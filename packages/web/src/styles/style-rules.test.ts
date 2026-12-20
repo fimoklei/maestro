@@ -612,7 +612,7 @@ describe("named motions", () => {
     ).toBeNull();
   });
 
-  it("the module lists all eight motions", () => {
+  it("the module lists all nine motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",
       "write-pulse",
@@ -622,6 +622,7 @@ describe("named motions", () => {
       "float-in",
       "toast-in",
       "press",
+      "dialog-enter",
     ]);
   });
 
@@ -743,6 +744,22 @@ describe("named motions", () => {
     );
 
     expect(literal).toEqual([]);
+  });
+
+  it("float-in enters on every open, a tooltip's delayed and instant open too", () => {
+    const enters = [
+      ...withoutComments(moduleCss?.source ?? "").matchAll(
+        /([^{}]+)\{[^{}]*animation:\s*float-in\s[^{}]*\}/g,
+      ),
+    ].flatMap(([, selectors]) =>
+      (selectors ?? "").split(",").map((selector) => selector.trim()),
+    );
+
+    expect(enters).toEqual([
+      '[data-motion="float-in"][data-state="open"]',
+      '[data-motion="float-in"][data-state="delayed-open"]',
+      '[data-motion="float-in"][data-state="instant-open"]',
+    ]);
   });
 
   it.each(

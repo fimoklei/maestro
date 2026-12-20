@@ -4,7 +4,7 @@ import { READ_AGE_NAME } from "./band-copy";
 import { BandFact, type BandFactProps } from "./band-fact";
 import { type BandSummaryInput, bandSummary } from "./band-summary";
 import { cn } from "./cn";
-import { RollingCount, writePulseMark } from "./motion";
+import { motionMark, RollingCount, writePulseMark } from "./motion";
 import { SearchBox } from "./search-box";
 import { Separator } from "./separator";
 import { STATUS_TOKENS } from "./status-family";
@@ -125,6 +125,7 @@ export function BandRow({
                   </span>
                 ) : (
                   <button
+                    {...motionMark("press")}
                     key={word}
                     data-count
                     type="button"

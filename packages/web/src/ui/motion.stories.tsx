@@ -1,16 +1,26 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { FolderGit2 } from "lucide-react";
 import { useState } from "react";
+import { MemoryRouter } from "react-router";
+import { HarnessMenuButton } from "../shell/harness-menu-button";
 import { ActionsMenu } from "./actions-menu";
 import { BandRow } from "./band";
 import { Button } from "./button";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
+import { Dialog } from "./dialog";
 import { NavItem } from "./nav-item";
+import { machine, phrase } from "./phrase";
+import { RowMenu } from "./row-menu";
+import { SegmentedControl } from "./segmented-control";
 import { Select } from "./select";
 import { SelectionBar } from "./selection-bar";
 import { StatusBadge } from "./status-badge";
 import { reading, type StatusReading } from "./status-reading";
+import { TableScreen } from "./table-screen";
 import { showSuccess, ToastHost } from "./toast";
+import { Tooltip } from "./tooltip";
+import { useTableScreen } from "./use-table-screen";
 
 const THEMES = [
   { value: "system", label: "System" },
@@ -137,6 +147,34 @@ export const FloatIn: Story = {
       description: {
         story:
           "150 ms in, 120 ms out. Open the ⋯ menu or the Interface theme select: it fades in, moves 4px away from its control and grows from 97%, and leaves the same way. Press Replay: the selection bar rises 4px.",
+      },
+    },
+  },
+};
+
+function TooltipFloatInReference() {
+  return (
+    <div style={{ display: "flex", gap: 8, height: 120 }}>
+      <Tooltip label="Re-read Skills">
+        <Button variant="quiet">Re-read</Button>
+      </Tooltip>
+      <Tooltip label="Filter">
+        <Button variant="quiet">Filter</Button>
+      </Tooltip>
+      <Tooltip label="Display">
+        <Button variant="quiet">Display</Button>
+      </Tooltip>
+    </div>
+  );
+}
+
+export const TooltipFloatIn: Story = {
+  render: () => <TooltipFloatInReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "150 ms in, 120 ms out. Point at a button, or Tab onto it: its tooltip fades in, moves 4px down from the button and grows from 97%, and leaves the same way.",
       },
     },
   },
@@ -356,6 +394,74 @@ export const RowArrive: Story = {
   },
 };
 
+function EmptyScreen() {
+  const [busy, setBusy] = useState(true);
+  const state = useTableScreen({
+    name: "Repositories",
+    reading: busy,
+    settled: !busy,
+    failure: null,
+    readFailed: false,
+    summary: null,
+    onReread: () => setBusy(true),
+  });
+  return (
+    <div style={{ display: "grid", gap: 24 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setBusy(false)}>
+          Land the read
+        </Button>
+      </div>
+      <div style={{ height: 360 }}>
+        <TableScreen
+          search={null}
+          state={state}
+          action={<Button variant="primary">Register repository</Button>}
+          rereading={busy}
+          firstReadRows={4}
+          rows={[]}
+          columns={SKILL_COLUMNS}
+          rowId={(row) => row.name}
+          empty={{
+            title: "No repositories yet",
+            description: "Register a Git repository to deploy skills.",
+            icon: <FolderGit2 strokeWidth={1.5} className="size-4" />,
+            action: <Button>Register repository</Button>,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function EmptyArriveReference() {
+  const [replays, setReplays] = useState(0);
+  return (
+    <MemoryRouter useTransitions={false}>
+      <div style={{ display: "grid", gap: 24, width: 720 }}>
+        <div>
+          <Button variant="quiet" onClick={() => setReplays(replays + 1)}>
+            Replay the first read
+          </Button>
+        </div>
+        <EmptyScreen key={replays} />
+      </div>
+    </MemoryRouter>
+  );
+}
+
+export const EmptyStateArrive: Story = {
+  render: () => <EmptyArriveReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "240 ms, as one element. The skeleton shows after 1.3 s; press Land the read: the empty state that replaces it fades in and rises 4px. Press Re-read Repositories, then Land the read: it arrives again. Replay the first read starts over.",
+      },
+    },
+  },
+};
+
 export const ToastIn: Story = {
   render: () => <ToastInReference />,
   parameters: {
@@ -368,9 +474,17 @@ export const ToastIn: Story = {
   },
 };
 
+const TYPES = [
+  { value: "all", label: "all" },
+  { value: "skill", label: "skills" },
+  { value: "hook", label: "hooks" },
+] as const;
+
 function PressReference() {
   const [active, setActive] = useState("Skills");
   const [theme, setTheme] = useState("system");
+  const [type, setType] = useState<(typeof TYPES)[number]["value"]>("all");
+  const [behindOnly, setBehindOnly] = useState(false);
   return (
     <div style={{ display: "grid", gap: 24, width: 320 }}>
       <div style={{ display: "flex", gap: 8 }}>
@@ -398,9 +512,119 @@ function PressReference() {
           />
         ))}
       </div>
+      <HarnessMenuButton
+        path="/home/me/harness"
+        label="…/me/harness"
+        meta={phrase`${machine("v1.4.0")}`}
+        signal={null}
+        onSettings={() => {}}
+      />
+      <div
+        className="group/row"
+        data-active
+        style={{ display: "flex", gap: 8 }}
+      >
+        <RowMenu
+          label="Actions for be-ambitious"
+          items={[
+            { label: "Update target", onSelect: () => {}, movesFocus: false },
+          ]}
+          tabStop
+          busy={false}
+        />
+        <RowMenu
+          label="Actions for drawio"
+          items={[
+            { label: "Update target", onSelect: () => {}, movesFocus: false },
+          ]}
+          tabStop
+          busy
+        />
+      </div>
+      <BandRow
+        band={{
+          summary: {
+            freshness: { readAt: [Date.now()], outcome: "fetched" },
+            healthy: "In sync",
+            counts: [
+              {
+                word: "Behind",
+                count: 3,
+                family: "attention",
+                filter: {
+                  pressed: behindOnly,
+                  onToggle: () => setBehindOnly(!behindOnly),
+                },
+              },
+            ],
+          },
+          facts: [],
+          labelsBelowRem: 0,
+          countsBelowRem: 0,
+          writing: false,
+        }}
+      >
+        {null}
+      </BandRow>
+      <SegmentedControl
+        label="Filter by type"
+        segments={TYPES}
+        value={type}
+        onChange={setType}
+      />
     </div>
   );
 }
+
+function DialogEnterReference() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button variant="quiet" onClick={() => setOpen(true)}>
+        Open the dialog
+      </Button>
+      {open ? (
+        <Dialog
+          title="Restore research"
+          version={null}
+          announce={false}
+          phase="idle"
+          action={{
+            label: "Restore skill",
+            verb: "restore",
+            tone: "primary",
+            unavailable: null,
+            onRun: () => setOpen(false),
+          }}
+          failure={null}
+          description={null}
+          fieldsChanged={false}
+          onClose={() => setOpen(false)}
+          band={null}
+          below={null}
+        >
+          <input
+            aria-label="Name"
+            placeholder="research"
+            className="placeholder:text-gray-11"
+          />
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+export const DialogEnter: Story = {
+  render: () => <DialogEnterReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "200 ms with the enter easing. Press Open the dialog: the backdrop fades in and the panel fades in and grows from 97% at its centre, while the Name field already holds focus. Cancel closes it at once.",
+      },
+    },
+  },
+};
 
 export const Press: Story = {
   render: () => <PressReference />,
@@ -408,7 +632,7 @@ export const Press: Story = {
     docs: {
       description: {
         story:
-          "160 ms with the enter easing. Hold a button, a nav item or the select trigger down: it shrinks to 97% and springs back on release. A blocked button stays still.",
+          "160 ms with the enter easing. Hold a button, a nav item, the select trigger, the Harness menu button, a row's ⋮, the Behind count chip or a segment down: it shrinks to 97% and springs back on release. A blocked button and the busy ⋮ stay still.",
       },
     },
   },

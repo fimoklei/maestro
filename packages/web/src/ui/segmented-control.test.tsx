@@ -76,6 +76,24 @@ describe("SegmentedControl", () => {
     expect(onChange).toHaveBeenCalledWith("skill");
   });
 
+  it("presses each segment in with the press motion", () => {
+    render(
+      <SegmentedControl
+        label="Filter by type"
+        segments={segments}
+        value="all"
+        onChange={() => {}}
+      />,
+    );
+
+    for (const name of ["all", "skills"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "data-motion",
+        "press",
+      );
+    }
+  });
+
   it("names the group for assistive tech", () => {
     render(
       <SegmentedControl
