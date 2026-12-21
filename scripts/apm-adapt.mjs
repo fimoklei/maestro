@@ -42,11 +42,7 @@ const MAY_CHANGE_DIRS = [
   "packages/core/src/",
   "packages/server/src/",
 ];
-const MAY_CHANGE_FILES = [
-  "LEARNINGS.md",
-  ".claude/rules/apm-driver.md",
-  "apm-range.json",
-];
+const MAY_CHANGE_FILES = ["LEARNINGS.md", "apm-range.json"];
 
 const mayChange = (path) =>
   posix.normalize(path) === path &&
@@ -131,6 +127,7 @@ const BRIEF_PLACEHOLDERS = [
   "FROM",
   "EVIDENCE",
   "SOURCE_DIFF",
+  "ISSUES",
   "SUMMARY",
 ];
 
@@ -139,6 +136,31 @@ export function briefFor(template, env) {
     if (!env[name]) throw new Error(`the brief needs ${name}`);
     return brief.replaceAll(`$${name}`, env[name]);
   }, template);
+}
+
+const OpenIssues = z.array(
+  z.object({
+    number: z.int().positive(),
+    title: z.string(),
+    author_association: z.string(),
+    pull_request: z.unknown().optional(),
+  }),
+);
+
+const NAMES_APM_VERSION = /\bapm\b.*\d+\.\d+\.\d+/i;
+
+export function openApmIssues(listed) {
+  const lines = shaped(OpenIssues, listed, "open issues")
+    .filter(
+      (issue) =>
+        issue.pull_request === undefined && NAMES_APM_VERSION.test(issue.title),
+    )
+    .map(({ number, title, author_association }) =>
+      author_association === "OWNER"
+        ? `- #${number} ${title}\n`
+        : `- #${number} (title by someone else, left out)\n`,
+    );
+  return lines.join("") || "No open issue names an apm version.\n";
 }
 
 export function pullBody({ version, summary, evidence, runUrl, bump }) {
@@ -263,6 +285,18 @@ function find() {
     version: ceiling,
     run_id: event.id,
   });
+}
+
+function issues(listPath) {
+  const pages = JSON.parse(
+    gh([
+      "api",
+      "--paginate",
+      "--slurp",
+      `repos/${required("GITHUB_REPOSITORY")}/issues?state=open&per_page=100`,
+    ]),
+  );
+  writeFileSync(listPath, openApmIssues(pages.flat()));
 }
 
 const Verdict = z.object({
@@ -473,13 +507,14 @@ function open(workRoot, summaryPath, capturesDir) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, ...rest] = process.argv.slice(2);
   if (mode === "find" && rest.length === 0) find();
+  else if (mode === "issues" && rest.length === 1) issues(...rest);
   else if (mode === "prepare" && rest.length === 4) prepare(...rest);
   else if (mode === "brief" && rest.length === 1)
     process.stdout.write(briefFor(readFileSync(rest[0], "utf8"), process.env));
   else if (mode === "open" && rest.length === 3) open(...rest);
   else {
     console.error(
-      "usage: apm-adapt.mjs find | prepare <verdict.json> <captures-dir> <work-root> <evidence.md> | open <work-root> <summary.md> <captures-dir>",
+      "usage: apm-adapt.mjs find | issues <issues.md> | prepare <verdict.json> <captures-dir> <work-root> <evidence.md> | open <work-root> <summary.md> <captures-dir>",
     );
     process.exit(2);
   }
