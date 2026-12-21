@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { skillMark } from "../deploy-state/skill-mark";
 import type { DriftStatus } from "../drift/drift-view-model";
 import type { SkillDeployment } from "../inventory/skill-deployments";
+import { skillState } from "../inventory/skill-status";
 import { expectDescription, openFootMenu, sentence } from "../test-utils";
 import type { FootItem } from "../ui/foot-actions";
 import { SkillDetailPane } from "./skill-detail-pane";
@@ -28,6 +29,7 @@ const dep = (
   release,
   status,
   mark: skillMark(undefined, status),
+  bucket: status === "behind" ? "behind" : "up-to-date",
   edited: false,
   version: release,
   target: { kind: "repo", repoPath: `/dev/${label}` },
@@ -60,19 +62,22 @@ function renderPane(overrides: {
     overrides.targetCount === undefined
       ? deployments.length
       : overrides.targetCount;
+  const rollup = {
+    targetCount: targetCount ?? 0,
+    behindCount: overrides.behindCount ?? 0,
+    newerReleaseCount: overrides.behindCount ?? 0,
+    unknownCount: overrides.unknownCount ?? 0,
+    localEditsCount: overrides.localEditsCount ?? 0,
+    editsInHarnessCount: 0,
+    pending: overrides.pending ?? targetCount === null,
+    unreadable: overrides.unreadable ?? false,
+  };
   return render(
     <SkillDetailPane
       primitive={tdd}
       waiting={overrides.waiting ?? null}
-      rollup={{
-        targetCount: targetCount ?? 0,
-        behindCount: overrides.behindCount ?? 0,
-        unknownCount: overrides.unknownCount ?? 0,
-        localEditsCount: overrides.localEditsCount ?? 0,
-        editsInHarnessCount: 0,
-        pending: overrides.pending ?? targetCount === null,
-        unreadable: overrides.unreadable ?? false,
-      }}
+      rollup={rollup}
+      state={skillState(rollup, deployments, overrides.latestRelease)}
       latestRelease={overrides.latestRelease}
       deployments={deployments}
       targetItems={overrides.targetItems ?? (() => [])}

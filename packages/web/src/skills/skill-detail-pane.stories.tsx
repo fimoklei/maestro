@@ -16,6 +16,7 @@ const target = (
   version: release,
   status,
   mark: skillMark(undefined, status),
+  bucket: status === "behind" ? "behind" : "up-to-date",
   edited: false,
   target: { kind: "repo", repoPath: label },
   removeTarget: { kind: "repo", repoPath: label, name: label },
@@ -27,6 +28,7 @@ const target = (
 const rollup = (counts: Partial<DeployedRollup>): DeployedRollup => ({
   targetCount: 0,
   behindCount: 0,
+  newerReleaseCount: 0,
   unknownCount: 0,
   localEditsCount: 0,
   editsInHarnessCount: 0,
@@ -46,8 +48,16 @@ const meta = {
         'Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.',
     },
     waiting: null,
-    rollup: rollup({ targetCount: 3, behindCount: 1 }),
+    rollup: rollup({ targetCount: 3, behindCount: 1, newerReleaseCount: 1 }),
     latestRelease: "v1.4.0",
+    state: {
+      kind: "behind",
+      count: 1,
+      total: 3,
+      from: "v1.3.2",
+      to: "v1.4.0",
+      updatable: true,
+    },
     category: "Planning",
     footMenu: null,
     selectionActive: false,
@@ -90,11 +100,17 @@ export const Deployed: Story = {};
 // An edited copy outranks the behind one: Update target would discard it.
 export const LocalEdits: Story = {
   args: {
-    rollup: rollup({ targetCount: 3, localEditsCount: 1 }),
+    rollup: rollup({
+      targetCount: 3,
+      localEditsCount: 1,
+      newerReleaseCount: 1,
+    }),
+    state: { kind: "local-edits", count: 1, total: 3 },
     deployments: [
       target("Claude Code", "v1.4.0", "up-to-date"),
       {
         ...target("Codex", "v1.3.2", "behind"),
+        bucket: "local-edits",
         edited: true,
         mark: skillMark("local-edits", "behind"),
       },
@@ -106,6 +122,7 @@ export const LocalEdits: Story = {
 export const NotDeployed: Story = {
   args: {
     rollup: rollup({}),
+    state: null,
     deployments: [],
     footItems: [{ label: "Deploy skill", onSelect: () => {} }],
   },
@@ -114,6 +131,7 @@ export const NotDeployed: Story = {
 export const PartialReach: Story = {
   args: {
     rollup: rollup({ targetCount: 1, pending: true }),
+    state: null,
     footItems: [{ label: "Deploy skill", onSelect: () => {} }],
     deployments: [target("Claude Code", "v1.4.0", "up-to-date")],
   },
@@ -123,6 +141,7 @@ export const PartialReach: Story = {
 export const SomeTargetsNotRead: Story = {
   args: {
     rollup: rollup({ targetCount: 1, unreadable: true }),
+    state: { kind: "up-to-date" },
     footItems: [{ label: "Deploy skill", onSelect: () => {} }],
     deployments: [target("Claude Code", "v1.4.0", "up-to-date")],
   },
