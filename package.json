@@ -22,6 +22,7 @@
     "cockpit:snapshot": "node scripts/cockpit-snapshot.mjs",
     "cockpit:paste": "node scripts/cockpit-paste.mjs",
     "cockpit:announcements": "node scripts/cockpit-announcements.mjs",
+    "motion:filmstrip": "node scripts/motion-filmstrip.mjs",
     "build": "pnpm -r build",
     "test": "node scripts/run-tests.mjs",
     "test:core": "node scripts/run-tests.mjs --project core",
