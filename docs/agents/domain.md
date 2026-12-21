@@ -4,7 +4,10 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root — the canonical glossary.
+- **`GLOSSARY.md`** at the repo root — the canonical glossary, about 9,500
+  words. Look each term up: `grep -oE '^\*\*[^*]+\*\*' GLOSSARY.md` lists every
+  term, and `grep -n -A2 '^\*\*<Term>\*\*' GLOSSARY.md` prints one entry with
+  its _Avoid_ line. Screen and control names sit under `## Screen names`.
 - **`docs/adr/`** — read ADRs that touch the area you're about to work in.
 
 New terms and decisions land there through the `/domain-modeling` skill.

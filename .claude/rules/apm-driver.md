@@ -25,6 +25,8 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 - Never guess apm behavior — read `docs/apm-behavior.md`, or measure it and
   record it there. If the installed apm version differs from that doc's
   header, run `docs/agents/apm-upgrade.md` before relying on either.
+- Read `docs/apm-behavior.md` by section: `grep -n '^## ' docs/apm-behavior.md`
+  lists them.
 - Build fixtures from real captures, never retyped; every capture command is
   recorded in `tests/fixtures/README.md`. Capture an install fixture only
   when no `GitHub API rate limit hit` line appears — that line belongs to

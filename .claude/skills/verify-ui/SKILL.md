@@ -10,58 +10,13 @@ is done when step 8's commit-body list names every screen, state, theme, width
 and zoom the change touches, and each state you could not reach.
 
 1. Start `pnpm smoke` in the background: this worktree's own ports, sandbox
-   config, connect gate.
-   - A first-run screen → stop here.
-   - A connected screen → `pnpm smoke:ready`; a deploy, Harness, Prompts or
-     category state → `--scenario <name>[,<name>]` (each scenario and what it
-     seeds: `pnpm smoke:ready --list`).
-   - `smoke:ready` waits up to 60 s for the cockpit and prints its URL: run it
-     straight after `pnpm smoke`, with no wait loop.
-   - A newer or older release after seeding → `pnpm smoke:release <tag>`.
-   - A dialog change → `pnpm smoke:dialogs`: it seeds, opens and screenshots
-     every dialog's first state in both themes; `--only "update target"`
-     tours only the dialogs whose tour name contains it. A busy state or a
-     Report still takes step 6's click-through.
-   - A state no scenario seeds, or a write's answer the dialog never asks
-     for → stub the route before the action, its body always read from a
-     file: `ab network route "<route glob>" --body "$(cat <file>.json)"`;
-     `ab network unroute` ends it. A write's real answer comes from the API:
-     after `--scenario global-folders`, `curl` a `POST /api/deploy/bulk` of
-     `code-review` to Global (headers `content-type: application/json` and
-     `origin: <cockpit URL>`) into the file, then route
-     `"**/api/deploy/bulk"`: code-review comes back refused while its
-     v1.1.0 copy stays in both folders. Name the state as stubbed in step 8.
-   - In smoke, `gh` reads reach GitHub and its pull-request writes stop in
-     the sandbox (`scripts/smoke-gh.mjs`), so a proposal opens no pull
-     request.
-   - Smoke's git pushes land in a local copy: press a write that pushes.
+   config, connect gate. Then bring the cockpit to the state the change shows
+   (**Reach a state**).
 2. Screenshot the changed UI with `agent-browser --session maestro-<worktree folder>`,
-   in each theme. Repeat it through a function, `ab(){ agent-browser --session
-   maestro-<worktree folder> "$@"; }`, never a variable. Switch theme with
-   `ab set media dark` or `ab set media light`. Read a region as text with
-   `pnpm cockpit:snapshot "<selector>" [path]`, never a bare `agent-browser snapshot`;
-   the open detail pane is `'aside[aria-label$=" detail"]'`.
-   Open a hover card with `pnpm cockpit:hover "<selector>"`: it hovers the
-   element and prints the open card's text; screenshot after it. Measure
-   alignment with `pnpm cockpit:boxes "<selector>" ["<selector>" …]`: one
-   call prints, per selector, every match's box and whether their left edges
-   line up, on the page the session has open (smoke or Storybook). Paste a
-   file into a field with `pnpm cockpit:paste "<selector>" <file>`; it prints
-   the field's value. Check a write's done sentence with
-   `pnpm cockpit:announcements start` before the press and
-   `pnpm cockpit:announcements` after it: each change of the status region,
-   with its time. Screen
-   paths: `packages/web/src/shell/screens.tsx`. Sort a column with the button inside its `th`; a click on
-   the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'`.
-   Scroll a region (a table, a dialog, the detail pane) only once its
-   content outgrows it: `ab eval` reads its `scrollHeight` above its
-   `clientHeight`; at 200% zoom pick the tallest dialog. Scroll with the
-   wheel over the region, `ab mouse move <x> <y>` then `ab mouse wheel <px>`
-   (`ab scroll` moves the window only), read `scrollTop` back, then
-   screenshot for the new pixel positions.
-   Take a state screenshot after its motion's duration has passed, or with
-   reduced motion emulated (`ab set media <theme> reduced-motion`), so a
-   half-faded element is never read as a bug.
+   in each theme (**Drive the browser**). Take a state screenshot after its
+   motion's duration has passed, or with reduced motion emulated
+   (`ab set media <theme> reduced-motion`), so a half-faded element is never
+   read as a bug.
 3. Screenshot every state the change touches (loading, empty, failure,
    disabled, selected, the longest realistic name) in the changed component's
    stories, in each theme. Add a missing state as a story (`frontend.md` →
@@ -86,3 +41,46 @@ and zoom the change touches, and each state you could not reach.
    body, list what the check covered: each screen, state, theme, width and zoom.
    Name each state you could not reach.
 9. Stop the run with `pnpm smoke:stop` and stop Storybook.
+
+## Reach a state
+
+| The change shows | After `pnpm smoke`, run |
+| --- | --- |
+| A first-run screen | Nothing more: stop here. |
+| A connected screen | `pnpm smoke:ready` |
+| A deploy, Harness, Prompts or category state | `pnpm smoke:ready --scenario <name>[,<name>]` (each scenario and what it seeds: `pnpm smoke:ready --list`) |
+| A newer or older release after seeding | `pnpm smoke:release <tag>` |
+| A dialog change | `pnpm smoke:dialogs`: it seeds, opens and screenshots every dialog's first state in both themes; `--only "update target"` tours only the dialogs whose tour name contains it. A busy state or a Report still takes step 6's click-through. |
+| A state no scenario seeds, or a write's answer the dialog never asks for | A stubbed route (below). Name the state as stubbed in step 8. |
+
+- `smoke:ready` waits up to 60 s for the cockpit and prints its URL: run it
+  straight after `pnpm smoke`, with no wait loop.
+- Stub the route before the action, its body always read from a file:
+  `ab network route "<route glob>" --body "$(cat <file>.json)"`;
+  `ab network unroute` ends it. A write's real answer comes from the API:
+  after `--scenario global-folders`, `curl` a `POST /api/deploy/bulk` of
+  `code-review` to Global (headers `content-type: application/json` and
+  `origin: <cockpit URL>`) into the file, then route
+  `"**/api/deploy/bulk"`: code-review comes back refused while its
+  v1.1.0 copy stays in both folders.
+- In smoke, `gh` reads reach GitHub and its pull-request writes stop in
+  the sandbox (`scripts/smoke-gh.mjs`), so a proposal opens no pull
+  request.
+- Smoke's git pushes land in a local copy: press a write that pushes.
+
+## Drive the browser
+
+Repeat the session through a function, never a variable:
+`ab(){ agent-browser --session maestro-<worktree folder> "$@"; }`.
+
+| To | Run |
+| --- | --- |
+| Switch theme | `ab set media dark` or `ab set media light` |
+| Read a region as text | `pnpm cockpit:snapshot "<selector>" [path]`, never a bare `agent-browser snapshot`; the open detail pane is `'aside[aria-label$=" detail"]'` |
+| Open a hover card | `pnpm cockpit:hover "<selector>"`: it hovers the element and prints the open card's text; screenshot after it |
+| Measure alignment | `pnpm cockpit:boxes "<selector>" ["<selector>" …]`: one call prints, per selector, every match's box and whether their left edges line up, on the page the session has open (smoke or Storybook) |
+| Paste a file into a field | `pnpm cockpit:paste "<selector>" <file>`; it prints the field's value |
+| Check a write's done sentence | `pnpm cockpit:announcements start` before the press and `pnpm cockpit:announcements` after it: each change of the status region, with its time |
+| Find a screen's path | `packages/web/src/shell/screens.tsx` |
+| Sort a column | The button inside its `th`; a click on the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'` |
+| Scroll a region (a table, a dialog, the detail pane) | Only once its content outgrows it: `ab eval` reads its `scrollHeight` above its `clientHeight`; at 200% zoom pick the tallest dialog. Scroll with the wheel over the region, `ab mouse move <x> <y>` then `ab mouse wheel <px>` (`ab scroll` moves the window only), read `scrollTop` back, then screenshot for the new pixel positions. |

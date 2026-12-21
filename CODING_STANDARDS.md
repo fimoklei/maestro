@@ -3,6 +3,9 @@
 - **TDD (`/tdd`) is blocking for code changes:** no Edit or Write to code
   without RED first. Docs-only changes are exempt.
 - **UI work is done after a browser check** (the `verify-ui` skill).
+- **A red lint or type check is fixed at its cause:** a new `biome-ignore`,
+  `@ts-expect-error`, `@ts-ignore` or `@ts-nocheck` needs the operator's yes,
+  and the handoff names it.
 
 ## Rule files by task
 
