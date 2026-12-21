@@ -60,6 +60,14 @@ export function tableFitReport(measurements) {
             `${where}: the detail pane covers the ${m.covered.join(", ")} columns`,
           ]
         : []),
+      ...((m.paneOverflow ?? 0) <= TOLERANCE_PX
+        ? []
+        : [
+            `${where}: the detail pane is ${Math.round(m.paneOverflow)}px wider than its panel`,
+          ]),
+      ...(m.outOfView?.length
+        ? [`${where}: ${m.outOfView.join(", ")} out of view`]
+        : []),
     ];
   });
   const uneven = measurements.flatMap((m) => {
@@ -109,6 +117,29 @@ async function measureScreens(screens, viewport) {
       })
       .map((th) => th.textContent.trim() || "checkbox");
   };
+  const paneFit = (pane) => {
+    const panel = pane
+      .closest("[data-pane-slot]")
+      .parentElement.getBoundingClientRect();
+    const outOfView = [
+      ...pane.querySelectorAll(
+        "button[aria-label^='Close'], button[aria-label^='Actions for']",
+      ),
+    ]
+      .filter((control) => {
+        const box = control.getBoundingClientRect();
+        return (
+          box.left < Math.max(panel.left, 0) - 1 ||
+          box.right > Math.min(panel.right, innerWidth) + 1 ||
+          box.bottom > innerHeight + 1
+        );
+      })
+      .map((control) => control.getAttribute("aria-label"));
+    return {
+      paneOverflow: pane.getBoundingClientRect().width - panel.width,
+      outOfView,
+    };
+  };
   const cutInBand = () => {
     const row = document.querySelector("main [data-band-row]");
     if (row === null) return [];
@@ -138,7 +169,9 @@ async function measureScreens(screens, viewport) {
       tableWidth: table.getBoundingClientRect().width,
       roomWidth: room.clientWidth,
       cut: cutInBand(),
-      ...(pane === null ? {} : { covered: coveredBy(table, pane) }),
+      ...(pane === null
+        ? {}
+        : { covered: coveredBy(table, pane), ...paneFit(pane) }),
     };
   };
   // A narrowed panel hides columns a render after it resizes, so read the
@@ -152,7 +185,8 @@ async function measureScreens(screens, viewport) {
       if (
         last?.tableWidth === now.tableWidth &&
         last.roomWidth === now.roomWidth &&
-        last.cut.join() === now.cut.join()
+        last.cut.join() === now.cut.join() &&
+        last.paneOverflow === now.paneOverflow
       )
         return now;
       last = now;
@@ -200,10 +234,12 @@ async function measureScreens(screens, viewport) {
     const bar = await barHeights(grid() ?? table);
     if (bar !== null) results.push({ screen, viewport, bar });
 
-    const opens = (grid() ?? table).querySelector(
-      "tbody tr[id].cursor-pointer",
-    );
-    if (opens === null) continue;
+    const nameLength = (row) =>
+      row.querySelector("[data-name]")?.textContent.length ?? 0;
+    const opens = [
+      ...(grid() ?? table).querySelectorAll("tbody tr[id].cursor-pointer"),
+    ].sort((a, b) => nameLength(b) - nameLength(a))[0];
+    if (opens === undefined) continue;
     opens.click();
     const pane = await until(
       () => document.querySelector("main aside[aria-label$=' detail']"),

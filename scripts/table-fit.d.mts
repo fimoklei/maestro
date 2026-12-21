@@ -8,6 +8,8 @@ export type TableMeasurement =
       cut?: string[];
       /** The shown columns an open detail pane lies over, by header. */
       covered?: string[];
+      paneOverflow?: number;
+      outOfView?: string[];
     }
   | { screen: string; viewport: number; bar: Record<string, number> }
   | { screen: string; viewport: number; rows: false }
