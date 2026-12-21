@@ -224,8 +224,15 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
     ]) {
       await expect(access(skillDir)).rejects.toThrow();
     }
-    const lock = await readFile(join(home, ".apm", "apm.lock.yaml"), "utf8");
-    expect(lock).toMatch(/^dependencies: \[\]$/m);
+    const emptiedLock = "dependencies: []";
+    const lock = await readFile(
+      join(home, ".apm", "apm.lock.yaml"),
+      "utf8",
+    ).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return emptiedLock;
+      throw error;
+    });
+    expect(lock.split("\n")).toContain(emptiedLock);
     expect(lock).not.toContain(HARNESS);
   });
 

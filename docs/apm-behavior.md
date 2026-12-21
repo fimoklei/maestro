@@ -799,8 +799,9 @@ entry went.
   `apm.yml` and `apm_modules/` removals — never the deployed files it is
   about to delete, even with `-v`. Fixture: `apm-uninstall-dry-run.txt`.
 - **The lockfile is emptied, not deleted, when the last dependency goes
-  (source, 0.40.3, `commands/uninstall/cli.py::_persist_uninstall_lockfile`,
-  #3188; not measured).** Up to 0.40.0 `apm.lock.yaml` disappeared. 0.40.3
+  (0.40.3, `commands/uninstall/cli.py::_persist_uninstall_lockfile`, #3188;
+  measured 2026-12-21, repo and `-g`, also over a 0.39.1 or 0.40.0
+  install).** Up to 0.40.0 `apm.lock.yaml` disappeared. 0.40.3
   writes it with no dependency instead, so an interrupted cleanup can retry
   and a teammate's pull keeps a baseline for the receipt cleanup
   (§ Lockfile). The writer always emits the `dependencies` and
@@ -808,8 +809,8 @@ entry went.
   holds `dependencies: []`. `apm.yml` keeps `apm: []`. Maestro reads
   `dependencies: []` and an absent lockfile alike as nothing deployed. The
   uninstall canary "removes the Harness from the folder CLAUDE_CONFIG_DIR
-  names" checks the emptied file. With `CI` set, the emptied lockfile makes
-  a bare `apm install` run `--frozen` (§ Deploy), but an install that names
+  names" accepts both, because CI also runs it on the floor. With `CI`
+  set, the emptied lockfile makes a bare `apm install` run `--frozen` (§ Deploy), but an install that names
   a package, as each of Maestro's does, never runs frozen (source,
   `install/service.py`, the frozen decision).
 
@@ -1198,8 +1199,7 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
 - The `pi` target's folders, the emptied-`.agents/` removal, the
   `__pycache__` prune and `apm list`: source-read on 0.40.3 only (§ Lockfile,
   § Content drift, § Global scope).
-- Source-read on 0.40.3 only: the emptied lockfile a last uninstall leaves
-  (§ Remove); the receipt cleanup (§ Lockfile); a project's own
+- Source-read on 0.40.3 only: the receipt cleanup (§ Lockfile); a project's own
   skill keeping a dependency's skill of the same name out, and `--skill`
   front-matter names (§ Root package); OpenCode's skills back in
   `~/.agents/skills` at `-g` (§ Lockfile); the `Retired <n> stale hook
