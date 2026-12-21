@@ -4,7 +4,6 @@ import { CATEGORY_FACT } from "../categories/categories-copy";
 import type { DeployedRollup } from "../inventory/deployed-rollup";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { type SkillState, skillStatus } from "../inventory/skill-status";
-import { TYPE_WORD } from "../inventory/type-filter";
 import {
   deletionWaits,
   waitingChangeCopy,
@@ -94,7 +93,6 @@ export function SkillDetailPane({
       onClose={onClose}
       getTriggerElement={getTriggerElement}
       facts={[
-        { label: "Type", value: TYPE_WORD[primitive.type] },
         status === null
           ? null
           : {

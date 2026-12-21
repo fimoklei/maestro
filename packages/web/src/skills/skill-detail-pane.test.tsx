@@ -51,6 +51,7 @@ function renderPane(overrides: {
   waiting?: WaitingChange | null;
   pending?: boolean;
   unreadable?: boolean;
+  category?: string | null;
   footItems?: FootItem[];
   targetItems?: ComponentProps["targetItems"];
   onClose?: () => void;
@@ -86,7 +87,7 @@ function renderPane(overrides: {
       onClose={overrides.onClose ?? (() => {})}
       getTriggerElement={overrides.getTriggerElement ?? (() => null)}
       listHeadingRef={null}
-      category={undefined}
+      category={overrides.category}
       footMenu={null}
     />,
     // The pending release sentence links the Harness screen.
@@ -129,7 +130,7 @@ describe("SkillDetailPane", () => {
   });
 
   // #1065: facts first, label beside value, then the description.
-  it("states Type and Targets as label/value rows, the description after them", () => {
+  it("states Targets as a label/value row, the description after it", () => {
     renderPane({
       deployments: [
         dep("Claude Code", "v1.0.0", "up-to-date"),
@@ -138,9 +139,10 @@ describe("SkillDetailPane", () => {
       ],
     });
 
-    expect(fact("Type")).toBe("Skill");
     expect(fact("Targets")).toBe("3");
-    const list = screen.getByText("Type").closest("dl") as HTMLElement;
+    const list = screen
+      .getByText("Targets", { selector: "dt" })
+      .closest("dl") as HTMLElement;
     expect(list).toHaveClass("grid-cols-[auto_1fr]");
     expect(
       list.compareDocumentPosition(
@@ -167,7 +169,7 @@ describe("SkillDetailPane", () => {
     expect(fact("Behind")).toBe("2 of 3");
   });
 
-  it("reads Type, Status, Stage, Change, Latest release, Targets and Behind while a merged change waits", () => {
+  it("reads seven facts for a deployed skill with a waiting change and a category", () => {
     renderPane({
       deployments: [
         dep("Claude Code", "v1.3.2", "behind"),
@@ -175,6 +177,7 @@ describe("SkillDetailPane", () => {
       ],
       behindCount: 1,
       latestRelease: "v1.4.0",
+      category: "Testing",
       waiting: {
         type: "skill",
         name: "tdd",
@@ -192,13 +195,13 @@ describe("SkillDetailPane", () => {
           term.nextElementSibling?.textContent,
         ]),
     ).toEqual([
-      ["Type", "Skill"],
       ["Status", "Behind"],
       ["Stage", "Pending release"],
       ["Change", "Edit"],
       ["Latest release", "v1.4.0"],
       ["Targets", "2"],
       ["Behind", "1 of 2"],
+      ["Category", "Testing"],
     ]);
   });
 
@@ -585,16 +588,5 @@ describe("SkillDetailPane", () => {
     expect(foot.textContent).toBe("Deploy skill");
     expect(within(pane()).queryByRole("combobox")).toBeNull();
     expect(within(pane()).queryByText(/In sync/)).toBeNull();
-  });
-
-  it("names the skill's type in its plain word", () => {
-    renderPane({});
-
-    expect(screen.getByText("Type").nextElementSibling).toHaveTextContent(
-      "Skill",
-    );
-    expect(screen.getByText("Type").nextElementSibling).not.toHaveClass(
-      "font-mono",
-    );
   });
 });

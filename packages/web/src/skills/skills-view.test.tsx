@@ -4,13 +4,14 @@ import type {
   ReleaseHead,
   RemovePreflightError,
 } from "@maestro/core";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
+import { INVENTORY_VIEWS } from "../inventory/inventory-views";
 import type { SkillState } from "../inventory/skill-status";
 import {
   chooseDeployTarget,
@@ -713,6 +714,17 @@ describe("SkillsView — band 2 facts", () => {
     expect(within(band2()).getByText("4 min ago")).toBeInTheDocument();
     // The count left band 1, which keeps the title alone.
     expect(screen.queryByText("2 skills")).not.toBeInTheDocument();
+  });
+
+  it("marks the Skills count with the icon the sidebar shows", () => {
+    stubPendingFetch();
+    renderView();
+    const sidebar = INVENTORY_VIEWS.find((view) => view.type === "skill");
+    const { container } = render(sidebar?.icon);
+
+    expect(
+      within(band2()).getByText("Skills").querySelector("svg")?.outerHTML,
+    ).toBe(container.innerHTML);
   });
 
   it("counts the skills a search leaves as X of N", async () => {

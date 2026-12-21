@@ -1,8 +1,9 @@
 import type { HarnessState, InventoryPrimitive } from "@maestro/core";
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { INVENTORY_VIEWS } from "../inventory/inventory-views";
 import {
   expectTooltipCause,
   floatHolding,
@@ -120,6 +121,16 @@ const factValue = (label: string) =>
   screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 
 describe("PromptsPanel", () => {
+  it("marks the Prompts count with the icon the sidebar shows", async () => {
+    stubApi([PR_REVIEW]);
+    renderPanel();
+    const sidebar = INVENTORY_VIEWS.find((view) => view.type === "prompt");
+    const { container } = render(sidebar?.icon);
+
+    const fact = await screen.findByText("Prompts", { selector: "dt" });
+    expect(fact.querySelector("svg")?.outerHTML).toBe(container.innerHTML);
+  });
+
   it("lists the released prompts by Name and Description, and no skill", async () => {
     stubApi([TDD, PR_REVIEW, STANDUP]);
     renderPanel();
