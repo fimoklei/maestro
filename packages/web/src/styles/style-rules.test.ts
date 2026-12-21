@@ -612,6 +612,25 @@ describe("named motions", () => {
     ).toBeNull();
   });
 
+  it("DESIGN.md names every motion with its token duration", () => {
+    const designMd = readFileSync(
+      resolve(SRC_DIR, "../../../DESIGN.md"),
+      "utf8",
+    );
+    const missing = moduleDurations.flatMap(([name, { enter, exit }]) => {
+      const timing = designMd.match(
+        new RegExp(`\\*\\*${name}\\*\\* \\(([^)]*)\\)`),
+      )?.[1];
+      const durations = exit === undefined ? [enter] : [enter, exit];
+      return timing !== undefined &&
+        durations.every((ms) => timing.includes(`${ms}ms`))
+        ? []
+        : [`${name} ${durations.map((ms) => `${ms}ms`).join("/")}`];
+    });
+
+    expect(missing).toEqual([]);
+  });
+
   it("the module lists all nine motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",

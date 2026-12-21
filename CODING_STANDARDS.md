@@ -27,8 +27,8 @@ not the shell, before starting the task.
 `git merge-base origin/main HEAD`, working tree included, so the diff holds
 only this branch's work. Review against this file and
 every rule file whose `paths:` matches a changed file. Cite the file and the rule. A commit that
-changes what `packages/web` renders and lists no browser check in its body is
-a finding (`verify-ui` skill).
+changes what `packages/web` renders is a finding when neither its body nor a
+later commit's body on the branch lists a browser check (`verify-ui` skill).
 
 **Reviewing a new refusal:** name the normal path that reaches it. A refusal
 the usual flow hits is a finding.
