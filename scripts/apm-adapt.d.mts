@@ -35,6 +35,8 @@ export function briefFor(
   env: Record<string, string | undefined>,
 ): string;
 
+export function openApmIssues(listed: unknown): string;
+
 export function pullBody(parts: {
   version: string;
   summary: string;

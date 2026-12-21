@@ -13,9 +13,8 @@ hypotheses, not facts.
   brief `.github/apm-agent-prompt.md`). It refreshes the fixtures, diffs the
   apm source from `sourceRead`, does steps 3 to 5 and opens one pull request
   with old against new per changed fixture; CI runs the tests on it. It runs
-  no command: the open-bug,
-  `CLAUDE_CONFIG_DIR` and upgrade-path measurements of step 5 stay with
-  whoever merges, and its summary names the issues.
+  no command: the open-bug and `CLAUDE_CONFIG_DIR` measurements of step 5 stay
+  with whoever merges, and its summary names the issues.
 - **By hand:** only when the agent's run failed, or for a measurement it could
   not make. Then follow every step below.
 
@@ -49,7 +48,10 @@ hypotheses, not facts.
    bookkeeping. Re-run any other README capture by hand from its recorded
    command and conditions, and set its mark.
    Then run the real-apm lanes: the canary tests, via
-   `scripts/run-apm-canary.sh`, and the integration suite. A failing lane is
+   `scripts/run-apm-canary.sh`, and the integration suite. Set
+   `MAESTRO_FLOOR_APM` to an apm binary of the `floor` version: the upgrade
+   canary installs with it, then installs and uninstalls with the new one, and
+   is skipped without it. A failing lane is
    the finding, not an obstacle — it marks a behavior change. The canaries are
    a gate: the upgrade is not done until they are green against the new
    version.
@@ -83,8 +85,6 @@ hypotheses, not facts.
    - ADR-0014: has the ref grammar or host gate changed?
    - `CLAUDE_CONFIG_DIR`: re-run the folder switch and the uninstall of
      #1872 and #1947; since 0.38.1 apm keeps the old copies and removes per folder.
-   - The upgrade path: install with the old apm, then install and uninstall
-     with the new one over that state.
    - Open bugs: re-measure every open issue whose title names an earlier apm
      version, in a sandbox `HOME`. Comment the result on the issue; close one
      the new version fixes, with that evidence, and rewrite the "What happens"

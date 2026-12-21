@@ -56,6 +56,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      issues: read
     steps:
       - name: Check out main's scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,6 +103,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/handover"
           node base/scripts/apm-adapt.mjs prepare "$RUNNER_TEMP/verdict/verdict.json" "$RUNNER_TEMP/captures" work "$RUNNER_TEMP/evidence.md"
 
+      - name: List the open issues that name an apm version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node base/scripts/apm-adapt.mjs issues "$RUNNER_TEMP/open-issues.md"
+
       - name: Diff the apm source
         id: source
         env:
@@ -128,6 +134,7 @@ jobs:
           VERSION: ${{ needs.find.outputs.version }}
           EVIDENCE: ${{ runner.temp }}/evidence.md
           SOURCE_DIFF: ${{ runner.temp }}/apm-source.diff
+          ISSUES: ${{ runner.temp }}/open-issues.md
           SUMMARY: ${{ runner.temp }}/handover/summary.md
           FROM: ${{ steps.source.outputs.from }}
         run: >-

@@ -88,6 +88,23 @@ describe("the apm agent workflow", () => {
     );
   });
 
+  it("lists the open apm issues before the agent starts, in a step without the model key", () => {
+    const list = step("agent", "List the open issues that name an apm version");
+    expect(list).toContain(
+      'node base/scripts/apm-adapt.mjs issues "$RUNNER_TEMP/open-issues.md"',
+    );
+    expect(list).not.toContain("secrets.");
+    expect(job("agent").indexOf(list)).toBeLessThan(
+      job("agent").indexOf("name: Adapt\n"),
+    );
+    expect(job("agent")).toMatch(
+      /permissions:\n\s+contents: read\n\s+actions: read\n\s+issues: read\n/,
+    );
+    expect(step("agent", "Adapt")).toContain(
+      "ISSUES: $" + "{{ runner.temp }}/open-issues.md",
+    );
+  });
+
   it("hands the agent its brief with every placeholder filled", () => {
     expect(step("agent", "Adapt")).toContain(
       'node ../base/scripts/apm-adapt.mjs brief ../base/.github/apm-agent-prompt.md > "$RUNNER_TEMP/brief.md" &&\n          claude -p "$(cat "$RUNNER_TEMP/brief.md")"',
