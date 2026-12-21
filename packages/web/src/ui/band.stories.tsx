@@ -29,19 +29,17 @@ const HARNESS: Band = {
       },
       icon: <GitHubMark />,
       machine: true,
-      drop: { rank: 2, belowRem: 48 },
+      rank: 2,
     },
     {
       label: "Release",
       value: "v1.4.0",
       icon: <Icon of={Tag} />,
       machine: true,
-      drop: { rank: 3, belowRem: 24 },
+      rank: 3,
     },
   ],
   summary: HARNESS_SUMMARY,
-  labelsBelowRem: 62,
-  countsBelowRem: 20,
   writing: false,
 };
 const withSummary = (summary: Partial<CountedSummary>): Band => ({

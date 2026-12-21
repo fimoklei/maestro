@@ -16,7 +16,7 @@ export type SearchBoxProps = {
   className: string;
 };
 
-/** A 32px search field, 15rem wide, that gives way down to 12rem before anything else in its row. */
+/** A 32px search field, 15rem wide, or an icon that opens it. */
 export function SearchBox({
   label,
   value,
@@ -34,14 +34,7 @@ export function SearchBox({
   }, [compact, open]);
 
   return (
-    <div
-      className={cn(
-        "relative",
-        // The vast shrink weight makes the box give way before its neighbours.
-        compact ? "flex-none" : "w-60 min-w-48 shrink-[100000]",
-        className,
-      )}
-    >
+    <div className={cn("relative flex-none", !compact && "w-60", className)}>
       {compact ? (
         <IconButton ref={opener} label={label} onClick={() => setOpen(true)}>
           <Icon of={Search} />

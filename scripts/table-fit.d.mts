@@ -5,6 +5,7 @@ export type TableMeasurement =
       detailOpen: boolean;
       tableWidth: number;
       roomWidth: number;
+      cut?: string[];
       /** The shown columns an open detail pane lies over, by header. */
       covered?: string[];
     }
@@ -12,7 +13,7 @@ export type TableMeasurement =
   | { screen: string; viewport: number; paneOpened: false };
 
 export interface TableFitReport {
-  /** One sentence per table wider than its scroll container, or under an open pane. */
+  /** One sentence per table that does not fit or band 2 that cuts a value. */
   failures: string[];
   /** Screens that showed no rows, so had no table to measure. */
   skipped: string[];

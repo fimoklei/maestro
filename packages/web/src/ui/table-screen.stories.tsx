@@ -94,8 +94,6 @@ function Screen({
                   healthy: "Ready",
                   counts: [],
                 },
-                labelsBelowRem: 0,
-                countsBelowRem: 0,
                 writing: false,
               }
             : undefined

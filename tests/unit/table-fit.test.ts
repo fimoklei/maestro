@@ -69,6 +69,17 @@ describe("tableFitReport", () => {
     ]);
   });
 
+  it("names each band 2 value that is cut", () => {
+    expect(
+      tableFitReport([{ ...fits, viewport: 390, cut: ["v2.0.0", "3"] }])
+        .failures,
+    ).toEqual(["Skills, viewport 390px: band 2 cuts v2.0.0, 3"]);
+  });
+
+  it("passes a band 2 that shows every value whole", () => {
+    expect(tableFitReport([{ ...fits, cut: [] }]).failures).toEqual([]);
+  });
+
   it("skips a screen that showed no rows to measure", () => {
     expect(
       tableFitReport([
