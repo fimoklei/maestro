@@ -80,6 +80,39 @@ describe("tableFitReport", () => {
     expect(tableFitReport([{ ...fits, cut: [] }]).failures).toEqual([]);
   });
 
+  it("names how far an open detail pane leaves its panel", () => {
+    expect(
+      tableFitReport([
+        { ...fits, viewport: 390, detailOpen: true, paneOverflow: 123.4 },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 390px: the detail pane is 123px wider than its panel",
+    ]);
+  });
+
+  it("passes a detail pane inside its panel, sub-pixel rounding aside", () => {
+    expect(
+      tableFitReport([
+        { ...fits, detailOpen: true, paneOverflow: 0.6, outOfView: [] },
+      ]).failures,
+    ).toEqual([]);
+  });
+
+  it("names each control of an open detail pane that is out of view", () => {
+    expect(
+      tableFitReport([
+        {
+          ...fits,
+          viewport: 390,
+          detailOpen: true,
+          outOfView: ["Close diagnose detail", "Actions for diagnose"],
+        },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 390px: Close diagnose detail, Actions for diagnose out of view",
+    ]);
+  });
+
   it("skips a screen that showed no rows to measure", () => {
     expect(
       tableFitReport([

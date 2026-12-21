@@ -2,6 +2,13 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ComponentProps, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fakeTimeouts,
+  hoverOpen,
+  measureAs,
+  passTime,
+  shownTooltip,
+} from "../test-utils";
 import { DetailPane, DetailPaneSlot, type PaneNotice } from "./detail-pane";
 import { named, phrase } from "./phrase";
 
@@ -216,6 +223,58 @@ function Screen({ onClose = () => {} }: { onClose?: () => void }) {
     </>
   );
 }
+
+describe("DetailPane heading", () => {
+  const NAME = "keep-release-notes-in-step-with-every-deployed-skill";
+  const tooltip = () => screen.queryByRole("tooltip", { hidden: true });
+  const open = () => renderPane({ title: NAME });
+  const name = () => screen.getByText(NAME);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("gives a shortened name in full on hover", async () => {
+    measureAs(300, 100);
+    open();
+
+    await hoverOpen(name());
+
+    expect(await shownTooltip()).toHaveTextContent(NAME);
+  });
+
+  it("gives a shortened name in full on Tab focus, not as the pane opens", async () => {
+    measureAs(300, 100);
+    fakeTimeouts();
+    open();
+    passTime(500);
+    expect(screen.getByRole("heading", { level: 2, name: NAME })).toHaveFocus();
+    expect(tooltip()).toBeNull();
+
+    const text = name();
+    await userEvent.tab();
+
+    expect(text).toHaveFocus();
+    expect(await shownTooltip()).toHaveTextContent(NAME);
+  });
+
+  it("adds no tooltip and no Tab stop to a name that fits", async () => {
+    measureAs(100, 100);
+    fakeTimeouts();
+    open();
+
+    await userEvent.hover(name());
+    passTime(500);
+    expect(tooltip()).toBeNull();
+
+    await userEvent.tab();
+
+    expect(
+      screen.getByRole("button", { name: `Close ${NAME} detail` }),
+    ).toHaveFocus();
+  });
+});
 
 describe("DetailPane slots", () => {
   it("renders facts, paragraph, notice and sub-list in that order", () => {

@@ -463,7 +463,7 @@
   "packages/web/src/ui/data-table-check.tsx": 7,
   "packages/web/src/ui/data-table-copy.ts": 1,
   "packages/web/src/ui/data-table-name.stories.tsx": 2,
-  "packages/web/src/ui/data-table-name.tsx": 3,
+  "packages/web/src/ui/data-table-name.tsx": 2,
   "packages/web/src/ui/data-table-sub-row.tsx": 6,
   "packages/web/src/ui/data-table.stories.tsx": 3,
   "packages/web/src/ui/data-table.test.tsx": 17,
