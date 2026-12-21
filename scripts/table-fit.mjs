@@ -24,7 +24,9 @@ const TOLERANCE_PX = 1;
  * that showed no rows: an empty screen has no table to measure.
  */
 export function tableFitReport(measurements) {
-  const measured = measurements.filter((m) => m.rows !== false);
+  const measured = measurements.filter(
+    (m) => m.rows !== false && m.bar === undefined,
+  );
   const skipped = [
     ...new Set(
       measurements.filter((m) => m.rows === false).map((m) => m.screen),
@@ -60,7 +62,15 @@ export function tableFitReport(measurements) {
         : []),
     ];
   });
-  return { failures, skipped };
+  const uneven = measurements.flatMap((m) => {
+    const buttons = Object.entries(m.bar ?? {});
+    if (new Set(buttons.map(([, height]) => height)).size <= 1) return [];
+    const heights = buttons.map(([name, height]) => `${name} ${height}px`);
+    return [
+      `${m.screen}, viewport ${m.viewport}px: the selection bar's buttons differ in height: ${heights.join(", ")}`,
+    ];
+  });
+  return { failures: [...failures, ...uneven], skipped };
 }
 
 // Runs inside the page, so it may use nothing from this module's scope.
@@ -150,6 +160,28 @@ async function measureScreens(screens, viewport) {
     return last;
   };
 
+  const barHeights = async (table) => {
+    const box = table.querySelector(
+      "tbody tr[id] [role=checkbox]:not([aria-disabled=true])",
+    );
+    if (box === null) return null;
+    box.click();
+    const bar = await until(
+      () => document.querySelector("main fieldset[data-motion='float-in']"),
+      5_000,
+    );
+    if (bar === null) return null;
+    await settle();
+    const heights = Object.fromEntries(
+      [...bar.querySelectorAll("button")].map((button) => [
+        button.textContent.trim() || button.getAttribute("aria-label"),
+        button.offsetHeight,
+      ]),
+    );
+    bar.querySelector("button[aria-label='Clear selection']").click();
+    return heights;
+  };
+
   const results = [];
   for (const { screen, path } of screens) {
     history.pushState(null, "", path);
@@ -165,6 +197,8 @@ async function measureScreens(screens, viewport) {
       viewport,
       ...(await steadyWidths(() => grid() ?? table, false)),
     });
+    const bar = await barHeights(grid() ?? table);
+    if (bar !== null) results.push({ screen, viewport, bar });
 
     const opens = (grid() ?? table).querySelector(
       "tbody tr[id].cursor-pointer",
@@ -226,7 +260,14 @@ export function checkTableFit({ webOrigin, session }) {
     }
   }
   return {
-    measured: measurements.filter((m) => m.rows !== false).length,
+    measured: measurements.filter(
+      (m) => m.rows !== false && m.bar === undefined,
+    ).length,
+    bars: [
+      ...new Set(
+        measurements.filter((m) => m.bar !== undefined).map((m) => m.screen),
+      ),
+    ],
     ...tableFitReport(measurements),
   };
 }

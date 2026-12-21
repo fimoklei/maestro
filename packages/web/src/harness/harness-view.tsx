@@ -423,7 +423,6 @@ export function HarnessView({
           >
             <GatedButton
               variant="primary"
-              size="sm"
               label={PROPOSE_CHANGES}
               unavailable={null}
               onClick={() =>

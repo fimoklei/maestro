@@ -80,6 +80,34 @@ describe("tableFitReport", () => {
     expect(tableFitReport([{ ...fits, cut: [] }]).failures).toEqual([]);
   });
 
+  it("names the height of each button in a selection bar that has two", () => {
+    expect(
+      tableFitReport([
+        fits,
+        {
+          screen: "Skills",
+          viewport: 390,
+          bar: { "Deploy skills": 24, "Set category": 32 },
+        },
+      ]).failures,
+    ).toEqual([
+      "Skills, viewport 390px: the selection bar's buttons differ in height: Deploy skills 24px, Set category 32px",
+    ]);
+  });
+
+  it("passes a selection bar whose buttons share one height", () => {
+    expect(
+      tableFitReport([
+        fits,
+        {
+          screen: "Skills",
+          viewport: 390,
+          bar: { "Deploy skills": 32, "Set category": 32 },
+        },
+      ]).failures,
+    ).toEqual([]);
+  });
+
   it("skips a screen that showed no rows to measure", () => {
     expect(
       tableFitReport([
