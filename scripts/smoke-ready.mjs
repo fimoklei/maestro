@@ -284,7 +284,7 @@ function check(repoRoot) {
   for (const failure of fit.failures) console.error(`[smoke:check] ${failure}`);
   if (fit.failures.length > 0) process.exit(1);
   console.log(
-    `[smoke:check] every table fits its scroll container and band 2 shows each value whole (${fit.measured} measurements).`,
+    `[smoke:check] every table fits its scroll container, band 2 shows each value whole and an open pane stays in its panel (${fit.measured} measurements).`,
   );
 }
 
