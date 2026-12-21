@@ -57,6 +57,13 @@ function renderTable(
   );
 }
 
+const styledColumns = createDataTableColumns<Fruit>((helper) => [
+  helper.accessor("colour", {
+    header: "Colour",
+    meta: { className: "text-gray-12", align: "end" },
+  }),
+]);
+
 const unfolded = { collapsed: new Set<string>(), onToggle: () => {} };
 
 // The fold state lives with the caller; this host keeps it as a screen does.
@@ -112,6 +119,18 @@ function bodyNames(): string[] {
 }
 
 describe("DataTable", () => {
+  it("keeps a column's value styling off its header, not its alignment", () => {
+    renderTable({ columns: styledColumns });
+
+    const header = screen.getByRole("columnheader", { name: "Colour" });
+    expect(header).toHaveClass("text-gray-11", "text-right");
+    expect(header).not.toHaveClass("text-gray-12");
+    expect(screen.getByRole("gridcell", { name: "green" })).toHaveClass(
+      "text-gray-12",
+      "text-right",
+    );
+  });
+
   it("renders a named grid with one row per item under its column headers", () => {
     renderTable();
 

@@ -5,7 +5,7 @@ import type {
 } from "@maestro/core";
 import type { PromptPart } from "@maestro/core/prompt-file";
 import { useMutation } from "@tanstack/react-query";
-import { MessageSquare, Table2, Tag } from "lucide-react";
+import { Table2, Tag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { categoryView } from "../categories/category-view";
 import { SetCategoryBarAction } from "../categories/set-category-bar-action";
@@ -21,6 +21,7 @@ import {
   deleteItem,
   inClone,
 } from "../inventory/clone-reading";
+import { inventoryIconFor } from "../inventory/inventory-views";
 import { PaneDeletion } from "../inventory/pane-deletion";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
@@ -350,7 +351,7 @@ export function PromptsView({
               : [
                   {
                     label: PROMPTS_FACT,
-                    icon: <Icon of={MessageSquare} />,
+                    icon: inventoryIconFor("prompt"),
                     value: promptsFactValue(shownCount, all.length),
                     machine: false,
                     drop: PROMPTS_DROP,

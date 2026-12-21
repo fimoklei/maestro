@@ -3,7 +3,7 @@ import type {
   InventorySkill,
   WaitingChange,
 } from "@maestro/core";
-import { Puzzle, Table2, Tag } from "lucide-react";
+import { Table2, Tag } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { categoryView } from "../categories/category-view";
 import { SetCategoryBarAction } from "../categories/set-category-bar-action";
@@ -17,6 +17,7 @@ import {
   type DeploymentTarget,
   rollUpDeployment,
 } from "../inventory/deployed-rollup";
+import { inventoryIconFor } from "../inventory/inventory-views";
 import {
   type SkillDeployment,
   skillDeployments,
@@ -343,7 +344,7 @@ export function SkillsView({
             : [
                 {
                   label: SKILLS_FACT,
-                  icon: <Icon of={Puzzle} />,
+                  icon: inventoryIconFor("skill"),
                   value: skillsFactValue(shownNames.length, all.length),
                   machine: false,
                   drop: SKILLS_DROP,
