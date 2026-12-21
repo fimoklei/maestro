@@ -8,18 +8,19 @@ export const reachCardContent = (
   row: SkillRow,
 ): DataTableCardContent | null => {
   if (row.status === null) return null;
+  const deletionCopy =
+    row.waiting?.change === "deletion"
+      ? waitingChangeCopy(row, row.waiting)
+      : null;
   const reach = (
     <ReachCard
       key="reach"
       count={row.targets ?? 0}
       deployments={row.deployments}
+      state={deletionCopy === null ? row.state : null}
       unreadable={row.unreadable}
     />
   );
-  const deletionCopy =
-    row.waiting?.change === "deletion"
-      ? waitingChangeCopy(row, row.waiting)
-      : null;
   return {
     reading: row.status,
     body:

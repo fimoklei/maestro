@@ -25,7 +25,7 @@
   "packages/web/src/skills/bulk-deploy-action.tsx": 4,
   "packages/web/src/skills/bulk-remove-dialog.tsx": 3,
   "packages/web/src/skills/bulk-remove-report-view.ts": 5,
-  "packages/web/src/skills/skill-detail-pane.tsx": 3,
+  "packages/web/src/skills/skill-detail-pane.tsx": 2,
   "packages/web/src/skills/skills-columns.tsx": 7,
   "packages/web/src/ui/detail-pane.tsx": 1,
   "packages/web/src/ui/logo.tsx": 1,

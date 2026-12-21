@@ -1,5 +1,5 @@
 import type { InventoryPrimitive } from "@maestro/core";
-import { MessageSquare, Sparkles } from "lucide-react";
+import { MessageSquare, Puzzle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Icon } from "../ui/icon";
 import type { NoticeContent } from "../ui/notice";
@@ -27,7 +27,7 @@ const VIEW_OF: {
     type: "skill",
     segment: "skills",
     name: "Skills",
-    icon: <Icon of={Sparkles} />,
+    icon: <Icon of={Puzzle} />,
   },
   prompt: {
     type: "prompt",
@@ -41,6 +41,9 @@ export const INVENTORY_VIEWS: readonly InventoryView[] = Object.values(VIEW_OF);
 
 /** Where a bare `/inventory`, an unknown segment or a new connection lands. */
 export const FIRST_INVENTORY_VIEW: InventoryView = VIEW_OF.skill;
+
+export const inventoryIconFor = (type: InventoryPrimitive["type"]): ReactNode =>
+  VIEW_OF[type].icon;
 
 /** The route of the view that shows a primitive type. */
 export const inventoryPathFor = (type: InventoryPrimitive["type"]): string =>

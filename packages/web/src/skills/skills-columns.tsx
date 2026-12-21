@@ -4,7 +4,7 @@ import {
   CATEGORY_COLUMN_META,
 } from "../categories/category-view";
 import type { SkillDeployment } from "../inventory/skill-deployments";
-import { inventoryRank } from "../inventory/skill-status";
+import { inventoryRank, type SkillState } from "../inventory/skill-status";
 import { createDataTableColumns } from "../ui/data-table";
 import { NoValue } from "../ui/no-value";
 import { RowMenu } from "../ui/row-menu";
@@ -24,6 +24,7 @@ export type SkillRow = InventorySkill & {
   targets: number | null;
   /** What the hover card expands the Status and Targets cells into. */
   deployments: SkillDeployment[];
+  state: SkillState | null;
   unreadable: boolean;
   /** Null for none; undefined while the categories are unread. */
   category: string | null | undefined;

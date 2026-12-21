@@ -18,7 +18,7 @@ const columns = createDataTableColumns<Repo>((helper) => [
     cell: ({ row }) => (
       <StatusBadge reading={row.original.status} busy={false} />
     ),
-    meta: { className: "w-50" },
+    meta: { width: 50 },
   }),
 ]);
 

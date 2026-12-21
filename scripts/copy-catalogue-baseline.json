@@ -88,7 +88,7 @@
   "packages/web/src/skills/skills-panel.test.tsx": 3,
   "packages/web/src/skills/skills-proposed-deletion.test.tsx": 3,
   "packages/web/src/skills/skills-set-category.test.tsx": 1,
-  "packages/web/src/skills/skills-view.test.tsx": 14,
+  "packages/web/src/skills/skills-view.test.tsx": 12,
   "packages/web/src/table-screen-contract.test.tsx": 3,
   "packages/web/src/ui/category-menu.test.tsx": 2,
   "packages/web/src/ui/data-table-row-menu.test.tsx": 4,
