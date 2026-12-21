@@ -281,10 +281,13 @@ function check(repoRoot) {
     console.log(
       `[smoke:check] no rows, so not measured: ${fit.skipped.join(", ")}.`,
     );
+  console.log(
+    `[smoke:check] selection bar measured on: ${fit.bars.join(", ") || "no screen"}.`,
+  );
   for (const failure of fit.failures) console.error(`[smoke:check] ${failure}`);
   if (fit.failures.length > 0) process.exit(1);
   console.log(
-    `[smoke:check] every table fits its scroll container, band 2 shows each value whole and an open pane stays in its panel (${fit.measured} measurements).`,
+    `[smoke:check] every table fits its scroll container, band 2 shows each value whole, an open pane stays in its panel and the selection bar's buttons share one height (${fit.measured} measurements).`,
   );
 }
 

@@ -9,11 +9,7 @@ const meta = {
   args: {
     count: 3,
     onClear: () => {},
-    children: (
-      <Button variant="primary" size="sm">
-        Deploy skills
-      </Button>
-    ),
+    children: <Button variant="primary">Deploy skills</Button>,
   },
   decorators: [
     (Story) => (
@@ -32,3 +28,22 @@ export const Default: Story = {};
 
 // Some chosen rows are off screen: the bar says how many.
 export const HiddenByTheFilter: Story = { args: { hiddenCount: 1 } };
+
+export const TwoRows: Story = {
+  args: {
+    hiddenCount: 1,
+    children: (
+      <>
+        <Button variant="primary">Deploy skills</Button>
+        <Button variant="quiet">Set category</Button>
+      </>
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 372 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

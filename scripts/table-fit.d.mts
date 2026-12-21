@@ -11,6 +11,7 @@ export type TableMeasurement =
       paneOverflow?: number;
       outOfView?: string[];
     }
+  | { screen: string; viewport: number; bar: Record<string, number> }
   | { screen: string; viewport: number; rows: false }
   | { screen: string; viewport: number; paneOpened: false };
 
@@ -28,4 +29,4 @@ export function tableFitReport(
 export function checkTableFit(input: {
   webOrigin: string;
   session: string;
-}): TableFitReport & { measured: number };
+}): TableFitReport & { measured: number; bars: string[] };
