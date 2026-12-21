@@ -42,10 +42,12 @@ that repeats gets a check in the same change.
 - Designing a screen, dialog or use case → read `.claude/rules/design.md`
   whole. Drafting user-facing copy, in code, a spec, a ticket or a grill
   option → `.claude/rules/copy.md`; follow its Write a screen steps.
-- Where code lives → `docs/agents/codebase-map.md`. Before measuring anything
+- Where code lives, and which file to start a new dialog, screen, route or
+  copy module from → `docs/agents/codebase-map.md`. Before measuring anything
   → `docs/research/`; `head -n1 docs/research/*.md` lists each note's
-  question. Domain terms → `GLOSSARY.md`; decisions → `docs/adr/`
-  (`docs/agents/domain.md`). Read `LEARNINGS.md` at session start.
+  question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
+  `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
+  at session start.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Committing → `workflow-commit`. Shipping → `workflow-ship`. Publishing an

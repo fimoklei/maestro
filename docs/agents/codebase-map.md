@@ -71,3 +71,18 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
     target path.
 - **Error code** → status: `packages/server/src/error-responses.ts`; → sentence:
   `packages/web/src/<feature>/notice-copy.ts`, keyed by the same code.
+
+## Start from
+
+Copy the nearest example below; the contract tests above check the result.
+
+| To add | Start from |
+| --- | --- |
+| A confirm dialog | `packages/web/src/registry/unregister-dialog.tsx`, its story `packages/web/src/registry/unregister-dialog.stories.tsx` and its opener `packages/web/src/registry/unregister-repository-action.tsx` |
+| A dialog with a field | `packages/web/src/settings/add-category-dialog.tsx` and its opener `packages/web/src/settings/add-category-action.tsx` |
+| A table screen | `packages/web/src/registry/repositories-view.tsx` with `packages/web/src/registry/repositories-columns.tsx` |
+| A copy module | `packages/web/src/inventory/waiting-change-copy.ts`, its sibling test `packages/web/src/inventory/waiting-change-copy.test.ts` and its catalogue `packages/web/src/inventory/waiting-change-copy.copy.md` |
+| A read route | `packages/server/src/routes/inventory-routes.ts` |
+| A write route with refusals | `packages/server/src/routes/category-routes.ts` |
+| A smoke scenario | the `SCENARIOS` list in `scripts/smoke-scenarios.mjs` |
+| A guard or a contract test | `CODING_STANDARDS.md` → Adding a rule names the models |

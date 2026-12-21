@@ -45,7 +45,8 @@ core↔server↔web boundary (a type copied into `web` instead of imported).
 
 ### 2. Read and cluster
 Read each group. For a large tree, dispatch **one** subagent per package
-(standing consent covers a single wide read per package; never more than three).
+(standing consent covers a single wide read per package; never more than
+three), each with `model: "opus"`.
 Each reader returns candidate clusters, not prose: a list of
 `{ abstraction, locations[], why-same, what-differs }`.
 
