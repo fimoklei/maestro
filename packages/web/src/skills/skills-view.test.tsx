@@ -27,6 +27,7 @@ import {
   rowNamed,
   searchMarks,
   sentence,
+  stubBandWidths,
   stubResizeObserver,
 } from "../test-utils";
 import { plainText } from "../ui/phrase";
@@ -690,11 +691,12 @@ describe("SkillsView — band 2 facts", () => {
     );
   // Each fact as `label value`, in reading order.
   const facts = () =>
-    Array.from(
-      band2().querySelectorAll("dl > div"),
-      (fact) =>
-        `${fact.querySelector("dt")?.textContent} ${fact.querySelector("dd")?.textContent}`,
-    );
+    Array.from(band2().querySelectorAll("dl > div"))
+      .filter((fact) => !fact.closest("[inert]"))
+      .map(
+        (fact) =>
+          `${fact.querySelector("dt")?.textContent} ${fact.querySelector("dd")?.textContent}`,
+      );
   const NOW = new Date("2026-10-10T12:00:00.000Z");
   const minutesAgo = (minutes: number) => NOW.getTime() - minutes * 60_000;
 
@@ -759,19 +761,29 @@ describe("SkillsView — band 2 facts", () => {
 
   it("drops Origin, then Release, then Skills on a narrow band; Read stays", () => {
     stubPendingFetch();
+    stubBandWidths({
+      dot: 10,
+      status: 60,
+      separator: 1,
+      controls: 30,
+      "fact-labelled": 100,
+      "fact-bare": 100,
+      "search-field": 240,
+      "search-icon": 32,
+    });
     const reportWidth = stubResizeObserver();
     renderView();
     const labels = () => facts().map((fact) => fact.split(" ")[0]);
 
-    act(() => reportWidth(70 * 16));
+    act(() => reportWidth(700));
     expect(labels()).toEqual(["Origin", "Release", "Skills"]);
-    act(() => reportWidth(50 * 16));
+    act(() => reportWidth(550));
     expect(labels()).toEqual(["Release", "Skills"]);
-    act(() => reportWidth(35 * 16));
+    act(() => reportWidth(450));
     expect(labels()).toEqual(["Skills"]);
-    act(() => reportWidth(30 * 16));
+    act(() => reportWidth(400));
     expect(labels()).toEqual([]);
-    expect(within(band2()).getByText("Not read yet")).toBeInTheDocument();
+    expect(within(band2()).getAllByText("Not read yet")[0]).toBeInTheDocument();
   });
 
   describe("Read", () => {

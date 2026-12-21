@@ -25,8 +25,6 @@ const band = (outcome: "fetched" | null): Band => ({
     counts: [],
   },
   facts: [],
-  labelsBelowRem: 0,
-  countsBelowRem: 0,
   writing: false,
 });
 

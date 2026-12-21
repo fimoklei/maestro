@@ -368,6 +368,18 @@ export function stubResizeObserver(): (px: number) => void {
   };
 }
 
+export function stubBandWidths(widths: Record<string, number>): void {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      const part = this.getAttribute("data-measure");
+      const fact = this.getAttribute("data-fact");
+      return {
+        width: widths[`${part}:${fact}`] ?? widths[`${part}`] ?? 0,
+      } as DOMRect;
+    },
+  );
+}
+
 type ReadyView = Extract<DeployedView, { status: "ready" }>;
 
 /** A deploy-state read that answered: nothing skipped, no single release. */

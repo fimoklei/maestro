@@ -195,8 +195,6 @@ function CountRollReference() {
             ],
           },
           facts: [],
-          labelsBelowRem: 0,
-          countsBelowRem: 0,
           writing: false,
         }}
       >
@@ -284,8 +282,6 @@ function WritePulseReference() {
             counts: [{ word: "Behind", count: 2, family: "attention" }],
           },
           facts: [],
-          labelsBelowRem: 0,
-          countsBelowRem: 0,
           writing: true,
         }}
       >
@@ -559,8 +555,6 @@ function PressReference() {
             ],
           },
           facts: [],
-          labelsBelowRem: 0,
-          countsBelowRem: 0,
           writing: false,
         }}
       >

@@ -25,6 +25,7 @@ import { inventoryIconFor } from "../inventory/inventory-views";
 import { PaneDeletion } from "../inventory/pane-deletion";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
+import { ofTotal } from "../skills/skills-copy";
 import {
   NOT_RELEASED_YET,
   ORIGIN_FACT,
@@ -59,14 +60,6 @@ import { type ReadFailure, useTableScreen } from "../ui/use-table-screen";
 import { useViewOptions } from "../ui/use-view-options";
 import { useWriteAction, type WriteResult } from "../ui/use-write-action";
 import { PromptDetailPane } from "./prompt-detail-pane";
-import {
-  COUNTS_BELOW_REM,
-  LABELS_BELOW_REM,
-  ORIGIN_DROP,
-  PROMPTS_DROP,
-  RELEASED_DROP,
-  SEARCH_ICON_BELOW_REM,
-} from "./prompts-band";
 import {
   DISPLAY_OPTIONS,
   type PromptItem,
@@ -333,7 +326,7 @@ export function PromptsView({
                         : originName(harness.origin),
                     github: harness?.github,
                     machine: harness !== null,
-                    drop: ORIGIN_DROP,
+                    rank: 1 as const,
                   },
                   {
                     label: RELEASE_FACT,
@@ -343,7 +336,7 @@ export function PromptsView({
                         ? UNKNOWN_FACT_VALUE
                         : (harness.latestRelease ?? NOT_RELEASED_YET),
                     machine: harness?.latestRelease != null,
-                    drop: RELEASED_DROP,
+                    rank: 2 as const,
                   },
                 ]),
             ...(prompts === undefined
@@ -353,8 +346,9 @@ export function PromptsView({
                     label: PROMPTS_FACT,
                     icon: inventoryIconFor("prompt"),
                     value: promptsFactValue(shownCount, all.length),
+                    widest: ofTotal(all.length, all.length),
                     machine: false,
-                    drop: PROMPTS_DROP,
+                    rank: 3 as const,
                   },
                 ]),
           ],
@@ -363,10 +357,7 @@ export function PromptsView({
             label: SEARCH_LABEL,
             value: query,
             onChange: setQuery,
-            iconBelowRem: SEARCH_ICON_BELOW_REM,
           },
-          labelsBelowRem: LABELS_BELOW_REM,
-          countsBelowRem: COUNTS_BELOW_REM,
           writing: false,
         }}
         rereading={screen.reading}

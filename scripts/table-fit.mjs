@@ -1,19 +1,19 @@
 // Measures, in a real browser, whether each table screen's table fits its
-// panel at a few widths, with and without a detail pane open, and that an
-// open pane covers none of its shown columns. happy-dom measures nothing, so
-// only a browser can prove a table fits.
+// panel at a few widths, with and without a detail pane open, and that band 2
+// and an open pane hide nothing. happy-dom measures nothing.
 import { execFileSync } from "node:child_process";
 
 const TABLE_SCREENS = [
   { screen: "Deploy-state", path: "/" },
   { screen: "Skills", path: "/inventory/skills" },
+  { screen: "Prompts", path: "/inventory/prompts" },
   { screen: "Harness", path: "/harness" },
   { screen: "Repositories", path: "/repositories" },
 ];
 
 // 1440 is roomy; 1104 is the widest the pane once floated at; 1024 folds the
-// sidebar; 900 is the narrow check of #1456; 440 leaves a panel under 28rem.
-const VIEWPORTS = [1440, 1104, 1024, 900, 768, 440];
+// sidebar; 900 is the narrow check of #1456; 390 is a phone.
+const VIEWPORTS = [1440, 1360, 1104, 1024, 1000, 900, 768, 720, 440, 390];
 const VIEWPORT_HEIGHT = 900;
 
 // Sub-pixel layout can leave a fitting table a fraction wider than its room.
@@ -52,6 +52,7 @@ export function tableFitReport(measurements) {
         : [
             `${where}: the table is ${overflow}px wider than its ${m.roomWidth}px scroll container`,
           ]),
+      ...(m.cut?.length ? [`${where}: band 2 cuts ${m.cut.join(", ")}`] : []),
       ...(m.covered?.length
         ? [
             `${where}: the detail pane covers the ${m.covered.join(", ")} columns`,
@@ -98,6 +99,23 @@ async function measureScreens(screens, viewport) {
       })
       .map((th) => th.textContent.trim() || "checkbox");
   };
+  const cutInBand = () => {
+    const row = document.querySelector("main [data-band-row]");
+    if (row === null) return [];
+    const edge = row.getBoundingClientRect().right + 1;
+    const cut = [
+      ...row.querySelectorAll("dd, [data-word], [data-count], [data-age]"),
+    ]
+      .filter((value) => !value.closest("[inert], .sr-only"))
+      .filter(
+        (value) =>
+          value.getBoundingClientRect().right > edge ||
+          (value.clientWidth > 0 && value.scrollWidth > value.clientWidth + 1),
+      )
+      .map((value) => value.textContent.trim());
+    const over = row.scrollWidth - row.clientWidth;
+    return over > 1 ? [...cut, `its own row by ${over}px`] : cut;
+  };
   const widths = (table, detailOpen) => {
     let room = table.parentElement;
     while (room && getComputedStyle(room).overflowX === "visible")
@@ -109,6 +127,7 @@ async function measureScreens(screens, viewport) {
       detailOpen,
       tableWidth: table.getBoundingClientRect().width,
       roomWidth: room.clientWidth,
+      cut: cutInBand(),
       ...(pane === null ? {} : { covered: coveredBy(table, pane) }),
     };
   };
@@ -122,7 +141,8 @@ async function measureScreens(screens, viewport) {
       const now = widths(findTable(), detailOpen);
       if (
         last?.tableWidth === now.tableWidth &&
-        last.roomWidth === now.roomWidth
+        last.roomWidth === now.roomWidth &&
+        last.cut.join() === now.cut.join()
       )
         return now;
       last = now;
