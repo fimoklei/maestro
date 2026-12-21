@@ -125,6 +125,14 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: Install the floor apm first
+        if: matrix.role == 'ceiling'
+        run: |
+          floor=$(node scripts/apm-range.mjs . floor)
+          curl -sSL https://aka.ms/apm-unix | sh -s -- --prefix "$RUNNER_TEMP/apm-floor" "@v$floor"
+          "$RUNNER_TEMP/apm-floor/bin/apm" --version | grep -F "$floor"
+          echo "MAESTRO_FLOOR_APM=$RUNNER_TEMP/apm-floor/bin/apm" >> "$GITHUB_ENV"
+
       - name: Install apm ${{ matrix.version }}
         env:
           APM_VERSION: ${{ matrix.version }}
@@ -137,14 +145,6 @@ jobs:
           installed=$(apm --version)
           echo "apm ran: $installed"
           echo "$installed" | grep -F "$APM_VERSION"
-
-      - name: Install the floor apm beside it
-        if: matrix.role == 'ceiling'
-        run: |
-          floor=$(node scripts/apm-range.mjs . floor)
-          curl -sSL https://aka.ms/apm-unix | sh -s -- --prefix "$RUNNER_TEMP/apm-floor" "@v$floor"
-          "$RUNNER_TEMP/apm-floor/bin/apm" --version | grep -F "$floor"
-          echo "MAESTRO_FLOOR_APM=$RUNNER_TEMP/apm-floor/bin/apm" >> "$GITHUB_ENV"
 
       - name: Gate
         env:

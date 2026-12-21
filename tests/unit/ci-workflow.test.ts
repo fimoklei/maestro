@@ -178,10 +178,11 @@ describe("the CI workflow", () => {
   it("gives the ceiling leg a floor apm, so the upgrade canary runs", () => {
     const step = apmJob
       ?.split(/\n {6}- /)
-      .find((each) =>
-        each.startsWith("name: Install the floor apm beside it\n"),
-      );
+      .find((each) => each.startsWith("name: Install the floor apm first\n"));
     expect(step).toContain("if: matrix.role == 'ceiling'");
+    expect(apmJob).toMatch(
+      /name: Install the floor apm first\n[\s\S]*name: Install apm \$/,
+    );
     expect(step).toContain("node scripts/apm-range.mjs . floor");
     expect(step).toContain(
       'echo "MAESTRO_FLOOR_APM=$RUNNER_TEMP/apm-floor/bin/apm" >> "$GITHUB_ENV"',
