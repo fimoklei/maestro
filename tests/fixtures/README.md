@@ -96,8 +96,8 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-outdated-could-not-check.txt` ✓= | `apm outdated` | `COLUMNS=200`, after installing `github.com/fimoklei/maestro-test-harness/skills/tdd#v0.5.0` and renaming the repository to `fimoklei/maestro-test-harness-missing` in `apm.yml` and `apm.lock.yaml` | 0 | out |
 | `apm-outdated-global.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install pinned at v0.5.0 | 0 | out |
 | `apm-outdated-global-uptodate.txt` ✓= | `apm outdated -g` | `COLUMNS=200`, global install of `.apm/skills/tdd` at the latest tag (v0.6.0) | 0 | out |
-| `apm-update-noop.txt` ✓= | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
-| `apm-targets-claude.json` | `apm targets --json` | repo containing `.claude/` only | 0 | out |
+| `apm-update-noop.txt` | `apm update -y -t claude,codex` | `COLUMNS=120`, repo pinned at v0.5.0 while v0.5.1 exists | 0 | out+err |
+| `apm-targets-claude.json` ✓= | `apm targets --json` | repo containing `.claude/` only | 0 | out |
 | `apm-uninstall-dry-run.txt` ✓= | `apm uninstall --dry-run -v <ref>#v0.5.1` | repo holding two deps at `-t claude,codex` | 0 | out+err |
 | `apm-uninstall-ok.txt` ✓= | `apm uninstall -v <ref>#v0.5.1` | same repo, removes one of the two deps | 0 | out+err |
 | `apm-uninstall-not-found.txt` ✓= | `apm uninstall <ref>#v0.5.1` | same repo, package already gone | 1 | out+err |

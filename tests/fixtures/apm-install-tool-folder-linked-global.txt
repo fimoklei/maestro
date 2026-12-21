@@ -1,6 +1,3 @@
-[!] A new version of APM is available: 0.40.3 (current: 0.40.0)
-Run 'apm self-update' to update the APM CLI binary.
-
 [i] Installing to user scope (/Users/dev/.apm/)
 [*] Created /Users/dev/.apm/apm.yml
 [i] Targets set: claude (persisted to /Users/dev/.apm/apm.yml)
@@ -14,4 +11,4 @@ Run 'apm self-update' to update the APM CLI binary.
   [+] <user scope> (local)
   |-- (files unchanged)
 
-[*] Installed 1 APM dependency in 1.1s.
+[*] Installed 1 APM dependency in 0.9s.

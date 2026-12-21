@@ -221,10 +221,12 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
     for (const skillDir of [
       join(workDir, "skills", KEPT),
       join(home, ".agents", "skills", KEPT),
-      join(home, ".apm", "apm.lock.yaml"),
     ]) {
       await expect(access(skillDir)).rejects.toThrow();
     }
+    const lock = await readFile(join(home, ".apm", "apm.lock.yaml"), "utf8");
+    expect(lock).toMatch(/^dependencies: \[\]$/m);
+    expect(lock).not.toContain(HARNESS);
   });
 
   it("fails a Remove that leaves copies in another Claude folder", {
