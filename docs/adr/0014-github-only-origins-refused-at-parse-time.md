@@ -18,9 +18,11 @@ origins:
   parse a trailing `skills/<name>` as a virtual package. On any other host
   the subpath **silently** becomes part of the repo name — a ref naming a
   repo that does not exist, with no error to catch.
-- apm's escape hatch (the apm.yml `git:` + `path:` key pair) is not
+- apm's escape hatch (the apm.yml `git:` + `path:` key pair) was not
   reachable from the CLI, and Maestro drives `install` by argument, never by
-  hand-writing apm.yml.
+  hand-writing apm.yml. Since apm 0.40.3 `apm install <web URL>` (a GitHub
+  or GitLab `tree` page, an Azure Repos `?path=` page) writes that object
+  form; the shorthand Maestro passes is unaffected.
 
 Issue #185 later found the port observations partly stale (apm PRs
 #2210/#2211 reworked port handling). That does not move this decision: it
@@ -29,7 +31,11 @@ GitHub remote — not on what apm's parser happens to accept in any version.
 Re-read against the 0.29.0 parser in #774 and the 0.39.4 parser: the host
 gate is unchanged; 0.39.4 only lowercases the host and drops a trailing dot
 before applying it. 0.40.0 leaves the parser modules
-(`models/dependency/reference.py`, `host_virtual.py`) untouched.
+(`models/dependency/reference.py`, `host_virtual.py`) untouched. 0.40.3
+leaves `host_virtual.py` and the host gate as they were; its
+`reference.py` changes add the web-URL reader above, refuse a `github:` /
+`gitlab:` prefix and refuse a ref git cannot name. None of it widens what a
+Maestro ref can express, so the decision stands.
 
 ## Decision
 

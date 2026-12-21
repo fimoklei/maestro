@@ -14,7 +14,9 @@ leftovers that apm does not clean, because a narrowing `-t` never prunes —
 on disk. Verified against the apm 0.26.0 source in issue #191 and re-measured
 on 0.29.0 in #774 (narrowing `-g -t claude` still left every `.agents` file
 and hash in place; the uninstall cleanup added upstream prunes nothing on
-install). Both
+install). Re-read on apm 0.40.3: still no prune on a narrowing `-t`; its new
+receipt cleanup deletes only files no lockfile entry claims, so the retained
+rows keep their files. Both
 leftovers are global-path only; per-repo deploys are unaffected.
 
 The consequences without a fix:

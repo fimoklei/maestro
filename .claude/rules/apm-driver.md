@@ -120,8 +120,9 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 - Never narrow `targets:` in `apm.yml` to scope a removal — it scopes
   nothing: the cleanup deletes every tracked file whatever `targets:` says.
   Per-tool cleanup is the scoped `rm` behind `DeployedCleanupPort`.
-- Expect the lockfile to be deleted, not emptied, when the last dependency
-  goes; an absent lockfile means nothing deployed, never an error.
+- Expect either an absent lockfile or one with `dependencies: []` when the
+  last dependency goes: the supported apm versions differ. Both mean nothing
+  deployed, never an error.
 
 ## Danger
 

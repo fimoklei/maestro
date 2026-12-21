@@ -36,6 +36,14 @@ describe("readTargetSelection", () => {
     expect(await readTargetSelection(reader(null))).toEqual({ kind: "empty" });
   });
 
+  it("reads the emptied lockfile apm keeps after the last uninstall as empty", async () => {
+    const emptied =
+      "lockfile_version: '4'\napm_version: 0.40.3\ndependencies: []\ndeployments: []\n";
+    expect(await readTargetSelection(reader(emptied))).toEqual({
+      kind: "empty",
+    });
+  });
+
   it("reads the release, the ref and the deployed selection of a root package", async () => {
     const lock = rootLock("v0.6.0", [
       ".claude/skills/prototype",

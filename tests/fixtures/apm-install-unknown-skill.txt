@@ -1,6 +1,3 @@
-[!] A new version of APM is available: 0.40.3 (current: 0.40.0)
-Run 'apm self-update' to update the APM CLI binary.
-
 [*] Created apm.yml
 [i] Targets set: claude, codex (persisted to apm.yml)
 [*] Validating 1 package...
@@ -13,4 +10,4 @@ Run 'apm self-update' to update the APM CLI binary.
 [i] Removed apm.yml created by the failed install.
   [x] 1 package failed:
     +- fimoklei/maestro-test-harness -- --skill did not match skills in 'fimoklei/maestro-test-harness'. Requested: no-such-skill. Available: 47, caveman, prototype, tdd. Run 'apm install fimoklei/maestro-test-harness#v0.6.0 --skill 47' to install the available skill.
-[x] Installation failed with 1 error(s) in 0.9s. No install transaction changes were committed.
+[x] Installation failed with 1 error(s) in 0.7s. No install transaction changes were committed.
