@@ -610,7 +610,6 @@ export function DataTable<T extends RowData>({
                     className={cn(
                       "px-inline text-left font-normal text-gray-11 text-meta",
                       meta?.align === "end" && "text-right",
-                      meta?.className,
                     )}
                   >
                     {header.isPlaceholder ? null : canSort ? (
