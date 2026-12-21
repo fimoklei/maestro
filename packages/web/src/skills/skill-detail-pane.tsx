@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
 import type { DeployedRollup } from "../inventory/deployed-rollup";
 import type { SkillDeployment } from "../inventory/skill-deployments";
-import { skillState, skillStatus } from "../inventory/skill-status";
+import { type SkillState, skillStatus } from "../inventory/skill-status";
 import {
   deletionWaits,
   waitingChangeCopy,
@@ -35,6 +35,7 @@ export function SkillDetailPane({
   primitive,
   waiting,
   rollup,
+  state,
   latestRelease,
   deployments,
   targetItems,
@@ -53,6 +54,7 @@ export function SkillDetailPane({
   waiting: WaitingChange | null;
   /** The row's roll-up, which the Status and Targets columns read. */
   rollup: DeployedRollup;
+  state: SkillState | null;
   /** The Harness's latest release: null where none exists, undefined until read. */
   latestRelease: string | null | undefined;
   deployments: SkillDeployment[];
@@ -79,7 +81,6 @@ export function SkillDetailPane({
   const pending = Boolean(rollup.pending);
   const unreadable = Boolean(rollup.unreadable);
   const status = skillStatus(rollup);
-  const state = skillState(rollup, deployments, latestRelease);
   const listed = deployments.length > 0 || pending;
   const waitingCopy = waitingChangeCopy(primitive, waiting);
   return (
@@ -113,7 +114,7 @@ export function SkillDetailPane({
           ? null
           : {
               label: BEHIND_FACT,
-              value: ofTotal(rollup.behindCount, rollup.targetCount),
+              value: ofTotal(rollup.newerReleaseCount, rollup.targetCount),
             },
         category === undefined
           ? null

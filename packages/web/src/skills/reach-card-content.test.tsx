@@ -18,6 +18,7 @@ const TDD: SkillRow = {
   status: reading("Not deployed", "neutral"),
   targets: 0,
   deployments: [],
+  state: null,
   unreadable: false,
   category: null,
   readAge: null,

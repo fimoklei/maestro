@@ -24,6 +24,7 @@ describe("ReachCard", () => {
       <ReachCard
         count={2}
         deployments={[deployment("Global"), deployment("maestro", "behind")]}
+        state={null}
         unreadable={false}
       />,
     );
@@ -49,6 +50,7 @@ describe("ReachCard", () => {
             mark: skillMark("local-edits", "behind"),
           },
         ]}
+        state={null}
         unreadable={false}
       />,
     );
@@ -58,7 +60,7 @@ describe("ReachCard", () => {
     expect(maestro).not.toHaveTextContent("Behind");
   });
 
-  it("names a Local edits target by its word and gives no step", () => {
+  it("names a Local edits target by its word and gives no removal step", () => {
     const deployments = skillDeployments("tdd", [
       {
         label: "maestro",
@@ -83,7 +85,12 @@ describe("ReachCard", () => {
       },
     ]);
     render(
-      <ReachCard count={1} deployments={deployments} unreadable={false} />,
+      <ReachCard
+        count={1}
+        deployments={deployments}
+        state={{ kind: "local-edits", count: 1, total: 1 }}
+        unreadable={false}
+      />,
     );
 
     const [maestro] = screen.getAllByRole("listitem");
@@ -100,6 +107,7 @@ describe("ReachCard", () => {
         deployments={["a", "b", "c", "d", "e"].map((label) =>
           deployment(label),
         )}
+        state={null}
         unreadable={false}
       />,
     );
@@ -109,7 +117,9 @@ describe("ReachCard", () => {
   });
 
   it("says a skill is deployed nowhere without an empty list", () => {
-    render(<ReachCard count={0} deployments={[]} unreadable={false} />);
+    render(
+      <ReachCard count={0} deployments={[]} state={null} unreadable={false} />,
+    );
 
     expect(screen.getByText("Not deployed to any target.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).toBeNull();
@@ -117,7 +127,12 @@ describe("ReachCard", () => {
 
   it("says when a target could not be read, so Unknown has its reason", () => {
     render(
-      <ReachCard count={1} deployments={[deployment("Global")]} unreadable />,
+      <ReachCard
+        count={1}
+        deployments={[deployment("Global")]}
+        state={null}
+        unreadable
+      />,
     );
 
     expect(
@@ -132,6 +147,7 @@ describe("ReachCard", () => {
         deployments={["a", "b", "c", "d", "e"].map((label) =>
           deployment(label),
         )}
+        state={null}
         unreadable
       />,
     );
@@ -150,6 +166,7 @@ describe("ReachCard", () => {
       <ReachCard
         count={1}
         deployments={[deployment("Global", "unknown")]}
+        state={null}
         unreadable
       />,
     );

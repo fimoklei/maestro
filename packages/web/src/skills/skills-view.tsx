@@ -26,10 +26,12 @@ import {
 import {
   INVENTORY_STATUS_WORDS,
   SKILL_CHIPS,
+  skillState,
   skillStatus,
   UP_TO_DATE,
 } from "../inventory/skill-status";
 import { deletionWaits } from "../inventory/waiting-change-copy";
+import { worstFirst } from "../inventory/worst-first";
 import type { RegisteredRepo } from "../registry/use-registry";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
@@ -219,7 +221,8 @@ export function SkillsView({
   const rows: SkillRow[] = all.map((primitive) => {
     const rollup = rollUpDeployment(primitive.name, targets);
     const status = skillStatus(rollup);
-    const deployments = skillDeployments(primitive.name, targets);
+    const deployments = worstFirst(skillDeployments(primitive.name, targets));
+    const state = skillState(rollup, deployments, harness?.latestRelease);
     const removable = bulkRemoveTargets(primitive.name, targets).length;
     const deployItem = { action: "deploy" as const, label: DEPLOY_SKILL };
     const categoryItems = category.offered
@@ -230,6 +233,7 @@ export function SkillsView({
       status,
       targets: status === null ? null : rollup.targetCount,
       deployments,
+      state,
       unreadable: Boolean(rollup.unreadable),
       readAge: skillReadAge(primitive.name, targets, now),
       waiting: waiting.get(primitive.name) ?? null,
@@ -434,6 +438,7 @@ export function SkillsView({
               primitive={row}
               waiting={row.waiting}
               rollup={rollup}
+              state={row.state}
               latestRelease={latestRelease}
               deployments={row.deployments}
               listHeadingRef={listHeading}
