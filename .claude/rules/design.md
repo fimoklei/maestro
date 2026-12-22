@@ -92,7 +92,7 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
   omit the rest. The Status hover card states that state and names the next
   action.
 - List the worst first in a hover card that lists only some of a set.
-- Give a detail pane three to seven facts and one paragraph explaining the
+- Give a detail pane at most seven facts and one paragraph explaining the
   state.
 - Give a fact at most one action button beside its value, and only for an
   action that changes that fact.
