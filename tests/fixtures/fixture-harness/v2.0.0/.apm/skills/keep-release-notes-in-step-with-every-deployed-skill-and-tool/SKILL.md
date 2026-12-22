@@ -1,5 +1,5 @@
 ---
-name: keep-release-notes-in-step-with-every-deployed-skill
+name: keep-release-notes-in-step-with-every-deployed-skill-and-tool
 description: Made-up skill with a long name, so smoke can check how a screen fits it.
 ---
 

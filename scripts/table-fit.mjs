@@ -4,12 +4,18 @@
 import { execFileSync } from "node:child_process";
 
 const TABLE_SCREENS = [
-  { screen: "Deploy-state", path: "/" },
-  { screen: "Skills", path: "/inventory/skills" },
-  { screen: "Prompts", path: "/inventory/prompts" },
-  { screen: "Harness", path: "/harness" },
-  { screen: "Repositories", path: "/repositories" },
+  { screen: "Deploy-state", path: "/", pane: true, bar: false },
+  { screen: "Skills", path: "/inventory/skills", pane: true, bar: true },
+  { screen: "Prompts", path: "/inventory/prompts", pane: true, bar: true },
+  { screen: "Harness", path: "/harness", pane: true, bar: true },
+  { screen: "Repositories", path: "/repositories", pane: false, bar: false },
 ];
+
+const SEEDED_SCREEN = "Skills";
+const SEEDED_NAME_LENGTH = 61;
+const SEEDED_STATUS_COUNTS = 2;
+const SEED_HINT =
+  "seed with `pnpm smoke:ready --scenario behind,edits-in-harness`";
 
 // 1440 is roomy; 1104 is the widest the pane once floated at; 1024 folds the
 // sidebar; 900 is the narrow check of #1456; 390 is a phone.
@@ -24,9 +30,10 @@ const TOLERANCE_PX = 1;
  * that showed no rows: an empty screen has no table to measure.
  */
 export function tableFitReport(measurements) {
-  const measured = measurements.filter(
-    (m) => m.rows !== false && m.bar === undefined,
-  );
+  const measured = measurements.filter(isTableReading);
+  const unseeded = measurements
+    .filter((m) => m.screen === SEEDED_SCREEN)
+    .flatMap(seedShortfalls);
   const skipped = [
     ...new Set(
       measurements.filter((m) => m.rows === false).map((m) => m.screen),
@@ -36,6 +43,7 @@ export function tableFitReport(measurements) {
     return {
       failures: [
         "no table showed rows to measure — run `pnpm smoke:ready` first",
+        ...unseeded,
       ],
       skipped,
     };
@@ -54,7 +62,9 @@ export function tableFitReport(measurements) {
         : [
             `${where}: the table is ${overflow}px wider than its ${m.roomWidth}px scroll container`,
           ]),
+      ...(m.cut === null ? [`${where}: no band 2 row to measure`] : []),
       ...(m.cut?.length ? [`${where}: band 2 cuts ${m.cut.join(", ")}`] : []),
+      ...(m.unfound ?? []).map((part) => `${where}: no ${part} to measure`),
       ...(m.covered?.length
         ? [
             `${where}: the detail pane covers the ${m.covered.join(", ")} columns`,
@@ -71,6 +81,10 @@ export function tableFitReport(measurements) {
     ];
   });
   const uneven = measurements.flatMap((m) => {
+    if (m.bar === null)
+      return [
+        `${m.screen}, viewport ${m.viewport}px: selecting a row showed no selection bar to measure`,
+      ];
     const buttons = Object.entries(m.bar ?? {});
     if (new Set(buttons.map(([, height]) => height)).size <= 1) return [];
     const heights = buttons.map(([name, height]) => `${name} ${height}px`);
@@ -78,7 +92,28 @@ export function tableFitReport(measurements) {
       `${m.screen}, viewport ${m.viewport}px: the selection bar's buttons differ in height: ${heights.join(", ")}`,
     ];
   });
-  return { failures: [...failures, ...uneven], skipped };
+  return { failures: [...failures, ...uneven, ...unseeded], skipped };
+}
+
+function isTableReading(measurement) {
+  return measurement.rows !== false && measurement.bar === undefined;
+}
+
+function seedShortfalls(m) {
+  const where = `${m.screen}, viewport ${m.viewport}px`;
+  if (m.rows === false) return [`${where}: no rows to measure — ${SEED_HINT}`];
+  return [
+    ...(m.longestName < SEEDED_NAME_LENGTH
+      ? [
+          `${where}: the longest name has ${m.longestName} characters, not the ${SEEDED_NAME_LENGTH} to measure — ${SEED_HINT}`,
+        ]
+      : []),
+    ...(m.statusCounts < SEEDED_STATUS_COUNTS
+      ? [
+          `${where}: band 2 shows ${m.statusCounts} status counts, not the ${SEEDED_STATUS_COUNTS} to measure — ${SEED_HINT}`,
+        ]
+      : []),
+  ];
 }
 
 // Runs inside the page, so it may use nothing from this module's scope.
@@ -135,14 +170,19 @@ async function measureScreens(screens, viewport) {
         );
       })
       .map((control) => control.getAttribute("aria-label"));
+    const unfound =
+      pane.querySelector("button[aria-label^='Close']") === null
+        ? ["Close detail button"]
+        : [];
     return {
       paneOverflow: pane.getBoundingClientRect().width - panel.width,
       outOfView,
+      unfound,
     };
   };
   const cutInBand = () => {
     const row = document.querySelector("main [data-band-row]");
-    if (row === null) return [];
+    if (row === null) return null;
     const edge = row.getBoundingClientRect().right + 1;
     const cut = [
       ...row.querySelectorAll("dd, [data-word], [data-count], [data-age]"),
@@ -185,7 +225,7 @@ async function measureScreens(screens, viewport) {
       if (
         last?.tableWidth === now.tableWidth &&
         last.roomWidth === now.roomWidth &&
-        last.cut.join() === now.cut.join() &&
+        String(last.cut) === String(now.cut) &&
         last.paneOverflow === now.paneOverflow
       )
         return now;
@@ -216,8 +256,20 @@ async function measureScreens(screens, viewport) {
     return heights;
   };
 
+  const nameLength = (row) =>
+    row.querySelector("[data-name]")?.textContent.length ?? 0;
+  const seed = (table) => ({
+    longestName: Math.max(
+      0,
+      ...[...table.querySelectorAll("tbody tr[id]")].map(nameLength),
+    ),
+    statusCounts: [
+      ...document.querySelectorAll("main [data-band-row] [data-count]"),
+    ].filter((count) => !count.closest("[inert]")).length,
+  });
+
   const results = [];
-  for (const { screen, path } of screens) {
+  for (const { screen, path, pane: hasPane, bar: hasBar } of screens) {
     history.pushState(null, "", path);
     dispatchEvent(new PopStateEvent("popstate"));
     const grid = gridOf(screen);
@@ -230,21 +282,27 @@ async function measureScreens(screens, viewport) {
       screen,
       viewport,
       ...(await steadyWidths(() => grid() ?? table, false)),
+      ...seed(grid() ?? table),
     });
-    const bar = await barHeights(grid() ?? table);
-    if (bar !== null) results.push({ screen, viewport, bar });
+    if (hasBar)
+      results.push({
+        screen,
+        viewport,
+        bar: await barHeights(grid() ?? table),
+      });
 
-    const nameLength = (row) =>
-      row.querySelector("[data-name]")?.textContent.length ?? 0;
+    if (!hasPane) continue;
     const opens = [
       ...(grid() ?? table).querySelectorAll("tbody tr[id].cursor-pointer"),
     ].sort((a, b) => nameLength(b) - nameLength(a))[0];
-    if (opens === undefined) continue;
-    opens.click();
-    const pane = await until(
-      () => document.querySelector("main aside[aria-label$=' detail']"),
-      5_000,
-    );
+    opens?.click();
+    const pane =
+      opens === undefined
+        ? null
+        : await until(
+            () => document.querySelector("main aside[aria-label$=' detail']"),
+            5_000,
+          );
     if (pane === null) {
       results.push({ screen, viewport, paneOpened: false });
       continue;
@@ -296,14 +354,8 @@ export function checkTableFit({ webOrigin, session }) {
     }
   }
   return {
-    measured: measurements.filter(
-      (m) => m.rows !== false && m.bar === undefined,
-    ).length,
-    bars: [
-      ...new Set(
-        measurements.filter((m) => m.bar !== undefined).map((m) => m.screen),
-      ),
-    ],
+    measured: measurements.filter(isTableReading).length,
+    bars: [...new Set(measurements.filter((m) => m.bar).map((m) => m.screen))],
     ...tableFitReport(measurements),
   };
 }

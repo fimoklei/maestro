@@ -7,6 +7,9 @@ const fits = {
   detailOpen: false,
   tableWidth: 800,
   roomWidth: 800,
+  cut: [],
+  longestName: 61,
+  statusCounts: 2,
 };
 
 describe("tableFitReport", () => {
@@ -138,6 +141,51 @@ describe("tableFitReport", () => {
       ]).failures,
     ).toEqual([
       "Skills, detail pane open, viewport 390px: Close diagnose detail, Actions for diagnose out of view",
+    ]);
+  });
+
+  it("fails a screen with no band 2 row to measure", () => {
+    expect(tableFitReport([{ ...fits, cut: null }]).failures).toEqual([
+      "Skills, viewport 1440px: no band 2 row to measure",
+    ]);
+  });
+
+  it("fails a screen whose selection bar did not appear", () => {
+    expect(
+      tableFitReport([fits, { screen: "Skills", viewport: 390, bar: null }])
+        .failures,
+    ).toEqual([
+      "Skills, viewport 390px: selecting a row showed no selection bar to measure",
+    ]);
+  });
+
+  it("names each button an open detail pane should have and does not", () => {
+    expect(
+      tableFitReport([
+        { ...fits, detailOpen: true, unfound: ["Close detail button"] },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 1440px: no Close detail button to measure",
+    ]);
+  });
+
+  it("fails Skills seeded without the long name or the two status counts", () => {
+    expect(
+      tableFitReport([{ ...fits, longestName: 52, statusCounts: 1 }]).failures,
+    ).toEqual([
+      "Skills, viewport 1440px: the longest name has 52 characters, not the 61 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+      "Skills, viewport 1440px: band 2 shows 1 status counts, not the 2 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+    ]);
+  });
+
+  it("fails when Skills showed no rows, since its seed is what gets measured", () => {
+    expect(
+      tableFitReport([
+        { ...fits, screen: "Prompts" },
+        { screen: "Skills", viewport: 1440, rows: false },
+      ]).failures,
+    ).toEqual([
+      "Skills, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
     ]);
   });
 

@@ -5,13 +5,16 @@ export type TableMeasurement =
       detailOpen: boolean;
       tableWidth: number;
       roomWidth: number;
-      cut?: string[];
+      cut?: string[] | null;
+      unfound?: string[];
+      longestName?: number;
+      statusCounts?: number;
       /** The shown columns an open detail pane lies over, by header. */
       covered?: string[];
       paneOverflow?: number;
       outOfView?: string[];
     }
-  | { screen: string; viewport: number; bar: Record<string, number> }
+  | { screen: string; viewport: number; bar: Record<string, number> | null }
   | { screen: string; viewport: number; rows: false }
   | { screen: string; viewport: number; paneOpened: false };
 
