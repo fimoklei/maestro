@@ -4,13 +4,15 @@ import type {
   ReleaseHead,
   RemovePreflightError,
 } from "@maestro/core";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
+import { INVENTORY_VIEWS } from "../inventory/inventory-views";
+import type { SkillState } from "../inventory/skill-status";
 import {
   chooseDeployTarget,
   expectTooltipCause,
@@ -25,8 +27,12 @@ import {
   rowNamed,
   searchMarks,
   sentence,
+  stubBandWidths,
   stubResizeObserver,
 } from "../test-utils";
+import { ofTotal } from "../ui/band-copy";
+import { plainText } from "../ui/phrase";
+import { deployedToLine, skillStateLine } from "./skills-copy";
 import { SkillsView } from "./skills-view";
 
 const grid = () => screen.getByRole("grid", { name: "Skills table" });
@@ -686,11 +692,12 @@ describe("SkillsView — band 2 facts", () => {
     );
   // Each fact as `label value`, in reading order.
   const facts = () =>
-    Array.from(
-      band2().querySelectorAll("dl > div"),
-      (fact) =>
-        `${fact.querySelector("dt")?.textContent} ${fact.querySelector("dd")?.textContent}`,
-    );
+    Array.from(band2().querySelectorAll("dl > div"))
+      .filter((fact) => !fact.closest("[inert]"))
+      .map(
+        (fact) =>
+          `${fact.querySelector("dt")?.textContent} ${fact.querySelector("dd")?.textContent}`,
+      );
   const NOW = new Date("2026-10-10T12:00:00.000Z");
   const minutesAgo = (minutes: number) => NOW.getTime() - minutes * 60_000;
 
@@ -710,6 +717,17 @@ describe("SkillsView — band 2 facts", () => {
     expect(within(band2()).getByText("4 min ago")).toBeInTheDocument();
     // The count left band 1, which keeps the title alone.
     expect(screen.queryByText("2 skills")).not.toBeInTheDocument();
+  });
+
+  it("marks the Skills count with the icon the sidebar shows", () => {
+    stubPendingFetch();
+    renderView();
+    const sidebar = INVENTORY_VIEWS.find((view) => view.type === "skill");
+    const { container } = render(sidebar?.icon);
+
+    expect(
+      within(band2()).getByText("Skills").querySelector("svg")?.outerHTML,
+    ).toBe(container.innerHTML);
   });
 
   it("counts the skills a search leaves as X of N", async () => {
@@ -744,19 +762,29 @@ describe("SkillsView — band 2 facts", () => {
 
   it("drops Origin, then Release, then Skills on a narrow band; Read stays", () => {
     stubPendingFetch();
+    stubBandWidths({
+      dot: 10,
+      status: 60,
+      separator: 1,
+      controls: 30,
+      "fact-labelled": 100,
+      "fact-bare": 100,
+      "search-field": 240,
+      "search-icon": 32,
+    });
     const reportWidth = stubResizeObserver();
     renderView();
     const labels = () => facts().map((fact) => fact.split(" ")[0]);
 
-    act(() => reportWidth(70 * 16));
+    act(() => reportWidth(700));
     expect(labels()).toEqual(["Origin", "Release", "Skills"]);
-    act(() => reportWidth(50 * 16));
+    act(() => reportWidth(550));
     expect(labels()).toEqual(["Release", "Skills"]);
-    act(() => reportWidth(35 * 16));
+    act(() => reportWidth(450));
     expect(labels()).toEqual(["Skills"]);
-    act(() => reportWidth(30 * 16));
+    act(() => reportWidth(400));
     expect(labels()).toEqual([]);
-    expect(within(band2()).getByText("Not read yet")).toBeInTheDocument();
+    expect(within(band2()).getAllByText("Not read yet")[0]).toBeInTheDocument();
   });
 
   describe("Read", () => {
@@ -1989,6 +2017,20 @@ describe("SkillsView — a target row in the pane", () => {
   });
 });
 
+const behindSentence = (count: number) =>
+  sentence(
+    plainText(
+      skillStateLine({
+        kind: "behind",
+        count,
+        total: count,
+        from: "v0.3.2",
+        to: "v1.4.0",
+        updatable: true,
+      }),
+    ),
+  );
+
 describe("SkillsView — hover card", () => {
   it("summarises the status on hover, naming each target and its reading", async () => {
     stubPendingFetch();
@@ -1996,7 +2038,7 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("Behind"));
 
-    const card = await screen.findByText(sentence("Deployed to 1 target."));
+    const card = await screen.findByText(behindSentence(1));
     const row = within(card.parentElement as HTMLElement).getByRole("listitem");
     expect(row).toHaveTextContent("beta");
     expect(row).toHaveTextContent("v0.3.2");
@@ -2009,7 +2051,7 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("Behind"));
 
-    const reach = await screen.findByText(sentence("Deployed to 1 target."));
+    const reach = await screen.findByText(behindSentence(1));
     const card = floatHolding(reach);
     const [badge] = within(card).getAllByText("Behind");
     expect(
@@ -2040,7 +2082,7 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("Behind"));
 
-    const reach = await screen.findByText(sentence("Deployed to 2 targets."));
+    const reach = await screen.findByText(behindSentence(2));
     const card = floatHolding(reach);
     expect(within(card).getByText("Read 1 h ago")).toBeInTheDocument();
   });
@@ -2063,7 +2105,7 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("Behind"));
 
-    const reach = await screen.findByText(sentence("Deployed to 2 targets."));
+    const reach = await screen.findByText(behindSentence(2));
     const card = floatHolding(reach);
     expect(within(card).getByText("Not read yet")).toBeInTheDocument();
   });
@@ -2201,5 +2243,211 @@ describe("SkillsView — paging the pane", () => {
     expect(grid()).toHaveFocus();
     const id = grid().getAttribute("aria-activedescendant");
     expect(document.getElementById(id ?? "")).toHaveTextContent("caveman");
+  });
+});
+
+const unread = (repoPath: string): DeploymentTarget => {
+  const target = onRepo(repoPath, ["tdd"]);
+  return {
+    ...target,
+    releaseHead: {
+      ...(target.releaseHead as ReleaseHead),
+      changedSkills: undefined,
+    },
+  };
+};
+
+const copied = (
+  target: DeploymentTarget,
+  copy: "local-edits" | "edits-in-harness",
+): DeploymentTarget => ({
+  ...target,
+  primitives: target.primitives.map((primitive) => ({ ...primitive, copy })),
+});
+
+const behind = (repoPath: string) => onRepo(repoPath, ["tdd"], ["tdd"]);
+const current = (repoPath: string) => onRepo(repoPath, ["tdd"]);
+
+async function openStatusCard(badge: string) {
+  await hoverOpen(within(grid()).getByText(badge));
+  const [first] = await screen.findAllByRole("listitem");
+  return floatHolding(htmlElement(first));
+}
+
+const listedTargets = (container: HTMLElement) =>
+  within(container)
+    .getAllByRole("listitem")
+    .map(
+      (item) =>
+        /alpha|beta|gamma|delta/.exec(item.textContent ?? "")?.[0] ?? "",
+    );
+
+describe("SkillsView — worst targets first", () => {
+  it("lists the Behind target above three Unknown ones, as the badge reads Behind", async () => {
+    stubPendingFetch();
+    renderView({
+      targets: [
+        unread("/p/alpha"),
+        unread("/p/beta"),
+        unread("/p/gamma"),
+        behind("/p/delta"),
+      ],
+    });
+
+    const card = await openStatusCard("Behind");
+
+    expect(listedTargets(card)).toEqual(["delta", "alpha", "beta"]);
+  });
+});
+
+describe("SkillsView — the hover card's sentence", () => {
+  const sentenceOf = (state: SkillState) =>
+    sentence(plainText(skillStateLine(state)));
+
+  it.each<[string, DeploymentTarget[], SkillState]>([
+    [
+      "Local edits",
+      [copied(current("/p/alpha"), "local-edits"), current("/p/beta")],
+      { kind: "local-edits", count: 1, total: 2 },
+    ],
+    [
+      "Behind",
+      [behind("/p/alpha"), current("/p/beta")],
+      {
+        kind: "behind",
+        count: 1,
+        total: 2,
+        from: "v0.3.2",
+        to: "v1.4.0",
+        updatable: true,
+      },
+    ],
+  ])(
+    "under %s, says the pane's sentence in place of the target count",
+    async (badge, targets, state) => {
+      stubPendingFetch();
+      renderView({ targets });
+
+      const card = await openStatusCard(badge);
+
+      expect(within(card).getByText(sentenceOf(state))).toBeInTheDocument();
+      expect(within(card).queryByText(sentence(deployedToLine(2)))).toBeNull();
+    },
+  );
+
+  it.each<[string, DeploymentTarget[], SkillState]>([
+    [
+      "Edits in your clone",
+      [copied(current("/p/alpha"), "edits-in-harness"), current("/p/beta")],
+      { kind: "edits-in-harness", count: 1, total: 2 },
+    ],
+    ["Unknown", [unread("/p/alpha"), current("/p/beta")], { kind: "unknown" }],
+    [
+      "Up to date",
+      [current("/p/alpha"), current("/p/beta")],
+      { kind: "up-to-date" },
+    ],
+  ])(
+    "under %s, says the pane's sentence above the target count",
+    async (badge, targets, state) => {
+      stubPendingFetch();
+      renderView({ targets });
+
+      const card = await openStatusCard(badge);
+
+      const line = within(card).getByText(sentenceOf(state));
+      const count = within(card).getByText(sentence(deployedToLine(2)));
+      expect(
+        line.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
+    },
+  );
+
+  it("keeps the line for a skill deployed nowhere", async () => {
+    stubPendingFetch();
+    renderView();
+
+    const [badge] = within(grid()).getAllByText("Not deployed");
+    await hoverOpen(htmlElement(badge));
+
+    expect(
+      await screen.findByText(sentence(deployedToLine(0))),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the state sentence out under a waiting deletion", async () => {
+    stubPendingFetch();
+    renderView({
+      targets: [copied(current("/p/alpha"), "local-edits")],
+      waiting: new Map([
+        [
+          "tdd",
+          {
+            type: "skill",
+            name: "tdd",
+            stage: "pending-review",
+            change: "deletion",
+            renamedTo: null,
+          },
+        ],
+      ]),
+    });
+
+    const card = await openStatusCard("Local edits");
+
+    expect(
+      within(card).queryByText(
+        sentenceOf({ kind: "local-edits", count: 1, total: 1 }),
+      ),
+    ).toBeNull();
+    expect(
+      within(card).getByText(sentence(deployedToLine(1))),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("SkillsView — the pane beside its card", () => {
+  const behindFact = () =>
+    within(screen.getByRole("complementary", { name: "tdd detail" })).getByText(
+      "Behind",
+      { selector: "dt" },
+    ).nextElementSibling?.textContent;
+
+  it("counts an edited target a newer release changed, and keeps Local edits", async () => {
+    stubPendingFetch();
+    renderView({
+      targets: [
+        copied(behind("/p/alpha"), "local-edits"),
+        behind("/p/beta"),
+        unread("/p/gamma"),
+        current("/p/delta"),
+      ],
+    });
+    expect(statusAndReach("tdd")).toEqual(["Local edits", "4"]);
+
+    await openRow("tdd");
+
+    expect(behindFact()).toBe(ofTotal(2, 4));
+  });
+
+  it("lists the targets in the card's order, unfinished first among equals", async () => {
+    stubPendingFetch();
+    renderView({
+      targets: [
+        current("/p/alpha"),
+        behind("/p/beta"),
+        { ...behind("/p/gamma"), pending: "deploy" },
+        copied(current("/p/delta"), "local-edits"),
+      ],
+    });
+    const expected = ["delta", "gamma", "beta"];
+    expect(listedTargets(await openStatusCard("Local edits"))).toEqual(
+      expected,
+    );
+
+    await openRow("tdd");
+
+    const pane = screen.getByRole("complementary", { name: "tdd detail" });
+    expect(listedTargets(pane)).toEqual([...expected, "alpha"]);
   });
 });

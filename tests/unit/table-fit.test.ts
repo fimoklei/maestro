@@ -7,6 +7,9 @@ const fits = {
   detailOpen: false,
   tableWidth: 800,
   roomWidth: 800,
+  cut: [],
+  longestName: 61,
+  statusCounts: 2,
 };
 
 describe("tableFitReport", () => {
@@ -66,6 +69,123 @@ describe("tableFitReport", () => {
       ]).failures,
     ).toEqual([
       "Skills, viewport 1104px: a row did not open its detail pane, so the table beside it was not measured",
+    ]);
+  });
+
+  it("names each band 2 value that is cut", () => {
+    expect(
+      tableFitReport([{ ...fits, viewport: 390, cut: ["v2.0.0", "3"] }])
+        .failures,
+    ).toEqual(["Skills, viewport 390px: band 2 cuts v2.0.0, 3"]);
+  });
+
+  it("passes a band 2 that shows every value whole", () => {
+    expect(tableFitReport([{ ...fits, cut: [] }]).failures).toEqual([]);
+  });
+
+  it("names the height of each button in a selection bar that has two", () => {
+    expect(
+      tableFitReport([
+        fits,
+        {
+          screen: "Skills",
+          viewport: 390,
+          bar: { "Deploy skills": 24, "Set category": 32 },
+        },
+      ]).failures,
+    ).toEqual([
+      "Skills, viewport 390px: the selection bar's buttons differ in height: Deploy skills 24px, Set category 32px",
+    ]);
+  });
+
+  it("passes a selection bar whose buttons share one height", () => {
+    expect(
+      tableFitReport([
+        fits,
+        {
+          screen: "Skills",
+          viewport: 390,
+          bar: { "Deploy skills": 32, "Set category": 32 },
+        },
+      ]).failures,
+    ).toEqual([]);
+  });
+
+  it("names how far an open detail pane leaves its panel", () => {
+    expect(
+      tableFitReport([
+        { ...fits, viewport: 390, detailOpen: true, paneOverflow: 123.4 },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 390px: the detail pane is 123px wider than its panel",
+    ]);
+  });
+
+  it("passes a detail pane inside its panel, sub-pixel rounding aside", () => {
+    expect(
+      tableFitReport([
+        { ...fits, detailOpen: true, paneOverflow: 0.6, outOfView: [] },
+      ]).failures,
+    ).toEqual([]);
+  });
+
+  it("names each control of an open detail pane that is out of view", () => {
+    expect(
+      tableFitReport([
+        {
+          ...fits,
+          viewport: 390,
+          detailOpen: true,
+          outOfView: ["Close diagnose detail", "Actions for diagnose"],
+        },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 390px: Close diagnose detail, Actions for diagnose out of view",
+    ]);
+  });
+
+  it("fails a screen with no band 2 row to measure", () => {
+    expect(tableFitReport([{ ...fits, cut: null }]).failures).toEqual([
+      "Skills, viewport 1440px: no band 2 row to measure",
+    ]);
+  });
+
+  it("fails a screen whose selection bar did not appear", () => {
+    expect(
+      tableFitReport([fits, { screen: "Skills", viewport: 390, bar: null }])
+        .failures,
+    ).toEqual([
+      "Skills, viewport 390px: selecting a row showed no selection bar to measure",
+    ]);
+  });
+
+  it("names each button an open detail pane should have and does not", () => {
+    expect(
+      tableFitReport([
+        { ...fits, detailOpen: true, unfound: ["Close detail button"] },
+      ]).failures,
+    ).toEqual([
+      "Skills, detail pane open, viewport 1440px: no Close detail button to measure",
+    ]);
+  });
+
+  it("fails Skills seeded without the long name or the two status counts", () => {
+    expect(
+      tableFitReport([{ ...fits, longestName: 52, statusCounts: 1 }]).failures,
+    ).toEqual([
+      "Skills, viewport 1440px: the longest name has 52 characters, not the 61 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+      "Skills, viewport 1440px: band 2 shows 1 status counts, not the 2 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+    ]);
+  });
+
+  it("fails when Skills showed no rows, since its seed is what gets measured", () => {
+    expect(
+      tableFitReport([
+        { ...fits, screen: "Prompts" },
+        { screen: "Skills", viewport: 1440, rows: false },
+      ]).failures,
+    ).toEqual([
+      "Skills, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
     ]);
   });
 

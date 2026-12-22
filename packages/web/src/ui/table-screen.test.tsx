@@ -4,7 +4,12 @@ import { GitBranch, Tag, Trees } from "lucide-react";
 import { useState } from "react";
 import { Link, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { htmlElement, renderAtUrl, stubResizeObserver } from "../test-utils";
+import {
+  htmlElement,
+  renderAtUrl,
+  stubBandWidths,
+  stubResizeObserver,
+} from "../test-utils";
 import type { Band } from "./band";
 import { createDataTableColumns } from "./data-table";
 import { DetailPane } from "./detail-pane";
@@ -147,7 +152,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Harness's drop rules: Branch first, then Origin, then Released.
+// Branch leaves first, then Origin, then Release; Trees never leaves.
 const ORCHARD: Band = {
   facts: [
     {
@@ -155,27 +160,28 @@ const ORCHARD: Band = {
       value: "orchard/fruit",
       icon: <GitHubMark />,
       machine: true,
-      drop: { rank: 2, belowRem: 36 },
+      rank: 2,
     },
     {
       label: "Release",
       value: "v1.4.0",
       icon: <Icon of={Tag} />,
       machine: true,
-      drop: { rank: 3, belowRem: 24 },
+      rank: 3,
     },
     {
       label: "Branch",
       value: "main",
       icon: <Icon of={GitBranch} />,
       machine: true,
-      drop: { rank: 1, belowRem: 44 },
+      rank: 1,
     },
     {
       label: "Trees",
       value: "12",
       icon: <Icon of={Trees} />,
       machine: false,
+      rank: null,
     },
   ],
   summary: {
@@ -183,8 +189,6 @@ const ORCHARD: Band = {
     healthy: "Ripe",
     counts: [],
   },
-  labelsBelowRem: 0,
-  countsBelowRem: 0,
   writing: false,
 };
 
@@ -196,7 +200,24 @@ const hitsOf = (rows: Fruit[]): SearchHit<Fruit>[] =>
     marked: { name: null, description: null, category: null },
   }));
 
-function SearchedFruit({ iconBelowRem = 18 }: { iconBelowRem?: number }) {
+const BAND_WIDTHS = {
+  dot: 10,
+  status: 60,
+  separator: 1,
+  age: 60,
+  controls: 30,
+  "fact-labelled": 100,
+  "fact-bare": 80,
+  "search-field": 240,
+  "search-icon": 32,
+};
+
+const inBand = (selector: string) =>
+  Array.from(document.querySelectorAll(`[data-band='2'] ${selector}`)).filter(
+    (each) => !each.closest("[inert]"),
+  );
+
+function SearchedFruit() {
   const [value, setValue] = useState("");
   return (
     <FruitScreen
@@ -206,7 +227,6 @@ function SearchedFruit({ iconBelowRem = 18 }: { iconBelowRem?: number }) {
           label: SEARCH,
           value,
           onChange: setValue,
-          iconBelowRem,
         },
       }}
       search={
@@ -244,18 +264,25 @@ describe("TableScreen", () => {
     // The label of each fact shown, in reading order, then Read where it
     // follows them.
     const shown = () => {
-      const labels = Array.from(
-        band2().querySelectorAll("dt"),
-        (each) => each.textContent,
-      );
-      const read = within(band2()).queryByText("4 min ago");
-      const last = band2().querySelector("dl");
-      return read !== null &&
-        (last === null ||
+      const labels = inBand("dt").map((each) => each.textContent);
+      const read = inBand("[aria-label='Read']")[0]?.parentElement;
+      const last = inBand("dl")[0];
+      return read &&
+        (last === undefined ||
           last.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING)
         ? [...labels, read.textContent]
         : labels;
     };
+
+    const measuredBand = (widths: Record<string, number> = {}) => {
+      stubBandWidths({ ...BAND_WIDTHS, ...widths });
+      const reportWidth = stubResizeObserver();
+      return (px: number) => act(() => reportWidth(px));
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
 
     it("states the facts in order, then the read age, before Re-read", () => {
       renderAtUrl(<FruitScreen band={ORCHARD} />, "/");
@@ -298,11 +325,11 @@ describe("TableScreen", () => {
       ).toEqual(["orchard/fruit", "v1.4.0", "main", "12"]);
     });
 
-    it("drops whole facts in rank order as the band narrows, the read age and unruled facts kept", () => {
-      const reportWidth = stubResizeObserver();
+    it("drops whole facts in rank order as the band narrows, the read age and unranked facts kept", () => {
+      const setWidth = measuredBand();
       renderAtUrl(<FruitScreen band={ORCHARD} />, "/");
 
-      act(() => reportWidth(50 * 16));
+      setWidth(800);
       expect(shown()).toEqual([
         "Origin",
         "Release",
@@ -310,17 +337,22 @@ describe("TableScreen", () => {
         "Trees",
         "4 min ago",
       ]);
-      act(() => reportWidth(40 * 16));
+      setWidth(400);
       expect(shown()).toEqual(["Origin", "Release", "Trees", "4 min ago"]);
-      act(() => reportWidth(30 * 16));
+      setWidth(320);
       expect(shown()).toEqual(["Release", "Trees", "4 min ago"]);
-      act(() => reportWidth(20 * 16));
+      setWidth(240);
       expect(shown()).toEqual(["Trees", "4 min ago"]);
-      expect(within(band2()).queryByText("orchard/fruit")).toBeNull();
+      expect(inBand("dd").map((each) => each.textContent)).toEqual(["12"]);
     });
 
     it("never drops a fact before one of a lower rank", () => {
-      const reportWidth = stubResizeObserver();
+      const setWidth = measuredBand({
+        "fact-labelled:Pears": 10,
+        "fact-bare:Pears": 10,
+        "fact-labelled:Apples": 200,
+        "fact-bare:Apples": 200,
+      });
       renderAtUrl(
         <FruitScreen
           band={{
@@ -330,26 +362,24 @@ describe("TableScreen", () => {
                 value: "3",
                 icon: <Icon of={Trees} />,
                 machine: false,
-                drop: { rank: 1, belowRem: 20 },
+                rank: 1,
               },
               {
                 label: "Apples",
                 value: "5",
                 icon: <Icon of={Trees} />,
                 machine: false,
-                drop: { rank: 2, belowRem: 30 },
+                rank: 2,
               },
             ],
             summary: ORCHARD.summary,
-            labelsBelowRem: 0,
-            countsBelowRem: 0,
             writing: false,
           }}
         />,
         "/",
       );
 
-      act(() => reportWidth(25 * 16));
+      setWidth(300);
 
       expect(shown()).toEqual(["4 min ago"]);
     });
@@ -357,7 +387,11 @@ describe("TableScreen", () => {
     describe("search", () => {
       // Hidden fields too, so `toBeVisible` can say which.
       const field = () =>
-        screen.getByRole("searchbox", { name: SEARCH, hidden: true });
+        htmlElement(
+          screen
+            .getAllByRole("searchbox", { name: SEARCH, hidden: true })
+            .find((each) => !each.closest("[inert]")),
+        );
       const icon = () => screen.queryByRole("button", { name: SEARCH });
 
       it("sits after the read age, before Re-read, and narrows the rows", async () => {
@@ -378,34 +412,24 @@ describe("TableScreen", () => {
       });
 
       it("stays a field while facts drop, then becomes an icon last", () => {
-        const reportWidth = stubResizeObserver();
+        const setWidth = measuredBand();
         renderAtUrl(<SearchedFruit />, "/");
 
-        act(() => reportWidth(20 * 16));
+        setWidth(480);
         expect(shown()).toEqual(["Trees", "4 min ago"]);
         expect(field()).toBeVisible();
         expect(icon()).toBeNull();
 
-        act(() => reportWidth(17 * 16));
+        setWidth(300);
         expect(shown()).toEqual(["Trees", "4 min ago"]);
         expect(field()).not.toBeVisible();
         expect(icon()).toBeVisible();
       });
 
-      it("drops every fact with a drop rule once it is an icon, whatever their widths", () => {
-        const reportWidth = stubResizeObserver();
-        renderAtUrl(<SearchedFruit iconBelowRem={60} />, "/");
-
-        act(() => reportWidth(50 * 16));
-
-        expect(icon()).toBeVisible();
-        expect(shown()).toEqual(["Trees", "4 min ago"]);
-      });
-
       it("opens the field from the icon by keyboard, and Esc returns to the icon", async () => {
-        const reportWidth = stubResizeObserver();
+        const setWidth = measuredBand();
         renderAtUrl(<SearchedFruit />, "/");
-        act(() => reportWidth(17 * 16));
+        setWidth(300);
 
         htmlElement(icon()).focus();
         await userEvent.keyboard("{Enter}");

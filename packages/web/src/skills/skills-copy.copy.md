@@ -214,10 +214,6 @@ Status
 
 Behind
 
-## Behind fact value
-
-2 of 3
-
 ## Skill state · local edits · one of several
 
 1 of 3 targets has local edits. Select Import local edits on Deploy-state to keep them.

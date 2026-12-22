@@ -75,7 +75,7 @@ export function BulkDeployAction({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="primary" onClick={() => setOpen(true)}>
         {DEPLOY_SKILLS}
       </Button>
       {/* Mounted only while open, so the target reads start with the dialog

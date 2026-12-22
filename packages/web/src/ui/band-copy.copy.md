@@ -16,6 +16,10 @@ Latest release
 
 Branch
 
+## Count of the whole
+
+2 of 3
+
 ## Unknown fact value
 
 Unknown

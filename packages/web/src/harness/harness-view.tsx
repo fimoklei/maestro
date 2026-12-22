@@ -95,11 +95,6 @@ import {
 import { useHarnessPresses } from "./use-harness-presses";
 import { useProposeChanges } from "./use-propose-changes";
 
-// Band 2 widths in rem, tuned in `pnpm smoke`: the labels go first, then the
-// counts; the dot and Read never drop.
-const LABELS_BELOW_REM = 62;
-const COUNTS_BELOW_REM = 20;
-
 export function HarnessView({
   written,
 }: {
@@ -357,14 +352,14 @@ export function HarnessView({
                   value: context.origin,
                   github: state.github,
                   machine: true,
-                  drop: { rank: 2, belowRem: 48 },
+                  rank: 2,
                 },
                 {
                   label: RELEASE_FACT,
                   icon: <Icon of={Tag} />,
                   value: state.releasedVersion ?? NOT_RELEASED_YET,
                   machine: state.releasedVersion !== null,
-                  drop: { rank: 3, belowRem: 24 },
+                  rank: 3,
                 },
               ],
         summary: {
@@ -378,8 +373,6 @@ export function HarnessView({
           healthy: ALL_RELEASED,
           counts: bandCounts,
         },
-        labelsBelowRem: LABELS_BELOW_REM,
-        countsBelowRem: COUNTS_BELOW_REM,
         writing: rows.some(rowBusy),
       }}
       rereading={refresh.isPending}
@@ -430,7 +423,6 @@ export function HarnessView({
           >
             <GatedButton
               variant="primary"
-              size="sm"
               label={PROPOSE_CHANGES}
               unavailable={null}
               onClick={() =>

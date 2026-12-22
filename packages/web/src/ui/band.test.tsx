@@ -1,7 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Trees } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubBandWidths } from "../test-utils";
 import { type Band, BandRow } from "./band";
 import type { BandCount } from "./band-summary";
 import type { Freshness } from "./freshness";
@@ -25,11 +26,15 @@ const band = (
   counts: readonly BandCount[] = [],
 ): Band => ({
   facts: [
-    { label: "Trees", value: "12", icon: <Icon of={Trees} />, machine: false },
+    {
+      label: "Trees",
+      value: "12",
+      icon: <Icon of={Trees} />,
+      machine: false,
+      rank: null,
+    },
   ],
   summary: { freshness, healthy: "In sync", counts },
-  labelsBelowRem: 60,
-  countsBelowRem: 20,
   writing: false,
 });
 
@@ -118,53 +123,112 @@ describe("BandRow", () => {
 
   describe("on a narrow band", () => {
     const NARROW: Band = {
-      ...band(READ, [BEHIND]),
+      ...band(READ, [
+        { ...BEHIND, filter: { pressed: false, onToggle: () => {} } },
+      ]),
       facts: [
         {
           label: "Origin",
           value: "orchard/fruit",
           icon: <Icon of={Trees} />,
           machine: true,
-          drop: { rank: 1, belowRem: 50 },
+          rank: 1,
         },
         {
           label: "Trees",
           value: "12",
           icon: <Icon of={Trees} />,
           machine: false,
-          drop: { rank: 2, belowRem: 30 },
+          rank: 2,
         },
       ],
     };
-    // Visible labels, values and counts, in reading order.
+    const PARTS = {
+      dot: 10,
+      status: 90,
+      separator: 1,
+      age: 60,
+      controls: 30,
+      "fact-labelled:Origin": 100,
+      "fact-bare:Origin": 80,
+      "fact-labelled:Trees": 60,
+      "fact-bare:Trees": 40,
+    };
+    const narrow = (px: number, value = NARROW) => {
+      stubBandWidths(PARTS);
+      width.rem = px / 16;
+      return renderBand(value);
+    };
+    // Visible labels, values, words and counts, in reading order.
     const visible = () =>
-      Array.from(
-        document.querySelectorAll("dt, dd, [data-count]:not(.sr-only)"),
-        (each) => (each.querySelector(".sr-only") ? "" : each.textContent),
-      ).filter((text) => text !== "");
+      Array.from(document.querySelectorAll("dt, dd, [data-word], [data-count]"))
+        .filter((each) => !each.closest("[aria-hidden], .sr-only"))
+        .map((each) => (each.querySelector(".sr-only") ? "" : each.textContent))
+        .filter((text) => text !== "");
+
+    afterEach(() => {
+      width.rem = null;
+      vi.restoreAllMocks();
+    });
 
     it.each([
-      [70, ["Behind 4", "Origin", "orchard/fruit", "Trees", "12"]],
-      [55, ["Behind 4", "orchard/fruit", "12"]],
-      [40, ["Behind 4", "12"]],
-      [25, ["Behind 4"]],
-      [15, []],
-    ])("at %s rem shows %j", (rem, texts) => {
-      width.rem = rem;
-      renderBand(NARROW);
+      [360, ["Behind 4", "Origin", "orchard/fruit", "Trees", "12"]],
+      [320, ["Behind 4", "orchard/fruit", "12"]],
+      [250, ["Behind 4", "12"]],
+      [200, ["Behind 4"]],
+      [150, []],
+    ])("at %s px shows %j", (px, texts) => {
+      narrow(px);
 
       expect(visible()).toEqual(texts);
-      width.rem = null;
+    });
+
+    it("keeps a hidden label and count for screen readers", () => {
+      narrow(320);
+
+      expect(
+        screen.getAllByRole("term").map((term) => term.textContent),
+      ).toEqual(["Origin", "Trees"]);
+    });
+
+    it("hides the summary word with the counts, still read out", () => {
+      narrow(80, {
+        ...band({ readAt: [minutesAgo(120)], outcome: "offline" }),
+        facts: [],
+      });
+
+      expect(visible()).toEqual([]);
+      expect(
+        screen
+          .getAllByText("Offline")
+          .filter((each) => !each.closest("[aria-hidden]")),
+      ).toHaveLength(1);
     });
 
     it("keeps the dot and the read age at the narrowest", () => {
-      width.rem = 10;
-      const { container } = renderBand(NARROW);
+      const { container } = narrow(1);
 
       expect(container.querySelector(".rounded-full")).not.toBeNull();
-      expect(screen.getByRole("img", { name: "Read" })).toBeInTheDocument();
-      expect(screen.getByText("4 min ago")).toBeInTheDocument();
-      width.rem = null;
+      expect(
+        screen.getByRole("img", { name: "Read" }).parentElement,
+      ).toHaveTextContent("4 min ago");
+    });
+
+    it("hides its measured copy from screen readers and keeps focus out of it", () => {
+      narrow(360);
+
+      const copy = document.querySelector("[data-band-copy]");
+      expect(copy?.closest("[aria-hidden='true'][inert]")).not.toBeNull();
+      expect(copy?.querySelector("button")).not.toBeNull();
+      expect(screen.getAllByRole("button", { name: "Behind 4" })).toHaveLength(
+        1,
+      );
+    });
+
+    it("draws no measured copy before the band has a width", () => {
+      renderBand(NARROW);
+
+      expect(document.querySelector("[data-band-copy]")).toBeNull();
     });
   });
 

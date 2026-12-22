@@ -12,7 +12,7 @@ import type { DriftStatus } from "../drift/drift-view-model";
 import type { StatusChip } from "../ui/band-summary";
 import { WARNING_GLYPH } from "../ui/status-family";
 import { rankBy, reading, type StatusReading } from "../ui/status-reading";
-import type { DeployedRollup } from "./deployed-rollup";
+import type { DeployedRollup, TargetBucket } from "./deployed-rollup";
 import type { SkillDeployment } from "./skill-deployments";
 
 // One skill's worst reading across its targets.
@@ -24,6 +24,9 @@ const NOT_DEPLOYED = reading("Not deployed", "neutral");
 type InventoryKind = KindOn<"inventory"> | "unknown";
 
 const INVENTORY_ORDER = withUnknown(readingsOn("inventory"), "behind");
+
+export const bucketRank = (bucket: TargetBucket): number =>
+  INVENTORY_ORDER.indexOf(bucket === "checking" ? "unknown" : bucket);
 
 const INVENTORY_READINGS = {
   "local-edits": LOCAL_EDITS,

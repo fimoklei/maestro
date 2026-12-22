@@ -5,14 +5,21 @@ export type TableMeasurement =
       detailOpen: boolean;
       tableWidth: number;
       roomWidth: number;
+      cut?: string[] | null;
+      unfound?: string[];
+      longestName?: number;
+      statusCounts?: number;
       /** The shown columns an open detail pane lies over, by header. */
       covered?: string[];
+      paneOverflow?: number;
+      outOfView?: string[];
     }
+  | { screen: string; viewport: number; bar: Record<string, number> | null }
   | { screen: string; viewport: number; rows: false }
   | { screen: string; viewport: number; paneOpened: false };
 
 export interface TableFitReport {
-  /** One sentence per table wider than its scroll container, or under an open pane. */
+  /** One sentence per table that does not fit or band 2 that cuts a value. */
   failures: string[];
   /** Screens that showed no rows, so had no table to measure. */
   skipped: string[];
@@ -25,4 +32,4 @@ export function tableFitReport(
 export function checkTableFit(input: {
   webOrigin: string;
   session: string;
-}): TableFitReport & { measured: number };
+}): TableFitReport & { measured: number; bars: string[] };

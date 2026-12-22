@@ -91,7 +91,8 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
 - List in a row's ⋮ menu and pane foot only the actions its state calls for;
   omit the rest. The Status hover card states that state and names the next
   action.
-- Give a detail pane three to seven facts and one paragraph explaining the
+- List the worst first in a hover card that lists only some of a set.
+- Give a detail pane at most seven facts and one paragraph explaining the
   state.
 - Give a fact at most one action button beside its value, and only for an
   action that changes that fact.
@@ -195,6 +196,9 @@ Pick the form from this table. Add no other form, and no banner.
 - Put the primary action in band 1, right of the title; Re-read, Filter and
   Display in band 2, icon-only; a row's actions in its ⋮ menu and at the foot
   of its detail pane; actions on a selection in the floating selection bar.
+- Show each band 2 value whole or not at all, never cut. Parts give way in this
+  order: labels, facts by rank, the search to an icon, then the counts with the
+  summary word. The status dot and the read age never go.
 - Put no button in a table row. A link to an external page may sit in one.
 - Open every anchored float (tooltip, hover card, menu, select) below its
   control; above it only when the space below runs out as it opens. It keeps

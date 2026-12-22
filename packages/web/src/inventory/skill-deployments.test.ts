@@ -165,6 +165,7 @@ describe("skillDeployments", () => {
         rowId: "global",
         updatable: false,
         edited: false,
+        bucket: "up-to-date",
       },
       {
         label: "/dev/acme-web",
@@ -183,6 +184,7 @@ describe("skillDeployments", () => {
         rowId: "repo:/dev/acme-web",
         updatable: false,
         edited: false,
+        bucket: "up-to-date",
       },
     ]);
   });

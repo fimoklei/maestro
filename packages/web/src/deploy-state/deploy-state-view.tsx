@@ -74,11 +74,6 @@ const COLUMN_OPTIONS = [
   { value: "skills", label: SKILLS_FACT },
 ];
 
-// Band 2 widths in rem, tuned in `pnpm smoke`: the labels go first, then the
-// counts; the dot and Read never drop.
-const LABELS_BELOW_REM = 46;
-const COUNTS_BELOW_REM = 42;
-
 export function DeployStateView({
   listFit,
 }: {
@@ -315,14 +310,13 @@ export function DeployStateView({
             ? [
                 {
                   label: TARGETS_FACT,
+                  rank: null,
                   value: String(rows.length),
                   icon: <Icon of={Target} />,
                   machine: false,
                 },
               ]
             : [],
-        labelsBelowRem: LABELS_BELOW_REM,
-        countsBelowRem: COUNTS_BELOW_REM,
         writing: rows.some((row) => row.busy),
       }}
       rereading={screen.reading}

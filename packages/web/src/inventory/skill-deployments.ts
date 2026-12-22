@@ -13,7 +13,12 @@ import { type SkillMark, skillMark } from "../deploy-state/skill-mark";
 import { GLOBAL_ROW_ID, repoRowId } from "../deploy-state/target-readings";
 import { unfinishedReading } from "../deploy-state/target-status";
 import type { DriftStatus } from "../drift/drift-view-model";
-import { type DeploymentTarget, skillReading } from "./deployed-rollup";
+import {
+  type DeploymentTarget,
+  skillReading,
+  type TargetBucket,
+  targetBucket,
+} from "./deployed-rollup";
 import type { DeployTarget } from "./use-deploy-skill";
 
 export type SkillDeployment = {
@@ -25,6 +30,7 @@ export type SkillDeployment = {
   version: string;
   // Never up to date for an un-run check.
   status: DriftStatus;
+  bucket: TargetBucket;
   /** The deployed copy has Local edits, whatever the mark shows. */
   edited: boolean;
   /** The row's mark: the target's unfinished operation, else Deploy-state's skill mark. */
@@ -91,10 +97,12 @@ export function skillDeployments(
       release: target.releaseHead?.release ?? deployed.version,
       version: deployed.version,
       status,
+      bucket: targetBucket(target, skillName),
       edited: deployed.copy !== undefined && holdsEdits(deployed.copy),
       mark: target.pending
         ? {
             ...unfinishedReading(target.pending),
+            kind: "unfinished" as const,
             hint: UNFINISHED_REASONS[target.pending],
           }
         : skillMark(deployed.copy, status),

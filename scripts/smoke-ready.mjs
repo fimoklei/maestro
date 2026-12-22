@@ -258,7 +258,7 @@ function requireOwnership(repoRoot, label, refusal) {
   process.exit(1);
 }
 
-/** Asks ownership, then measures table fit; it seeds nothing, so it can be re-asked. */
+/** Asks ownership, then measures table and band 2 fit; it seeds nothing, so it can be re-asked. */
 function check(repoRoot) {
   requireOwnership(repoRoot, "smoke:check", "the cockpit is not yours");
   console.log(
@@ -281,10 +281,13 @@ function check(repoRoot) {
     console.log(
       `[smoke:check] no rows, so not measured: ${fit.skipped.join(", ")}.`,
     );
+  console.log(
+    `[smoke:check] selection bar measured on: ${fit.bars.join(", ") || "no screen"}.`,
+  );
   for (const failure of fit.failures) console.error(`[smoke:check] ${failure}`);
   if (fit.failures.length > 0) process.exit(1);
   console.log(
-    `[smoke:check] every table fits its scroll container (${fit.measured} measurements).`,
+    `[smoke:check] every table fits its scroll container, band 2 shows each value whole, an open pane stays in its panel and the selection bar's buttons share one height (${fit.measured} measurements).`,
   );
 }
 

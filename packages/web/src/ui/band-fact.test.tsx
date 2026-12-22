@@ -13,6 +13,25 @@ const fact = (value: string, machine: boolean) => (
 );
 
 describe("BandFact", () => {
+  it("reserves the width of its widest form without reading it out", () => {
+    render(
+      <dl>
+        <BandFact
+          label="Trees"
+          value="1 of 12"
+          widest="12 of 12"
+          icon={null}
+          machine={false}
+          labelHidden={false}
+        />
+      </dl>,
+    );
+
+    const value = screen.getByRole("definition");
+    expect(value).toHaveAttribute("data-widest", "12 of 12");
+    expect(value.textContent).toBe("1 of 12");
+  });
+
   it("keeps a browser's page translation off a machine value only", () => {
     render(
       <dl>

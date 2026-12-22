@@ -30,11 +30,6 @@ import {
 import { UnregisterRepositoryAction } from "./unregister-repository-action";
 import { REGISTRY_KEY, useRegistry } from "./use-registry";
 
-// Band 2 widths in rem, tuned in `pnpm smoke`: the labels go first, then the
-// counts; the dot and Read never drop.
-const LABELS_BELOW_REM = 46;
-const COUNTS_BELOW_REM = 42;
-
 export function RepositoriesView() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -111,6 +106,7 @@ export function RepositoriesView() {
             : [
                 {
                   label: REPOSITORIES_FACT,
+                  rank: null,
                   icon: <Icon of={FolderGit2} />,
                   value: String(repos.length),
                   machine: false,
@@ -127,8 +123,6 @@ export function RepositoriesView() {
             behind,
           ),
         },
-        labelsBelowRem: LABELS_BELOW_REM,
-        countsBelowRem: COUNTS_BELOW_REM,
         writing: false,
       }}
       rereading={screen.reading}

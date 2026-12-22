@@ -56,8 +56,9 @@ export function SetCategoryBarAction({
   }, [open]);
   return (
     // Not positioned: the menu centres on the bar, so a narrow panel holds it.
-    <div>
+    <div className="flex">
       <Button
+        className="flex-1 justify-center"
         ref={button}
         size="md"
         variant="quiet"

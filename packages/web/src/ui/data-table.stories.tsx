@@ -16,7 +16,7 @@ const columns = createDataTableColumns<Row>((helper) => [
   }),
   helper.accessor("release", {
     header: "Release",
-    meta: { className: "w-24 font-mono text-gray-11" },
+    meta: { className: "font-mono text-gray-11", width: 24 },
   }),
 ]);
 

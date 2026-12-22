@@ -6,6 +6,7 @@ export const originName = (origin: string): string =>
 export const RELEASE_FACT = "Release";
 export const LATEST_RELEASE_FACT = "Latest release";
 export const BRANCH_FACT = "Branch";
+export const ofTotal = (count: number, total: number) => `${count} of ${total}`;
 export const UNKNOWN_FACT_VALUE = "Unknown";
 export const NOT_RELEASED_YET = "Not released yet";
 // What Create a release would publish now: the author's word for the default

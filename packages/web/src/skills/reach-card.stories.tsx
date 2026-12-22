@@ -10,9 +10,9 @@ const meta = {
   component: ReachCard,
   args: {
     count: 4,
+    state: { kind: "local-edits", count: 1, total: 4 },
     unreadable: false,
     deployments: [
-      { label: "Global", release: "v1.4.0", mark: UP_TO_DATE },
       {
         label: "maestro",
         release: "v1.3.2",
@@ -23,6 +23,7 @@ const meta = {
         release: "v1.3.2",
         mark: skillMark(undefined, "behind"),
       },
+      { label: "Global", release: "v1.4.0", mark: UP_TO_DATE },
       { label: "site", release: "v1.4.0", mark: UP_TO_DATE },
     ],
   },
@@ -44,6 +45,7 @@ export const MoreThanShown: Story = {};
 export const LongTargetPath: Story = {
   args: {
     count: 3,
+    state: { kind: "local-edits", count: 1, total: 3 },
     deployments: [
       { label: "Global", release: "v2.0.0", mark: UP_TO_DATE },
       {
@@ -60,11 +62,14 @@ export const LongTargetPath: Story = {
   },
 };
 
-export const NotDeployed: Story = { args: { count: 0, deployments: [] } };
+export const NotDeployed: Story = {
+  args: { count: 0, state: null, deployments: [] },
+};
 
 export const TargetNotRead: Story = {
   args: {
     count: 1,
+    state: null,
     unreadable: true,
     deployments: [
       {

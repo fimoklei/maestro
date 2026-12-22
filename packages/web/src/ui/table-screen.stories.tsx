@@ -18,7 +18,7 @@ const columns = createDataTableColumns<Repo>((helper) => [
     cell: ({ row }) => (
       <StatusBadge reading={row.original.status} busy={false} />
     ),
-    meta: { className: "w-50" },
+    meta: { width: 50 },
   }),
 ]);
 
@@ -94,8 +94,6 @@ function Screen({
                   healthy: "Ready",
                   counts: [],
                 },
-                labelsBelowRem: 0,
-                countsBelowRem: 0,
                 writing: false,
               }
             : undefined

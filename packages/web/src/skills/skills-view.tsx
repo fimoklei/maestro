@@ -3,7 +3,7 @@ import type {
   InventorySkill,
   WaitingChange,
 } from "@maestro/core";
-import { Puzzle, Table2, Tag } from "lucide-react";
+import { Table2, Tag } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { categoryView } from "../categories/category-view";
 import { SetCategoryBarAction } from "../categories/set-category-bar-action";
@@ -17,6 +17,7 @@ import {
   type DeploymentTarget,
   rollUpDeployment,
 } from "../inventory/deployed-rollup";
+import { inventoryIconFor } from "../inventory/inventory-views";
 import {
   type SkillDeployment,
   skillDeployments,
@@ -25,15 +26,18 @@ import {
 import {
   INVENTORY_STATUS_WORDS,
   SKILL_CHIPS,
+  skillState,
   skillStatus,
   UP_TO_DATE,
 } from "../inventory/skill-status";
 import { deletionWaits } from "../inventory/waiting-change-copy";
+import { worstFirst } from "../inventory/worst-first";
 import type { RegisteredRepo } from "../registry/use-registry";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
   NOT_RELEASED_YET,
   ORIGIN_FACT,
+  ofTotal,
   originName,
   RELEASE_FACT,
   UNKNOWN_FACT_VALUE,
@@ -68,15 +72,7 @@ import { BulkDeployAction } from "./bulk-deploy-action";
 import { bulkRemoveTargets } from "./bulk-remove-targets";
 import { SkillDetailPane } from "./skill-detail-pane";
 import { type PaneDialog, SkillPaneDialog } from "./skill-pane-dialogs";
-import {
-  COUNTS_BELOW_REM,
-  type HarnessFacts,
-  LABELS_BELOW_REM,
-  ORIGIN_DROP,
-  RELEASED_DROP,
-  SEARCH_ICON_BELOW_REM,
-  SKILLS_DROP,
-} from "./skills-band";
+import type { HarnessFacts } from "./skills-band";
 import {
   DISPLAY_OPTIONS,
   type RowAction,
@@ -218,7 +214,8 @@ export function SkillsView({
   const rows: SkillRow[] = all.map((primitive) => {
     const rollup = rollUpDeployment(primitive.name, targets);
     const status = skillStatus(rollup);
-    const deployments = skillDeployments(primitive.name, targets);
+    const deployments = worstFirst(skillDeployments(primitive.name, targets));
+    const state = skillState(rollup, deployments, harness?.latestRelease);
     const removable = bulkRemoveTargets(primitive.name, targets).length;
     const deployItem = { action: "deploy" as const, label: DEPLOY_SKILL };
     const categoryItems = category.offered
@@ -229,6 +226,7 @@ export function SkillsView({
       status,
       targets: status === null ? null : rollup.targetCount,
       deployments,
+      state,
       unreadable: Boolean(rollup.unreadable),
       readAge: skillReadAge(primitive.name, targets, now),
       waiting: waiting.get(primitive.name) ?? null,
@@ -325,7 +323,7 @@ export function SkillsView({
                       : originName(harness.origin),
                   github: harness?.github,
                   machine: harness !== null,
-                  drop: ORIGIN_DROP,
+                  rank: 1 as const,
                 },
                 {
                   label: RELEASE_FACT,
@@ -335,7 +333,7 @@ export function SkillsView({
                       ? UNKNOWN_FACT_VALUE
                       : (harness.latestRelease ?? NOT_RELEASED_YET),
                   machine: harness?.latestRelease != null,
-                  drop: RELEASED_DROP,
+                  rank: 2 as const,
                 },
               ]),
           ...(primitives === undefined
@@ -343,10 +341,11 @@ export function SkillsView({
             : [
                 {
                   label: SKILLS_FACT,
-                  icon: <Icon of={Puzzle} />,
+                  icon: inventoryIconFor("skill"),
                   value: skillsFactValue(shownNames.length, all.length),
+                  widest: ofTotal(all.length, all.length),
                   machine: false,
-                  drop: SKILLS_DROP,
+                  rank: 3 as const,
                 },
               ]),
         ],
@@ -359,10 +358,7 @@ export function SkillsView({
           label: SEARCH_LABEL,
           value: query,
           onChange: setQuery,
-          iconBelowRem: SEARCH_ICON_BELOW_REM,
         },
-        labelsBelowRem: LABELS_BELOW_REM,
-        countsBelowRem: COUNTS_BELOW_REM,
         writing: false,
       }}
       outcome={arrival}
@@ -433,6 +429,7 @@ export function SkillsView({
               primitive={row}
               waiting={row.waiting}
               rollup={rollup}
+              state={row.state}
               latestRelease={latestRelease}
               deployments={row.deployments}
               listHeadingRef={listHeading}

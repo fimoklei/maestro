@@ -19,6 +19,7 @@ import { Notice, type NoticeContent } from "./notice";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { ScrollRegion } from "./scroll-region";
+import { ShortenedText } from "./shortened-text";
 import { useDetailPaneFocus } from "./use-detail-pane-focus";
 
 // Where a screen puts its pane (#1065, #1456): beside the table at every
@@ -45,7 +46,7 @@ export function DetailPaneSlot({
         data-pane-slot=""
         inert={!open}
         aria-hidden={open ? undefined : true}
-        className="flex flex-none @max-[44rem]:flex-1 @max-[44rem]:*:w-full"
+        className="flex min-w-0 flex-none @max-[44rem]:flex-1 @max-[44rem]:*:w-full @max-[44rem]:*:border-l-0"
       >
         {lastOpen.current}
       </div>
@@ -182,9 +183,9 @@ export function DetailPane({
           ref={headingRef}
           tabIndex={-1}
           data-pane-heading=""
-          className="m-0 min-w-0 flex-1 truncate font-semibold text-gray-12 text-heading tracking-heading focus-visible:outline-2 focus-visible:outline-blue-9 focus-visible:outline-offset-2"
+          className="m-0 min-w-0 flex-1 font-semibold text-gray-12 text-heading tracking-heading focus-visible:outline-2 focus-visible:outline-blue-9 focus-visible:outline-offset-2"
         >
-          {title}
+          <ShortenedText text={title} focusable className={FOCUS_RING} />
         </h2>
         {position === null ? null : (
           <span className="text-gray-11 text-meta tabular-nums">

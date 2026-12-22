@@ -14,6 +14,7 @@ import {
 const rollup = (over: Partial<DeployedRollup>): DeployedRollup => ({
   targetCount: 0,
   behindCount: 0,
+  newerReleaseCount: 0,
   unknownCount: 0,
   localEditsCount: 0,
   editsInHarnessCount: 0,
@@ -164,6 +165,7 @@ describe("skillState", () => {
     version: release,
     status: "behind",
     mark: skillMark(undefined, "behind"),
+    bucket: "behind",
     edited: false,
     target: { kind: "repo", repoPath: `/dev/${label}` },
     removeTarget: { kind: "repo", repoPath: `/dev/${label}`, name: label },
@@ -208,7 +210,7 @@ describe("skillState", () => {
         dep("b", "v1.2.0", {
           edited: true,
           updatable: true,
-          mark: unfinishedReading("deploy"),
+          mark: { ...unfinishedReading("deploy"), kind: "unfinished" },
         }),
       ],
       "v1.4.0",
