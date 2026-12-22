@@ -78,6 +78,45 @@ describe("SelectionBar", () => {
     expect(screen.getByRole("group")).toHaveAttribute("data-rows", "one");
   });
 
+  it("tabs through two rows in the order they show, the close button first", () => {
+    stubRowWidths({ needed: 420, room: 360 });
+    render(
+      <SelectionBar count={3} onClear={() => {}}>
+        <button type="button">Deploy skills</button>
+      </SelectionBar>,
+    );
+
+    expect(
+      screen
+        .getAllByRole("button")
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent,
+        ),
+    ).toEqual(["Clear selection", "Deploy skills"]);
+  });
+
+  it("keeps focus on the same button when the bar changes rows", () => {
+    const resize = stubResizeObserver();
+    const widths = { needed: 420, room: 800 };
+    stubRowWidths(widths);
+    render(
+      <SelectionBar count={3} onClear={() => {}}>
+        <button type="button">Deploy skills</button>
+      </SelectionBar>,
+    );
+
+    for (const name of ["Clear selection", "Deploy skills"]) {
+      const button = screen.getByRole("button", { name });
+      for (const room of [360, 800]) {
+        act(() => button.focus());
+        widths.room = room;
+        act(() => resize(room));
+        expect(screen.getByRole("button", { name })).toBe(button);
+        expect(button).toHaveFocus();
+      }
+    }
+  });
+
   it("rises in as a float", () => {
     render(
       <SelectionBar count={1} onClear={() => {}}>

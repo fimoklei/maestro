@@ -2,6 +2,7 @@ import { GLOBAL } from "../deploy-state/deploy-state-copy";
 import { copyChipText } from "../deploy-state/release-head-copy";
 import { targetCount } from "../inventory/inventory-copy";
 import type { SkillState } from "../inventory/skill-status";
+import { ofTotal } from "../ui/band-copy";
 import {
   IMPORT_LOCAL_EDITS,
   IMPORT_SKILLS,
@@ -117,8 +118,6 @@ export const SOME_TARGETS_NOT_READ = "Some targets couldn't be read.";
 
 // The skill detail pane's state sentence: the Status reading and its next step
 // (#1435).
-/** The pane's Behind fact. */
-export const ofTotal = (count: number, total: number) => `${count} of ${total}`;
 const ofTargets = (count: number, total: number) =>
   `${ofTotal(count, total)} ${total === 1 ? "target" : "targets"}`;
 

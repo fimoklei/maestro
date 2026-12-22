@@ -30,8 +30,9 @@ import {
   stubBandWidths,
   stubResizeObserver,
 } from "../test-utils";
+import { ofTotal } from "../ui/band-copy";
 import { plainText } from "../ui/phrase";
-import { deployedToLine, ofTotal, skillStateLine } from "./skills-copy";
+import { deployedToLine, skillStateLine } from "./skills-copy";
 import { SkillsView } from "./skills-view";
 
 const grid = () => screen.getByRole("grid", { name: "Skills table" });

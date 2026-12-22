@@ -210,7 +210,7 @@ describe("skillState", () => {
         dep("b", "v1.2.0", {
           edited: true,
           updatable: true,
-          mark: unfinishedReading("deploy"),
+          mark: { ...unfinishedReading("deploy"), kind: "unfinished" },
         }),
       ],
       "v1.4.0",

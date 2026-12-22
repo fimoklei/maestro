@@ -25,10 +25,10 @@ import { inventoryIconFor } from "../inventory/inventory-views";
 import { PaneDeletion } from "../inventory/pane-deletion";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
-import { ofTotal } from "../skills/skills-copy";
 import {
   NOT_RELEASED_YET,
   ORIGIN_FACT,
+  ofTotal,
   originName,
   RELEASE_FACT,
   UNKNOWN_FACT_VALUE,

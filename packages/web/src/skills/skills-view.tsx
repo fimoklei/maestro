@@ -37,6 +37,7 @@ import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
   NOT_RELEASED_YET,
   ORIGIN_FACT,
+  ofTotal,
   originName,
   RELEASE_FACT,
   UNKNOWN_FACT_VALUE,
@@ -82,7 +83,6 @@ import {
   NO_FILTER_MATCH,
   NO_RELEASED_SKILLS,
   NO_SEARCH_MATCH,
-  ofTotal,
   REMOVE_FROM_TARGET,
   removeFromAllLabel,
   SEARCH_LABEL,

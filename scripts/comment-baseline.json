@@ -411,7 +411,7 @@
   "packages/web/src/skills/skills-band.ts": 2,
   "packages/web/src/skills/skills-columns.tsx": 12,
   "packages/web/src/skills/skills-copy.test.ts": 1,
-  "packages/web/src/skills/skills-copy.ts": 19,
+  "packages/web/src/skills/skills-copy.ts": 18,
   "packages/web/src/skills/skills-deletion-flow.test.tsx": 2,
   "packages/web/src/skills/skills-panel.test.tsx": 24,
   "packages/web/src/skills/skills-panel.tsx": 14,

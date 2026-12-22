@@ -10,7 +10,11 @@ import {
 } from "../inventory/waiting-change-copy";
 import { wholeTargetName } from "../shell/target-name";
 import type { ActionsMenuItem } from "../ui/actions-menu";
-import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
+import {
+  LATEST_RELEASE_FACT,
+  NOT_RELEASED_YET,
+  ofTotal,
+} from "../ui/band-copy";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import { cn } from "../ui/cn";
 import { DetailPane } from "../ui/detail-pane";
@@ -23,7 +27,6 @@ import {
   BEHIND_FACT,
   deployedToLine,
   NOT_DEPLOYED_ANYWHERE,
-  ofTotal,
   SOME_TARGETS_NOT_READ,
   STATUS_FACT,
   skillStateLine,

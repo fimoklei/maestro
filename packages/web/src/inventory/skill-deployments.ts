@@ -102,6 +102,7 @@ export function skillDeployments(
       mark: target.pending
         ? {
             ...unfinishedReading(target.pending),
+            kind: "unfinished" as const,
             hint: UNFINISHED_REASONS[target.pending],
           }
         : skillMark(deployed.copy, status),

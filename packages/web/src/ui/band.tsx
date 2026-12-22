@@ -2,6 +2,7 @@ import { type ReactNode, useRef } from "react";
 import { BandAge } from "./band-age";
 import { BandFact, type BandFactProps } from "./band-fact";
 import { BandMeasure } from "./band-measure";
+import { BAND_PART } from "./band-parts";
 import { BandStatus } from "./band-status";
 import { type BandSummaryInput, bandSummary } from "./band-summary";
 import { cn } from "./cn";
@@ -108,7 +109,7 @@ export function BandRow({
         />
       )}
       <div
-        data-measure="controls"
+        data-measure={BAND_PART.controls}
         className={cn(
           "flex flex-none items-center gap-inline",
           band?.search === undefined && "ml-auto",

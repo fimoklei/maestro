@@ -10,15 +10,18 @@ import {
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 import { motionMark } from "./motion";
+import { useResizeRender } from "./use-resize-render";
 
 const CLEAR_SELECTION = "Clear selection";
 const selectedCount = (count: number) => `${count} selected`;
 const hiddenByFilterLine = (hidden: number) =>
   `· ${hidden} hidden by the filter`;
 
+const panelOf = (bar: Element) => bar.parentElement;
+
 function useRows(bar: RefObject<HTMLElement | null>) {
   const [rows, setRows] = useState<"one" | "two">("one");
-  const [, setResizes] = useState(0);
+  useResizeRender(bar, panelOf, true);
   useLayoutEffect(() => {
     const element = bar.current;
     if (element === null) return;
@@ -28,13 +31,6 @@ function useRows(bar: RefObject<HTMLElement | null>) {
     element.dataset.rows = shown;
     setRows(fits ? "one" : "two");
   });
-  useLayoutEffect(() => {
-    const panel = bar.current?.parentElement;
-    if (!panel || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setResizes((count) => count + 1));
-    observer.observe(panel);
-    return () => observer.disconnect();
-  }, [bar]);
   return rows;
 }
 
@@ -54,6 +50,25 @@ export function SelectionBar({
   const countId = useId();
   const bar = useRef<HTMLFieldSetElement>(null);
   const rows = useRows(bar);
+  const actions = (
+    <div
+      key="actions"
+      className="contents group-data-[rows=two]/bar:grid group-data-[rows=two]/bar:basis-full group-data-[rows=two]/bar:auto-cols-fr group-data-[rows=two]/bar:grid-flow-col group-data-[rows=two]/bar:gap-cell group-data-[rows=two]/bar:pr-cell group-data-[rows=two]/bar:[&>button]:justify-center"
+    >
+      {children}
+    </div>
+  );
+  const close = (
+    <IconButton
+      key="close"
+      className="group-data-[rows=two]/bar:ml-auto"
+      label={CLEAR_SELECTION}
+      variant="ghost"
+      onClick={onClear}
+    >
+      <Icon of={X} />
+    </IconButton>
+  );
   return (
     <fieldset
       ref={bar}
@@ -73,17 +88,7 @@ export function SelectionBar({
           {hiddenByFilterLine(hiddenCount)}
         </span>
       ) : null}
-      <div className="contents group-data-[rows=two]/bar:order-last group-data-[rows=two]/bar:grid group-data-[rows=two]/bar:basis-full group-data-[rows=two]/bar:auto-cols-fr group-data-[rows=two]/bar:grid-flow-col group-data-[rows=two]/bar:gap-cell group-data-[rows=two]/bar:pr-cell group-data-[rows=two]/bar:[&>button]:justify-center">
-        {children}
-      </div>
-      <IconButton
-        className="group-data-[rows=two]/bar:ml-auto"
-        label={CLEAR_SELECTION}
-        variant="ghost"
-        onClick={onClear}
-      >
-        <Icon of={X} />
-      </IconButton>
+      {rows === "two" ? [close, actions] : [actions, close]}
     </fieldset>
   );
 }

@@ -25,7 +25,6 @@ import {
   NO_TARGET_CHOSEN,
   NO_TARGET_REMOVABLE,
   NOT_DEPLOYED_ANYWHERE,
-  ofTotal,
   REMOVE_FROM_TARGET,
   removeFromAllLabel,
   removeFromCountLabel,
@@ -130,7 +129,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Some targets not read", SOME_TARGETS_NOT_READ],
   ["Status fact", STATUS_FACT],
   ["Behind fact", BEHIND_FACT],
-  ["Behind fact value", ofTotal(2, 3)],
   [
     "Skill state · local edits · one of several",
     skillStateLine({ kind: "local-edits", count: 1, total: 3 }),

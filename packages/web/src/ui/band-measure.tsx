@@ -1,16 +1,12 @@
-import type { ReactNode } from "react";
 import { BandAge } from "./band-age";
 import { BandFact, type BandFactProps } from "./band-fact";
+import { BAND_PART } from "./band-parts";
 import { BandStatus } from "./band-status";
 import type { BandSummaryReading } from "./band-summary";
 import { SearchBox } from "./search-box";
 import { Separator } from "./separator";
 
-const Part = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div data-measure={name} className="flex flex-none">
-    {children}
-  </div>
-);
+const PART_CLASS = "flex flex-none";
 
 export function BandMeasure({
   summary,
@@ -34,9 +30,10 @@ export function BandMeasure({
         {family === null
           ? null
           : [false, true].map((countsShown) => (
-              <Part
+              <div
                 key={String(countsShown)}
-                name={countsShown ? "status" : "dot"}
+                data-measure={countsShown ? BAND_PART.status : BAND_PART.dot}
+                className={PART_CLASS}
               >
                 <BandStatus
                   family={family}
@@ -46,16 +43,18 @@ export function BandMeasure({
                   writing={false}
                   measured
                 />
-              </Part>
+              </div>
             ))}
-        <Part name="separator">
+        <div data-measure={BAND_PART.separator} className={PART_CLASS}>
           <Separator />
-        </Part>
+        </div>
         {facts.map(({ rank, ...fact }) =>
           [false, true].map((labelHidden) => (
             <dl
               key={`${fact.label} ${labelHidden}`}
-              data-measure={labelHidden ? "fact-bare" : "fact-labelled"}
+              data-measure={
+                labelHidden ? BAND_PART.factBare : BAND_PART.factLabelled
+              }
               data-fact={fact.label}
               data-rank={rank ?? undefined}
               className="m-0 flex flex-none text-row"
@@ -65,16 +64,19 @@ export function BandMeasure({
           )),
         )}
         {age === null ? null : (
-          <Part name="age">
+          <div data-measure={BAND_PART.age} className={PART_CLASS}>
             <BandAge age={age} />
-          </Part>
+          </div>
         )}
         {searchLabel === null
           ? null
           : [false, true].map((compact) => (
-              <Part
+              <div
                 key={String(compact)}
-                name={compact ? "search-icon" : "search-field"}
+                data-measure={
+                  compact ? BAND_PART.searchIcon : BAND_PART.searchField
+                }
+                className={PART_CLASS}
               >
                 <SearchBox
                   className=""
@@ -83,7 +85,7 @@ export function BandMeasure({
                   onChange={() => {}}
                   compact={compact}
                 />
-              </Part>
+              </div>
             ))}
       </div>
     </div>
