@@ -38,7 +38,7 @@ unless noted.
    opens behind the dialog.
 2. **In front?** Yes: the foreground window was *Browse For Folder* in every
    case, with and without the owner form. The runner's desktop had no browser
-   in front, so the adapter keeps the `TopMost` owner as the safer of the two.
+   in front; with one, the answer is no (next section).
 3. **stdout and exit code.** A pick exits 0 with the bare path and no newline;
    a cancel exits 2 (the script's own `exit 2`) with empty stdout. stderr was
    empty throughout.
@@ -51,6 +51,41 @@ unless noted.
 
 A missing start folder opens on the Desktop. The adapter never sends one:
 `ChooseFolder` falls back to the home folder first.
+
+## Windows: behind an active window
+
+Measured 2026-12-24 (#2277) on Windows 11 Pro 10.0.26300, a desktop in use with
+maximized windows. `1044-windows-folder-chooser/measure-in-front.ts` drives the
+real adapter; `probe-in-front.ps1` reads the active program and the window
+order, then presses OK or Cancel. The openings run one after the other.
+
+| Script | Active window | Chooser in front |
+|---|---|---|
+| `TopMost` owner only | Chrome | 0 of 4 |
+| `TopMost` owner, set again by a timer | Chrome | 3 of 3 |
+| Same, read 12 s after opening | Orca, maximized | 1 of 1 |
+
+- **Cause.** Where Windows refuses the chooser the foreground, the open chooser
+  has lost its topmost flag and sits below the active window. Sometimes
+  Windows does grant it, and then the owner-only chooser shows in front, so one
+  good opening proves nothing.
+- **What works.** Setting `TopMost` on the owner again once the chooser is up.
+  The adapter does so every 100 ms for the first 10 seconds, so a slow
+  first opening is covered, and the chooser stays in front after that. A trial
+  with one reset after 100 ms passed 3 of 3 behind a full-screen game, where
+  the owner-only script passed 0 of 5.
+- **What does not.** Creating the owner's handle first, or showing the owner,
+  with or without activating it: each lost the flag in at least one of two
+  openings.
+- **Focus.** The chooser is in front but not always active: the first click
+  goes to it, while typing may still go to the browser.
+- **Time limit.** Cut to 3 s, it still ended the chooser and read as a cancel.
+- The chooser was the only window its process showed. The start folder's name
+  held `ü` and `日本`, and each pick returned it unchanged.
+
+To repeat it, keep a maximized window active and run
+`packages/server/node_modules/.bin/tsx docs/research/1044-windows-folder-chooser/measure-in-front.ts`.
+The owner-only rows need the adapter from before #2277.
 
 ## macOS: the time limit closes the chooser
 

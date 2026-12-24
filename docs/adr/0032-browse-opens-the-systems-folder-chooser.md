@@ -3,7 +3,8 @@
 - **Status:** Accepted — supersedes ADR-0009
 - **Date:** 2026-09-20 (decided in issue #1014; the form it serves in #1009 and
   #1013; macOS measured on 26.6.2; Windows measured 2026-09-26 on Windows
-  Server 2025 with Windows PowerShell 5.1, #1071)
+  Server 2025 with Windows PowerShell 5.1, #1071, and 2026-12-24 on Windows 11
+  with a browser in front, #2277)
 
 ## Context
 
@@ -45,8 +46,10 @@ platform.**
 4. **Windows.** `powershell.exe` from the system directory with `-NoProfile
    -NonInteractive -STA -Command <script>`; the script opens
    `System.Windows.Forms.FolderBrowserDialog` over a `TopMost` owner form and
-   writes the pick as UTF-8. The measurement confirmed this design: the dialog
-   shows in front under `-NonInteractive` and `windowsHide`, a pick exits 0
+   writes the pick as UTF-8. Windows can drop that `TopMost` when another
+   program is active, so a timer sets it again for the first 10 seconds.
+   Measured: the dialog shows in front of a maximized browser, though typing may
+   go to the browser until the reader clicks the dialog; a pick exits 0
    with the path on stdout, a cancel exits 2 with nothing, and a non-ASCII path
    survives.
 5. **Hidden folders differ per platform.** macOS always shows them. The Windows
