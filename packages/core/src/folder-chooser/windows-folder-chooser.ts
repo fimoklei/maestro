@@ -18,6 +18,11 @@ const SCRIPT = [
   "if ($env:MAESTRO_CHOOSER_START) { $dialog.SelectedPath = $env:MAESTRO_CHOOSER_START }",
   "$owner = New-Object System.Windows.Forms.Form",
   "$owner.TopMost = $true",
+  "$raiseUntil = (Get-Date).AddSeconds(10)",
+  "$raiseTimer = New-Object System.Windows.Forms.Timer",
+  "$raiseTimer.Interval = 100",
+  "$raiseTimer.Add_Tick({ $owner.TopMost = $true; if ((Get-Date) -gt $raiseUntil) { $raiseTimer.Stop() } })",
+  "$raiseTimer.Start()",
   "if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath); exit 0 }",
   `exit ${CANCELLED_EXIT}`,
 ].join("\n");
