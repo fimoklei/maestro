@@ -90,7 +90,8 @@ log.write(`started: ${new Date().toISOString()}\n`);
 log.write("---\n");
 
 // Colour stays on screen; the file gets plain text so it greps cleanly.
-const child = spawn("vitest", args, {
+const vitest = resolve(repoRoot, "node_modules/vitest/vitest.mjs");
+const child = spawn(process.execPath, [vitest, ...args], {
   cwd: repoRoot,
   env: { ...process.env, FORCE_COLOR: "1" },
   stdio: ["inherit", "pipe", "pipe"],

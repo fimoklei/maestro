@@ -88,6 +88,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | No file gains a comment line; a drop is locked into the baseline | `comment-ratchet` in `pnpm lint` |
 | Shipped strings and copy catalogues use no retired screen word; the Harness and Deploy-state detail panes' paragraph never says `You can` (Skills and Prompts unchecked) | `copy-guard` in `pnpm lint` |
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
+| Every tracked text file has LF, also in a default Windows clone | `.gitattributes`; the `lint-windows` job in CI |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |

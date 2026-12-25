@@ -47,6 +47,7 @@
     "copy:print": "node scripts/copy-print.mjs",
     "design-guard": "node scripts/design-guard.mjs",
     "impeccable-guard": "node scripts/impeccable-guard.mjs",
+    "line-endings": "node scripts/line-endings.mjs",
     "rules-guard": "node scripts/rules-guard.mjs",
     "private-name-guard": "node scripts/private-name-guard.mjs",
     "doc-paths-guard": "node scripts/doc-paths-guard.mjs",
