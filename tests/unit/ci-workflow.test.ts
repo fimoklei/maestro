@@ -163,10 +163,22 @@ describe("the CI workflow", () => {
 
   it("reports verify only after the fixtures are committed", () => {
     expect(jobs.get("verify")).toContain(
-      "needs: [checks, test, apm-scope, apm, apm-fixtures, apm-bot-commits]",
+      "needs: [checks, lint-windows, test, apm-scope, apm, apm-fixtures, apm-bot-commits]",
     );
     expect(jobs.get("verify")).toContain(
       '[ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]',
+    );
+  });
+
+  it("fails verify unless a default Windows clone has LF files and passes lint", () => {
+    const windowsJob = jobs.get("lint-windows") ?? "";
+    expect(windowsJob).toContain("runs-on: windows-latest");
+    expect(windowsJob).toMatch(
+      /git config --global core\.autocrlf true\n[\s\S]*actions\/checkout@[\s\S]*run: pnpm line-endings\n[\s\S]*run: pnpm lint\n/,
+    );
+    expect(windowsJob).not.toMatch(/\bif:|continue-on-error/);
+    expect(jobs.get("verify")).toMatch(
+      /\n\s+RESULTS: .*needs\.lint-windows\.result/,
     );
   });
 

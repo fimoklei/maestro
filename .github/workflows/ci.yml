@@ -1,7 +1,8 @@
 name: CI
 
 # The only enforced gate (no local git hooks): lint, typecheck, build and
-# build-storybook in one job, the test lanes in parallel jobs beside it.
+# build-storybook in one job, lint on Windows and the test lanes in parallel
+# jobs beside it.
 # Runs on every pull request, so the required `verify` check always reports.
 # No push trigger: every merge reaches main through a pull request.
 on:
@@ -38,6 +39,24 @@ jobs:
       # browser lane (story-as-test).
       - name: Build Storybook
         run: pnpm --filter @maestro/web build-storybook
+
+  # A default Windows clone gets LF files and passes lint. Set explicitly, so
+  # the proof does not depend on the runner image's git config.
+  lint-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Use the default line endings of Git for Windows
+        run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Line endings
+        run: pnpm line-endings
+
+      - name: Lint
+        run: pnpm lint
 
   # The web lane is the largest, so it runs as three shards.
   test:
@@ -334,13 +353,13 @@ jobs:
   # this job always runs and fails unless every job it needs succeeded. The apm
   # job alone may be skipped: it runs only on pull requests that touch apm.
   verify:
-    needs: [checks, test, apm-scope, apm, apm-fixtures, apm-bot-commits]
+    needs: [checks, lint-windows, test, apm-scope, apm, apm-fixtures, apm-bot-commits]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ needs.checks.result }} ${{ needs.test.result }} ${{ needs.apm-scope.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.lint-windows.result }} ${{ needs.test.result }} ${{ needs.apm-scope.result }}
           APM_RESULT: ${{ needs.apm.result }}
           FIXTURES_RESULT: ${{ needs.apm-fixtures.result }}
           BOT_COMMITS_RESULT: ${{ needs.apm-bot-commits.result }}

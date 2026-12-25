@@ -20,6 +20,16 @@ pnpm smoke
 `pnpm smoke` starts Maestro against a sandbox, so it never touches your real
 setup.
 
+**On Windows, in a clone older than `.gitattributes`:** git keeps the CRLF
+files it already wrote, and lint fails on them. Pull `main`, then run:
+
+```sh
+pnpm line-endings --fix
+```
+
+It changes only the line endings of tracked files. Your staged, unstaged,
+deleted and untracked work stays.
+
 Your pull request must:
 
 - **Pass `pnpm verify`.** It runs lint, typecheck and all tests.
