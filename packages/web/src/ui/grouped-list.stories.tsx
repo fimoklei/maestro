@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { GroupedList } from "./grouped-list";
+import { machine, phrase } from "./phrase";
 
 const meta = {
   title: "Shell/GroupedList",
@@ -55,6 +56,51 @@ export const Checklist: Story = {
     ],
     checklist: {
       checked: new Set(["tdd", "jobs"]),
+      onToggle: () => {},
+      isRunning: false,
+      firstBox: null,
+    },
+  },
+};
+
+export const ChecklistWithProblems: Story = {
+  args: {
+    live: null,
+    groups: [
+      {
+        tone: "attention",
+        legend: "⚠ Already in the Harness · 1",
+        rows: [
+          {
+            key: "review",
+            name: "review",
+            sentence: "Replaces the one in the Harness",
+            problem: {
+              tone: "failed",
+              label: "Category not added",
+              message: "Add the category again.",
+            },
+          },
+        ],
+      },
+      {
+        tone: "failed",
+        legend: "✕ Can't be imported · 1",
+        rows: [
+          {
+            key: "brief",
+            name: "brief",
+            problem: {
+              tone: "failed",
+              label: "No SKILL.md",
+              message: phrase`Add a SKILL.md to ${machine("/Users/developer/Projects/acme/platform-services/.claude/skills/brief")}, then select Import skills again.`,
+            },
+          },
+        ],
+      },
+    ],
+    checklist: {
+      checked: new Set(["review"]),
       onToggle: () => {},
       isRunning: false,
       firstBox: null,

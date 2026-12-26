@@ -92,6 +92,18 @@ export const Inline: Story = {
   },
 };
 
+export const WholeRun: Story = {
+  args: {
+    notice: {
+      level: "error",
+      label: "Skill folder in the way",
+      wholeRun: "Nothing was deployed.",
+      message: "Rename the folder, then deploy again.",
+      detail: "A hand-made skill folder already uses this name.",
+    },
+  },
+};
+
 export const WithAction: Story = {
   args: {
     notice: {

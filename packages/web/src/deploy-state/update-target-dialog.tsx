@@ -120,6 +120,7 @@ function SkillBand({
               busy={false}
             />
           }
+          problem={null}
           under={null}
           consent={consentsOf(row.name)}
           tone="neutral"

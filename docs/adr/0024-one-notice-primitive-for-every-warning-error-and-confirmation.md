@@ -4,6 +4,8 @@
 - **Date:** 2026-08-21
 - **Amended 2026-09-21** by ADR-0033: a success toast exists, and the warning
   glyph in §6 is `⚠`, not `▲`. Everything else stands.
+- **Amended 2026-12-25** by #2283: §4 gains a third trigger, `silent`, with no
+  role, for a dialog row; the dialog's description stays the one announcement.
 - **Spec:** [#465](https://github.com/fimoklei/maestro/issues/465)
 - **Relates to** ADR-0004 (shadcn components are owned), ADR-0012 (`web`
   imports `core` wire types), ADR-0018 (apm prose never crosses as prose).

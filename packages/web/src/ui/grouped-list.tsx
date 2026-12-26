@@ -9,6 +9,7 @@ import { cn } from "./cn";
 import { DialogGroupHeading } from "./dialog-group-heading";
 import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { MachineValue } from "./machine-value";
+import type { Problem } from "./notice";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
 import { StepRunList } from "./step-run-list";
 
@@ -25,6 +26,7 @@ type GroupedListRow = {
   value?: string;
   /** Its cost or reason, after the name. */
   sentence?: ReactNode;
+  problem?: Problem;
   /** One 24px control that sets a value of this row only, at the row's end; never drawn in a refused group. */
   control?: ReactNode;
   /** A choice the row asks the reader to make, such as a radio group, under the row. */
@@ -165,6 +167,7 @@ function FoldingGroup({
                   {row.slots[slot]}
                 </span>
               ))}
+              problem={null}
               under={null}
               consent={[]}
               tone={group.tone}
@@ -193,13 +196,18 @@ function Group({
     const marked = row.tone !== undefined && row.tone !== group.tone;
     const boxId = `${id}-box-${index}`;
     const sentenceId = `${id}-sentence-${index}`;
+    const problemId = `${id}-problem-${index}`;
+    const describedBy = [
+      ...(row.sentence === undefined ? [] : [sentenceId]),
+      ...(row.problem === undefined ? [] : [problemId]),
+    ].join(" ");
     const lead =
       checklist !== null ? (
         <input
           ref={takesFocus && index === 0 ? checklist.firstBox : undefined}
           id={boxId}
           type="checkbox"
-          aria-describedby={row.sentence === undefined ? undefined : sentenceId}
+          aria-describedby={describedBy === "" ? undefined : describedBy}
           {...(refused
             ? {
                 "aria-disabled": "true" as const,
@@ -215,7 +223,7 @@ function Group({
                 onChange: () => checklist.onToggle(row.key),
               })}
         />
-      ) : marked ? (
+      ) : marked && row.problem === undefined ? (
         <span
           aria-hidden="true"
           className={cn("font-mono text-meta", STATUS_TOKENS[tone].mark)}
@@ -287,6 +295,8 @@ function Group({
           )
         }
         trailing={trailing}
+        problem={row.problem ?? null}
+        problemId={problemId}
         under={row.choice ?? null}
         consent={[]}
         tone={tone}

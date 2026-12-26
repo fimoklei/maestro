@@ -1,16 +1,24 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 import { Consent, type ConsentOffer } from "./consent";
+import { Notice, type NoticeLevel, type Problem } from "./notice";
 import { LIST_TOKENS, type StatusFamily } from "./status-family";
 
 export const DIALOG_LIST =
   "m-0 flex min-w-0 list-none flex-col divide-y divide-divider p-0";
+
+const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
+  failed: "error",
+  attention: "warning",
+};
 
 export function DialogRow({
   id,
   lead,
   name,
   trailing,
+  problem,
+  problemId,
   under,
   consent,
   tone,
@@ -19,12 +27,21 @@ export function DialogRow({
   lead: ReactNode;
   name: ReactNode;
   trailing: ReactNode;
+  problem: Problem | null;
+  problemId?: string;
   under: ReactNode;
   consent: readonly ConsentOffer[];
   tone: StatusFamily;
 }) {
+  const indent = lead !== null && "pl-control-row";
   return (
-    <li id={id} className={cn("flex min-w-0 flex-col", LIST_TOKENS[tone].fill)}>
+    <li
+      id={id}
+      className={cn(
+        "flex min-w-0 flex-col",
+        problem?.tone !== tone && LIST_TOKENS[tone].fill,
+      )}
+    >
       <div className="flex min-h-dialog-row min-w-0 flex-col justify-center gap-y-tight px-dialog py-tight">
         <div className="flex min-w-0 items-center gap-x-inline">
           {lead}
@@ -33,9 +50,17 @@ export function DialogRow({
           </span>
           {trailing}
         </div>
-        {under === null ? null : (
-          <div className={cn(lead !== null && "pl-control-row")}>{under}</div>
+        {problem === null ? null : (
+          <div className={cn(indent)}>
+            <Notice
+              id={problemId}
+              trigger="silent"
+              variant="inline"
+              notice={{ level: PROBLEM_LEVELS[problem.tone], ...problem }}
+            />
+          </div>
         )}
+        {under === null ? null : <div className={cn(indent)}>{under}</div>}
       </div>
       {consent.map((held, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the consents keep their order

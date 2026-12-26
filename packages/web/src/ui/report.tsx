@@ -111,6 +111,7 @@ function Group({ group }: { group: ReportGroup }) {
           <RowAction action={row.action} />
         </>
       }
+      problem={null}
       under={under ? <Reason row={row} /> : null}
       consent={[]}
       tone="neutral"

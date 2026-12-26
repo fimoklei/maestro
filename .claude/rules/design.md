@@ -100,7 +100,25 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
 **Failures.**
 - State a failure in a `Notice` after its cause, with one action named by its
   exact control label. A warning the reader can continue past may omit its
-  action.
+  action. An inline Notice has no action.
+- In a dialog, pick the form from what the failure is about:
+
+  | The failure is about | Form |
+  |---|---|
+  | The whole action: it did not run, or one cause stopped every item | **The bar**: `Notice` in its filled form, red for a failure, amber for a warning |
+  | One item, or several items with one reason, while the run or the list goes on | **The inline Notice**: `Notice` in its compact form under the item's name, with a mark, a coloured heading and a rule on the left, no fill |
+  | One field | One line, or a bar when it has a heading and a cause, under the field |
+
+- "One cause stopped every item" means: no item landed, and one reason with the
+  same details covers every item that was tried. Items that were already up to
+  date were not tried. Two reasons, or one item that landed, give rows. So does
+  a skill that stopped halfway beside a refused one, also when only "Written
+  to" names it, and so does a row with its own action.
+- Give a dialog row its failure as `problem`; the row draws the inline Notice,
+  which announces nothing. Keep the row's action at the end of the row, outside
+  the Notice. Never put a bar inside a row.
+- Give the inline Notice only to an item that can't run, was held back or
+  failed. A cost keeps its amber row.
 - Give a ✕ close control, `Close {heading}`, only to a notice at the top of
   the panel that states the outcome of the reader's own action. Give none to a
   notice that states a current condition, or to one in a dialog, a table row,
@@ -115,7 +133,9 @@ Pick the form from this table. Add no other form, and no banner.
 
 | Kind | Form | Placement |
 |---|---|---|
-| Failure or warning about one control, row or region | `Notice` | After its cause. In a dialog: above the footer. In the detail pane: after the facts and paragraph, before the sub-list |
+| Failure or warning about one control or region | `Notice` | After its cause. In the detail pane: after the facts and paragraph, before the sub-list |
+| Failure of a whole action in a dialog | The bar | The outcome of a run: at the top of the Report, with the items it covers listed below by name only. A button pressed in the dialog: above the footer |
+| Failure of one item in a dialog | The inline Notice | Under the item's name |
 | Screen-wide failure | `Notice` | Top of the panel content |
 | Field hint | One sentence in slate 11 `meta` | Between the label and the field |
 | Field error | One `✕` line in red 11. A refusal with a heading and a cause is a `Notice` in the same slot | Under the field |
