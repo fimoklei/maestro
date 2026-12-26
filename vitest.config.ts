@@ -29,6 +29,7 @@ export default defineConfig({
     // Runs once per run, before any lane: a killed run never reaches its
     // `afterEach`, so its temp trees are swept here instead.
     globalSetup: [
+      "./tests/helpers/require-symlink-rights.ts",
       "./tests/helpers/sweep-temp-trees.ts",
       "./tests/helpers/sandbox-home.ts",
     ],
