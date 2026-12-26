@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
+import { holdTestSlot } from "./scripts/lib/test-slots.mjs";
 import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
 
 // One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
@@ -14,6 +15,9 @@ import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
 const gitExecPath = execFileSync("git", ["--exec-path"], {
   encoding: "utf8",
 }).trim();
+
+await holdTestSlot();
+
 export default defineConfig({
   test: {
     // Inline lanes inherit these two (vitest 5); the web lane's config file

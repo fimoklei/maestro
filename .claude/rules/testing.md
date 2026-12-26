@@ -35,6 +35,9 @@ paths:
 
 - One file, for TDD red/green: `./node_modules/.bin/vitest run <path-from-repo-root>`,
   without `--root` (it breaks the root config's project globs).
+- `[test queue] Waiting for a test slot` means other runs use the memory: let the
+  run wait, and never start a second one. A commit gate that times out during
+  the wait has found no failure: retry the commit.
 - Types: `pnpm typecheck`.
 - `pnpm verify` fails on an export only tests use. Test through the real entry
   point, or remove the `export`.

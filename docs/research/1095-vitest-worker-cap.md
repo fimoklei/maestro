@@ -13,6 +13,11 @@ Update 2026-10-22 (#1610, vitest 5.0.3): on battery power a run is capped at
 4 workers, to save the battery. On battery the cap cost no time: core, web
 and integration lanes took 53 s capped, 58–59 s uncapped.
 
+Update 2026-12-26 (vitest 5.1.2, Windows 11, 16 threads, 16 GB): on Windows a
+run gets the threads divided by the test slots, here 8, to save memory.
+`--project core --project web --shard 1/3`, one run each on a busy machine:
+8 workers took 93 s and peaked at 2.2 GB, 15 took 73 s and 4.0 GB.
+
 The premise was that the four lanes each start a worker pool and together
 oversubscribe the CPU. They do not: vitest 4.1 runs all projects in one pool
 of `availableParallelism() - 1` workers (7 here), unless a project sets its

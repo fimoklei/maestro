@@ -11,6 +11,8 @@ describe("testMaxWorkers", () => {
       testMaxWorkers({
         env: {},
         platform: "darwin",
+        cores: 16,
+        slots: 2,
         readPowerSource: () => ON_BATTERY,
       }),
     ).toBe(4);
@@ -21,6 +23,8 @@ describe("testMaxWorkers", () => {
       testMaxWorkers({
         env: {},
         platform: "darwin",
+        cores: 16,
+        slots: 2,
         readPowerSource: () => "Now drawing from 'AC Power'\n",
       }),
     ).toBeUndefined();
@@ -31,6 +35,8 @@ describe("testMaxWorkers", () => {
       testMaxWorkers({
         env: { CI: "true" },
         platform: "darwin",
+        cores: 16,
+        slots: 2,
         readPowerSource: () => ON_BATTERY,
       }),
     ).toBeUndefined();
@@ -41,6 +47,8 @@ describe("testMaxWorkers", () => {
       testMaxWorkers({
         env: {},
         platform: "darwin",
+        cores: 16,
+        slots: 2,
         readPowerSource: () => {
           throw new Error("pmset failed");
         },
@@ -53,7 +61,45 @@ describe("testMaxWorkers", () => {
       testMaxWorkers({
         env: {},
         platform: "linux",
+        cores: 16,
+        slots: 2,
         readPowerSource: () => ON_BATTERY,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("shares the cores between the test slots on Windows", () => {
+    expect(
+      testMaxWorkers({
+        env: {},
+        platform: "win32",
+        cores: 16,
+        slots: 2,
+        readPowerSource: () => "",
+      }),
+    ).toBe(8);
+  });
+
+  it("keeps one worker on Windows when there are more slots than cores", () => {
+    expect(
+      testMaxWorkers({
+        env: {},
+        platform: "win32",
+        cores: 2,
+        slots: 4,
+        readPowerSource: () => "",
+      }),
+    ).toBe(1);
+  });
+
+  it("keeps vitest's default in CI on Windows", () => {
+    expect(
+      testMaxWorkers({
+        env: { CI: "true" },
+        platform: "win32",
+        cores: 16,
+        slots: 2,
+        readPowerSource: () => "",
       }),
     ).toBeUndefined();
   });
