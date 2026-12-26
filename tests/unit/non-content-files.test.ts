@@ -55,12 +55,14 @@ function globalWith(
     );
   }
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     fs: tree.fileSystem(),
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },
     treeRoot: () => HOME,
     content: new DeployedContentAdapter({
       location: {
+        platform: "linux",
         treeRoot: () => HOME,
         lockfilePath: () => LOCKFILE,
         toolRoots: () => DEFAULT_GLOBAL_LAYOUT.roots,

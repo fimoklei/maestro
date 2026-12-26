@@ -23,6 +23,7 @@ const reader = (lock: string | null, present: string[] = []) => ({
       present.some((file) => path.endsWith(file)),
   },
   location: {
+    platform: "linux" as const,
     lockfilePath: () => "/repo/apm.lock.yaml",
     treeRoot: () => "/repo",
     toolRoots: () => REPO_TOOL_ROOTS,
@@ -131,6 +132,7 @@ describe("readTargetSelection", () => {
         isFileEntry: async (path: string) => path === file,
       },
       location: {
+        platform: "linux",
         lockfilePath: () => "/home/.apm/apm.lock.yaml",
         treeRoot: () => "/home",
         toolRoots: () => ({ ...REPO_TOOL_ROOTS, claude: "/elsewhere/claude" }),

@@ -1,5 +1,5 @@
-import { basename } from "node:path";
 import { type OutdatedResult, parseOutdated } from "../drift/parse-outdated";
+import { nameOf } from "../filesystem/path-form";
 import { normalizeCommandOutput } from "../normalize-command-output";
 import {
   createProcessRunner,
@@ -187,7 +187,7 @@ export class ApmCliDriver implements ApmDriverPort {
         ? ["uninstall", input.ref]
         : ["uninstall", input.ref, "-g"];
     const logTarget =
-      target.kind === "repo" ? basename(target.repoPath) : "global";
+      target.kind === "repo" ? nameOf(target.repoPath) : "global";
     let outcome = await this.runApm(args, { cwd }, WRITE_TIMEOUT_MS);
     if (target.kind === "global" && removedSelectedProfileOnly(outcome)) {
       for (const profile of await this.formerClaudeProfiles()) {
@@ -236,7 +236,7 @@ export class ApmCliDriver implements ApmDriverPort {
     }
     this.log({
       operation: "check-outdated",
-      target: target.kind === "repo" ? basename(target.repoPath) : "global",
+      target: target.kind === "repo" ? nameOf(target.repoPath) : "global",
       exitCode: 0,
       durationMs: Date.now() - started,
     });
@@ -279,7 +279,7 @@ export class ApmCliDriver implements ApmDriverPort {
       return {
         cwd: target.repoPath,
         args: ["install", ref, ...selection, "-t", APM_DEPLOY_TARGET_FLAG],
-        logTarget: basename(target.repoPath),
+        logTarget: nameOf(target.repoPath),
       };
     }
     if (!tools || tools.length === 0) {

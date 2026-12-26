@@ -1,12 +1,12 @@
 import { rm } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { fromSystem, nameOf, resolveIn } from "../filesystem/path-form";
 import type { DeployedCleanupPort, DeployTarget } from "./deploy-skill";
 import { deployTargetSubtrees, type SupportedTool } from "./deploy-tools";
 import type { DeployedLocation } from "./deployed-location";
 
 export class DeployedCleanupAdapter implements DeployedCleanupPort {
   private readonly deps: {
-    location: Pick<DeployedLocation, "treeRoot" | "toolRoots">;
+    location: Pick<DeployedLocation, "treeRoot" | "toolRoots" | "platform">;
   };
 
   constructor(deps: DeployedCleanupAdapter["deps"]) {
@@ -19,7 +19,8 @@ export class DeployedCleanupAdapter implements DeployedCleanupPort {
     tools: readonly SupportedTool[];
   }): Promise<void> {
     if (
-      input.name !== basename(input.name) ||
+      input.name !==
+        nameOf(fromSystem(input.name, this.deps.location.platform)) ||
       ["", ".", ".."].includes(input.name)
     ) {
       throw new Error("skill name is not a single path segment");
@@ -31,7 +32,7 @@ export class DeployedCleanupAdapter implements DeployedCleanupPort {
       roots,
       input.tools,
     )) {
-      await rm(resolve(root, subtree), { recursive: true, force: true });
+      await rm(resolveIn(root, subtree), { recursive: true, force: true });
     }
   }
 }

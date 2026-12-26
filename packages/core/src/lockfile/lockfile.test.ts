@@ -25,7 +25,7 @@ function skillEntry(opts?: { hashes?: boolean }): string {
 
 describe("parseLockfile", () => {
   it("returns the dependencies of a valid lockfile", () => {
-    const result = parseLockfile(skillEntry());
+    const result = parseLockfile(skillEntry(), "linux");
 
     expect(result).toEqual({
       ok: true,
@@ -42,7 +42,7 @@ describe("parseLockfile", () => {
   });
 
   it("carries the optional per-file hashes when present", () => {
-    const result = parseLockfile(skillEntry({ hashes: true }));
+    const result = parseLockfile(skillEntry({ hashes: true }), "linux");
 
     expect(result).toEqual({
       ok: true,
@@ -59,14 +59,61 @@ describe("parseLockfile", () => {
     });
   });
 
+  const windowsPaths = [
+    "dependencies:",
+    "- resolved_ref: v0.5.0",
+    "  virtual_path: .apm\\skills\\tdd",
+    "  package_type: claude_skill",
+    "  deployed_files:",
+    "  - d:\\work\\claude\\skills\\tdd\\SKILL.md",
+    "  - .agents/skills/tdd/SKILL.md",
+    "  deployed_file_hashes:",
+    "    d:\\work\\claude\\skills\\tdd\\SKILL.md: sha256:abc",
+    "- virtual_path: .apm\\skills\\local-one",
+    "deployments:",
+    "- target: claude",
+    "  value: .claude-work\\skills\\tdd",
+    "",
+  ].join("\n");
+
+  it("gives every recorded path one form on Windows", () => {
+    expect(parseLockfile(windowsPaths, "win32")).toEqual({
+      ok: true,
+      entries: [
+        {
+          resolved_ref: "v0.5.0",
+          virtual_path: ".apm/skills/tdd",
+          package_type: "claude_skill",
+          deployed_files: [
+            "D:/work/claude/skills/tdd/SKILL.md",
+            ".agents/skills/tdd/SKILL.md",
+          ],
+          deployed_file_hashes: {
+            "D:/work/claude/skills/tdd/SKILL.md": "sha256:abc",
+          },
+        },
+      ],
+      unreadable: [{ virtualPath: ".apm/skills/local-one" }],
+      deployments: [{ target: "claude", value: ".claude-work/skills/tdd" }],
+    });
+  });
+
+  it("keeps a backslash in a file name on macOS", () => {
+    expect(parseLockfile(windowsPaths, "darwin")).toMatchObject({
+      deployments: [{ value: ".claude-work\\skills\\tdd" }],
+    });
+  });
+
   it("fails on text that is not valid YAML", () => {
-    expect(parseLockfile("dependencies: [unterminated\n")).toEqual({
+    expect(parseLockfile("dependencies: [unterminated\n", "linux")).toEqual({
       ok: false,
     });
   });
 
   it("fails when the shape does not match the schema", () => {
-    expect(parseLockfile("dependencies: not-a-list\n")).toEqual({ ok: false });
+    expect(parseLockfile("dependencies: not-a-list\n", "linux")).toEqual({
+      ok: false,
+    });
   });
 
   it("keeps the readable entries when one entry is missing resolved_ref", () => {
@@ -80,7 +127,7 @@ describe("parseLockfile", () => {
       "",
     ].join("\n");
 
-    expect(parseLockfile(raw)).toEqual({
+    expect(parseLockfile(raw, "linux")).toEqual({
       ok: true,
       deployments: [],
       entries: [
@@ -97,7 +144,7 @@ describe("parseLockfile", () => {
   it("reports an unreadable entry that has no usable virtual_path", () => {
     const raw = ["dependencies:", "  - not-an-object", ""].join("\n");
 
-    expect(parseLockfile(raw)).toEqual({
+    expect(parseLockfile(raw, "linux")).toEqual({
       ok: true,
       deployments: [],
       entries: [],
@@ -113,7 +160,7 @@ describe("parseLockfile", () => {
       "",
     ].join("\n");
 
-    expect(parseLockfile(raw)).toEqual({
+    expect(parseLockfile(raw, "linux")).toEqual({
       ok: true,
       deployments: [],
       entries: [],
@@ -194,7 +241,7 @@ describe("parseLockfile package_type shape", () => {
       "",
     ].join("\n");
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, "linux");
 
     expect(parsed).toEqual({
       ok: true,
@@ -218,7 +265,7 @@ describe("parseLockfile deployments", () => {
       "  value: .claude/skills/tdd/SKILL.md",
     ].join("\n");
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, "linux");
 
     expect(parsed.ok && parsed.deployments).toEqual([
       { target: "claude", value: ".claude-work/skills/tdd/SKILL.md" },

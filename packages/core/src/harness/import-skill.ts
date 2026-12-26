@@ -103,6 +103,7 @@ export class ImportSkill {
     fs: ImportFs;
     facts: Pick<CopyTreeFsPort, "describe">;
     homeRoot: () => string;
+    platform: NodeJS.Platform;
     copy: { copy(input: CopyRequest): Promise<CopySkillFolderResult> };
     git: OwnChangeGit;
     deployedTargets: () => Promise<DeployedTarget[]>;
@@ -432,7 +433,7 @@ export class ImportSkill {
     if (raw === null) {
       return [];
     }
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.deps.platform);
     return parsed.ok ? parsed.entries : [];
   }
 

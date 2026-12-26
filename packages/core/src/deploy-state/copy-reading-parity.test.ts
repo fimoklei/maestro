@@ -81,15 +81,17 @@ function seeded(seed: Seed, root: string, lockfilePath: string) {
 }
 
 async function repositoryCopy(seed: Seed) {
-  const reader = new DeployStateReader(
-    seeded(seed, REPO, `${REPO}/apm.lock.yaml`),
-  );
+  const reader = new DeployStateReader({
+    platform: "linux",
+    ...seeded(seed, REPO, `${REPO}/apm.lock.yaml`),
+  });
   const result = await reader.read(REPO);
   return result.ok ? result.primitives.map((each) => each.copy) : null;
 }
 
 async function globalCopy(seed: Seed) {
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     ...seeded(seed, HOME, `${GLOBAL_ROOT}/apm.lock.yaml`),
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },

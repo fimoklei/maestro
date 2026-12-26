@@ -45,7 +45,7 @@ export type ApplySelectionDeps = {
   fs: Pick<FileSystemPort, "readFile" | "writeFile" | "isFileEntry">;
   location: Pick<
     DeployedLocation,
-    "lockfilePath" | "manifestPath" | "treeRoot" | "toolRoots"
+    "lockfilePath" | "manifestPath" | "treeRoot" | "toolRoots" | "platform"
   >;
   apm: Pick<ApmDriverPort, "deploySkill" | "removeSkill">;
   operations: Pick<TargetOperationStore, "begin" | "clear" | "read">;

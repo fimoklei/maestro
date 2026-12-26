@@ -63,6 +63,7 @@ const buildDeps = (
   }> = [];
   const noCopies = deployedCopies([]).content;
   const base = {
+    platform: "linux" as const,
     inventory: {
       read: async () => ({
         ok: true as const,

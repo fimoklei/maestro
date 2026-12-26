@@ -62,12 +62,14 @@ function globalWith(options: {
   }
   const tags = options.tags ?? ["v2.0.0", "v1.1.0", "v1.0.0"];
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     fs: tree.fileSystem(),
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },
     treeRoot: () => HOME,
     content: new DeployedContentAdapter({
       location: {
+        platform: "linux",
         treeRoot: () => HOME,
         lockfilePath: () => LOCKFILE,
         toolRoots: () => DEFAULT_GLOBAL_LAYOUT.roots,
@@ -202,6 +204,7 @@ function repoWith(options: {
   }
   fake.tree.write(`${HARNESS}/.apm/skills/grill/SKILL.md`, "grill\n");
   const reader = new DeployStateReader({
+    platform: "linux",
     fs: fake.tree.fileSystem(),
     content: fake.content,
   });

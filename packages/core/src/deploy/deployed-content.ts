@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { basename, resolve } from "node:path";
 import { isRootPackage } from "../deploy-state/root-package-skills";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
+import { nameOf, resolveIn } from "../filesystem/path-form";
 import { harnessSkillSubpath } from "../inventory/harness-layout";
 import {
   type LockfileEntry,
@@ -46,7 +46,10 @@ export class DeployedContentAdapter
   implements DeployedContentPort, CopyReadingPort
 {
   private readonly deps: {
-    location: Pick<DeployedLocation, "treeRoot" | "lockfilePath" | "toolRoots">;
+    location: Pick<
+      DeployedLocation,
+      "treeRoot" | "lockfilePath" | "toolRoots" | "platform"
+    >;
     inventoryGit?: Pick<InventoryGitPort, "readSkillFilesAtTag">;
     workingHarness?: () => Promise<string | undefined>;
     fs: CopyTreeFsPort;
@@ -329,12 +332,12 @@ export class DeployedContentAdapter
       ...(input.deployRoot === undefined
         ? deployToolFolders(roots, input.tools).map((folder) => ({
             kind: "tool-folder" as const,
-            path: resolve(root, folder),
+            path: resolveIn(root, folder),
           }))
         : []),
       ...this.subtrees(input).map((subtree) => ({
         kind: "skill-folder" as const,
-        path: resolve(root, subtree),
+        path: resolveIn(root, subtree),
       })),
     ];
     for (const candidate of candidates) {
@@ -379,7 +382,7 @@ export class DeployedContentAdapter
         hash: false,
       }).catch(() => null);
       if (scan !== null && scan.fileCount > 0) {
-        handMade.push(resolve(root, subtree));
+        handMade.push(resolveIn(root, subtree));
       }
     }
     return handMade;
@@ -410,7 +413,10 @@ export class DeployedContentAdapter
       return { ok: false };
     }
     try {
-      return parseLockfile((await file.read()).toString("utf8"));
+      return parseLockfile(
+        (await file.read()).toString("utf8"),
+        this.deps.location.platform,
+      );
     } catch {
       return { ok: false };
     } finally {
@@ -439,8 +445,7 @@ export class DeployedContentAdapter
 
     const entry =
       parsed.entries.find(
-        (e) =>
-          e.virtual_path !== undefined && basename(e.virtual_path) === name,
+        (e) => e.virtual_path !== undefined && nameOf(e.virtual_path) === name,
       ) ?? parsed.entries.find(isRootPackage);
     if (entry === undefined) {
       return { kind: "none" };
@@ -465,7 +470,7 @@ export class DeployedContentAdapter
     const hashes: DeployedFileHashes = {};
     let fileCount = 0;
     const walk = async (rel: string): Promise<void> => {
-      const abs = resolve(root, rel);
+      const abs = resolveIn(root, rel);
       const names = await fs.listNames(abs);
       if (names === null) {
         if ((await fs.describe(abs)) === null) {
@@ -478,7 +483,7 @@ export class DeployedContentAdapter
           continue;
         }
         const childRel = `${rel}/${name}`;
-        const childAbs = resolve(root, childRel);
+        const childAbs = resolveIn(root, childRel);
         if ((await fs.describe(childAbs))?.kind === "directory") {
           await walk(childRel);
           continue;
@@ -519,7 +524,7 @@ function recordsFolder(
   ];
   if (listed.length === 0) {
     return (
-      entry.virtual_path !== undefined && basename(entry.virtual_path) === name
+      entry.virtual_path !== undefined && nameOf(entry.virtual_path) === name
     );
   }
   return listed.some(

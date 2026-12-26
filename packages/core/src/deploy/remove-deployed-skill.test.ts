@@ -129,6 +129,7 @@ function buildUseCase(overrides: Overrides = {}) {
     },
   };
   const useCase = new RemoveDeployedSkill({
+    platform: "linux",
     registry: {
       isRegistered:
         overrides.isRegistered ?? (async () => overrides.registered ?? true),
@@ -489,6 +490,7 @@ describe("RemoveDeployedSkill", () => {
   it("owns an apm driver that throws, never leaking it as a rejection", async () => {
     const copies = inMemoryDeployedContent();
     const useCase = new RemoveDeployedSkill({
+      platform: "linux",
       registry: { isRegistered: async () => true },
       deployedRef: {
         resolve: async () => ({ ok: true, ref: REF, version: VERSION }),
@@ -1078,6 +1080,7 @@ describe("RemoveDeployedSkill.preflight", () => {
       handMadeFolders: async () => [],
     };
     const useCase = new RemoveDeployedSkill({
+      platform: "linux",
       registry: { isRegistered: async () => false },
       deployedRef: {
         resolve: async () => ({ ok: true, ref: REF, version: VERSION }),
@@ -1116,6 +1119,7 @@ describe("RemoveDeployedSkill.preflight", () => {
 
   it("prices a classification that threw as unread, never guessing it clean", async () => {
     const useCase = new RemoveDeployedSkill({
+      platform: "linux",
       registry: { isRegistered: async () => true },
       deployedRef: {
         resolve: async () => ({ ok: true, ref: REF, version: VERSION }),

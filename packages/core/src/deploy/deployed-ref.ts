@@ -72,7 +72,7 @@ export class DeployedRefAdapter {
     if (raw === null) {
       return { ok: false, reason: "not-deployed" };
     }
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.location.platform);
     if (!parsed.ok) {
       return { ok: false, reason: "lockfile-malformed" };
     }

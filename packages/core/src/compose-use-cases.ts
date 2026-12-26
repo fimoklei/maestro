@@ -195,6 +195,7 @@ export function composeUseCases(ports: UseCasePorts) {
     now: () => new Date(),
   });
   const deployState = new GlobalDeployStateReader({
+    platform,
     fs,
     toolPresence,
     treeRoot: () => deployedLocation.treeRoot({ kind: "global" }),
@@ -270,6 +271,7 @@ export function composeUseCases(ports: UseCasePorts) {
     }),
   });
   const deploy = new DeploySkill({
+    platform,
     outcomes,
     inventory,
     registry,
@@ -289,6 +291,7 @@ export function composeUseCases(ports: UseCasePorts) {
     locks: apmWriteLocks,
   });
   const remove = new RemoveDeployedSkill({
+    platform,
     registry,
     deployedRef: new DeployedRefAdapter({ fs, location: deployedLocation }),
     copyGuard,
@@ -302,6 +305,7 @@ export function composeUseCases(ports: UseCasePorts) {
     harnessOrigin,
   });
   const retryOperation = new RetryTargetOperation({
+    platform,
     outcomes,
     registry,
     selection,
@@ -337,6 +341,7 @@ export function composeUseCases(ports: UseCasePorts) {
     resolveRoot: harnessRoot,
     fs,
     homeRoot,
+    platform,
     copy: new CopySkillFolder({ fs: copyTreeFs }),
     facts: copyTreeFs,
     git: harnessGit,
@@ -532,6 +537,7 @@ export function composeUseCases(ports: UseCasePorts) {
     deploy,
     remove,
     update: new UpdateTarget({
+      platform,
       registry,
       git: harnessGit,
       resolveRoot: harnessRoot,

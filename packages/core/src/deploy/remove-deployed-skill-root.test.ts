@@ -16,6 +16,7 @@ function buildUseCase(
   const world = selectionWorld();
   const copies = copiesIn(copy);
   const deps = {
+    platform: "linux" as const,
     registry: { isRegistered: async () => true },
     deployedRef: {
       resolve: async () => ({

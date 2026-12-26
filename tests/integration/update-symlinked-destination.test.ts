@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fromSystem } from "../../packages/core/src/filesystem/path-form";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
 import { consumerManifest } from "../helpers/deploy-world";
 import { nodeApp } from "../helpers/node-app";
@@ -115,7 +116,7 @@ describe("update into a target whose skill folder is a link", () => {
     const linked = join(repo, ".claude", "skills", name);
     await rm(linked, { recursive: true, force: true });
     await symlink(elsewhere, linked);
-    return linked;
+    return fromSystem(linked, process.platform);
   }
 
   it("refuses to price an update whose selected skill's folder is a link", async () => {

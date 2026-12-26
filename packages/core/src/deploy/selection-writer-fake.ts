@@ -212,6 +212,7 @@ ${
     writer: new SelectionWriter({
       fs,
       location: {
+        platform: "linux",
         lockfilePath: () => lockfilePath,
         manifestPath: () => manifestPath,
         treeRoot: () => treeRoot,

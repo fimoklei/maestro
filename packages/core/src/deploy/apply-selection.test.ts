@@ -138,6 +138,7 @@ function world() {
     deps: {
       fs,
       location: {
+        platform: "linux" as const,
         lockfilePath: () => "/repo/apm.lock.yaml",
         manifestPath: () => "/repo/apm.yml",
         treeRoot: () => "/repo",

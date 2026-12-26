@@ -28,6 +28,7 @@ function buildUseCase({
   const world = selectionWorld();
   const content = copiesIn(state).content;
   const retry = new RetryTargetOperation({
+    platform: "linux",
     registry: { isRegistered: async () => true },
     selection: world.writer,
     deployedCleanup: world.cleanup,
@@ -410,6 +411,7 @@ describe("RetryTargetOperation", () => {
   it("refuses an unregistered repository before reading anything", async () => {
     const world = selectionWorld();
     const retry = new RetryTargetOperation({
+      platform: "linux",
       registry: { isRegistered: async () => false },
       selection: world.writer,
       deployedCleanup: world.cleanup,

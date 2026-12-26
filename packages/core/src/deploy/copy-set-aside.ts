@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { resolve } from "node:path";
 import { z } from "zod";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
+import { join, resolveIn } from "../filesystem/path-form";
 import type { DeployTarget } from "./deploy-ports";
 import { SUPPORTED_TOOLS, type SupportedTool } from "./deploy-tools";
 import type { DeployedLocation } from "./deployed-location";
@@ -109,13 +109,13 @@ export class CopySetAside {
     target: DeployTarget,
     copy: SetAsideCopy,
   ): { folder: string; aside: string } {
-    const toolRoot = resolve(
+    const toolRoot = resolveIn(
       this.deps.location.treeRoot(target),
       this.deps.location.toolRoots(target)[copy.tool],
     );
     return {
-      folder: resolve(toolRoot, "skills", copy.name),
-      aside: resolve(toolRoot, `.maestro-set-aside-${copy.name}-${copy.token}`),
+      folder: join(toolRoot, "skills", copy.name),
+      aside: join(toolRoot, `.maestro-set-aside-${copy.name}-${copy.token}`),
     };
   }
 }

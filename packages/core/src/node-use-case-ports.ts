@@ -52,7 +52,7 @@ export function nodeUseCasePorts(
         const raw = await fs.readFile(
           location.lockfilePath({ kind: "global" }),
         );
-        const lockfile = raw === null ? null : parseLockfile(raw);
+        const lockfile = raw === null ? null : parseLockfile(raw, platform);
         return lockfile?.ok === true
           ? formerClaudeProfiles({
               deployments: lockfile.deployments,

@@ -19,6 +19,7 @@ async function recordedTdd(raw: string | null) {
   }
   const lockfile = await new DeployedContentAdapter({
     location: {
+      platform: "linux",
       treeRoot: () => REPO,
       lockfilePath: () => LOCKFILE,
       toolRoots: () => REPO_TOOL_ROOTS,

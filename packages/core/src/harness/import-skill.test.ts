@@ -134,6 +134,7 @@ function harness(
     overrides.originUrl === undefined ? ORIGIN : overrides.originUrl;
 
   const importSkill = new ImportSkill({
+    platform: "linux",
     resolveRoot: async () => ROOT,
     homeRoot: () => overrides.homeRoot ?? "/",
     fs,
@@ -224,6 +225,7 @@ describe("ImportSkill.check", () => {
 
   it("refuses a folder outside the home ceiling", async () => {
     const outside = new ImportSkill({
+      platform: "linux",
       resolveRoot: async () => ROOT,
       homeRoot: () => "/home/me",
       fs: {
@@ -838,6 +840,7 @@ describe("ImportSkill.check", () => {
 
   it("reports an unconnected harness rather than a blocker", async () => {
     const unconnected = new ImportSkill({
+      platform: "linux",
       resolveRoot: async () => undefined,
       homeRoot: () => "/",
       fs: {

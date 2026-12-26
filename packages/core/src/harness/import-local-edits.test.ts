@@ -194,6 +194,7 @@ function target(
           },
   };
   const importSkill = new ImportSkill({
+    platform: "linux",
     resolveRoot: async () => ROOT,
     homeRoot: () => "/",
     fs,
@@ -217,6 +218,7 @@ function target(
 
   let rootReads = 0;
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     fs,
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },

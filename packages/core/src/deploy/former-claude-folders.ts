@@ -1,5 +1,4 @@
-import { isAbsolute, join } from "node:path";
-import { relativeInside } from "../filesystem/path-form";
+import { isAbsolute, join, relativeInside } from "../filesystem/path-form";
 import type { DeploymentRow } from "../lockfile/lockfile";
 import { type GlobalLayout, REPO_TOOL_ROOTS } from "./deploy-tools";
 

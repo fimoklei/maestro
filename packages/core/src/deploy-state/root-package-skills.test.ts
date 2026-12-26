@@ -16,7 +16,7 @@ const PHANTOM_LOCKFILE = readFileSync(
 );
 
 const firstEntry = (raw: string): LockfileEntry => {
-  const parsed = parseLockfile(raw);
+  const parsed = parseLockfile(raw, "linux");
   const entry = parsed.ok ? parsed.entries[0] : undefined;
   if (entry === undefined) {
     throw new Error("the lockfile under test must hold one entry");

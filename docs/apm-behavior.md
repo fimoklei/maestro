@@ -539,6 +539,20 @@ deployments:                    # one row per deployed file per deploy root
   next `install -g` writes the new folder, keeps the `.claude` copies, and
   the lockfile records both (measured 2026-11-25; #1872). An uninstall then
   removes only the folder the variable selects (§ Remove, item 4).
+- **On Windows the lockfile has `/` in every path, absolute ones too
+  (measured on 0.40.3, Windows 11, 2026-12-26).** With `CLAUDE_CONFIG_DIR`
+  outside the home folder, `-g` records `C:/…/skills/tdd/SKILL.md` in
+  `deployed_files`, `deployed_file_hashes` and `deployments[].value`, whether
+  the variable is written with `\` or with `/`. The drive letter is upper-case
+  and an existing folder gets its letter case on disk, however it was typed.
+  Inside the home folder the path is home-relative, `~\.claude-work` included.
+  Install and uninstall accept the variable in the `/` form, also over a
+  deployment made with the `\` form. `CODEX_HOME` moves no skill: Codex's
+  copy stays in `~/.agents/skills`.
+- **On Windows apm takes the home folder from `USERPROFILE` and ignores
+  `HOME` (measured, same run).** With the two set apart, `-g` writes
+  `.apm`, `.agents` and `.claude` below `USERPROFILE` only. A sandbox that
+  sets `HOME` alone writes into the real home folder there.
 
 ## Drift — `apm outdated`
 

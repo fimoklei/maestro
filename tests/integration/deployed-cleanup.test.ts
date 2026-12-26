@@ -99,6 +99,20 @@ describe("DeployedCleanupAdapter — global target", () => {
     expect(await exists(join(home, ".agents/keep/SKILL.md"))).toBe(true);
   });
 
+  it("refuses a name that leaves the skills folder with a Windows separator", async () => {
+    const onWindows = new DeployedCleanupAdapter({
+      location: new DeployedLocation({ HOME: home }, (path) => path, "win32"),
+    });
+
+    await expect(
+      onWindows.removeSkillTargets({
+        target,
+        name: "..\\keep",
+        tools: ["codex"],
+      }),
+    ).rejects.toThrow("single path segment");
+  });
+
   it("removes Claude Code's copy from a CLAUDE_CONFIG_DIR folder outside HOME (#1796)", async () => {
     const outside = await mkdtemp(join(tmpdir(), "maestro-claude-config-"));
     try {

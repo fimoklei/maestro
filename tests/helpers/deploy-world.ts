@@ -17,6 +17,7 @@ import {
 } from "../../packages/core/src/deploy/deploy-tools";
 import { DeployedLocation } from "../../packages/core/src/deploy/deployed-location";
 import { InMemoryCopyTree } from "../../packages/core/src/filesystem/copy-tree-fs.fake";
+import { resolveIn } from "../../packages/core/src/filesystem/path-form";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
 import { inMemoryApp } from "./in-memory-app";
 
@@ -33,8 +34,6 @@ const skillManifest = (name: string) =>
 const homeLocation = new DeployedLocation({ HOME }, (path) => path, "linux");
 export const lockfilePath = (target: DeployTarget) =>
   homeLocation.lockfilePath(target);
-const manifestPath = (target: DeployTarget) =>
-  homeLocation.manifestPath(target);
 
 // The apm.yml an install writes for a Selection.
 export const consumerManifest = (skills: readonly string[]) => `name: consumer
@@ -92,10 +91,11 @@ export function deployWorld(
     claudeConfigDir?: string;
     disk?: InMemoryCopyTree;
     platform?: NodeJS.Platform;
+    home?: string;
   } = {},
 ) {
   const env = {
-    HOME,
+    HOME: options.home ?? HOME,
     ...(options.claudeConfigDir === undefined
       ? {}
       : { CLAUDE_CONFIG_DIR: options.claudeConfigDir }),
@@ -108,7 +108,8 @@ export function deployWorld(
   const treeRoot = (target: DeployTarget) => location.treeRoot(target);
   // A folder outside HOME is recorded absolute, as apm records it.
   const onDisk = (target: DeployTarget, file: string) =>
-    file.startsWith("/") ? file : `${treeRoot(target)}/${file}`;
+    resolveIn(treeRoot(target), file);
+  const lockfilePath = (target: DeployTarget) => location.lockfilePath(target);
   const disk = options.disk ?? new InMemoryCopyTree();
   const installs: Install[] = [];
   const uninstalls: { target: DeployTarget; ref: string }[] = [];
@@ -240,12 +241,12 @@ export function deployWorld(
         lockfile(input.target, input.ref.split("#")[1] ?? "", files, edited),
       );
       disk.write(
-        manifestPath(input.target),
+        location.manifestPath(input.target),
         consumerManifest(input.skills ?? []),
       );
       return { ok: true };
     },
-    // The per-skill uninstall: takes the named skill's copies off every tool.
+    // Takes the named skill's copies off every tool, or all a root ref recorded.
     removeSkill: async (input) => {
       uninstalls.push({ target: input.target, ref: input.ref });
       const answer = state.uninstallAnswer(input.target);
@@ -255,7 +256,16 @@ export function deployWorld(
       if (answer === "unproven") {
         return { ok: false };
       }
-      const name = input.ref.match(/\/skills\/([^/#]+)#/)?.[1] ?? "";
+      const name = input.ref.match(/\/skills\/([^/#]+)#/)?.[1];
+      if (name === undefined) {
+        for (const dir of recorded(input.target)) {
+          disk.remove(onDisk(input.target, dir));
+        }
+        if (disk.read(lockfilePath(input.target)) !== undefined) {
+          disk.write(lockfilePath(input.target), "dependencies: []\n");
+        }
+        return { ok: true };
+      }
       const roots = location.toolRoots(input.target);
       for (const dir of deployTargetSubtrees(name, roots)) {
         disk.remove(onDisk(input.target, dir));

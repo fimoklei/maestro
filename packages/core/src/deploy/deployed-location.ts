@@ -17,7 +17,7 @@ export class DeployedLocation {
   private readonly env: NodeJS.ProcessEnv;
   private readonly realpath: (path: string) => string;
 
-  private readonly platform: NodeJS.Platform;
+  readonly platform: NodeJS.Platform;
 
   constructor(
     env: NodeJS.ProcessEnv,

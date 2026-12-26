@@ -34,6 +34,7 @@ function written(
   }
   const content = new DeployedContentAdapter({
     location: {
+      platform: "linux",
       treeRoot: () => HOME,
       lockfilePath: () => LOCKFILE,
       toolRoots: () => DEFAULT_GLOBAL_LAYOUT.roots,

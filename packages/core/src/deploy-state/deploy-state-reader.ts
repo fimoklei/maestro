@@ -1,4 +1,3 @@
-import { join, resolve } from "node:path";
 import { type CopyReadingPort, readEach } from "../deploy/copy-reading";
 import type { DeployedContentPort, DeployTarget } from "../deploy/deploy-skill";
 import {
@@ -8,6 +7,7 @@ import {
 } from "../deploy/deploy-tools";
 import type { GitOrigin } from "../deploy/git-origin";
 import type { PendingOperation } from "../deploy/retry-target-operation";
+import { join, resolveIn } from "../filesystem/path-form";
 import { type GitHubPage, UNKNOWN_PAGE } from "../git/github-page";
 import {
   type LockfileEntry,
@@ -80,10 +80,17 @@ export type DeployStateExtras = {
 };
 
 export class DeployStateReader {
+  protected readonly platform: NodeJS.Platform;
   protected readonly fs: FileSystemPort;
   protected readonly extras: DeployStateExtras;
 
-  constructor(deps: { fs: FileSystemPort } & DeployStateExtras) {
+  constructor(
+    deps: {
+      platform: NodeJS.Platform;
+      fs: FileSystemPort;
+    } & DeployStateExtras,
+  ) {
+    this.platform = deps.platform;
     this.fs = deps.fs;
     this.extras = {
       releaseHead: deps.releaseHead,
@@ -123,7 +130,7 @@ export class DeployStateReader {
       };
     }
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.platform);
     if (!parsed.ok) {
       return { ok: false, error: "malformed" };
     }
@@ -294,6 +301,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
 
   constructor(
     deps: {
+      platform: NodeJS.Platform;
       fs: FileSystemPort;
       toolPresence: ToolPresencePort;
       treeRoot: () => string;
@@ -330,7 +338,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
       };
     }
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.platform);
     if (!parsed.ok) {
       return { ok: false, error: "malformed" };
     }
@@ -341,7 +349,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
       {
         layout: this.globalLayout(),
         deployments: parsed.deployments,
-        fileExists: (file) => this.fs.isFileEntry(resolve(tree, file)),
+        fileExists: (file) => this.fs.isFileEntry(resolveIn(tree, file)),
         origin: await this.connectedOrigin(),
         harnessPage: this.connectedPage(),
       },

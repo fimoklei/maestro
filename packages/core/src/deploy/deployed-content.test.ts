@@ -18,6 +18,7 @@ function adapterOn(options: { release?: Record<string, string> | null } = {}) {
   const releaseReads: string[] = [];
   const content = new DeployedContentAdapter({
     location: {
+      platform: "linux",
       treeRoot: () => FAKE_REPO,
       lockfilePath: () => lockfilePath,
       toolRoots: () => REPO_TOOL_ROOTS,
@@ -545,6 +546,7 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
       const tree = new InMemoryCopyTree();
       const content = new DeployedContentAdapter({
         location: {
+          platform: "linux",
           treeRoot: () => FAKE_REPO,
           lockfilePath: () => `${FAKE_REPO}/apm.lock.yaml`,
           toolRoots: () => REPO_TOOL_ROOTS,

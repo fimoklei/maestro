@@ -17,6 +17,7 @@ import {
 } from "./local-copy-guard";
 import type { PlaceReader } from "./place-reading";
 import { SelectionWritePlan } from "./selection-write-plan";
+import { targetInForm } from "./target-in-form";
 import type { TargetOperation, TargetOperationKind } from "./target-operation";
 import {
   reportWrite,
@@ -72,6 +73,7 @@ const COPY_ERRORS: Record<CopyBlock, RetryTargetOperationError> = {
 
 export class RetryTargetOperation {
   private readonly deps: {
+    platform: NodeJS.Platform;
     registry: { isRegistered(path: string): Promise<boolean> };
     selection: SelectionWriter;
     deployedCleanup: DeployedCleanupPort;
@@ -107,10 +109,14 @@ export class RetryTargetOperation {
     return record === null ? null : summarise(record);
   }
 
-  async execute(input: {
+  async execute(typed: {
     target: DeployTarget;
     confirmedCopyReceipt?: string;
   }): Promise<RetryTargetOperationResult> {
+    const input = {
+      ...typed,
+      target: targetInForm(typed.target, this.deps.platform),
+    };
     if (
       input.target.kind === "repo" &&
       !(await this.deps.registry.isRegistered(input.target.repoPath))
