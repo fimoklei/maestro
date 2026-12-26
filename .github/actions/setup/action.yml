@@ -1,5 +1,5 @@
 name: Setup
-description: Node from .nvmrc, pnpm via corepack, the cached pnpm store, and a frozen install.
+description: Node from .nvmrc, pnpm from packageManager, the cached pnpm store, and a frozen install.
 
 runs:
   using: composite
@@ -8,9 +8,10 @@ runs:
       with:
         node-version-file: .nvmrc
 
-    - name: Enable corepack
-      shell: bash
-      run: corepack enable
+    - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      with:
+        node-version-file: false
+        install: false
 
     - name: Locate the pnpm store
       shell: bash
