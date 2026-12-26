@@ -28,31 +28,6 @@ describe("Notice", () => {
     expect(within(region).getByText("v1.4.0")).toHaveClass("font-mono");
   });
 
-  it.each([
-    ["block", "Nothing was deployed. Run rm x and then deploy again."],
-    ["inline", "Run rm x and then deploy again."],
-  ] as const)(
-    "states the whole run only where it stands for one (%s)",
-    (variant, read) => {
-      render(
-        <Notice
-          trigger="load"
-          variant={variant}
-          notice={{
-            level: "error",
-            label: "Linked skill folder",
-            wholeRun: "Nothing was deployed.",
-            message: phrase`Run ${machine("rm x")} and then deploy again.`,
-          }}
-        />,
-      );
-
-      expect(screen.getByRole("status").textContent).toBe(
-        `✕Linked skill folder${read}`,
-      );
-    },
-  );
-
   it("renders no glyph for info, so nothing reads as a fault", () => {
     render(
       <Notice

@@ -19,6 +19,7 @@ export type BulkDeployReportView =
       attention: BulkDeployReport["attention"];
       failed: BulkDeployReport["failed"];
       writtenTo: FoldLine[] | null;
+      stoppedHalfway: boolean;
       retry: boolean;
       hold: HeldDeployView | null;
     }
@@ -98,6 +99,8 @@ export function bulkDeployReportView(input: {
     ...landed,
     ...redeployed,
   ];
+  const stoppedHalfway = (line: BulkDeployReport["failed"][number]) =>
+    places !== null && line.error === "deploy-incomplete";
   const stillFailed = failedCount - landed.length;
   const tried =
     deployed.length + (hold?.names.length ?? attention.length) + stillFailed;
@@ -109,10 +112,8 @@ export function bulkDeployReportView(input: {
     deployed,
     skipped,
     attention: hold === null ? attention : [],
-    failed:
-      places === null
-        ? report.failed
-        : report.failed.filter((line) => line.error !== "deploy-incomplete"),
+    failed: report.failed.filter((line) => !stoppedHalfway(line)),
+    stoppedHalfway: report.failed.some(stoppedHalfway),
     writtenTo: lines,
     retry,
     hold,

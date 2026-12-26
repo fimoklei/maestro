@@ -20,11 +20,14 @@ type Story = StoryObj<typeof meta>;
 // Worst first: Failed, Attention, Already up to date, Deployed.
 export const Partial: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "failed",
         label: "Failed",
+        landed: false,
         rows: [
           {
             name: "research",
@@ -36,6 +39,7 @@ export const Partial: Story = {
       {
         tone: "attention",
         label: "Attention",
+        landed: false,
         rows: [
           {
             name: "tdd",
@@ -51,11 +55,13 @@ export const Partial: Story = {
       {
         tone: "neutral",
         label: "Already up to date",
+        landed: false,
         rows: [{ name: "wayfinder" }],
       },
       {
         tone: "good",
         label: "Deployed",
+        landed: true,
         rows: [
           { name: "grilling", detail: "v1.4.0" },
           { name: "domain-modeling", detail: "v1.4.0" },
@@ -81,11 +87,14 @@ const proposed = (name: string, change: string, number: number) => ({
 // in its pull request.
 export const Proposed: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "failed",
         label: "Not proposed",
+        landed: false,
         rows: [
           {
             name: "old-deploy",
@@ -98,6 +107,7 @@ export const Proposed: Story = {
       {
         tone: "attention",
         label: "Pull request missing",
+        landed: false,
         rows: [
           {
             name: "pr-body",
@@ -110,6 +120,7 @@ export const Proposed: Story = {
       {
         tone: "good",
         label: "Proposed",
+        landed: true,
         rows: [
           proposed("code-review", "Addition", 214),
           proposed("commit-message", "Addition", 215),
@@ -127,11 +138,14 @@ export const Proposed: Story = {
 // Nothing needed the reader: only the group that happened is drawn.
 export const Clean: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "good",
         label: "Deployed",
+        landed: true,
         rows: [
           { name: "grilling", detail: "v1.4.0" },
           { name: "domain-modeling", detail: "v1.4.0" },

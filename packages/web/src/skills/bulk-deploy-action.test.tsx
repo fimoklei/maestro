@@ -301,7 +301,7 @@ describe("BulkDeployAction", () => {
     const { label, message, detail } = deployNoticeFor(refused, null);
     const [row] = within(dialog).getAllByRole("listitem");
     expect(row).toHaveTextContent(
-      `tdd${label}${plainText(message)}${plainText(detail ?? "")}`,
+      `tdd✕${label}${plainText(message)}${plainText(detail ?? "")}`,
     );
     expect(dialog).not.toHaveTextContent(/Nothing was/);
   });
@@ -381,7 +381,7 @@ describe("BulkDeployAction", () => {
     expect(review).toEqual([
       "review" +
         "Deploy review again" +
-        "Edits in your clone" +
+        "⚠Edits in your clone" +
         "Deploy this skill again to replace the edits with the latest release.",
     ]);
   });

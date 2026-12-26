@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 import { Consent, type ConsentOffer } from "./consent";
-import { Notice, type NoticeLevel, type Problem } from "./notice";
+import { Notice, type Problem, problemNotice } from "./notice";
 import { LIST_TOKENS, type StatusFamily } from "./status-family";
 
 export const DIALOG_LIST =
   "m-0 flex min-w-0 list-none flex-col divide-y divide-divider p-0";
-
-const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
-  failed: "error",
-  attention: "warning",
-};
 
 export function DialogRow({
   id,
@@ -56,7 +51,7 @@ export function DialogRow({
               id={problemId}
               trigger="silent"
               variant="inline"
-              notice={{ level: PROBLEM_LEVELS[problem.tone], ...problem }}
+              notice={problemNotice(problem)}
             />
           </div>
         )}

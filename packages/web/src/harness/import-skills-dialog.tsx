@@ -177,12 +177,15 @@ export function ImportSkillsDialog({
           )
         ) : (
           <Report
+            bar={null}
             lead={null}
+            stoppedHalfway={false}
             groups={[
               ...(report?.unsavedCategories ?? []),
               {
                 tone: "failed",
                 label: NOT_IMPORTED,
+                landed: false,
                 rows: outcomes.flatMap((row) =>
                   row.refusal === null
                     ? []
@@ -197,6 +200,7 @@ export function ImportSkillsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
+                landed: true,
                 rows: landed.map(({ name, replaces }) => ({
                   name,
                   change: CHANGE_WORD[replaces ? "edit" : "addition"],

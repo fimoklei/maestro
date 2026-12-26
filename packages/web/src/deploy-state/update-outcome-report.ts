@@ -75,8 +75,8 @@ export function updateOutcomeReport(input: {
           : "landed",
     ),
     groups: [
-      { tone: "failed", label: "Failed", rows: failed },
-      { tone: "attention", label: "Attention", rows: unknown },
+      { tone: "failed", label: "Failed", landed: false, rows: failed },
+      { tone: "attention", label: "Attention", landed: false, rows: unknown },
     ],
   };
 }

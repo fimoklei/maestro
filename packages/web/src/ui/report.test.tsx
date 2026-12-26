@@ -1,25 +1,34 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { htmlElement } from "../test-utils";
 import { Dialog } from "./dialog";
-import { Report } from "./report";
+import { Report, type ReportGroup } from "./report";
 
 const GROUPS = [
-  { tone: "good" as const, label: "Deployed", rows: [{ name: "grilling" }] },
+  {
+    tone: "good" as const,
+    label: "Deployed",
+    landed: true,
+    rows: [{ name: "grilling" }],
+  },
   {
     tone: "neutral" as const,
     label: "Already up to date",
+    landed: false,
     rows: [{ name: "wayfinder" }],
   },
   {
     tone: "attention" as const,
     label: "Attention",
+    landed: false,
     rows: [{ name: "tdd", detail: "Local edits" }],
   },
   {
     tone: "failed" as const,
     label: "Failed",
+    landed: false,
     rows: [
       {
         name: "research",
@@ -45,7 +54,9 @@ const renderInDialog = () =>
       description={SUMMARY}
       fieldsChanged={false}
       onClose={vi.fn()}
-      band={<Report lead={null} groups={GROUPS} />}
+      band={
+        <Report bar={null} lead={null} groups={GROUPS} stoppedHalfway={false} />
+      }
       below={null}
     >
       {null}
@@ -54,7 +65,9 @@ const renderInDialog = () =>
 
 describe("Report", () => {
   it("orders the groups worst first, whatever order it was given", () => {
-    render(<Report lead={null} groups={GROUPS} />);
+    render(
+      <Report bar={null} lead={null} groups={GROUPS} stoppedHalfway={false} />,
+    );
 
     expect(
       screen
@@ -71,10 +84,17 @@ describe("Report", () => {
   it("draws no group that has nothing in it", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
-          { tone: "good", label: "Deployed", rows: [{ name: "grilling" }] },
-          { tone: "failed", label: "Failed", rows: [] },
+          {
+            tone: "good",
+            label: "Deployed",
+            landed: true,
+            rows: [{ name: "grilling" }],
+          },
+          { tone: "failed", label: "Failed", landed: false, rows: [] },
         ]}
       />,
     );
@@ -83,7 +103,9 @@ describe("Report", () => {
   });
 
   it("names every skill in a group, with its reason", () => {
-    render(<Report lead={null} groups={GROUPS} />);
+    render(
+      <Report bar={null} lead={null} groups={GROUPS} stoppedHalfway={false} />,
+    );
 
     expect(screen.getByText("research")).toBeVisible();
     expect(
@@ -96,11 +118,14 @@ describe("Report", () => {
   it("states each row's Change word beside its name", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "good",
             label: "Proposed",
+            landed: true,
             rows: [
               { name: "code-review", change: "Addition" },
               { name: "legacy-review", change: "Deletion" },
@@ -118,11 +143,14 @@ describe("Report", () => {
   it("links a row's pull request by its number, reachable by keyboard", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "good",
             label: "Proposed",
+            landed: true,
             rows: [
               {
                 name: "code-review",
@@ -152,11 +180,14 @@ describe("Report", () => {
   it("closes a group with its next step, after its rows", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "good",
             label: "Imported",
+            landed: true,
             note: "Select Propose change on the Harness screen.",
             rows: [{ name: "tdd" }],
           },
@@ -176,11 +207,14 @@ describe("Report", () => {
   it("states a step once under the consecutive rows that share it", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "failed",
             label: "Refused",
+            landed: false,
             rows: [
               { name: "acme-web", detail: "Local edits", step: "Restore it." },
               { name: "acme-api", detail: "Local edits", step: "Restore it." },
@@ -202,11 +236,14 @@ describe("Report", () => {
     const onClick = vi.fn();
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "attention",
             label: "Attention",
+            landed: false,
             rows: [
               {
                 name: "tdd",
@@ -229,11 +266,14 @@ describe("Report", () => {
   it("counts the skills a group holds, where one row stands for several", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "failed",
             label: "Failed",
+            landed: false,
             rows: [{ name: "tdd, review", count: 2, detail: "Deploy failed" }],
           },
         ]}
@@ -248,11 +288,14 @@ describe("Report", () => {
   it("states a row's whole notice: heading, sentence and detail", () => {
     render(
       <Report
+        bar={null}
+        stoppedHalfway={false}
         lead={null}
         groups={[
           {
             tone: "failed",
             label: "Failed",
+            landed: false,
             rows: [
               {
                 name: "tdd",
@@ -301,8 +344,309 @@ describe("Report", () => {
   });
 
   it("announces nothing of its own", () => {
-    render(<Report lead={null} groups={GROUPS} />);
+    render(
+      <Report bar={null} lead={null} groups={GROUPS} stoppedHalfway={false} />,
+    );
 
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+const TAKEN = {
+  tone: "failed" as const,
+  label: "Skill folder in the way",
+  wholeRun: "No item landed.",
+  message: "Rename the folder, then deploy again.",
+  detail: "A folder with the same name blocks the whole deploy.",
+};
+
+const REFUSED = {
+  tone: "failed" as const,
+  label: "No GitHub access",
+  wholeRun: "No item landed.",
+  message: "Ask for access, then deploy again.",
+};
+
+const HELD = {
+  tone: "attention" as const,
+  label: "Local edits",
+  message: "Deploy this skill again to replace the local edits.",
+};
+
+const failed = (rows: ReportGroup["rows"]): ReportGroup => ({
+  tone: "failed",
+  label: "Failed",
+  landed: false,
+  rows,
+});
+
+const attention = (rows: ReportGroup["rows"]): ReportGroup => ({
+  tone: "attention",
+  label: "Attention",
+  landed: false,
+  rows,
+});
+
+const report = (
+  groups: readonly ReportGroup[],
+  props: Partial<ComponentProps<typeof Report>> = {},
+) =>
+  render(
+    <Report
+      bar={null}
+      lead={null}
+      groups={groups}
+      stoppedHalfway={false}
+      {...props}
+    />,
+  );
+
+const rows = () =>
+  screen.getAllByRole("listitem").map((row) => row.textContent);
+
+const headings = () =>
+  screen
+    .getAllByRole("heading", { level: 3 })
+    .map((heading) => heading.textContent);
+
+describe("a Report's form", () => {
+  it("states one cause that stopped every item in a bar, with names only below", () => {
+    report([
+      failed([
+        { name: "tdd", problem: TAKEN },
+        { name: "review", problem: TAKEN },
+      ]),
+    ]);
+
+    const bar = screen.getByRole("alert");
+    expect(bar).toHaveTextContent(
+      /^✕Skill folder in the wayNo item landed\. Rename the folder, then deploy again\.A folder with the same name blocks the whole deploy\.$/,
+    );
+    expect(
+      bar.compareDocumentPosition(screen.getByRole("list")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(headings()).toEqual(["Failed · 2"]);
+    expect(rows()).toEqual(["tdd", "review"]);
+  });
+
+  it("leaves items already up to date out of what was tried", () => {
+    report([
+      failed([{ name: "tdd", problem: TAKEN }]),
+      {
+        tone: "neutral",
+        label: "Already up to date",
+        landed: false,
+        rows: [{ name: "wayfinder" }],
+      },
+    ]);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("No item landed.");
+    expect(rows()).toEqual(["tdd", "wayfinder"]);
+  });
+
+  it("draws the bar above the lead", () => {
+    report([failed([{ name: "tdd", problem: TAKEN }])], {
+      lead: <p>Folders</p>,
+    });
+
+    expect(
+      screen
+        .getByRole("alert")
+        .compareDocumentPosition(screen.getByText("Folders")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("warns in the bar where one cause held every item back", () => {
+    report([attention([{ name: "tdd", problem: HELD }])]);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/^⚠Local edits/);
+  });
+
+  it.each([
+    ["good", "Deployed"],
+    ["neutral", "Updated"],
+  ] as const)(
+    "keeps rows once one item landed, in the %s colour",
+    (tone, label) => {
+      report([
+        failed([
+          { name: "tdd", problem: TAKEN },
+          { name: "review", problem: TAKEN },
+        ]),
+        { tone, label, landed: true, rows: [{ name: "grilling" }] },
+      ]);
+
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(rows()).toEqual([
+        "tdd, review" +
+          "✕Skill folder in the way" +
+          "Rename the folder, then deploy again." +
+          "A folder with the same name blocks the whole deploy.",
+        "grilling",
+      ]);
+      expect(headings()).toEqual(["Failed · 2", `${label} · 1`]);
+    },
+  );
+
+  it("keeps rows where two causes stopped the run", () => {
+    report([
+      failed([
+        { name: "tdd", problem: TAKEN },
+        { name: "research", problem: REFUSED },
+        { name: "review", problem: TAKEN },
+      ]),
+    ]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toEqual([
+      expect.stringMatching(/^tdd, review✕Skill folder in the way/),
+      expect.stringMatching(/^research✕No GitHub access/),
+    ]);
+    expect(headings()).toEqual(["Failed · 3"]);
+    expect(screen.queryByText(/No item landed/)).toBeNull();
+  });
+
+  it("keeps rows where the same heading and step have another cause", () => {
+    report([
+      failed([
+        { name: "tdd", problem: TAKEN },
+        { name: "review", problem: { ...TAKEN, detail: "Another cause." } },
+      ]),
+    ]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toHaveLength(2);
+  });
+
+  it("keeps a row where another item stopped halfway", () => {
+    report([failed([{ name: "tdd", problem: TAKEN }])], {
+      stoppedHalfway: true,
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toEqual([
+      expect.stringMatching(/^tdd✕Skill folder in the way/),
+    ]);
+  });
+
+  it("keeps a row for an item without a problem beside a refused one", () => {
+    report([
+      failed([{ name: "tdd", problem: TAKEN }]),
+      attention([{ name: "review" }]),
+    ]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toEqual([
+      expect.stringMatching(/^tdd✕Skill folder in the way/),
+      "review",
+    ]);
+  });
+
+  it("keeps one cause on rows that each have their own action", async () => {
+    const onClick = vi.fn();
+    report([
+      attention([
+        {
+          name: "tdd",
+          problem: HELD,
+          action: { label: "Deploy tdd again", onClick },
+        },
+        {
+          name: "review",
+          problem: HELD,
+          action: { label: "Deploy review again", onClick: vi.fn() },
+        },
+      ]),
+    ]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toEqual([
+      expect.stringMatching(/^tddDeploy tdd again⚠Local edits/),
+      expect.stringMatching(/^reviewDeploy review again⚠Local edits/),
+    ]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Deploy tdd again" }),
+    );
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a row with its own link apart from the rows it shares a cause with", () => {
+    report([
+      failed([
+        { name: "tdd", problem: TAKEN },
+        {
+          name: "lint",
+          problem: TAKEN,
+          compare: {
+            label: "Create pull request on GitHub",
+            url: "https://github.com/acme/harness/compare/lint",
+          },
+        },
+        { name: "review", problem: TAKEN },
+      ]),
+    ]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(rows()).toEqual([
+      expect.stringMatching(/^tdd, review✕/),
+      expect.stringMatching(/^lintCreate pull request on GitHub/),
+    ]);
+    expect(headings()).toEqual(["Failed · 3"]);
+  });
+
+  it("states the bar it was handed, and no other one", () => {
+    report([attention([{ name: "tdd" }, { name: "review" }])], {
+      bar: { level: "warning", label: "Local edits", message: "Two edits." },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^⚠Local editsTwo edits\.$/,
+    );
+    expect(rows()).toEqual(["tdd", "review"]);
+  });
+
+  it("keeps the row of an item the handed bar doesn't cover", () => {
+    report(
+      [
+        attention([{ name: "tdd" }]),
+        failed([{ name: "lint", problem: TAKEN }]),
+      ],
+      { bar: { level: "warning", label: "Local edits", message: "One edit." } },
+    );
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(rows()).toEqual([
+      expect.stringMatching(/^lint✕Skill folder in the way/),
+      "tdd",
+    ]);
+    expect(screen.queryByText(/No item landed/)).toBeNull();
+  });
+
+  it("never replaces the handed bar with the one cause the rows share", () => {
+    report([failed([{ name: "lint", problem: TAKEN }])], {
+      bar: { level: "warning", label: "Local edits", message: "One edit." },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^⚠Local editsOne edit\.$/,
+    );
+    expect(rows()).toEqual([
+      expect.stringMatching(/^lint✕Skill folder in the way/),
+    ]);
+  });
+
+  it("announces nothing from a row", () => {
+    report([
+      failed([
+        { name: "tdd", problem: TAKEN },
+        { name: "research", problem: REFUSED },
+      ]),
+    ]);
+
+    expect(screen.getByText(TAKEN.message)).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

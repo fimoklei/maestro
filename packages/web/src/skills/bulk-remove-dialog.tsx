@@ -101,7 +101,12 @@ export function BulkRemoveDialog({
       fieldsChanged={false}
       band={
         done !== null ? (
-          <Report lead={null} groups={reportGroups(done)} />
+          <Report
+            bar={null}
+            lead={null}
+            stoppedHalfway={false}
+            groups={reportGroups(done)}
+          />
         ) : listed === null ||
           listed.cost.length + listed.refused.length === 0 ? null : (
           <GroupedList
@@ -167,16 +172,19 @@ function reportGroups(
     {
       tone: "failed",
       label: "Failed",
+      landed: false,
       rows: leftAlone("failed"),
     },
     {
       tone: "failed",
       label: "Refused",
+      landed: false,
       rows: leftAlone("refused"),
     },
     {
       tone: "good",
       label: "Removed",
+      landed: true,
       rows: report.removed.map((name) => ({ name })),
     },
   ];

@@ -50,6 +50,16 @@ export type NoticeContent = NoticeBase & {
   action?: NoticeAction;
 };
 
+const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
+  failed: "error",
+  attention: "warning",
+};
+
+export const problemNotice = ({ tone, ...copy }: Problem): NoticeContent => ({
+  level: PROBLEM_LEVELS[tone],
+  ...copy,
+});
+
 type NoticeBaseProps = {
   notice: NoticeContent | null;
   /** For a form field's aria-describedby. */

@@ -202,6 +202,7 @@ export function reportGroups(
     {
       tone: "failed",
       label: NOT_PROPOSED,
+      landed: false,
       rows: report.failed.flatMap(({ error, items: failed }) =>
         byNotice(error, failed, itemOf).map((line) => {
           const [only] = line.items;
@@ -219,6 +220,7 @@ export function reportGroups(
     {
       tone: "attention",
       label: PULL_REQUEST_MISSING,
+      landed: false,
       ...(opened.length === 0 ? { note: PROPOSED_NOTE } : {}),
       rows: missing.map((each) => ({
         name: each.name,
@@ -230,6 +232,7 @@ export function reportGroups(
     {
       tone: "good",
       label: PROPOSED,
+      landed: true,
       rows: opened.map(({ each, request }) => ({
         name: each.name,
         change: changeOf(each),
@@ -253,6 +256,7 @@ export function restartedReportGroups(
     {
       tone: "failed",
       label: NOT_PROPOSED,
+      landed: false,
       note: restartedNote(report.notProposed.length),
       rows: report.notProposed.map((ref) => ({
         name: ref.name,
@@ -262,6 +266,7 @@ export function restartedReportGroups(
     {
       tone: "attention",
       label: PULL_REQUEST_MISSING,
+      landed: false,
       ...(report.proposed.length === 0 ? { note: PROPOSED_NOTE } : {}),
       rows: report.missing.map((ref) => ({
         name: ref.name,
@@ -272,6 +277,7 @@ export function restartedReportGroups(
     {
       tone: "good",
       label: PROPOSED,
+      landed: true,
       rows: report.proposed.map((each) => ({
         name: each.name,
         change: changeOf(each),

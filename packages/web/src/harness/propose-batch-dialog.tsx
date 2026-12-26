@@ -146,7 +146,12 @@ export function ProposeBatchDialog({
             live={null}
           />
         ) : ended !== null ? (
-          <Report lead={null} groups={ended.groups} />
+          <Report
+            bar={null}
+            lead={null}
+            stoppedHalfway={false}
+            groups={ended.groups}
+          />
         ) : failure === null ? (
           <GroupedList
             groups={runningGroups(items, outcomes).map((group) => ({
