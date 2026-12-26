@@ -1,6 +1,6 @@
-import { lstat, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { lstat, rm } from "node:fs/promises";
+import { join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
 import { classifyGitError } from "./classify-git-error";
@@ -51,6 +51,7 @@ export async function withdrawOnDefaultBranch(
   root: string,
   withdrawal: DefaultBranchWithdrawal,
   deps: {
+    platform: NodeJS.Platform;
     pushLandsWhereItFetched: () => Promise<boolean>;
     content: Content;
   },
@@ -66,7 +67,10 @@ export async function withdrawOnDefaultBranch(
     return "push-elsewhere";
   }
 
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-withdraw-"));
+  const indexDir = await makeTempDir(
+    "maestro-harness-withdraw-",
+    deps.platform,
+  );
   let commit: string;
   try {
     const changes = await changesFrom(root, deps.content, withdrawal);

@@ -1,6 +1,6 @@
-import { access, lstat, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { access, lstat, rm } from "node:fs/promises";
+import { join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { gitOptions, indexOptions } from "../git/non-interactive";
 import { runGit, runGitText } from "../git/run-git-text";
 import {
@@ -68,6 +68,7 @@ export const primitiveOnDisk = (
 export async function listWorkingPrimitives(
   root: string,
   content: Pick<ReleasedContentReader, "primitives">,
+  platform: NodeJS.Platform,
 ): Promise<HarnessObject[] | null> {
   const dirs = HARNESS_PRIMITIVE_TYPES.map(primitiveDir);
   const present = (
@@ -84,7 +85,7 @@ export async function listWorkingPrimitives(
   }
   const absent = dirs.filter((dir) => !present.includes(dir));
 
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-index-"));
+  const indexDir = await makeTempDir("maestro-harness-index-", platform);
   const options = indexOptions(join(indexDir, "index"));
   try {
     // Only an unborn HEAD fails here.
@@ -120,6 +121,7 @@ export async function readWorkingDifferences(
   root: string,
   refs: readonly PrimitiveRef[],
   commit: string,
+  platform: NodeJS.Platform,
 ): Promise<string[] | null> {
   const onDisk = await Promise.all(
     refs.map((ref) => primitiveOnDisk(root, ref)),
@@ -127,7 +129,7 @@ export async function readWorkingDifferences(
   const present = refs.filter((_, at) => onDisk[at]).map(primitivePathspec);
   const absent = refs.filter((_, at) => !onDisk[at]).map(primitivePathspec);
 
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-index-"));
+  const indexDir = await makeTempDir("maestro-harness-index-", platform);
   const options = indexOptions(join(indexDir, "index"));
   try {
     await run("git", ["-C", root, "read-tree", "HEAD"], options).catch(
@@ -443,8 +445,9 @@ export async function writePrimitiveInto(
   commit: string,
   into: string,
   content: Pick<ReleasedContentReader, "object">,
+  platform: NodeJS.Platform,
 ): Promise<"written" | "missing" | "failed"> {
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-restore-"));
+  const indexDir = await makeTempDir("maestro-harness-restore-", platform);
   const options = indexOptions(join(indexDir, "index"));
   const path = primitivePath(ref);
   try {

@@ -1,7 +1,7 @@
-import { access, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { access, rm } from "node:fs/promises";
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
+import { fromSystem, join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
@@ -76,11 +76,16 @@ const TAG_FORMAT = `%(refname:lstrip=${MAESTRO_TAGS.split("/").length})\t%(objec
 
 export class HarnessGitAdapter implements HarnessGitPort {
   private readonly released: ReleasedContentReader;
+  private readonly platform: NodeJS.Platform;
 
   // One reader per server, shared with the inventory adapter, so released
   // content read once is remembered across requests.
-  constructor(deps: { released: ReleasedContentReader }) {
+  constructor(deps: {
+    released: ReleasedContentReader;
+    platform: NodeJS.Platform;
+  }) {
     this.released = deps.released;
+    this.platform = deps.platform;
   }
 
   async fetch(root: string): Promise<HarnessFetchOutcome> {
@@ -179,7 +184,10 @@ export class HarnessGitAdapter implements HarnessGitPort {
       return "push-elsewhere";
     }
 
-    const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-promote-"));
+    const indexDir = await makeTempDir(
+      "maestro-harness-promote-",
+      this.platform,
+    );
     try {
       const readWorking = () =>
         hashWorkingPrimitive(root, ref, indexDir, this.released);
@@ -232,7 +240,10 @@ export class HarnessGitAdapter implements HarnessGitPort {
       return "push-elsewhere";
     }
 
-    const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-delete-"));
+    const indexDir = await makeTempDir(
+      "maestro-harness-delete-",
+      this.platform,
+    );
     try {
       const branchRef = `${PROPOSAL_REFS}/${proposalBranchLeaf(ref)}`;
       await this.refreshProposalRef(root, ref);
@@ -272,6 +283,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
   ): Promise<WithdrawalPushOutcome> {
     return await withdrawOnDefaultBranch(root, withdrawal, {
       content: this.released,
+      platform: this.platform,
       pushLandsWhereItFetched: () => this.pushLandsWhereItFetched(root),
     });
   }
@@ -281,6 +293,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
     push: ListFilePush,
   ): Promise<ListPushOutcome> {
     return await pushListFile(root, push, {
+      platform: this.platform,
       pushLandsWhereItFetched: () => this.pushLandsWhereItFetched(root),
     });
   }
@@ -297,7 +310,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
     refs: readonly PrimitiveRef[],
     commit: string,
   ): Promise<string[] | null> {
-    return await readWorkingDifferences(root, refs, commit);
+    return await readWorkingDifferences(root, refs, commit, this.platform);
   }
 
   async readAuthoredHere(
@@ -342,7 +355,10 @@ export class HarnessGitAdapter implements HarnessGitPort {
     }
     for (const dir of ["rebase-merge", "rebase-apply"]) {
       const path = await runGitText(root, ["rev-parse", "--git-path", dir]);
-      if (path !== null && (await pathExists(join(root, path)))) {
+      if (
+        path !== null &&
+        (await pathExists(join(root, fromSystem(path, this.platform))))
+      ) {
         return "rebase-in-progress";
       }
     }
@@ -438,7 +454,11 @@ export class HarnessGitAdapter implements HarnessGitPort {
     const remote =
       base === null ? null : await this.released.primitives(root, base);
     const local = await this.released.primitives(root, "HEAD");
-    const working = await listWorkingPrimitives(root, this.released);
+    const working = await listWorkingPrimitives(
+      root,
+      this.released,
+      this.platform,
+    );
     if (
       base === null ||
       remote === null ||
@@ -527,7 +547,14 @@ export class HarnessGitAdapter implements HarnessGitPort {
     commit: string,
     into: string,
   ): Promise<"written" | "missing" | "failed"> {
-    return writePrimitiveInto(root, ref, commit, into, this.released);
+    return writePrimitiveInto(
+      root,
+      ref,
+      commit,
+      into,
+      this.released,
+      this.platform,
+    );
   }
 
   async readOrigin(root: string): Promise<GitOrigin | null> {

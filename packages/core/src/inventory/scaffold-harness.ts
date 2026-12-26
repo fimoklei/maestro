@@ -1,6 +1,6 @@
-import { join } from "node:path";
 import { parseGitOrigin } from "../deploy/git-origin";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
+import { join } from "../filesystem/path-form";
 import type { FileSystemPort } from "../registry/file-system";
 import { type RepoPathError, validateRepoPath } from "../registry/repo-path";
 import type { ConnectInventoryResult } from "./connect-inventory";

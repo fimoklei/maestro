@@ -273,6 +273,7 @@ describe("Import skills over one skill folder", () => {
     expect(await readdir(held)).toEqual(["SKILL.md"]);
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(harnessRoot);
     expect(trees?.skill.working["code-review"]).not.toBe(
       trees?.skill.local["code-review"],
@@ -344,6 +345,7 @@ describe("Import skills over one skill folder", () => {
     );
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(harnessRoot);
     expect(trees?.skill.working.caveman).not.toBe(trees?.skill.local.caveman);
   }, 30_000);

@@ -352,7 +352,10 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
   // What a deploy runs first: the gate's fetch, never older than this call.
   const syncBeforeDeploy = () =>
     new HarnessFetchGate({
-      git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      git: new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
       freshness: {
         read: async () => ({ outcome: null, lastFetchedAt: null }),
         record: async () => {},

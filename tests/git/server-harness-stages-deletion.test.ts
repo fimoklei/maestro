@@ -191,6 +191,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       await git(stages.root, "push", "origin", "HEAD:main");
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).fetch(stages.root);
 
       const merged = await refresh(app);
@@ -204,6 +205,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       await git(stages.root, "push", "--tags", "origin", "HEAD:main");
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).fetch(stages.root);
 
       const released = await refresh(app);

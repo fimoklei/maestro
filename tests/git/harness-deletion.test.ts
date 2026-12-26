@@ -42,9 +42,15 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
   const deleter = () =>
     new PromoteDeletion({
       resolveRoot: async () => root,
-      git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      git: new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
       fetchGate: new HarnessFetchGate({
-        git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+        git: new HarnessGitAdapter({
+          released: new ReleasedContentReader(),
+          platform: process.platform,
+        }),
         freshness: {
           read: async () => freshness,
           record: async (_root, next) => {
@@ -62,6 +68,7 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
     (
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).readMovementTrees(root)
     )?.skill.remote[skill] as string;
 
@@ -88,6 +95,7 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
     await git(root, "push", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -130,10 +138,12 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
     await deleter().execute({ type: "skill", name: "tdd" }, seen);
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
 
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(root);
     // A branch with no tree for this skill proposes its deletion, which is not
     // the same fact as having no branch at all.

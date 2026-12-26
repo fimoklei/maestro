@@ -60,6 +60,7 @@ describe("harness restore HTTP route", { timeout: 30_000 }, () => {
     (
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).readMovementTrees(root)
     )?.skill.working.tdd ?? null;
 
@@ -96,6 +97,7 @@ describe("harness restore HTTP route", { timeout: 30_000 }, () => {
 
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 

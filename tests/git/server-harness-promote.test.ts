@@ -56,6 +56,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     await git(root, "push", "--tags", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -457,6 +458,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
       return (
         await new HarnessGitAdapter({
           released: new ReleasedContentReader(),
+          platform: process.platform,
         }).readMovementTrees(root)
       )?.skill.remote.tdd as string;
     };

@@ -8,7 +8,10 @@ describe("answers about a fixed commit", { timeout: 40_000 }, () => {
   const stages = useHarnessStages();
 
   const adapter = () =>
-    new HarnessGitAdapter({ released: new ReleasedContentReader() });
+    new HarnessGitAdapter({
+      released: new ReleasedContentReader(),
+      platform: process.platform,
+    });
 
   const headCommit = async () =>
     (await git(stages.root, "rev-parse", "HEAD")).stdout.trim();

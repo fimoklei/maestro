@@ -67,6 +67,7 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
     localHead = await commit("Review $ARGUMENTS locally\n", "local work");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 

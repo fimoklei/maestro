@@ -53,6 +53,7 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
     await git(root, "push", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -450,6 +451,7 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
       await run("git", ["-C", remote, "branch", "-D", "main"]);
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).fetch(root);
     }, 30_000);
 
@@ -496,6 +498,7 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
       await git(root, "push", "origin", "HEAD:main");
       await new HarnessGitAdapter({
         released: new ReleasedContentReader(),
+        platform: process.platform,
       }).fetch(root);
     }, 30_000);
 

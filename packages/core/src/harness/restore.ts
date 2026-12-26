@@ -1,7 +1,7 @@
-import { join } from "node:path";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
 import { isValidSkillSlug } from "../deploy/package-ref";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
+import { join } from "../filesystem/path-form";
 import { type PrimitiveRef, primitiveEntry } from "./harness-primitive";
 import {
   inspectPrimitiveEntry,

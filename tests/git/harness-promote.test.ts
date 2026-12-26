@@ -44,9 +44,15 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
     new Promote({
       resolveRoot: async () => root,
       fs: new NodeFileSystem(process.platform),
-      git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      git: new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
       fetchGate: new HarnessFetchGate({
-        git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+        git: new HarnessGitAdapter({
+          released: new ReleasedContentReader(),
+          platform: process.platform,
+        }),
         freshness: {
           read: async () => freshness,
           record: async (_root, next) => {
@@ -84,6 +90,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
     await git(root, "push", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -218,10 +225,12 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
     await promoter().execute({ type: "skill", name: "tdd" });
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
 
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(root);
     expect(trees?.skill.promote.tdd?.tree).toBe(trees?.skill.working.tdd);
     expect(trees?.skill.promote.tdd?.tree).not.toBe(trees?.skill.remote.tdd);
@@ -486,6 +495,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
   it("never reports a no-op press as pushed when another actor moved the branch after the fetch", async () => {
     const git2 = new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
     const head = (await git(remote, "rev-parse", "main")).stdout.trim();
     await writeSkill("tdd", "first edit");

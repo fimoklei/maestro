@@ -42,6 +42,7 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
     // Seeded through the adapter, so the clone carries the product's own refs.
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -50,7 +51,10 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
   });
 
   const adapter = () =>
-    new HarnessGitAdapter({ released: new ReleasedContentReader() });
+    new HarnessGitAdapter({
+      released: new ReleasedContentReader(),
+      platform: process.platform,
+    });
 
   // Null is an unreadable namespace, never "no releases".
   const tagNames = (tags: { name: string }[] | null): string[] => {

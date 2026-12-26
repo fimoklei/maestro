@@ -92,6 +92,7 @@ describe("the content reading beside apm's Behind", () => {
   const readDriftFor = (root: string | undefined, behind: string[]) => {
     const harnessGit = new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
     const gate = new HarnessFetchGate({
       git: harnessGit,

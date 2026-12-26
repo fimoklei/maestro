@@ -79,6 +79,7 @@ export function useHarnessStages() {
     await git(root, "push", "--tags", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 40_000);
 

@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
+import { join } from "../filesystem/path-form";
 import type { FileSystemPort } from "../registry/file-system";
 import { type PrimitiveRef, primitiveEntry } from "./harness-primitive";
 import {

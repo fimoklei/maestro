@@ -1,6 +1,5 @@
-import { join } from "node:path";
 import { parseGitOrigin } from "../deploy/git-origin";
-import { isWithinRoot } from "../filesystem/path-containment";
+import { join, relativeInside } from "../filesystem/path-form";
 import type { ConfigStore } from "../registry/config-store";
 import type { FileSystemPort } from "../registry/file-system";
 import {
@@ -168,8 +167,8 @@ export class ConnectInventory {
     const normalized = normalizeRepoPathInput(chosen, this.platform);
     if (
       !normalized.ok ||
-      (!isWithinRoot(normalized.path, home) &&
-        !isWithinRoot(normalized.path, rawHome))
+      (!this.mayBeInside(home, normalized.path) &&
+        !this.mayBeInside(rawHome, normalized.path))
     ) {
       return null;
     }
@@ -181,7 +180,15 @@ export class ConnectInventory {
     if (!validated.ok) {
       return null;
     }
-    return isWithinRoot(validated.path, home) ? validated.path : null;
+    return relativeInside(home, validated.path) === null
+      ? null
+      : validated.path;
+  }
+
+  private mayBeInside(folder: string, typed: string): boolean {
+    const spelled = (path: string) =>
+      this.platform === "win32" ? path.toLowerCase() : path;
+    return relativeInside(spelled(folder), spelled(typed)) !== null;
   }
 
   private async connectDirectory(

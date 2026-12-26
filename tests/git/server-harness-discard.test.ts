@@ -38,6 +38,7 @@ describe("Discard change over HTTP", { timeout: 40_000 }, () => {
   const trees = async () => {
     const read = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(stages.root);
     if (read === null) {
       throw new Error("the clone's trees are unreadable");

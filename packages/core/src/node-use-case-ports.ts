@@ -64,14 +64,14 @@ export function nodeUseCasePorts(
       },
     }),
     git: {
-      harness: new HarnessGitAdapter({ released }),
+      harness: new HarnessGitAdapter({ released, platform }),
       inventory: (resolveRoot) =>
         new InventoryGitAdapter({ resolveRoot, released }),
       clone: new GitCloneAdapter(),
-      scaffold: new GitHarnessScaffoldAdapter(),
+      scaffold: new GitHarnessScaffoldAdapter({ platform }),
       originUrl: readConfiguredGitOriginUrl,
       defaultBranch: resolveDefaultBranch,
-      isRepositoryRoot,
+      isRepositoryRoot: (path) => isRepositoryRoot(path, platform),
       probeHead,
       githubPage: readGitHubPage,
     },
