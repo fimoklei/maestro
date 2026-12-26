@@ -5,7 +5,6 @@ import {
   mkdir,
   mkdtemp,
   readFile,
-  realpath,
   rm,
   symlink,
   writeFile,
@@ -16,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
 import { consumerManifest } from "../helpers/deploy-world";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 const COPY = "# skill\n";
 const SKILLS = ["tdd", "grill", "review"];
@@ -46,7 +46,7 @@ describe("update into a target whose skill folder is a link", () => {
   let repo: string;
 
   beforeEach(async () => {
-    home = await realpath(
+    home = await realForm(
       await mkdtemp(join(tmpdir(), "maestro-update-link-")),
     );
     repo = join(home, "repo");
@@ -66,7 +66,7 @@ describe("update into a target whose skill folder is a link", () => {
 
   async function makeApp() {
     const harness = new InMemoryHarnessGit();
-    harness.root = join(home, "harness");
+    harness.root = `${home}/harness`;
     harness.tags = [
       {
         name: "v0.3.2",

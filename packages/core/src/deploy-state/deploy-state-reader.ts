@@ -9,7 +9,6 @@ import {
 import type { GitOrigin } from "../deploy/git-origin";
 import type { PendingOperation } from "../deploy/retry-target-operation";
 import { type GitHubPage, UNKNOWN_PAGE } from "../git/github-page";
-import { resolveHomeDirectory } from "../home-directory";
 import {
   type LockfileEntry,
   type LockfileReading,
@@ -297,7 +296,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
     deps: {
       fs: FileSystemPort;
       toolPresence: ToolPresencePort;
-      treeRoot?: () => string;
+      treeRoot: () => string;
       globalLayout: () => GlobalLayout;
       content?: Pick<DeployedContentPort, "classify" | "handMadeFolders"> &
         CopyReadingPort;
@@ -309,7 +308,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
     this.copies = deps.content;
     this.releaseTags = deps.releaseTags;
     this.globalLayout = deps.globalLayout;
-    this.treeRoot = deps.treeRoot ?? (() => resolveHomeDirectory(process.env));
+    this.treeRoot = deps.treeRoot;
   }
 
   // `rootPath` is server-resolved; no client path reaches here.

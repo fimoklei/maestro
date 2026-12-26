@@ -43,7 +43,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
   const promoter = () =>
     new Promote({
       resolveRoot: async () => root,
-      fs: new NodeFileSystem(),
+      fs: new NodeFileSystem(process.platform),
       git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
       fetchGate: new HarnessFetchGate({
         git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),

@@ -35,6 +35,7 @@ export const inMemoryPorts = ({
   ...overrides
 }: Overrides): UseCasePorts => ({
   env: { HOME: "/home", MAESTRO_HOME: "/maestro-home" },
+  platform: "linux",
   home: () => "/home",
   lenientRealpath: (path) => path,
   fs: new InMemoryFileSystem(),

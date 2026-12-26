@@ -1,5 +1,6 @@
 import type { FileSystemPort } from "../registry/file-system";
 import type { CopyEntryFacts, CopyTreeFsPort, OpenFile } from "./copy-tree-fs";
+import { parentOf } from "./path-form";
 
 type MemoryFile = { bytes: Buffer; executable: boolean; version: number };
 
@@ -247,9 +248,10 @@ export class InMemoryCopyTree implements CopyTreeFsPort {
   }
 
   private ensureParents(path: string): void {
-    const parts = normalize(path).split("/").filter(Boolean);
-    for (let i = 1; i < parts.length; i++) {
-      this.directories.add(`/${parts.slice(0, i).join("/")}`);
+    let parent = parentOf(normalize(path));
+    while (parentOf(parent) !== parent) {
+      this.directories.add(parent);
+      parent = parentOf(parent);
     }
   }
 }

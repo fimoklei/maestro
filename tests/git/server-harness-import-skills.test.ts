@@ -2,7 +2,6 @@ import {
   mkdir,
   mkdtemp,
   readdir,
-  realpath,
   rm,
   symlink,
   writeFile,
@@ -11,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 describe("harness import of several skills over HTTP", () => {
   let base: string;
@@ -94,7 +94,7 @@ describe("harness import of several skills over HTTP", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       folderBlocker: null,
-      folder: await realpath(folder),
+      folder: await realForm(folder),
       folders: [
         {
           entry: "code-review",
@@ -300,7 +300,7 @@ describe("harness import of several skills over HTTP", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       folderBlocker: null,
-      folder: await realpath(folder),
+      folder: await realForm(folder),
       folders: [
         {
           entry: "code-review",

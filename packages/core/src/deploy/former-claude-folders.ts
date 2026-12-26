@@ -1,4 +1,5 @@
-import { isAbsolute, join, sep } from "node:path";
+import { isAbsolute, join } from "node:path";
+import { relativeInside } from "../filesystem/path-form";
 import type { DeploymentRow } from "../lockfile/lockfile";
 import { type GlobalLayout, REPO_TOOL_ROOTS } from "./deploy-tools";
 
@@ -51,9 +52,11 @@ export function formerClaudeProfiles(input: {
   realpath: (path: string) => string;
 }): FormerClaudeProfile[] {
   return formerClaudeRoots(input.deployments, input.layout)
-    .filter((root) =>
-      input.realpath(join(input.home, root)).startsWith(`${input.home}${sep}`),
-    )
+    .filter((root) => {
+      const real = input.realpath(join(input.home, root));
+      const inside = relativeInside(input.home, real);
+      return inside !== null && inside !== "";
+    })
     .map((root) => ({
       configDir:
         root === REPO_TOOL_ROOTS.claude ? null : join(input.home, root),

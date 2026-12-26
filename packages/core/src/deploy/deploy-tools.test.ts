@@ -10,6 +10,7 @@ import {
 } from "./deploy-tools";
 
 const DEFAULT_LAYOUT = resolveGlobalLayout({
+  platform: "linux",
   env: {},
   home: "/Users/ada",
   apmCwd: "/Users/ada/.maestro/.apm-scratch",
@@ -113,6 +114,7 @@ describe("resolveGlobalLayout", () => {
     realpath: (path: string) => string = (path) => path,
   ) =>
     resolveGlobalLayout({
+      platform: "linux",
       env: value === undefined ? {} : { CLAUDE_CONFIG_DIR: value },
       home: "/Users/ada",
       apmCwd: "/Users/ada/.maestro/.apm-scratch",
@@ -161,6 +163,7 @@ describe("resolveGlobalLayout", () => {
 
   it("resolves the symlinks of home too before comparing", () => {
     const layout = resolveGlobalLayout({
+      platform: "linux",
       env: { CLAUDE_CONFIG_DIR: "/Users/ada/.claude-work" },
       home: "/link",
       apmCwd: "/Users/ada/.maestro/.apm-scratch",
@@ -174,6 +177,38 @@ describe("resolveGlobalLayout", () => {
     expect(layoutFor("/link/.claude-work", realpath).roots.claude).toBe(
       ".claude-work",
     );
+  });
+});
+
+describe("resolveGlobalLayout on Windows", () => {
+  const claudeRoot = (value: string) =>
+    resolveGlobalLayout({
+      env: { CLAUDE_CONFIG_DIR: value },
+      platform: "win32",
+      home: "C:/Users/ada",
+      apmCwd: "C:/Users/ada/.maestro/.apm-scratch",
+      realpath: (path) => path,
+    }).roots.claude;
+
+  it.each([
+    ["C:\\Users\\ada\\.claude-work", ".claude-work"],
+    ["~\\.claude-work", ".claude-work"],
+    ["D:\\work\\claude", "D:/work/claude"],
+    ["C:\\Users\\ada-too\\.claude", "C:/Users/ada-too/.claude"],
+  ])("reads %s as %s", (value, root) => {
+    expect(claudeRoot(value)).toBe(root);
+  });
+
+  it("names a folder outside the home folder in full", () => {
+    const layout = resolveGlobalLayout({
+      env: { CLAUDE_CONFIG_DIR: "D:\\claude" },
+      platform: "win32",
+      home: "C:/Users/ada",
+      apmCwd: "C:/Users/ada/.maestro/.apm-scratch",
+      realpath: (path) => path,
+    });
+
+    expect(globalFolders(["claude"], layout)[0]?.path).toBe("D:/claude/skills");
   });
 });
 

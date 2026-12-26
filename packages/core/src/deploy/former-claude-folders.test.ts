@@ -35,4 +35,15 @@ describe("formerClaudeProfiles", () => {
       }),
     ).toEqual([{ configDir: `${HOME}/.claude-work` }]);
   });
+
+  it("keeps a former folder below a Windows home", () => {
+    const profiles = formerClaudeProfiles({
+      deployments: [row(".claude-work/skills/tdd/SKILL.md")],
+      layout: DEFAULT_GLOBAL_LAYOUT,
+      home: "C:/Users/me",
+      realpath: (path) => path.replaceAll("\\", "/"),
+    });
+
+    expect(profiles).toHaveLength(1);
+  });
 });

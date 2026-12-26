@@ -3,9 +3,11 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { resolveMaestroConfigPath } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { fromSystem } from "../../packages/core/src/filesystem/path-form";
 
-const operatorHome = userInfo().homedir;
-const tempFolder = realpathSync.native(tmpdir());
+const inForm = (path: string) => fromSystem(path, process.platform);
+const operatorHome = inForm(userInfo().homedir);
+const tempFolder = inForm(realpathSync.native(tmpdir()));
 const reachesOperatorHome = (path: string) =>
   path.startsWith(operatorHome) && !path.startsWith(tempFolder);
 const REPO = join(import.meta.dirname, "../..");
@@ -31,13 +33,15 @@ function testFiles(): string[] {
 // config (#1935).
 describe("test isolation", () => {
   it("keeps HOME outside the operator's home", () => {
-    expect(reachesOperatorHome(homedir())).toBe(false);
+    expect(reachesOperatorHome(inForm(homedir()))).toBe(false);
   });
 
   it("keeps the Maestro config outside the operator's home", () => {
-    expect(reachesOperatorHome(resolveMaestroConfigPath(process.env))).toBe(
-      false,
-    );
+    expect(
+      reachesOperatorHome(
+        resolveMaestroConfigPath(process.env, process.platform),
+      ),
+    ).toBe(false);
   });
 
   it("gives apm a sandbox home only through sandboxHomeEnv", () => {

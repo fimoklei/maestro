@@ -38,6 +38,7 @@ export type ScaffoldHarnessResult =
 
 export class ScaffoldHarness {
   private readonly fs: FileSystemPort;
+  private readonly platform: NodeJS.Platform;
   private readonly git: HarnessScaffoldGitPort;
   private readonly locks: InFlightLocks;
   private readonly offers: ScaffoldOffers;
@@ -46,6 +47,7 @@ export class ScaffoldHarness {
 
   constructor(deps: {
     fs: FileSystemPort;
+    platform: NodeJS.Platform;
     git: HarnessScaffoldGitPort;
     locks: InFlightLocks;
     offers: ScaffoldOffers;
@@ -53,6 +55,7 @@ export class ScaffoldHarness {
     connect: (path: string) => Promise<ConnectInventoryResult>;
   }) {
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.git = deps.git;
     this.locks = deps.locks;
     this.offers = deps.offers;
@@ -61,7 +64,7 @@ export class ScaffoldHarness {
   }
 
   async scaffold(input: string): Promise<ScaffoldHarnessResult> {
-    const validated = await validateRepoPath(input, this.fs);
+    const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
       return { ok: false, error: validated.error };
     }

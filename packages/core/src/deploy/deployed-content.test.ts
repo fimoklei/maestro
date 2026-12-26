@@ -741,6 +741,7 @@ describe("DeployedContentAdapter, global target", () => {
       location: new DeployedLocation(
         { HOME: "/home/fake" } as NodeJS.ProcessEnv,
         (path) => path,
+        "linux",
       ),
       fs: tree,
     });
@@ -775,6 +776,7 @@ describe("DeployedContentAdapter, global target", () => {
         location: new DeployedLocation(
           { HOME: "/home/fake", CLAUDE_CONFIG_DIR: "/work/claude" },
           (path) => path,
+          "linux",
         ),
         fs: tree,
       });

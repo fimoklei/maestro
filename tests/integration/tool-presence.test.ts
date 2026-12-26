@@ -10,7 +10,11 @@ describe("ToolPresenceAdapter", () => {
 
   const adapterIn = (env: NodeJS.ProcessEnv) =>
     new ToolPresenceAdapter({
-      location: new DeployedLocation(env, lenientRealpath),
+      location: new DeployedLocation(
+        env,
+        lenientRealpath(process.platform),
+        process.platform,
+      ),
     });
   const adapter = () => adapterIn({ HOME: home });
 

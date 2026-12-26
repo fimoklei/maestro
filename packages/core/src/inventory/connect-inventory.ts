@@ -38,6 +38,7 @@ export type ConnectInventoryResult =
 
 export class ConnectInventory {
   private readonly fs: FileSystemPort;
+  private readonly platform: NodeJS.Platform;
   private readonly store: ConfigStore;
   private readonly originUrl: (path: string) => Promise<string | null>;
   private readonly defaultBranch: (path: string) => Promise<string | null>;
@@ -50,6 +51,7 @@ export class ConnectInventory {
 
   constructor(deps: {
     fs: FileSystemPort;
+    platform: NodeJS.Platform;
     store: ConfigStore;
     originUrl: (path: string) => Promise<string | null>;
     defaultBranch: (path: string) => Promise<string | null>;
@@ -60,6 +62,7 @@ export class ConnectInventory {
     offers: ScaffoldOffers;
   }) {
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.store = deps.store;
     this.originUrl = deps.originUrl;
     this.defaultBranch = deps.defaultBranch;
@@ -162,7 +165,7 @@ export class ConnectInventory {
     if (chosen === undefined) {
       return home;
     }
-    const normalized = normalizeRepoPathInput(chosen);
+    const normalized = normalizeRepoPathInput(chosen, this.platform);
     if (
       !normalized.ok ||
       (!isWithinRoot(normalized.path, home) &&
@@ -170,7 +173,11 @@ export class ConnectInventory {
     ) {
       return null;
     }
-    const validated = await validateRepoPath(normalized.path, this.fs);
+    const validated = await validateRepoPath(
+      normalized.path,
+      this.fs,
+      this.platform,
+    );
     if (!validated.ok) {
       return null;
     }
@@ -181,7 +188,7 @@ export class ConnectInventory {
     input: string,
     outcome: ConnectOutcome,
   ): Promise<ConnectInventoryResult> {
-    const validated = await validateRepoPath(input, this.fs);
+    const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
       return { ok: false, error: validated.error };
     }

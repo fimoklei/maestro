@@ -30,7 +30,7 @@ const skillManifest = (name: string) =>
   `---\nname: ${name}\ndescription: ${name} skill\n---\n`;
 
 // Lockfile and manifest never move with CLAUDE_CONFIG_DIR.
-const homeLocation = new DeployedLocation({ HOME }, (path) => path);
+const homeLocation = new DeployedLocation({ HOME }, (path) => path, "linux");
 export const lockfilePath = (target: DeployTarget) =>
   homeLocation.lockfilePath(target);
 const manifestPath = (target: DeployTarget) =>
@@ -91,6 +91,7 @@ export function deployWorld(
     // The server's CLAUDE_CONFIG_DIR, which apm follows on Global.
     claudeConfigDir?: string;
     disk?: InMemoryCopyTree;
+    platform?: NodeJS.Platform;
   } = {},
 ) {
   const env = {
@@ -99,7 +100,11 @@ export function deployWorld(
       ? {}
       : { CLAUDE_CONFIG_DIR: options.claudeConfigDir }),
   };
-  const location = new DeployedLocation(env, (path) => path);
+  const location = new DeployedLocation(
+    env,
+    (path) => path,
+    options.platform ?? "linux",
+  );
   const treeRoot = (target: DeployTarget) => location.treeRoot(target);
   // A folder outside HOME is recorded absolute, as apm records it.
   const onDisk = (target: DeployTarget, file: string) =>
@@ -275,6 +280,7 @@ export function deployWorld(
   }
 
   const app = inMemoryApp({
+    platform: options.platform ?? "linux",
     env: {
       ...env,
       MAESTRO_HOME: "/maestro-home",

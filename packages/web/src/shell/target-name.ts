@@ -1,3 +1,4 @@
+import { nameOf } from "@maestro/core/path-form";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { targetLabel } from "./target-label";
 
@@ -21,4 +22,4 @@ export const harnessName = (path: string): string => targetLabel(path, []);
 
 /** The Harness folder's first letter, for its mark on the Harness button. */
 export const harnessInitial = (path: string): string =>
-  (path.split("/").filter(Boolean).at(-1) ?? "").charAt(0).toUpperCase();
+  nameOf(path).charAt(0).toUpperCase();

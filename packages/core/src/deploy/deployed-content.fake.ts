@@ -68,7 +68,11 @@ export function inMemoryDeployedContent(
   const malformed = new Set<string>();
   const listed = new Map<string, Map<string, string[]>>();
 
-  const location = new DeployedLocation({ HOME: FAKE_HOME }, (path) => path);
+  const location = new DeployedLocation(
+    { HOME: FAKE_HOME },
+    (path) => path,
+    "linux",
+  );
   const treeRoot = (target: DeployTarget) => location.treeRoot(target);
   const lockfilePath = (target: DeployTarget) => location.lockfilePath(target);
 

@@ -72,7 +72,7 @@ function seeded(seed: Seed, root: string, lockfilePath: string) {
     tree.write(`${HARNESS}/.apm/skills/tdd/SKILL.md`, seed.harness);
   }
   const content = new DeployedContentAdapter({
-    location: new DeployedLocation({ HOME }, (path) => path),
+    location: new DeployedLocation({ HOME }, (path) => path, "linux"),
     fs: tree,
     workingHarness: async () =>
       seed.harness === undefined ? undefined : HARNESS,

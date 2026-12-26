@@ -1,19 +1,14 @@
 // Offline: an empty bare repo with an unborn `trunk`, reached by its GitHub
 // URL through `url.<path>.insteadOf`.
 import { execFile } from "node:child_process";
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { removeGitTempTree, stubGitConfig } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 const run = promisify(execFile);
 
@@ -44,10 +39,10 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
 
   beforeEach(async () => {
     // On macOS the temp dir is a symlink, and connect stores the real path.
-    base = await realpath(await mkdtemp(join(tmpdir(), "maestro-scaffold-")));
-    home = join(base, "home");
+    base = await realForm(await mkdtemp(join(tmpdir(), "maestro-scaffold-")));
+    home = `${base}/home`;
     remote = join(base, "remote.git");
-    clone = join(home, "team-harness");
+    clone = `${home}/team-harness`;
     await mkdir(home);
     await run("git", [
       "init",

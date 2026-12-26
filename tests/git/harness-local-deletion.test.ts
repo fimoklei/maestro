@@ -44,7 +44,7 @@ describe("deleting a Harness skill from the clone", () => {
   const deleter = () =>
     new DeleteLocal({
       resolveRoot: async () => root,
-      fs: new NodeFileSystem(),
+      fs: new NodeFileSystem(process.platform),
       git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
       locks: new InFlightLocks(),
     });
@@ -205,9 +205,11 @@ describe("deleting a Harness skill from the clone", () => {
       ok: false,
     });
 
-    expect(await new NodeFileSystem().exists(join(outside, "SKILL.md"))).toBe(
-      true,
-    );
+    expect(
+      await new NodeFileSystem(process.platform).exists(
+        join(outside, "SKILL.md"),
+      ),
+    ).toBe(true);
   });
 
   it("refuses a skill that is not there at all", async () => {

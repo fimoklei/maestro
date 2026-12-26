@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./prompt-file": "./src/harness/prompt-file.ts",
     "./category-name": "./src/categories/category-name.ts",
-    "./reading-order": "./src/deploy-state/reading-order.ts"
+    "./reading-order": "./src/deploy-state/reading-order.ts",
+    "./path-form": "./src/filesystem/path-form.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

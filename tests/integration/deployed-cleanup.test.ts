@@ -27,7 +27,7 @@ describe("DeployedCleanupAdapter — global target", () => {
   const adapter = () => {
     const env = { HOME: home } as NodeJS.ProcessEnv;
     return new DeployedCleanupAdapter({
-      location: new DeployedLocation(env, (path) => path),
+      location: new DeployedLocation(env, (path) => path, process.platform),
     });
   };
 
@@ -109,6 +109,7 @@ describe("DeployedCleanupAdapter — global target", () => {
         location: new DeployedLocation(
           { HOME: home, CLAUDE_CONFIG_DIR: outside },
           (path) => path,
+          process.platform,
         ),
       });
 

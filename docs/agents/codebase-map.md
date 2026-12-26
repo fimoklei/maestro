@@ -70,6 +70,9 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   - `reason-contract.test.ts`: one approved reason per server code.
   - `target-name-contract.test.ts`: only `shell/target-name.ts` shortens a
     target path.
+- **Paths**: join, compare and split a path only through
+  `packages/core/src/filesystem/path-form.ts` (`@maestro/core/path-form` in
+  `web`); where a path is converted: ADR-0041.
 - **Error code** → status: `packages/server/src/error-responses.ts`; → sentence:
   `packages/web/src/<feature>/notice-copy.ts`, keyed by the same code.
 

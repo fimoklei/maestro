@@ -202,6 +202,7 @@ ${
 
   const operations = new TargetOperationStore({
     store: new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => "/home/.maestro/config.json",
     }),

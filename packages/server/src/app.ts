@@ -37,6 +37,6 @@ export function createApp(deps: AppDeps) {
 }
 
 export const app = createApp({
-  ...composeUseCases(nodeUseCasePorts(process.env)),
+  ...composeUseCases(nodeUseCasePorts(process.env, process.platform)),
   enforceOriginHost: true,
 });

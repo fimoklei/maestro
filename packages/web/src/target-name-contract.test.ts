@@ -24,6 +24,7 @@ const HARNESS_CALLERS = [
 const NAMES_HARNESS_NAME = /\bharnessName\b/;
 const HARNESS_NAME_OWNERS = [
   "shell/target-name.ts",
+  "shell/target-name.test.ts",
   "target-name-contract.test.ts",
 ];
 

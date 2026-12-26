@@ -1,17 +1,11 @@
 import { readFileSync } from "node:fs";
-import {
-  mkdir,
-  mkdtemp,
-  realpath as nodeRealpath,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "@maestro/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
+import { realForm } from "../helpers/real-form";
 import { makeRepoDir } from "../helpers/repo-dir";
 
 // The default `app` must resolve MAESTRO_HOME per request, not at import
@@ -61,10 +55,10 @@ describe("production wiring", () => {
   let inventory: string;
 
   beforeEach(async () => {
-    root = await nodeRealpath(await mkdtemp(join(tmpdir(), "maestro-wiring-")));
+    root = await realForm(await mkdtemp(join(tmpdir(), "maestro-wiring-")));
     home = join(root, "home");
     maestroHome = join(root, "maestro-home");
-    inventory = join(root, "inventory");
+    inventory = `${root}/inventory`;
 
     await mkdir(join(home, ".apm"), { recursive: true });
     await writeFile(join(home, ".claude.json"), "{}", "utf8");

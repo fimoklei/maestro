@@ -9,7 +9,7 @@ export const nodeApp = (
   env: { HOME: string; MAESTRO_HOME: string } & NodeJS.ProcessEnv,
   { git, ...overrides }: Overrides = {},
 ) => {
-  const ports = nodeUseCasePorts(env);
+  const ports = nodeUseCasePorts(env, process.platform);
   return createApp({
     ...composeUseCases({
       ...ports,

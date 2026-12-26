@@ -1,4 +1,4 @@
-import { isAbsolute } from "node:path";
+import { fromSystem, isAbsolute } from "../filesystem/path-form";
 import type { FileSystemPort } from "./file-system";
 
 type NormalizedRepoPath =
@@ -15,8 +15,11 @@ type ValidatedRepoPath =
   | { ok: true; path: string }
   | { ok: false; error: RepoPathError };
 
-export function normalizeRepoPathInput(input: string): NormalizedRepoPath {
-  const path = input.trim();
+export function normalizeRepoPathInput(
+  input: string,
+  platform: NodeJS.Platform,
+): NormalizedRepoPath {
+  const path = fromSystem(input.trim(), platform);
   if (path === "") {
     return { ok: false, error: "missing" };
   }
@@ -29,8 +32,9 @@ export function normalizeRepoPathInput(input: string): NormalizedRepoPath {
 export async function validateRepoPath(
   input: string,
   fs: FileSystemPort,
+  platform: NodeJS.Platform,
 ): Promise<ValidatedRepoPath> {
-  const normalized = normalizeRepoPathInput(input);
+  const normalized = normalizeRepoPathInput(input, platform);
   if (!normalized.ok) {
     return normalized;
   }

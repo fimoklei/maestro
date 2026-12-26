@@ -12,7 +12,7 @@ import { NodeFileSystem } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 describe("NodeFileSystem", () => {
-  const fs = new NodeFileSystem();
+  const fs = new NodeFileSystem(process.platform);
   let root: string;
 
   beforeEach(async () => {

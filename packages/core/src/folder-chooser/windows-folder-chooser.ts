@@ -58,7 +58,7 @@ export class WindowsFolderChooser implements FolderChooserPort {
       this.powershell,
       ["-NoProfile", "-NonInteractive", "-STA", "-Command", SCRIPT],
       {
-        env: { ...process.env, MAESTRO_CHOOSER_START: start },
+        env: { ...process.env, MAESTRO_CHOOSER_START: win32.normalize(start) },
         timeout: CHOOSER_TIMEOUT_MS,
       },
     );

@@ -57,7 +57,11 @@ describe.runIf(enabled)("real apm global install canary", () => {
       await writeFile(marker, "");
     }
     const detected = await new ToolPresenceAdapter({
-      location: new DeployedLocation(sandboxHomeEnv(home), lenientRealpath),
+      location: new DeployedLocation(
+        sandboxHomeEnv(home),
+        lenientRealpath(process.platform),
+        process.platform,
+      ),
     }).detectGlobalTools();
     expect(detected).toEqual(DEPLOY_TOOLS.map((tool) => tool.apmTarget));
 
@@ -131,7 +135,11 @@ describe.runIf(enabled)(
         MAESTRO_HOME: join(home, ".maestro"),
         CLAUDE_CONFIG_DIR: join(home, ".claude-work"),
       };
-      const location = new DeployedLocation(env, lenientRealpath);
+      const location = new DeployedLocation(
+        env,
+        lenientRealpath(process.platform),
+        process.platform,
+      );
       for (const marker of Object.values(location.presenceMarkers()).flat()) {
         await mkdir(dirname(marker), { recursive: true });
         await writeFile(marker, "");

@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import {
   type FolderChooserPort,
   type HelperOutcome,
@@ -11,13 +11,14 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 // The helper is a fake runner, so no real chooser ever opens.
 describe("folder chooser HTTP route", () => {
   let home: string;
 
   beforeEach(async () => {
-    home = await realpath(await mkdtemp(join(tmpdir(), "maestro-chooser-")));
+    home = await realForm(await mkdtemp(join(tmpdir(), "maestro-chooser-")));
   });
 
   afterEach(async () => {
@@ -88,7 +89,7 @@ describe("folder chooser HTTP route", () => {
   });
 
   it("returns the picked folder, validated like a typed path", async () => {
-    const picked = join(home, "Work");
+    const picked = `${home}/Work`;
     await mkdir(picked);
     const { run, calls } = fakeRunner({ stdout: `${picked}/\n` });
 
@@ -275,13 +276,15 @@ describe("folder chooser HTTP route", () => {
       expect(call?.args).toHaveLength(5);
       expect(call?.args[4]).not.toContain("quoted");
       expect(second.calls[0]?.args).toEqual(call?.args);
-      expect(call?.env.MAESTRO_CHOOSER_START).toBe(start);
-      expect(second.calls[0]?.env.MAESTRO_CHOOSER_START).toBe(home);
+      expect(call?.env.MAESTRO_CHOOSER_START).toBe(win32.normalize(start));
+      expect(second.calls[0]?.env.MAESTRO_CHOOSER_START).toBe(
+        win32.normalize(home),
+      );
       expect(call?.timeout).toBe(5 * 60 * 1000);
     });
 
     it("returns the picked folder, validated like a typed path", async () => {
-      const picked = join(home, "Work ümlaut 日本");
+      const picked = `${home}/Work ümlaut 日本`;
       await mkdir(picked);
       const { run } = fakeRunner({ stdout: picked });
 

@@ -77,6 +77,7 @@ function make(
   const offers = new ScaffoldOffers();
   offers.offer(REPO);
   return new ScaffoldHarness({
+    platform: "linux",
     fs,
     git,
     locks: new InFlightLocks(),
@@ -285,6 +286,7 @@ describe("ScaffoldHarness", () => {
     const fs = emptyRepo();
     const git = new FakeGit();
     const scaffold = new ScaffoldHarness({
+      platform: "linux",
       fs,
       git,
       locks: new InFlightLocks(),
@@ -452,6 +454,7 @@ describe("ScaffoldHarness", () => {
 
     expect(connected).toEqual([REPO]);
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();

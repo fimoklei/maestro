@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { fromSystem, join } from "../filesystem/path-form";
 import type { ConfigStore, MaestroConfig } from "./config-store";
 import type { FileSystemPort } from "./file-system";
 import { type RepoPathError, validateRepoPath } from "./repo-path";
@@ -29,18 +29,21 @@ type UnregisterResult =
 export class Registry {
   private readonly fs: FileSystemPort;
   private readonly store: ConfigStore;
+  private readonly platform: NodeJS.Platform;
   private readonly resolveCentralInventoryPath: (
     config: MaestroConfig,
   ) => Promise<string | undefined> | string | undefined;
   constructor(deps: {
     fs: FileSystemPort;
     store: ConfigStore;
+    platform: NodeJS.Platform;
     resolveCentralInventoryPath: (
       config: MaestroConfig,
     ) => Promise<string | undefined> | string | undefined;
   }) {
     this.fs = deps.fs;
     this.store = deps.store;
+    this.platform = deps.platform;
     this.resolveCentralInventoryPath = deps.resolveCentralInventoryPath;
   }
 
@@ -73,7 +76,7 @@ export class Registry {
   async resolveRegistered(input: string): Promise<RegisteredRepo | undefined> {
     let real: string;
     try {
-      real = await this.fs.realpath(input);
+      real = await this.fs.realpath(fromSystem(input, this.platform));
     } catch {
       return undefined;
     }
@@ -93,7 +96,7 @@ export class Registry {
     input: string,
     config: MaestroConfig,
   ): Promise<CheckResult> {
-    const validated = await validateRepoPath(input, this.fs);
+    const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
       return validated;
     }
@@ -130,7 +133,8 @@ export class Registry {
     });
   }
 
-  async unregister(path: string): Promise<UnregisterResult> {
+  async unregister(input: string): Promise<UnregisterResult> {
+    const path = fromSystem(input, this.platform);
     return this.store.update<UnregisterResult>(async (config) => {
       if (!config.repos.some((repo) => repo.path === path)) {
         return { result: { ok: false, error: "not-registered" } };

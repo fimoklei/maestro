@@ -36,8 +36,13 @@ function makeConnect(
   offers: ScaffoldOffers = new ScaffoldOffers(),
 ): ConnectInventory {
   return new ConnectInventory({
+    platform: "linux",
     fs,
-    store: new ConfigStore({ fs, configPath: () => CONFIG_PATH }),
+    store: new ConfigStore({
+      platform: "linux",
+      fs,
+      configPath: () => CONFIG_PATH,
+    }),
     originUrl: async () => originUrl,
     defaultBranch: async () => defaultBranch,
     isRepositoryRoot: async () => true,
@@ -95,6 +100,7 @@ describe("ConnectInventory", () => {
       inventoryPath: "/Users/me/harness",
     });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
@@ -111,6 +117,7 @@ describe("ConnectInventory", () => {
 
     expect(result).toEqual({ ok: false, error: "not-an-inventory" });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
@@ -193,6 +200,7 @@ describe("ConnectInventory", () => {
       scaffoldPath: "/Users/me/empty-repo",
     });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
@@ -204,8 +212,13 @@ describe("ConnectInventory", () => {
       directories: { "/Users/me/repo/docs": "/Users/me/repo/docs" },
     });
     const connect = new ConnectInventory({
+      platform: "linux",
       fs,
-      store: new ConfigStore({ fs, configPath: () => CONFIG_PATH }),
+      store: new ConfigStore({
+        platform: "linux",
+        fs,
+        configPath: () => CONFIG_PATH,
+      }),
       originUrl: async () => PARSEABLE_ORIGIN,
       defaultBranch: async () => "main",
       isRepositoryRoot: async () => false,
@@ -239,6 +252,7 @@ describe("ConnectInventory", () => {
 
     expect(result).toEqual({ ok: false, error: "no-usable-origin" });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
@@ -274,6 +288,7 @@ describe("ConnectInventory", () => {
 
     expect(result).toEqual({ ok: false, error: "no-default-branch" });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();
@@ -342,6 +357,7 @@ describe("ConnectInventory", () => {
 
     expect(result).toEqual({ ok: false, error: "clone-auth-failed" });
     const stored = await new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => CONFIG_PATH,
     }).read();

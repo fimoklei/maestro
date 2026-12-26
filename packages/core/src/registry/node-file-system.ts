@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { dirname } from "node:path";
 import { hasErrnoCode } from "../filesystem/errno";
+import { fromSystem } from "../filesystem/path-form";
 import type { FileStamp, FileSystemPort, RawDirEntry } from "./file-system";
 
 let writeCounter = 0;
@@ -27,8 +28,14 @@ async function readdirOrEmpty<T>(op: () => Promise<T[]>): Promise<T[]> {
 }
 
 export class NodeFileSystem implements FileSystemPort {
+  private readonly platform: NodeJS.Platform;
+
+  constructor(platform: NodeJS.Platform) {
+    this.platform = platform;
+  }
+
   async realpath(path: string): Promise<string> {
-    return realpath(path);
+    return fromSystem(await realpath(path), this.platform);
   }
 
   async isDirectory(path: string): Promise<boolean> {

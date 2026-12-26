@@ -1,9 +1,10 @@
 // A batch import replaces a held skill or prompt only where the Contributor
 // ticked it, and the replaced item then reads as a Changed proposal.
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { git, rowsOf, useHarnessStages } from "../helpers/harness-stages";
+import { realForm } from "../helpers/real-form";
 
 describe("batch import over a held item", { timeout: 40_000 }, () => {
   const stages = useHarnessStages();
@@ -49,7 +50,7 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
 
     expect(await response.json()).toEqual({
       folderBlocker: null,
-      folder: await realpath(source),
+      folder: await realForm(source),
       folders: [
         {
           entry: "tdd",

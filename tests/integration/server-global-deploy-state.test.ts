@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeployedLocation, ToolPresenceAdapter } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lenientRealpath } from "../../packages/core/src/filesystem/lenient-realpath";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 // The server resolves the user-scope location itself, so the route takes
 // no query. Lockfile root and tool presence point at a sandbox HOME.
@@ -68,7 +69,11 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
     const env = { HOME: home, MAESTRO_HOME: home, ...extra };
     return nodeApp(env, {
       toolPresence: new ToolPresenceAdapter({
-        location: new DeployedLocation(env, lenientRealpath),
+        location: new DeployedLocation(
+          env,
+          lenientRealpath(process.platform),
+          process.platform,
+        ),
       }),
     });
   }
@@ -255,7 +260,7 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
     });
 
     it("reads a folder outside HOME by its absolute path", async () => {
-      const outside = await realpath(
+      const outside = await realForm(
         await mkdtemp(join(tmpdir(), "maestro-claude-config-")),
       );
       try {

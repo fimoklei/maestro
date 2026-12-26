@@ -7,7 +7,11 @@ const CONFIG_PATH = "/home/me/.maestro/config.json";
 const HARNESS = "/home/me/harness";
 
 function buildStore(fs = new InMemoryFileSystem()) {
-  const config = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+  const config = new ConfigStore({
+    platform: "linux",
+    fs,
+    configPath: () => CONFIG_PATH,
+  });
   return {
     fs,
     config,

@@ -257,6 +257,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(twoToolEntry("v0.5.0", "tdd")) },
     });
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -277,6 +278,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(twoToolEntry("v0.5.0", "tdd")) },
     });
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -299,6 +301,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(entry) },
     });
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -320,6 +323,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -349,6 +353,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
   it("returns every folder empty when there is no lockfile", async () => {
     const fs = new InMemoryFileSystem();
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -368,6 +373,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: "dependencies: not-a-list\n" },
     });
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -733,6 +739,7 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       fs,
       globalLayout: () =>
         resolveGlobalLayout({
+          platform: "linux",
           env: { CLAUDE_CONFIG_DIR: "/work/claude" },
           home: "/home",
           apmCwd: "/home/.maestro/.apm-scratch",
@@ -1381,6 +1388,7 @@ describe("DeployStateReader on a target with an unfinished operation", () => {
 
   it("offers the retry on Global when a first deploy left no lockfile", async () => {
     const reader = new GlobalDeployStateReader({
+      treeRoot: () => "/home",
       fs: new InMemoryFileSystem(),
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),

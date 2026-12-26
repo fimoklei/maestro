@@ -36,7 +36,9 @@ describe("Delete skill over HTTP", { timeout: 40_000 }, () => {
     });
 
   const folderExists = (name: string) =>
-    new NodeFileSystem().exists(join(stages.root, ".apm", "skills", name));
+    new NodeFileSystem(process.platform).exists(
+      join(stages.root, ".apm", "skills", name),
+    );
 
   it("reports a clean folder, an own change, a local-only one and one not in the clone", async () => {
     const app = makeApp();

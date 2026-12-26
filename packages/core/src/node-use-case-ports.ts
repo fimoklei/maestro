@@ -23,14 +23,19 @@ import { parseLockfile } from "./lockfile/lockfile";
 import { NodeFileSystem } from "./registry/node-file-system";
 import { ToolPresenceAdapter } from "./tools/tool-presence";
 
-export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
-  const fs = new NodeFileSystem();
+export function nodeUseCasePorts(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): UseCasePorts {
+  const fs = new NodeFileSystem(platform);
+  const realpath = lenientRealpath(platform);
   const released = new ReleasedContentReader();
-  const location = new DeployedLocation(env, lenientRealpath);
+  const location = new DeployedLocation(env, realpath, platform);
   return {
     env,
+    platform,
     home: () => homedir(),
-    lenientRealpath,
+    lenientRealpath: realpath,
     fs,
     copyTree: new NodeCopyTreeFs(),
     toolPresence: new ToolPresenceAdapter({ location }),
@@ -39,7 +44,7 @@ export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
     // a real repo.
     apm: new ApmCliDriver({
       prepareGlobalCwd: async () => {
-        const cwd = resolveApmScratchCwd(env);
+        const cwd = resolveApmScratchCwd(env, platform);
         await fs.ensureDir(cwd);
         return cwd;
       },
@@ -52,8 +57,8 @@ export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
           ? formerClaudeProfiles({
               deployments: lockfile.deployments,
               layout: location.globalLayout(),
-              home: lenientRealpath(resolveHomeDirectory(env)),
-              realpath: lenientRealpath,
+              home: realpath(resolveHomeDirectory(env, platform)),
+              realpath,
             })
           : [];
       },
@@ -71,6 +76,6 @@ export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
       githubPage: readGitHubPage,
     },
     gh: new GhCliAdapter(),
-    folderChooser: platformFolderChooser(process.platform),
+    folderChooser: platformFolderChooser(platform),
   };
 }

@@ -14,16 +14,19 @@ export type ChooseFolderResult =
 export class ChooseFolder {
   private readonly chooser: FolderChooserPort | null;
   private readonly fs: FileSystemPort;
+  private readonly platform: NodeJS.Platform;
   private readonly homeRoot: () => string;
   private open = false;
 
   constructor(deps: {
     chooser: FolderChooserPort | null;
     fs: FileSystemPort;
+    platform: NodeJS.Platform;
     homeRoot: () => string;
   }) {
     this.chooser = deps.chooser;
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.homeRoot = deps.homeRoot;
   }
 
@@ -51,7 +54,11 @@ export class ChooseFolder {
       if (lines.length !== 1) {
         return { ok: false, error: "chooser-failed" };
       }
-      const checked = await validateRepoPath(lines[0] ?? "", this.fs);
+      const checked = await validateRepoPath(
+        lines[0] ?? "",
+        this.fs,
+        this.platform,
+      );
       return checked.ok
         ? { ok: true, path: checked.path }
         : { ok: false, error: "chooser-failed" };
@@ -61,7 +68,7 @@ export class ChooseFolder {
   }
 
   private async startFolder(start: string): Promise<string> {
-    const checked = await validateRepoPath(start, this.fs);
+    const checked = await validateRepoPath(start, this.fs, this.platform);
     return checked.ok ? checked.path : this.homeRoot();
   }
 }
