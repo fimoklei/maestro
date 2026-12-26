@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  parsePrimitiveListing,
   parseProposalBranch,
+  parseTreeListing,
   primitivePath,
+  primitivesIn,
   proposalBranch,
   proposalCompareUrl,
 } from "./harness-primitive";
@@ -76,26 +77,29 @@ describe("proposalCompareUrl", () => {
   });
 });
 
-describe("parsePrimitiveListing", () => {
+const primitives = (listing: string) => {
+  const entries = parseTreeListing(listing);
+  return entries === null ? null : primitivesIn(entries);
+};
+
+describe("primitives in a tree listing", () => {
   it("lists every folder in the skills folder as a skill", () => {
     expect(
-      parsePrimitiveListing(
-        "skill",
-        entry("040000", "tree", "t1", "tdd") +
-          entry("100644", "blob", "b1", "README.md"),
+      primitives(
+        entry("040000", "tree", "t1", ".apm/skills/tdd") +
+          entry("100644", "blob", "b1", ".apm/skills/README.md"),
       ),
     ).toEqual([{ type: "skill", name: "tdd", hash: "t1" }]);
   });
 
   it("lists only markdown files as prompts, named without the extension", () => {
     expect(
-      parsePrimitiveListing(
-        "prompt",
-        entry("100644", "blob", "b1", "pr-review.md") +
-          entry("100755", "blob", "b2", "run.md") +
-          entry("100644", "blob", "b3", "notes.txt") +
-          entry("120000", "blob", "b4", "linked.md") +
-          entry("040000", "tree", "t1", "nested.md"),
+      primitives(
+        entry("100644", "blob", "b1", ".maestro/prompts/pr-review.md") +
+          entry("100755", "blob", "b2", ".maestro/prompts/run.md") +
+          entry("100644", "blob", "b3", ".maestro/prompts/notes.txt") +
+          entry("120000", "blob", "b4", ".maestro/prompts/linked.md") +
+          entry("040000", "tree", "t1", ".maestro/prompts/nested.md"),
       ),
     ).toEqual([
       { type: "prompt", name: "pr-review", hash: "b1" },
@@ -105,14 +109,19 @@ describe("parsePrimitiveListing", () => {
 
   it("keeps a badly named prompt, so a listing never filters on validity", () => {
     expect(
-      parsePrimitiveListing(
-        "prompt",
-        entry("100644", "blob", "b1", "PR Review.md"),
+      primitives(
+        entry("100644", "blob", "b1", ".maestro/prompts/PR Review.md"),
       ),
     ).toEqual([{ type: "prompt", name: "PR Review", hash: "b1" }]);
   });
 
+  it("lists nothing for a file outside the two folders", () => {
+    expect(
+      primitives(entry("100644", "blob", "b1", ".maestro/categories.yml")),
+    ).toEqual([]);
+  });
+
   it("refuses a listing it does not recognise", () => {
-    expect(parsePrimitiveListing("prompt", "garbage\0")).toBeNull();
+    expect(primitives("garbage\0")).toBeNull();
   });
 });

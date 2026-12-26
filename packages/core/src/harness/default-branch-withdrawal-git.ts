@@ -7,7 +7,6 @@ import { classifyGitError } from "./classify-git-error";
 import { classifyPushFailure } from "./classify-push-failure";
 import {
   commitSubjectsOnto,
-  readSubjectObject,
   type SubjectChange,
 } from "./harness-primitive-git";
 import {
@@ -20,13 +19,17 @@ import type {
   DefaultBranchWithdrawal,
   WithdrawalPushOutcome,
 } from "./read-harness-state";
+import type { ReleasedContentReader } from "./released-content";
 import { remoteBranchHolds } from "./remote-branch-holds";
+
+type Content = Pick<ReleasedContentReader, "object">;
 
 const gitWithoutHooks = (root: string, args: string[]) =>
   runGitProcess(root, [...NO_HOOKS, ...args]);
 
 const changesFrom = async (
   root: string,
+  content: Content,
   { source, refs }: DefaultBranchWithdrawal,
 ): Promise<SubjectChange[] | null> => {
   const changes: SubjectChange[] = [];
@@ -35,7 +38,7 @@ const changesFrom = async (
       changes.push({ subject, object: null });
       continue;
     }
-    const read = await readSubjectObject(root, source, subject);
+    const read = await content.object(root, source, subject);
     if (read === null) {
       return null;
     }
@@ -47,12 +50,15 @@ const changesFrom = async (
 export async function withdrawOnDefaultBranch(
   root: string,
   withdrawal: DefaultBranchWithdrawal,
-  deps: { pushLandsWhereItFetched: () => Promise<boolean> },
+  deps: {
+    pushLandsWhereItFetched: () => Promise<boolean>;
+    content: Content;
+  },
 ): Promise<WithdrawalPushOutcome> {
   const head = await runGitText(root, ["rev-parse", "HEAD"]);
   if (
     head !== withdrawal.tip &&
-    !(await holdsReleasedCopy(root, head, withdrawal))
+    !(await holdsReleasedCopy(root, deps.content, head, withdrawal))
   ) {
     return "clone-not-current";
   }
@@ -63,7 +69,7 @@ export async function withdrawOnDefaultBranch(
   const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-withdraw-"));
   let commit: string;
   try {
-    const changes = await changesFrom(root, withdrawal);
+    const changes = await changesFrom(root, deps.content, withdrawal);
     if (changes === null) {
       return "push-failed";
     }
@@ -83,7 +89,7 @@ export async function withdrawOnDefaultBranch(
   if (pushed !== "pushed") {
     return pushed;
   }
-  await follow(root, withdrawal, commit);
+  await follow(root, deps.content, withdrawal, commit);
   return "pushed";
 }
 
@@ -117,6 +123,7 @@ const push = async (
 // fetch, never reported as a failed withdrawal.
 const follow = async (
   root: string,
+  content: Content,
   { defaultBranch, tip, refs }: DefaultBranchWithdrawal,
   commit: string,
 ): Promise<void> => {
@@ -129,13 +136,14 @@ const follow = async (
   await step(["reset", "-q", commit, "--", ...refs.map(subjectPathspec)]);
   for (const subject of refs) {
     if (subject.type === "categories") {
-      await setListBack(root, subject, tip, commit);
+      await setListBack(root, content, subject, tip, commit);
     }
   }
 };
 
 const holdsReleasedCopy = async (
   root: string,
+  content: Content,
   head: string | null,
   { source, refs }: DefaultBranchWithdrawal,
 ): Promise<boolean> => {
@@ -144,8 +152,8 @@ const holdsReleasedCopy = async (
   }
   for (const subject of refs) {
     const [atHead, released] = await Promise.all([
-      objectAt(root, head, subject),
-      source === null ? null : objectAt(root, source, subject),
+      objectAt(root, content, head, subject),
+      source === null ? null : objectAt(root, content, source, subject),
     ]);
     if (atHead === undefined || released === undefined || atHead !== released) {
       return false;
@@ -156,6 +164,7 @@ const holdsReleasedCopy = async (
 
 const setListBack = async (
   root: string,
+  content: Content,
   subject: ListSubject,
   withdrawn: string,
   commit: string,
@@ -166,8 +175,8 @@ const setListBack = async (
     return;
   }
   const [before, after] = await Promise.all([
-    objectAt(root, withdrawn, subject),
-    objectAt(root, commit, subject),
+    objectAt(root, content, withdrawn, subject),
+    objectAt(root, content, commit, subject),
   ]);
   if (before === undefined || after === undefined || working !== before) {
     return;
@@ -187,10 +196,11 @@ const setListBack = async (
 
 const objectAt = async (
   root: string,
+  content: Content,
   ref: string,
   subject: ProposalSubject,
 ): Promise<string | null | undefined> => {
-  const read = await readSubjectObject(root, ref, subject);
+  const read = await content.object(root, ref, subject);
   return read === null ? undefined : (read.object?.hash ?? null);
 };
 

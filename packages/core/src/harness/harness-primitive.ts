@@ -62,11 +62,14 @@ export const proposalCompareUrl = (
 ): string =>
   `https://${origin.host}/${origin.ownerRepo}/compare/${encodeURIComponent(defaultBranch)}...${PROPOSAL_NAMESPACE}/${encodeURIComponent(proposalBranchLeaf(ref))}?expand=1`;
 
-type ListingEntry = { mode: string; object: string; file: string };
+export type TreeEntry = { mode: string; type: string; hash: string };
+
+export type TreeListing = ReadonlyMap<string, TreeEntry>;
 
 const listedName = (
   type: HarnessPrimitiveType,
-  { mode, object, file }: ListingEntry,
+  file: string,
+  { mode, type: object }: TreeEntry,
 ): string | null => {
   if (type === "skill") {
     return object === "tree" ? file : null;
@@ -79,24 +82,29 @@ const listedName = (
     : null;
 };
 
-export const parsePrimitiveListing = (
-  type: HarnessPrimitiveType,
-  listing: string,
-): HarnessObject[] | null => {
-  const listed: HarnessObject[] = [];
+export const parseTreeListing = (listing: string): TreeListing | null => {
+  const entries = new Map<string, TreeEntry>();
   for (const line of listing.split("\0")) {
     if (line === "") {
       continue;
     }
-    const [meta = "", file = ""] = line.split("\t");
-    const [mode, object, hash] = meta.split(" ");
-    if (!mode || !object || !hash || !file) {
+    const [meta = "", path = ""] = line.split("\t");
+    const [mode, type, hash] = meta.split(" ");
+    if (!mode || !type || !hash || !path) {
       return null;
     }
-    const name = listedName(type, { mode, object, file });
-    if (name !== null) {
-      listed.push({ type, name, hash });
-    }
+    entries.set(path, { mode, type, hash });
   }
-  return listed;
+  return entries;
 };
+
+export const primitivesIn = (listing: TreeListing): HarnessObject[] =>
+  HARNESS_PRIMITIVE_TYPES.flatMap((type) => {
+    const dir = `${primitiveDir(type)}/`;
+    return [...listing].flatMap(([path, entry]) => {
+      const name = path.startsWith(dir)
+        ? listedName(type, path.slice(dir.length), entry)
+        : null;
+      return name === null ? [] : [{ type, name, hash: entry.hash }];
+    });
+  });

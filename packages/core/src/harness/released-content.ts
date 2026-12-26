@@ -1,48 +1,118 @@
 import { createHash } from "node:crypto";
-import { readBlobs } from "../git/cat-file-batch";
-import { runGitText } from "../git/run-git-text";
+import { readBlobs, readObjectIds } from "../git/cat-file-batch";
+import { isObjectId } from "../git/object-id";
+import { runGit, runGitProcess, runGitText } from "../git/run-git-text";
 import {
+  HARNESS_CATEGORIES_FILE,
+  HARNESS_PROMPTS_DIR,
   HARNESS_SKILLS_DIR,
   harnessSkillSubpath,
 } from "../inventory/harness-layout";
 import { ReuseGate } from "../reuse-gate";
-import { type HarnessObject, primitivePath } from "./harness-primitive";
-import { listPrimitivesAt } from "./harness-primitive-git";
+import {
+  type HarnessObject,
+  parseTreeListing,
+  primitivePath,
+  primitivesIn,
+  type TreeEntry,
+  type TreeListing,
+} from "./harness-primitive";
+import { type ProposalSubject, subjectPath } from "./proposal-subject";
+import type { FileAtRef } from "./read-harness-state";
 
 export type HarnessSkillTree = { name: string; treeHash: string };
 
+export type ObjectRead = { object: TreeEntry | null };
+
+const remembered = <T>() =>
+  new ReuseGate<T | null>({
+    now: () => new Date(),
+    keep: (answer) => answer !== null,
+  });
+
+const keyOf = (...parts: string[]): string => parts.join("\0");
+
 export class ReleasedContentReader {
   // Only a full answer is remembered; a failure is asked again next time.
-  private readonly trees = new ReuseGate<HarnessSkillTree[] | null>({
-    now: () => new Date(),
-    keep: (trees) => trees !== null && trees.length > 0,
-  });
-  private readonly primitiveLists = new ReuseGate<HarnessObject[] | null>({
-    now: () => new Date(),
-    keep: (objects) => objects !== null && objects.length > 0,
-  });
+  private readonly listings = remembered<TreeListing>();
+  private readonly roots = remembered<string[]>();
+  private readonly filesAt = remembered<FileAtRef>();
   private readonly manifests = new Map<string, string | null>();
   private readonly prompts = new Map<string, string | null>();
   private readonly files = new Map<string, Record<string, string>>();
+  private readonly objectIds = new Map<string, string | null>();
 
   async skillTrees(
     root: string,
     ref: string,
   ): Promise<HarnessSkillTree[] | null> {
-    const commit = await resolveCommit(root, ref);
-    return commit === null
-      ? null
-      : this.trees.run(commit, Number.POSITIVE_INFINITY, () =>
-          readTreesAt(root, commit),
-        );
+    const objects = await this.primitives(root, ref);
+    return (
+      objects?.flatMap(({ type, name, hash }) =>
+        type === "skill" ? [{ name, treeHash: hash }] : [],
+      ) ?? null
+    );
   }
 
   async primitives(root: string, ref: string): Promise<HarnessObject[] | null> {
-    const commit = await resolveCommit(root, ref);
-    return commit === null
+    const listing = await this.listing(root, await objectId(root, ref));
+    return listing === null ? null : primitivesIn(listing);
+  }
+
+  async object(
+    root: string,
+    ref: string,
+    subject: ProposalSubject,
+  ): Promise<ObjectRead | null> {
+    const listing = await this.listing(root, await objectId(root, ref));
+    return listing === null
       ? null
-      : this.primitiveLists.run(commit, Number.POSITIVE_INFINITY, () =>
-          listPrimitivesAt(root, commit),
+      : { object: listing.get(subjectPath(subject)) ?? null };
+  }
+
+  async objectIdsAt(
+    root: string,
+    commits: readonly string[],
+    subject: ProposalSubject,
+  ): Promise<(string | null)[] | null> {
+    const path = subjectPath(subject);
+    const key = (commit: string) => keyOf(root, commit, path);
+    const unread = commits.filter((commit) => !this.objectIds.has(key(commit)));
+    const ids = await readObjectIds(
+      root,
+      unread.map((commit) => `${commit}:${path}`),
+    ).catch(() => null);
+    if (ids === null) {
+      return null;
+    }
+    unread.forEach((commit, index) => {
+      this.objectIds.set(key(commit), ids[index] ?? null);
+    });
+    return commits.map((commit) => this.objectIds.get(key(commit)) ?? null);
+  }
+
+  async rootFiles(root: string, ref: string): Promise<string[] | null> {
+    const id = await objectId(root, ref);
+    return id === null
+      ? null
+      : this.roots.run(keyOf(root, id), Number.POSITIVE_INFINITY, () =>
+          readRootFilesAt(root, id),
+        );
+  }
+
+  async fileAt(
+    root: string,
+    ref: string,
+    path: string,
+    maxBytes: number,
+  ): Promise<FileAtRef | null> {
+    const id = await objectId(root, ref);
+    return id === null
+      ? null
+      : this.filesAt.run(
+          keyOf(root, id, path, String(maxBytes)),
+          Number.POSITIVE_INFINITY,
+          () => readFileAt(root, id, path, maxBytes),
         );
   }
 
@@ -51,28 +121,15 @@ export class ReleasedContentReader {
     ref: string,
     names: readonly string[],
   ): Promise<Record<string, string | null>> {
-    const commit = await resolveCommit(root, ref);
-    if (commit === null) {
-      return Object.fromEntries(names.map((name) => [name, null]));
-    }
-    const key = (name: string) => `${commit}\0${name}`;
-    const unread = [...new Set(names)].filter(
-      (name) => !this.manifests.has(key(name)),
+    const texts = await this.texts(
+      this.manifests,
+      root,
+      ref,
+      names,
+      (name) => `${harnessSkillSubpath(name)}/SKILL.md`,
     );
-    if (unread.length > 0) {
-      const blobs = await readBlobs(
-        root,
-        unread.map((name) => `${commit}:${harnessSkillSubpath(name)}/SKILL.md`),
-      ).catch(() => null);
-      if (blobs === null) {
-        return Object.fromEntries(names.map((name) => [name, null]));
-      }
-      unread.forEach((name, index) => {
-        this.manifests.set(key(name), blobs[index]?.toString("utf8") ?? null);
-      });
-    }
     return Object.fromEntries(
-      names.map((name) => [name, this.manifests.get(key(name)) ?? null]),
+      names.map((name) => [name, texts?.get(name) ?? null]),
     );
   }
 
@@ -81,36 +138,19 @@ export class ReleasedContentReader {
     ref: string,
     names: readonly string[],
   ): Promise<Record<string, string> | null> {
-    const commit = await resolveCommit(root, ref);
-    if (commit === null) {
+    const texts = await this.texts(this.prompts, root, ref, names, (name) =>
+      primitivePath({ type: "prompt", name }),
+    );
+    if (texts === null) {
       return null;
     }
-    const key = (name: string) => `${commit}\0${name}`;
-    const unread = [...new Set(names)].filter(
-      (name) => !this.prompts.has(key(name)),
-    );
-    if (unread.length > 0) {
-      const blobs = await readBlobs(
-        root,
-        unread.map(
-          (name) => `${commit}:${primitivePath({ type: "prompt", name })}`,
-        ),
-      ).catch(() => null);
-      if (blobs === null) {
-        return null;
-      }
-      unread.forEach((name, index) => {
-        this.prompts.set(key(name), blobs[index]?.toString("utf8") ?? null);
-      });
-    }
-    const texts: Record<string, string> = {};
-    for (const name of names) {
-      const text = this.prompts.get(key(name));
-      if (typeof text === "string") {
-        texts[name] = text;
+    const found: Record<string, string> = {};
+    for (const [name, text] of texts) {
+      if (text !== null) {
+        found[name] = text;
       }
     }
-    return texts;
+    return found;
   }
 
   async skillFiles(
@@ -118,36 +158,119 @@ export class ReleasedContentReader {
     ref: string,
     name: string,
   ): Promise<Record<string, string> | null> {
-    const commit = await resolveCommit(root, ref);
-    if (commit === null) {
+    const id = await objectId(root, ref);
+    if (id === null) {
       return null;
     }
-    const key = `${commit}\0${name}`;
+    const key = keyOf(root, id, name);
     const known = this.files.get(key);
     if (known !== undefined) {
       return known;
     }
-    const files = await readFilesAt(root, commit, name).catch(() => null);
+    const files = await readFilesAt(root, id, name).catch(() => null);
     if (files !== null) {
       this.files.set(key, files);
     }
     return files;
   }
+
+  private async listing(
+    root: string,
+    id: string | null,
+  ): Promise<TreeListing | null> {
+    return id === null
+      ? null
+      : this.listings.run(keyOf(root, id), Number.POSITIVE_INFINITY, () =>
+          readListingAt(root, id),
+        );
+  }
+
+  private async texts(
+    known: Map<string, string | null>,
+    root: string,
+    ref: string,
+    names: readonly string[],
+    pathOf: (name: string) => string,
+  ): Promise<Map<string, string | null> | null> {
+    const id = await objectId(root, ref);
+    const readable = (await this.listing(root, id)) !== null;
+    if (id === null || !readable) {
+      return null;
+    }
+    const key = (name: string) => keyOf(root, id, name);
+    const unread = [...new Set(names)].filter((name) => !known.has(key(name)));
+    const blobs = await readBlobs(
+      root,
+      unread.map((name) => `${id}:${pathOf(name)}`),
+    ).catch(() => null);
+    if (blobs === null) {
+      return null;
+    }
+    unread.forEach((name, index) => {
+      known.set(key(name), blobs[index]?.toString("utf8") ?? null);
+    });
+    return new Map(names.map((name) => [name, known.get(key(name)) ?? null]));
+  }
 }
 
-const resolveCommit = (root: string, ref: string): Promise<string | null> =>
-  runGitText(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+const objectId = async (root: string, ref: string): Promise<string | null> =>
+  isObjectId(ref)
+    ? ref
+    : runGitText(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
 
-const readTreesAt = async (
+const readListingAt = async (
   root: string,
-  commit: string,
-): Promise<HarnessSkillTree[] | null> => {
-  const listing = await runGitText(root, [
+  id: string,
+): Promise<TreeListing | null> => {
+  const listed = await runGitProcess(root, [
     "ls-tree",
     "-z",
-    `${commit}:${HARNESS_SKILLS_DIR}`,
+    "--full-tree",
+    id,
+    "--",
+    `${HARNESS_SKILLS_DIR}/`,
+    `${HARNESS_PROMPTS_DIR}/`,
+    HARNESS_CATEGORIES_FILE,
   ]);
-  return listing === null ? [] : parseSkillTreeListing(listing);
+  return listed.ok ? parseTreeListing(listed.stdout) : null;
+};
+
+const readRootFilesAt = async (
+  root: string,
+  id: string,
+): Promise<string[] | null> => {
+  const listed = await runGitProcess(root, ["ls-tree", "-z", id]);
+  const entries = listed.ok ? parseTreeListing(listed.stdout) : null;
+  return entries === null
+    ? null
+    : [...entries].flatMap(([name, { type }]) =>
+        type === "blob" ? [name] : [],
+      );
+};
+
+const readFileAt = async (
+  root: string,
+  id: string,
+  path: string,
+  maxBytes: number,
+): Promise<FileAtRef | null> => {
+  const listed = await runGitProcess(root, [
+    "ls-tree",
+    "-z",
+    "-l",
+    id,
+    "--",
+    path,
+  ]);
+  if (!listed.ok) return null;
+  const [meta = "", name] = listed.stdout.split("\0")[0]?.split("\t") ?? [];
+  const [, type, hash, size] = meta.split(/\s+/);
+  if (name !== path || type !== "blob" || hash === undefined) {
+    return { kind: "absent" };
+  }
+  if (Number(size) > maxBytes) return { kind: "too-large" };
+  const read = await runGitProcess(root, ["cat-file", "blob", hash]);
+  return read.ok ? { kind: "text", text: read.stdout } : null;
 };
 
 const readFilesAt = async (
@@ -156,7 +279,7 @@ const readFilesAt = async (
   name: string,
 ): Promise<Record<string, string> | null> => {
   const subtree = harnessSkillSubpath(name);
-  const listing = await runGitText(root, [
+  const listing = await runGit(root, [
     "ls-tree",
     "-r",
     "-z",
@@ -165,7 +288,10 @@ const readFilesAt = async (
     "--",
     subtree,
   ]);
-  const paths = (listing ?? "").split("\0").filter((path) => path !== "");
+  if (!listing.ok) {
+    return null;
+  }
+  const paths = listing.stdout.split("\0").filter((path) => path !== "");
   const blobs = await readBlobs(
     root,
     paths.map((path) => `${commit}:${path}`),
@@ -181,26 +307,4 @@ const readFilesAt = async (
       `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
   }
   return files;
-};
-
-// Null on a listing this parser does not recognise: skipping a line would
-// read as a removal nobody made.
-export const parseSkillTreeListing = (
-  listing: string,
-): HarnessSkillTree[] | null => {
-  const skills: HarnessSkillTree[] = [];
-  for (const entry of listing.split("\0")) {
-    if (entry === "") {
-      continue;
-    }
-    const [meta = "", name = ""] = entry.split("\t");
-    const [mode, type, treeHash] = meta.split(" ");
-    if (!mode || !type || !treeHash || !name) {
-      return null;
-    }
-    if (type === "tree") {
-      skills.push({ name, treeHash });
-    }
-  }
-  return skills;
 };

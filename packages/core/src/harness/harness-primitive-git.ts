@@ -15,7 +15,6 @@ import {
   type HarnessPrimitiveType,
   PROPOSAL_REFS,
   type PrimitiveRef,
-  parsePrimitiveListing,
   parseProposalBranch,
   primitiveDir,
   primitiveEntry,
@@ -34,6 +33,7 @@ import {
   subjectPathspec,
 } from "./proposal-subject";
 import type { HarnessPromoteRef, ListProposalRefs } from "./read-harness-state";
+import type { ReleasedContentReader } from "./released-content";
 
 const run = async (file: string, args: string[], options: ProcessOptions) => ({
   stdout: stdoutOf(await runProcess(file, args, options)),
@@ -56,14 +56,6 @@ const pathExists = (path: string): Promise<boolean> =>
     () => false,
   );
 
-const readRawOutput = async (
-  root: string,
-  args: string[],
-): Promise<string | null> => {
-  const outcome = await runProcess("git", ["-C", root, ...args], gitOptions());
-  return outcome.ok ? outcome.stdout : null;
-};
-
 export const primitiveOnDisk = (
   root: string,
   ref: PrimitiveRef,
@@ -73,40 +65,9 @@ export const primitiveOnDisk = (
     () => false,
   );
 
-export async function listPrimitivesAt(
-  root: string,
-  ref: string,
-): Promise<HarnessObject[] | null> {
-  const listed: HarnessObject[] = [];
-  for (const type of HARNESS_PRIMITIVE_TYPES) {
-    const listing = await readRawOutput(root, [
-      "ls-tree",
-      UNQUOTED_NAMES,
-      `${ref}:${primitiveDir(type)}`,
-    ]);
-    if (listing === null) {
-      const resolves = await readRawOutput(root, [
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        `${ref}^{tree}`,
-      ]);
-      if (resolves === null) {
-        return null;
-      }
-      continue;
-    }
-    const parsed = parsePrimitiveListing(type, listing);
-    if (parsed === null) {
-      return null;
-    }
-    listed.push(...parsed);
-  }
-  return listed;
-}
-
 export async function listWorkingPrimitives(
   root: string,
+  content: Pick<ReleasedContentReader, "primitives">,
 ): Promise<HarnessObject[] | null> {
   const dirs = HARNESS_PRIMITIVE_TYPES.map(primitiveDir);
   const present = (
@@ -149,7 +110,7 @@ export async function listWorkingPrimitives(
     }
     await run("git", ["-C", root, "add", "-A", "--", ...present], options);
     const { stdout } = await run("git", ["-C", root, "write-tree"], options);
-    return await listPrimitivesAt(root, stdout.trim());
+    return await content.primitives(root, stdout.trim());
   } finally {
     await rm(indexDir, { recursive: true, force: true });
   }
@@ -224,6 +185,7 @@ export async function hashWorkingPrimitive(
   root: string,
   ref: PrimitiveRef,
   indexDir: string,
+  content: Pick<ReleasedContentReader, "object">,
 ): Promise<PrimitiveObject> {
   const path = primitivePath(ref);
   const options = indexOptions(join(indexDir, "working"));
@@ -234,46 +196,12 @@ export async function hashWorkingPrimitive(
     ["-C", root, "write-tree"],
     options,
   );
-  const object = (await readObjectAt(root, tree.trim(), path))?.object ?? null;
+  const object = (await content.object(root, tree.trim(), ref))?.object ?? null;
   if (object === null) {
     throw new Error("primitive not in the working tree");
   }
   return object;
 }
-
-const readObjectAt = async (
-  root: string,
-  treeish: string,
-  path: string,
-): Promise<{ object: PrimitiveObject | null } | null> => {
-  const listing = await readRawOutput(root, [
-    "ls-tree",
-    UNQUOTED_NAMES,
-    treeish,
-    "--",
-    path,
-  ]);
-  if (listing === null) {
-    return null;
-  }
-  const [meta = ""] = listing.split("\t");
-  const [mode, , hash] = meta.split(" ");
-  return { object: mode && hash ? { hash, mode } : null };
-};
-
-export const readSubjectObject = (
-  root: string,
-  commit: string,
-  subject: ProposalSubject,
-): Promise<{ object: PrimitiveObject | null } | null> =>
-  readObjectAt(root, commit, subjectPath(subject));
-
-export const readPrimitiveHash = (
-  root: string,
-  treeish: string,
-  ref: PrimitiveRef,
-): Promise<string | null> =>
-  runGitText(root, ["rev-parse", `${treeish}:${primitivePath(ref)}`]);
 
 export type SubjectChange = {
   subject: ProposalSubject;
@@ -357,41 +285,33 @@ const emptyByType = <T>(): Record<HarnessPrimitiveType, Record<string, T>> => ({
 
 const hasLanded = async (
   root: string,
+  content: Pick<ReleasedContentReader, "objectIdsAt">,
   ref: ProposalSubject,
-  branch: string,
+  tip: string,
   tree: string | null,
   base: string,
 ): Promise<boolean> => {
-  const onBase = await runGit(root, [
-    "merge-base",
-    "--is-ancestor",
-    branch,
-    base,
-  ]);
+  const onBase = await runGit(root, ["merge-base", "--is-ancestor", tip, base]);
   if (onBase.ok) {
     return true;
   }
   const commits = await runGitText(root, [
     "rev-list",
     "--full-history",
-    `${branch}..${base}`,
+    `${tip}..${base}`,
     "--",
     subjectPathspec(ref),
   ]);
   if (commits === null) {
     return false;
   }
-  for (const commit of commits.split("\n")) {
-    const read = await readObjectAt(root, commit, subjectPath(ref));
-    if (read !== null && (read.object?.hash ?? null) === tree) {
-      return true;
-    }
-  }
-  return false;
+  const ids = await content.objectIdsAt(root, commits.split("\n"), ref);
+  return ids?.includes(tree) ?? false;
 };
 
 export async function readProposalRefs(
   root: string,
+  content: ReleasedContentReader,
   base: string,
 ): Promise<Record<HarnessPrimitiveType, Record<string, HarnessPromoteRef>>> {
   const refs = emptyByType<HarnessPromoteRef>();
@@ -411,13 +331,13 @@ export async function readProposalRefs(
       if (ref === null) {
         return;
       }
-      const branch = `${PROPOSAL_REFS}/${leaf}`;
-      const tree = await readPrimitiveHash(root, branch, ref);
+      const tree =
+        (await content.object(root, commit, ref))?.object?.hash ?? null;
       refs[ref.type][ref.name] = {
         tree,
         commit: commit || null,
         authorship: await readBranchAuthorship(root, ref, base, email),
-        landed: await hasLanded(root, ref, branch, tree, base),
+        landed: await hasLanded(root, content, ref, commit, tree, base),
       };
     }),
   );
@@ -426,10 +346,11 @@ export async function readProposalRefs(
 
 export async function readListProposal(
   root: string,
+  content: ReleasedContentReader,
   subject: ListSubject,
   base: string,
 ): Promise<ListProposalRefs | null> {
-  const remote = await readSubjectObject(root, base, subject);
+  const remote = await content.object(root, base, subject);
   if (remote === null) {
     return null;
   }
@@ -443,7 +364,8 @@ export async function readListProposal(
   if (!tip.ok) {
     return { remote: remote.object?.hash ?? null, promote: null };
   }
-  const tree = (await readSubjectObject(root, branch, subject))?.object ?? null;
+  const tree =
+    (await content.object(root, tip.stdout, subject))?.object ?? null;
   return {
     remote: remote.object?.hash ?? null,
     promote: {
@@ -455,7 +377,14 @@ export async function readListProposal(
         base,
         await readCommitEmail(root),
       ),
-      landed: await hasLanded(root, subject, branch, tree?.hash ?? null, base),
+      landed: await hasLanded(
+        root,
+        content,
+        subject,
+        tip.stdout,
+        tree?.hash ?? null,
+        base,
+      ),
     },
   };
 }
@@ -479,15 +408,6 @@ export async function readAuthors(
     ]),
   );
   return Object.fromEntries(authors);
-}
-
-export async function readListHash(
-  root: string,
-  ref: string,
-  subject: ListSubject,
-): Promise<{ hash: string | null } | null> {
-  const read = await readSubjectObject(root, ref, subject);
-  return read === null ? null : { hash: read.object?.hash ?? null };
 }
 
 // Exit 1 is a staged difference; anything but 0 or 1, a killed run included, is no answer (#888).
@@ -522,6 +442,7 @@ export async function writePrimitiveInto(
   ref: PrimitiveRef,
   commit: string,
   into: string,
+  content: Pick<ReleasedContentReader, "object">,
 ): Promise<"written" | "missing" | "failed"> {
   const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-restore-"));
   const options = indexOptions(join(indexDir, "index"));
@@ -543,7 +464,7 @@ export async function writePrimitiveInto(
         return ranAndRefused(read) ? "missing" : "failed";
       }
     } else {
-      const read = await readObjectAt(root, commit, path);
+      const read = await content.object(root, commit, ref);
       if (read === null) {
         return "failed";
       }

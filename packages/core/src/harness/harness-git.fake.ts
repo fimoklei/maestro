@@ -18,11 +18,10 @@ import {
   type HarnessObject,
   type HarnessPrimitiveType,
   type PrimitiveRef,
-  parsePrimitiveListing,
   parseProposalBranch,
-  primitiveEntry,
   primitiveKey,
   primitivePath,
+  primitivesIn,
   proposalBranchLeaf,
 } from "./harness-primitive";
 import type { ProposalKind } from "./proposal-request";
@@ -177,17 +176,14 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   }
 
   private listedWorkingPrompts(): Prompts {
-    const listing = Object.entries(this.workingPrompts)
-      .map(([name, text]) => {
-        const mode = this.workingPromptLinks.has(name) ? "120000" : "100644";
-        return `${mode} blob ${blobHash(text)}\t${primitiveEntry({ type: "prompt", name })}\0`;
-      })
-      .join("");
-    const listed = new Set(
-      (parsePrimitiveListing("prompt", listing) ?? []).map(({ name }) => name),
-    );
+    const isListed = ([name, text]: [string, string]) => {
+      const mode = this.workingPromptLinks.has(name) ? "120000" : "100644";
+      const entry = { mode, type: "blob", hash: blobHash(text) };
+      const path = primitivePath({ type: "prompt", name });
+      return primitivesIn(new Map([[path, entry]])).length > 0;
+    };
     return Object.fromEntries(
-      Object.entries(this.workingPrompts).filter(([name]) => listed.has(name)),
+      Object.entries(this.workingPrompts).filter(isListed),
     );
   }
 
