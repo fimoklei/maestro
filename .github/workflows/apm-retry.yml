@@ -27,10 +27,13 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          node-version-file: false
+          install: false
+
       - name: Install the script dependencies
-        run: |
-          corepack enable
-          pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Retry inconclusive apm runs
         env:

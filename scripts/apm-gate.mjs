@@ -6,7 +6,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, matchesGlob, relative, resolve } from "node:path";
+import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 
@@ -88,7 +88,7 @@ export function failuresOf(report, repoRoot, lane) {
   if (!parsed.success) throw new Error(`${lane} gave an unexpected report`);
   const failed = [];
   for (const result of parsed.data.testResults) {
-    const path = relative(repoRoot, result.name);
+    const path = relative(repoRoot, result.name).split(sep).join("/");
     const tests = result.assertionResults.filter((t) => t.status === "failed");
     if (tests.length > 0)
       failed.push(...tests.map((t) => `${path} > ${t.fullName}`));

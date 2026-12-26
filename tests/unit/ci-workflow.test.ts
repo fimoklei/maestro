@@ -139,7 +139,7 @@ describe("the CI workflow", () => {
     for (const command of commands)
       expect(command).toMatch(/^(node base\/scripts\/|pnpm install$)/);
     expect(fixturesJob).toMatch(
-      /working-directory: base\n\s+run: \|\n\s+corepack enable\n\s+pnpm install /,
+      /uses: pnpm\/setup@[\s\S]*working-directory: base\n[\s\S]*working-directory: base\n\s+run: pnpm install /,
     );
   });
 
@@ -223,12 +223,43 @@ describe("the browser-check workflow", () => {
 });
 
 describe("every workflow's pnpm", () => {
-  it.each(readdirSync(".github/workflows"))(
-    "%s runs pnpm from the project it installs, so corepack reads that project's pnpm version",
-    (name) => {
-      expect(readFileSync(`.github/workflows/${name}`, "utf8")).not.toMatch(
-        /pnpm --dir/,
-      );
+  const files = [
+    ...readdirSync(".github/workflows").map(
+      (name) => `.github/workflows/${name}`,
+    ),
+    ".github/actions/setup/action.yml",
+  ];
+
+  it.each(files)(
+    "%s runs pnpm from the project it installs, so pnpm reads that project's version",
+    (path) => {
+      expect(readFileSync(path, "utf8")).not.toMatch(/pnpm --dir/);
+    },
+  );
+
+  it.each(files)("%s works on a machine without Corepack", (path) => {
+    expect(readFileSync(path, "utf8")).not.toMatch(/corepack/i);
+  });
+
+  it.each(files)("%s pins every action to a commit", (path) => {
+    const actions = [
+      ...readFileSync(path, "utf8").matchAll(/uses: (?!\.\/)(.+)/g),
+    ].map(([, action]) => action);
+    for (const action of actions)
+      expect(action).toMatch(/^[^@\s]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+  });
+
+  it.each(files)(
+    "%s takes the pnpm version from packageManager, not from a second place",
+    (path) => {
+      const steps = readFileSync(path, "utf8")
+        .split(/\n {4,6}- /)
+        .filter((step) => step.includes("uses: pnpm/setup@"));
+      for (const step of steps) {
+        expect(step).not.toMatch(/\bversion:/);
+        expect(step).toContain("install: false");
+        expect(step).toContain("node-version-file: false");
+      }
     },
   );
 });
