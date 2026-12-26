@@ -95,6 +95,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | A test other than a copy module's sibling test spells out no catalogue sentence; the count per file only shrinks | `copy-catalogue-ratchet` in `pnpm lint` |
 | Feature code takes each label, heading and text from a copy module; the count per file only shrinks | `copy-literal-ratchet` in `pnpm lint` |
+| No text in `packages/web` joins words with a separator character (`·`, `\|`, `—`), the browser tab title excepted; the count per file only shrinks | `copy-separator-ratchet` in `pnpm lint` |
 | Two copy modules never export the same text; the duplicate list only shrinks | `copy-duplicate-ratchet` in `pnpm lint` |
 | Every copy module has a sibling test and a catalogue; the unpinned list only shrinks | `packages/web/src/copy-test-contract.test.ts` |
 | Every element Geist Mono sets keeps page translation off (`translate="no"`), glyphs and text boxes excepted | `packages/web/src/machine-value-contract.test.ts` |
