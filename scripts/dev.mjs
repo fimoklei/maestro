@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { PID_FILE } from "./dev-stacks.mjs";
 import { fixtureRedirectEnv } from "./fixture-harness.mjs";
+import { pnpmHomeEnv } from "./lib/pnpm-home.mjs";
 import {
   describeForeignHolders,
   describeHeldPorts,
@@ -43,7 +44,7 @@ const stop = process.argv.includes("--stop");
 const posix = process.platform !== "win32";
 
 // A shell that never loaded nvm hands us the system node, and the failure lands
-// far downstream (corepack, vite) as something that looks unrelated.
+// far downstream (pnpm, vite) as something that looks unrelated.
 const requiredMajor = Number(
   /\d+/.exec(
     JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).engines
@@ -215,16 +216,14 @@ if (smoke) {
     `[smoke] MAESTRO_HOME=${env.MAESTRO_HOME} HOME=${env.HOME} (isolated from real data)`,
   );
 
-  // Corepack keeps pnpm under $HOME, which the redirect hides. Read the real
-  // cache with corepack's own precedence: XDG_CACHE_HOME may be set.
-  env.COREPACK_HOME =
-    process.env.COREPACK_HOME ??
-    join(
-      process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"),
-      "node",
-      "corepack",
-    );
-  env.COREPACK_ENABLE_DOWNLOAD_PROMPT = "0";
+  Object.assign(
+    env,
+    pnpmHomeEnv({
+      platform: process.platform,
+      env: process.env,
+      home: homedir(),
+    }),
+  );
 
   // Smoke screenshots are evidence; the feedback toolbar would sit in them.
   env.VITE_AGENTATION = "0";
