@@ -200,6 +200,7 @@ const withoutLiterals = (expr: string) =>
   expr.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "");
 
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .map((entry) => entry.split("\\").join("/"))
   .filter(
     (file) =>
       /\.tsx?$/.test(file) &&

@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 
 // happy-dom renders without CSS, so these guards read the source instead.
 
@@ -16,11 +16,12 @@ const SRC_DIR: string = srcDirCandidate;
 
 function sourceFiles(): string[] {
   return readdirSync(SRC_DIR, { recursive: true, encoding: "utf8" })
+    .map((entry) => entry.split("\\").join("/"))
     .filter(
       (entry) =>
         /\.tsx?$/.test(entry) && !/\.(test|stories)\.tsx?$/.test(entry),
     )
-    .map((entry) => join(SRC_DIR, entry));
+    .map((entry) => posix.join(SRC_DIR, entry));
 }
 
 const files = sourceFiles().map((path) => ({
@@ -165,8 +166,9 @@ describe("Control Room token aliases", () => {
     const offenders = [SRC_DIR, join(webDir, ".storybook")]
       .flatMap((dir) =>
         readdirSync(dir, { recursive: true, encoding: "utf8" })
+          .map((entry) => entry.split("\\").join("/"))
           .filter((entry) => /\.(tsx?|css|mdx)$/.test(entry))
-          .map((entry) => join(dir, entry)),
+          .map((entry) => posix.join(dir, entry)),
       )
       .filter((path) => !path.endsWith("style-rules.test.ts"))
       .flatMap((path) =>
@@ -398,9 +400,10 @@ const INFINITE_UTILITY =
 const LITERAL_DURATION = /(?<![\w.-])\d*\.?\d+m?s(?![\w-])/g;
 
 const cssFiles = readdirSync(SRC_DIR, { recursive: true, encoding: "utf8" })
+  .map((entry) => entry.split("\\").join("/"))
   .filter((entry) => entry.endsWith(".css"))
   .map((entry) => ({
-    path: join(SRC_DIR, entry),
+    path: posix.join(SRC_DIR, entry),
     source: readFileSync(join(SRC_DIR, entry), "utf8"),
   }));
 const outsideModule = <T extends { path: string }>(list: T[]) =>
@@ -470,7 +473,7 @@ ${NO_PREFERENCE} { .b { animation: spin 1s; } }
 describe("scroll regions", () => {
   it("only ScrollRegion sets an overflow scroll class", () => {
     const offenders = files
-      .filter(({ path }) => !path.endsWith(join("ui", "scroll-region.tsx")))
+      .filter(({ path }) => !path.endsWith("/ui/scroll-region.tsx"))
       .filter(({ source }) =>
         /\boverflow-(?:[xy]-)?(?:auto|scroll)\b/.test(source),
       )

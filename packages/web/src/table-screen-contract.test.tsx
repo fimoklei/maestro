@@ -782,6 +782,7 @@ async function expectOneStatusCard(card: StatusCard) {
 const SRC = import.meta.dirname;
 
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .map((entry) => entry.split("\\").join("/"))
   .filter(
     (file) => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file),
   )

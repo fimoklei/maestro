@@ -27,6 +27,7 @@ const HARNESS_NAME_OWNERS = [
 ];
 
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .map((entry) => entry.split("\\").join("/"))
   .filter((file) => /\.tsx?$/.test(file))
   .map((file) => ({ file, text: readFileSync(join(SRC, file), "utf8") }));
 

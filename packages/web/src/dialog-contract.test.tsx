@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join, posix } from "node:path";
 import type {
   CategoriesProposalPreview,
   CopyMode,
@@ -1284,6 +1284,7 @@ const ON_DIALOG: Row[] = [
 const SRC = import.meta.dirname;
 
 const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .map((entry) => entry.split("\\").join("/"))
   .filter(
     (file) => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file),
   )
@@ -1316,7 +1317,7 @@ const followedSourceOf = (
   const components = [
     ...text.matchAll(/^import (?!type )[^;]*?from "(\.[^"]+)";/gm),
   ]
-    .map(([, path]) => join(dirname(file), `${path}.tsx`))
+    .map(([, path]) => posix.join(posix.dirname(file), `${path}.tsx`))
     .filter((path) => follows(path) && textOf(path) !== "");
   return [
     text,

@@ -16,12 +16,14 @@ const NOT_A_MACHINE_VALUE: Record<string, string> = {
 };
 
 const productFiles = (): string[] =>
-  readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
-    (path) =>
-      path.endsWith(".tsx") &&
-      !path.endsWith(".test.tsx") &&
-      !path.endsWith(".stories.tsx"),
-  );
+  readdirSync(SRC, { recursive: true, encoding: "utf8" })
+    .map((entry) => entry.split("\\").join("/"))
+    .filter(
+      (path) =>
+        path.endsWith(".tsx") &&
+        !path.endsWith(".test.tsx") &&
+        !path.endsWith(".stories.tsx"),
+    );
 
 const openingTagAround = (source: string, index: number): string => {
   const start = source.lastIndexOf("<", index);

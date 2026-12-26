@@ -15,6 +15,7 @@ const sources = (pick: (entry: string) => boolean) => {
   if (SRC_DIR === undefined) throw new Error("web source tree not found");
   const dir = SRC_DIR;
   return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((entry) => entry.split("\\").join("/"))
     .filter(pick)
     .map((entry) => ({
       entry,

@@ -10,13 +10,15 @@ const FOCUS_OWNER = "ui/focus-origin.ts";
 const TEST_SUPPORT = "test-utils.tsx";
 
 const productFiles = (dir: string) =>
-  readdirSync(dir, { recursive: true, encoding: "utf8" }).filter(
-    (entry) =>
-      /\.tsx?$/.test(entry) &&
-      !/\.(test|stories)\.tsx?$/.test(entry) &&
-      entry !== FOCUS_OWNER &&
-      entry !== TEST_SUPPORT,
-  );
+  readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((entry) => entry.split("\\").join("/"))
+    .filter(
+      (entry) =>
+        /\.tsx?$/.test(entry) &&
+        !/\.(test|stories)\.tsx?$/.test(entry) &&
+        entry !== FOCUS_OWNER &&
+        entry !== TEST_SUPPORT,
+    );
 
 it("moves focus in product code only through placeFocus", () => {
   if (SRC_DIR === undefined) throw new Error("web source tree not found");
