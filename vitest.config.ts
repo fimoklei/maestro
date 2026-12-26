@@ -3,7 +3,10 @@ import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import { holdTestSlot } from "./scripts/lib/test-slots.mjs";
-import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
+import {
+  currentGitLaneMaxWorkers,
+  currentMaxWorkers,
+} from "./scripts/lib/test-workers.mjs";
 
 // One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
 // the web component lane (happy-dom, its own config for the React plugin), and git.
@@ -21,7 +24,7 @@ await holdTestSlot();
 export default defineConfig({
   test: {
     // Inline lanes inherit these two (vitest 5); the web lane's config file
-    // does not, so it repeats them. vitest refuses a run whose lanes differ in
+    // does not, so it repeats them. vitest refuses a group whose lanes differ in
     // maxWorkers (#1699); the slowest test nears the 5s default under load.
     maxWorkers: currentMaxWorkers(),
     testTimeout: 20_000,
@@ -83,6 +86,8 @@ export default defineConfig({
           root: "./tests/git",
           environment: "node",
           include: ["**/*.test.ts"],
+          maxWorkers: currentGitLaneMaxWorkers(),
+          sequence: { groupOrder: 1 },
           env: { PATH: [gitExecPath, process.env.PATH].join(delimiter) },
         },
       },
