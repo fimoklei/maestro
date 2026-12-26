@@ -7,6 +7,7 @@ import {
   appendGitConfig,
   NO_BACKGROUND_GIT,
 } from "../../scripts/lib/git-config-env.mjs";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -27,8 +28,11 @@ export async function setup(): Promise<() => Promise<void>> {
       value,
     ]);
   }
-  process.env.HOME = home;
   process.env.MAESTRO_HOME = maestroHome;
-  Object.assign(process.env, appendGitConfig(process.env, NO_BACKGROUND_GIT));
+  Object.assign(
+    process.env,
+    sandboxHomeEnv(home),
+    appendGitConfig(process.env, NO_BACKGROUND_GIT),
+  );
   return () => rm(root, { recursive: true, force: true });
 }

@@ -1,38 +1,13 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import { capture, sandbox } from "../../scripts/capture-apm-fixtures.mjs";
+import { type FakeApmRun, fakeApm } from "../helpers/fake-apm";
+
+const modeOf = ({ command, env }: FakeApmRun) =>
+  `${command} auth-first=${env.APM_GITHUB_AUTH_FIRST ?? "unset"} pat=${env.GITHUB_APM_PAT ?? "unset"} ci=${env.CI ?? "unset"}`;
 
 describe("apm runs", () => {
-  const dirs: string[] = [];
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    for (const dir of dirs.splice(0))
-      rmSync(dir, { recursive: true, force: true });
-  });
-
-  function fakeApm() {
-    const dir = mkdtempSync(join(tmpdir(), "fake-apm."));
-    dirs.push(dir);
-    const log = join(dir, "runs.log");
-    writeFileSync(
-      join(dir, "apm"),
-      `#!/bin/sh\necho "$1 auth-first=\${APM_GITHUB_AUTH_FIRST:-unset} pat=\${GITHUB_APM_PAT:-unset} ci=\${CI:-unset}" >> "${log}"\n`,
-    );
-    chmodSync(join(dir, "apm"), 0o755);
-    vi.stubEnv("PATH", `${dir}${delimiter}${process.env.PATH}`);
-    return { dir, runs: () => readFileSync(log, "utf8").trim().split("\n") };
-  }
-
   it("runs setup auth-first and the captured command default, both without a token", async () => {
     const apm = fakeApm();
     vi.stubEnv("APM_GITHUB_AUTH_FIRST", undefined);
@@ -42,7 +17,7 @@ describe("apm runs", () => {
     await box.apm(["install"]);
     await capture(box, { capture: ["outdated"] }, join(apm.dir, "out.txt"));
 
-    expect(apm.runs()).toEqual([
+    expect(apm.runs().map(modeOf)).toEqual([
       "install auth-first=1 pat=unset ci=unset",
       "outdated auth-first=unset pat=unset ci=unset",
     ]);
@@ -55,7 +30,9 @@ describe("apm runs", () => {
 
     await capture(box, { capture: ["view"] }, join(apm.dir, "out.txt"));
 
-    expect(apm.runs()).toEqual(["view auth-first=unset pat=unset ci=unset"]);
+    expect(apm.runs().map(modeOf)).toEqual([
+      "view auth-first=unset pat=unset ci=unset",
+    ]);
   });
 
   it("runs setup and capture outside CI mode when the shell sets CI", async () => {
@@ -66,10 +43,34 @@ describe("apm runs", () => {
     await box.apm(["install"]);
     await capture(box, { capture: ["update"] }, join(apm.dir, "out.txt"));
 
-    expect(apm.runs()).toEqual([
+    expect(apm.runs().map(modeOf)).toEqual([
       "install auth-first=1 pat=unset ci=unset",
       "update auth-first=unset pat=unset ci=unset",
     ]);
+  });
+
+  it("gives setup and capture the sandbox home under both names", async () => {
+    const apm = fakeApm();
+    const box = sandbox(apm.dir);
+
+    await box.apm(["install"]);
+    await capture(box, { capture: ["view"] }, join(apm.dir, "out.txt"));
+
+    expect(apm.runs().map(({ env }) => [env.HOME, env.USERPROFILE])).toEqual([
+      [box.home, box.home],
+      [box.home, box.home],
+    ]);
+  });
+
+  it("fails when the fake cannot start, and reaches no other apm", async () => {
+    const other = fakeApm();
+    const apm = fakeApm();
+    const box = sandbox(apm.dir);
+    rmSync(apm.command);
+
+    await expect(box.apm(["install"])).rejects.toThrow("ENOENT");
+
+    expect([...other.runs(), ...apm.runs()]).toEqual([]);
   });
 
   it("starts each sandbox with apm's daily update check already done", () => {
