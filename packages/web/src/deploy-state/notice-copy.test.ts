@@ -137,7 +137,7 @@ type Surface = {
 const SURFACES: Surface[] = [
   {
     name: "deployNotice",
-    read: (error) => deployNotice(error, null),
+    read: (error) => deployNotice(error, null, ["tdd"]),
     codes: DEPLOY,
   },
   {
@@ -239,7 +239,7 @@ describe.each(SURFACES)("$name", (each) => {
 
   it("keeps the server's request-shape sentence for a malformed request", () => {
     const notice = each.read(malformedRequest);
-    expect(notice.label).toBe(deployNotice(malformedRequest, null).label);
+    expect(notice.label).toBe(deployNotice(malformedRequest, null, []).label);
     expect(notice.message).toBe(malformedRequest.message);
     expect(notice.detail).toBeUndefined();
   });
@@ -337,7 +337,7 @@ const CATALOGUE: readonly CopyExample[] = [
       read(handMadeTwoRefusal),
     ],
   ]),
-  ["Any surface · malformed request", deployNotice(malformedRequest, null)],
+  ["Any surface · malformed request", deployNotice(malformedRequest, null, [])],
   [
     "Remove skill · local edits in a former Claude Code folder",
     formerFolderRemoval({
@@ -362,7 +362,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ],
   [
     "Deploy · deployed-diverged-from-lock · Edits in your clone",
-    deployNotice(refusal("deployed-diverged-from-lock"), EDITS_IN_CLONE),
+    deployNotice(refusal("deployed-diverged-from-lock"), EDITS_IN_CLONE, []),
   ],
   ...(
     [
@@ -455,7 +455,7 @@ describe("the fallbacks", () => {
   // One fallback per surface: each failure costs something different (#688).
   it("state a different outcome on every surface", () => {
     const labels = [
-      deployNotice(new Error("offline"), null),
+      deployNotice(new Error("offline"), null, []),
       removeNotice(new Error("offline"), null),
       updatePreviewNotice(new Error("offline")),
       updateNotice(new Error("offline")),
@@ -465,11 +465,59 @@ describe("the fallbacks", () => {
   });
 });
 
+describe("a deploy's sentence about the whole run", () => {
+  const WITHOUT: readonly DeploySkillError[] = [
+    "target-behind-release",
+    "deployed-diverged-from-lock",
+    "deployed-unverifiable",
+    "not-at-target-release",
+    "deploy-incomplete",
+    "deploy-timed-out",
+    "deploy-failed",
+  ];
+
+  it("stands apart from the step, only where nothing was written", () => {
+    for (const code of DEPLOY) {
+      const { wholeRun, message } = deployNotice(refusal(code), null, []);
+      expect(wholeRun, code).toBe(
+        WITHOUT.includes(code)
+          ? undefined
+          : code === "destination-symlinked"
+            ? "Nothing was written."
+            : "Nothing was deployed.",
+      );
+      expect(plainText(message), code).not.toMatch(/Nothing was/);
+    }
+  });
+
+  it("is left out where nothing confirmed the outcome", () => {
+    expect(
+      deployNotice(new Error("offline"), null, []).wholeRun,
+    ).toBeUndefined();
+  });
+
+  it("stands apart in a retry too, except where the retry ran", () => {
+    for (const code of RETRY) {
+      const { wholeRun, message } = retryNotice(
+        refusal(code),
+        pending("deploy"),
+        null,
+      );
+      expect(wholeRun, code).toBe(
+        ["retry-incomplete", "retry-timed-out", "retry-failed"].includes(code)
+          ? undefined
+          : "Nothing was changed.",
+      );
+      expect(plainText(message), code).not.toMatch(/Nothing was/);
+    }
+  });
+});
+
 describe("a bulk run's deploy notice", () => {
   it("reads the same as the single deploy's, code by code", () => {
-    for (const code of DEPLOY) {
-      expect(deployNoticeFor(code, undefined, undefined, null), code).toEqual(
-        deployNotice(refusal(code), null),
+    for (const error of DEPLOY) {
+      expect(deployNoticeFor({ error, names: ["tdd"] }, null), error).toEqual(
+        deployNotice(refusal(error), null, ["tdd"]),
       );
     }
   });
@@ -479,9 +527,11 @@ describe("a bulk run's deploy notice", () => {
     const ONE = "/Users/dev/app/.agents/skills/tdd";
     expect(
       deployNoticeFor(
-        "destination-symlinked",
-        { kind: "tool-folder", path: FOLDER },
-        undefined,
+        {
+          error: "destination-symlinked",
+          names: ["tdd"],
+          linked: { kind: "tool-folder", path: FOLDER },
+        },
         null,
       ),
     ).toEqual(
@@ -490,16 +540,21 @@ describe("a bulk run's deploy notice", () => {
           linked: { kind: "tool-folder", path: FOLDER },
         }),
         null,
+        ["tdd"],
       ),
     );
     expect(
-      deployNoticeFor("hand-made-skill-folder", undefined, [ONE], null),
+      deployNoticeFor(
+        { error: "hand-made-skill-folder", names: ["tdd"], handMade: [ONE] },
+        null,
+      ),
     ).toEqual(
       deployNotice(
         new HttpError(409, "unused", "hand-made-skill-folder", {
           handMade: [ONE],
         }),
         null,
+        ["tdd"],
       ),
     );
   });
@@ -512,7 +567,7 @@ describe("a bulk run's row held by other skills' copies", () => {
         [{ name: "commit-message", verdict: "local-edits", folders: [] }],
         "deployed-diverged-from-lock",
       ),
-    ).toEqual(deployNotice(refusal("deployed-diverged-from-lock"), null));
+    ).toEqual(deployNotice(refusal("deployed-diverged-from-lock"), null, []));
   });
 });
 
@@ -522,7 +577,7 @@ describe("a code deploy and removal share", () => {
       removeNotice(refusal("repo-not-registered"), null).message,
     ).toContain("remove again");
     expect(
-      deployNotice(refusal("repo-not-registered"), null).message,
+      deployNotice(refusal("repo-not-registered"), null, []).message,
     ).toContain("deploy again");
   });
 });
@@ -580,9 +635,11 @@ describe("a linked folder", () => {
     expect(
       machineValues(
         deployNoticeFor(
-          "destination-symlinked",
-          { kind: "skill-folder", path: LINKED_SKILL },
-          undefined,
+          {
+            error: "destination-symlinked",
+            names: ["tdd"],
+            linked: { kind: "skill-folder", path: LINKED_SKILL },
+          },
           null,
         ).message,
       ),
@@ -677,7 +734,7 @@ describe("Repository not registered", () => {
 
   it("names Register repository and its screen in every notice", () => {
     for (const notice of [
-      deployNotice(refusal("repo-not-registered"), null),
+      deployNotice(refusal("repo-not-registered"), null, []),
       removeNotice(refusal("repo-not-registered"), null),
       updatePreviewNotice(refusal("repo-not-registered")),
       retryNotice(refusal("repo-not-registered"), pending("deploy"), null),
@@ -692,11 +749,11 @@ describe("a deploy, Update target or retry refused over local edits", () => {
   const edited = refusal("deployed-diverged-from-lock");
 
   it("names Edits in your clone only where the clone holds the edits", () => {
-    expect(deployNotice(edited, EDITS_IN_CLONE)).not.toEqual(
-      deployNotice(edited, null),
+    expect(deployNotice(edited, EDITS_IN_CLONE, [])).not.toEqual(
+      deployNotice(edited, null, []),
     );
-    expect(deployNotice(edited, SKILL_MARKS["local-edits"])).toEqual(
-      deployNotice(edited, null),
+    expect(deployNotice(edited, SKILL_MARKS["local-edits"], [])).toEqual(
+      deployNotice(edited, null, []),
     );
     for (const kind of KINDS) {
       expect(
@@ -707,7 +764,9 @@ describe("a deploy, Update target or retry refused over local edits", () => {
   });
 
   it("keeps the Local edits label on Update target, whose preview offers Discard local edits", () => {
-    expect(updateNotice(edited).label).toBe(deployNotice(edited, null).label);
+    expect(updateNotice(edited).label).toBe(
+      deployNotice(edited, null, []).label,
+    );
   });
 });
 

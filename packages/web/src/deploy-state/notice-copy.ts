@@ -1,7 +1,6 @@
 import type {
   BulkDeployReport,
   DeploySkillError,
-  LinkedDestination,
   PendingOperation,
   RemoveDeployedSkillError,
   RemovePreflightError,
@@ -34,6 +33,7 @@ import {
 import {
   linkedNotice,
   linkedOf,
+  NOTHING_WRITTEN,
   unnamedLink,
   withLinked,
 } from "./linked-notice-copy";
@@ -63,6 +63,9 @@ export type DeployStateNotice = NoticeCopy;
 
 const reasonOf = (code: ReasonCode): string =>
   readingOf(code, null, REASON).word;
+
+const [NOTHING_DEPLOYED] = WRITE_REFUSAL_STEPS.deploy;
+const NOTHING_CHANGED = "Nothing was changed.";
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
@@ -99,7 +102,7 @@ const STOPPED_AFTER = "stopped after 5 minutes.";
 const FILES_MAY_REMAIN =
   "Some of the skill's files may still be in the target.";
 
-type Body = { message: string; detail?: string };
+type Body = Omit<NoticeCopy, "label"> & { message: string };
 
 /** A refused deploy's way out, offered as a button on its bulk Report row. */
 export type DeployRecovery = { kind: "update-target"; label: string };
@@ -127,38 +130,45 @@ const UPDATE_TARGET_RECOVERY: DeployRecovery = {
 // their own way through (#684). Keyed by core's unions, so a new code fails typecheck.
 const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "unsupported-primitive-type": {
-    message:
-      "Nothing was deployed. Maestro deploys skills only. Select a skill, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Maestro deploys skills only. Select a skill, then deploy again.",
     detail: "Hooks and MCP servers stay in the Harness.",
   },
   "invalid-name": {
-    message:
-      "Nothing was deployed. Rename the skill in the Harness, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Rename the skill in the Harness, then deploy again.",
     detail: "A skill name uses lowercase letters, digits and single hyphens.",
   },
   "unknown-skill": {
-    message: `Nothing was deployed. Select ${rereadLabel("Skills")}, then select the skill again.`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `Select ${rereadLabel("Skills")}, then select the skill again.`,
   },
   "inventory-not-configured": {
-    message: `Nothing was deployed. ${CHANGE_LOCATION_STEP}, ${DEPLOY_AGAIN}`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `${CHANGE_LOCATION_STEP}, ${DEPLOY_AGAIN}`,
   },
   "inventory-unreadable": {
-    message: `Nothing was deployed. Select ${rereadLabel("Skills")}, then deploy again.`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `Select ${rereadLabel("Skills")}, then deploy again.`,
   },
   "repo-not-registered": {
-    message: `Nothing was deployed. ${REGISTER_STEP}, then deploy again.`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `${REGISTER_STEP}, then deploy again.`,
   },
   "inventory-origin-unavailable": {
+    wholeRun: NOTHING_DEPLOYED,
     message:
-      "Nothing was deployed. Point your clone's origin at its GitHub repository, then deploy again.",
+      "Point your clone's origin at its GitHub repository, then deploy again.",
     detail: "A deploy takes the skill from a GitHub tag, over https or ssh.",
   },
   "no-published-tag": {
-    message: `Nothing was deployed. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
     detail: "A deploy takes the skill from a published tag.",
   },
   "local-diverged-from-tag": {
-    message: `Nothing was deployed. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
     detail: "A deploy takes the latest release, not the Harness copy.",
   },
   "target-behind-release": {
@@ -174,23 +184,25 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     detail: COPY_PREDATES_TRACKING,
   },
   "deployed-unreadable": {
-    message:
-      "Nothing was deployed. Make the deployed copy readable, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Make the deployed copy readable, then deploy again.",
     detail: "Its permissions or its shape blocked the check.",
   },
   "lockfile-malformed": {
-    message:
-      "Nothing was deployed. Repair or delete apm.lock.yaml in the target, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Repair or delete apm.lock.yaml in the target, then deploy again.",
     detail:
       "The file is present but doesn't parse, so the target's state is unknown.",
   },
   "deploy-in-progress": {
+    wholeRun: NOTHING_DEPLOYED,
     message:
-      "Nothing was deployed. Wait for the running deploy on this target to finish, then deploy again.",
+      "Wait for the running deploy on this target to finish, then deploy again.",
   },
   "ref-unresolvable": {
+    wholeRun: NOTHING_DEPLOYED,
     message:
-      "Nothing was deployed. Leave one entry for the Harness in apm.lock.yaml, then deploy again.",
+      "Leave one entry for the Harness in apm.lock.yaml, then deploy again.",
     detail: "The target's record names more than one, or names no release.",
   },
   "not-at-target-release": {
@@ -198,21 +210,25 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "target-pinned-per-skill": {
-    message: `Nothing was deployed. Select ${REMOVE_SKILL} for each skill on the Deploy-state screen. Then select ${DEPLOY_SKILL} to put them on one release.`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `Select ${REMOVE_SKILL} for each skill on the Deploy-state screen. Then select ${DEPLOY_SKILL} to put them on one release.`,
     detail: "This target holds skills from separate deployments.",
   },
   "manifest-not-recognised": {
+    wholeRun: NOTHING_DEPLOYED,
     message:
-      "Nothing was deployed. Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.",
+      "Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.",
     detail: MANIFEST_OTHER_SHAPE,
   },
   "manifest-legacy-entry": {
-    message: `Nothing was deployed. ${DELETE_PER_SKILL_DEPENDENCIES} ${DEPLOY_AGAIN}`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `${DELETE_PER_SKILL_DEPENDENCIES} ${DEPLOY_AGAIN}`,
     detail: PER_SKILL_DEPENDENCY,
   },
   "operation-unfinished": {
+    wholeRun: NOTHING_DEPLOYED,
     message:
-      "Nothing was deployed. Open the target on the Deploy-state screen and finish the earlier change, then deploy again.",
+      "Open the target on the Deploy-state screen and finish the earlier change, then deploy again.",
     detail: "An earlier change on this target didn't finish.",
   },
   "deploy-incomplete": {
@@ -220,25 +236,26 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     detail: FILES_MISSING,
   },
   "no-supported-tool": {
-    message:
-      "Nothing was deployed. Install Claude Code or Codex, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Install Claude Code or Codex, then deploy again.",
     detail: "A global deploy puts skills into Claude Code or Codex.",
   },
   "auth-required": {
-    message:
-      "Nothing was deployed. Set up GitHub access in git, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Set up GitHub access in git, then deploy again.",
     detail: "GitHub refused the download.",
   },
   "destination-symlinked": {
-    message: `Nothing was written. ${unnamedLink(DEPLOY_AGAIN)}`,
+    wholeRun: NOTHING_WRITTEN,
+    message: unnamedLink(DEPLOY_AGAIN),
   },
   "hand-made-skill-folder": handMadeFallback(
     "deploy",
     ...WRITE_REFUSAL_STEPS.deploy,
   ),
   "tag-check-timed-out": {
-    message:
-      "Nothing was deployed. Check your network connection, then deploy again.",
+    wholeRun: NOTHING_DEPLOYED,
+    message: "Check your network connection, then deploy again.",
     detail: "The latest release didn't load within 1 minute.",
   },
   "deploy-timed-out": {
@@ -250,7 +267,8 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     detail: "Some of the skill's files may be in the target.",
   },
   "deploy-not-started": {
-    message: `Nothing was deployed. Select ${DEPLOY_SKILL} on the Skills screen to try again.`,
+    wholeRun: NOTHING_DEPLOYED,
+    message: `Select ${DEPLOY_SKILL} on the Skills screen to try again.`,
   },
 };
 
@@ -501,11 +519,11 @@ function noticeFor(
     : { label, ...body };
 }
 
+type DeployRefusal = BulkDeployReport["failed"][number];
+
 /** The whole notice for one deploy code, as a bulk run reports it. */
 export function deployNoticeFor(
-  code: DeploySkillError,
-  linked: LinkedDestination | undefined,
-  handMade: readonly string[] | undefined,
+  { error: code, names, linked, handMade }: DeployRefusal,
   mark: SkillMark | null,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
@@ -518,10 +536,15 @@ export function deployNoticeFor(
     };
   }
   if (code === "hand-made-skill-folder") {
-    return handMadeNotice("deploy", handMade, ...WRITE_REFUSAL_STEPS.deploy);
+    return handMadeNotice(
+      "deploy",
+      handMade,
+      names,
+      ...WRITE_REFUSAL_STEPS.deploy,
+    );
   }
   return code === "destination-symlinked" && linked !== undefined
-    ? linkedNotice(linked, "Nothing was written.", DEPLOY_AGAIN)
+    ? linkedNotice(linked, NOTHING_WRITTEN, DEPLOY_AGAIN)
     : notice;
 }
 
@@ -540,9 +563,7 @@ export function deployAttentionNotice(
   const copies = row.blockingCopies ?? [];
   const own = copies.every((copy) => copy.name === row.name);
   const notice = deployNoticeFor(
-    row.error,
-    undefined,
-    undefined,
+    { error: row.error, names: [row.name] },
     own ? mark : null,
   );
   if (own) {
@@ -580,13 +601,17 @@ export function deployAttentionNotice(
 export function deployNotice(
   error: unknown,
   mark: SkillMark | null,
+  names: string[],
 ): DeployStateNotice {
   return error instanceof HttpError && Object.hasOwn(DEPLOY, error.code ?? "")
     ? // Object.hasOwn above proves the code is a key of DEPLOY.
       deployNoticeFor(
-        error.code as DeploySkillError,
-        linkedOf(error),
-        handMadeOf(error),
+        {
+          error: error.code as DeploySkillError,
+          names,
+          linked: linkedOf(error),
+          handMade: handMadeOf(error),
+        },
         mark,
       )
     : noticeFor(DEPLOY, error, UNKNOWN_DEPLOY);
@@ -660,6 +685,7 @@ const RETRY_NOUNS: Record<
 };
 
 function retryCopy(
+  error: unknown,
   operation: RetriedOperation,
   mark: SkillMark | null,
 ): Record<RetryTargetOperationError, DeployStateNotice> {
@@ -667,58 +693,72 @@ function retryCopy(
   const edited = editedKindOf(mark);
   const { name, noun } = RETRY_NOUNS[operation.kind];
   const again = `then select ${retry} again.`;
+  const linked = linkedOf(error);
   return {
     "repo-not-registered": {
       label: REASON["repo-not-registered"],
-      message: `Nothing was changed. ${REGISTER_STEP}, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `${REGISTER_STEP}, ${again}`,
     },
     "nothing-to-retry": {
       label: "Change already finished",
-      message:
-        "Nothing was changed. The earlier change on this target already finished.",
+      wholeRun: NOTHING_CHANGED,
+      message: "The earlier change on this target already finished.",
     },
     "retry-in-progress": {
       label: TARGET_BUSY,
-      message: `Nothing was changed. Wait for the running change to finish, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `Wait for the running change to finish, ${again}`,
     },
     "deployed-diverged-from-lock": {
       label: SKILL_MARKS[edited].word,
-      message: `Nothing was changed. ${UNDO_EDITS[edited]} ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `${UNDO_EDITS[edited]} ${again}`,
     },
     "deployed-unverifiable": {
       label: REASON["deployed-unverifiable"],
-      message: `Nothing was changed. Delete the unverified copies in the target, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `Delete the unverified copies in the target, ${again}`,
       detail: COPIES_PREDATE_TRACKING,
     },
     "deployed-unreadable": {
       label: REASON["deployed-unreadable"],
-      message: `Nothing was changed. Make the deployed copy readable, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `Make the deployed copy readable, ${again}`,
       detail: "Its permissions or its shape blocked the check.",
     },
     "lockfile-malformed": {
       label: REASON["lockfile-malformed"],
-      message: `Nothing was changed. Repair or delete apm.lock.yaml in the target, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `Repair or delete apm.lock.yaml in the target, ${again}`,
       detail:
         "The file is present but doesn't parse, so the target's state is unknown.",
     },
-    "destination-symlinked": {
-      label: REASON["destination-symlinked"],
-      message: `Nothing was changed. ${unnamedLink(again)}`,
-    },
+    "destination-symlinked":
+      linked === undefined
+        ? {
+            label: REASON["destination-symlinked"],
+            wholeRun: NOTHING_CHANGED,
+            message: unnamedLink(again),
+          }
+        : linkedNotice(linked, NOTHING_CHANGED, again),
     "hand-made-skill-folder": handMadeNotice(
       operation.kind,
-      undefined,
-      "Nothing was changed.",
+      handMadeOf(error),
+      [],
+      NOTHING_CHANGED,
       again,
     ),
     "manifest-not-recognised": {
       label: REASON["manifest-not-recognised"],
-      message: `Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `Leave one dependency on the Harness with a skills list in apm.yml, ${again}`,
       detail: MANIFEST_OTHER_SHAPE,
     },
     "manifest-legacy-entry": {
       label: REASON["manifest-legacy-entry"],
-      message: `Nothing was changed. ${DELETE_PER_SKILL_DEPENDENCIES} ${again}`,
+      wholeRun: NOTHING_CHANGED,
+      message: `${DELETE_PER_SKILL_DEPENDENCIES} ${again}`,
       detail: PER_SKILL_DEPENDENCY,
     },
     "retry-incomplete": {
@@ -743,28 +783,12 @@ export function retryNotice(
   operation: RetriedOperation,
   mark: SkillMark | null,
 ): DeployStateNotice {
-  const copy = retryCopy(operation, mark);
+  const copy = retryCopy(error, operation, mark);
   if (error instanceof HttpError) {
     const requestShape = requestShapeNotice(error);
     if (requestShape) {
       const { level: _level, ...notice } = requestShape;
       return notice;
-    }
-    const linked = linkedOf(error);
-    if (error.code === "destination-symlinked" && linked !== undefined) {
-      return linkedNotice(
-        linked,
-        "Nothing was changed.",
-        `then select ${RETRY_LABELS[operation.kind]} again.`,
-      );
-    }
-    if (error.code === "hand-made-skill-folder") {
-      return handMadeNotice(
-        operation.kind,
-        handMadeOf(error),
-        "Nothing was changed.",
-        `then select ${RETRY_LABELS[operation.kind]} again.`,
-      );
     }
     if (Object.hasOwn(copy, error.code ?? "")) {
       // Object.hasOwn above proves the code is a key of the table.

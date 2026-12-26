@@ -203,29 +203,25 @@ export function BulkDeployRun({
           .map((primitive) => primitive.copy),
       ),
     );
+  const forced = forceDeploy.variables ? [forceDeploy.variables.name] : [];
   // The Report states the reinstall: its row moves to Deployed.
   const forceWrite = useWriteAction(forceDeploy, {
     screen,
     action: "deploy",
     subject: () => null,
     failure: (error) => ({
-      ...deployNotice(
-        error,
-        markOf(forceDeploy.variables ? [forceDeploy.variables.name] : []),
-      ),
+      ...deployNotice(error, markOf(forced), forced),
       level: "error" as const,
     }),
   });
+  const heldAgain = again.variables?.held.map((row) => row.name) ?? [];
   // The Report states the run again: held rows move to Deployed.
   const againWrite = useWriteAction(again, {
     screen,
     action: "deploy",
     subject: () => null,
     failure: (error) => ({
-      ...deployNotice(
-        error,
-        markOf(again.variables?.held.map((row) => row.name) ?? []),
-      ),
+      ...deployNotice(error, markOf(heldAgain), heldAgain),
       level: "error" as const,
     }),
   });
@@ -464,12 +460,7 @@ function bulkDeployReportGroups(input: {
       rows: view.failed.map((line) => ({
         name: line.names.join(", "),
         count: line.names.length,
-        notice: deployNoticeFor(
-          line.error,
-          line.linked,
-          line.handMade,
-          markOf(line.names),
-        ),
+        notice: deployNoticeFor(line, markOf(line.names)),
       })),
     },
     {

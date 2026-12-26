@@ -3,6 +3,9 @@ import { HttpError } from "../api/http";
 import type { NoticeCopy } from "../ui/notice";
 import { machine, phrase } from "../ui/phrase";
 import { LINKED_REASON } from "./reason-copy";
+import { wholeRunInMessage } from "./whole-run-in-message";
+
+export const NOTHING_WRITTEN = "Nothing was written.";
 
 const removeLink = (path: string, again: string) =>
   phrase`Run ${machine(`rm ${path}`)} and ${again}`;
@@ -29,7 +32,7 @@ export function withLinked(
   return error instanceof HttpError &&
     error.code === "destination-symlinked" &&
     linked !== undefined
-    ? linkedNotice(linked, outcome, again)
+    ? wholeRunInMessage(linkedNotice(linked, outcome, again))
     : notice;
 }
 
@@ -61,12 +64,14 @@ export function linkedNotice(
   return linked.kind === "tool-folder"
     ? {
         label: LINKED_REASON[linked.kind],
-        message: phrase`${outcome} ${replaceLink(linked.path, again)}`,
+        wholeRun: outcome,
+        message: replaceLink(linked.path, again),
         detail: TOOL_FOLDER_KEEPS_SKILLS,
       }
     : {
         label: LINKED_REASON[linked.kind],
-        message: phrase`${outcome} ${removeLink(linked.path, again)}`,
+        wholeRun: outcome,
+        message: removeLink(linked.path, again),
         detail: LINK_TARGET_SURVIVES,
       };
 }

@@ -154,8 +154,8 @@ export const PartialReport: Story = {
               count: 2,
               notice: {
                 label: "No GitHub access",
-                message:
-                  "Nothing was deployed. Set up GitHub access in git, then deploy again.",
+                wholeRun: "Nothing was deployed.",
+                message: "Set up GitHub access in git, then deploy again.",
                 detail: "GitHub refused the download.",
               },
             },

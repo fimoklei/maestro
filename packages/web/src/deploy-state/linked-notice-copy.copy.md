@@ -3,13 +3,15 @@
 ## Linked tool folder
 
 - Heading: Linked tool folder
-- Body: Nothing was written. Replace the link ~/.claude/skills with a real folder, then deploy again.
+- Whole run: Nothing was written.
+- Body: Replace the link ~/.claude/skills with a real folder, then deploy again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Linked skill folder
 
 - Heading: Linked skill folder
-- Body: Nothing was written. Run rm ~/.claude/skills/tdd and then deploy again.
+- Whole run: Nothing was written.
+- Body: Run rm ~/.claude/skills/tdd and then deploy again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Link not named

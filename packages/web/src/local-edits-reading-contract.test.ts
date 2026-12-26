@@ -188,7 +188,7 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
     ],
     [
       "deploy",
-      deployNotice(refusal("deployed-diverged-from-lock"), null),
+      deployNotice(refusal("deployed-diverged-from-lock"), null, []),
       { word: "Local edits", step: null },
     ],
     [
@@ -196,6 +196,7 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       deployNotice(
         refusal("deployed-diverged-from-lock"),
         SKILL_MARKS["edits-in-harness"],
+        [],
       ),
       { word: "Edits in your clone", step: null },
     ],
@@ -204,6 +205,7 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
       deployNotice(
         refusal("deployed-diverged-from-lock"),
         editedCopyMark(["edits-in-harness", "local-edits"]),
+        [],
       ),
       { word: "Local edits", step: null },
     ],
