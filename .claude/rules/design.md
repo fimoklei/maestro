@@ -115,10 +115,12 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
   a skill that stopped halfway beside a refused one, also when only "Written
   to" names it, and so does a row with its own action.
 - Give a dialog row its failure as `problem`; the row draws the inline Notice,
-  which announces nothing. Keep the row's action at the end of the row, outside
+  which announces nothing. A `DialogTable` row takes one too, drawn under it
+  across every column. Keep the row's action at the end of the row, outside
   the Notice. Never put a bar inside a row.
 - Give the inline Notice only to an item that can't run, was held back or
-  failed. A cost keeps its amber row.
+  failed, or to a skill check finding in Pending release. A cost keeps its
+  amber row.
 - Give a ✕ close control, `Close {heading}`, only to a notice at the top of
   the panel that states the outcome of the reader's own action. Give none to a
   notice that states a current condition, or to one in a dialog, a table row,

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
+import { plainText } from "../ui/phrase";
+import { FINDING_TEXT, skillChecksNotice } from "./dialog-copy";
 import { ReleaseDialog } from "./release-dialog";
 
 const chosenStep = () => screen.getByRole("radio", { checked: true });
@@ -351,6 +353,89 @@ describe("ReleaseDialog", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["broken has no SKILL.md.", "blank has an empty description."]);
+  });
+
+  it("states a finding under its skill where the table shows it, and the rest in the bar", () => {
+    renderReady({
+      findings: [
+        { skill: "tdd", problem: "empty-description" },
+        { skill: "broken", problem: "missing-manifest" },
+      ],
+    });
+
+    const under = screen.getByRole("row", {
+      name: "tdd Edit Ada",
+    }).nextElementSibling;
+    expect(under?.textContent).toBe(
+      `⚠Skill checks found issuestdd ${FINDING_TEXT["empty-description"]}`,
+    );
+    const advisory = screen.getByRole("status");
+    expect(advisory).toHaveTextContent(
+      plainText(skillChecksNotice("publish", []).message),
+    );
+    expect(
+      within(advisory)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([`broken ${FINDING_TEXT["missing-manifest"]}`]);
+  });
+
+  it("states a finding only on its row when the table shows every such skill", () => {
+    renderReady({
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps a skill's finding off a prompt with the same name", () => {
+    renderReady({
+      delta: [
+        {
+          type: "prompt",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Ada",
+        },
+      ],
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(
+      screen.getByRole("row", { name: "tdd Edit Ada" }).nextElementSibling,
+    ).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `tdd ${FINDING_TEXT["empty-description"]}`,
+    );
+  });
+
+  it("states a finding on the skill of two items that share a name", () => {
+    renderReady({
+      delta: [
+        {
+          type: "prompt",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Linus",
+        },
+        {
+          type: "skill",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Ada",
+        },
+      ],
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(
+      screen.getByRole("row", { name: "tdd Edit Linus" }).nextElementSibling,
+    ).toBe(screen.getByRole("row", { name: "tdd Edit Ada" }));
+    expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
   });
 
   it("shows no structural checks when every skill is sound", () => {

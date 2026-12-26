@@ -37,6 +37,7 @@ import {
   restoreBody,
   restoreTitle,
   rootSkillFileNotice,
+  skillCheckProblem,
   skillChecksNotice,
   unproposedNotice,
   WITHDRAW_CHECK_FAILED_NOTICE,
@@ -169,6 +170,10 @@ const CATALOGUE: readonly CopyExample[] = [
       skillChecksNotice(step, ["SKILL.md is over 500 lines."]),
     ],
   ),
+  [
+    "Skill check · Pending release row",
+    skillCheckProblem("tdd has an empty description."),
+  ],
   [
     "Release uses older versions · one item",
     inFlightNotice(["research"]) ?? "",
