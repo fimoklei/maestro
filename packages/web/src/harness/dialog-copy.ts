@@ -14,7 +14,7 @@ import {
   rereadLabel,
   WITHDRAW_PROPOSAL,
 } from "../ui/control-labels";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeContent, Problem } from "../ui/notice";
 import {
   type Copy,
   machine,
@@ -25,18 +25,26 @@ import {
 } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
 
+const SKILL_CHECKS_FOUND_ISSUES = "Skill checks found issues";
+
 // Reported, never blocking: the skill still ships or imports (#519).
 export const skillChecksNotice = (
   step: "import" | "update" | "publish",
   items: readonly Copy[],
 ): NoticeContent => ({
   level: "warning",
-  label: "Skill checks found issues",
+  label: SKILL_CHECKS_FOUND_ISSUES,
   message:
     step === "publish"
       ? "You can still publish the release."
       : `You can still ${step} the skill.`,
   items,
+});
+
+export const skillCheckProblem = (finding: Copy): Problem => ({
+  tone: "attention",
+  label: SKILL_CHECKS_FOUND_ISSUES,
+  message: finding,
 });
 
 // Reported, never blocking: the release ships what is merged.

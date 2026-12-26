@@ -297,6 +297,11 @@ Checking what GitHub holds…
 - Items:
   - SKILL.md is over 500 lines.
 
+## Skill check · Pending release row
+
+- Heading: Skill checks found issues
+- Body: tdd has an empty description.
+
 ## Release uses older versions · one item
 
 - Heading: Release uses older versions

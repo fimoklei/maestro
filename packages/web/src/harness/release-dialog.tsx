@@ -17,6 +17,7 @@ import {
   ROOT_SKILL_FILE,
   releaseDescription,
   rootSkillFileNotice,
+  skillCheckProblem,
   skillChecksNotice,
 } from "./dialog-copy";
 import { NOTHING_TO_RELEASE } from "./notice-copy";
@@ -147,6 +148,9 @@ export function ReleaseDialog({
   );
 }
 
+const findingSentence = (finding: ReleasePlan["findings"][number]) =>
+  phrase`${named(finding.skill)} ${FINDING_TEXT[finding.problem]}`;
+
 function PlanBelow({
   origin,
   plan,
@@ -156,9 +160,30 @@ function PlanBelow({
   plan: ReleasePlan;
   inFlight: readonly string[];
 }) {
+  const shownSkills = new Set(
+    plan.delta
+      .filter((movement) => movement.type === "skill")
+      .map((movement) => movement.name),
+  );
+  const onRows = plan.findings.filter(({ skill }) => shownSkills.has(skill));
+  const elsewhere = plan.findings.filter(
+    ({ skill }) => !shownSkills.has(skill),
+  );
   return (
     <>
-      {plan.delta.length === 0 ? null : <ReleaseDelta movements={plan.delta} />}
+      {plan.delta.length === 0 ? null : (
+        <ReleaseDelta
+          movements={plan.delta}
+          skillProblems={
+            new Map(
+              onRows.map((finding) => [
+                finding.skill,
+                skillCheckProblem(findingSentence(finding)),
+              ]),
+            )
+          }
+        />
+      )}
       <dl className="m-0 flex flex-wrap gap-x-panel gap-y-cell">
         <Fact label={ORIGIN_FACT} value={origin} title={origin} />
         <Fact
@@ -179,15 +204,9 @@ function PlanBelow({
       <Notice
         trigger="load"
         notice={
-          plan.findings.length === 0
+          elsewhere.length === 0
             ? null
-            : skillChecksNotice(
-                "publish",
-                plan.findings.map(
-                  (finding) =>
-                    phrase`${named(finding.skill)} ${FINDING_TEXT[finding.problem]}`,
-                ),
-              )
+            : skillChecksNotice("publish", elsewhere.map(findingSentence))
         }
       />
     </>
