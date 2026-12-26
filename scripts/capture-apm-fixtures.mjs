@@ -22,6 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { checkQuota, waitForReset } from "./github-quota.mjs";
+import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
 
 const THROTTLE_LINE = "GitHub API rate limit hit";
 
@@ -429,7 +430,7 @@ export function sandbox(root) {
   execFileSync("git", ["init", "-q"], { cwd: repo });
   const env = (columns) => ({
     ...baseEnv(),
-    HOME: home,
+    ...sandboxHomeEnv(home),
     GIT_TERMINAL_PROMPT: "0",
     ...(columns ? { COLUMNS: String(columns) } : {}),
   });

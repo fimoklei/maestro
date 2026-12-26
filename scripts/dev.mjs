@@ -17,6 +17,7 @@ import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { PID_FILE } from "./dev-stacks.mjs";
 import { fixtureRedirectEnv } from "./fixture-harness.mjs";
 import { pnpmHomeEnv } from "./lib/pnpm-home.mjs";
+import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
 import {
   describeForeignHolders,
   describeHeldPorts,
@@ -208,9 +209,9 @@ if (smoke) {
   wipeSandbox();
 
   env.MAESTRO_HOME = sandbox;
-  // apm reads its global location from HOME, so redirect HOME too, or a global
-  // deploy writes into the real ~/.apm.
-  env.HOME = join(sandbox, "home");
+  // apm reads its global location from HOME, on Windows USERPROFILE, so
+  // redirect both, or a global deploy writes into the real ~/.apm.
+  Object.assign(env, sandboxHomeEnv(join(sandbox, "home")));
   mkdirSync(env.HOME, { recursive: true });
   console.log(
     `[smoke] MAESTRO_HOME=${env.MAESTRO_HOME} HOME=${env.HOME} (isolated from real data)`,

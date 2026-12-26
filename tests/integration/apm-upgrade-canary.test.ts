@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { ApmCliDriver, type DeployTarget } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -45,7 +46,11 @@ describe.runIf(enabled)("real apm upgrade canary", () => {
       run: (_file, args, options) =>
         run(apm, args, {
           ...options,
-          env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: undefined },
+          env: {
+            ...process.env,
+            ...sandboxHomeEnv(home),
+            CLAUDE_CONFIG_DIR: undefined,
+          },
         }),
       prepareGlobalCwd: async () => {
         const cwd = join(home, ".apm-scratch");

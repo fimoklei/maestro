@@ -22,6 +22,7 @@ import {
   pushUnreleasedChange,
   releasesUpTo,
 } from "./fixture-harness.mjs";
+import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
 import { CLOSED_BY_OTHER } from "./smoke-closed-by-other.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
@@ -518,7 +519,7 @@ function seedingSteps(api, paths) {
   const token = githubToken();
   const apmEnv = {
     ...process.env,
-    HOME: paths.home,
+    ...sandboxHomeEnv(paths.home),
     ...fixtureRedirectEnv(paths.bare, process.env),
     ...(token ? { GITHUB_TOKEN: token } : {}),
   };

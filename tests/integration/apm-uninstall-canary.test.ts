@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { ApmCliDriver } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -45,7 +46,7 @@ describe.runIf(enabled)("real apm uninstall canary", () => {
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home },
+          env: { ...process.env, ...sandboxHomeEnv(home) },
         }),
     });
 
@@ -92,7 +93,10 @@ describe.runIf(enabled)("real apm uninstall canary", () => {
     // The driver classifies on apm's markers, not its exit code.
     const driver = new ApmCliDriver({
       run: (file, args, options) =>
-        run(file, args, { ...options, env: { ...process.env, HOME: home } }),
+        run(file, args, {
+          ...options,
+          env: { ...process.env, ...sandboxHomeEnv(home) },
+        }),
     });
 
     const removed = await driver.removeSkill({
@@ -129,7 +133,7 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home },
+          env: { ...process.env, ...sandboxHomeEnv(home) },
         }),
       prepareGlobalCwd: async () => {
         await mkdir(scratchCwd, { recursive: true });
@@ -182,7 +186,7 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
           ...options,
           env: {
             ...process.env,
-            HOME: home,
+            ...sandboxHomeEnv(home),
             ...env,
           },
         }),

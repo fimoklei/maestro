@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -72,7 +73,7 @@ async function apm(
 }
 
 function sandboxEnv(home: string): NodeJS.ProcessEnv {
-  return { ...process.env, HOME: home };
+  return { ...process.env, ...sandboxHomeEnv(home) };
 }
 
 async function seedHandmade(root: string): Promise<void> {

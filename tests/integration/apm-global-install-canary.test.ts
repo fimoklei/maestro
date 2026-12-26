@@ -19,6 +19,7 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lenientRealpath } from "../../packages/core/src/filesystem/lenient-realpath";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 import { nodeApp } from "../helpers/node-app";
 
 const run = promisify(execFile);
@@ -56,7 +57,7 @@ describe.runIf(enabled)("real apm global install canary", () => {
       await writeFile(marker, "");
     }
     const detected = await new ToolPresenceAdapter({
-      location: new DeployedLocation({ HOME: home }, lenientRealpath),
+      location: new DeployedLocation(sandboxHomeEnv(home), lenientRealpath),
     }).detectGlobalTools();
     expect(detected).toEqual(DEPLOY_TOOLS.map((tool) => tool.apmTarget));
 
@@ -67,7 +68,7 @@ describe.runIf(enabled)("real apm global install canary", () => {
       run: (file, args, options) =>
         run(file, args, {
           ...options,
-          env: { ...process.env, HOME: home },
+          env: { ...process.env, ...sandboxHomeEnv(home) },
         }),
       prepareGlobalCwd: async () => {
         await mkdir(scratchCwd, { recursive: true });
@@ -126,7 +127,7 @@ describe.runIf(enabled)(
       timeout: 120_000,
     }, async () => {
       const env = {
-        HOME: home,
+        ...sandboxHomeEnv(home),
         MAESTRO_HOME: join(home, ".maestro"),
         CLAUDE_CONFIG_DIR: join(home, ".claude-work"),
       };

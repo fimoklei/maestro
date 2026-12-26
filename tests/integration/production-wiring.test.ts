@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "@maestro/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 import { makeRepoDir } from "../helpers/repo-dir";
 
 // The default `app` must resolve MAESTRO_HOME per request, not at import
@@ -87,7 +88,8 @@ describe("production wiring", () => {
       "utf8",
     );
 
-    vi.stubEnv("HOME", home);
+    for (const [name, value] of Object.entries(sandboxHomeEnv(home)))
+      vi.stubEnv(name, value);
     vi.stubEnv("MAESTRO_HOME", maestroHome);
   });
 
