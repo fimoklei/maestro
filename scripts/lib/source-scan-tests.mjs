@@ -1,4 +1,4 @@
-const SCANS_SOURCE = /\breaddirSync\(/;
+const SCANS_SOURCE = /\b(?:readdirSync|sourceFileNames)\(/;
 const QUOTES = ['"', "'", "`"];
 const packageSrc = (path) => path.match(/^packages\/[^/]+\/src\//)?.[0];
 const namesPath = (text, path) =>

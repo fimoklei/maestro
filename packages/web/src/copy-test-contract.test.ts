@@ -1,13 +1,13 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFileNames } from "./source-file-names";
 
 const SRC = import.meta.dirname;
 
 const UNPINNED_YET: readonly string[] = [];
 
-const copyModules = readdirSync(SRC, { recursive: true, encoding: "utf8" })
-  .map((file) => file.split("\\").join("/"))
+const copyModules = sourceFileNames(SRC)
   .filter((file) => /-copy[^/]*\.ts$/.test(file) && !file.endsWith(".test.ts"))
   .sort();
 

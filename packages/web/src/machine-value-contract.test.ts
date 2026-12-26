@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFileNames } from "./source-file-names";
 
 const SRC = join(import.meta.dirname);
 
@@ -16,7 +17,7 @@ const NOT_A_MACHINE_VALUE: Record<string, string> = {
 };
 
 const productFiles = (): string[] =>
-  readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+  sourceFileNames(SRC).filter(
     (path) =>
       path.endsWith(".tsx") &&
       !path.endsWith(".test.tsx") &&

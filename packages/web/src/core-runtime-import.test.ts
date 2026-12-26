@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { sameCategoryName } from "@maestro/core/category-name";
 import { draftPrompt } from "@maestro/core/prompt-file";
 
@@ -38,9 +38,7 @@ const bareImportsOf = (subpath: string): string[] => {
     readFileSync(resolve(corePackageDir, "package.json"), "utf8"),
   ) as { exports: Record<string, string> };
   const entry = resolve(corePackageDir, manifest.exports[subpath] ?? "");
-  return [...runtimeImportGraph(entry)].filter(
-    (module) => !module.startsWith("/"),
-  );
+  return [...runtimeImportGraph(entry)].filter((module) => !isAbsolute(module));
 };
 
 describe("@maestro/core/prompt-file", () => {

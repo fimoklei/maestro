@@ -58,6 +58,7 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   (`packages/core/package.json` → `exports`) and add that subpath to
   `RUNTIME_CORE_SUBPATHS` in `tests/integration/web-core-import-boundary.ts`.
 - **Contract tests** in `packages/web/src/` check every feature module at once.
+  They list source files only through `source-file-names.ts`.
   A new dialog, table screen, named sentence or server code can fail one you
   did not touch:
   - `dialog-contract.test.tsx`: every dialog runs on `Dialog`; it reads each
