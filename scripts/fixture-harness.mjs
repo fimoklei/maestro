@@ -9,7 +9,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { devNull } from "node:os";
 import { dirname, join } from "node:path";
 import { appendGitConfig, NO_BACKGROUND_GIT } from "./lib/git-config-env.mjs";
 
@@ -31,10 +30,12 @@ export const FIXTURE_AUTHOR_EMAIL = "fixture@maestro.invalid";
 export const releasesUpTo = (release) =>
   FIXTURE_RELEASES.slice(0, FIXTURE_RELEASES.indexOf(release) + 1);
 
+const GIT_NULL_DEVICE = "/dev/null";
+
 // The operator's own git config (signing, hooks, default branch) must not
 // reach the fixture, or its commit ids would differ per machine.
 const FIXED_GIT_ENV = {
-  GIT_CONFIG_GLOBAL: devNull,
+  GIT_CONFIG_GLOBAL: GIT_NULL_DEVICE,
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "Maestro fixture",
   GIT_AUTHOR_EMAIL: FIXTURE_AUTHOR_EMAIL,
@@ -42,7 +43,11 @@ const FIXED_GIT_ENV = {
   GIT_COMMITTER_NAME: "Maestro fixture",
   GIT_COMMITTER_EMAIL: "fixture@maestro.invalid",
   GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z",
-  ...appendGitConfig({}, NO_BACKGROUND_GIT),
+  ...appendGitConfig({}, [
+    ...NO_BACKGROUND_GIT,
+    ["core.excludesFile", GIT_NULL_DEVICE],
+    ["core.attributesFile", GIT_NULL_DEVICE],
+  ]),
 };
 
 const git = (cwd, args) =>
