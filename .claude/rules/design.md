@@ -24,7 +24,7 @@ Never take design values (colour, size, spacing) from a flow screen; build from 
 - Include the visible label's words in the accessible name, in the same order
   and at the start. Name icon-only controls by their action and landmarks by
   their content. Review the name with the control or region it describes.
-- Give fields visible labels; hints supplement them. Show status meaning in
+- Give each field one visible label. Show status meaning in
   text as well as colour. Name link destinations in the link text.
 
 ## Design rules
@@ -60,6 +60,11 @@ width. A sentence about the choice sits under the cards in `meta`, gray 11.
   path, ref, hash or command. In running text, set it with
   `InlineMachineValue`, tinted `gray-12` at 8% so it shades any surface.
 - Make an action a button or link, never bold text.
+- Give each value its own element and space them in the layout: a heading and
+  its count, a path and its state. Never join them with a character (`·`, `|`,
+  `—`). The browser tab title is the exception.
+- Open a section with its heading alone: no small label above it, no number
+  before it.
 - Use colour only for status. Use blue only for focus, selection and links.
   Keep the primary action neutral (slate 12).
 - Put at most one coloured mark in a row.
@@ -117,7 +122,7 @@ Pick the form from this table. Add no other form, and no banner.
 |---|---|---|
 | Failure or warning about one control, row or region | `Notice` | After its cause. In a dialog: above the footer. In the detail pane: after the facts and paragraph, before the sub-list |
 | Screen-wide failure | `Notice` | Top of the panel content |
-| Field hint | One sentence in slate 11 `meta` | Between the label and the field |
+| Secondary explanation | Tooltip, reachable by keyboard. A consequence of the action stays visible text | The control it explains |
 | Field error | One `✕` line in red 11. A refusal with a heading and a cause is a `Notice` in the same slot | Under the field |
 | Information | `Notice` at `info` | In the region it describes |
 | Status of data | Badge in the row, mark in the pane | The row |
@@ -127,6 +132,7 @@ Pick the form from this table. Add no other form, and no banner.
 | Confirmation | Dialog, 560px | Top-aligned at 96px |
 | Outcome of a run in a dialog | Report in the dialog that ran the action, 560px, worst group first; the summary and the run's next step are the description | The dialog stays open |
 
+- Put only the label and the error of a field or checkbox on the page.
 - Show a field error on submit and clear it once the field is valid. Check a
   field that names a folder right after the pick.
 - Confirm only Remove, Delete, Unregister, Withdraw proposal, Withdraw from

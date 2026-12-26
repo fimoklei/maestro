@@ -40,32 +40,41 @@ Write copy one screen at a time, with every state of that screen in view.
 3. Write every text of every state from the term table. Write a sentence that
    holds a count as a whole sentence for zero, for one and for many, and check
    it with the longest realistic name.
-4. Run the **clarity pass** over every sentence, one at a time. A label,
+4. Run the **cut pass** over every text, hints and tooltips included. Name what
+   the reader would get wrong or couldn't decide without it.
+   - No answer: delete the text.
+   - Helpful but secondary: move it to a tooltip (`design.md`).
+   - A fact stated twice on the screen: keep it once, beside the action it
+     affects.
+   - What an action deletes, replaces or can't undo stays visible.
+
+   The pass is done when every text left has an answer. When you show the
+   screen to the operator, list each text the pass deleted or moved.
+5. Run the **clarity pass** over every sentence, one at a time. A label,
    heading, title and chip keep the form the Forms table gives.
    - Order the text: the one fact the reader needs now, then the step, then
      the context that changes their choice.
    - Give each sentence one idea. An aside inside a sentence becomes its own
      sentence; two sentences about the same thing become one.
-   - Say each idea once on the screen.
    - Open a sentence with the action or the thing that changes, then say what
      happens to it: `Withdrawing the proposal discards …`, `The skill in your
      clone stays as it is`.
    - Make the sentence as short as it gets with its meaning and its recovery
      step intact.
 
-   The pass is done when every sentence has been read against these five
+   The pass is done when every sentence has been read against these four
    lines. When you show the screen to the operator, give each sentence the
    pass changed with its text before the pass.
-5. Read each text aloud as the reader meets it: in its place on the screen,
+6. Read each text aloud as the reader meets it: in its place on the screen,
    with the texts around it. It reads as the short, plain English a
    well-made app prints, in whole sentences, and matches the Approved side of
    Calibration.
-6. Ask the three questions of the screen as a whole. Each text answers the
+7. Ask the three questions of the screen as a whole. Each text answers the
    one its job needs; the texts around it answer the rest.
    - Does the reader understand what this means?
    - Does the reader know what the action changes?
    - Does the reader know what is possible next?
-7. Check the whole screen against the term table: an action has the same verb
+8. Check the whole screen against the term table: an action has the same verb
    in its row name, its sentence, its button, its tooltip and its dialog.
 
 ## Principles
@@ -88,8 +97,8 @@ Write copy one screen at a time, with every state of that screen in view.
    to act or to choose.
 8. **Make an empty state a starting point.** Say what is missing and how to
    begin.
-9. **Keep what clarifies a choice or a consequence; cut the rest.** Use plain
-   words and the active voice.
+9. **Write plain, literal words in the active voice.** State what is true and
+   stop there: `A deploy takes the latest release.`, without `, not the …`.
 10. **Promise only what the product does.** An unknown cause, recovery or route
     stays out of the text and goes to the operator as an open question.
 11. **Keep text that already works.** Rewrite for understanding, consistency or
@@ -144,10 +153,10 @@ Write copy one screen at a time, with every state of that screen in view.
 | Status chip | The word `GLOSSARY.md` gives the reading. A new word is short, has no verb and enters `GLOSSARY.md` first | `Not yet proposed`, `Behind` |
 | Control label | Verb plus object, naming the result. One word where the row or dialog beside it names the object; the accessible name then carries the object. A control that acts on more than its own row says how far in words | `Create pull request`; `Copy` in the row `Copy Harness categories`; `Remove from all 3 targets` |
 | Row sentence | One or two sentences beside a row's control: what the control does, then what it leaves alone | `Copies the Harness categories into your list. Your list stays as it is when the Harness changes.` |
-| Blocked control | A button keeps its plain label, and its tooltip is one short command that says what to do first. Where a row sentence sits beside the button, that sentence says in this state what to do first; add no separate cause line (`design.md`). A menu item keeps its plain label and no cause | `Create pull request`, beside it `Add or copy at least one category before creating a pull request.`, tooltip `Add a category.` |
+| Blocked control | A button keeps its plain label and says once what to do first: in the row sentence where one sits beside the button, otherwise in its tooltip. A menu item keeps its plain label and no cause | `Create pull request`, beside it `Add or copy at least one category before creating a pull request.`; without a row sentence, tooltip `Add a category.` |
 | Group header meta | The fact, no routine read age | `Compared with the next release` |
 | Empty state | `No {things} yet`, then one short sentence that says how to begin. It names the first step, and leaves out a route that applies only under a condition | `Add a category or copy categories from the Harness.` |
-| Tooltip cause | A blocked button's tooltip and description: one short command that says what to do first, or the cause when the reader can do nothing. The detail belongs in the sentence beside the button | `Add a category.`; `Wait for pull request #46.` |
+| Tooltip cause | The tooltip and description of a blocked button without a row sentence: one short command that says what to do first, or the cause when the reader can do nothing | `Add a category.`; `Wait for pull request #46.` |
 | Dialog | Title and confirm button share a verb with the control that opens the dialog. A dialog that acts on a subject the reader already chose titles `{Verb} {name}`, or `{Verb} {object} for {name}` where the verb carries its own object; where the control label ends in a phrase, wrap the name inside it: `Withdraw {name} from release`. A dialog that asks the reader to choose the subject titles `{Verb} a {thing}`. Confirm button `{Verb} {thing}`. The body states what changes, then what stays. The description holds at most two sentences; what stays goes below the facts | `Delete {skill}` / `Delete skill`; `Withdraw proposal for {skill}` / `Withdraw proposal`; `Withdraw {skill} from release` / `Withdraw from release`; `Add a category` / `Add category`; `Your targets keep the skill until you update them.` |
 | Accessible name | Visible words first, in the same order (`design.md`) | `Skills table` |
 | Request-shape message | `Nothing was {done}. Reload the page, then {do it} again.` Its `detail` names the expected shape for a developer; never show it in the cockpit | see `packages/server/src/request-bodies.ts` |

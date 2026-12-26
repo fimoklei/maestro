@@ -1,0 +1,19 @@
+{
+  "packages/web/src/categories/categories-copy.ts": 1,
+  "packages/web/src/categories/category-count-links.tsx": 1,
+  "packages/web/src/categories/pull-request-copy.ts": 1,
+  "packages/web/src/deploy-state/deploy-state-copy.ts": 5,
+  "packages/web/src/deploy-state/import-local-edits-copy.ts": 7,
+  "packages/web/src/deploy-state/remove-ledger-rows.ts": 1,
+  "packages/web/src/deploy-state/remove-skill-dialog.tsx": 1,
+  "packages/web/src/deploy-state/written-to-copy.ts": 1,
+  "packages/web/src/harness/propose-batch-view.ts": 1,
+  "packages/web/src/skills/bulk-remove-dialog-view.ts": 1,
+  "packages/web/src/skills/bulk-remove-dialog.tsx": 2,
+  "packages/web/src/skills/bulk-remove-report-view.ts": 2,
+  "packages/web/src/skills/skills-copy.ts": 3,
+  "packages/web/src/ui/dialog-group-heading.tsx": 2,
+  "packages/web/src/ui/freshness.ts": 2,
+  "packages/web/src/ui/report.tsx": 1,
+  "packages/web/src/ui/selection-bar.tsx": 1
+}
