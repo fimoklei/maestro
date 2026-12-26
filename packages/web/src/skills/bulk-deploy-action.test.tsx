@@ -7,6 +7,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
+import { deployNoticeFor } from "../deploy-state/notice-copy";
 import {
   chooseDeployTarget,
   expectDescription,
@@ -15,6 +16,7 @@ import {
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { ToastHost } from "../ui/toast";
 import { ScreenWritesContext } from "../ui/use-write-action";
 import { BulkDeployAction } from "./bulk-deploy-action";
@@ -252,21 +254,56 @@ describe("BulkDeployAction", () => {
 
     expect(row("grill")).toHaveTextContent(
       "Pinned per skill" +
-        "Nothing was deployed. Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release." +
+        "Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release." +
         "This target holds skills from separate deployments.",
     );
     expect(within(row("grill")).queryByRole("button")).toBeNull();
     expect(row("research")).toHaveTextContent(
       "No supported tool" +
-        "Nothing was deployed. Install Claude Code or Codex, then deploy again." +
+        "Install Claude Code or Codex, then deploy again." +
         "A global deploy puts skills into Claude Code or Codex.",
     );
     // #748: the exact rm, not "delete the linked folder".
     expect(row("tdd")).toHaveTextContent(
       "Linked skill folder" +
-        "Nothing was written. Run rm /Users/dev/.claude/skills/tdd and then deploy again." +
+        "Run rm /Users/dev/.claude/skills/tdd and then deploy again." +
         "Deleting the link doesn't delete the folder it points to.",
     );
+  });
+
+  it("never says that nothing was deployed when one skill of six meets a hand-made skill folder", async () => {
+    const landed = ["grill", "research", "review", "caveman", "docs"];
+    const refused = {
+      error: "hand-made-skill-folder" as const,
+      names: ["tdd"],
+      handMade: ["/Users/dev/.claude/skills/tdd"],
+    };
+    stubReads({
+      target: { kind: "global" },
+      deployed: landed.map((name) => ({ name, version: "v1.0.0" })),
+      attention: [],
+      failed: [refused],
+    } satisfies BulkDeployReport);
+    renderWithQuery(
+      <BulkDeployAction
+        stagedNames={[...landed, "tdd"]}
+        repos={[]}
+        registryReady
+        onSelectionSpent={() => {}}
+      />,
+    );
+
+    const dialog = await deploy();
+    expect(await findReportSummary(dialog)).toHaveTextContent(
+      "Deployed 5 of 6 skills to Global",
+    );
+
+    const { label, message, detail } = deployNoticeFor(refused, null);
+    const [row] = within(dialog).getAllByRole("listitem");
+    expect(row).toHaveTextContent(
+      `tdd${label}${plainText(message)}${plainText(detail ?? "")}`,
+    );
+    expect(dialog).not.toHaveTextContent(/Nothing was/);
   });
 
   it("names in a held row the skill whose copy its Deploy again replaces", async () => {
@@ -449,7 +486,7 @@ describe("BulkDeployAction", () => {
     expect(region.at(-1)).toBe("");
   });
 
-  it("states a refused reinstall in the dialog, from the deploy notice table", async () => {
+  it("states a refused reinstall in the dialog, with the sentence that nothing was deployed", async () => {
     stubReads({
       target: { kind: "global" },
       deployed: [],
@@ -464,11 +501,15 @@ describe("BulkDeployAction", () => {
       failed: [],
     });
     const reads = fetch;
+    const refusal = {
+      error: "hand-made-skill-folder" as const,
+      handMade: ["/Users/dev/.claude/skills/review"],
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
         String(input) === "/api/deploy"
-          ? jsonResponse({ error: "deploy-in-progress" }, 409)
+          ? jsonResponse(refusal, 409)
           : reads(input, init),
       ),
     );
@@ -488,8 +529,13 @@ describe("BulkDeployAction", () => {
       }),
     );
 
+    const { label, wholeRun, message, detail } = deployNoticeFor(
+      { ...refusal, names: ["review"] },
+      null,
+    );
+    expect(wholeRun).toMatch(/^Nothing was/);
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Target busy",
+      `${label}${wholeRun} ${plainText(message)}${plainText(detail ?? "")}`,
     );
     expect(
       within(dialog).getByRole("region", { name: /^Attention/ }),

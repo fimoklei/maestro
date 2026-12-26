@@ -49,7 +49,7 @@
   "packages/web/src/shell/harness-categories-signal.test.tsx": 3,
   "packages/web/src/shell/sidebar-counters.test.tsx": 4,
   "packages/web/src/shell/sidebar.test.tsx": 10,
-  "packages/web/src/skills/bulk-deploy-action.test.tsx": 24,
+  "packages/web/src/skills/bulk-deploy-action.test.tsx": 23,
   "packages/web/src/skills/bulk-deploy-held.test.tsx": 1,
   "packages/web/src/skills/bulk-deploy-update-entrance.test.tsx": 6,
   "packages/web/src/skills/bulk-deploy-written-to.test.tsx": 3,

@@ -12,9 +12,16 @@ export type CopyExample = readonly [
 const isNotice = (shown: CopyExample[1]): shown is CatalogueNotice =>
   typeof shown === "object" && "label" in shown;
 
-const renderNotice = ({ label, message, detail, items }: CatalogueNotice) =>
+const renderNotice = ({
+  label,
+  wholeRun,
+  message,
+  detail,
+  items,
+}: CatalogueNotice) =>
   [
     `- Heading: ${label}`,
+    ...(wholeRun === undefined ? [] : [`- Whole run: ${wholeRun}`]),
     `- Body: ${plainText(message)}`,
     ...(detail === undefined ? [] : [`- Detail: ${plainText(detail)}`]),
     ...(items === undefined || items.length === 0

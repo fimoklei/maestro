@@ -47,7 +47,7 @@ const refusal = (code: string) => new HttpError(422, "unused", code);
 function noticeLabels(code: string): string[] {
   const error = refusal(code);
   const labels = [
-    deployNotice(error, null).label,
+    deployNotice(error, null, []).label,
     updatePreviewNotice(error).label,
     updateNotice(error).label,
     ...[null, 45].map(

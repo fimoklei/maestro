@@ -27,6 +27,7 @@ export type NoticeAction = {
 /** A notice's words, without the level its render site picks. */
 export type NoticeCopy = {
   label: string;
+  wholeRun?: string;
   message: Copy;
   /** Why this happened, or the alternative recovery; never a second problem. */
   detail?: Copy;
@@ -97,7 +98,7 @@ export function Notice({
     return <div id={id} aria-live="polite" className="sr-only" />;
   }
 
-  const { level, label, message, detail, items, action } = notice;
+  const { level, label, wholeRun, message, detail, items, action } = notice;
   const assertive =
     (level === "warning" || level === "error") && trigger === "user-action";
   const glyph = glyphs[level];
@@ -130,6 +131,9 @@ export function Notice({
         <span
           className={`font-ui text-meta ${variant === "inline" ? "text-gray-11" : "text-gray-12"}`}
         >
+          {wholeRun === undefined || variant === "inline"
+            ? null
+            : `${wholeRun} `}
           <PhraseText copy={message} />
         </span>
         {items === undefined || items.length === 0 ? null : (
