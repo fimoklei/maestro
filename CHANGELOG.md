@@ -6,7 +6,7 @@
 - **Made Maestro work on Windows.** You can connect or create a Harness, register repositories and import skills and prompts. Deploy, Update and Remove work on Windows too, also when Claude Code's skills folder sits outside your home folder. (#2302, #2311, #2312, #2313)
 - **Extended the supported APM versions to 0.40.3.** Maestro works with APM 0.39.1 to 0.40.3. (#2264)
 - **Put the worst targets first in the Status hover card.** The card on Skills opens with the skill's state and next step. The detail pane lists targets in the same order. (#2271)
-- **Added motion in more places.** Dialogs and tooltips fade in, an empty table slides in, and menu buttons respond when you press them. Motion stays off when your system asks for reduced motion. (#2255)
+- **Added motion in more places.** Dialogs, tooltips and the message in an empty table fade in, and menu buttons respond when you press them. Motion stays off when your system asks for reduced motion. (#2255)
 
 ### Bug Fixes
 - **Stopped calling untouched skills edited on Windows.** Git for Windows can change the line endings of files it checks out. Maestro showed those copies as Local edits and offered to import them. Update and Remove no longer ask about a copy that differs only in its line endings. (#2329, #2334)
