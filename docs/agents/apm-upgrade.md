@@ -73,8 +73,8 @@ hypotheses, not facts.
    ```
 4. **Rewrite `docs/apm-behavior.md` section by section.** Replace each
    section's content with what the new version does. Bump the version in
-   `apm-range.json`, the one place it is written: `ceiling` after step 2,
-   `sourceRead` after step 3. Raise `floor` only in its own reviewed pull
+   `apm-range.json`: `ceiling` after step 2, `sourceRead` after step 3. Set
+   the same range in `README.md`. Raise `floor` only in its own reviewed pull
    request. Never append version deltas — `git log` on the file
    is the changelog. A claim that no longer holds is rewritten, not
    annotated.

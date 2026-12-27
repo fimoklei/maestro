@@ -10,7 +10,7 @@ type PullCommit = {
   committer?: { login: string } | null;
 };
 
-type BotScope = { email: string; paths: string[] };
+type BotScope = { email: string; paths: string[]; readmeRange: boolean };
 
 export function forgedCommits(
   botEmails: string[],
@@ -28,6 +28,9 @@ export function strayCommits(
   scopes: BotScope[],
   commits: PullCommit[],
   filesOf: (sha: string) => string[],
+  movesOnlyRange: (sha: string) => boolean,
 ): string[];
 
 export function commitFiles(pages: unknown): string[];
+
+export function movesOnlyReadmeRange(pages: unknown): boolean;

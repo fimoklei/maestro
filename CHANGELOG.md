@@ -3,25 +3,25 @@
 ## v0.1.6 — 2026-12-27
 
 ### New Features
-- **Made Maestro work on Windows.** You can connect or create a Harness, register repositories and import skills and prompts. Deploy, Update and Remove work on Windows too, also when Claude Code's skills folder sits outside your home folder. (#2302, #2311, #2312, #2313)
+- **Made Maestro work on Windows.** You can connect or create a Harness, register repositories and import skills and prompts. Deploy, Update and Remove work on Windows too, also when Claude Code's skills folder sits outside your home folder. (#2328)
 - **Extended the supported APM versions to 0.40.3.** Maestro works with APM 0.39.1 to 0.40.3. (#2264)
-- **Put the worst targets first in the Status hover card.** The card on Skills opens with the skill's state and next step. The detail pane lists targets in the same order. (#2271)
-- **Added motion in more places.** Dialogs, tooltips and the message in an empty table fade in, and menu buttons respond when you press them. Motion stays off when your system asks for reduced motion. (#2255)
+- **Put the worst targets first in the Status hover card.** The card on Skills opens with the skill's state and next step. The detail pane lists targets in the same order. (#2273)
+- **Added motion in more places.** Dialogs, tooltips and the message in an empty table fade in, and menu buttons respond when you press them. Motion stays off when your system asks for reduced motion. (#2260)
+
+### Improvements
+- **Read the Harness with fewer git commands.** (#2328)
 
 ### Bug Fixes
-- **Stopped calling untouched skills edited on Windows.** Git for Windows can change the line endings of files it checks out. Maestro showed those copies as Local edits and offered to import them. Update and Remove no longer ask about a copy that differs only in its line endings. (#2329, #2334)
-- **Compared imported skills byte for byte.** Import could miss a small change in a file that isn't text, such as an image. (#2329)
-- **Read the home folder APM uses on Windows.** Maestro could look in another folder, and then showed deployed skills as missing. (#2332)
-- **Kept the Windows folder chooser in front of the browser.** (#2277)
-- **Made saving safer on Windows.** Two saves of the same file at once no longer fail, and Maestro refuses to copy a skill file through a link. (#2330, #2331)
-- **Showed whole values at the top of each table screen.** A narrow window cut counts and versions, so 31 skills could read as 3. A value that doesn't fit now leaves as a whole. (#2268)
-- **Kept the detail pane inside the window.** A long skill name pushed its buttons out of view. The name is now shortened, and a tooltip shows it whole. (#2269)
-- **Gave the selection bar even buttons and two tidy rows on a narrow window.** (#2270)
-- **Counted edited copies in the Behind fact on Skills.** (#2271)
-- **Read the Harness with fewer git commands.** (#2319)
-
-### Setup
-- **Replaced Corepack with npm for installing pnpm.** Run `npm install --global pnpm`. The start script asks for pnpm 10 or newer. (#2320)
+- **Stopped calling untouched skills edited on Windows.** Git for Windows can change the line endings of files it checks out. Maestro showed those copies as Local edits and offered to import them. Update and Remove no longer ask about a copy that differs only in its line endings. (#2328)
+- **Compared imported skills byte for byte.** Import could miss a small change in a file that isn't text, such as an image. (#2328)
+- **Read the home folder APM uses on Windows.** Maestro could look in another folder, and then showed deployed skills as missing. (#2328)
+- **Kept the Windows folder chooser in front of the browser.** (#2280)
+- **Made saving safer on Windows.** Two saves of the same file at once no longer fail, and Maestro refuses to copy a skill file through a link. (#2328)
+- **Showed whole values at the top of each table screen.** A narrow window cut counts and versions, so 31 skills could read as 3. A value that doesn't fit now leaves as a whole. (#2273)
+- **Kept the detail pane inside the window.** A long skill name pushed its buttons out of view. The name is now shortened, and a tooltip shows it whole. (#2273)
+- **Gave the selection bar even buttons and two tidy rows on a narrow window.** (#2273)
+- **Counted edited copies in the Behind fact on Skills.** (#2273)
+- **Replaced Corepack with npm for installing pnpm.** Node 25 and newer no longer include Corepack. Run `npm install --global pnpm`. The start script asks for pnpm 10 or newer. (#2328)
 
 ## v0.1.5 — 2026-12-18
 

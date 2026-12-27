@@ -57,3 +57,35 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  report:
+    needs: [windows, macos]
+    if: always() && github.ref == 'refs/heads/main' && (needs.windows.result != 'success' || needs.macos.result != 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          node-version-file: false
+          install: false
+
+      - name: Install the script dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Open or update the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATOR: fimoklei
+        run: node scripts/full-suite-alert.mjs

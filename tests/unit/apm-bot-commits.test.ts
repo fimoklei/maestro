@@ -3,6 +3,7 @@ import {
   commitFiles,
   forgedCommits,
   incompleteList,
+  movesOnlyReadmeRange,
   pullCommits,
   strayCommits,
 } from "../../scripts/apm-bot-commits.mjs";
@@ -134,8 +135,8 @@ describe("incompleteList", () => {
 
 describe("strayCommits", () => {
   const scopes = [
-    { email: FIXTURES_BOT, paths: ["tests/fixtures/"] },
-    { email: RENOVATE, paths: ["apm-range.json"] },
+    { email: FIXTURES_BOT, paths: ["tests/fixtures/"], readmeRange: false },
+    { email: RENOVATE, paths: ["apm-range.json"], readmeRange: true },
   ];
   const by = (sha: string, author: string) =>
     commit(sha, author, webFlow, signed);
@@ -144,12 +145,49 @@ describe("strayCommits", () => {
     (sha: string): string[] =>
       files[sha] ?? [];
 
+  const never = () => false;
+  const always = () => true;
+
+  it("trusts Renovate's commit that also moves the apm range in the readme", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("i9", RENOVATE)],
+        changed({ i9: ["apm-range.json", "README.md"] }),
+        always,
+      ),
+    ).toEqual([]);
+  });
+
+  it("names a Renovate commit that changes anything else in the readme", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("j1", RENOVATE)],
+        changed({ j1: ["apm-range.json", "README.md"] }),
+        never,
+      ),
+    ).toEqual(["j1"]);
+  });
+
+  it("names a fixtures bot commit that touches the readme, whatever it changes", () => {
+    expect(
+      strayCommits(
+        scopes,
+        [by("k2", FIXTURES_BOT)],
+        changed({ k2: ["README.md"] }),
+        always,
+      ),
+    ).toEqual(["k2"]);
+  });
+
   it("trusts a fixtures bot commit that changes only fixtures", () => {
     expect(
       strayCommits(
         scopes,
         [by("a1", FIXTURES_BOT)],
         changed({ a1: ["tests/fixtures/apm/0.39.1/install.json"] }),
+        never,
       ),
     ).toEqual([]);
   });
@@ -160,6 +198,7 @@ describe("strayCommits", () => {
         scopes,
         [by("b2", RENOVATE)],
         changed({ b2: ["apm-range.json"] }),
+        never,
       ),
     ).toEqual([]);
   });
@@ -170,6 +209,7 @@ describe("strayCommits", () => {
         scopes,
         [by("c3", FIXTURES_BOT)],
         changed({ c3: ["tests/fixtures/a.json", "scripts/apm-gate.mjs"] }),
+        never,
       ),
     ).toEqual(["c3"]);
   });
@@ -180,6 +220,7 @@ describe("strayCommits", () => {
         scopes,
         [by("d4", RENOVATE)],
         changed({ d4: ["apm-range.json", "renovate.json"] }),
+        never,
       ),
     ).toEqual(["d4"]);
   });
@@ -190,6 +231,7 @@ describe("strayCommits", () => {
         scopes,
         [by("e5", FIXTURES_BOT)],
         changed({ e5: ["apm-range.json"] }),
+        never,
       ),
     ).toEqual(["e5"]);
   });
@@ -202,7 +244,7 @@ describe("strayCommits", () => {
       signed,
     );
     expect(
-      strayCommits(scopes, [both], changed({ f6: ["apm-range.json"] })),
+      strayCommits(scopes, [both], changed({ f6: ["apm-range.json"] }), never),
     ).toEqual(["f6"]);
   });
 
@@ -212,6 +254,7 @@ describe("strayCommits", () => {
         scopes,
         [by("g7", FIXTURES_BOT)],
         changed({ g7: ["tests/fixtures-evil/a.json"] }),
+        never,
       ),
     ).toEqual(["g7"]);
   });
@@ -226,8 +269,48 @@ describe("strayCommits", () => {
         scopes,
         [commit("h8", "agent@example.com", agent, signed)],
         unread,
+        never,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("movesOnlyReadmeRange", () => {
+  const line = (floor: string, ceiling: string, tail = "The script warns.") =>
+    `- APM ${floor} to ${ceiling}. ${tail}`;
+  const was = line("0.39.1", "0.40.3");
+  const readme = (patch: string | undefined, more = {}) => [
+    { files: [{ filename: "README.md", status: "modified", patch, ...more }] },
+  ];
+  const patch = (...lines: string[]) =>
+    ["@@ -1,3 +1,3 @@", " - macOS", ...lines, " - git"].join("\n");
+  const bump = patch(`-${was}`, `+${line("0.39.1", "0.41.0")}`);
+
+  it("accepts a readme whose one change is the newest supported apm", () => {
+    expect(movesOnlyReadmeRange(readme(bump))).toBe(true);
+  });
+
+  it.each([
+    ["the oldest supported apm", [`-${was}`, `+${line("0.40.0", "0.41.0")}`]],
+    [
+      "the words after the range",
+      [`-${was}`, `+${line("0.39.1", "0.41.0", "Run this.")}`],
+    ],
+    ["a line beside it", [`-${was}`, `+${line("0.39.1", "0.41.0")}`, "+new"]],
+    ["another line", ["-curl a", "+curl b"]],
+    ["the range only by removing it", [`-${was}`]],
+  ])("refuses a readme that changes %s", (_, lines) => {
+    expect(movesOnlyReadmeRange(readme(patch(...lines)))).toBe(false);
+  });
+
+  it("refuses a readme whose patch GitHub leaves out", () => {
+    expect(movesOnlyReadmeRange(readme(undefined))).toBe(false);
+  });
+
+  it("refuses another file moved over the readme", () => {
+    expect(
+      movesOnlyReadmeRange(readme(bump, { previous_filename: "a.md" })),
+    ).toBe(false);
   });
 });
 

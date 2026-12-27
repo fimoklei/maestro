@@ -6,6 +6,7 @@ import {
   evidenceMarkdown,
   keepsCaptures,
   keepsRange,
+  keepsReadme,
   openApmIssues,
   pullBody,
   withCeiling,
@@ -49,6 +50,7 @@ describe("adaptChanges", () => {
       file("100644", "A", "packages/core/src/deploy/new-marker.ts"),
       file("100644", "M", "LEARNINGS.md"),
       file("100644", "M", "apm-range.json"),
+      file("100644", "M", "README.md"),
       ":100644 000000 1111111 0000000 D\ttests/fixtures/apm-old.txt",
       "",
     ].join("\n");
@@ -60,6 +62,7 @@ describe("adaptChanges", () => {
         "packages/core/src/deploy/new-marker.ts",
         "LEARNINGS.md",
         "apm-range.json",
+        "README.md",
       ].map((path) => ({ path, contents: read(path) })),
       deletions: [{ path: "tests/fixtures/apm-old.txt" }],
     });
@@ -125,6 +128,26 @@ describe("keepsRange", () => {
   ])("refuses a move of %s", (_, after) => {
     expect(() => keepsRange(main, after, "0.40.0")).toThrow(
       "the apm agent may move only sourceRead",
+    );
+  });
+});
+
+describe("keepsReadme", () => {
+  const range = { floor: "0.39.1", ceiling: "0.41.0" };
+  const main = "# Maestro\n- APM 0.39.1 to 0.40.3.\n";
+
+  it("accepts the readme with the raised range", () => {
+    expect(() =>
+      keepsReadme(main, "# Maestro\n- APM 0.39.1 to 0.41.0.\n", range),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ["the old range", main],
+    ["another change beside the range", "# Other\n- APM 0.39.1 to 0.41.0.\n"],
+  ])("refuses a readme with %s", (_, after) => {
+    expect(() => keepsReadme(main, after, range)).toThrow(
+      "README.md may change only its apm range",
     );
   });
 });

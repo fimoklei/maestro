@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { committedOid } from "./apm-fixture-commit.mjs";
+import { readApmRange, withReadmeRange } from "./apm-range.mjs";
 import {
   caseNames,
   exitChanges,
@@ -42,7 +43,8 @@ const MAY_CHANGE_DIRS = [
   "packages/core/src/",
   "packages/server/src/",
 ];
-const MAY_CHANGE_FILES = ["LEARNINGS.md", "apm-range.json"];
+const ROOT_README = "README.md";
+const MAY_CHANGE_FILES = ["LEARNINGS.md", "apm-range.json", ROOT_README];
 
 const mayChange = (path) =>
   posix.normalize(path) === path &&
@@ -87,6 +89,11 @@ export function keepsRange(main, after, version) {
   const [was, is] = [main, after].map(rangeOf);
   if (was.floor !== is.floor || is.ceiling !== version)
     throw new Error("the apm agent may move only sourceRead");
+}
+
+export function keepsReadme(main, after, range) {
+  if (after !== withReadmeRange(main, range))
+    throw new Error("README.md may change only its apm range");
 }
 
 export function keepsCaptures(fixtures, capture) {
@@ -312,6 +319,11 @@ function prepare(verdictPath, capturesDir, workRoot, evidencePath) {
     range,
     withCeiling(readFileSync(range, "utf8"), required("VERSION")),
   );
+  const rootReadme = join(work, ROOT_README);
+  writeFileSync(
+    rootReadme,
+    withReadmeRange(readFileSync(rootReadme, "utf8"), readApmRange(work)),
+  );
   const verdict = shaped(
     Verdict,
     JSON.parse(readFileSync(verdictPath, "utf8")),
@@ -399,6 +411,11 @@ function open(workRoot, summaryPath, capturesDir) {
     git(["show", `${mainSha}:apm-range.json`]),
     readFileSync(join(work, "apm-range.json"), "utf8"),
     version,
+  );
+  keepsReadme(
+    git(["show", `${mainSha}:${ROOT_README}`]),
+    readFileSync(join(work, ROOT_README), "utf8"),
+    readApmRange(work),
   );
   const changes = adaptChanges(
     git(["diff", "--cached", "--raw", "--no-renames", "--no-abbrev"]),

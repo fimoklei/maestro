@@ -40,6 +40,15 @@
       "matchStrings": ["\"ceiling\": \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "apm-cli",
       "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": [
+        "\\bAPM \\d+\\.\\d+\\.\\d+ to (?<currentValue>\\d+\\.\\d+\\.\\d+)\\."
+      ],
+      "depNameTemplate": "apm-cli",
+      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [
@@ -138,8 +147,8 @@
       "automergeStrategy": "squash",
       "rebaseWhen": "behind-base-branch",
       "prBodyNotes": [
-        "**apm bump.** This raises the ceiling of the supported apm range in `apm-range.json` to a new apm release; the floor stays where the operator set it. Spec: #1993.",
-        "Merge policy: Renovate squash-merges this pull request itself once both apm legs return `merge` and `verify` is green on the newest `main` (ADR-0017's one exception). A held bump (label `held-apm-bump`) starts the apm agent (ADR-0017), which opens one pull request that adapts Maestro to this release: merge that one, or close both to skip the release. A bump that carries a commit by anyone but Renovate or the fixtures bot is never merged by Renovate; the operator merges it. A commit that claims either bot's email fails `verify` when GitHub did not sign it or when it changes a file outside that bot's paths (`apm-range.json` for Renovate, `tests/fixtures/` for the fixtures bot)."
+        "**apm bump.** This raises the ceiling of the supported apm range in `apm-range.json` and `README.md` to a new apm release; the floor stays where the operator set it. Spec: #1993.",
+        "Merge policy: Renovate squash-merges this pull request itself once both apm legs return `merge` and `verify` is green on the newest `main` (ADR-0017's one exception). A held bump (label `held-apm-bump`) starts the apm agent (ADR-0017), which opens one pull request that adapts Maestro to this release: merge that one, or close both to skip the release. A bump that carries a commit by anyone but Renovate or the fixtures bot is never merged by Renovate; the operator merges it. A commit that claims either bot's email fails `verify` when GitHub did not sign it or when it changes a file outside that bot's paths (`apm-range.json` and the range in `README.md` for Renovate, `tests/fixtures/` for the fixtures bot)."
       ]
     }
   ]

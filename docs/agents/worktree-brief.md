@@ -20,6 +20,11 @@ auto-loaded rule files, and it may not start on the branch you build on.
   `pnpm verify`: CI runs the full suite on the pull request.
 - `pnpm test:affected` leaves out the git lane. After a change to code that runs
   git or to a file in `tests/git/`, run the matching git test files by name.
+- Start a command that may take over 30 seconds with `run_in_background`, go on
+  with other work, and end your turn when nothing is left: you are woken when it
+  exits. Never wait in the foreground with `sleep` or an `until` loop.
+- Calls in one message can run one after another: a slow call holds up those
+  behind it.
 - Run one plain command per call. The isolation guard refuses `&&` and `;`
   chains, `$VAR`, `eval`, heredocs and `python3 -`.
 - `cd` only to an absolute path.

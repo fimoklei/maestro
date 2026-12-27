@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readApmRange } from "../../scripts/apm-range.mjs";
 
 type Rule = Record<string, unknown> & {
   matchManagers?: string[];
@@ -12,6 +13,11 @@ type Rule = Record<string, unknown> & {
 
 const config = JSON.parse(readFileSync("renovate.json", "utf8")) as Rule & {
   packageRules: Rule[];
+  customManagers: {
+    managerFilePatterns: string[];
+    matchStrings: string[];
+    depNameTemplate: string;
+  }[];
   lockFileMaintenance: Rule;
   vulnerabilityAlerts: Rule;
 };
@@ -39,6 +45,25 @@ describe("the Renovate config", () => {
       automergeStrategy: "squash",
       rebaseWhen: "behind-base-branch",
     });
+  });
+
+  it("raises the newest supported apm in the range file and the readme, in one bump", () => {
+    const { ceiling } = readApmRange(".");
+    const read = config.customManagers.map((manager) => {
+      const [file = ""] = ["apm-range.json", "README.md"].filter((path) =>
+        manager.managerFilePatterns.some((pattern) =>
+          new RegExp(pattern.slice(1, -1)).test(path),
+        ),
+      );
+      const [found] = manager.matchStrings.flatMap((each) => [
+        ...readFileSync(file, "utf8").matchAll(new RegExp(each, "g")),
+      ]);
+      return [manager.depNameTemplate, file, found?.groups?.currentValue];
+    });
+    expect(read).toEqual([
+      ["apm-cli", "apm-range.json", ceiling],
+      ["apm-cli", "README.md", ceiling],
+    ]);
   });
 
   it("tells the apm bump that Renovate merges it, and every other pull request that auto-merge is off", () => {
