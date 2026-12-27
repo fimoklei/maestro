@@ -10,7 +10,7 @@ const LACKED_BY = {
 
 type SystemFeature = keyof typeof LACKED_BY;
 
-export const systemHas = (feature: SystemFeature): boolean =>
+const systemHas = (feature: SystemFeature): boolean =>
   !(LACKED_BY[feature] as NodeJS.Platform[]).includes(process.platform);
 
 export const needs = (context: TestContext, feature: SystemFeature): void =>

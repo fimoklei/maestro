@@ -12,14 +12,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeApp } from "../helpers/node-app";
 import { realForm } from "../helpers/real-form";
-import { systemHas } from "../helpers/system-lacks";
+import { needs } from "../helpers/system-lacks";
 
-const HOSTILE_NAMES = [
-  "it's; $(calc)",
-  ...(systemHas("double quotes in a folder name")
-    ? [`it's "quoted"; $(calc)`]
-    : []),
-];
+const HOSTILE_NAMES = ["it's; $(calc)", `it's "quoted"; $(calc)`];
 
 // The helper is a fake runner, so no real chooser ever opens.
 describe("folder chooser HTTP route", () => {
@@ -108,9 +103,10 @@ describe("folder chooser HTTP route", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it.each(HOSTILE_NAMES)(
+  it.for(HOSTILE_NAMES)(
     "starts the helper by absolute path with a constant script and the start folder as data: %s",
-    async (name) => {
+    async (name, context) => {
+      if (name.includes('"')) needs(context, "double quotes in a folder name");
       const start = `${home}/${name}`;
       await mkdir(start);
       const first = fakeRunner({});
@@ -267,9 +263,11 @@ describe("folder chooser HTTP route", () => {
       ]);
     });
 
-    it.each(HOSTILE_NAMES)(
+    it.for(HOSTILE_NAMES)(
       "starts Windows PowerShell by absolute path with a constant script and the start folder in the environment: %s",
-      async (name) => {
+      async (name, context) => {
+        if (name.includes('"'))
+          needs(context, "double quotes in a folder name");
         const start = `${home}/${name}`;
         await mkdir(start);
         const first = fakeRunner({});
