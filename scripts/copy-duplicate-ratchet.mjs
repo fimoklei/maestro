@@ -1,31 +1,28 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
-import { filesUnder } from "./lib/comments.mjs";
 import {
   compareCounts,
   readBaseline,
   runRatchet,
   writeBaseline,
 } from "./lib/count-ratchet.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-duplicate-baseline.json";
 
 const COPY_MODULE = /-copy[^/]*\.ts$|(?:^|\/)ui\/control-labels\.ts$/;
 const NOT_PRODUCT = /\.test\.ts$|\.d\.ts$/;
 
-const repoPath = (root, path) => relative(root, path).split(sep).join("/");
-
 const isExported = (statement) =>
   statement.modifiers?.some(
     (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
   ) ?? false;
 
-function exportedStrings(path, file) {
+function exportedStrings(file, text) {
   const source = ts.createSourceFile(
-    path,
-    readFileSync(path, "utf8"),
+    file,
+    text,
     ts.ScriptTarget.Latest,
     false,
     ts.ScriptKind.TS,
@@ -48,14 +45,13 @@ function exportedStrings(path, file) {
 }
 
 function exportersByText(root) {
-  const web = join(root, "packages", "web", "src");
   const byText = new Map();
-  const files = [...filesUnder(web)]
-    .map((path) => ({ path, file: repoPath(root, path) }))
-    .filter(({ file }) => COPY_MODULE.test(file) && !NOT_PRODUCT.test(file))
-    .sort((a, b) => a.file.localeCompare(b.file));
-  for (const { path, file } of files) {
-    for (const { text, exporter } of exportedStrings(path, file)) {
+  const modules = sourceFiles(root, {
+    under: ["packages/web/src"],
+    match: (file) => COPY_MODULE.test(file) && !NOT_PRODUCT.test(file),
+  });
+  for (const { file, text: source } of modules) {
+    for (const { text, exporter } of exportedStrings(file, source)) {
       byText.set(text, [...(byText.get(text) ?? []), exporter]);
     }
   }

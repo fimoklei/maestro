@@ -1,15 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { filesUnder } from "./lib/comments.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-catalogue-baseline.json";
 
 const FIELD = /^\s*-\s+(?:(?:Heading|Body|Detail|Items):\s*)?/;
 const SENTENCE_END = /[.?!]$/;
 const TEST_FILE = /\.test\.tsx?$/;
-
-const repoPath = (root, path) => relative(root, path).split(sep).join("/");
 
 function sentencesOf(text) {
   return text
@@ -21,10 +19,13 @@ function sentencesOf(text) {
 
 function catalogueSentences(root) {
   const owners = new Map();
-  for (const path of filesUnder(join(root, "packages"))) {
-    if (!path.endsWith(".copy.md")) continue;
-    const sibling = repoPath(root, path).replace(/\.copy\.md$/, ".test.ts");
-    for (const line of readFileSync(path, "utf8").split("\n")) {
+  const catalogues = sourceFiles(root, {
+    under: ["packages"],
+    match: (file) => file.endsWith(".copy.md"),
+  });
+  for (const { file, text } of catalogues) {
+    const sibling = file.replace(/\.copy\.md$/, ".test.ts");
+    for (const line of text.split("\n")) {
       if (line.startsWith("#")) continue;
       for (const sentence of sentencesOf(line)) {
         const tests = owners.get(sentence) ?? new Set();
@@ -34,14 +35,6 @@ function catalogueSentences(root) {
     }
   }
   return owners;
-}
-
-function testFiles(root) {
-  return ["packages", "tests"]
-    .flatMap((top) => [...filesUnder(join(root, top))])
-    .filter((path) => TEST_FILE.test(path))
-    .map((path) => repoPath(root, path))
-    .sort();
 }
 
 function occurrences(line, sentence) {
@@ -58,8 +51,11 @@ function occurrences(line, sentence) {
 
 export function retypedSentences(root) {
   const owners = catalogueSentences(root);
-  return testFiles(root).flatMap((file) => {
-    const source = readFileSync(join(root, file), "utf8");
+  const tests = sourceFiles(root, {
+    under: ["packages", "tests"],
+    match: (file) => TEST_FILE.test(file),
+  });
+  return tests.flatMap(({ file, text: source }) => {
     const retyped = [...owners.keys()].filter(
       (sentence) =>
         source.includes(sentence) && !owners.get(sentence).has(file),

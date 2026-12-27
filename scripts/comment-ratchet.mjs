@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { commentsByLine, filesUnder } from "./lib/comments.mjs";
+import { commentsByLine } from "./lib/comments.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/comment-baseline.json";
 
@@ -10,15 +11,15 @@ const DIRECTIVE =
 
 export function countCommentLines(root) {
   const counts = {};
-  for (const top of ["packages", "tests", "scripts"]) {
-    for (const path of filesUnder(join(root, top))) {
-      if (!/\.(tsx?|mts|mjs|js)$/.test(path)) continue;
-      const lines = commentsByLine(path, readFileSync(path, "utf8"));
-      const count = [...lines.values()].filter(
-        (text) => !DIRECTIVE.test(text),
-      ).length;
-      if (count > 0) counts[relative(root, path).split(sep).join("/")] = count;
-    }
+  const files = sourceFiles(root, {
+    under: ["packages", "tests", "scripts"],
+    match: (file) => /\.(tsx?|mts|mjs|js)$/.test(file),
+  });
+  for (const { file, text } of files) {
+    const count = [...commentsByLine(file, text).values()].filter(
+      (comment) => !DIRECTIVE.test(comment),
+    ).length;
+    if (count > 0) counts[file] = count;
   }
   return counts;
 }

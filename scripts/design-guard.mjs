@@ -1,9 +1,9 @@
 // `pnpm design-guard [root]`: prints `file:line: message` wherever feature code
 // in packages/web/src bypasses a shared ui module; the message names it.
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 const STATUS =
   'role="status" outside ui: report through the table screen\'s region (useWriteAction, useScreenReport), useScreenStatus (ui/screen-status) in Settings, or StatusLine (ui/status-line)';
@@ -25,8 +25,9 @@ const COLOUR_CLASS = /(?:^|\s|:)[a-z]+(?:-[a-z]+)*-(?:red|amber|green|blue)-\d/;
 const SIZE_CLASS = /(?:^|\s|:)(?:size|w|h)-\d/;
 // The family glyphs, plus the retired ▲, ✎ and •.
 const STATUS_GLYPH = /[✓↑⚠✕–▲✎•]/;
+const WEB = "packages/web/src";
 const NOT_FEATURE =
-  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\.|(?:^|\/)node_modules\//;
+  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\./;
 
 function attribute(element, name) {
   return element.attributes.properties.find(
@@ -133,32 +134,16 @@ function* offencesIn(path, text) {
 }
 
 export function findOffenders(root) {
-  const web = join(root, "packages", "web", "src");
-  let paths;
-  try {
-    paths = readdirSync(web, { recursive: true });
-  } catch {
-    return [];
-  }
-  const offenders = [];
-  for (const entry of paths) {
-    const inWeb = entry.split(sep).join("/");
-    if (
-      !/\.tsx?$/.test(inWeb) ||
-      inWeb.startsWith("ui/") ||
-      NOT_FEATURE.test(inWeb)
-    ) {
-      continue;
-    }
-    const path = join(web, entry);
-    const file = relative(root, path).split(sep).join("/");
-    for (const { line, message } of offencesIn(
-      path,
-      readFileSync(path, "utf8"),
-    )) {
-      offenders.push({ file, line, message });
-    }
-  }
+  const feature = sourceFiles(root, {
+    under: [WEB],
+    match: (file) =>
+      /\.tsx?$/.test(file) &&
+      !file.startsWith(`${WEB}/ui/`) &&
+      !NOT_FEATURE.test(file),
+  });
+  const offenders = feature.flatMap(({ file, text }) =>
+    [...offencesIn(file, text)].map((offence) => ({ file, ...offence })),
+  );
   return [
     ...new Set(
       offenders

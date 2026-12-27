@@ -1,15 +1,9 @@
-import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findOffenders } from "../../scripts/impeccable-guard.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const repo = resolve(import.meta.dirname, "../..");
 const guard = join(repo, "scripts/impeccable-guard.mjs");
@@ -20,17 +14,34 @@ const installed = existsSync(launcher);
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-impeccable-guard-"));
+  root = makeSourceTree("impeccable-guard");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
+const plant = (path: string, content: string) => plantIn(root, path, content);
+
+function plantLauncherReportingEveryFile(): string {
+  plant(
+    "detect",
+    `const { readdirSync } = require("node:fs");
+const { join } = require("node:path");
+const web = process.argv.at(-1);
+const findings = readdirSync(web, { recursive: true })
+  .filter((name) => name.endsWith(".tsx"))
+  .map((name) => ({
+    antipattern: "gray-on-color",
+    file: join(web, name),
+    line: 1,
+    snippet: "text-gray-500",
+  }));
+console.log(JSON.stringify(findings));
+process.exitCode = 2;
+`,
+  );
+  return process.execPath;
 }
 
 const GRAY_ON_COLOR =
@@ -41,6 +52,21 @@ describe("impeccable guard", () => {
     plant("packages/web/src/a.tsx", GRAY_ON_COLOR);
 
     expect(findOffenders(root, join(root, "missing/impeccable"))).toBeNull();
+  });
+
+  it("keeps a finding in a tracked and a new file, and drops one in an ignored file", () => {
+    plant(".gitignore", "prototype/\n");
+    plant("packages/web/src/tracked.tsx", GRAY_ON_COLOR);
+    execFileSync("git", ["add", "-A"], { cwd: root, stdio: "pipe" });
+    plant("packages/web/src/added.tsx", GRAY_ON_COLOR);
+    plant("packages/web/src/prototype/ignored.tsx", GRAY_ON_COLOR);
+
+    expect(
+      findOffenders(root, plantLauncherReportingEveryFile())?.sort(),
+    ).toEqual([
+      "packages/web/src/added.tsx:1: [gray-on-color] text-gray-500",
+      "packages/web/src/tracked.tsx:1: [gray-on-color] text-gray-500",
+    ]);
   });
 
   it.skipIf(!installed)("passes a tree with no anti-pattern", () => {

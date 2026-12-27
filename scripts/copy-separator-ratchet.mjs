@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
-import { filesUnder } from "./lib/comments.mjs";
 import {
   compareCounts,
   readBaseline,
   runRatchet,
   writeBaseline,
 } from "./lib/count-ratchet.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-separator-baseline.json";
 
@@ -17,8 +16,6 @@ const SOURCE = /\.tsx?$/;
 const NOT_PRODUCT =
   /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\.|\.d\.ts$/;
 const BROWSER_TAB_TITLE = "packages/web/src/shell/document-title.ts";
-
-const repoPath = (root, path) => relative(root, path).split(sep).join("/");
 
 const holdsText = (node) =>
   ts.isStringLiteral(node) ||
@@ -53,18 +50,13 @@ function separatorsIn(file, text) {
 }
 
 export function separatorsInCopy(root) {
-  return [...filesUnder(join(root, "packages", "web", "src"))]
-    .map((path) => ({ path, file: repoPath(root, path) }))
-    .filter(
-      ({ file }) =>
-        SOURCE.test(file) &&
-        !NOT_PRODUCT.test(file) &&
-        file !== BROWSER_TAB_TITLE,
-    )
-    .sort((a, b) => a.file.localeCompare(b.file))
-    .flatMap(({ path, file }) =>
-      separatorsIn(file, readFileSync(path, "utf8")),
-    );
+  return sourceFiles(root, {
+    under: ["packages/web/src"],
+    match: (file) =>
+      SOURCE.test(file) &&
+      !NOT_PRODUCT.test(file) &&
+      file !== BROWSER_TAB_TITLE,
+  }).flatMap(({ file, text }) => separatorsIn(file, text));
 }
 
 function countPerFile(separators) {

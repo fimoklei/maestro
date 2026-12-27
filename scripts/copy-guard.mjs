@@ -1,10 +1,10 @@
 // `pnpm copy-guard [root]`: prints `file:line: word` for every retired screen
 // word in a string or JSX text the cockpit ships, and for every multi-word
 // control label a web sentence spells as plain text.
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 // An import dialog's confirm reads the bare singular for one checked row;
 // the same words anywhere else are a retired menu item.
@@ -100,30 +100,9 @@ const RETIRED = [
   /\b(?:seamless|effortless|supercharge|powerful|magic|unlock|leverage|AI-powered|intelligent|smartly|empower|robust|Oops|Whoops|Let's)/i,
   /!(?=\s|$)/,
 ];
-const SCANNED = [
-  join("packages", "web", "src"),
-  join("packages", "server", "src"),
-];
+const SCANNED = ["packages/web/src", "packages/server/src"];
 const NOT_SHIPPED =
   /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\./;
-const SKIPPED_DIRS = new Set(["node_modules", "dist", "coverage"]);
-
-function* filesUnder(dir) {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory() && !SKIPPED_DIRS.has(entry.name)) {
-      yield* filesUnder(path);
-    } else if (entry.isFile()) {
-      yield path;
-    }
-  }
-}
 
 const PASSED_ON = new Set([
   ts.SyntaxKind.BarBarToken,
@@ -219,26 +198,16 @@ function* textsOf(path, text) {
   }
 }
 
-const CONTROL_LABELS = join(
-  "packages",
-  "web",
-  "src",
-  "ui",
-  "control-labels.ts",
-);
+const CONTROL_LABELS = "packages/web/src/ui/control-labels.ts";
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A one-word label is left out: `Import` is also the verb of a sentence.
-function multiWordLabels(root) {
-  let text;
-  try {
-    text = readFileSync(join(root, CONTROL_LABELS), "utf8");
-  } catch {
-    return [];
-  }
+function multiWordLabels(files) {
+  const module = files.find(({ file }) => file === CONTROL_LABELS);
+  if (module === undefined) return [];
   const source = ts.createSourceFile(
     CONTROL_LABELS,
-    text,
+    module.text,
     ts.ScriptTarget.Latest,
     true,
   );
@@ -275,10 +244,9 @@ function retiredWords(file, module, line, text) {
 
 const CATALOGUE = ".copy.md";
 
-function catalogueOffenders(root, path) {
-  const file = relative(root, path).split(sep).join("/");
+function catalogueOffenders(file, content) {
   const module = file.replace(/\.copy\.md$/, ".ts");
-  return readFileSync(path, "utf8")
+  return content
     .split("\n")
     .flatMap((text, index) =>
       text.startsWith("#") ? [] : retiredWords(file, module, index + 1, text),
@@ -286,29 +254,30 @@ function catalogueOffenders(root, path) {
 }
 
 export function findOffenders(root) {
-  const labels = multiWordLabels(root);
+  const files = sourceFiles(root, {
+    under: SCANNED,
+    match: (file) =>
+      file.endsWith(CATALOGUE) ||
+      (/\.tsx?$/.test(file) && !NOT_SHIPPED.test(file)),
+  });
+  const labels = multiWordLabels(files);
   const offenders = [];
-  for (const dir of SCANNED) {
-    for (const path of filesUnder(join(root, dir))) {
-      if (path.endsWith(CATALOGUE)) {
-        offenders.push(...catalogueOffenders(root, path));
-        continue;
-      }
-      if (!/\.tsx?$/.test(path) || NOT_SHIPPED.test(path)) continue;
-      const file = relative(root, path).split(sep).join("/");
-      // A web sentence names a control through its label constant; the server
-      // cannot import them.
-      const namesControls =
-        file.startsWith("packages/web/") &&
-        file !== CONTROL_LABELS.split(sep).join("/");
-      for (const { line, text } of textsOf(path, readFileSync(path, "utf8"))) {
-        offenders.push(...retiredWords(file, file, line, text));
-        const offer = PANE_PARAGRAPH_FILES.has(file) && text.match(PANE_OFFER);
-        if (offer) offenders.push({ file, line, word: offer[0] });
-        if (!namesControls || !text.includes(".")) continue;
-        for (const { label, pattern } of labels) {
-          if (pattern.test(text)) offenders.push({ file, line, word: label });
-        }
+  for (const { file, text: content } of files) {
+    if (file.endsWith(CATALOGUE)) {
+      offenders.push(...catalogueOffenders(file, content));
+      continue;
+    }
+    // A web sentence names a control through its label constant; the server
+    // cannot import them.
+    const namesControls =
+      file.startsWith("packages/web/") && file !== CONTROL_LABELS;
+    for (const { line, text } of textsOf(file, content)) {
+      offenders.push(...retiredWords(file, file, line, text));
+      const offer = PANE_PARAGRAPH_FILES.has(file) && text.match(PANE_OFFER);
+      if (offer) offenders.push({ file, line, word: offer[0] });
+      if (!namesControls || !text.includes(".")) continue;
+      for (const { label, pattern } of labels) {
+        if (pattern.test(text)) offenders.push({ file, line, word: label });
       }
     }
   }

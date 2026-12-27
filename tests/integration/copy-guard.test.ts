@@ -1,27 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findOffenders } from "../../scripts/copy-guard.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const guard = resolve(import.meta.dirname, "../../scripts/copy-guard.mjs");
 
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-copy-guard-"));
+  root = makeSourceTree("copy-guard");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-}
+const plant = (path: string, content: string) => plantIn(root, path, content);
 
 describe("copy guard", () => {
   it("passes copy that uses the current screen words", () => {
@@ -327,6 +323,7 @@ describe("copy guard", () => {
 
   it("ignores tests, stories, test helpers, fixtures and other folders", () => {
     const sentence = 'export const f = "Maestro refreshed Inventory.";\n';
+    plant(".gitignore", "node_modules/\n");
     for (const path of [
       "packages/web/src/f.test.ts",
       "packages/web/src/f.test.tsx",
