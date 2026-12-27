@@ -165,6 +165,7 @@ jobs:
     needs: apm-scope
     if: needs.apm-scope.outputs.run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -179,18 +180,21 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: Download the apm installer
+        run: curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/apm-install.sh" https://aka.ms/apm-unix
+
       - name: Install the floor apm first
         if: matrix.role == 'ceiling'
         run: |
           floor=$(node scripts/apm-range.mjs . floor)
-          curl -sSL https://aka.ms/apm-unix | sh -s -- --prefix "$RUNNER_TEMP/apm-floor" "@v$floor"
+          sh "$RUNNER_TEMP/apm-install.sh" --prefix "$RUNNER_TEMP/apm-floor" "@v$floor"
           "$RUNNER_TEMP/apm-floor/bin/apm" --version | grep -F "$floor"
           echo "MAESTRO_FLOOR_APM=$RUNNER_TEMP/apm-floor/bin/apm" >> "$GITHUB_ENV"
 
       - name: Install apm ${{ matrix.version }}
         env:
           APM_VERSION: ${{ matrix.version }}
-        run: curl -sSL https://aka.ms/apm-unix | sh -s -- "@v$APM_VERSION"
+        run: sh "$RUNNER_TEMP/apm-install.sh" "@v$APM_VERSION"
 
       - name: Check the apm version
         env:
