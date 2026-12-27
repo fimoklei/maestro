@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { removeGitTempTree } from "../helpers/git-fixture";
+import { receivePackThrough, removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
 import { stubReview } from "../helpers/stub-review";
 
@@ -96,13 +96,10 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
   // Runs on the remote before it advertises its refs, the only place to
   // take a name after this confirmation's fetch. `"$@"` forwards the repository.
   const takeTagDuringPush = async (name: string, commit: string) => {
-    const script = join(base, "receive-pack.sh");
-    await writeFile(
-      script,
-      `#!/bin/sh\ngit --git-dir="${remote}" tag ${name} ${commit}\nexec git-receive-pack "$@"\n`,
-      { encoding: "utf8", mode: 0o755 },
-    );
-    await git(root, "config", "remote.origin.receivepack", script);
+    await receivePackThrough(base, root, [
+      `git --git-dir="${remote}" tag ${name} ${commit}`,
+      'exec git-receive-pack "$@"',
+    ]);
   };
 
   // The plan the author saw, captured before a race is staged.
@@ -396,14 +393,7 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
 
   describe("a push the remote refused outright", () => {
     // Refuses only the push, so this is a failed push, not an unreachable harness.
-    const refusePush = async () => {
-      const script = join(base, "refuse.sh");
-      await writeFile(script, "#!/bin/sh\nexit 1\n", {
-        encoding: "utf8",
-        mode: 0o755,
-      });
-      await git(root, "config", "remote.origin.receivepack", script);
-    };
+    const refusePush = () => receivePackThrough(base, root, ["exit 1"]);
 
     it("leaves no local tag behind, and every commit and byte in place", async () => {
       const app = makeApp(root);

@@ -14,7 +14,11 @@ import {
   ReleasedContentReader,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { removeGitTempTree } from "../helpers/git-fixture";
+import {
+  loseReplyAfterPush,
+  removeGitTempTree,
+  writeGitCommand,
+} from "../helpers/git-fixture";
 import { unavailableHarnessReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -308,12 +312,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
     const first = await promoted("tdd", "rev-parse");
 
     // The push errors after the remote already took the branch (#577).
-    const script = join(base, "receive-pack.sh");
-    await writeFile(script, '#!/bin/sh\ngit-receive-pack "$@"\nexit 1\n', {
-      encoding: "utf8",
-      mode: 0o755,
-    });
-    await git(root, "config", "remote.origin.receivepack", script);
+    await loseReplyAfterPush(base, root);
     await writeSkill("tdd", "second edit");
 
     await expect(
@@ -406,12 +405,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
   // A push that errors after the remote moved the branch; reported as a
   // failure, the retry's second commit would be refused (#577).
   it("reads a push that failed after the remote took the branch as pushed", async () => {
-    const script = join(base, "receive-pack.sh");
-    await writeFile(script, '#!/bin/sh\ngit-receive-pack "$@"\nexit 1\n', {
-      encoding: "utf8",
-      mode: 0o755,
-    });
-    await git(root, "config", "remote.origin.receivepack", script);
+    await loseReplyAfterPush(base, root);
     await writeSkill("tdd", "edited on disk");
 
     await expect(
@@ -436,10 +430,10 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
   it("refuses when the skill changes on disk while it is being read", async () => {
     // A clean filter that edits the file it filters, like an editor save
     // mid-read.
-    const mutate = join(base, "mutate.sh");
-    await writeFile(mutate, "#!/bin/sh\ncat\necho later >> $1\n", {
-      mode: 0o755,
-    });
+    const mutate = await writeGitCommand(base, "mutate.sh", [
+      "cat",
+      "echo later >> $1",
+    ]);
     await writeSkill("tdd", "edited on disk");
     await writeFile(
       join(root, ".gitattributes"),
@@ -552,10 +546,10 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
 
     // The file is untouched on the first read, so the no-op shortcut would
     // fire, but it changes before a second read.
-    const mutate = join(base, "mutate.sh");
-    await writeFile(mutate, "#!/bin/sh\ncat\necho later >> $1\n", {
-      mode: 0o755,
-    });
+    const mutate = await writeGitCommand(base, "mutate.sh", [
+      "cat",
+      "echo later >> $1",
+    ]);
     await writeFile(
       join(root, ".gitattributes"),
       ".apm/skills/tdd/* filter=mutate\n",
@@ -583,23 +577,13 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
     const first = await promoted("tdd", "rev-parse");
 
     // Another actor fast-forwards the branch before the reply gets back.
-    const script = join(base, "receive-pack.sh");
-    await writeFile(
-      script,
-      [
-        "#!/bin/sh",
-        'git-receive-pack "$@"',
-        'REPO="$1"',
-        'TIP=$(git -C "$REPO" rev-parse refs/heads/maestro/tdd)',
-        'TREE=$(git -C "$REPO" rev-parse "$TIP^{tree}")',
-        'NEXT=$(echo "advanced by a teammate" | git -C "$REPO" commit-tree "$TREE" -p "$TIP")',
-        'git -C "$REPO" update-ref refs/heads/maestro/tdd "$NEXT"',
-        "exit 1",
-        "",
-      ].join("\n"),
-      { encoding: "utf8", mode: 0o755 },
-    );
-    await git(root, "config", "remote.origin.receivepack", script);
+    await loseReplyAfterPush(base, root, [
+      'REPO="$1"',
+      'TIP=$(git -C "$REPO" rev-parse refs/heads/maestro/tdd)',
+      'TREE=$(git -C "$REPO" rev-parse "$TIP^{tree}")',
+      'NEXT=$(echo "advanced by a teammate" | git -C "$REPO" commit-tree "$TREE" -p "$TIP")',
+      'git -C "$REPO" update-ref refs/heads/maestro/tdd "$NEXT"',
+    ]);
     await writeSkill("tdd", "second edit");
 
     await expect(

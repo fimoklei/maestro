@@ -2,11 +2,11 @@
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { removeGitTempTree } from "../helpers/git-fixture";
+import { loseReplyAfterPush, removeGitTempTree } from "../helpers/git-fixture";
 
 const run = promisify(execFile);
 
@@ -187,19 +187,9 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
   // `LC_ALL=C` stands in for the whole options object: the timeout cannot be
   // observed without a git that hangs (#786).
   it("runs every read with the adapter's non-interactive options", async () => {
-    const realGit = join(
-      (await run("git", ["--exec-path"])).stdout.trim(),
-      "git",
-    );
-    const shimDir = join(base, "shim");
-    const log = join(base, "git.log");
-    await mkdir(shimDir);
-    await writeFile(
-      join(shimDir, "git"),
-      `#!/bin/sh\necho "LC_ALL=$LC_ALL $*" >> "${log}"\nexec "${realGit}" "$@"\n`,
-      { mode: 0o755 },
-    );
-    vi.stubEnv("PATH", `${shimDir}${delimiter}${process.env.PATH}`);
+    const trace = join(base, "git-trace.json");
+    vi.stubEnv("GIT_TRACE2_EVENT", trace);
+    vi.stubEnv("GIT_TRACE2_ENV_VARS", "LC_ALL");
     vi.stubEnv("LC_ALL", "");
 
     try {
@@ -210,9 +200,19 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
       vi.unstubAllEnvs();
     }
 
-    const invocations = (await readFile(log, "utf8")).trim().split("\n");
-    expect(invocations.length).toBeGreaterThan(0);
-    expect(invocations.filter((line) => !line.startsWith("LC_ALL=C "))).toEqual(
+    const events = (await readFile(trace, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, string>);
+    const started = events.filter(({ event }) => event === "start");
+    const untranslated = events
+      .filter(
+        ({ event, param, value }) =>
+          event === "def_param" && param === "LC_ALL" && value === "C",
+      )
+      .map(({ sid }) => sid);
+    expect(started.length).toBeGreaterThan(0);
+    expect(started.filter(({ sid }) => !untranslated.includes(sid))).toEqual(
       [],
     );
   });
@@ -463,18 +463,9 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
 
     // The push errors after the remote wrote the tag; reported as a failure,
     // the retry would refuse the whole plan (#520).
-    const failAfterAccepting = async () => {
-      const script = join(base, "receive-pack.sh");
-      await writeFile(script, '#!/bin/sh\ngit-receive-pack "$@"\nexit 1\n', {
-        encoding: "utf8",
-        mode: 0o755,
-      });
-      await git(root, "config", "remote.origin.receivepack", script);
-    };
-
     it("reads a push that failed after the remote took the tag as pushed", async () => {
       const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();
-      await failAfterAccepting();
+      await loseReplyAfterPush(base, root);
 
       await expect(
         adapter().publishTag(root, "v0.2.0", head, "main"),
