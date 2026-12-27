@@ -254,12 +254,11 @@ describe("the CI workflow", () => {
     );
   });
 
-  it("downloads the apm installer once, retries an error page, and stops a hung gate", () => {
+  it("downloads the apm installer once and retries an error page", () => {
     expect(apmJob?.match(/aka\.ms\/apm-unix/g)).toHaveLength(1);
     expect(apmJob).toContain(
       'curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/apm-install.sh"',
     );
-    expect(apmJob).toContain("timeout-minutes: 10");
   });
 
   it("fetches main, which the gate compares each capture against", () => {

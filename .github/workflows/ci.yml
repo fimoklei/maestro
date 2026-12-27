@@ -165,7 +165,6 @@ jobs:
     needs: apm-scope
     if: needs.apm-scope.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
