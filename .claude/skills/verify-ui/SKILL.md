@@ -66,7 +66,9 @@ and zoom the change touches, and each state you could not reach.
 - In smoke, `gh` reads reach GitHub and its pull-request writes stop in
   the sandbox (`scripts/smoke-gh.mjs`), so a proposal opens no pull
   request.
-- Smoke's git pushes land in a local copy: press a write that pushes.
+- After `--scenario`, git pushes land in a local copy: press a write that
+  pushes. After a plain `pnpm smoke:ready` the Harness is a copy of the
+  operator's own and pushes to its real remote: press no write that pushes.
 
 ## Drive the browser
 

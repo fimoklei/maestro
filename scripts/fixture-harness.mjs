@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { appendGitConfig, NO_BACKGROUND_GIT } from "./lib/git-config-env.mjs";
 
 // A real, public and empty GitHub repository: apm's install pre-flight only
@@ -63,7 +64,10 @@ const git = (cwd, args) =>
  * origin's own `.git` suffix lands on the same repository.
  */
 export function fixtureRedirectEnv(bareDir, env) {
-  const target = bareDir.replace(/\.git$/, "");
+  const folder = bareDir.replace(/\.git$/, "");
+  const target = /^[A-Za-z]:/.test(folder)
+    ? pathToFileURL(folder, { windows: true }).href
+    : folder;
   return appendGitConfig(
     env,
     FIXTURE_URL_FORMS.map((form) => [`url.${target}.insteadOf`, form]),

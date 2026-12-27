@@ -6,6 +6,7 @@ const LACKED_BY = {
   "unix sockets": ["win32"],
   "double quotes in a folder name": ["win32"],
   "a not-a-folder error": ["win32"],
+  "the Windows process list": ["darwin", "linux"],
 } satisfies Record<string, NodeJS.Platform[]>;
 
 type SystemFeature = keyof typeof LACKED_BY;

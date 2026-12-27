@@ -2,7 +2,6 @@
 // the cockpit's own API and real apm, then read back and checked.
 import { execFileSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -10,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, posix, sep } from "node:path";
 import {
   buildFixtureHarness,
   FIXTURE_ORIGIN,
@@ -46,6 +45,7 @@ import {
   releaseMirrorProblem,
   unprefixedHashes,
 } from "./smoke-release-mirror.mjs";
+import { whileUnwritable } from "./smoke-unwritable.mjs";
 
 export {
   readCockpit,
@@ -449,8 +449,10 @@ export function scenarioPaths(sandboxDir) {
   };
 }
 
+const asCockpitPath = (path) => path.split(sep).join(posix.sep);
+
 function makeWritable(dir) {
-  if (existsSync(dir))
+  if (process.platform !== "win32" && existsSync(dir))
     execFileSync("chmod", ["-R", "u+w", dir], { stdio: "ignore" });
 }
 
@@ -459,8 +461,9 @@ function makeWritable(dir) {
 // run shows.
 async function wipe(api, paths) {
   const { repos } = await api.get("/api/registry/repos");
+  const scenarioRepos = asCockpitPath(paths.repos);
   for (const { path } of repos ?? []) {
-    if (path.startsWith(paths.repos))
+    if (path.startsWith(scenarioRepos))
       await api.del("/api/registry/repos", { path });
   }
   const configPath = join(paths.sandboxDir, "config.json");
@@ -468,7 +471,7 @@ async function wipe(api, paths) {
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     if (Array.isArray(config.targetOperations)) {
       config.targetOperations = config.targetOperations.filter(
-        (record) => !record.key.startsWith(paths.repos),
+        (record) => !record.key.startsWith(scenarioRepos),
       );
       writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
     }
@@ -564,14 +567,7 @@ function seedingSteps(api, paths) {
           `the update of ${repo} was expected to stop half-way but finished`,
         );
     },
-    async whileUnwritable(dir, act) {
-      chmodSync(dir, 0o555);
-      try {
-        await act();
-      } finally {
-        chmodSync(dir, 0o755);
-      }
-    },
+    whileUnwritable,
     installSkillDependency(repo, skill, release) {
       execFileSync(
         "apm",
@@ -666,7 +662,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   const scenarios = SCENARIOS.filter((scenario) =>
     names.includes(scenario.name),
   );
-  const repoOf = (scenario) => join(paths.repos, scenario.name);
+  const repoOf = (scenario) => asCockpitPath(join(paths.repos, scenario.name));
   for (const scenario of scenarios) {
     mkdirSync(repoOf(scenario), { recursive: true });
     execFileSync("git", ["init", "-q", repoOf(scenario)]);

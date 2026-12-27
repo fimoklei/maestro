@@ -3,6 +3,10 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  processTable,
+  readWindowsProcesses,
+} from "./lib/windows-processes.mjs";
 
 const PROJECTS_DIR = "Projects";
 const INVENTORY_DIR = "harness";
@@ -61,8 +65,10 @@ export function writeSmokeMarker(sandboxDir, { launcherPid, startedAt }) {
   );
 }
 
-/** When the process started, as `ps` prints it; null when it is gone or unreadable. */
+/** When the process started, as the system prints it; null when it is gone or unreadable. */
 export function processStartOf(pid) {
+  if (process.platform === "win32")
+    return processTable(readWindowsProcesses() ?? []).startOf(pid);
   try {
     const started = execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], {
       encoding: "utf8",

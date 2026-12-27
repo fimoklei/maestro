@@ -613,7 +613,7 @@
   "scripts/design-guard.mjs": 3,
   "scripts/dev-stacks.d.mts": 2,
   "scripts/dev-stacks.mjs": 7,
-  "scripts/dev.mjs": 38,
+  "scripts/dev.mjs": 36,
   "scripts/fixture-harness.mjs": 21,
   "scripts/github-quota.d.mts": 2,
   "scripts/github-quota.mjs": 4,

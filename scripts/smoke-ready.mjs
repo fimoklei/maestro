@@ -7,6 +7,11 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { requestFailure } from "./lib/request-failure.mjs";
+import {
+  processTable,
+  readWindowsListeners,
+  readWindowsProcesses,
+} from "./lib/windows-processes.mjs";
 import { pidsOnPort } from "./port-holders.mjs";
 import { MARKER_FILE, processStartOf, seededPaths } from "./seed-sandbox.mjs";
 import {
@@ -198,7 +203,9 @@ export function readSmokeMarker(sandboxDir) {
 
 // A lookup that could not answer yields no holders, so the check fails closed.
 function cockpitHolders() {
-  return COCKPIT_PORTS.map((port) => ({ port, pids: pidsOnPort(port) ?? [] }));
+  const listenersOn =
+    process.platform === "win32" ? readWindowsListeners : pidsOnPort;
+  return COCKPIT_PORTS.map((port) => ({ port, pids: listenersOn(port) ?? [] }));
 }
 
 function parentOf(pid) {
@@ -213,6 +220,11 @@ function parentOf(pid) {
     return null;
   }
 }
+
+const runningProcesses = () =>
+  process.platform === "win32"
+    ? processTable(readWindowsProcesses() ?? [])
+    : { parentOf, startOf: processStartOf };
 
 async function answers(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
@@ -243,11 +255,12 @@ async function requestJson(path, body, method = "POST") {
 }
 
 function requireOwnership(repoRoot, label, refusal) {
+  const { parentOf, startOf } = runningProcesses();
   const identity = identifySmokeInstance({
     marker: readSmokeMarker(join(repoRoot, ".maestro-sandbox")),
     holders: cockpitHolders(),
     parentOf,
-    startOf: processStartOf,
+    startOf,
   });
   if (identity.ok) return;
 
