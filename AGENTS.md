@@ -51,6 +51,9 @@ that repeats gets a check in the same change.
   at session start.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
+- Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.
+  Only the operator can start it, so it is missing from the skill list: read
+  the file, then hand over the command `/generate-release`.
 - Committing → `workflow-commit`. Shipping → `workflow-ship`. Publishing an
   issue (job, spec or ticket) → `docs/agents/issue-tracker.md`.
 - Browser: the cockpit → `agent-browser` (the `verify-ui` skill);
