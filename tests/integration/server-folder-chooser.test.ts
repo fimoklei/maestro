@@ -12,6 +12,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeApp } from "../helpers/node-app";
 import { realForm } from "../helpers/real-form";
+import { systemHas } from "../helpers/system-lacks";
+
+const HOSTILE_NAMES = [
+  "it's; $(calc)",
+  ...(systemHas("double quotes in a folder name")
+    ? [`it's "quoted"; $(calc)`]
+    : []),
+];
 
 // The helper is a fake runner, so no real chooser ever opens.
 describe("folder chooser HTTP route", () => {
@@ -100,24 +108,27 @@ describe("folder chooser HTTP route", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("starts the helper by absolute path with a constant script and the start folder as data", async () => {
-    const start = join(home, `it's "quoted"`);
-    await mkdir(start);
-    const first = fakeRunner({});
-    const second = fakeRunner({});
+  it.each(HOSTILE_NAMES)(
+    "starts the helper by absolute path with a constant script and the start folder as data: %s",
+    async (name) => {
+      const start = `${home}/${name}`;
+      await mkdir(start);
+      const first = fakeRunner({});
+      const second = fakeRunner({});
 
-    await choose(makeApp(macos(first.run)), start);
-    await choose(makeApp(macos(second.run)), home);
+      await choose(makeApp(macos(first.run)), start);
+      await choose(makeApp(macos(second.run)), home);
 
-    const [call] = first.calls;
-    expect(call?.file).toBe("/usr/bin/osascript");
-    expect(call?.args).toHaveLength(3);
-    expect(call?.args[0]).toBe("-e");
-    expect(call?.args[2]).toBe(start);
-    expect(call?.args[1]).not.toContain("quoted");
-    expect(second.calls[0]?.args[1]).toBe(call?.args[1]);
-    expect(call?.timeout).toBe(5 * 60 * 1000);
-  });
+      const [call] = first.calls;
+      expect(call?.file).toBe("/usr/bin/osascript");
+      expect(call?.args).toHaveLength(3);
+      expect(call?.args[0]).toBe("-e");
+      expect(call?.args[2]).toBe(start);
+      expect(call?.args[1]).not.toContain("it's");
+      expect(second.calls[0]?.args[1]).toBe(call?.args[1]);
+      expect(call?.timeout).toBe(5 * 60 * 1000);
+    },
+  );
 
   it("opens on the home folder when the start folder does not exist", async () => {
     const { run, calls } = fakeRunner({});
@@ -256,32 +267,35 @@ describe("folder chooser HTTP route", () => {
       ]);
     });
 
-    it("starts Windows PowerShell by absolute path with a constant script and the start folder in the environment", async () => {
-      const start = join(home, `it's "quoted"; $(calc)`);
-      await mkdir(start);
-      const first = fakeRunner({});
-      const second = fakeRunner({});
+    it.each(HOSTILE_NAMES)(
+      "starts Windows PowerShell by absolute path with a constant script and the start folder in the environment: %s",
+      async (name) => {
+        const start = `${home}/${name}`;
+        await mkdir(start);
+        const first = fakeRunner({});
+        const second = fakeRunner({});
 
-      await choose(makeApp(windows(first.run)), start);
-      await choose(makeApp(windows(second.run)), home);
+        await choose(makeApp(windows(first.run)), start);
+        await choose(makeApp(windows(second.run)), home);
 
-      const [call] = first.calls;
-      expect(call?.file).toBe(POWERSHELL);
-      expect(call?.args.slice(0, 4)).toEqual([
-        "-NoProfile",
-        "-NonInteractive",
-        "-STA",
-        "-Command",
-      ]);
-      expect(call?.args).toHaveLength(5);
-      expect(call?.args[4]).not.toContain("quoted");
-      expect(second.calls[0]?.args).toEqual(call?.args);
-      expect(call?.env.MAESTRO_CHOOSER_START).toBe(win32.normalize(start));
-      expect(second.calls[0]?.env.MAESTRO_CHOOSER_START).toBe(
-        win32.normalize(home),
-      );
-      expect(call?.timeout).toBe(5 * 60 * 1000);
-    });
+        const [call] = first.calls;
+        expect(call?.file).toBe(POWERSHELL);
+        expect(call?.args.slice(0, 4)).toEqual([
+          "-NoProfile",
+          "-NonInteractive",
+          "-STA",
+          "-Command",
+        ]);
+        expect(call?.args).toHaveLength(5);
+        expect(call?.args[4]).not.toContain("calc");
+        expect(second.calls[0]?.args).toEqual(call?.args);
+        expect(call?.env.MAESTRO_CHOOSER_START).toBe(win32.normalize(start));
+        expect(second.calls[0]?.env.MAESTRO_CHOOSER_START).toBe(
+          win32.normalize(home),
+        );
+        expect(call?.timeout).toBe(5 * 60 * 1000);
+      },
+    );
 
     it("returns the picked folder, validated like a typed path", async () => {
       const picked = `${home}/Work ümlaut 日本`;

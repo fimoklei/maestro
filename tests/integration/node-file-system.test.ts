@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeFileSystem } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { needs } from "../helpers/system-lacks";
 
 describe("NodeFileSystem", () => {
   const fs = new NodeFileSystem(process.platform);
@@ -41,15 +42,24 @@ describe("NodeFileSystem", () => {
   });
 
   it("rejects a read that fails for any reason but a missing file", async () => {
-    await expect(fs.readFile(join(root, "file.md", "child"))).rejects.toThrow(
-      "ENOTDIR",
-    );
+    await symlink(join(root, "loop"), join(root, "loop"));
+
+    await expect(fs.readFile(join(root, "loop"))).rejects.toThrow("ELOOP");
   });
 
   it("rejects a stamp that fails for any reason but a missing file", async () => {
-    await expect(fs.stamp(join(root, "file.md", "child"))).rejects.toThrow(
-      "ENOTDIR",
-    );
+    await symlink(join(root, "loop"), join(root, "loop"));
+
+    await expect(fs.stamp(join(root, "loop"))).rejects.toThrow("ELOOP");
+  });
+
+  it("rejects a read and a stamp of a path below a file", async (context) => {
+    needs(context, "a not-a-folder error");
+
+    const below = join(root, "file.md", "child");
+
+    await expect(fs.readFile(below)).rejects.toThrow("ENOTDIR");
+    await expect(fs.stamp(below)).rejects.toThrow("ENOTDIR");
   });
 
   it("lists a folder that does not exist as empty", async () => {

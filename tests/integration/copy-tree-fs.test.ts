@@ -1,6 +1,7 @@
 import {
   lstat,
   mkdtemp,
+  readFile,
   rm,
   stat,
   symlink,
@@ -12,6 +13,7 @@ import { join } from "node:path";
 import { NodeCopyTreeFs } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { realForm } from "../helpers/real-form";
+import { needs } from "../helpers/system-lacks";
 
 describe("NodeCopyTreeFs", () => {
   const fs = new NodeCopyTreeFs(process.platform);
@@ -51,7 +53,9 @@ describe("NodeCopyTreeFs", () => {
     );
   });
 
-  it("writes a file with the executable bit and nothing else of a mode", async () => {
+  it("writes a file with the executable bit and nothing else of a mode", async (context) => {
+    needs(context, "executable bits");
+
     await fs.writeFile(join(root, "plain.sh"), Buffer.from("x"), false);
     await fs.writeFile(join(root, "tool.sh"), Buffer.from("x"), true);
 
@@ -59,12 +63,22 @@ describe("NodeCopyTreeFs", () => {
     expect(await modeOf(join(root, "tool.sh"))).toBe(0o755);
   });
 
-  it("sets the executable bit when it writes over an existing file", async () => {
+  it("sets the executable bit when it writes over an existing file", async (context) => {
+    needs(context, "executable bits");
+
     await writeFile(join(root, "tool.sh"), "old", { mode: 0o644 });
 
     await fs.writeFile(join(root, "tool.sh"), Buffer.from("x"), true);
 
     expect(await modeOf(join(root, "tool.sh"))).toBe(0o755);
+  });
+
+  it("replaces the contents of an existing executable file", async () => {
+    await writeFile(join(root, "tool.sh"), "old contents");
+
+    await fs.writeFile(join(root, "tool.sh"), Buffer.from("new"), true);
+
+    expect(await readFile(join(root, "tool.sh"), "utf8")).toBe("new");
   });
 
   it("removes a path that is not there without an error", async () => {
