@@ -20,7 +20,12 @@ import {
   relativeInside,
   resolveIn,
 } from "../filesystem/path-form";
-import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
+import {
+  filesOnlyHeldInLf,
+  hashText,
+  matchText,
+  type SameTreeFs,
+} from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
 import {
   claudeSkillName,
@@ -28,10 +33,12 @@ import {
   parseLockfile,
 } from "../lockfile/lockfile";
 import type { FileSystemPort } from "../registry/file-system";
+import { containsFiles } from "../skill-content/skill-content";
 import { readFrontmatter } from "./frontmatter";
 import { ensureHarnessPrimitiveDir } from "./harness-primitive-dir";
 import type { ImportMode } from "./import-mode";
 import { type OwnChangeGit, readOwnChanges } from "./own-change";
+import type { HarnessGitPort } from "./read-harness-state";
 import {
   type ManifestAdvisory,
   manifestAdvisories,
@@ -111,7 +118,7 @@ export class ImportSkill {
     homeRoot: () => string;
     platform: NodeJS.Platform;
     copy: { copy(input: CopyRequest): Promise<CopySkillFolderResult> };
-    git: OwnChangeGit;
+    git: OwnChangeGit & Pick<HarnessGitPort, "readSkillTreeFiles">;
     deployedTargets: () => Promise<DeployedTarget[]>;
   };
 
@@ -167,13 +174,14 @@ export class ImportSkill {
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const { check, source } = await this.inspect(root, input);
+    const inspected = await this.inspect(root, input);
+    const { check } = inspected;
     return {
       ok: true,
       verdict: {
         name: check.name,
         replaces: replacesHeld(check),
-        refusal: await this.blocker(root, check, source, "replace"),
+        refusal: await this.blocker(root, inspected, "replace"),
         category: check.category,
         ownChange: check.ownChange,
       },
@@ -189,8 +197,9 @@ export class ImportSkill {
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const { check, source } = await this.inspect(root, input);
-    const blocker = await this.blocker(root, check, source, policy);
+    const inspected = await this.inspect(root, input);
+    const { check, source } = inspected;
+    const blocker = await this.blocker(root, inspected, policy);
     if (blocker !== null) {
       return { ok: false, error: blocker };
     }
@@ -230,8 +239,7 @@ export class ImportSkill {
 
   private async blocker(
     root: string,
-    check: ImportCheck,
-    source: string | null,
+    { check, source, workingTree }: Inspected,
     policy: LandPolicy,
   ): Promise<ImportSkillError | null> {
     if (policy === "add") {
@@ -243,7 +251,7 @@ export class ImportSkill {
     if (policy === "replace" && check.nameBlocker === "name-taken") {
       return source === null
         ? "source-unreadable"
-        : await this.judgeUpdate(root, source, check.name);
+        : await this.judgeUpdate(root, source, check.name, workingTree);
     }
     return check.nameBlocker;
   }
@@ -260,7 +268,7 @@ export class ImportSkill {
   private async inspect(
     root: string,
     input: ImportSkillInput,
-  ): Promise<{ check: ImportCheck; source: string | null }> {
+  ): Promise<Inspected> {
     const source = await this.realSource(input.source);
     const raw =
       source === null
@@ -279,6 +287,10 @@ export class ImportSkill {
     const mode = provenance.kind === "own" ? "update" : "add";
     const nameBlocker =
       provenance.kind === "own" ? null : await this.judgeName(root, name);
+    const clone = replacesHeld({ mode, nameBlocker })
+      ? await readOwnChanges(this.deps.git, root)
+      : null;
+    const workingTree = clone?.trees?.skill.working[name] ?? null;
     const check: ImportCheck = {
       mode,
       name,
@@ -287,19 +299,15 @@ export class ImportSkill {
         within,
         raw,
         provenance,
+        workingTree,
       }),
       nameBlocker,
       advisories: raw === null ? [] : manifestAdvisories(raw),
       category:
         raw === null ? null : (readFrontmatter(raw)?.fields.category ?? null),
-      ownChange:
-        replacesHeld({ mode, nameBlocker }) &&
-        (await readOwnChanges(this.deps.git, root)).isOwnChange({
-          type: "skill",
-          name,
-        }),
+      ownChange: clone?.isOwnChange({ type: "skill", name }) ?? false,
     };
-    return { check, source };
+    return { check, source, workingTree };
   }
 
   private async realSource(source: string): Promise<string | null> {
@@ -327,9 +335,10 @@ export class ImportSkill {
       within: boolean;
       raw: string | null;
       provenance: Provenance;
+      workingTree: string | null;
     },
   ): Promise<ImportSourceBlocker | null> {
-    const { source, within, raw, provenance } = what;
+    const { source, within, raw, provenance, workingTree } = what;
     if (source === null) {
       return "source-unreadable";
     }
@@ -348,7 +357,7 @@ export class ImportSkill {
       return structure;
     }
     return provenance.kind === "own"
-      ? await this.judgeUpdate(root, source, provenance.name)
+      ? await this.judgeUpdate(root, source, provenance.name, workingTree)
       : null;
   }
 
@@ -356,8 +365,9 @@ export class ImportSkill {
     root: string,
     source: string,
     name: string,
+    workingTree: string | null,
   ): Promise<ImportSourceBlocker | null> {
-    return (await this.carriesNoChange(root, source, name))
+    return (await this.carriesNoChange(root, source, name, workingTree))
       ? "nothing-to-carry-back"
       : null;
   }
@@ -367,17 +377,42 @@ export class ImportSkill {
     root: string,
     source: string,
     name: string,
+    workingTree: string | null,
   ): Promise<boolean> {
     const held = join(root, HARNESS_SKILLS_DIR, name);
     const raw = await this.readManifest(join(source, "SKILL.md"));
     const stamped = raw === null ? null : rewriteFrontmatterName(raw, name);
-    if (
-      stamped === null ||
-      stamped !== (await this.readManifest(join(held, "SKILL.md")))
-    ) {
+    const heldManifest = await this.readManifest(join(held, "SKILL.md"));
+    if (stamped === null || heldManifest === null) {
       return false;
     }
-    return await sameTree(this.tree, source, held, MANIFEST_ONLY);
+    const manifest = matchText(stamped, heldManifest);
+    if (manifest === "differs") {
+      return false;
+    }
+    const files = await filesOnlyHeldInLf(
+      this.tree,
+      source,
+      held,
+      MANIFEST_ONLY,
+    );
+    if (files === null) {
+      return false;
+    }
+    const onlyInLf = new Map(files);
+    if (manifest === "only-in-lf") {
+      onlyInLf.set("SKILL.md", hashText(stamped));
+    }
+    if (onlyInLf.size === 0) {
+      return true;
+    }
+    const stored =
+      workingTree === null
+        ? null
+        : await this.deps.git
+            .readSkillTreeFiles(root, workingTree)
+            .catch(() => null);
+    return stored !== null && containsFiles(stored, onlyInLf);
   }
 
   private async readProvenance(
@@ -493,6 +528,12 @@ const addBlocker = (
   check.mode === "update"
     ? "name-taken"
     : (check.sourceBlocker ?? check.nameBlocker);
+
+type Inspected = {
+  check: ImportCheck;
+  source: string | null;
+  workingTree: string | null;
+};
 
 type LandPolicy = "single" | "add" | "replace";
 

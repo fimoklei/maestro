@@ -22,6 +22,13 @@ import type { FileAtRef } from "./read-harness-state";
 
 export type HarnessSkillTree = { name: string; treeHash: string };
 
+export const skillTreesOf = (
+  objects: readonly HarnessObject[],
+): HarnessSkillTree[] =>
+  objects.flatMap(({ type, name, hash }) =>
+    type === "skill" ? [{ name, treeHash: hash }] : [],
+  );
+
 export type ObjectRead = { object: TreeEntry | null };
 
 const remembered = <T>() =>
@@ -47,11 +54,7 @@ export class ReleasedContentReader {
     ref: string,
   ): Promise<HarnessSkillTree[] | null> {
     const objects = await this.primitives(root, ref);
-    return (
-      objects?.flatMap(({ type, name, hash }) =>
-        type === "skill" ? [{ name, treeHash: hash }] : [],
-      ) ?? null
-    );
+    return objects === null ? null : skillTreesOf(objects);
   }
 
   async primitives(root: string, ref: string): Promise<HarnessObject[] | null> {
@@ -167,7 +170,25 @@ export class ReleasedContentReader {
     if (known !== undefined) {
       return known;
     }
-    const files = await readFilesAt(root, id, name).catch(() => null);
+    const files = await readFilesAt(root, id, harnessSkillSubpath(name)).catch(
+      () => null,
+    );
+    if (files !== null) {
+      this.files.set(key, files);
+    }
+    return files;
+  }
+
+  async treeFiles(
+    root: string,
+    tree: string,
+  ): Promise<Record<string, string> | null> {
+    const key = keyOf(root, tree);
+    const known = this.files.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+    const files = await readFilesAt(root, tree, null).catch(() => null);
     if (files !== null) {
       this.files.set(key, files);
     }
@@ -275,18 +296,16 @@ const readFileAt = async (
 
 const readFilesAt = async (
   root: string,
-  commit: string,
-  name: string,
+  id: string,
+  subtree: string | null,
 ): Promise<Record<string, string> | null> => {
-  const subtree = harnessSkillSubpath(name);
   const listing = await runGit(root, [
     "ls-tree",
     "-r",
     "-z",
     "--name-only",
-    commit,
-    "--",
-    subtree,
+    id,
+    ...(subtree === null ? [] : ["--", subtree]),
   ]);
   if (!listing.ok) {
     return null;
@@ -294,7 +313,7 @@ const readFilesAt = async (
   const paths = listing.stdout.split("\0").filter((path) => path !== "");
   const blobs = await readBlobs(
     root,
-    paths.map((path) => `${commit}:${path}`),
+    paths.map((path) => `${id}:${path}`),
   );
   const files: Record<string, string> = {};
   for (const [index, path] of paths.entries()) {
@@ -303,7 +322,7 @@ const readFilesAt = async (
     if (bytes === null || bytes === undefined) {
       return null;
     }
-    files[path.slice(subtree.length + 1)] =
+    files[subtree === null ? path : path.slice(subtree.length + 1)] =
       `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
   }
   return files;

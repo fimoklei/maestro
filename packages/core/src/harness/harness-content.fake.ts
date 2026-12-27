@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
+import { hashText } from "../filesystem/same-tree";
 import { HARNESS_CATEGORIES_FILE } from "../inventory/harness-layout";
-import type {
-  HarnessObject,
-  HarnessPrimitiveType,
-  PrimitiveRef,
+import { type SkillTree, skillTree } from "../skill-content/skill-content";
+import {
+  type HarnessObject,
+  type HarnessPrimitiveType,
+  type PrimitiveRef,
+  primitivePath,
+  primitivesIn,
 } from "./harness-primitive";
 import type { ProposalSubject } from "./proposal-subject";
 import type { HarnessSkillTree } from "./released-content";
@@ -26,11 +30,36 @@ export const treeHash = (content: string | null): string =>
 export const blobHash = (text: string): string =>
   createHash("sha1").update(`blob\0${text}`).digest("hex");
 
+export const listedPrompts = (
+  prompts: Prompts,
+  links: ReadonlySet<string>,
+): Prompts => {
+  const isListed = ([name, text]: [string, string]) => {
+    const mode = links.has(name) ? "120000" : "100644";
+    const entry = { mode, type: "blob", hash: blobHash(text) };
+    const path = primitivePath({ type: "prompt", name });
+    return primitivesIn(new Map([[path, entry]])).length > 0;
+  };
+  return Object.fromEntries(Object.entries(prompts).filter(isListed));
+};
+
 export const treesOf = (skills: Skills): HarnessSkillTree[] =>
   Object.entries(skills).map(([name, content]) => ({
     name,
     treeHash: treeHash(content),
   }));
+
+export const skillFilesOf = (
+  skills: Skills,
+  hash: string,
+): SkillTree | null => {
+  const text = Object.values(skills).find(
+    (content) => treeHash(content) === hash,
+  );
+  return typeof text === "string"
+    ? skillTree([["SKILL.md", hashText(text)]])
+    : null;
+};
 
 export const hashesOf = (
   content: Pick<Content, "skills" | "prompts">,

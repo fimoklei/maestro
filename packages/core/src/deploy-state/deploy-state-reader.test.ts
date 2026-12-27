@@ -982,7 +982,7 @@ describe("DeployStateReader copy chips", () => {
       fs,
       content: {
         classify: () => Promise.reject(new Error("copy unreadable")),
-        harnessHolds: async () => false,
+        heldInHarness: async () => new Set<string>(),
       },
     });
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { workingHarnessAt } from "../deploy/deployed-content.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
 import { DeployedContentAdapter, DeployedLocation } from "../index";
@@ -74,8 +75,9 @@ function seeded(seed: Seed, root: string, lockfilePath: string) {
   const content = new DeployedContentAdapter({
     location: new DeployedLocation({ HOME }, (path) => path, "linux"),
     fs: tree,
-    workingHarness: async () =>
+    workingHarness: workingHarnessAt(
       seed.harness === undefined ? undefined : HARNESS,
+    ),
   });
   return { fs: tree.fileSystem(), content };
 }

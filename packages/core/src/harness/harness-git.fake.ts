@@ -1,14 +1,16 @@
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
 import { HARNESS_CATEGORIES_FILE } from "../inventory/harness-layout";
+import type { SkillTree } from "../skill-content/skill-content";
 import { fileAtRef } from "./file-at-ref.fake";
 import {
-  blobHash,
   type Content,
   hashesOf,
+  listedPrompts,
   listFileHash,
   objectsOf,
   type Prompts,
   type Skills,
+  skillFilesOf,
   subjectTextOf,
   textOf,
   treesOf,
@@ -21,7 +23,6 @@ import {
   parseProposalBranch,
   primitiveKey,
   primitivePath,
-  primitivesIn,
   proposalBranchLeaf,
 } from "./harness-primitive";
 import type { ProposalKind } from "./proposal-request";
@@ -175,18 +176,6 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     }
   }
 
-  private listedWorkingPrompts(): Prompts {
-    const isListed = ([name, text]: [string, string]) => {
-      const mode = this.workingPromptLinks.has(name) ? "120000" : "100644";
-      const entry = { mode, type: "blob", hash: blobHash(text) };
-      const path = primitivePath({ type: "prompt", name });
-      return primitivesIn(new Map([[path, entry]])).length > 0;
-    };
-    return Object.fromEntries(
-      Object.entries(this.workingPrompts).filter(isListed),
-    );
-  }
-
   private contentAt(ref: string): Content | null {
     if (this.unreadable.has(ref)) {
       return null;
@@ -194,7 +183,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     if (ref === "working") {
       return {
         skills: this.working,
-        prompts: this.listedWorkingPrompts(),
+        prompts: listedPrompts(this.workingPrompts, this.workingPromptLinks),
         files: {},
       };
     }
@@ -375,6 +364,22 @@ export class InMemoryHarnessGit implements HarnessGitPort {
       working: hashesOf(working, type),
     });
     return { skill: typed("skill"), prompt: typed("prompt") };
+  }
+
+  async readWorkingSkillTrees(
+    root: string,
+  ): Promise<HarnessSkillTree[] | null> {
+    this.at(root);
+    const working = this.contentAt("working");
+    return working === null ? null : treesOf(working.skills);
+  }
+
+  async readSkillTreeFiles(
+    root: string,
+    hash: string,
+  ): Promise<SkillTree | null> {
+    this.at(root);
+    return skillFilesOf(this.contentAt("working")?.skills ?? {}, hash);
   }
 
   private proposalRefs(

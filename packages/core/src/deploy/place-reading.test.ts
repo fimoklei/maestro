@@ -52,7 +52,7 @@ function written(
   return new PlaceReader({
     content: {
       openReading: (input) => content.openReading(input),
-      harnessHolds: (input) => content.harnessHolds(input),
+      heldInHarness: (input) => content.heldInHarness(input),
       readLockfile: (target) =>
         historyReadable
           ? content.readLockfile(target)

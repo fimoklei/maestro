@@ -6,6 +6,7 @@ import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
 import { readRemoteDefaultBranch } from "../inventory/default-branch";
+import { type SkillTree, skillTree } from "../skill-content/skill-content";
 import { classifyFetchFailure } from "./classify-fetch-failure";
 import { classifyGitError } from "./classify-git-error";
 import { classifyPushFailure } from "./classify-push-failure";
@@ -60,9 +61,10 @@ import type {
   WithdrawalPushOutcome,
   WorktreeAmbiguity,
 } from "./read-harness-state";
-import type {
-  HarnessSkillTree,
-  ReleasedContentReader,
+import {
+  type HarnessSkillTree,
+  type ReleasedContentReader,
+  skillTreesOf,
 } from "./released-content";
 import { remoteBranchHolds } from "./remote-branch-holds";
 
@@ -481,6 +483,25 @@ export class HarnessGitAdapter implements HarnessGitPort {
       working: hashesOf(working, type),
     });
     return { skill: typed("skill"), prompt: typed("prompt") };
+  }
+
+  async readWorkingSkillTrees(
+    root: string,
+  ): Promise<HarnessSkillTree[] | null> {
+    const working = await listWorkingPrimitives(
+      root,
+      this.released,
+      this.platform,
+    );
+    return working === null ? null : skillTreesOf(working);
+  }
+
+  async readSkillTreeFiles(
+    root: string,
+    treeHash: string,
+  ): Promise<SkillTree | null> {
+    const files = await this.released.treeFiles(root, treeHash);
+    return files === null ? null : skillTree(Object.entries(files));
   }
 
   async readListProposal(

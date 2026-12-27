@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
 import { isSkillContent } from "../skill-content/skill-content";
 import type { CopyTreeFsPort } from "./copy-tree-fs";
+import { textToLf } from "./line-endings";
 import { join } from "./path-form";
 
 export type SameTreeFs = Pick<FileSystemPort, "readFile" | "listRawEntries"> &
@@ -14,13 +16,23 @@ export async function sameTree(
   right: string,
   exclude: ReadonlySet<string> = NOTHING,
 ): Promise<boolean> {
+  return (await filesOnlyHeldInLf(fs, left, right, exclude))?.size === 0;
+}
+
+export async function filesOnlyHeldInLf(
+  fs: SameTreeFs,
+  copy: string,
+  held: string,
+  exclude: ReadonlySet<string> = NOTHING,
+): Promise<ReadonlyMap<string, string> | null> {
   const [here, there] = await Promise.all([
-    listing(fs, left, exclude),
-    listing(fs, right, exclude),
+    listing(fs, copy, exclude),
+    listing(fs, held, exclude),
   ]);
   if (here === null || there === null || here.length !== there.length) {
-    return false;
+    return null;
   }
+  const onlyInLf = new Map<string, string>();
   for (const [index, entry] of here.entries()) {
     const twin = there[index];
     if (
@@ -30,18 +42,46 @@ export async function sameTree(
       entry.isSymlink ||
       twin.isSymlink
     ) {
-      return false;
+      return null;
     }
-    const [inLeft, inRight] = [join(left, entry.name), join(right, entry.name)];
-    const same = entry.isDirectory
-      ? await sameTree(fs, inLeft, inRight)
-      : await sameFile(fs, inLeft, inRight);
-    if (!same) {
-      return false;
+    const [inCopy, inHeld] = [join(copy, entry.name), join(held, entry.name)];
+    if (entry.isDirectory) {
+      const below = await filesOnlyHeldInLf(fs, inCopy, inHeld);
+      if (below === null) {
+        return null;
+      }
+      for (const [path, hash] of below) {
+        onlyInLf.set(join(entry.name, path), hash);
+      }
+      continue;
+    }
+    const texts = await textsOf(fs, inCopy, inHeld);
+    if (texts === null) {
+      return null;
+    }
+    const match = matchText(texts.copy, texts.held);
+    if (match === "differs") {
+      return null;
+    }
+    if (match === "only-in-lf") {
+      onlyInLf.set(entry.name, hashText(texts.copy));
     }
   }
-  return true;
+  return onlyInLf;
 }
+
+export function matchText(
+  copy: string,
+  held: string,
+): "same" | "only-in-lf" | "differs" {
+  if (copy === held) {
+    return "same";
+  }
+  return copy === textToLf(held) ? "only-in-lf" : "differs";
+}
+
+export const hashText = (text: string): string =>
+  `sha256:${createHash("sha256").update(text).digest("hex")}`;
 
 async function listing(
   fs: SameTreeFs,
@@ -58,14 +98,14 @@ async function listing(
         .sort((one, other) => one.name.localeCompare(other.name));
 }
 
-async function sameFile(
+async function textsOf(
   fs: SameTreeFs,
-  left: string,
-  right: string,
-): Promise<boolean> {
+  copy: string,
+  held: string,
+): Promise<{ copy: string; held: string } | null> {
   const [here, there] = await Promise.all([
-    fs.describe(left),
-    fs.describe(right),
+    fs.describe(copy),
+    fs.describe(held),
   ]);
   if (
     here === null ||
@@ -74,11 +114,11 @@ async function sameFile(
     there.kind !== "file" ||
     here.executable !== there.executable
   ) {
-    return false;
+    return null;
   }
   const [text, twin] = await Promise.all([
-    fs.readFile(left).catch(() => null),
-    fs.readFile(right).catch(() => null),
+    fs.readFile(copy).catch(() => null),
+    fs.readFile(held).catch(() => null),
   ]);
-  return text !== null && text === twin;
+  return text === null || twin === null ? null : { copy: text, held: twin };
 }
