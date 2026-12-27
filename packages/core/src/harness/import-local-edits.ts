@@ -16,6 +16,7 @@ import {
   offersImport,
 } from "../deploy-state/reading-order";
 import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
+import { inComparableCase } from "../filesystem/letter-case";
 import { relativeInside, resolveIn, segmentsOf } from "../filesystem/path-form";
 import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
 import type { Registry } from "../registry/registry";
@@ -398,9 +399,11 @@ export class ImportLocalEdits {
   }
 
   private belowHome(folder: string): string | null {
-    const spelled = (path: string) =>
-      this.deps.platform === "win32" ? path.toLowerCase() : path;
-    const inside = relativeInside(spelled(this.deps.home()), spelled(folder));
+    const { home, platform } = this.deps;
+    const inside = relativeInside(
+      inComparableCase(home(), platform),
+      inComparableCase(folder, platform),
+    );
     return inside === null || inside === ""
       ? inside
       : segmentsOf(folder).slice(-segmentsOf(inside).length).join("/");

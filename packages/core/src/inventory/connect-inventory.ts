@@ -1,4 +1,5 @@
 import { parseGitOrigin } from "../deploy/git-origin";
+import { inComparableCase } from "../filesystem/letter-case";
 import { join, relativeInside } from "../filesystem/path-form";
 import type { ConfigStore } from "../registry/config-store";
 import type { FileSystemPort } from "../registry/file-system";
@@ -186,9 +187,12 @@ export class ConnectInventory {
   }
 
   private mayBeInside(folder: string, typed: string): boolean {
-    const spelled = (path: string) =>
-      this.platform === "win32" ? path.toLowerCase() : path;
-    return relativeInside(spelled(folder), spelled(typed)) !== null;
+    return (
+      relativeInside(
+        inComparableCase(folder, this.platform),
+        inComparableCase(typed, this.platform),
+      ) !== null
+    );
   }
 
   private async connectDirectory(
