@@ -44,6 +44,7 @@ beforeEach(() => {
   );
   write(".gitignore", "node_modules\n.logs\n");
   write("package.json", '{ "type": "module" }');
+  write(".nvmrc", `${process.versions.node}\n`);
   for (const name of ["changed", "untouched"]) {
     write(`${name}.js`, "export const value = 1;\n");
     write(`${name}.test.js`, probe(name));
