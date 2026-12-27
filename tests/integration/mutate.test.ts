@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -81,6 +82,51 @@ describe("mutate", () => {
       { id: "limit", red: true, test: "check.mjs > keeps the limit" },
       { id: "label", red: false, test: "" },
     ]);
+  });
+
+  it("starts the repository's own vitest when the plan names no command", async () => {
+    plant(
+      "node_modules/vitest/vitest.mjs",
+      "import { readFileSync } from 'node:fs';\nif (process.argv[2] !== 'run' || !readFileSync('src/guarded.js', 'utf8').includes('limit = 3')) process.exit(1);\n",
+    );
+
+    const results = await runMutations({
+      root,
+      plan: { mutations: [limit, label] },
+      clones: 1,
+    });
+
+    expect(results.map(({ id, red }) => ({ id, red }))).toEqual([
+      { id: "limit", red: true },
+      { id: "label", red: false },
+    ]);
+  });
+
+  it("refuses the whole plan when the command cannot start", async () => {
+    await expect(
+      runMutations({
+        root,
+        plan: { ...plan, command: ["no-such-program"] },
+      }),
+    ).rejects.toThrow("ENOENT");
+  });
+
+  it("shows a mutation to a test that reaches the file through a link", async () => {
+    plant(
+      "app/check.mjs",
+      "import { readFileSync } from 'node:fs';\nprocess.exit(readFileSync('app/linked/guarded.js', 'utf8').includes('limit = 3') ? 0 : 1);\n",
+    );
+    symlinkSync(join("..", "src"), join(root, "app", "linked"), "dir");
+
+    const [result] = await runMutations({
+      root,
+      plan: {
+        command: [process.execPath, "app/check.mjs"],
+        mutations: [limit],
+      },
+    });
+
+    expect(result?.red).toBe(true);
   });
 
   it("leaves the source tree untouched", async () => {
