@@ -46,6 +46,8 @@ same sample, all six passed, the peak was 2.80 to 3.04 GB, and one named test
 file finished in 2 s beside a full run each time. The second run waited 455, 515
 and 554 s; a game took 12.8 GB during the third pair.
 
+A Mac keeps two slots, the operator's choice: these pairs ran on Windows only.
+
 The queue lets a run start anyway after 30 minutes. No second run reached the
 earlier limit of 10 minutes, but a third would have: both runs before it took
 837 to 1128 s together.

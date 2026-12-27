@@ -1,6 +1,6 @@
-type TestQueue = { port: number; limitMs: number };
+type TestQueue = { ports: number[]; limitMs: number };
 
-export const TEST_QUEUE: TestQueue;
+export function testQueue(platform: NodeJS.Platform): TestQueue;
 
 export function needsTestSlot(options: {
   env: Record<string, string | undefined>;
@@ -10,7 +10,7 @@ export function needsTestSlot(options: {
 }): boolean;
 
 export function takeTestSlot(options: {
-  slot: { host: string; port: number };
+  slots: { host: string; port: number }[];
   say: (line: string) => void;
   retryMs: number;
   limitMs: number;

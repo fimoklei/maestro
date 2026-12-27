@@ -24,7 +24,7 @@ async function freeSlot() {
 }
 
 function take(
-  slot: { host: string; port: number },
+  slots: { host: string; port: number }[],
   options: { limitMs?: number } = {},
 ) {
   let said: (line: string) => void = () => {};
@@ -32,7 +32,7 @@ function take(
     said = resolve;
   });
   const taken = takeTestSlot({
-    slot,
+    slots,
     say: said,
     retryMs: 10,
     limitMs: options.limitMs ?? 60_000,
@@ -44,13 +44,25 @@ function take(
 describe("the test queue", () => {
   it("holds a run until the one before it is done", async () => {
     const slot = await freeSlot();
-    const release = await take(slot).taken;
-    const second = take(slot);
+    const release = await take([slot]).taken;
+    const second = take([slot]);
 
     expect(await second.waiting).toContain("Waiting for a test slot");
     await release();
 
     await expect(second.taken).resolves.toBeTypeOf("function");
+  });
+
+  it("starts a second run in the second slot and holds the third", async () => {
+    const slots = [await freeSlot(), await freeSlot()];
+    const release = await take(slots).taken;
+    await take(slots).taken;
+    const third = take(slots);
+
+    expect(await third.waiting).toContain("Waiting for a test slot");
+    await release();
+
+    await expect(third.taken).resolves.toBeTypeOf("function");
   });
 
   it("frees the slot of a run that was killed", async () => {
@@ -61,7 +73,7 @@ describe("the test queue", () => {
     ]);
     cleanups.push(() => holder.kill("SIGKILL"));
     await once(holder.stdout, "data");
-    const next = take(slot);
+    const next = take([slot]);
     await next.waiting;
 
     holder.kill("SIGKILL");
@@ -71,9 +83,9 @@ describe("the test queue", () => {
 
   it("starts anyway once the wait passes its limit", async () => {
     const slot = await freeSlot();
-    await take(slot).taken;
+    await take([slot]).taken;
 
-    await expect(take(slot, { limitMs: 30 }).taken).resolves.toBeTypeOf(
+    await expect(take([slot], { limitMs: 30 }).taken).resolves.toBeTypeOf(
       "function",
     );
   });
@@ -81,6 +93,6 @@ describe("the test queue", () => {
   it("starts without a slot when the computer refuses to hand one out", async () => {
     const elsewhere = { host: "203.0.113.1", port: 24_100 };
 
-    await expect(take(elsewhere).taken).resolves.toBeTypeOf("function");
+    await expect(take([elsewhere]).taken).resolves.toBeTypeOf("function");
   });
 });

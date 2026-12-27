@@ -9,7 +9,10 @@ const RETRY_MS = 1_000;
 const SAY_EVERY_MS = 30_000;
 const PASSED_THE_QUEUE = "MAESTRO_TEST_SLOT";
 
-export const TEST_QUEUE = { port: 24_100, limitMs: 30 * 60_000 };
+export const testQueue = (platform) => ({
+  ports: platform === "darwin" ? [24_100, 24_101] : [24_100],
+  limitMs: 30 * 60_000,
+});
 
 function namesOnlyFiles(args, isFile) {
   const { filter } = parseCLI(["vitest", ...args]);
@@ -39,13 +42,21 @@ const open = (slot) =>
     server.listen({ ...slot, exclusive: true }, () => done(server));
   });
 
-export async function takeTestSlot({ slot, say, retryMs, limitMs }) {
+async function openFirstFree(slots) {
+  for (const slot of slots) {
+    const server = await open(slot);
+    if (server) return server;
+  }
+  return null;
+}
+
+export async function takeTestSlot({ slots, say, retryMs, limitMs }) {
   const startedAt = Date.now();
   let saidAt = Number.NEGATIVE_INFINITY;
   while (true) {
     let server;
     try {
-      server = await open(slot);
+      server = await openFirstFree(slots);
     } catch (error) {
       say(`Starting without a test slot (${error.code}).`);
       return async () => {};
@@ -58,7 +69,7 @@ export async function takeTestSlot({ slot, say, retryMs, limitMs }) {
       return async () => {};
     }
     if (now - saidAt >= SAY_EVERY_MS) {
-      say("Waiting for a test slot: another test run is using the memory.");
+      say("Waiting for a test slot: other test runs are using the memory.");
       saidAt = now;
     }
     await sleep(retryMs * (0.5 + Math.random()));
@@ -68,12 +79,12 @@ export async function takeTestSlot({ slot, say, retryMs, limitMs }) {
 const isFile = (path) =>
   statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
-export async function holdTestSlot({ port, limitMs }) {
+export async function holdTestSlot({ ports, limitMs }) {
   const interactive = Boolean(process.stdin.isTTY);
   const { env, argv } = process;
   if (needsTestSlot({ env, argv, interactive, isFile })) {
     await takeTestSlot({
-      slot: { host: HOST, port },
+      slots: ports.map((port) => ({ host: HOST, port })),
       say: (line) => process.stderr.write(`[test queue] ${line}\n`),
       retryMs: RETRY_MS,
       limitMs,

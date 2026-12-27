@@ -47,7 +47,7 @@ beforeEach(async () => {
   writeFileSync(
     join(root, "vitest.config.js"),
     `import { holdTestSlot } from ${JSON.stringify(queue)};
-await holdTestSlot({ port: ${await freePort()}, limitMs: 60_000 });
+await holdTestSlot({ ports: [${await freePort()}], limitMs: 60_000 });
 export default { test: { testTimeout: 60_000 } };
 `,
   );
