@@ -40,6 +40,7 @@ core lane for this one reason. Real Windows defects hid among them.
    6. the lockfile apm writes.
 5. **`relativeInside` is the one inside check.** The root itself gives an empty
    text and a path outside gives `null`, so a caller compares with `null`.
+   `relativeBelow` is the same check with the root itself counted as outside.
    `join` and `resolveIn` stay apart, so an absolute path from input cannot
    replace the base unnoticed. Neither blocks `..`.
 6. **No separate type for a converted path.** It would change the paths in most

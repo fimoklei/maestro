@@ -9,7 +9,7 @@ import {
   formerFolderPath,
 } from "../deploy/former-claude-folders";
 import type { GitOrigin } from "../deploy/git-origin";
-import { relativeInside } from "../filesystem/path-form";
+import { relativeBelow } from "../filesystem/path-form";
 import type { GitHubPage } from "../git/github-page";
 import {
   type DeploymentRow,
@@ -233,8 +233,7 @@ function entryTargetsPrefix(entry: LockfileEntry, prefix: string): boolean {
 }
 
 function filesBelow(entry: LockfileEntry, prefix: string): string[] {
-  return (entry.deployed_files ?? []).filter((file) => {
-    const inside = relativeInside(prefix, file);
-    return inside !== null && inside !== "";
-  });
+  return (entry.deployed_files ?? []).filter(
+    (file) => relativeBelow(prefix, file) !== null,
+  );
 }

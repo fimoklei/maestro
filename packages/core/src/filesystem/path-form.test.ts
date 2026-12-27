@@ -5,6 +5,7 @@ import {
   join,
   nameOf,
   parentOf,
+  relativeBelow,
   relativeInside,
   resolveIn,
   segmentsOf,
@@ -166,6 +167,27 @@ describe("relativeInside as the inside check", () => {
 
   it("rejects an unrelated path", () => {
     expect(isInside("/etc/passwd", "/home/user")).toBe(false);
+  });
+});
+
+describe("relativeBelow", () => {
+  it.each([
+    ["/Users/me", "/Users/me/dev/repo", "dev/repo"],
+    ["C:/", "C:/x", "x"],
+    ["skills", "skills/tdd", "tdd"],
+    ["/Users/me", "/Users/me/..hidden", "..hidden"],
+  ])("from %s to %s is %s", (root, path, relative) => {
+    expect(relativeBelow(root, path)).toBe(relative);
+  });
+
+  it.each([
+    ["/Users/me", "/Users/me"],
+    ["/Users/me", "/Users/me/dev/.."],
+    ["C:/", "C:/"],
+    ["/Users/me", "/Users"],
+    ["/Users/me", "/Users/me-too"],
+  ])("gives null when %s does not have %s below it", (root, path) => {
+    expect(relativeBelow(root, path)).toBeNull();
   });
 });
 

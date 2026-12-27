@@ -113,6 +113,14 @@ describe("countExtraRootPackageFiles", () => {
     expect(countExtraRootPackageFiles(entry, PREFIXES)).toBe(0);
   });
 
+  it("does not count the row of the tool folder itself", () => {
+    const entry = firstEntry(
+      "dependencies:\n- resolved_ref: v1.0.0\n  virtual_path: .\n  package_type: apm_package\n  deployed_files:\n  - .claude\n",
+    );
+
+    expect(countExtraRootPackageFiles(entry, PREFIXES)).toBe(0);
+  });
+
   it("counts nothing outside the prefixes it was given", () => {
     const entry = firstEntry(
       "dependencies:\n- resolved_ref: v1.0.0\n  virtual_path: .\n  package_type: apm_package\n  deployed_files:\n  - .claude/agents/reviewer.md\n  - .agents/agents/reviewer.md\n",

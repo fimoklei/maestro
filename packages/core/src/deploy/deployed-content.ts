@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { isRootPackage } from "../deploy-state/root-package-skills";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
-import { nameOf, relativeInside, resolveIn } from "../filesystem/path-form";
+import {
+  nameOf,
+  relativeBelow,
+  relativeInside,
+  resolveIn,
+} from "../filesystem/path-form";
 import { harnessSkillSubpath } from "../inventory/harness-layout";
 import {
   type LockfileEntry,
@@ -533,8 +538,8 @@ function recordsFolder(
 function subtreeTree(hashes: DeployedFileHashes, subtree: string): SkillTree {
   return skillTree(
     Object.entries(hashes).flatMap(([path, hash]) => {
-      const inside = relativeInside(subtree, path);
-      return inside === null || inside === "" ? [] : [[inside, hash] as const];
+      const below = relativeBelow(subtree, path);
+      return below === null ? [] : [[below, hash] as const];
     }),
   );
 }
@@ -545,11 +550,7 @@ function scopeHashesToSubtrees(
 ): DeployedFileHashes {
   const scoped: DeployedFileHashes = {};
   for (const [path, hash] of Object.entries(hashes)) {
-    const below = subtrees.some((subtree) => {
-      const inside = relativeInside(subtree, path);
-      return inside !== null && inside !== "";
-    });
-    if (below) {
+    if (subtrees.some((subtree) => relativeBelow(subtree, path) !== null)) {
       scoped[path] = hash;
     }
   }

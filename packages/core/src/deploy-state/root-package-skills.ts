@@ -1,5 +1,10 @@
 import type { ToolRoots } from "../deploy/deploy-tools";
-import { join, relativeInside, segmentsOf } from "../filesystem/path-form";
+import {
+  join,
+  relativeBelow,
+  relativeInside,
+  segmentsOf,
+} from "../filesystem/path-form";
 import { classifyPackageType, type LockfileEntry } from "../lockfile/lockfile";
 
 export type RootPackageSkill = {
@@ -56,12 +61,8 @@ export function countExtraRootPackageFiles(
 ): number {
   return (entry.deployed_files ?? []).filter((file) =>
     prefixes.some((prefix) => {
-      const inside = relativeInside(prefix, file);
-      return (
-        inside !== null &&
-        inside !== "" &&
-        relativeInside("skills", inside) === null
-      );
+      const below = relativeBelow(prefix, file);
+      return below !== null && relativeInside("skills", below) === null;
     }),
   ).length;
 }

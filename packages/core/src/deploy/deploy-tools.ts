@@ -2,7 +2,7 @@ import {
   fromSystem,
   isAbsolute,
   join,
-  relativeInside,
+  relativeBelow,
   resolveIn,
 } from "../filesystem/path-form";
 
@@ -72,8 +72,7 @@ export function resolveGlobalLayout(input: {
         ? join(input.home, value.slice(1))
         : value;
     const dir = input.realpath(resolveIn(input.apmCwd, expanded));
-    const inside = relativeInside(input.realpath(input.home), dir);
-    return inside === null || inside === "" ? dir : inside;
+    return relativeBelow(input.realpath(input.home), dir) ?? dir;
   };
   const dirs = new Map(DEPLOY_TOOLS.map((tool) => [tool, moved(tool)]));
   return {

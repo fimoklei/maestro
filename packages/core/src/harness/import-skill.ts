@@ -16,6 +16,7 @@ import {
   isAbsolute,
   join,
   nameOf,
+  relativeBelow,
   relativeInside,
   resolveIn,
 } from "../filesystem/path-form";
@@ -507,10 +508,9 @@ type CopyRequest = Pick<
 function withinTarget(file: string, roots: ToolRoots): boolean {
   return (
     !isAbsolute(file) ||
-    Object.values(roots).some((root) => {
-      const inside = isAbsolute(root) ? relativeInside(root, file) : null;
-      return inside !== null && inside !== "";
-    })
+    Object.values(roots).some(
+      (root) => isAbsolute(root) && relativeBelow(root, file) !== null,
+    )
   );
 }
 

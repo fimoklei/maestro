@@ -121,6 +121,10 @@ describe("resolveGlobalLayout", () => {
       realpath,
     });
 
+  it("keeps the full path of a Claude folder moved to the home folder itself", () => {
+    expect(layoutFor("/Users/ada").roots.claude).toBe("/Users/ada");
+  });
+
   it("keeps the default folders and markers while the variable is unset", () => {
     expect(layoutFor(undefined)).toStrictEqual({
       roots: { claude: ".claude", codex: ".agents" },

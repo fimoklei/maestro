@@ -25,6 +25,17 @@ describe("formerClaudeProfiles", () => {
     ).toEqual([{ configDir: null }]);
   });
 
+  it("gives a former folder that resolves to HOME itself no profile", () => {
+    expect(
+      formerClaudeProfiles({
+        deployments: [row(".claude-old/skills/tdd/SKILL.md")],
+        layout: MOVED,
+        home: HOME,
+        realpath: () => HOME,
+      }),
+    ).toEqual([]);
+  });
+
   it("names the variable's folder by its path under HOME", () => {
     expect(
       formerClaudeProfiles({

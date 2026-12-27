@@ -37,6 +37,10 @@ export function relativeInside(root: string, path: string): string | null {
   return to.startsWith(prefix) ? to.slice(prefix.length) : null;
 }
 
+export function relativeBelow(root: string, path: string): string | null {
+  return relativeInside(root, path) || null;
+}
+
 export function isAbsolute(path: string): boolean {
   return rootOf(path) !== "";
 }
