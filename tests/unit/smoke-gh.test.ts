@@ -89,7 +89,7 @@ describe("smoke-gh command", () => {
   const run = (args: string[]) =>
     spawnSync(process.execPath, [SCRIPT, ...args], {
       encoding: "utf8",
-      env: { ...process.env, MAESTRO_SMOKE_REAL_GH: "/usr/bin/true" },
+      env: { ...process.env, MAESTRO_SMOKE_REAL_GH: process.execPath },
     });
 
   it("exits 1 on a write and names it", () => {
@@ -111,7 +111,7 @@ describe("smoke-gh command", () => {
         encoding: "utf8",
         env: {
           ...process.env,
-          MAESTRO_SMOKE_REAL_GH: "/usr/bin/false",
+          MAESTRO_SMOKE_REAL_GH: "no-such-gh",
           MAESTRO_SMOKE_GH_PULLS: ghPullsPath(sandbox),
         },
       },
@@ -123,6 +123,17 @@ describe("smoke-gh command", () => {
   });
 
   it("hands a read to the real gh and keeps its exit code", () => {
-    expect(run(["pr", "list"]).status).toBe(0);
+    const folder = mkdtempSync(join(tmpdir(), "smoke-gh-"));
+    writeFileSync(
+      join(folder, "pr"),
+      'process.exit(process.argv[2] === "list" ? 7 : 1);\n',
+    );
+
+    const result = spawnSync(process.execPath, [SCRIPT, "pr", "list"], {
+      cwd: folder,
+      env: { ...process.env, MAESTRO_SMOKE_REAL_GH: process.execPath },
+    });
+
+    expect(result.status).toBe(7);
   });
 });
