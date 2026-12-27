@@ -1,19 +1,17 @@
-export function testSlotCount(totalBytes: number): number;
+export const TEST_QUEUE_PORT: number;
 
 export function needsTestSlot(options: {
   env: Record<string, string | undefined>;
   argv: string[];
   interactive: boolean;
+  isFile: (path: string) => boolean;
 }): boolean;
 
 export function takeTestSlot(options: {
-  slots: { host: string; port: number }[];
-  roomForAnother: () => boolean;
+  slot: { host: string; port: number };
   say: (line: string) => void;
   retryMs: number;
   limitMs: number;
 }): Promise<() => Promise<unknown>>;
 
-export function currentSlotCount(): number;
-
-export function holdTestSlot(): Promise<void>;
+export function holdTestSlot(port: number): Promise<void>;

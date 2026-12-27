@@ -18,6 +18,32 @@ run gets the threads divided by the test slots, here 8, to save memory.
 `--project core --project web --shard 1/3`, one run each on a busy machine:
 8 workers took 93 s and peaked at 2.2 GB, 15 took 73 s and 4.0 GB.
 
+Update 2026-12-27 (vitest 5.1.2, same computer): one run at a time, still
+capped at 8 workers. Two full suites started together from two worktrees on
+35ed837b, three times per variant in the order A B B A A B, one sample per
+second (`Win32_Process`, private bytes of both process trees). A is two slots, B
+is one. Times count from the shared start.
+
+| Run | Peak memory | Mean end | Last end | Wait of the second run | Failed runs |
+|---|---|---|---|---|---|
+| 1 A | 4.80 GB | 962 s | 963 s | 1 s | 1 of 2 |
+| 2 B | 2.70 GB | 854 s | 1128 s | 578 s | 0 of 2 |
+| 3 B | 2.79 GB | 627 s | 837 s | 415 s | 0 of 2 |
+| 4 A | 5.14 GB | 856 s | 856 s | 0 s | 2 of 2 |
+| 5 A | 5.09 GB | 792 s | 792 s | 0 s | 0 of 2 |
+| 6 B | 2.84 GB | 658 s | 877 s | 438 s | 0 of 2 |
+| Median A | 5.09 GB | 856 s | 856 s | | |
+| Median B | 2.79 GB | 658 s | 877 s | | |
+
+Another vitest process ran for part of runs 1 to 4 (549, 416, 3 and 711
+samples), so their times are less certain than those of runs 5 and 6. A run
+shows 9 fork processes in at most 9 samples, never two in a row: vitest starts
+the next worker without waiting for the old one to exit (`Pool.schedule` in
+`vitest/dist/chunks/index.*.js`).
+
+The queue lets a run start anyway after 10 minutes. No second run reached that.
+A third would have: both runs before it took 837 to 1128 s.
+
 The premise was that the four lanes each start a worker pool and together
 oversubscribe the CPU. They do not: vitest 4.1 runs all projects in one pool
 of `availableParallelism() - 1` workers (7 here), unless a project sets its

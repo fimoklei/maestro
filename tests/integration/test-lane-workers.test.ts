@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createVitest } from "vitest/node";
-import { currentGitLaneMaxWorkers } from "../../scripts/lib/test-workers.mjs";
+import { currentMaxWorkers } from "../../scripts/lib/test-workers.mjs";
 
 const resolvedLanes = async () => {
   const vitest = await createVitest({
@@ -28,18 +28,11 @@ describe("the test lanes", () => {
     ).toEqual({ core: 0, web: 0, integration: 0, git: 1 });
   });
 
-  it("resolve one worker cap in the group they share", async () => {
-    const shared = (await resolvedLanes()).filter(({ group }) => group === 0);
-    const caps = new Set(shared.map(({ maxWorkers }) => maxWorkers));
-
-    expect(caps.size, JSON.stringify(shared)).toBe(1);
-  });
-
-  it("give git its own cap, and the shared one where it has none", async () => {
+  it("resolve the one worker cap of this computer in every lane", async () => {
     const lanes = await resolvedLanes();
-    const capOf = (lane: string) =>
-      lanes.find(({ name }) => name === lane)?.maxWorkers;
+    const caps = new Set(lanes.map(({ maxWorkers }) => maxWorkers));
 
-    expect(capOf("git")).toBe(currentGitLaneMaxWorkers() ?? capOf("core"));
+    expect(caps.size, JSON.stringify(lanes)).toBe(1);
+    expect([...caps][0]).toBe(currentMaxWorkers() ?? lanes[0]?.maxWorkers);
   });
 });
