@@ -239,6 +239,7 @@ function target(
 
   const locks = new InFlightLocks();
   const useCase = new ImportLocalEdits({
+    platform: "linux",
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     registry: {
       resolveRegistered: async (path: string) =>

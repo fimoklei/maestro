@@ -37,7 +37,7 @@ export function nodeUseCasePorts(
     home: () => homedir(),
     lenientRealpath: realpath,
     fs,
-    copyTree: new NodeCopyTreeFs(),
+    copyTree: new NodeCopyTreeFs(platform),
     toolPresence: new ToolPresenceAdapter({ location }),
     deployedCleanup: new DeployedCleanupAdapter({ location }),
     // A scratch dir under MAESTRO_HOME, so apm's .gitignore edit never lands in

@@ -1,4 +1,3 @@
-import { relative, resolve } from "node:path";
 import type { DeployedContentPort, DeployTarget } from "../deploy/deploy-skill";
 import {
   deployTargetSubtrees,
@@ -17,6 +16,7 @@ import {
   offersImport,
 } from "../deploy-state/reading-order";
 import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
+import { relativeInside, resolveIn } from "../filesystem/path-form";
 import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
 import type { Registry } from "../registry/registry";
 import type { ImportSkill, ImportSkillError } from "./import-skill";
@@ -91,6 +91,7 @@ type Choice = { run: false } | { run: true; folder: string | undefined };
 
 export class ImportLocalEdits {
   private readonly deps: {
+    platform: NodeJS.Platform;
     registry: Pick<Registry, "resolveRegistered">;
     deployState: Pick<GlobalDeployStateReader, "read" | "readGlobal">;
     content: Pick<DeployedContentPort, "readLockfile" | "classify">;
@@ -387,7 +388,7 @@ export class ImportLocalEdits {
       if (subtree === undefined || state === null || state === "not-deployed") {
         continue;
       }
-      const folder = resolve(reading.tree, subtree);
+      const folder = resolveIn(reading.tree, subtree);
       present.push(folder);
       if (state === "diverged") {
         edited.push(folder);
@@ -396,12 +397,21 @@ export class ImportLocalEdits {
     return edited.length > 0 ? edited : present;
   }
 
+  private belowHome(folder: string): string | null {
+    const spelled = (path: string) =>
+      this.deps.platform === "win32" ? path.toLowerCase() : path;
+    const inside = relativeInside(spelled(this.deps.home()), spelled(folder));
+    return inside === null || inside === ""
+      ? inside
+      : folder.split("/").slice(-inside.split("/").length).join("/");
+  }
+
   private shown(reading: Reading, folder: string): string {
-    const fromHome = relative(this.deps.home(), folder);
-    if (!fromHome.startsWith("..")) return `~/${fromHome}`;
+    const fromHome = this.belowHome(folder);
+    if (fromHome !== null) return `~/${fromHome}`;
     return reading.target.kind === "global"
       ? folder
-      : relative(reading.tree, folder);
+      : (relativeInside(reading.tree, folder) ?? folder);
   }
 }
 

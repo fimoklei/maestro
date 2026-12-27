@@ -173,7 +173,7 @@ describe("harness import of several skills over HTTP", () => {
     const app = makeApp();
 
     const response = await post(app, "/api/harness/import/skills/check", {
-      source: "/etc",
+      source: tmpdir(),
     });
 
     expect(response.status).toBe(200);
@@ -183,6 +183,27 @@ describe("harness import of several skills over HTTP", () => {
       folders: [],
     });
   });
+
+  it.runIf(process.platform === "win32")(
+    "opens a folder in the home folder typed in another letter case on Windows",
+    async () => {
+      const app = nodeApp({
+        HOME: base.toUpperCase(),
+        MAESTRO_HOME: base,
+        MAESTRO_INVENTORY_PATH: harnessRoot,
+      });
+
+      for (const source of [folder.toUpperCase(), folder.toLowerCase()]) {
+        const response = await post(app, "/api/harness/import/skills/check", {
+          source,
+        });
+        expect(await response.json()).toMatchObject({
+          folderBlocker: null,
+          folder: await realForm(folder),
+        });
+      }
+    },
+  );
 
   it("copies only the ticked folders, and refuses the ones that cannot land", async () => {
     const app = makeApp();

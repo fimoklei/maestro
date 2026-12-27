@@ -1,4 +1,3 @@
-import { basename, isAbsolute, join, resolve } from "node:path";
 import type { ToolRoots } from "../deploy/deploy-tools";
 import { parseGitOrigin } from "../deploy/git-origin";
 import { isValidSkillSlug } from "../deploy/package-ref";
@@ -13,7 +12,13 @@ import type {
   CopySkillFolderResult,
 } from "../filesystem/copy-skill-folder";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
-import { isWithinRoot } from "../filesystem/path-containment";
+import {
+  isAbsolute,
+  join,
+  nameOf,
+  relativeInside,
+  resolveIn,
+} from "../filesystem/path-form";
 import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
 import {
@@ -269,7 +274,7 @@ export class ImportSkill {
       provenance.kind === "own"
         ? provenance.name
         : (input.name ??
-          proposeSkillSlug(source === null ? "" : basename(source)));
+          proposeSkillSlug(source === null ? "" : nameOf(source)));
     const mode = provenance.kind === "own" ? "update" : "add";
     const nameBlocker =
       provenance.kind === "own" ? null : await this.judgeName(root, name);
@@ -385,7 +390,7 @@ export class ImportSkill {
             continue;
           }
           const real = await this.deps.fs
-            .realpath(resolve(target.treeRoot, file))
+            .realpath(resolveIn(target.treeRoot, file))
             .catch(() => null);
           if (real !== source) {
             continue;
@@ -440,10 +445,8 @@ export class ImportSkill {
   // Canonical on both sides: a symlinked home is still one ceiling.
   private async withinHome(source: string): Promise<boolean> {
     try {
-      return isWithinRoot(
-        source,
-        await this.deps.fs.realpath(this.deps.homeRoot()),
-      );
+      const home = await this.deps.fs.realpath(this.deps.homeRoot());
+      return relativeInside(home, source) !== null;
     } catch {
       return false;
     }
@@ -504,9 +507,10 @@ type CopyRequest = Pick<
 function withinTarget(file: string, roots: ToolRoots): boolean {
   return (
     !isAbsolute(file) ||
-    Object.values(roots).some(
-      (root) => isAbsolute(root) && file.startsWith(`${root}/`),
-    )
+    Object.values(roots).some((root) => {
+      const inside = isAbsolute(root) ? relativeInside(root, file) : null;
+      return inside !== null && inside !== "";
+    })
   );
 }
 

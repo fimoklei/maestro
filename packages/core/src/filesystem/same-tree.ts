@@ -1,7 +1,7 @@
-import { join } from "node:path";
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
 import { isSkillContent } from "../skill-content/skill-content";
 import type { CopyTreeFsPort } from "./copy-tree-fs";
+import { join } from "./path-form";
 
 export type SameTreeFs = Pick<FileSystemPort, "readFile" | "listRawEntries"> &
   Pick<CopyTreeFsPort, "describe">;

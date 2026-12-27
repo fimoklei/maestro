@@ -13,8 +13,8 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
 import { hasErrnoCode } from "./errno";
+import { fromSystem, join } from "./path-form";
 
 type CopyEntryKind = "file" | "directory" | "symlink" | "other";
 
@@ -57,6 +57,12 @@ export interface CopyTreeFsPort {
 const STAGING_PREFIX = ".maestro-copy-";
 
 export class NodeCopyTreeFs implements CopyTreeFsPort {
+  private readonly platform: NodeJS.Platform;
+
+  constructor(platform: NodeJS.Platform) {
+    this.platform = platform;
+  }
+
   async describe(path: string): Promise<CopyEntryFacts | null> {
     try {
       return factsOf(await lstat(path, { bigint: true }));
@@ -75,7 +81,7 @@ export class NodeCopyTreeFs implements CopyTreeFsPort {
 
   async realpath(path: string): Promise<string | null> {
     try {
-      return await realpath(path);
+      return fromSystem(await realpath(path), this.platform);
     } catch {
       return null;
     }

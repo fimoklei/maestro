@@ -11,9 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeCopyTreeFs } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { realForm } from "../helpers/real-form";
 
 describe("NodeCopyTreeFs", () => {
-  const fs = new NodeCopyTreeFs();
+  const fs = new NodeCopyTreeFs(process.platform);
   let root: string;
 
   beforeEach(async () => {
@@ -31,6 +32,15 @@ describe("NodeCopyTreeFs", () => {
     await symlink(join(root, "real.md"), join(root, "link.md"));
 
     expect(await fs.openFile(join(root, "link.md"))).toBeNull();
+  });
+
+  it("answers a link's real path with forward slashes", async () => {
+    await writeFile(join(root, "real.md"), "x", "utf8");
+    await symlink(join(root, "real.md"), join(root, "link.md"));
+
+    expect(await fs.realpath(join(root, "link.md"))).toBe(
+      `${await realForm(root)}/real.md`,
+    );
   });
 
   it("answers missing for a dangling link it is asked to follow", async () => {

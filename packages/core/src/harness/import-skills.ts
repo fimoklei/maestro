@@ -1,5 +1,5 @@
-import { basename, dirname, join, resolve } from "node:path";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
+import { fromSystem, join, nameOf, parentOf } from "../filesystem/path-form";
 import type { FileSystemPort } from "../registry/file-system";
 import type {
   ImportSkill,
@@ -67,6 +67,7 @@ type Listing =
 
 export class ImportSkills {
   private readonly deps: {
+    platform: NodeJS.Platform;
     resolveRoot: () => Promise<string | undefined>;
     fs: Pick<
       FileSystemPort,
@@ -88,7 +89,9 @@ export class ImportSkills {
     if (root === undefined) {
       return { ok: false, error: "not-configured" };
     }
-    const listing = await this.listForScan(source);
+    const listing = await this.listForScan(
+      fromSystem(source, this.deps.platform),
+    );
     if (listing === null) {
       return { ok: false, error: "not-configured" };
     }
@@ -125,7 +128,9 @@ export class ImportSkills {
   }
 
   private async land(input: ImportSkillsInput): Promise<ImportSkillsResult> {
-    const listing = await this.listForImport(input.source);
+    const listing = await this.listForImport(
+      fromSystem(input.source, this.deps.platform),
+    );
     if (listing === null) {
       return { ok: false, error: "not-configured" };
     }
@@ -182,10 +187,10 @@ export class ImportSkills {
         entries: entries.filter((entry) => !entry.startsWith(".")),
       };
     }
-    const chosen = resolve(source);
+    const chosen = join(source);
     try {
-      const folder = await this.deps.fs.realpath(dirname(chosen));
-      return { ok: true, folder, entries: [basename(chosen)] };
+      const folder = await this.deps.fs.realpath(parentOf(chosen));
+      return { ok: true, folder, entries: [nameOf(chosen)] };
     } catch {
       return { ok: false, blocker: "source-unreadable" };
     }

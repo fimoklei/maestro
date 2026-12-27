@@ -393,6 +393,7 @@ export function composeUseCases(ports: UseCasePorts) {
     harness,
     // Shares the lock Delete takes, as Import local edits does.
     importSkills: new ImportSkills({
+      platform,
       resolveRoot: harnessRoot,
       fs,
       importSkill,
@@ -406,6 +407,7 @@ export function composeUseCases(ports: UseCasePorts) {
     }),
     // Measured by Deploy-state's own reader; shares the lock Delete and Restore take.
     importLocalEdits: new ImportLocalEdits({
+      platform,
       registry,
       deployState,
       content: releaseAwareContent,
