@@ -20,6 +20,24 @@ pnpm smoke
 `pnpm smoke` starts Maestro against a sandbox, so it never touches your real
 setup.
 
+**Use the project's Node and pnpm versions.** This is for contributors; to
+install and use Maestro you do not need it. `.nvmrc` names the Node version.
+[mise](https://mise.jdx.dev/installing-mise.html) installs it on macOS and
+Windows, once you let mise read `.nvmrc`. Install and
+[activate mise](https://mise.jdx.dev/getting-started.html), then run this in
+your clone:
+
+```sh
+mise settings add idiomatic_version_file_enable_tools node
+mise install
+npm install --global pnpm
+```
+
+`packageManager` in `package.json` names the pnpm version. pnpm 10 or newer
+downloads and runs that version by itself. When `.nvmrc` changes, run the last
+two commands again. A test run prints one line when your Node differs from
+`.nvmrc`, and goes on.
+
 **On Windows, in a clone older than `.gitattributes`:** git keeps the CRLF
 files it already wrote, and lint fails on them. Pull `main`, then run:
 
