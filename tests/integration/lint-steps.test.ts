@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -91,24 +92,42 @@ setTimeout(() => appendFileSync(${log}, "-"), 100);`;
     expect(Math.max(...counts)).toBeLessThanOrEqual(2);
   });
 
-  it("ends with exit code 1 and names the failing step", () => {
-    const guard = "scripts/rules-guard.mjs";
-    expect(LINT_STEPS.map(({ args }) => args[0])).toContain(guard);
-    mkdirSync(join(root, "scripts/lib"));
-    writeFileSync(
-      join(root, "scripts/lint.mjs"),
-      readFileSync(join(repo, "scripts/lint.mjs"), "utf8"),
-    );
-    step("rules-guard", 'console.log("a broken rule"); process.exitCode = 1;');
+  describe("started as a command", () => {
+    beforeEach(() => {
+      const guard = "scripts/rules-guard.mjs";
+      expect(LINT_STEPS.map(({ args }) => args[0])).toContain(guard);
+      writeFileSync(
+        join(root, "scripts/lint.mjs"),
+        readFileSync(join(repo, "scripts/lint.mjs"), "utf8"),
+      );
+      step(
+        "rules-guard",
+        'console.log("a broken rule"); process.exitCode = 1;',
+      );
+    });
 
-    const { status, stdout } = spawnSync(
-      process.execPath,
-      [join(root, "scripts/lint.mjs")],
-      { cwd: root, encoding: "utf8" },
-    );
+    const lintFrom = (folder: string) =>
+      spawnSync(process.execPath, [join(folder, "scripts/lint.mjs")], {
+        cwd: folder,
+        encoding: "utf8",
+      });
 
-    expect(status).toBe(1);
-    expect(stdout).toContain("--- rules-guard failed (exit 1) ---");
-    expect(stdout).toContain("a broken rule");
+    it("ends with exit code 1 and names the failing step", () => {
+      const { status, stdout } = lintFrom(root);
+
+      expect(status).toBe(1);
+      expect(stdout).toContain("--- rules-guard failed (exit 1) ---");
+      expect(stdout).toContain("a broken rule");
+    });
+
+    it("runs the steps when its folder is reached through a link", () => {
+      const link = join(root, "link");
+      symlinkSync(root, link, "junction");
+
+      const { status, stdout } = lintFrom(link);
+
+      expect(status).toBe(1);
+      expect(stdout).toContain("--- rules-guard failed (exit 1) ---");
+    });
   });
 });
