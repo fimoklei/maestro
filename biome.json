@@ -120,7 +120,6 @@
         "packages/*/src/**",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!packages/core/src/filesystem/path-form.ts",
         "!packages/core/src/folder-chooser/windows-folder-chooser.ts"
       ],
       "linter": {
@@ -183,7 +182,6 @@
         "packages/core/src/**",
         "!packages/core/src/process/run-process.ts",
         "!**/*.test.ts",
-        "!packages/core/src/filesystem/path-form.ts",
         "!packages/core/src/folder-chooser/windows-folder-chooser.ts"
       ],
       "linter": {

@@ -86,6 +86,7 @@ describe("lint rules", () => {
 
   it.each([
     "packages/core/src/harness/probe.ts",
+    "packages/core/src/filesystem/path-form.ts",
     "packages/core/src/process/run-process.ts",
     "packages/server/src/probe.ts",
     "packages/web/src/shell/probe.tsx",

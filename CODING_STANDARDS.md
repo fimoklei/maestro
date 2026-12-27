@@ -107,7 +107,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |
 | Anchored floats open below their control; tests reach a float through `test-utils` | `packages/web/src/float-contract.test.ts` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
-| Product code in `packages/` imports Node's path module only in `packages/core/src/filesystem/path-form.ts` and `packages/core/src/folder-chooser/windows-folder-chooser.ts` | Biome `noRestrictedImports` overrides in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
+| Product code in `packages/` imports Node's path module only in `packages/core/src/folder-chooser/windows-folder-chooser.ts` | Biome `noRestrictedImports` overrides in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | `knip` starts only through `scripts/knip.mjs` | `tests/unit/lint-memory.test.ts` |
 | Only `packages/web/src/ui/search-rows.ts` imports `fuse.js` | Biome `noRestrictedImports` in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
