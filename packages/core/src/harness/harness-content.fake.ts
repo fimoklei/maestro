@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { hashText } from "../filesystem/same-tree";
+import { hashContent } from "../filesystem/same-tree";
 import { HARNESS_CATEGORIES_FILE } from "../inventory/harness-layout";
 import { type SkillTree, skillTree } from "../skill-content/skill-content";
 import {
@@ -57,7 +57,7 @@ export const skillFilesOf = (
     (content) => treeHash(content) === hash,
   );
   return typeof text === "string"
-    ? skillTree([["SKILL.md", hashText(text)]])
+    ? skillTree([["SKILL.md", hashContent(text)]])
     : null;
 };
 

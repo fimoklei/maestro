@@ -55,6 +55,23 @@ export interface CopyTreeFsPort {
   removePath(path: string): Promise<void>;
 }
 
+export async function readBytes(
+  fs: Pick<CopyTreeFsPort, "openFollowingLinks">,
+  path: string,
+): Promise<Buffer | null> {
+  const file = await fs.openFollowingLinks(path).catch(() => null);
+  if (file === null || file === "missing") {
+    return null;
+  }
+  try {
+    return await file.read();
+  } catch {
+    return null;
+  } finally {
+    await file.close().catch(() => undefined);
+  }
+}
+
 const STAGING_PREFIX = ".maestro-copy-";
 
 export class NodeCopyTreeFs implements CopyTreeFsPort {

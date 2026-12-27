@@ -4,6 +4,11 @@ import { parentOf } from "./path-form";
 
 type MemoryFile = { bytes: Buffer; executable: boolean; version: number };
 
+export const openBytes = (
+  bytes: Buffer,
+  facts: OpenFile["facts"] = async () => null,
+): OpenFile => ({ facts, read: async () => bytes, close: async () => {} });
+
 export class InMemoryCopyTree implements CopyTreeFsPort {
   private readonly files = new Map<string, MemoryFile>();
   private readonly directories = new Set<string>();
@@ -175,11 +180,7 @@ export class InMemoryCopyTree implements CopyTreeFsPort {
     if (file === undefined || this.unreadable.has(key)) {
       return null;
     }
-    return {
-      facts: () => this.describe(key),
-      read: async () => Buffer.from(file.bytes),
-      close: async () => {},
-    };
+    return openBytes(Buffer.from(file.bytes), () => this.describe(key));
   }
 
   async openFollowingLinks(path: string): Promise<OpenFile | "missing" | null> {

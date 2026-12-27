@@ -11,7 +11,7 @@ import type {
   CopySkillFolderInput,
   CopySkillFolderResult,
 } from "../filesystem/copy-skill-folder";
-import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
+import { type CopyTreeFsPort, readBytes } from "../filesystem/copy-tree-fs";
 import {
   isAbsolute,
   join,
@@ -22,8 +22,8 @@ import {
 } from "../filesystem/path-form";
 import {
   filesOnlyHeldInLf,
-  hashText,
-  matchText,
+  hashContent,
+  matchContent,
   type SameTreeFs,
 } from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
@@ -114,7 +114,7 @@ export class ImportSkill {
   private readonly deps: {
     resolveRoot: () => Promise<string | undefined>;
     fs: ImportFs;
-    facts: Pick<CopyTreeFsPort, "describe">;
+    facts: Pick<CopyTreeFsPort, "describe" | "openFollowingLinks">;
     homeRoot: () => string;
     platform: NodeJS.Platform;
     copy: { copy(input: CopyRequest): Promise<CopySkillFolderResult> };
@@ -126,8 +126,8 @@ export class ImportSkill {
     this.deps = deps;
     this.tree = {
       listRawEntries: (path) => deps.fs.listRawEntries(path),
-      readFile: (path) => deps.fs.readFile(path),
       describe: (path) => deps.facts.describe(path),
+      openFollowingLinks: (path) => deps.facts.openFollowingLinks(path),
     };
   }
 
@@ -380,13 +380,20 @@ export class ImportSkill {
     workingTree: string | null,
   ): Promise<boolean> {
     const held = join(root, HARNESS_SKILLS_DIR, name);
-    const raw = await this.readManifest(join(source, "SKILL.md"));
-    const stamped = raw === null ? null : rewriteFrontmatterName(raw, name);
-    const heldManifest = await this.readManifest(join(held, "SKILL.md"));
-    if (stamped === null || heldManifest === null) {
+    const [bytes, heldManifest] = await Promise.all([
+      readBytes(this.tree, join(source, "SKILL.md")),
+      readBytes(this.tree, join(held, "SKILL.md")),
+    ]);
+    if (bytes === null || heldManifest === null) {
       return false;
     }
-    const manifest = matchText(stamped, heldManifest);
+    const raw = bytes.toString("utf8");
+    const stamped = rewriteFrontmatterName(raw, name);
+    if (stamped === null) {
+      return false;
+    }
+    const landed = stamped === raw ? bytes : Buffer.from(stamped);
+    const manifest = matchContent(landed, heldManifest);
     if (manifest === "differs") {
       return false;
     }
@@ -401,7 +408,7 @@ export class ImportSkill {
     }
     const onlyInLf = new Map(files);
     if (manifest === "only-in-lf") {
-      onlyInLf.set("SKILL.md", hashText(stamped));
+      onlyInLf.set("SKILL.md", hashContent(landed));
     }
     if (onlyInLf.size === 0) {
       return true;

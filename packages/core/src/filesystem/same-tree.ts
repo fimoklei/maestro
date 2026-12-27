@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
 import { isSkillContent } from "../skill-content/skill-content";
-import type { CopyTreeFsPort } from "./copy-tree-fs";
-import { textToLf } from "./line-endings";
+import { type CopyTreeFsPort, readBytes } from "./copy-tree-fs";
+import { bytesToLf } from "./line-endings";
 import { join } from "./path-form";
 
-export type SameTreeFs = Pick<FileSystemPort, "readFile" | "listRawEntries"> &
-  Pick<CopyTreeFsPort, "describe">;
+export type SameTreeFs = Pick<FileSystemPort, "listRawEntries"> &
+  Pick<CopyTreeFsPort, "describe" | "openFollowingLinks">;
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -55,33 +55,33 @@ export async function filesOnlyHeldInLf(
       }
       continue;
     }
-    const texts = await textsOf(fs, inCopy, inHeld);
-    if (texts === null) {
+    const contents = await contentsOf(fs, inCopy, inHeld);
+    if (contents === null) {
       return null;
     }
-    const match = matchText(texts.copy, texts.held);
+    const match = matchContent(contents.copy, contents.held);
     if (match === "differs") {
       return null;
     }
     if (match === "only-in-lf") {
-      onlyInLf.set(entry.name, hashText(texts.copy));
+      onlyInLf.set(entry.name, hashContent(contents.copy));
     }
   }
   return onlyInLf;
 }
 
-export function matchText(
-  copy: string,
-  held: string,
+export function matchContent(
+  copy: Buffer,
+  held: Buffer,
 ): "same" | "only-in-lf" | "differs" {
-  if (copy === held) {
+  if (copy.equals(held)) {
     return "same";
   }
-  return copy === textToLf(held) ? "only-in-lf" : "differs";
+  return copy.equals(bytesToLf(held)) ? "only-in-lf" : "differs";
 }
 
-export const hashText = (text: string): string =>
-  `sha256:${createHash("sha256").update(text).digest("hex")}`;
+export const hashContent = (content: string | Buffer): string =>
+  `sha256:${createHash("sha256").update(content).digest("hex")}`;
 
 async function listing(
   fs: SameTreeFs,
@@ -98,11 +98,11 @@ async function listing(
         .sort((one, other) => one.name.localeCompare(other.name));
 }
 
-async function textsOf(
+async function contentsOf(
   fs: SameTreeFs,
   copy: string,
   held: string,
-): Promise<{ copy: string; held: string } | null> {
+): Promise<{ copy: Buffer; held: Buffer } | null> {
   const [here, there] = await Promise.all([
     fs.describe(copy),
     fs.describe(held),
@@ -116,9 +116,9 @@ async function textsOf(
   ) {
     return null;
   }
-  const [text, twin] = await Promise.all([
-    fs.readFile(copy).catch(() => null),
-    fs.readFile(held).catch(() => null),
+  const [bytes, twin] = await Promise.all([
+    readBytes(fs, copy),
+    readBytes(fs, held),
   ]);
-  return text === null || twin === null ? null : { copy: text, held: twin };
+  return bytes === null || twin === null ? null : { copy: bytes, held: twin };
 }

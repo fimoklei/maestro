@@ -251,6 +251,33 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
     expect(await importVerdict({ ...MAIN, ...change })).toEqual([null]);
   });
 
+  it("offers a copy with one changed byte in a binary file", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    const image = Buffer.from(IMAGE);
+    image[0] = 0x90;
+    await deployToRepo(RELEASE, { ...MAIN, "logo.png": image });
+
+    expect(await offeredForImport()).toMatchObject([
+      { name: "tdd", refusal: null },
+    ]);
+    expect(await importVerdict({ ...MAIN, "logo.png": image })).toEqual([null]);
+  });
+
+  it.each(["steps.md", "SKILL.md"])(
+    "finds nothing to carry back where %s is Latin-1 and equal to main",
+    async (path) => {
+      const latin1 = Buffer.from(
+        `${manifest("tdd", "Red, green.")}Caf\xe9.\n`,
+        "latin1",
+      );
+      await releaseThenEdit(RELEASE, { ...MAIN, [path]: latin1 });
+
+      expect(await importVerdict({ ...MAIN, [path]: latin1 })).toEqual([
+        "nothing-to-carry-back",
+      ]);
+    },
+  );
+
   it("offers a copy with LF where git stores CRLF", async () => {
     const stored = { ...MAIN, "steps.md": "One.\r\nTwo.\r\n" };
     await releaseThenEdit(RELEASE, stored);

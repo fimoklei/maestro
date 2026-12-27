@@ -7,6 +7,7 @@ import {
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InFlightLocks } from "../deploy/in-flight-locks";
 import { GlobalDeployStateReader } from "../deploy-state/deploy-state-reader";
+import { openBytes } from "../filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit } from "./harness-git.fake";
 import { ImportLocalEdits } from "./import-local-edits";
 import { ImportSkill } from "./import-skill";
@@ -192,6 +193,10 @@ function target(
             executable: false,
             identity: path,
           },
+    openFollowingLinks: async (path: string) => {
+      const text = files[path];
+      return text === undefined ? "missing" : openBytes(Buffer.from(text));
+    },
   };
   const importSkill = new ImportSkill({
     platform: "linux",
