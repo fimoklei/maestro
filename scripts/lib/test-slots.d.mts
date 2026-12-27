@@ -1,4 +1,6 @@
-export const TEST_QUEUE_PORT: number;
+type TestQueue = { port: number; limitMs: number };
+
+export const TEST_QUEUE: TestQueue;
 
 export function needsTestSlot(options: {
   env: Record<string, string | undefined>;
@@ -14,4 +16,4 @@ export function takeTestSlot(options: {
   limitMs: number;
 }): Promise<() => Promise<unknown>>;
 
-export function holdTestSlot(port: number): Promise<void>;
+export function holdTestSlot(queue: TestQueue): Promise<void>;

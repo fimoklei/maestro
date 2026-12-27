@@ -46,8 +46,9 @@ same sample, all six passed, the peak was 2.80 to 3.04 GB, and one named test
 file finished in 2 s beside a full run each time. The second run waited 455, 515
 and 554 s; a game took 12.8 GB during the third pair.
 
-The queue lets a run start anyway after 10 minutes. No second run reached that.
-A third would have: both runs before it took 837 to 1128 s together.
+The queue lets a run start anyway after 30 minutes. No second run reached the
+earlier limit of 10 minutes, but a third would have: both runs before it took
+837 to 1128 s together.
 
 The premise was that the four lanes each start a worker pool and together
 oversubscribe the CPU. They do not: vitest 4.1 runs all projects in one pool

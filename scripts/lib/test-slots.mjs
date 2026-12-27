@@ -6,11 +6,10 @@ import { parseCLI } from "vitest/node";
 
 const HOST = "127.0.0.1";
 const RETRY_MS = 1_000;
-const LIMIT_MS = 10 * 60_000;
 const SAY_EVERY_MS = 30_000;
 const PASSED_THE_QUEUE = "MAESTRO_TEST_SLOT";
 
-export const TEST_QUEUE_PORT = 24_100;
+export const TEST_QUEUE = { port: 24_100, limitMs: 30 * 60_000 };
 
 function namesOnlyFiles(args, isFile) {
   const { filter } = parseCLI(["vitest", ...args]);
@@ -69,7 +68,7 @@ export async function takeTestSlot({ slot, say, retryMs, limitMs }) {
 const isFile = (path) =>
   statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 
-export async function holdTestSlot(port) {
+export async function holdTestSlot({ port, limitMs }) {
   const interactive = Boolean(process.stdin.isTTY);
   const { env, argv } = process;
   if (needsTestSlot({ env, argv, interactive, isFile })) {
@@ -77,7 +76,7 @@ export async function holdTestSlot(port) {
       slot: { host: HOST, port },
       say: (line) => process.stderr.write(`[test queue] ${line}\n`),
       retryMs: RETRY_MS,
-      limitMs: LIMIT_MS,
+      limitMs,
     });
   }
   env[PASSED_THE_QUEUE] = "1";

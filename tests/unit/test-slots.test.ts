@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { needsTestSlot } from "../../scripts/lib/test-slots.mjs";
+import { needsTestSlot, TEST_QUEUE } from "../../scripts/lib/test-slots.mjs";
 
 const vitest = "C:\\repo\\node_modules\\vitest\\vitest.mjs";
+
+const TWO_SLOWEST_MEASURED_RUNS_MS = 1_128_000;
+
+describe("the wait for the test queue", () => {
+  it("lasts longer than two full runs in front of it", () => {
+    expect(TEST_QUEUE.limitMs).toBeGreaterThan(TWO_SLOWEST_MEASURED_RUNS_MS);
+  });
+});
 
 describe("needsTestSlot", () => {
   const run = {
