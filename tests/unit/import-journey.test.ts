@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { InventoryGitPort } from "../../packages/core/src/deploy/deploy-skill";
 import { InMemoryCopyTree } from "../../packages/core/src/filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 import { homesWith } from "../helpers/homes";
 import { inMemoryApp, unreachable } from "../helpers/in-memory-app";
 
@@ -36,7 +37,7 @@ describe.each(HOMES)("importing with $system", (at) => {
     const app = inMemoryApp({
       platform: at.platform,
       env: {
-        HOME: options.homeTyped ?? native(home),
+        ...sandboxHomeEnv(options.homeTyped ?? native(home)),
         MAESTRO_HOME: native(`${home}/.maestro`),
         MAESTRO_INVENTORY_PATH: native(harness),
         ...(options.readsAccountHome === true

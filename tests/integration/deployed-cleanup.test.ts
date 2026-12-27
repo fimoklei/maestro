@@ -10,6 +10,7 @@ import {
   type DeployTarget,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const exists = async (path: string): Promise<boolean> => {
   try {
@@ -25,7 +26,7 @@ describe("DeployedCleanupAdapter — global target", () => {
   const target: DeployTarget = { kind: "global" };
 
   const adapter = () => {
-    const env = { HOME: home } as NodeJS.ProcessEnv;
+    const env = sandboxHomeEnv(home);
     return new DeployedCleanupAdapter({
       location: new DeployedLocation(env, (path) => path, process.platform),
     });
@@ -101,7 +102,11 @@ describe("DeployedCleanupAdapter — global target", () => {
 
   it("refuses a name that leaves the skills folder with a Windows separator", async () => {
     const onWindows = new DeployedCleanupAdapter({
-      location: new DeployedLocation({ HOME: home }, (path) => path, "win32"),
+      location: new DeployedLocation(
+        sandboxHomeEnv(home),
+        (path) => path,
+        "win32",
+      ),
     });
 
     await expect(
@@ -121,7 +126,7 @@ describe("DeployedCleanupAdapter — global target", () => {
       await writeDeployed(".claude/skills/tdd/SKILL.md", "old claude\n");
       const moved = new DeployedCleanupAdapter({
         location: new DeployedLocation(
-          { HOME: home, CLAUDE_CONFIG_DIR: outside },
+          { ...sandboxHomeEnv(home), CLAUDE_CONFIG_DIR: outside },
           (path) => path,
           process.platform,
         ),

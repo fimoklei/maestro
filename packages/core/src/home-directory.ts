@@ -5,7 +5,8 @@ export function resolveHomeDirectory(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
 ): string {
-  return fromSystem(env.HOME ?? homedir(), platform);
+  const named = platform === "win32" ? env.USERPROFILE : env.HOME;
+  return fromSystem(named ?? homedir(), platform);
 }
 
 function resolveMaestroHome(
