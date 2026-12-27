@@ -38,7 +38,10 @@ export function findOffenders(root) {
       const markup = top === "packages" && /\.(css|html)$/.test(path);
       if (!markup && !/\.(tsx?|mts|mjs|js)$/.test(path)) continue;
       const text = readFileSync(path, "utf8");
-      const comments = markup ? null : commentsByLine(path, text);
+      const comments =
+        !markup && firstMatch(DOCUMENT_POINTERS, text)
+          ? commentsByLine(path, text)
+          : new Map();
       text.split("\n").forEach((line, i) => {
         const match =
           firstMatch([HOME, ...ADR_POINTERS, STORY_ID], line) ??
