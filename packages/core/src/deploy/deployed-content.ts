@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isRootPackage } from "../deploy-state/root-package-skills";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
-import { bytesToLf } from "../filesystem/line-endings";
+import { bytesToLf, textToLf } from "../filesystem/line-endings";
 import {
   nameOf,
   relativeBelow,
@@ -23,6 +23,7 @@ import {
   filesEqualOnlyInLf,
   isSkillContent,
   type SkillTree,
+  sameApartFromCrlf,
   skillTree,
 } from "../skill-content/skill-content";
 import {
@@ -31,6 +32,7 @@ import {
   releasesAround,
   type WrittenReading,
 } from "./copy-reading";
+import type { CrlfCopiesPort, ToolCopy } from "./copy-set-aside";
 import type { LinkedDestination } from "./deploy-ports";
 import type {
   DeployedContentPort,
@@ -41,6 +43,7 @@ import type {
 import {
   deployTargetSubtrees,
   deployToolFolders,
+  SUPPORTED_TOOLS,
   type SupportedTool,
 } from "./deploy-tools";
 import type { DeployedLocation } from "./deployed-location";
@@ -56,10 +59,16 @@ type WorkingHarness = {
   git: Pick<HarnessGitPort, "readWorkingSkillTrees" | "readSkillTreeFiles">;
 };
 
-type SubtreeScan = { hashes: DeployedFileHashes; fileCount: number };
+type SubtreeScan = {
+  hashes: DeployedFileHashes;
+  hashesInLf: DeployedFileHashes;
+  fileCount: number;
+};
+
+type DeployedCopy = { files: SkillTree; inLf: SkillTree };
 
 export class DeployedContentAdapter
-  implements DeployedContentPort, CopyReadingPort
+  implements DeployedContentPort, CopyReadingPort, CrlfCopiesPort
 {
   private readonly deps: {
     location: Pick<
@@ -114,12 +123,11 @@ export class DeployedContentAdapter
       return "unverifiable";
     }
     if (
-      subtrees.every(
-        (subtree) =>
-          compareSkillTrees(
-            subtreeTree(baseline.hashes, subtree),
-            subtreeTree(scan.hashes, subtree),
-          ) === "same",
+      subtrees.every((subtree) =>
+        holdsCopy(
+          subtreeTree(baseline.hashes, subtree),
+          deployedCopy(scan, subtree),
+        ),
       )
     ) {
       return "clean";
@@ -152,11 +160,11 @@ export class DeployedContentAdapter
     const holds = async (
       tag: string | undefined,
       name: string,
-      copy: SkillTree,
+      copy: DeployedCopy,
     ) => {
       if (tag === undefined) return false;
       const tree = await releasedTree(tag, name);
-      return tree !== null && compareSkillTrees(tree, copy) === "same";
+      return tree !== null && holdsCopy(tree, copy);
     };
     const inHarness = this.openWorkingHarness();
     const { older, latest } = releasesAround(input.release, input.tags);
@@ -166,13 +174,13 @@ export class DeployedContentAdapter
         this.subtrees({ target: input.target, name, tools: [tool] })[0] ?? "";
       try {
         const scan = await this.scanSubtrees(root, [subtree], { hash: true });
-        return { subtree, copy: subtreeTree(scan.hashes, subtree) };
+        return { subtree, copy: deployedCopy(scan, subtree) };
       } catch (error) {
         if (error instanceof DeployedSubtreeUnreadableError) return null;
         throw error;
       }
     };
-    const olderReleaseHolding = async (name: string, copy: SkillTree) => {
+    const olderReleaseHolding = async (name: string, copy: DeployedCopy) => {
       for (const tag of older) {
         if (await holds(tag, name, copy)) return tag;
       }
@@ -185,7 +193,7 @@ export class DeployedContentAdapter
       ): Promise<WrittenReading> => {
         const scanned = await scanCopy(name, tool);
         if (scanned === null) return { kind: "unreadable" };
-        if (fileCount(scanned.copy) === 0) return { kind: "missing" };
+        if (fileCount(scanned.copy.files) === 0) return { kind: "missing" };
         if (
           input.release === undefined ||
           (await releasedTree(input.release, name)) === null
@@ -207,15 +215,15 @@ export class DeployedContentAdapter
         const { subtree, copy } = scanned;
         const baseline = this.baseline(input.lockfile, name, [subtree]);
         if (baseline.kind === "malformed") return { kind: "unreadable" };
-        if (fileCount(copy) === 0) return { kind: "missing" };
+        if (fileCount(copy.files) === 0) return { kind: "missing" };
         if (await holds(input.release, name, copy)) {
           return { kind: "at-release" };
         }
         if (baseline.kind !== "hashes") return { kind: "unverified" };
         const recorded = subtreeTree(baseline.hashes, subtree);
-        if (compareSkillTrees(recorded, copy) !== "same") {
+        if (!holdsCopy(recorded, copy)) {
           if (await holds(latest, name, copy)) return { kind: "at-release" };
-          return (await inHarness(name, copy))
+          return (await inHarness(name, copy.files))
             ? { kind: "edits-in-harness" }
             : { kind: "local-edits" };
         }
@@ -268,15 +276,14 @@ export class DeployedContentAdapter
     if (scan === null) return false;
     let held = false;
     for (const subtree of subtrees) {
-      const deployed = subtreeTree(scan.hashes, subtree);
+      const deployed = deployedCopy(scan, subtree);
       if (
-        fileCount(deployed) === 0 ||
-        compareSkillTrees(subtreeTree(baseline.hashes, subtree), deployed) ===
-          "same"
+        fileCount(deployed.files) === 0 ||
+        holdsCopy(subtreeTree(baseline.hashes, subtree), deployed)
       ) {
         continue;
       }
-      if (!(await inHarness(input.name, deployed))) return false;
+      if (!(await inHarness(input.name, deployed.files))) return false;
       held = true;
     }
     return held;
@@ -327,6 +334,41 @@ export class DeployedContentAdapter
     return fileCount(tree) === 0 ? null : tree;
   }
 
+  async copiesOnlyInCrlf(
+    input: Parameters<CrlfCopiesPort["copiesOnlyInCrlf"]>[0],
+  ): Promise<ToolCopy[]> {
+    const { target, names, release } = input;
+    const lockfile = await this.readLockfile(target);
+    const root = this.deps.location.treeRoot(target);
+    const found: ToolCopy[] = [];
+    for (const name of names) {
+      let released: Promise<SkillTree | null> | undefined;
+      for (const tool of input.tools ?? SUPPORTED_TOOLS) {
+        const subtrees = this.subtrees({ target, name, tools: [tool] });
+        const baseline = this.baseline(lockfile, name, subtrees);
+        if (baseline.kind !== "hashes") continue;
+        const scan = await this.scanSubtrees(root, subtrees, {
+          hash: true,
+        }).catch(() => null);
+        if (scan === null) continue;
+        const copy = deployedCopy(scan, subtrees[0] ?? "");
+        if (compareSkillTrees(copy.files, copy.inLf) === "same") continue;
+        const recorded = subtreeTree(baseline.hashes, subtrees[0] ?? "");
+        if (compareSkillTrees(recorded, copy.files) === "same") continue;
+        if (!holdsCopy(recorded, copy)) {
+          released ??=
+            this.deps.inventoryGit
+              ?.readSkillFilesAtTag(release, name)
+              .catch(() => null) ?? Promise.resolve(null);
+          const tree = await released;
+          if (tree === null || !holdsCopy(tree, copy)) continue;
+        }
+        found.push({ name, tool });
+      }
+    }
+    return found;
+  }
+
   async contentDigest(input: {
     target: DeployTarget;
     name: string;
@@ -363,16 +405,14 @@ export class DeployedContentAdapter
       return false;
     }
     for (const subtree of subtrees) {
-      const deployed = subtreeTree(scan.hashes, subtree);
-      if (fileCount(deployed) === 0) {
+      const deployed = deployedCopy(scan, subtree);
+      if (fileCount(deployed.files) === 0) {
         continue;
       }
-      if (
-        compareSkillTrees(subtreeTree(recorded, subtree), deployed) === "same"
-      ) {
+      if (holdsCopy(subtreeTree(recorded, subtree), deployed)) {
         continue;
       }
-      if (compareSkillTrees(released, deployed) !== "same") {
+      if (!holdsCopy(released, deployed)) {
         return false;
       }
     }
@@ -527,6 +567,7 @@ export class DeployedContentAdapter
   ): Promise<SubtreeScan> {
     const { fs } = this.deps;
     const hashes: DeployedFileHashes = {};
+    const hashesInLf: DeployedFileHashes = {};
     let fileCount = 0;
     const walk = async (rel: string): Promise<void> => {
       const abs = resolveIn(root, rel);
@@ -555,8 +596,10 @@ export class DeployedContentAdapter
         try {
           if (opts.hash) {
             const bytes = (opts.form ?? asIs)(await file.read());
-            hashes[childRel] =
-              `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+            const inLf = textToLf(bytes);
+            const hash = hashOf(bytes);
+            hashes[childRel] = hash;
+            hashesInLf[childRel] = inLf.equals(bytes) ? hash : hashOf(inLf);
           }
         } catch {
           throw new DeployedSubtreeUnreadableError();
@@ -568,11 +611,22 @@ export class DeployedContentAdapter
     for (const subtree of subtrees) {
       await walk(subtree);
     }
-    return { hashes, fileCount };
+    return { hashes, hashesInLf, fileCount };
   }
 }
 
 const asIs = (bytes: Buffer): Buffer => bytes;
+
+const hashOf = (bytes: Buffer): string =>
+  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+
+const deployedCopy = (scan: SubtreeScan, subtree: string): DeployedCopy => ({
+  files: subtreeTree(scan.hashes, subtree),
+  inLf: subtreeTree(scan.hashesInLf, subtree),
+});
+
+const holdsCopy = (held: SkillTree, copy: DeployedCopy): boolean =>
+  sameApartFromCrlf(held, copy.files, copy.inLf);
 
 function recordsFolder(
   entry: LockfileEntry,

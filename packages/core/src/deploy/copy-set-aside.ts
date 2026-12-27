@@ -10,6 +10,17 @@ import type { PlaceReader } from "./place-reading";
 
 export type ConsentedCopy = { name: string; tool: SupportedTool | null };
 
+export type ToolCopy = { name: string; tool: SupportedTool };
+
+export type CrlfCopiesPort = {
+  copiesOnlyInCrlf(input: {
+    target: DeployTarget;
+    names: readonly string[];
+    tools?: readonly SupportedTool[];
+    release: string;
+  }): Promise<ToolCopy[]>;
+};
+
 export const setAsideCopySchema = z.object({
   name: z.string().refine(isValidSkillSlug),
   tool: z.enum(SUPPORTED_TOOLS),
@@ -22,6 +33,7 @@ export class CopySetAside {
   private readonly deps: {
     fs: Pick<CopyTreeFsPort, "describe" | "movePath" | "removePath">;
     location: Pick<DeployedLocation, "treeRoot" | "toolRoots">;
+    content: CrlfCopiesPort;
     readBack: Pick<PlaceReader, "read">;
   };
 
@@ -29,13 +41,23 @@ export class CopySetAside {
     this.deps = deps;
   }
 
-  plan(
-    copies: readonly ConsentedCopy[],
-    names: readonly string[],
-  ): SetAsideCopy[] {
+  async plan(write: {
+    target: DeployTarget;
+    release: string;
+    desired: readonly string[];
+    tools?: readonly SupportedTool[];
+    consented: readonly ConsentedCopy[];
+  }): Promise<SetAsideCopy[]> {
+    const { target, release, desired, tools, consented } = write;
+    const onlyInCrlf = await this.deps.content.copiesOnlyInCrlf({
+      target,
+      names: desired,
+      release,
+      ...(tools === undefined ? {} : { tools }),
+    });
     const planned = new Map<string, SetAsideCopy>();
-    for (const copy of copies) {
-      if (!names.includes(copy.name)) continue;
+    for (const copy of [...consented, ...onlyInCrlf]) {
+      if (!desired.includes(copy.name)) continue;
       for (const tool of copy.tool === null ? SUPPORTED_TOOLS : [copy.tool]) {
         planned.set(`${copy.name}\0${tool}`, {
           name: copy.name,

@@ -267,6 +267,7 @@ export function composeUseCases(ports: UseCasePorts) {
     setAside: new CopySetAside({
       fs: copyTreeFs,
       location: deployedLocation,
+      content: releaseAwareContent,
       readBack: outcomes,
     }),
   });

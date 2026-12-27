@@ -111,7 +111,7 @@ async function applySelection(
     return { ok: false, error: "manifest-legacy-entry" };
   }
 
-  const setAside = deps.setAside.plan(write.consented, write.desired);
+  const setAside = await deps.setAside.plan(write);
   await deps.operations.begin({
     key: write.key,
     target: write.target,

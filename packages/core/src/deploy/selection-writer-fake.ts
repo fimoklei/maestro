@@ -226,6 +226,7 @@ ${
           treeRoot: () => treeRoot,
           toolRoots: () => REPO_TOOL_ROOTS,
         },
+        content: { copiesOnlyInCrlf: async () => [] },
         readBack: {
           read: () => Promise.reject(new Error("readBack was reached")),
         },

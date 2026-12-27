@@ -82,6 +82,12 @@ export function filesEqualOnlyInLf(
   return onlyInLf;
 }
 
+export const sameApartFromCrlf = (
+  held: SkillTree,
+  copy: SkillTree,
+  copyInLf: SkillTree,
+): boolean => filesEqualOnlyInLf(held, copy, copyInLf) !== null;
+
 export const containsFiles = (
   tree: SkillTree,
   files: ReadonlyMap<string, string>,
