@@ -26,7 +26,10 @@ export function* filesUnder(dir) {
   }
 }
 
+const COMMENT_OPENING = /\/[/*]/;
+
 export function commentsByLine(path, text) {
+  if (!COMMENT_OPENING.test(text)) return new Map();
   const kind = path.endsWith(".tsx")
     ? ts.ScriptKind.TSX
     : /\.m?js$/.test(path)
