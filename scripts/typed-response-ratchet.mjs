@@ -1,12 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
-import { filesUnder } from "./lib/comments.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/typed-response-baseline.json";
-
-const SCANNED = "packages/web/src";
 
 export function untypedResponses(path, text) {
   const source = ts.createSourceFile(
@@ -35,10 +33,13 @@ export function untypedResponses(path, text) {
 
 export function countUntypedResponses(root) {
   const counts = {};
-  for (const path of filesUnder(join(root, SCANNED))) {
-    if (!/\.tsx?$/.test(path)) continue;
-    const count = untypedResponses(path, readFileSync(path, "utf8"));
-    if (count > 0) counts[relative(root, path).split(sep).join("/")] = count;
+  const files = sourceFiles(root, {
+    under: ["packages/web/src"],
+    match: (file) => /\.tsx?$/.test(file),
+  });
+  for (const { file, text } of files) {
+    const count = untypedResponses(file, text);
+    if (count > 0) counts[file] = count;
   }
   return counts;
 }

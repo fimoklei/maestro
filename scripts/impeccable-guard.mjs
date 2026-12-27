@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { repoFiles } from "./lib/repo-files.mjs";
 
 const LAUNCHER = ".claude/skills/impeccable/scripts/impeccable";
 // `detect` exits 0 when clean and 2 when it found something.
@@ -36,10 +37,17 @@ export function findOffenders(given, launcher) {
   if (!Array.isArray(findings) || !findings.every(isFinding)) {
     throw new Error("impeccable detect printed an unexpected shape");
   }
-  return findings.map(
-    ({ antipattern, file, line, snippet }) =>
-      `${relative(root, file).split(sep).join("/")}:${line}: [${antipattern}] ${snippet}`,
-  );
+  const listed = new Set(repoFiles(root));
+  return findings
+    .map((finding) => ({
+      ...finding,
+      file: relative(root, finding.file).split(sep).join("/"),
+    }))
+    .filter(({ file }) => listed.has(file))
+    .map(
+      ({ antipattern, file, line, snippet }) =>
+        `${file}:${line}: [${antipattern}] ${snippet}`,
+    );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

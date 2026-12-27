@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findOffenders } from "../../scripts/comment-guard.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const guard = resolve(import.meta.dirname, "../../scripts/comment-guard.mjs");
 // Assembled so this file does not trip the guard it tests.
@@ -13,18 +13,14 @@ const STORY = (n: string) => ["(J", n, ")"].join("");
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-comment-guard-"));
+  root = makeSourceTree("comment-guard");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-}
+const plant = (path: string, content: string) => plantIn(root, path, content);
 
 describe("comment guard", () => {
   it("passes a tree with no forbidden pattern", () => {
@@ -137,6 +133,7 @@ describe("comment guard", () => {
     plant("packages/core/src/g.sh", `# See ${ADR("0012")}.\n`);
     plant("tests/k.css", `/* See ${ADR("0012")}. */\n`);
     plant("packages/core/README.md", "See LEARNINGS.md.\n");
+    plant(".gitignore", "node_modules/\n");
     plant("packages/core/node_modules/h/index.ts", `// See ${ADR("0012")}.\n`);
 
     expect(findOffenders(root)).toEqual([]);

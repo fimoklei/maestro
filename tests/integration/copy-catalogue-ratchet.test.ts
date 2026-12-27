@@ -1,19 +1,13 @@
 import { spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   BASELINE,
   checkRatchet,
   retypedSentences,
 } from "../../scripts/copy-catalogue-ratchet.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const ratchet = resolve(
   import.meta.dirname,
@@ -23,18 +17,14 @@ const ratchet = resolve(
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-copy-catalogue-ratchet-"));
+  root = makeSourceTree("copy-catalogue-ratchet");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-}
+const plant = (path: string, content: string) => plantIn(root, path, content);
 
 function baseline(counts: Record<string, number>): void {
   plant(BASELINE, `${JSON.stringify(counts, null, 2)}\n`);

@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
-import { filesUnder } from "./lib/comments.mjs";
 import {
   compareCounts,
   readBaseline,
   runRatchet,
   writeBaseline,
 } from "./lib/count-ratchet.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-literal-baseline.json";
 
@@ -28,8 +27,6 @@ const SOURCE = /\.tsx?$/;
 const NOT_PRODUCT =
   /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\.|\.d\.ts$/;
 const COPY_MODULE = /-copy[^/]*\.ts$|(?:^|\/)ui\/control-labels\.ts$/;
-
-const repoPath = (root, path) => relative(root, path).split(sep).join("/");
 
 const propName = (name) =>
   ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null;
@@ -79,21 +76,13 @@ function stringsIn(path, text) {
 }
 
 export function hardCodedCopy(root) {
-  const web = join(root, "packages", "web", "src");
-  return [...filesUnder(web)]
-    .map((path) => ({ path, file: repoPath(root, path) }))
-    .filter(
-      ({ file }) =>
-        SOURCE.test(file) && !NOT_PRODUCT.test(file) && !COPY_MODULE.test(file),
-    )
-    .sort((a, b) => a.file.localeCompare(b.file))
-    .flatMap(({ path, file }) =>
-      stringsIn(path, readFileSync(path, "utf8")).map(({ line, text }) => ({
-        file,
-        line,
-        text,
-      })),
-    );
+  return sourceFiles(root, {
+    under: ["packages/web/src"],
+    match: (file) =>
+      SOURCE.test(file) && !NOT_PRODUCT.test(file) && !COPY_MODULE.test(file),
+  }).flatMap(({ file, text: source }) =>
+    stringsIn(file, source).map(({ line, text }) => ({ file, line, text })),
+  );
 }
 
 function countStrings(strings) {

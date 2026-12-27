@@ -1,27 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findOffenders } from "../../scripts/design-guard.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const guard = resolve(import.meta.dirname, "../../scripts/design-guard.mjs");
 
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-design-guard-"));
+  root = makeSourceTree("design-guard");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-}
+const plant = (path: string, content: string) => plantIn(root, path, content);
 
 const CLEAN = [
   'import { FolderGit2 } from "lucide-react";',
@@ -155,6 +151,7 @@ describe("design guard", () => {
       'export const E = () => <p role="status" className="text-red-11"><X strokeWidth={2} /></p>;',
       "",
     ].join("\n");
+    plant(".gitignore", "node_modules/\n");
     for (const path of [
       "packages/web/src/ui/e.tsx",
       "packages/web/src/feature/e.test.tsx",

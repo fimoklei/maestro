@@ -1,10 +1,10 @@
 // `pnpm comment-guard [root]`: prints `file:line: match` for every comment that
 // points at a workshop document, every line citing an ADR or story ID, and every
 // line naming the operator's home.
-import { readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { commentsByLine, filesUnder } from "./lib/comments.mjs";
+import { commentsByLine } from "./lib/comments.mjs";
+import { sourceFiles } from "./lib/source-files.mjs";
 
 // Matched anywhere in a line; bracketed so the guard passes its own source.
 const ADR_POINTERS = [/ADR[-]/, /ADR[ ]00/];
@@ -18,6 +18,9 @@ const DOCUMENT_POINTERS = [
   /design-principles/,
 ];
 const HOME = /\/Users\/michielmerks/;
+const MARKUP = /^packages\/.*\.(css|html)$/;
+const CODE = /\.(tsx?|mts|mjs|js)$/;
+
 function firstMatch(patterns, line) {
   for (const pattern of patterns) {
     const match = line.match(pattern);
@@ -28,39 +31,39 @@ function firstMatch(patterns, line) {
 
 export function findOffenders(root) {
   const offenders = [];
-  const report = (path, line, match) =>
-    offenders.push(
-      `${relative(root, path).split(sep).join("/")}:${line}: ${match}`,
-    );
+  const report = (file, line, match) =>
+    offenders.push(`${file}:${line}: ${match}`);
 
-  for (const top of ["packages", "tests", "scripts"]) {
-    for (const path of filesUnder(join(root, top))) {
-      const markup = top === "packages" && /\.(css|html)$/.test(path);
-      if (!markup && !/\.(tsx?|mts|mjs|js)$/.test(path)) continue;
-      const text = readFileSync(path, "utf8");
-      const comments =
-        !markup && firstMatch(DOCUMENT_POINTERS, text)
-          ? commentsByLine(path, text)
-          : new Map();
-      text.split("\n").forEach((line, i) => {
-        const match =
-          firstMatch([HOME, ...ADR_POINTERS, STORY_ID], line) ??
-          firstMatch(
-            DOCUMENT_POINTERS,
-            markup ? line : (comments.get(i + 1) ?? ""),
-          );
-        if (match) report(path, i + 1, match);
-      });
-    }
+  const scanned = sourceFiles(root, {
+    under: ["packages", "tests", "scripts"],
+    match: (file) => MARKUP.test(file) || CODE.test(file),
+  });
+  for (const { file, text } of scanned) {
+    const markup = MARKUP.test(file);
+    const comments =
+      !markup && firstMatch(DOCUMENT_POINTERS, text)
+        ? commentsByLine(file, text)
+        : new Map();
+    text.split("\n").forEach((line, i) => {
+      const match =
+        firstMatch([HOME, ...ADR_POINTERS, STORY_ID], line) ??
+        firstMatch(
+          DOCUMENT_POINTERS,
+          markup ? line : (comments.get(i + 1) ?? ""),
+        );
+      if (match) report(file, i + 1, match);
+    });
   }
 
-  for (const path of filesUnder(join(root, "docs", "adr"))) {
-    readFileSync(path, "utf8")
-      .split("\n")
-      .forEach((line, i) => {
-        const match = firstMatch([HOME, STORY_ID, ...DOCUMENT_POINTERS], line);
-        if (match) report(path, i + 1, match);
-      });
+  const decisions = sourceFiles(root, {
+    under: ["docs/adr"],
+    match: () => true,
+  });
+  for (const { file, text } of decisions) {
+    text.split("\n").forEach((line, i) => {
+      const match = firstMatch([HOME, STORY_ID, ...DOCUMENT_POINTERS], line);
+      if (match) report(file, i + 1, match);
+    });
   }
 
   return offenders;

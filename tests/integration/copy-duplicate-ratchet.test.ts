@@ -1,19 +1,13 @@
 import { spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   BASELINE,
   checkRatchet,
   duplicateCopy,
 } from "../../scripts/copy-duplicate-ratchet.mjs";
+import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const script = resolve(
   import.meta.dirname,
@@ -23,18 +17,14 @@ const script = resolve(
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "maestro-copy-duplicate-ratchet-"));
+  root = makeSourceTree("copy-duplicate-ratchet");
 });
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function plant(path: string, content: string): void {
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-}
+const plant = (path: string, content: string) => plantIn(root, path, content);
 
 function run(...args: string[]) {
   return spawnSync(process.execPath, [script, root, ...args], {
