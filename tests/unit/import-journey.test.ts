@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { InventoryGitPort } from "../../packages/core/src/deploy/deploy-skill";
 import { InMemoryCopyTree } from "../../packages/core/src/filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
+import { homesWith } from "../helpers/homes";
 import { inMemoryApp, unreachable } from "../helpers/in-memory-app";
 
 const manifest = (name: string, body = "Body.") =>
@@ -11,36 +12,15 @@ const manifest = (name: string, body = "Body.") =>
 const RELEASED = manifest("tdd");
 const EDITED = manifest("tdd", "Edited.");
 
-const HOMES = [
-  {
-    system: "a macOS-style home",
-    platform: "darwin",
-    accountHome: "/Users/me",
-    env: { HOME: "/Users/me/work", MAESTRO_HOME: "/Users/me/work/.maestro" },
-    home: "/Users/me/work",
-    typed: (path: string) => path,
-    movedClaude: "/Users/me/moved/claude",
-    elsewhere: "/Volumes/other/skills",
-    sibling: "/Users/me/work-old/skills",
-  },
-  {
-    system: "a Windows-style home",
-    platform: "win32",
-    accountHome: "C:\\Users\\me",
-    env: {
-      HOME: "C:\\Users\\me\\work",
-      MAESTRO_HOME: "C:\\Users\\me\\work\\.maestro",
-    },
-    home: "C:/Users/me/work",
-    typed: (path: string) => path.replaceAll("/", "\\"),
-    movedClaude: "C:/Users/me/moved/claude",
-    elsewhere: "D:/other/skills",
-    sibling: "C:/Users/me/work-old/skills",
-  },
-] as const;
+const HOMES = homesWith({
+  macos: { elsewhere: "/Volumes/other/skills" },
+  windows: { elsewhere: "D:/other/skills" },
+});
 
 describe.each(HOMES)("importing with $system", (at) => {
-  const { home, movedClaude, typed } = at;
+  const { native } = at;
+  const home = `${at.home}/work`;
+  const movedClaude = `${at.home}/moved/claude`;
   const harness = `${home}/harness`;
   const downloads = `${home}/downloads`;
 
@@ -56,17 +36,17 @@ describe.each(HOMES)("importing with $system", (at) => {
     const app = inMemoryApp({
       platform: at.platform,
       env: {
-        ...at.env,
-        HOME: options.homeTyped ?? at.env.HOME,
-        MAESTRO_INVENTORY_PATH: typed(harness),
+        HOME: options.homeTyped ?? native(home),
+        MAESTRO_HOME: native(`${home}/.maestro`),
+        MAESTRO_INVENTORY_PATH: native(harness),
         ...(options.readsAccountHome === true
-          ? { CLAUDE_CONFIG_DIR: typed(movedClaude) }
+          ? { CLAUDE_CONFIG_DIR: native(movedClaude) }
           : {}),
       },
       home: () =>
         options.readsAccountHome === true
-          ? at.accountHome
-          : (options.homeTyped ?? at.env.HOME),
+          ? at.env.HOME
+          : (options.homeTyped ?? native(home)),
       fs: disk.fileSystem(),
       copyTree: disk,
       toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },
@@ -142,7 +122,7 @@ describe.each(HOMES)("importing with $system", (at) => {
       `${downloads}/Code Review/history`,
       `${downloads}/Code Review/.git`,
     );
-    const source = typed(`${downloads}/Code Review`);
+    const source = native(`${downloads}/Code Review`);
 
     expect(
       await post("/api/harness/import/skills/check", { source }),
@@ -153,7 +133,7 @@ describe.each(HOMES)("importing with $system", (at) => {
     });
     expect(
       await post("/api/harness/import/skills", {
-        source: typed(downloads),
+        source: native(downloads),
         entries: [pick("Code Review")],
       }),
     ).toMatchObject({ outcomes: [{ name: "code-review", refusal: null }] });
@@ -176,7 +156,7 @@ describe.each(HOMES)("importing with $system", (at) => {
 
     expect(
       await post("/api/harness/import/skills", {
-        source: typed(downloads),
+        source: native(downloads),
         entries: [pick("notes"), pick("review")],
       }),
     ).toMatchObject({
@@ -201,7 +181,7 @@ describe.each(HOMES)("importing with $system", (at) => {
 
     expect(
       await post("/api/harness/import/skills", {
-        source: typed(downloads),
+        source: native(downloads),
         entries: [pick("review")],
       }),
     ).toMatchObject({ outcomes: [{ refusal: "unsafe-link" }] });
@@ -235,14 +215,17 @@ describe.each(HOMES)("importing with $system", (at) => {
 
   it.each([
     ["outside the home folder", at.elsewhere],
-    ["whose name only starts like the home folder", at.sibling],
+    [
+      "whose name only starts like the home folder",
+      `${at.home}/work-old/skills`,
+    ],
   ])("refuses a folder %s", async (_, folder) => {
     const { disk, post } = world();
     disk.write(`${folder}/review/SKILL.md`, manifest("review"));
 
     expect(
       await post("/api/harness/import/skills/check", {
-        source: typed(folder),
+        source: native(folder),
       }),
     ).toEqual({ folderBlocker: "outside-root", folder: null, folders: [] });
   });
@@ -252,7 +235,7 @@ describe.each(HOMES)("importing with $system", (at) => {
 
     expect(
       await post("/api/harness/import/skills/check", {
-        source: typed(`${movedClaude}/skills`),
+        source: native(`${movedClaude}/skills`),
       }),
     ).toMatchObject({ folders: [{ entry: "tdd", refusal: "deployed-copy" }] });
   });

@@ -2,48 +2,38 @@ import { composeUseCases, type UseCasePorts } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { InMemoryCopyTree } from "../../packages/core/src/filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
+import { homesWith } from "../helpers/homes";
 import { inMemoryApp, inMemoryPorts } from "../helpers/in-memory-app";
 
 const GITHUB_URL = "https://github.com/acme/harness";
 const ORIGIN = "git@github.com:acme/harness.git";
 
-const HOMES = [
-  {
-    system: "a macOS-style home",
-    platform: "darwin",
-    env: { HOME: "/Users/me", MAESTRO_HOME: "/Users/me/.maestro" },
-    home: "/Users/me",
+const HOMES = homesWith({
+  macos: {
     typed: (path: string) => [path, `${path}/`],
-    outside: "/Users/me-too",
-    stored: "/Users/me/harness",
     chooserOutput: (path: string) => `${path}/\n`,
   },
-  {
-    system: "a Windows-style home",
-    platform: "win32",
-    env: { HOME: "C:\\Users\\me", MAESTRO_HOME: "C:\\Users\\me\\.maestro" },
-    home: "C:/Users/me",
+  windows: {
     typed: (path: string) => [
       path,
       path.replaceAll("/", "\\"),
       `${path.replaceAll("/", "\\").replace("C:", "c:")}\\`,
       path.toUpperCase(),
     ],
-    outside: "C:\\Users\\me-too",
-    stored: "C:\\Users\\me\\harness",
     chooserOutput: (path: string) => path.replaceAll("/", "\\"),
   },
-] as const;
+});
 
 describe.each(HOMES)("connecting a Harness with $system", (system) => {
-  const { platform, env, home, typed } = system;
+  const { platform, env, home, native, typed } = system;
   const HARNESS = `${home}/harness`;
   const WORK = `${home}/Work`;
+  const OUTSIDE = `${home}-too`;
 
   const world = (ports: Partial<UseCasePorts> = {}) => {
     const disk = new InMemoryCopyTree();
     disk.write(`${home}/notes.txt`, "mine");
-    disk.write(`${system.outside.replaceAll("\\", "/")}/notes.txt`, "other");
+    disk.write(`${OUTSIDE}/notes.txt`, "other");
     disk.write(`${WORK}/notes.txt`, "mine");
     const harness = new InMemoryHarnessGit().settled({ tdd: "tdd" }, "release");
     const repositories = new Set<string>();
@@ -170,7 +160,7 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
   it("refuses to clone outside the home folder", async () => {
     const { cloned, connect } = world();
 
-    expect((await connect(GITHUB_URL, system.outside)).body).toMatchObject({
+    expect((await connect(GITHUB_URL, native(OUTSIDE))).body).toMatchObject({
       error: "invalid-parent",
     });
     expect(cloned).toEqual([]);
@@ -243,7 +233,7 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
     disk.write(`${skills}/tdd/SKILL.md`, "tdd");
     disk.write(
       `${home}/.maestro/config.json`,
-      JSON.stringify({ repos: [], inventoryPath: system.stored }),
+      JSON.stringify({ repos: [], inventoryPath: native(HARNESS) }),
     );
     const useCases = composeUseCases(
       inMemoryPorts({

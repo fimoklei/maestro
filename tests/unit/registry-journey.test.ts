@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryFileSystem } from "../../packages/core/src/registry/file-system.fake";
 import { deployWorld } from "../helpers/deploy-world";
+import { homesWith } from "../helpers/homes";
 import { inMemoryApp } from "../helpers/in-memory-app";
 
 const jsonRequest = (method: string, path: string) => ({
@@ -9,30 +10,14 @@ const jsonRequest = (method: string, path: string) => ({
   body: JSON.stringify({ path }),
 });
 
-const HOMES = [
-  {
-    system: "a macOS-style home",
-    platform: "darwin",
-    env: { HOME: "/Users/me", MAESTRO_HOME: "/Users/me/.maestro" },
-    configPath: "/Users/me/.maestro/config.json",
-    formOfHome: "/Users/me",
-    repo: "/Users/me/project",
+const HOMES = homesWith({
+  macos: {
     link: "/Users/me/link",
-    harness: "/Users/me/harness",
     typed: ["/Users/me/project", " /Users/me/project/ ", "/Users/me/link"],
     relative: "project",
-    stored: "/Users/me/project",
-    storedHarness: "/Users/me/harness",
   },
-  {
-    system: "a Windows-style home",
-    platform: "win32",
-    env: { HOME: "C:\\Users\\me", MAESTRO_HOME: "C:\\Users\\me\\.maestro" },
-    configPath: "C:/Users/me/.maestro/config.json",
-    formOfHome: "C:/Users/me",
-    repo: "C:/Users/me/project",
+  windows: {
     link: "C:/USERS/ME/PROJECT",
-    harness: "C:/Users/me/harness",
     typed: [
       "C:\\Users\\me\\project",
       "C:/Users/me/project",
@@ -41,13 +26,15 @@ const HOMES = [
       "\\\\?\\C:\\Users\\me\\project",
     ],
     relative: "C:project",
-    stored: "C:\\Users\\me\\project",
-    storedHarness: "C:\\Users\\me\\harness",
   },
-] as const;
+});
 
-describe.each(HOMES)("the registry with $system", (home) => {
-  const { platform, env, configPath, repo, link, harness } = home;
+describe.each(HOMES)("the registry with $system", (at) => {
+  const { platform, env, home, native, link } = at;
+  const repo = `${home}/project`;
+  const harness = `${home}/harness`;
+  const configPath = `${home}/.maestro/config.json`;
+  const stored = native(repo);
 
   const world = (config?: object) => {
     const fs = new InMemoryFileSystem({
@@ -82,32 +69,29 @@ describe.each(HOMES)("the registry with $system", (home) => {
     return { app, fs, register, listed, startedAt };
   };
 
-  it.each(home.typed)(
-    "registers %j once and lists its folder",
-    async (path) => {
-      const { register, listed } = world();
+  it.each(at.typed)("registers %j once and lists its folder", async (path) => {
+    const { register, listed } = world();
 
-      expect((await register(path)).status).toBe(201);
-      for (const again of home.typed) {
-        expect(await (await register(again)).json()).toEqual({
-          error: "already-registered",
-        });
-      }
-
-      expect(await listed()).toEqual({
-        repos: [{ path: repo, status: "ready" }],
+    expect((await register(path)).status).toBe(201);
+    for (const again of at.typed) {
+      expect(await (await register(again)).json()).toEqual({
+        error: "already-registered",
       });
-    },
-  );
+    }
+
+    expect(await listed()).toEqual({
+      repos: [{ path: repo, status: "ready" }],
+    });
+  });
 
   it("browses from the typed folder, and from the home folder without one", async () => {
     const { app, startedAt } = world();
 
-    for (const start of [home.stored, ""]) {
+    for (const start of [stored, ""]) {
       await app.request("/api/folder-chooser", jsonRequest("POST", start));
     }
 
-    expect(startedAt).toEqual([repo, home.formOfHome]);
+    expect(startedAt).toEqual([repo, home]);
   });
 
   it("writes the registry below the Maestro home", async () => {
@@ -121,13 +105,13 @@ describe.each(HOMES)("the registry with $system", (home) => {
   });
 
   it("refuses a relative path as relative", async () => {
-    const response = await world().register(home.relative);
+    const response = await world().register(at.relative);
 
     expect(await response.json()).toEqual({ error: "relative" });
   });
 
   it("keeps a repository registered before, once", async () => {
-    const { register, listed } = world({ repos: [{ path: home.stored }] });
+    const { register, listed } = world({ repos: [{ path: stored }] });
 
     expect(await listed()).toEqual({
       repos: [{ path: repo, status: "ready" }],
@@ -137,8 +121,8 @@ describe.each(HOMES)("the registry with $system", (home) => {
     });
   });
 
-  it.each([repo, home.stored])("unregisters %j", async (path) => {
-    const { app, listed } = world({ repos: [{ path: home.stored }] });
+  it.each([repo, stored])("unregisters %j", async (path) => {
+    const { app, listed } = world({ repos: [{ path: stored }] });
 
     const response = await app.request(
       "/api/registry/repos",
@@ -152,7 +136,7 @@ describe.each(HOMES)("the registry with $system", (home) => {
   it("refuses the Harness connected before", async () => {
     const { register } = world({
       repos: [],
-      inventoryPath: home.storedHarness,
+      inventoryPath: native(harness),
     });
 
     expect(await (await register(harness)).json()).toEqual({
@@ -166,11 +150,11 @@ describe.each(HOMES)("the registry with $system", (home) => {
     w.disk.write(
       "/maestro-home/config.json",
       JSON.stringify({
-        repos: [{ path: home.stored }],
+        repos: [{ path: stored }],
         targetOperations: [
           {
-            key: home.stored,
-            target: { kind: "repo", repoPath: home.stored },
+            key: stored,
+            target: { kind: "repo", repoPath: stored },
             harness: "acme/harness",
             kind: "remove",
             release: "v0.5.1",

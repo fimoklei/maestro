@@ -1,35 +1,25 @@
 import type { DeployTarget, WriteReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { deployWorld } from "../helpers/deploy-world";
+import { homesWith } from "../helpers/homes";
 
-const HOMES = [
-  {
-    system: "a macOS-style home",
-    platform: "darwin",
-    home: "/Users/me",
-    homeForm: "/Users/me",
-    repo: "/Users/me/project",
+const HOMES = homesWith({
+  macos: {
     typedRepo: "/Users/me/project/",
     moved: "/Volumes/work/claude",
     movedForm: "/Volumes/work/claude",
-    insideHome: "/Users/me/.claude-work",
   },
-  {
-    system: "a Windows-style home",
-    platform: "win32",
-    home: "C:\\Users\\me",
-    homeForm: "C:/Users/me",
-    repo: "C:/Users/me/project",
+  windows: {
     typedRepo: "c:\\Users\\me\\project\\",
     moved: "d:\\work\\claude\\",
     movedForm: "D:/work/claude",
-    insideHome: "C:\\Users\\me\\.claude-work",
   },
-] as const;
+});
 
 const PLACES = HOMES.flatMap(
-  ({ system, platform, home, homeForm, repo, typedRepo, ...folders }) => {
-    const base = { platform, home, repo };
+  ({ system, platform, env, home, native, typedRepo, ...folders }) => {
+    const repo = `${home}/project`;
+    const base = { platform, home: env.HOME, repo };
     const global: DeployTarget = { kind: "global" };
     return [
       {
@@ -53,7 +43,7 @@ const PLACES = HOMES.flatMap(
         place: `Global, with ${system}`,
         target: global,
         claudeConfigDir: undefined,
-        copies: [`${homeForm}/.claude/skills`, `${homeForm}/.agents/skills`],
+        copies: [`${home}/.claude/skills`, `${home}/.agents/skills`],
         named: ["~/.claude/skills", "~/.agents/skills"],
       },
       {
@@ -61,18 +51,15 @@ const PLACES = HOMES.flatMap(
         place: `Global, with ${system} and the Claude folder moved outside it`,
         target: global,
         claudeConfigDir: folders.moved,
-        copies: [`${folders.movedForm}/skills`, `${homeForm}/.agents/skills`],
+        copies: [`${folders.movedForm}/skills`, `${home}/.agents/skills`],
         named: [`${folders.movedForm}/skills`, "~/.agents/skills"],
       },
       {
         ...base,
         place: `Global, with ${system} and the Claude folder moved inside it`,
         target: global,
-        claudeConfigDir: folders.insideHome,
-        copies: [
-          `${homeForm}/.claude-work/skills`,
-          `${homeForm}/.agents/skills`,
-        ],
+        claudeConfigDir: native(`${home}/.claude-work`),
+        copies: [`${home}/.claude-work/skills`, `${home}/.agents/skills`],
         named: ["~/.claude-work/skills", "~/.agents/skills"],
       },
     ];
