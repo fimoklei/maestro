@@ -56,6 +56,16 @@ describe("the apm lane's paths", () => {
 });
 
 describe("the CI workflow", () => {
+  it("runs the git lane that the affected-test runs leave out", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    const gitLane = /--project git\b/;
+
+    expect(scripts["test:affected"]).not.toMatch(gitLane);
+    expect(scripts["test:related"]).not.toMatch(gitLane);
+    expect(jobs.get("test")).toMatch(gitLane);
+    expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest\b/);
+  });
+
   it("runs apm in a job that names no secret and no token", () => {
     expect(apmJob).not.toMatch(token);
   });

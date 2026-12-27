@@ -121,6 +121,9 @@ Run from the repo root:
 - Before pushing a branch that merged other branches, merge `origin/main`
   into it, then run `pnpm lint`, `pnpm typecheck` and
   `pnpm test:affected --since origin/main`.
+- `pnpm test:affected` and the commit gate leave the git lane to CI. After a
+  change to code that runs git or to a file in `tests/git/`, run the matching
+  git test files by name.
 - CI runs the full suite on the pull request, so skip `pnpm test` and
   `pnpm verify` locally unless asked, also when a change reaches every lane
   (`vitest.config.ts`, a test helper): push and read CI. A sub-agent brief
