@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { readApmRange } from "./apm-range.mjs";
 
 const LATEST = "latest";
+const OLDEST_PNPM_THAT_SWITCHES = 10;
 
 function apmInstallLine(platform, version) {
   if (platform === "win32") {
@@ -73,8 +74,15 @@ export function checkPrerequisites({
     });
   }
 
-  if (commandVersion(run, "pnpm") === null) {
-    gaps.push({ tool: "pnpm", fix: "Run `corepack enable`" });
+  const pnpmVersion = commandVersion(run, "pnpm");
+  const pnpmFix = "Run `npm install --global pnpm`";
+  if (pnpmVersion === null) {
+    gaps.push({ tool: "pnpm", fix: pnpmFix });
+  } else {
+    const [found, major] = /(\d+)\.\d+\.\d+/.exec(pnpmVersion) ?? [];
+    if (Number(major) < OLDEST_PNPM_THAT_SWITCHES) {
+      gaps.push({ tool: "pnpm", fix: `${pnpmFix} (found ${found})` });
+    }
   }
 
   const apmBanner = commandVersion(run, "apm");
@@ -111,12 +119,12 @@ export function formatGaps(gaps) {
 // Windows; execFileSync/spawn can't launch those without a shell.
 const NEEDS_SHELL_ON_WINDOWS = process.platform === "win32";
 
-function realRun(cmd, args) {
-  return execFileSync(cmd, args, {
+const runIn = (cwd) => (cmd, args) =>
+  execFileSync(cmd, args, {
+    cwd,
     encoding: "utf8",
     shell: NEEDS_SHELL_ON_WINDOWS,
   });
-}
 
 async function main() {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -132,7 +140,7 @@ async function main() {
     requiredMajor,
     platform: process.platform,
     apmRange: readApmRange(repoRoot),
-    run: realRun,
+    run: runIn(repoRoot),
   });
 
   if (gaps.length > 0) {
