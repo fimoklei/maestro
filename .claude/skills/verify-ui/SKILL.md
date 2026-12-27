@@ -40,7 +40,8 @@ and zoom the change touches, and each state you could not reach.
    a full `file:///Users/…` link on its own line, without backticks. In the commit
    body, list what the check covered: each screen, state, theme, width and zoom.
    Name each state you could not reach.
-9. Stop the run with `pnpm smoke:stop` and stop Storybook.
+9. Stop the run with `pnpm smoke:stop`, stop Storybook, then close this
+   worktree's browser: `agent-browser --session maestro-<worktree folder> close`.
 
 ## Reach a state
 
