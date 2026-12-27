@@ -22,7 +22,7 @@ next to them.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/skills-dark.png">
-  <img src="docs/images/skills.png" alt="The Skills screen: each skill in the Harness with its status and targets, and a detail pane for a skill that is behind" width="960">
+  <img src="docs/images/skills.png" alt="The Skills screen: each skill in the Harness with its status and targets, and a detail pane for a skill with local edits in two of its three targets" width="960">
 </picture>
 
 Maestro does not install anything itself. [APM](https://microsoft.github.io/apm/),
