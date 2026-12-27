@@ -8,8 +8,7 @@ const CLAUDE_DEPLOY_ROOT = "claude";
 const SKILLS_SEGMENT = "/skills/";
 
 const staysInHome = (root: string) =>
-  !isAbsolute(root) &&
-  root.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+  !isAbsolute(root) && relativeInside("/", join("/", root)) === root;
 
 export function formerClaudeRoots(
   deployments: readonly DeploymentRow[],

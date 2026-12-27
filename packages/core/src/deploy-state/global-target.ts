@@ -9,6 +9,7 @@ import {
   formerFolderPath,
 } from "../deploy/former-claude-folders";
 import type { GitOrigin } from "../deploy/git-origin";
+import { relativeInside } from "../filesystem/path-form";
 import type { GitHubPage } from "../git/github-page";
 import {
   type DeploymentRow,
@@ -219,8 +220,8 @@ async function holdsOnDisk(
   prefix: string,
   fileExists: (path: string) => Promise<boolean>,
 ): Promise<boolean> {
-  for (const file of entry.deployed_files ?? []) {
-    if (file.startsWith(`${prefix}/`) && (await fileExists(file))) {
+  for (const file of filesBelow(entry, prefix)) {
+    if (await fileExists(file)) {
       return true;
     }
   }
@@ -228,7 +229,12 @@ async function holdsOnDisk(
 }
 
 function entryTargetsPrefix(entry: LockfileEntry, prefix: string): boolean {
-  return (entry.deployed_files ?? []).some((file) =>
-    file.startsWith(`${prefix}/`),
-  );
+  return filesBelow(entry, prefix).length > 0;
+}
+
+function filesBelow(entry: LockfileEntry, prefix: string): string[] {
+  return (entry.deployed_files ?? []).filter((file) => {
+    const inside = relativeInside(prefix, file);
+    return inside !== null && inside !== "";
+  });
 }

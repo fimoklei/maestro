@@ -2,7 +2,6 @@
 // process. Each worktree serves on its own pair.
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
-import { sep } from "node:path";
 
 const runLsof = (args) => execFileSync("lsof", args, { encoding: "utf8" });
 
@@ -107,7 +106,7 @@ function worktreeOwning(cwd, worktrees) {
 
   return (
     worktrees
-      .filter((path) => cwd === path || cwd.startsWith(path + sep))
+      .filter((path) => cwd === path || cwd.startsWith(`${path}/`))
       .sort((a, b) => b.length - a.length)[0] ?? null
   );
 }

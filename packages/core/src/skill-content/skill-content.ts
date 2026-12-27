@@ -1,3 +1,5 @@
+import { segmentsOf } from "../filesystem/path-form";
+
 const OPERATING_SYSTEM_FILE_PATTERNS = [
   ".DS_Store",
   "._*",
@@ -23,7 +25,7 @@ const isNonContentName = (name: string): boolean =>
   isOperatingSystemFile(name);
 
 export const isSkillContent = (path: string): boolean =>
-  !path.split("/").some(isNonContentName);
+  !segmentsOf(path).some(isNonContentName);
 
 const builtByTheRule: unique symbol = Symbol("SkillTree");
 

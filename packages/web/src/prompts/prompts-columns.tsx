@@ -1,4 +1,5 @@
 import type { InventoryPrompt } from "@maestro/core";
+import { nameOf } from "@maestro/core/path-form";
 import {
   CATEGORY_COLUMN,
   CATEGORY_COLUMN_META,
@@ -38,8 +39,6 @@ const NAME_NOT_VALID_READING = reading(
   WARNING_GLYPH,
 );
 
-const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-
 export const promptsColumns = ({
   onAction,
 }: {
@@ -58,7 +57,7 @@ export const promptsColumns = ({
             ? null
             : {
                 reading: NAME_NOT_VALID_READING,
-                value: <MachineValue>{fileName(row.path)}</MachineValue>,
+                value: <MachineValue>{nameOf(row.path)}</MachineValue>,
                 body: [NAME_RULE],
                 readAge: row.readAge,
               },

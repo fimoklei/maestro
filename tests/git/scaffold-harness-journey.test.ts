@@ -235,7 +235,7 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
   it("refuses a repository the gate never offered, without touching it", async () => {
     const app = makeApp();
     const sneaked = join(home, "sneaked");
-    await run("git", ["clone", GITHUB_URL, sneaked]);
+    await run("git", ["clone", "--", GITHUB_URL, sneaked]);
 
     const res = await post(app, "/api/harness/scaffold", { path: sneaked });
 

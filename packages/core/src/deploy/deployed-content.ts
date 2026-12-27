@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isRootPackage } from "../deploy-state/root-package-skills";
 import type { CopyTreeFsPort } from "../filesystem/copy-tree-fs";
-import { nameOf, resolveIn } from "../filesystem/path-form";
+import { nameOf, relativeInside, resolveIn } from "../filesystem/path-form";
 import { harnessSkillSubpath } from "../inventory/harness-layout";
 import {
   type LockfileEntry,
@@ -527,17 +527,15 @@ function recordsFolder(
       entry.virtual_path !== undefined && nameOf(entry.virtual_path) === name
     );
   }
-  return listed.some(
-    (path) => path === subtree || path.startsWith(`${subtree}/`),
-  );
+  return listed.some((path) => relativeInside(subtree, path) !== null);
 }
 
 function subtreeTree(hashes: DeployedFileHashes, subtree: string): SkillTree {
-  const prefix = `${subtree}/`;
   return skillTree(
-    Object.entries(hashes)
-      .filter(([path]) => path.startsWith(prefix))
-      .map(([path, hash]) => [path.slice(prefix.length), hash] as const),
+    Object.entries(hashes).flatMap(([path, hash]) => {
+      const inside = relativeInside(subtree, path);
+      return inside === null || inside === "" ? [] : [[inside, hash] as const];
+    }),
   );
 }
 
@@ -547,7 +545,11 @@ function scopeHashesToSubtrees(
 ): DeployedFileHashes {
   const scoped: DeployedFileHashes = {};
   for (const [path, hash] of Object.entries(hashes)) {
-    if (subtrees.some((subtree) => path.startsWith(`${subtree}/`))) {
+    const below = subtrees.some((subtree) => {
+      const inside = relativeInside(subtree, path);
+      return inside !== null && inside !== "";
+    });
+    if (below) {
       scoped[path] = hash;
     }
   }
