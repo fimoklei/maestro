@@ -34,7 +34,7 @@ export class NodeFileSystem implements FileSystemPort {
   }
 
   async realpath(path: string): Promise<string> {
-    return fromSystem(await realpath(path), this.platform);
+    return await realpath(path);
   }
 
   async isDirectory(path: string): Promise<boolean> {
