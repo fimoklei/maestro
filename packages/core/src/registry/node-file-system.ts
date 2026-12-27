@@ -4,7 +4,6 @@ import {
   readdir,
   readFile,
   realpath,
-  rename,
   rm,
   stat,
   writeFile,
@@ -12,6 +11,7 @@ import {
 import { hasErrnoCode } from "../filesystem/errno";
 import { fromSystem, parentOf } from "../filesystem/path-form";
 import type { FileStamp, FileSystemPort, RawDirEntry } from "./file-system";
+import { replaceFile } from "./replace-file";
 
 let writeCounter = 0;
 
@@ -107,8 +107,13 @@ export class NodeFileSystem implements FileSystemPort {
   async writeFile(path: string, contents: string): Promise<void> {
     await mkdir(parentOf(path), { recursive: true });
     const tmp = `${path}.tmp-${process.pid}-${writeCounter++}`;
-    await writeFile(tmp, contents, "utf8");
-    await rename(tmp, path);
+    try {
+      await writeFile(tmp, contents, "utf8");
+      await replaceFile(tmp, path, this.platform);
+    } catch (error) {
+      await rm(tmp, { force: true }).catch(() => {});
+      throw error;
+    }
   }
 
   async createNewFile(path: string, contents: string): Promise<boolean> {

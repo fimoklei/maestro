@@ -1,3 +1,5 @@
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
+
 const HOMES = {
   macos: {
     system: "a macOS-style home",
@@ -10,7 +12,10 @@ const HOMES = {
     system: "a Windows-style home",
     platform: "win32",
     home: "C:/Users/me",
-    env: { HOME: "C:\\Users\\me", MAESTRO_HOME: "C:\\Users\\me\\.maestro" },
+    env: {
+      ...sandboxHomeEnv("C:\\Users\\me"),
+      MAESTRO_HOME: "C:\\Users\\me\\.maestro",
+    },
     native: (path: string) => path.replaceAll("/", "\\"),
   },
 } as const;

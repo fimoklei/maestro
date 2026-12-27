@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
-import { resolveMaestroConfigPath } from "@maestro/core";
+import { resolveApmGlobalRoot, resolveMaestroConfigPath } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { fromSystem } from "../../packages/core/src/filesystem/path-form";
 
@@ -43,6 +43,18 @@ describe("test isolation", () => {
       ),
     ).toBe(false);
   });
+
+  it.each([
+    { named: "HOME", env: { HOME: join(tmpdir(), "home") } },
+    { named: "USERPROFILE", env: { USERPROFILE: join(tmpdir(), "home") } },
+  ])(
+    "keeps a test that names only $named outside the operator's home",
+    ({ env }) => {
+      expect(
+        reachesOperatorHome(resolveApmGlobalRoot(env, process.platform)),
+      ).toBe(false);
+    },
+  );
 
   it("gives apm a sandbox home only through sandboxHomeEnv", () => {
     const scripts = readdirSync(join(REPO, "scripts"))

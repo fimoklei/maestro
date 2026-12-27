@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { DeployedLocation, ToolPresenceAdapter } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lenientRealpath } from "../../packages/core/src/filesystem/lenient-realpath";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 describe("ToolPresenceAdapter", () => {
   let home: string;
@@ -16,7 +17,13 @@ describe("ToolPresenceAdapter", () => {
         process.platform,
       ),
     });
-  const adapter = () => adapterIn({ HOME: home });
+  const adapter = () => adapterIn(sandboxHomeEnv(home));
+
+  const stubHome = (path: string) => {
+    for (const [name, value] of Object.entries(sandboxHomeEnv(path))) {
+      vi.stubEnv(name, value);
+    }
+  };
 
   const addClaude = () => writeFile(join(home, ".claude.json"), "{}\n", "utf8");
 
@@ -39,11 +46,11 @@ describe("ToolPresenceAdapter", () => {
     const otherHome = join(home, "other-home");
     await mkdir(join(otherHome, ".codex"), { recursive: true });
     await writeFile(join(otherHome, ".codex", "config.toml"), "", "utf8");
-    vi.stubEnv("HOME", home);
+    stubHome(home);
     const liveAdapter = adapterIn(process.env);
     await expect(liveAdapter.detectGlobalTools()).resolves.toEqual(["claude"]);
 
-    vi.stubEnv("HOME", otherHome);
+    stubHome(otherHome);
     await expect(liveAdapter.detectGlobalTools()).resolves.toEqual(["codex"]);
   });
 
@@ -99,7 +106,10 @@ describe("ToolPresenceAdapter", () => {
 
   describe("with CLAUDE_CONFIG_DIR set (#1796)", () => {
     const moved = () =>
-      adapterIn({ HOME: home, CLAUDE_CONFIG_DIR: join(home, ".claude-work") });
+      adapterIn({
+        ...sandboxHomeEnv(home),
+        CLAUDE_CONFIG_DIR: join(home, ".claude-work"),
+      });
 
     it("detects Claude Code by the marker inside the variable's folder", async () => {
       await mkdir(join(home, ".claude-work"), { recursive: true });
@@ -118,7 +128,7 @@ describe("ToolPresenceAdapter", () => {
       await symlink(join(home, "real-claude"), join(home, "linked-claude"));
       await expect(
         adapterIn({
-          HOME: home,
+          ...sandboxHomeEnv(home),
           CLAUDE_CONFIG_DIR: join(home, "linked-claude"),
         }).detectGlobalTools(),
       ).resolves.toEqual(["claude"]);
