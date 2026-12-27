@@ -1,4 +1,5 @@
 import type { GitOrigin } from "../deploy/git-origin";
+import { relativeBelow } from "../filesystem/path-form";
 import {
   HARNESS_PROMPTS_DIR,
   HARNESS_SKILLS_DIR,
@@ -100,11 +101,10 @@ export const parseTreeListing = (listing: string): TreeListing | null => {
 
 export const primitivesIn = (listing: TreeListing): HarnessObject[] =>
   HARNESS_PRIMITIVE_TYPES.flatMap((type) => {
-    const dir = `${primitiveDir(type)}/`;
+    const dir = primitiveDir(type);
     return [...listing].flatMap(([path, entry]) => {
-      const name = path.startsWith(dir)
-        ? listedName(type, path.slice(dir.length), entry)
-        : null;
+      const file = relativeBelow(dir, path);
+      const name = file === null ? null : listedName(type, file, entry);
       return name === null ? [] : [{ type, name, hash: entry.hash }];
     });
   });
