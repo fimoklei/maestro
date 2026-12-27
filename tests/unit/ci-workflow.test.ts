@@ -173,7 +173,7 @@ describe("the CI workflow", () => {
 
   it("reports verify only after the fixtures are committed", () => {
     expect(jobs.get("verify")).toContain(
-      "needs: [checks, lint-windows, test, apm-scope, apm, apm-fixtures, apm-bot-commits]",
+      "needs: [checks, lint-windows, test, test-windows, apm-scope, apm, apm-fixtures, apm-bot-commits]",
     );
     expect(jobs.get("verify")).toContain(
       '[ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]',
@@ -190,6 +190,49 @@ describe("the CI workflow", () => {
     expect(jobs.get("verify")).toMatch(
       /\n\s+RESULTS: .*needs\.lint-windows\.result/,
     );
+  });
+
+  describe("its Windows tests", () => {
+    const windowsTests = jobs.get("test-windows") ?? "";
+    const webRun = windowsTests.match(/run: >-((?:\n {10}.*)+)/)?.[1] ?? "";
+
+    it("fail verify when they fail", () => {
+      expect(windowsTests).toContain("runs-on: windows-latest");
+      expect(windowsTests).not.toMatch(/\bif:|continue-on-error/);
+      expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest-windows\b/);
+      expect(jobs.get("verify")).toMatch(
+        /\n\s+RESULTS: .*needs\.test-windows\.result/,
+      );
+    });
+
+    it("run the whole core and integration lanes", () => {
+      expect(windowsTests).toMatch(
+        /\n\s+run: pnpm test --project core --project integration\n/,
+      );
+    });
+
+    it("run every web test that reads files from disk", () => {
+      const scans = readdirSync("packages/web/src", {
+        recursive: true,
+        encoding: "utf8",
+      })
+        .map((name) => `packages/web/src/${name.replaceAll("\\", "/")}`)
+        .filter((path) => /\.test\.tsx?$/.test(path))
+        .filter((path) =>
+          /from "(node:fs|[./]+\/source-file-names)"/.test(
+            readFileSync(path, "utf8"),
+          ),
+        );
+
+      expect(scans.length).toBeGreaterThan(0);
+      expect(webRun.trim().split(/\s+/)).toEqual([
+        "pnpm",
+        "test",
+        "--project",
+        "web",
+        ...scans.sort(),
+      ]);
+    });
   });
 
   it("runs the apm gate in a checkout that keeps no credential", () => {

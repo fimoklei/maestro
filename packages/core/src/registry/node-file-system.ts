@@ -9,9 +9,8 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { dirname } from "node:path";
 import { hasErrnoCode } from "../filesystem/errno";
-import { fromSystem } from "../filesystem/path-form";
+import { fromSystem, parentOf } from "../filesystem/path-form";
 import type { FileStamp, FileSystemPort, RawDirEntry } from "./file-system";
 
 let writeCounter = 0;
@@ -106,14 +105,14 @@ export class NodeFileSystem implements FileSystemPort {
   }
 
   async writeFile(path: string, contents: string): Promise<void> {
-    await mkdir(dirname(path), { recursive: true });
+    await mkdir(parentOf(path), { recursive: true });
     const tmp = `${path}.tmp-${process.pid}-${writeCounter++}`;
     await writeFile(tmp, contents, "utf8");
     await rename(tmp, path);
   }
 
   async createNewFile(path: string, contents: string): Promise<boolean> {
-    await mkdir(dirname(path), { recursive: true });
+    await mkdir(parentOf(path), { recursive: true });
     try {
       await writeFile(path, contents, { encoding: "utf8", flag: "wx" });
       return true;

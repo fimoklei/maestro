@@ -1,4 +1,5 @@
 import type { ToolRoots } from "../deploy/deploy-tools";
+import { join, relativeInside, segmentsOf } from "../filesystem/path-form";
 import { classifyPackageType, type LockfileEntry } from "../lockfile/lockfile";
 
 export type RootPackageSkill = {
@@ -54,20 +55,19 @@ export function countExtraRootPackageFiles(
   prefixes: readonly string[],
 ): number {
   return (entry.deployed_files ?? []).filter((file) =>
-    prefixes.some(
-      (prefix) =>
-        file.startsWith(`${prefix}/`) &&
-        !file.startsWith(`${prefix}/skills/`) &&
-        file !== `${prefix}/skills`,
-    ),
+    prefixes.some((prefix) => {
+      const inside = relativeInside(prefix, file);
+      return (
+        inside !== null &&
+        inside !== "" &&
+        relativeInside("skills", inside) === null
+      );
+    }),
   ).length;
 }
 
 function skillNameUnder(file: string, prefix: string): string | null {
-  const head = `${prefix}/skills/`;
-  if (!file.startsWith(head)) {
-    return null;
-  }
-  const [name = "", ...rest] = file.slice(head.length).split("/");
-  return name.length > 0 && rest.length > 0 ? name : null;
+  const inside = relativeInside(join(prefix, "skills"), file);
+  const [name, ...rest] = segmentsOf(inside ?? "");
+  return name !== undefined && rest.length > 0 ? name : null;
 }

@@ -49,6 +49,7 @@ describe("InventoryGitAdapter", () => {
     new InventoryGitAdapter({
       resolveRoot: async () => root,
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
 
   it("finds a skill that is part of the tag's tree", async () => {
@@ -181,6 +182,7 @@ describe("InventoryGitAdapter", () => {
     const broken = new InventoryGitAdapter({
       resolveRoot: async () => undefined,
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
     await expect(broken.skillExistsAtTag("v0.1.0", "tdd")).rejects.toThrow();
   });
@@ -292,6 +294,7 @@ describe("InventoryGitAdapter", () => {
       const broken = new InventoryGitAdapter({
         resolveRoot: async () => undefined,
         released: new ReleasedContentReader(),
+        platform: process.platform,
       });
 
       await expect(
@@ -347,6 +350,7 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
     new InventoryGitAdapter({
       resolveRoot: async () => root,
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
 
   // What a deploy runs first: the gate's fetch, never older than this call.

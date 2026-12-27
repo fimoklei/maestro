@@ -1,4 +1,4 @@
-import { join, relativeInside } from "../filesystem/path-form";
+import { join, relativeInside, segmentsOf } from "../filesystem/path-form";
 import type { FileSystemPort } from "../registry/file-system";
 import {
   type HarnessPrimitiveType,
@@ -70,7 +70,7 @@ export async function ensureHarnessPrimitiveDir(
     return { ok: false, reason: "unreadable" };
   }
   let path = root;
-  for (const part of primitiveDir(type).split("/")) {
+  for (const part of segmentsOf(primitiveDir(type))) {
     path = join(path, part);
     const real = await fs.realpath(path).catch(() => null);
     if (real === null) break;

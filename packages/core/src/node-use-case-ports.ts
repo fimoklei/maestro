@@ -66,7 +66,7 @@ export function nodeUseCasePorts(
     git: {
       harness: new HarnessGitAdapter({ released, platform }),
       inventory: (resolveRoot) =>
-        new InventoryGitAdapter({ resolveRoot, released }),
+        new InventoryGitAdapter({ resolveRoot, released, platform }),
       clone: new GitCloneAdapter(),
       scaffold: new GitHarnessScaffoldAdapter({ platform }),
       originUrl: readConfiguredGitOriginUrl,

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
-import { sep } from "node:path";
+import { fromSystem } from "@maestro/core/path-form";
 
 export const sourceFileNames = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: "utf8" }).map((name) =>
-    name.split(sep).join("/"),
+    fromSystem(name, process.platform),
   );

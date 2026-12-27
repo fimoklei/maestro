@@ -19,14 +19,14 @@ describe("registry persistence on a real filesystem", () => {
 
   it("persists a registered repo across a fresh ConfigStore (a restart)", async () => {
     const fs = new NodeFileSystem(process.platform);
-    const configPath = join(dir, ".maestro", "config.json");
+    const path = await realForm(dir);
+    const configPath = `${path}/.maestro/config.json`;
 
     const writer = new ConfigStore({
       fs,
       platform: process.platform,
       configPath: () => configPath,
     });
-    const path = await realForm(dir);
     await writer.write({ repos: [{ path }] });
 
     const reader = new ConfigStore({
