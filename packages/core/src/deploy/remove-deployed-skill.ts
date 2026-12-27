@@ -404,7 +404,12 @@ export class RemoveDeployedSkill {
   async execute(
     typed: RemoveDeployedSkillInput,
   ): Promise<RemoveDeployedSkillResult> {
-    const input = this.inForm(typed);
+    return this.executeInForm(this.inForm(typed));
+  }
+
+  private async executeInForm(
+    input: RemoveDeployedSkillInput,
+  ): Promise<RemoveDeployedSkillResult> {
     const rejection = await this.rejectBadRequest(input);
     if (rejection !== undefined) {
       return { ok: false, error: rejection };
@@ -449,7 +454,7 @@ export class RemoveDeployedSkill {
         continue;
       }
 
-      const result = await this.execute({
+      const result = await this.executeInForm({
         type: "skill",
         name: input.name,
         target,
