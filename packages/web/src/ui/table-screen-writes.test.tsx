@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -576,8 +576,8 @@ describe("row-settle after a write on a table screen", () => {
   it("marks no row a fold brings back once the glow has run", async () => {
     fakeTimeouts();
     const read = await prune({ after: TREES, subject: OAK });
-    read.resolve();
-    await waitFor(() => expect(region()).toHaveTextContent("Removed oak."));
+    await act(async () => read.resolve());
+    expect(settleMark("oak")).toBe("row-settle");
     passTime(1600);
 
     await userEvent.click(
