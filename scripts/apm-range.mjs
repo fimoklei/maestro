@@ -21,6 +21,14 @@ export function parseApmRange(text) {
 export const readApmRange = (repoRoot) =>
   parseApmRange(readFileSync(join(repoRoot, "apm-range.json"), "utf8"));
 
+const README_RANGE = /\bAPM \d+\.\d+\.\d+ to \d+\.\d+\.\d+\./g;
+
+export function withReadmeRange(readme, { floor, ceiling }) {
+  if (readme.match(README_RANGE)?.length !== 1)
+    throw new Error("README.md must name the apm range once");
+  return readme.replace(README_RANGE, `APM ${floor} to ${ceiling}.`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [repoRoot, key] = process.argv.slice(2);
   if (!repoRoot || !KEYS.includes(key)) {
