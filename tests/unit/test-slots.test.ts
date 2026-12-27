@@ -1,28 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { needsTestSlot, testSlotCount } from "../../scripts/lib/test-slots.mjs";
+import { needsTestSlot, TEST_QUEUE } from "../../scripts/lib/test-slots.mjs";
 
-const GB = 1024 ** 3;
 const vitest = "C:\\repo\\node_modules\\vitest\\vitest.mjs";
 
-describe("testSlotCount", () => {
-  it("allows two runs at once on a 16 GB computer", () => {
-    expect(testSlotCount(15.9 * GB)).toBe(2);
-  });
+const TWO_SLOWEST_MEASURED_RUNS_MS = 1_128_000;
 
-  it("allows one run on a small computer", () => {
-    expect(testSlotCount(4 * GB)).toBe(1);
-  });
-
-  it("allows more runs on a computer with more memory", () => {
-    expect(testSlotCount(64 * GB)).toBe(8);
+describe("the wait for the test queue", () => {
+  it("lasts longer than two full runs in front of it", () => {
+    expect(TEST_QUEUE.limitMs).toBeGreaterThan(TWO_SLOWEST_MEASURED_RUNS_MS);
   });
 });
 
 describe("needsTestSlot", () => {
   const run = {
     env: {},
-    argv: ["node", vitest, "run", "one.test.ts"],
+    argv: ["node", vitest, "run"],
     interactive: true,
+    isFile: (path: string) => path.endsWith(".test.ts"),
   };
 
   it("queues a run started straight from vitest", () => {
@@ -38,6 +32,50 @@ describe("needsTestSlot", () => {
   it("queues an agent's run that names no command", () => {
     expect(
       needsTestSlot({ ...run, argv: ["node", vitest], interactive: false }),
+    ).toBe(true);
+  });
+
+  it("lets a run of test files given by name through", () => {
+    expect(
+      needsTestSlot({
+        ...run,
+        argv: [
+          "node",
+          vitest,
+          "run",
+          "--project",
+          "core",
+          "one.test.ts",
+          "two.test.ts:12",
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  it("queues a run that also filters on a word", () => {
+    expect(
+      needsTestSlot({
+        ...run,
+        argv: ["node", vitest, "run", "one.test.ts", "copy"],
+      }),
+    ).toBe(true);
+  });
+
+  it("queues a run of one lane", () => {
+    expect(
+      needsTestSlot({
+        ...run,
+        argv: ["node", vitest, "run", "--project", "core"],
+      }),
+    ).toBe(true);
+  });
+
+  it("queues a run of the tests related to a test file", () => {
+    expect(
+      needsTestSlot({
+        ...run,
+        argv: ["node", vitest, "related", "--run", "one.test.ts"],
+      }),
     ).toBe(true);
   });
 

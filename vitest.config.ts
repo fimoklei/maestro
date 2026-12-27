@@ -2,11 +2,8 @@ import { execFileSync } from "node:child_process";
 import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
-import { holdTestSlot } from "./scripts/lib/test-slots.mjs";
-import {
-  currentGitLaneMaxWorkers,
-  currentMaxWorkers,
-} from "./scripts/lib/test-workers.mjs";
+import { holdTestSlot, TEST_QUEUE } from "./scripts/lib/test-slots.mjs";
+import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
 
 // One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
 // the web component lane (happy-dom, its own config for the React plugin), and git.
@@ -19,7 +16,7 @@ const gitExecPath = execFileSync("git", ["--exec-path"], {
   encoding: "utf8",
 }).trim();
 
-await holdTestSlot();
+await holdTestSlot(TEST_QUEUE);
 
 export default defineConfig({
   test: {
@@ -86,7 +83,6 @@ export default defineConfig({
           root: "./tests/git",
           environment: "node",
           include: ["**/*.test.ts"],
-          maxWorkers: currentGitLaneMaxWorkers(),
           sequence: { groupOrder: 1 },
           env: { PATH: [gitExecPath, process.env.PATH].join(delimiter) },
         },
