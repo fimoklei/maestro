@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
-import { holdTestSlot, TEST_QUEUE } from "./scripts/lib/test-slots.mjs";
+import { holdTestSlot, testQueue } from "./scripts/lib/test-slots.mjs";
 import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
 
 // One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
@@ -16,7 +16,7 @@ const gitExecPath = execFileSync("git", ["--exec-path"], {
   encoding: "utf8",
 }).trim();
 
-await holdTestSlot(TEST_QUEUE);
+await holdTestSlot(testQueue(process.platform));
 
 export default defineConfig({
   test: {

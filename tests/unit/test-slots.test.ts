@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { needsTestSlot, TEST_QUEUE } from "../../scripts/lib/test-slots.mjs";
+import { needsTestSlot, testQueue } from "../../scripts/lib/test-slots.mjs";
 
 const vitest = "C:\\repo\\node_modules\\vitest\\vitest.mjs";
 
 const TWO_SLOWEST_MEASURED_RUNS_MS = 1_128_000;
 
+describe("the slots of the test queue", () => {
+  it("let two runs start at once on a Mac", () => {
+    expect(new Set(testQueue("darwin").ports).size).toBe(2);
+  });
+
+  it("let one run start at a time on Windows", () => {
+    expect(testQueue("win32").ports).toHaveLength(1);
+  });
+});
+
 describe("the wait for the test queue", () => {
   it("lasts longer than two full runs in front of it", () => {
-    expect(TEST_QUEUE.limitMs).toBeGreaterThan(TWO_SLOWEST_MEASURED_RUNS_MS);
+    expect(testQueue("win32").limitMs).toBeGreaterThan(
+      TWO_SLOWEST_MEASURED_RUNS_MS,
+    );
   });
 });
 

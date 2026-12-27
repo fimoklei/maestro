@@ -36,11 +36,11 @@ paths:
 
 - One file, for TDD red/green: `./node_modules/.bin/vitest run <path-from-repo-root>`,
   without `--root` (it breaks the root config's project globs).
-- One run at a time holds the test slot, for all worktrees together: a full run,
-  a lane, `pnpm test:affected` and the commit gate queue for it. A run whose
-  every filter is an existing test file starts at once, so name each file by its
-  path.
-- `[test queue] Waiting for a test slot` means another run uses the memory: let
+- All worktrees on a computer share the test slots, one on Windows and two on a
+  Mac: a full run, a lane, `pnpm test:affected` and the commit gate queue for
+  one. A run whose every filter is an existing test file starts at once, so name
+  each file by its path.
+- `[test queue] Waiting for a test slot` means other runs use the memory: let
   the run wait, and never start a second one. A commit gate that times out during
   the wait has found no failure: retry the commit.
 - Types: `pnpm typecheck`.
