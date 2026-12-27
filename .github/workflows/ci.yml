@@ -1,8 +1,8 @@
 name: CI
 
 # The only enforced gate (no local git hooks): lint, typecheck, build and
-# build-storybook in one job, lint on Windows and the test lanes in parallel
-# jobs beside it.
+# build-storybook in one job, lint on Windows, the test lanes and a fast part of
+# them on Windows in parallel jobs beside it.
 # Runs on every pull request, so the required `verify` check always reports.
 # No push trigger: every merge reaches main through a pull request.
 on:
@@ -83,6 +83,37 @@ jobs:
 
       - name: Test
         run: pnpm test ${{ matrix.args }}
+
+  # The part of the suite that finds a Windows path error fast: the core and
+  # integration lanes whole, and the web tests that read files from disk.
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Test core and integration
+        run: pnpm test --project core --project integration
+
+      - name: Test the web files that read source
+        run: >-
+          pnpm test --project web
+          packages/web/src/copy-test-contract.test.ts
+          packages/web/src/core-runtime-import.test.ts
+          packages/web/src/dialog-contract.test.tsx
+          packages/web/src/float-contract.test.ts
+          packages/web/src/focus-contract.test.ts
+          packages/web/src/machine-value-contract.test.ts
+          packages/web/src/name-contract.test.tsx
+          packages/web/src/settings/interface-theme.test.ts
+          packages/web/src/source-file-names.test.ts
+          packages/web/src/styles/style-rules.test.ts
+          packages/web/src/styles/tokens-contrast.test.ts
+          packages/web/src/table-screen-contract.test.tsx
+          packages/web/src/table-screen-open-contract.test.ts
+          packages/web/src/target-name-contract.test.ts
+          packages/web/src/ui/third-party-notices.test.ts
 
   # Decides whether the branch touches apm since its merge base with main, on a
   # pull_request and a dispatched run alike, which apm versions the range file
@@ -366,13 +397,13 @@ jobs:
   # this job always runs and fails unless every job it needs succeeded. The apm
   # job alone may be skipped: it runs only on pull requests that touch apm.
   verify:
-    needs: [checks, lint-windows, test, apm-scope, apm, apm-fixtures, apm-bot-commits]
+    needs: [checks, lint-windows, test, test-windows, apm-scope, apm, apm-fixtures, apm-bot-commits]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ needs.checks.result }} ${{ needs.lint-windows.result }} ${{ needs.test.result }} ${{ needs.apm-scope.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.lint-windows.result }} ${{ needs.test.result }} ${{ needs.test-windows.result }} ${{ needs.apm-scope.result }}
           APM_RESULT: ${{ needs.apm.result }}
           FIXTURES_RESULT: ${{ needs.apm-fixtures.result }}
           BOT_COMMITS_RESULT: ${{ needs.apm-bot-commits.result }}
