@@ -117,6 +117,44 @@
     },
     {
       "includes": [
+        "packages/*/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!packages/core/src/filesystem/path-form.ts",
+        "!packages/core/src/folder-chooser/windows-folder-chooser.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": {
+                    "importNames": ["exec", "execSync"],
+                    "message": "Start a process with execFile or spawn and an args array."
+                  },
+                  "fuse.js": {
+                    "message": "Search through searchRows in ui/search-rows.ts."
+                  },
+                  "child_process": {
+                    "message": "Import node:child_process."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["node:path", "node:path/*", "path", "path/*"],
+                    "message": "Handle a path through filesystem/path-form.ts in core; other packages import it as @maestro/core/path-form."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "packages/core/src/**",
         "!packages/core/src/process/run-process.ts"
       ],
@@ -141,6 +179,40 @@
       }
     },
     {
+      "includes": [
+        "packages/core/src/**",
+        "!packages/core/src/process/run-process.ts",
+        "!**/*.test.ts",
+        "!packages/core/src/filesystem/path-form.ts",
+        "!packages/core/src/folder-chooser/windows-folder-chooser.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": {
+                    "message": "Start a process through runProcess or runProcessBytes in process/run-process.ts."
+                  },
+                  "child_process": {
+                    "message": "Start a process through runProcess or runProcessBytes in process/run-process.ts."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["node:path", "node:path/*", "path", "path/*"],
+                    "message": "Handle a path through filesystem/path-form.ts in core; other packages import it as @maestro/core/path-form."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/web/src/ui/search-rows.ts"],
       "linter": {
         "rules": {
@@ -156,7 +228,13 @@
                   "child_process": {
                     "message": "Import node:child_process."
                   }
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["node:path", "node:path/*", "path", "path/*"],
+                    "message": "Handle a path through filesystem/path-form.ts in core; other packages import it as @maestro/core/path-form."
+                  }
+                ]
               }
             }
           }

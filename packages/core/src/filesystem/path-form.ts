@@ -54,14 +54,17 @@ export function nameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
+export function segmentsOf(path: string): string[] {
+  return path.split("/").filter(Boolean);
+}
+
 function rootOf(path: string): string {
   return ROOT.exec(path)?.[0] ?? "";
 }
 
 function tidy(path: string): string {
   const root = rootOf(path);
-  const below = path.slice(root.length).split("/").filter(Boolean).join("/");
-  return attach(root, below);
+  return attach(root, segmentsOf(path.slice(root.length)).join("/"));
 }
 
 function build(root: string, below: string): string {

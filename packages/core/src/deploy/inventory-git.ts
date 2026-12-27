@@ -1,6 +1,6 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rm } from "node:fs/promises";
+import { join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { indexOptions } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
 import { MAESTRO_TAGS } from "../harness/harness-git";
@@ -18,6 +18,7 @@ export class InventoryGitAdapter implements InventoryGitPort {
   private readonly deps: {
     resolveRoot: () => Promise<string | undefined>;
     released: ReleasedContentReader;
+    platform: NodeJS.Platform;
   };
 
   constructor(deps: InventoryGitAdapter["deps"]) {
@@ -36,7 +37,7 @@ export class InventoryGitAdapter implements InventoryGitPort {
     const shared = await this.skillAt(root, tagged, name);
     const mergeBase = await runGitText(root, ["merge-base", "HEAD", tagged]);
     const [working, base] = await Promise.all([
-      workingTree(root),
+      workingTree(root, this.deps.platform),
       this.skillAt(root, mergeBase ?? "HEAD", name),
     ]);
     return isOwnChange({
@@ -86,8 +87,11 @@ export class InventoryGitAdapter implements InventoryGitPort {
   }
 }
 
-async function workingTree(root: string): Promise<string> {
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-inventory-index-"));
+async function workingTree(
+  root: string,
+  platform: NodeJS.Platform,
+): Promise<string> {
+  const indexDir = await makeTempDir("maestro-inventory-index-", platform);
   const options = indexOptions(join(indexDir, "index"));
   try {
     stdoutOf(await runGitProcess(root, ["read-tree", "HEAD"], options));

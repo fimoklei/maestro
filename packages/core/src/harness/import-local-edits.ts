@@ -16,7 +16,7 @@ import {
   offersImport,
 } from "../deploy-state/reading-order";
 import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
-import { relativeInside, resolveIn } from "../filesystem/path-form";
+import { relativeInside, resolveIn, segmentsOf } from "../filesystem/path-form";
 import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
 import type { Registry } from "../registry/registry";
 import type { ImportSkill, ImportSkillError } from "./import-skill";
@@ -403,7 +403,7 @@ export class ImportLocalEdits {
     const inside = relativeInside(spelled(this.deps.home()), spelled(folder));
     return inside === null || inside === ""
       ? inside
-      : folder.split("/").slice(-inside.split("/").length).join("/");
+      : segmentsOf(folder).slice(-segmentsOf(inside).length).join("/");
   }
 
   private shown(reading: Reading, folder: string): string {

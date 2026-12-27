@@ -10,13 +10,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeFileSystem } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { realForm } from "../helpers/real-form";
 
 describe("NodeFileSystem", () => {
   const fs = new NodeFileSystem(process.platform);
   let root: string;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "maestro-node-fs-"));
+    root = await realForm(await mkdtemp(join(tmpdir(), "maestro-node-fs-")));
     await mkdir(join(root, "folder"));
     await writeFile(join(root, "file.md"), "contents", "utf8");
     await symlink(join(root, "folder"), join(root, "folder-link"));
@@ -57,7 +58,7 @@ describe("NodeFileSystem", () => {
   });
 
   it("never replaces an existing file on an exclusive create", async () => {
-    expect(await fs.createNewFile(join(root, "file.md"), "new")).toBe(false);
+    expect(await fs.createNewFile(`${root}/file.md`, "new")).toBe(false);
     expect(await readFile(join(root, "file.md"), "utf8")).toBe("contents");
   });
 
@@ -66,7 +67,7 @@ describe("NodeFileSystem", () => {
   });
 
   it("lets two writes to one file run at once", async () => {
-    const path = join(root, "config.json");
+    const path = `${root}/config.json`;
 
     await Promise.all([fs.writeFile(path, "one"), fs.writeFile(path, "two")]);
 

@@ -7,6 +7,7 @@ import {
   parentOf,
   relativeInside,
   resolveIn,
+  segmentsOf,
 } from "./path-form";
 
 describe("fromSystem on Windows", () => {
@@ -140,6 +141,46 @@ describe("relativeInside", () => {
     ["/Users/me", "me"],
   ])("gives null when %s does not contain %s", (root, path) => {
     expect(relativeInside(root, path)).toBeNull();
+  });
+});
+
+describe("relativeInside as the inside check", () => {
+  const isInside = (path: string, root: string) =>
+    relativeInside(root, path) !== null;
+
+  it("accepts the root itself", () => {
+    expect(isInside("/home/user", "/home/user")).toBe(true);
+  });
+
+  it("accepts a nested child", () => {
+    expect(isInside("/home/user/dev/repo", "/home/user")).toBe(true);
+  });
+
+  it("rejects a path above the root", () => {
+    expect(isInside("/home", "/home/user")).toBe(false);
+  });
+
+  it("rejects a sibling that shares the root's name prefix", () => {
+    expect(isInside("/home/user-evil", "/home/user")).toBe(false);
+  });
+
+  it("rejects an unrelated path", () => {
+    expect(isInside("/etc/passwd", "/home/user")).toBe(false);
+  });
+});
+
+describe("segmentsOf", () => {
+  it.each([
+    ["/Users/me/project", ["Users", "me", "project"]],
+    ["C:/Users/me", ["C:", "Users", "me"]],
+    ["//server/share/x", ["server", "share", "x"]],
+    ["skills/tdd", ["skills", "tdd"]],
+    ["/Users/me/", ["Users", "me"]],
+    ["/Users/odd\\name", ["Users", "odd\\name"]],
+    ["/", []],
+    ["", []],
+  ])("gives every name in %s, a drive or share included", (path, names) => {
+    expect(segmentsOf(path)).toEqual(names);
   });
 });
 
