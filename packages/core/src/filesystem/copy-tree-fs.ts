@@ -14,6 +14,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { hasErrnoCode } from "./errno";
+import { openUnlessLink } from "./open-unless-link";
 import { fromSystem, join } from "./path-form";
 
 type CopyEntryKind = "file" | "directory" | "symlink" | "other";
@@ -97,9 +98,15 @@ export class NodeCopyTreeFs implements CopyTreeFsPort {
 
   async openFile(path: string): Promise<OpenFile | null> {
     try {
-      return openFileOf(
-        await open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+      if (this.platform !== "win32") {
+        return openFileOf(
+          await open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+        );
+      }
+      const handle = await openUnlessLink(path, (file) =>
+        open(file, constants.O_RDONLY),
       );
+      return handle === null ? null : openFileOf(handle);
     } catch {
       return null;
     }
