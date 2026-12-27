@@ -93,4 +93,49 @@ describe("the affected-test run", () => {
     expect(stdout).toContain("CI runs the full suite for package.json");
     expect(status).toBe(0);
   });
+
+  it("starts no Vitest when only documentation changed and no test names its path", () => {
+    mkdirSync(join(root, "docs"));
+    write("docs/guide.md", "# Guide\n");
+    write("docs/screen.png", "");
+    write("README.md", "# Readme\n");
+
+    const { status, stdout } = runAffected();
+
+    expect(stdout).toContain("Only documentation changed");
+    expect(stdout).not.toContain("RUN");
+    expect(status).toBe(0);
+  });
+
+  it("runs the test that names a changed document", () => {
+    mkdirSync(join(root, "docs"));
+    mkdirSync(join(root, "tests/unit"), { recursive: true });
+    write("docs/guide.md", "# Guide\n");
+    write(
+      "tests/unit/guide.test.ts",
+      'import { expect, it } from "vitest";\nit("reads docs/guide.md", () => { expect("docs/guide.md").toBeTruthy(); });\n',
+    );
+    execFileSync("git", ["add", "tests"], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "test"], { cwd: root });
+
+    const { status, stdout } = runAffected();
+
+    expect(stripVTControlCharacters(stdout)).toMatch(
+      /Test Files\s+1 passed \(1\)/,
+    );
+    expect(status).toBe(0);
+  });
+
+  it("still asks Vitest about a Markdown fixture and about code in docs", () => {
+    mkdirSync(join(root, "tests/fixtures"), { recursive: true });
+    mkdirSync(join(root, "docs"));
+    write("tests/fixtures/skill.md", "# Skill\n");
+    write("docs/measure.js", "export const value = 1;\n");
+
+    const { status, stdout } = runAffected();
+
+    expect(stdout).not.toContain("Only documentation changed");
+    expect(stdout).toContain("RUN");
+    expect(status).toBe(0);
+  });
 });
