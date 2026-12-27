@@ -1,6 +1,7 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { stubGitConfig } from "../helpers/git-fixture";
 import {
   git,
   type HarnessStagesApp,
@@ -23,6 +24,7 @@ describe("Withdraw from release on the Categories row of a real Harness", {
 
   beforeEach(async () => {
     await git(h.remote, "config", "receive.denyNonFastForwards", "true");
+    stubGitConfig([["core.autocrlf", "false"]]);
     github = await h.cloneTeammate();
     // The machine's global ignore rules must not hide an untracked file.
     await git(h.root, "config", "core.excludesFile", "/dev/null");
@@ -139,6 +141,25 @@ describe("Withdraw from release on the Categories row of a real Harness", {
 
       expect(await mainFile()).toBe(released);
       expect(await cloneFile()).toBe(released);
+      expect(await cloneStatus()).toBe("");
+    });
+
+    it("sets a changed file back in a clone that checks files out with CRLF", async () => {
+      const released =
+        "version: 1\ncategories:\n  - Writing\nassignments: []\n";
+      await releasedWith(released);
+      const app = h.makeApp();
+      await h.refresh(app);
+      await mergedList(app, ["Planning"]);
+      stubGitConfig([["core.autocrlf", "true"]]);
+      await rm(join(h.root, FILE));
+      await git(h.root, "checkout", "--", FILE);
+      expect(await cloneFile()).toContain("  - Planning\r\n");
+
+      await withdraw(app);
+
+      expect(await mainFile()).toBe(released);
+      expect(await cloneFile()).toBe(released.replaceAll("\n", "\r\n"));
       expect(await cloneStatus()).toBe("");
     });
 

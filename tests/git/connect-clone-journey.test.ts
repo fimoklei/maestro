@@ -59,6 +59,7 @@ describe("joining a Harness by its GitHub url", () => {
       [`url.${remote}.insteadOf`, GITHUB_URL],
       // A redirect at a missing repository, so the failing clone stays local.
       [`url.${join(base, "gone.git")}.insteadOf`, MISSING_URL],
+      ["core.autocrlf", "false"],
     ]);
   });
 
