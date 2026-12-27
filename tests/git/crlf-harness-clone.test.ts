@@ -1,0 +1,319 @@
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { removeGitTempTree } from "../helpers/git-fixture";
+import { nodeApp } from "../helpers/node-app";
+
+const run = promisify(execFile);
+
+const manifest = (name: string, body: string) =>
+  `---\nname: ${name}\ndescription: Test first.\n---\n\n${body}\n`;
+
+const RELEASED = manifest("tdd", "Red.");
+const EDITED = manifest("tdd", "Red, green.");
+const STEPS = "One.\nTwo.\n";
+const IMAGE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 13, 10]);
+
+type Files = Record<string, string | Buffer>;
+
+const sha = (content: string | Buffer) =>
+  `sha256:${createHash("sha256").update(content).digest("hex")}`;
+
+const git = async (cwd: string, ...args: string[]) =>
+  (
+    await run(
+      "git",
+      [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        ...args,
+      ],
+      { cwd },
+    )
+  ).stdout;
+
+const writeFiles = async (folder: string, files: Files) => {
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), content);
+  }
+};
+
+describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
+  let base: string;
+  let source: string;
+  let clone: string;
+  let repo: string;
+  let app: ReturnType<typeof nodeApp> | undefined;
+
+  const skillIn = (root: string, name = "tdd") =>
+    join(root, ".apm", "skills", name);
+
+  beforeEach(async () => {
+    base = await mkdtemp(join(tmpdir(), "maestro-crlf-clone-"));
+    source = join(base, "source");
+    clone = join(base, "harness");
+    repo = join(base, "app");
+    app = undefined;
+    await mkdir(source);
+    await mkdir(repo);
+    await git(repo, "init", "-q");
+    await git(source, "init", "-q", "-b", "main");
+    await git(source, "config", "core.autocrlf", "false");
+  });
+
+  afterEach(async () => {
+    await removeGitTempTree(base);
+  });
+
+  const commit = async (message: string) => {
+    await git(source, "add", "-A");
+    await git(source, "commit", "-q", "-m", message);
+  };
+
+  const cloneHarness = async () => {
+    await git(base, "clone", "-q", "-c", "core.autocrlf=true", source, clone);
+    await git(
+      clone,
+      "remote",
+      "set-url",
+      "origin",
+      "git@github.com:acme/harness.git",
+    );
+    await git(
+      clone,
+      "update-ref",
+      "refs/maestro/tags/v1.0.0",
+      "refs/tags/v1.0.0^{commit}",
+    );
+  };
+
+  const releaseThenEdit = async (released: Files, edited: Files) => {
+    await writeFiles(skillIn(source), released);
+    await commit("release");
+    await git(source, "tag", "v1.0.0");
+    await writeFiles(skillIn(source), edited);
+    await commit("edit");
+    await cloneHarness();
+  };
+
+  const lockfile = (recorded: Files, folders: string[]) =>
+    [
+      "dependencies:",
+      "- virtual_path: .apm/skills/tdd",
+      "  resolved_ref: v1.0.0",
+      "  package_type: claude_skill",
+      "  host: github.com",
+      "  repo_url: acme/harness",
+      "  deployed_files:",
+      ...folders.map((folder) => `  - ${folder}/skills/tdd`),
+      "  deployed_file_hashes:",
+      ...folders.flatMap((folder) =>
+        Object.entries(recorded).map(
+          ([path, content]) =>
+            `    ${folder}/skills/tdd/${path}: '${sha(content)}'`,
+        ),
+      ),
+      "",
+    ].join("\n");
+
+  const deployToRepo = async (recorded: Files, copy: Files) => {
+    await writeFiles(join(repo, ".claude", "skills", "tdd"), copy);
+    await writeFile(
+      join(repo, "apm.lock.yaml"),
+      lockfile(recorded, [".claude"]),
+    );
+  };
+
+  const deployToGlobal = async (recorded: Files, copy: Files) => {
+    await writeFiles(join(base, ".claude", "skills", "tdd"), copy);
+    await writeFiles(join(base, ".apm"), {
+      "apm.lock.yaml": lockfile(recorded, [".claude"]),
+    });
+  };
+
+  const makeApp = async () => {
+    if (app !== undefined) return app;
+    app = nodeApp(
+      { HOME: base, MAESTRO_HOME: base, MAESTRO_INVENTORY_PATH: clone },
+      { toolPresence: { detectGlobalTools: async () => ["claude"] } },
+    );
+    expect(
+      (await post(app, "/api/registry/repos", { path: repo })).status,
+    ).toBe(201);
+    return app;
+  };
+
+  const post = (app: ReturnType<typeof nodeApp>, path: string, body: unknown) =>
+    app.request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  const offeredForImport = async () => {
+    const response = await post(
+      await makeApp(),
+      "/api/deploy/import-local-edits/check",
+      { target: { kind: "repo", repoPath: repo } },
+    );
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { skills: unknown[] }).skills;
+  };
+
+  const readCopy = async (path: string) => {
+    const response = await (await makeApp()).request(path);
+    expect(response.status).toBe(200);
+    const state = (await response.json()) as {
+      primitives: { name: string; copy?: string }[];
+    };
+    return state.primitives.map(({ name, copy }) => [name, copy]);
+  };
+
+  const repoState = () =>
+    readCopy(`/api/deploy-state?repo=${encodeURIComponent(repo)}`);
+
+  const importVerdict = async (files: Files) => {
+    const folder = join(base, "picked");
+    await writeFiles(join(folder, "tdd"), files);
+    const response = await post(
+      await makeApp(),
+      "/api/harness/import/skills/check",
+      { source: folder },
+    );
+    const { folders } = (await response.json()) as {
+      folders: { refusal: string | null }[];
+    };
+    return folders.map(({ refusal }) => refusal);
+  };
+
+  const RELEASE = { "SKILL.md": RELEASED, "steps.md": "One.\n" };
+  const MAIN = { "SKILL.md": EDITED, "steps.md": STEPS, "logo.png": IMAGE };
+
+  it("contains CRLF text and an unchanged binary file", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+
+    expect(await readFile(join(skillIn(clone), "steps.md"), "utf8")).toBe(
+      "One.\r\nTwo.\r\n",
+    );
+    expect(await readFile(join(skillIn(clone), "logo.png"))).toEqual(IMAGE);
+  });
+
+  it("offers no import of a copy equal to main", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    await deployToRepo(RELEASE, MAIN);
+
+    expect(await offeredForImport()).toEqual([]);
+  });
+
+  it("reads a Repository's copy equal to main as edits in the Harness", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    await deployToRepo(RELEASE, MAIN);
+
+    expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
+  });
+
+  it("reads a Global copy equal to main as edits in the Harness", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    await deployToGlobal(RELEASE, MAIN);
+
+    expect(await readCopy("/api/deploy-state/global")).toEqual([
+      ["tdd", "edits-in-harness"],
+    ]);
+  });
+
+  it("finds nothing to carry back in a folder equal to main", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+
+    expect(await importVerdict(MAIN)).toEqual(["nothing-to-carry-back"]);
+  });
+
+  it.each<[string, Files]>([
+    ["text", { "steps.md": "One.\nThree.\n" }],
+    [
+      "CRLF bytes in a binary file",
+      { "logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 10, 26, 10, 0, 10]) },
+    ],
+  ])("offers a copy with changed %s", async (_, change) => {
+    await releaseThenEdit(RELEASE, MAIN);
+    await deployToRepo(RELEASE, { ...MAIN, ...change });
+
+    expect(await repoState()).toEqual([["tdd", "local-edits"]]);
+    expect(await offeredForImport()).toMatchObject([
+      { name: "tdd", refusal: null },
+    ]);
+    expect(await importVerdict({ ...MAIN, ...change })).toEqual([null]);
+  });
+
+  it("offers a copy with one changed byte in a binary file", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    const image = Buffer.from(IMAGE);
+    image[0] = 0x90;
+    await deployToRepo(RELEASE, { ...MAIN, "logo.png": image });
+
+    expect(await offeredForImport()).toMatchObject([
+      { name: "tdd", refusal: null },
+    ]);
+    expect(await importVerdict({ ...MAIN, "logo.png": image })).toEqual([null]);
+  });
+
+  it.each(["steps.md", "SKILL.md"])(
+    "finds nothing to carry back where %s is Latin-1 and equal to main",
+    async (path) => {
+      const latin1 = Buffer.from(
+        `${manifest("tdd", "Red, green.")}Caf\xe9.\n`,
+        "latin1",
+      );
+      await releaseThenEdit(RELEASE, { ...MAIN, [path]: latin1 });
+
+      expect(await importVerdict({ ...MAIN, [path]: latin1 })).toEqual([
+        "nothing-to-carry-back",
+      ]);
+    },
+  );
+
+  it("offers a copy with LF where git stores CRLF", async () => {
+    const stored = { ...MAIN, "steps.md": "One.\r\nTwo.\r\n" };
+    await releaseThenEdit(RELEASE, stored);
+    await deployToRepo(RELEASE, MAIN);
+
+    expect(await repoState()).toEqual([["tdd", "local-edits"]]);
+    expect(await importVerdict(MAIN)).toEqual([null]);
+  });
+
+  it("imports a real edit without a change to the line endings git stores", async () => {
+    await releaseThenEdit(RELEASE, MAIN);
+    const edited = { ...MAIN, "steps.md": "One.\nThree.\n" };
+    await deployToRepo(RELEASE, edited);
+
+    const imported = await post(
+      await makeApp(),
+      "/api/deploy/import-local-edits",
+      {
+        target: { kind: "repo", repoPath: repo },
+        names: ["tdd"],
+        undo: ["tdd"],
+        replace: [],
+        selected: [],
+      },
+    );
+    expect(await imported.json()).toEqual({
+      outcomes: [{ name: "tdd", refusal: null }],
+    });
+
+    await git(clone, "add", "-A");
+    expect(await git(clone, "diff", "--cached", "--numstat")).toBe(
+      "1\t1\t.apm/skills/tdd/steps.md\n",
+    );
+    expect(await git(clone, "show", ":.apm/skills/tdd/steps.md")).toBe(
+      "One.\nThree.\n",
+    );
+    expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
+  });
+});

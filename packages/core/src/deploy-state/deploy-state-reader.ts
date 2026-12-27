@@ -70,7 +70,7 @@ type GlobalDeployStateResult =
 export type DeployStateExtras = {
   releaseHead?: Pick<ReleaseHeadReader, "read">;
   content?: Pick<DeployedContentPort, "classify"> &
-    Pick<CopyReadingPort, "harnessHolds">;
+    Pick<CopyReadingPort, "heldInHarness">;
   harnessOrigin?: () => Promise<GitOrigin | null>;
   operations?: {
     pending(target: DeployTarget): Promise<PendingOperation | null>;
@@ -235,6 +235,7 @@ export class DeployStateReader {
     if (content === undefined) {
       return;
     }
+    const diverged: DeployedPrimitive[] = [];
     await Promise.all(
       primitives.map(async (primitive) => {
         const state = await content
@@ -246,11 +247,7 @@ export class DeployStateReader {
           })
           .catch(() => null);
         if (state === "diverged") {
-          primitive.copy = (await content
-            .harnessHolds({ target, name: primitive.name, lockfile })
-            .catch(() => false))
-            ? "edits-in-harness"
-            : "local-edits";
+          diverged.push(primitive);
         } else if (state === "hand-made") {
           primitive.copy = "hand-made-folder";
         } else if (state === "unverifiable") {
@@ -258,6 +255,19 @@ export class DeployStateReader {
         }
       }),
     );
+    if (diverged.length === 0) {
+      return;
+    }
+    const held = await content.heldInHarness({
+      target,
+      names: diverged.map(({ name }) => name),
+      lockfile,
+    });
+    for (const primitive of diverged) {
+      primitive.copy = held.has(primitive.name)
+        ? "edits-in-harness"
+        : "local-edits";
+    }
   }
 
   protected async readHead(

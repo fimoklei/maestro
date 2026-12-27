@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DeployedLocation, ToolPresenceAdapter } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lenientRealpath } from "../../packages/core/src/filesystem/lenient-realpath";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 import { nodeApp } from "../helpers/node-app";
 import { realForm } from "../helpers/real-form";
 
@@ -66,7 +67,7 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
 
   // Tool presence is read from the sandbox HOME, as installClaude/installCodex left it.
   function makeApp(extra: NodeJS.ProcessEnv = {}) {
-    const env = { HOME: home, MAESTRO_HOME: home, ...extra };
+    const env = { ...sandboxHomeEnv(home), MAESTRO_HOME: home, ...extra };
     return nodeApp(env, {
       toolPresence: new ToolPresenceAdapter({
         location: new DeployedLocation(
@@ -94,6 +95,27 @@ describe("global deploy-state HTTP route (one target with its folders)", () => {
       folders: [claudeFolder([TDD]), agentsFolder([], false)],
       skipped: [],
       otherOrigins: [],
+    });
+  });
+
+  it("reads the home folder apm writes to when HOME and USERPROFILE differ", async () => {
+    const elsewhere = join(home, "elsewhere");
+    await installClaude();
+    await writeFile(
+      join(apmRoot, "apm.lock.yaml"),
+      SINGLE_TOOL_LOCKFILE,
+      "utf8",
+    );
+
+    const res = await makeApp(
+      process.platform === "win32"
+        ? { HOME: elsewhere, USERPROFILE: home }
+        : { HOME: home, USERPROFILE: elsewhere },
+    ).request("/api/deploy-state/global");
+
+    expect(await res.json()).toMatchObject({
+      primitives: [TDD],
+      folders: [claudeFolder([TDD]), agentsFolder([], false)],
     });
   });
 

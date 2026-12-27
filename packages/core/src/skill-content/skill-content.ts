@@ -61,6 +61,32 @@ export function compareSkillTrees(
   return "same";
 }
 
+export function filesEqualOnlyInLf(
+  copy: SkillTree,
+  held: SkillTree,
+  heldInLf: SkillTree,
+): ReadonlyMap<string, string> | null {
+  if (copy.files.size !== held.files.size) {
+    return null;
+  }
+  const onlyInLf = new Map<string, string>();
+  for (const [path, hash] of copy.files) {
+    if (held.files.get(path) === hash) {
+      continue;
+    }
+    if (heldInLf.files.get(path) !== hash) {
+      return null;
+    }
+    onlyInLf.set(path, hash);
+  }
+  return onlyInLf;
+}
+
+export const containsFiles = (
+  tree: SkillTree,
+  files: ReadonlyMap<string, string>,
+): boolean => [...files].every(([path, hash]) => tree.files.get(path) === hash);
+
 export const fileCount = (tree: SkillTree): number => tree.files.size;
 
 export const operatingSystemGitignore = (): string =>

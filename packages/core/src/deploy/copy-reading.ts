@@ -43,11 +43,11 @@ export type CopyReadingPort = {
     tags: readonly string[];
     lockfile: LockfileReading;
   }): CopyReadingSession;
-  harnessHolds(input: {
+  heldInHarness(input: {
     target: DeployTarget;
-    name: string;
+    names: readonly string[];
     lockfile: LockfileReading;
-  }): Promise<boolean>;
+  }): Promise<ReadonlySet<string>>;
 };
 
 const newer = (tag: string, than: string) =>

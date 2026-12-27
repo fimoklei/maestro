@@ -38,20 +38,27 @@ describe("resolveApmScratchCwd", () => {
 });
 
 describe("resolveApmGlobalRoot", () => {
-  it("resolves the apm user-scope directory under the home directory", () => {
-    expect(resolveApmGlobalRoot({ HOME: "/sandbox/home" }, platform)).toBe(
-      "/sandbox/home/.apm",
-    );
+  const apart = { HOME: "/from/home", USERPROFILE: "C:\\from\\profile" };
+
+  it.each(["darwin", "linux"] as const)(
+    "takes the home folder from HOME on %s",
+    (system) => {
+      expect(resolveApmGlobalRoot(apart, system)).toBe("/from/home/.apm");
+    },
+  );
+
+  it("takes the home folder from USERPROFILE on Windows, as apm does", () => {
+    expect(resolveApmGlobalRoot(apart, "win32")).toBe("C:/from/profile/.apm");
   });
 
-  it("falls back to the OS home directory when HOME is unset", () => {
+  it("falls back to the OS home directory when neither is set", () => {
     expect(resolveApmGlobalRoot({}, platform)).toBe(`${osHome}/.apm`);
   });
 });
 
 describe("folders named by the environment on Windows", () => {
   const env = {
-    HOME: "C:\\Users\\me",
+    USERPROFILE: "C:\\Users\\me",
     MAESTRO_HOME: "c:\\Users\\me\\.maestro\\",
   };
 

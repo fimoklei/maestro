@@ -19,6 +19,7 @@ import { DeployedLocation } from "../../packages/core/src/deploy/deployed-locati
 import { InMemoryCopyTree } from "../../packages/core/src/filesystem/copy-tree-fs.fake";
 import { resolveIn } from "../../packages/core/src/filesystem/path-form";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 import { inMemoryApp } from "./in-memory-app";
 
 export const HOME = "/home";
@@ -95,7 +96,7 @@ export function deployWorld(
   } = {},
 ) {
   const env = {
-    HOME: options.home ?? HOME,
+    ...sandboxHomeEnv(options.home ?? HOME),
     ...(options.claudeConfigDir === undefined
       ? {}
       : { CLAUDE_CONFIG_DIR: options.claudeConfigDir }),

@@ -174,7 +174,7 @@ export function composeUseCases(ports: UseCasePorts) {
   const releaseAwareContent = new DeployedContentAdapter({
     location: deployedLocation,
     inventoryGit,
-    workingHarness: harnessRoot,
+    workingHarness: { resolveRoot: harnessRoot, git: harnessGit },
     fs: copyTreeFs,
   });
   const deployedContent = new DeployedContentAdapter({
@@ -413,8 +413,8 @@ export function composeUseCases(ports: UseCasePorts) {
       content: releaseAwareContent,
       tree: {
         listRawEntries: (path) => fs.listRawEntries(path),
-        readFile: (path) => fs.readFile(path),
         describe: (path) => copyTreeFs.describe(path),
+        openFollowingLinks: (path) => copyTreeFs.openFollowingLinks(path),
       },
       globalRoot: () => resolveApmGlobalRoot(env, platform),
       home: () => deployedLocation.treeRoot({ kind: "global" }),

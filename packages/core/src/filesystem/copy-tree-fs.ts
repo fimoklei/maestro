@@ -14,6 +14,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { hasErrnoCode } from "./errno";
+import { openUnlessLink } from "./open-unless-link";
 import { fromSystem, join } from "./path-form";
 
 type CopyEntryKind = "file" | "directory" | "symlink" | "other";
@@ -52,6 +53,23 @@ export interface CopyTreeFsPort {
   movePath(from: string, to: string): Promise<void>;
 
   removePath(path: string): Promise<void>;
+}
+
+export async function readBytes(
+  fs: Pick<CopyTreeFsPort, "openFollowingLinks">,
+  path: string,
+): Promise<Buffer | null> {
+  const file = await fs.openFollowingLinks(path).catch(() => null);
+  if (file === null || file === "missing") {
+    return null;
+  }
+  try {
+    return await file.read();
+  } catch {
+    return null;
+  } finally {
+    await file.close().catch(() => undefined);
+  }
 }
 
 const STAGING_PREFIX = ".maestro-copy-";
@@ -97,9 +115,15 @@ export class NodeCopyTreeFs implements CopyTreeFsPort {
 
   async openFile(path: string): Promise<OpenFile | null> {
     try {
-      return openFileOf(
-        await open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+      if (this.platform !== "win32") {
+        return openFileOf(
+          await open(path, constants.O_RDONLY | constants.O_NOFOLLOW),
+        );
+      }
+      const handle = await openUnlessLink(path, (file) =>
+        open(file, constants.O_RDONLY),
       );
+      return handle === null ? null : openFileOf(handle);
     } catch {
       return null;
     }

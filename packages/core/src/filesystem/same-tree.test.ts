@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { openBytes } from "./copy-tree-fs.fake";
 import { type SameTreeFs, sameTree } from "./same-tree";
 
 type File = { text: string; executable?: boolean; symlink?: boolean };
@@ -28,7 +29,10 @@ function disk(files: Record<string, File>): SameTreeFs {
         isSymlink: files[prefix + name]?.symlink === true,
       }));
     },
-    readFile: async (path: string) => files[path]?.text ?? null,
+    openFollowingLinks: async (path: string) => {
+      const file = files[path];
+      return file === undefined ? "missing" : openBytes(Buffer.from(file.text));
+    },
     describe: async (path: string) => {
       const file = files[path];
       return file === undefined

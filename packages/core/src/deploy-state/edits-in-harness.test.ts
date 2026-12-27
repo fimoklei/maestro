@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { inMemoryDeployedContent } from "../deploy/deployed-content.fake";
+import {
+  inMemoryDeployedContent,
+  workingHarnessAt,
+} from "../deploy/deployed-content.fake";
 import {
   releasedFile,
   releasedTree,
@@ -81,8 +84,9 @@ function globalWith(options: {
             ? skillTree([["SKILL.md", sha(options.harness)]])
             : releasedTree(tag, name),
       },
-      workingHarness: async () =>
+      workingHarness: workingHarnessAt(
         options.harness === null ? undefined : HARNESS,
+      ),
     }),
     releaseTags: async () => tags,
   });
