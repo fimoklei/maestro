@@ -36,13 +36,18 @@ is one. Times count from the shared start.
 | Median B | 2.79 GB | 658 s | 877 s | | |
 
 Another vitest process ran for part of runs 1 to 4 (549, 416, 3 and 711
-samples), so their times are less certain than those of runs 5 and 6. A run
-shows 9 fork processes in at most 9 samples, never two in a row: vitest starts
-the next worker without waiting for the old one to exit (`Pool.schedule` in
-`vitest/dist/chunks/index.*.js`).
+samples), so their times are less certain than those of runs 5 and 6. A process
+tree at times shows 9 to 11 fork processes: some tests start a small vitest of
+their own. Counted per vitest process in the integration lane (46 samples), the
+run itself never had more than 8.
+
+The committed queue, three more pairs: the two suites never had workers in the
+same sample, all six passed, the peak was 2.80 to 3.04 GB, and one named test
+file finished in 2 s beside a full run each time. The second run waited 455, 515
+and 554 s; a game took 12.8 GB during the third pair.
 
 The queue lets a run start anyway after 10 minutes. No second run reached that.
-A third would have: both runs before it took 837 to 1128 s.
+A third would have: both runs before it took 837 to 1128 s together.
 
 The premise was that the four lanes each start a worker pool and together
 oversubscribe the CPU. They do not: vitest 4.1 runs all projects in one pool
