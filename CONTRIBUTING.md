@@ -48,6 +48,25 @@ pnpm line-endings --fix
 It changes only the line endings of tracked files. Your staged, unstaged,
 deleted and untracked work stays.
 
+**On Windows, turn on Developer Mode:** some tests create symlinks, and
+Windows refuses them without it. A test run then stops before the first test.
+This opens the settings page:
+
+```sh
+start ms-settings:developers
+```
+
+Git has its own setting, `core.symlinks`. Git for Windows can set it to
+`false`, also with Developer Mode on. Git then checks out a symlink from a
+repository as a small text file. To get real symlinks in new clones:
+
+```sh
+git config --global core.symlinks true
+```
+
+A clone made while it was `false` keeps that value. Run
+`git config core.symlinks true` inside it, then check the symlink out again.
+
 Your pull request must:
 
 - **Pass `pnpm verify`.** It runs lint, typecheck and all tests.
