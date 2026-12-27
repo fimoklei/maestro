@@ -226,6 +226,18 @@ const runningProcesses = () =>
     ? processTable(readWindowsProcesses() ?? [])
     : { parentOf, startOf: processStartOf };
 
+export function processesWhenAsked(list) {
+  let listing;
+  const listed = () => {
+    listing ??= list();
+    return listing;
+  };
+  return {
+    parentOf: (pid) => listed().parentOf(pid),
+    startOf: (pid) => listed().startOf(pid),
+  };
+}
+
 async function answers(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
   return response.ok;
@@ -255,12 +267,10 @@ async function requestJson(path, body, method = "POST") {
 }
 
 function requireOwnership(repoRoot, label, refusal) {
-  const { parentOf, startOf } = runningProcesses();
   const identity = identifySmokeInstance({
     marker: readSmokeMarker(join(repoRoot, ".maestro-sandbox")),
     holders: cockpitHolders(),
-    parentOf,
-    startOf,
+    ...processesWhenAsked(runningProcesses),
   });
   if (identity.ok) return;
 

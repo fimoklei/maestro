@@ -29,12 +29,19 @@ export interface PortHolders {
   pids: number[];
 }
 
-export function identifySmokeInstance(input: {
-  marker: SmokeMarker | null;
-  holders: PortHolders[];
+interface Processes {
   parentOf: (pid: number) => number | null;
   startOf: (pid: number) => string | null;
-}): IdentityDecision;
+}
+
+export function identifySmokeInstance(
+  input: {
+    marker: SmokeMarker | null;
+    holders: PortHolders[];
+  } & Processes,
+): IdentityDecision;
+
+export function processesWhenAsked(list: () => Processes): Processes;
 
 export interface SeedReport {
   primitiveCount: number;

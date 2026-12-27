@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { MARKER_FILE, writeSmokeMarker } from "../../scripts/seed-sandbox.mjs";
 import {
   identifySmokeInstance,
+  processesWhenAsked,
   readSmokeMarker,
   seedCockpit,
   waitForCockpit,
@@ -549,6 +550,33 @@ describe("smoke-ready --check", () => {
     },
     budgetMs * 2,
   );
+});
+
+describe("processesWhenAsked", () => {
+  it("lets a checkout without a marker refuse without listing the processes", () => {
+    const processes = processesWhenAsked(() => {
+      throw new Error("listed the processes");
+    });
+
+    expect(
+      identifySmokeInstance({ marker: null, holders: [], ...processes }).reason,
+    ).toMatch(/no smoke marker/);
+  });
+
+  it("answers every question from one listing", () => {
+    const listings = [
+      { startOf: () => "T0", parentOf: () => 500 },
+      { startOf: () => "T1", parentOf: () => 501 },
+    ];
+    const processes = processesWhenAsked(() => {
+      const listing = listings.shift();
+      if (listing === undefined) throw new Error("no listing left");
+      return listing;
+    });
+
+    expect(processes.startOf(600)).toBe("T0");
+    expect(processes.parentOf(600)).toBe(500);
+  });
 });
 
 describe("the smoke marker on disk", () => {
