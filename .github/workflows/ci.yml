@@ -85,7 +85,8 @@ jobs:
         run: pnpm test ${{ matrix.args }}
 
   # The part of the suite that finds a Windows path error fast: the core and
-  # integration lanes whole, and the web tests that read files from disk.
+  # integration lanes whole, and the web tests that read files from disk. The
+  # rest runs on Windows after the merge (full-suite.yml).
   test-windows:
     runs-on: windows-latest
     steps:

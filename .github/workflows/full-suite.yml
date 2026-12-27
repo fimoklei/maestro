@@ -1,0 +1,59 @@
+name: Full suite
+
+# The whole test suite on Windows and macOS after each merge, too slow to hold
+# up a pull request. Not a required check. It has no concurrency group: a group
+# drops a waiting run when a newer one arrives, and each merge needs its own
+# result.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: windows (${{ matrix.name }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core + integration
+            args: --project core --project integration
+          - name: web 1/3
+            args: --project web --shard 1/3
+          - name: web 2/3
+            args: --project web --shard 2/3
+          - name: web 3/3
+            args: --project web --shard 3/3
+          - name: git 1/4
+            args: --project git --shard 1/4
+          - name: git 2/4
+            args: --project git --shard 2/4
+          - name: git 3/4
+            args: --project git --shard 3/4
+          - name: git 4/4
+            args: --project git --shard 4/4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Test
+        run: pnpm test ${{ matrix.args }}
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Test
+        run: pnpm test
