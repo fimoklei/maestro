@@ -71,14 +71,23 @@ const loopLaneTests = () =>
       text: readFileSync(resolve(repoRoot, path), "utf8"),
     }));
 
+const WORKSPACE_MANIFEST = /^(?:packages\/[^/]+\/)?package\.json$/;
+const manifests = changed.filter((path) => WORKSPACE_MANIFEST.test(path));
+const selected = affected
+  ? new Set([
+      ...changed.filter((path) => !manifests.includes(path)),
+      ...sourceScanTests(changed, loopLaneTests()),
+    ])
+  : new Set();
+if (manifests.length > 0) {
+  process.stdout.write(
+    `CI runs the full suite for ${manifests.join(", ")}; this run leaves it out.\n`,
+  );
+}
+if (affected && selected.size === 0) process.exit(0);
+
 const args = affected
-  ? [
-      "related",
-      "--run",
-      "--passWithNoTests",
-      ...rest,
-      ...new Set([...changed, ...sourceScanTests(changed, loopLaneTests())]),
-    ]
+  ? ["related", "--run", "--passWithNoTests", ...rest, ...selected]
   : ["run", ...rest];
 
 mkdirSync(dirname(logPath), { recursive: true });
