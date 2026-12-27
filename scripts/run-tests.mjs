@@ -72,6 +72,7 @@ const loopLaneTests = () =>
       text: readFileSync(resolve(repoRoot, path), "utf8"),
     }));
 
+const DOCUMENTATION = /^(?!packages\/|tests\/|scripts\/).*\.(?:md|png|svg)$/;
 const WORKSPACE_MANIFEST = /^(?:packages\/[^/]+\/)?package\.json$/;
 const manifests = changed.filter((path) => WORKSPACE_MANIFEST.test(path));
 const selected = affected
@@ -86,6 +87,12 @@ if (manifests.length > 0) {
   );
 }
 if (affected && selected.size === 0) process.exit(0);
+if (affected && [...selected].every((path) => DOCUMENTATION.test(path))) {
+  process.stdout.write(
+    "Only documentation changed, and no test names its path, so no tests ran.\n",
+  );
+  process.exit(0);
+}
 
 const args = affected
   ? ["related", "--run", "--passWithNoTests", ...rest, ...selected]
