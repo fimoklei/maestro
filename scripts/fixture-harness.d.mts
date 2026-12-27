@@ -11,6 +11,12 @@ export function fixtureRedirectEnv(
   env: Record<string, string | undefined>,
 ): Record<string, string>;
 
+export function redirectEnv(
+  bareDir: string,
+  addresses: string[],
+  env: Record<string, string | undefined>,
+): Record<string, string>;
+
 export function buildFixtureHarness(input: {
   fixtureDir: string;
   workDir: string;

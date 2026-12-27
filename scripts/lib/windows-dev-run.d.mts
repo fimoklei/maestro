@@ -9,4 +9,6 @@ export function stopNotedWindowsRun(
   noteFile: string,
 ): "stopped" | "not-running" | "still-running" | "unknown";
 
+export function runningWindowsStack(noteFile: string): number | null;
+
 export function windowsPortHolders(ports: number[]): PortHolder[];

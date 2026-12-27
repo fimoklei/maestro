@@ -63,14 +63,17 @@ const git = (cwd, args) =>
  * without its `.git`, since git finds `<path>.git` for a local path and the
  * origin's own `.git` suffix lands on the same repository.
  */
-export function fixtureRedirectEnv(bareDir, env) {
+export const fixtureRedirectEnv = (bareDir, env) =>
+  redirectEnv(bareDir, FIXTURE_URL_FORMS, env);
+
+export function redirectEnv(bareDir, addresses, env) {
   const folder = bareDir.replace(/\.git$/, "");
   const target = /^[A-Za-z]:/.test(folder)
     ? pathToFileURL(folder, { windows: true }).href
     : folder;
   return appendGitConfig(
     env,
-    FIXTURE_URL_FORMS.map((form) => [`url.${target}.insteadOf`, form]),
+    addresses.map((form) => [`url.${target}.insteadOf`, form]),
   );
 }
 

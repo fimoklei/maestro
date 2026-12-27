@@ -1,7 +1,14 @@
 // Fills the smoke sandbox with an inventory clone and a few candidate repos,
 // all under the sandbox HOME.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
   processTable,
@@ -53,6 +60,21 @@ function seedGitCredentials(home, githubToken) {
     join(home, ".gitconfig"),
     "[credential]\n\thelper =\n\thelper = store\n",
   );
+}
+
+function seedGitIdentity(home, repo) {
+  try {
+    execFileSync("git", ["var", "GIT_COMMITTER_IDENT"], {
+      cwd: repo,
+      env: { ...process.env, ...sandboxHomeEnv(home) },
+      stdio: "ignore",
+    });
+  } catch {
+    appendFileSync(
+      join(home, ".gitconfig"),
+      "[user]\n\tname = Maestro smoke\n\temail = smoke@maestro.invalid\n",
+    );
+  }
 }
 
 export const MARKER_FILE = "smoke.json";
@@ -124,6 +146,8 @@ export function seedSandbox({ home, inventorySource, githubToken }) {
     }
     return path;
   });
+
+  seedGitIdentity(home, seededPaths(home).firstRepo);
 
   return { inventory, candidates, warnings };
 }

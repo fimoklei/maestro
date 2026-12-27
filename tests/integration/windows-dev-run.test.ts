@@ -2,8 +2,9 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import { otherWorktreeStacks, PID_FILE } from "../../scripts/dev-stacks.mjs";
 import {
   noteWindowsRun,
   stopNotedWindowsRun,
@@ -69,6 +70,34 @@ describe("a dev or smoke run on Windows", () => {
     ]);
     expect(stranger.exitCode).toBeNull();
     expect(existsSync(note)).toBe(false);
+  });
+
+  it("is named to a test run in another worktree, while it still runs", async (context) => {
+    needs(context, "the Windows process list");
+    const worktree = dirname(noteFile());
+    const note = join(worktree, PID_FILE);
+    const run = startRun();
+    await listenerOf(run);
+    const pid = run.pid as number;
+    noteWindowsRun(note, {
+      pid,
+      startedAt: processStartOf(pid),
+      launcherPid: pid,
+    });
+    const stacks = () =>
+      otherWorktreeStacks({
+        self: "C:\\elsewhere",
+        worktrees: ["C:\\elsewhere", worktree],
+      });
+    expect(stacks()).toEqual([{ worktree, pid }]);
+
+    stopNotedWindowsRun(note);
+    noteWindowsRun(note, {
+      pid: process.pid,
+      startedAt: "2026-01-01T00:00:00.000000Z",
+      launcherPid: pid,
+    });
+    expect(stacks()).toEqual([]);
   });
 
   it("is left alone when the note names a process that started at another time", async (context) => {

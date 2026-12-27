@@ -38,6 +38,8 @@ import {
   writeSmokeMarker,
 } from "./seed-sandbox.mjs";
 import { guardGhWrites } from "./smoke-gh-guard.mjs";
+import { mirrorHarness } from "./smoke-harness-mirror.mjs";
+import { guardGitPushes } from "./smoke-push-guard.mjs";
 import { scenarioPaths } from "./smoke-scenarios.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -207,10 +209,12 @@ function wipeSandbox() {
   rmSync(sandbox, { recursive: true, force: true, maxRetries: 10 });
 }
 
-function guardProposals() {
+function guardWrites() {
   try {
     if (guardGhWrites(env, { sandboxDir: sandbox }))
       console.log("[smoke] gh pull-request writes stop in the sandbox");
+    guardGitPushes(env, { sandboxDir: sandbox });
+    console.log("[smoke] git pushes stop in the sandbox");
   } catch (failure) {
     console.error(`[smoke] refusing to start: ${failure.message}`);
     wipeSandbox();
@@ -267,7 +271,7 @@ if (smoke) {
   // the scenarios' fixture Harness to the local copy `--scenario` builds.
   Object.assign(env, fixtureRedirectEnv(scenarioPaths(sandbox).bare, env));
 
-  guardProposals();
+  guardWrites();
 
   // Nothing is pre-registered: connect and registration stay UI steps to exercise.
   const seeded = seedSandbox({
@@ -279,6 +283,13 @@ if (smoke) {
     console.warn(`[smoke] ${warning}`);
   }
   if (seeded.inventory) {
+    const mirror = mirrorHarness({
+      clone: seeded.inventory,
+      bareDir: join(sandbox, "harness-origin.git"),
+      env,
+    });
+    if (mirror !== null) Object.assign(env, mirror.env);
+    if (mirror?.warning) console.warn(`[smoke] ${mirror.warning}`);
     console.log(`[smoke] seeded inventory clone at ${seeded.inventory}`);
   }
   console.log(

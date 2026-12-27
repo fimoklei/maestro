@@ -68,6 +68,23 @@ describe("parseScenarioArg", () => {
     );
   });
 
+  it.each([
+    "edits-in-harness",
+    "harness-outcomes",
+    "harness-closed-by-other",
+    "harness-own-proposal",
+  ])("refuses harness-empty beside %s, which fills the Harness", (other) => {
+    expect(() =>
+      parseScenarioArg(["--scenario", `${other},harness-empty`]),
+    ).toThrow(`harness-empty and ${other} contradict each other`);
+  });
+
+  it("takes harness-empty beside a scenario that leaves the Harness alone", () => {
+    expect(
+      parseScenarioArg(["--scenario", "in-sync,harness-empty"]),
+    ).toHaveLength(2);
+  });
+
   it("refuses an unknown name and lists the valid ones", () => {
     expect(() => parseScenarioArg(["--scenario", "behnd"])).toThrow(
       /unknown scenario "behnd".*empty, in-sync, behind/,

@@ -51,6 +51,13 @@ export function stopNotedWindowsRun(noteFile) {
   return outcome;
 }
 
+export function runningWindowsStack(noteFile) {
+  const note = readNote(noteFile);
+  if (note === null) return null;
+  const table = processTable(readWindowsProcesses() ?? []);
+  return table.startOf(note.pid) === note.startedAt ? note.pid : null;
+}
+
 export function windowsPortHolders(ports) {
   const listeners = ports.map((port) => ({
     port,
