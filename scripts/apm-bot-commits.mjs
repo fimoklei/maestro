@@ -63,7 +63,9 @@ const inScope = (paths, file) =>
     path.endsWith("/") ? file.startsWith(path) : file === path,
   );
 
-export function strayCommits(scopes, commits, filesOf) {
+const README = "README.md";
+
+export function strayCommits(scopes, commits, filesOf, movesOnlyRange) {
   return commits
     .map((commit) => ({
       sha: commit.sha,
@@ -72,7 +74,12 @@ export function strayCommits(scopes, commits, filesOf) {
     .filter(({ claimed }) => claimed.length > 0)
     .filter(({ sha, claimed }) =>
       filesOf(sha).some(
-        (file) => !claimed.every(({ paths }) => inScope(paths, file)),
+        (file) =>
+          !claimed.every(
+            ({ paths, readmeRange }) =>
+              inScope(paths, file) ||
+              (readmeRange && file === README && movesOnlyRange(sha)),
+          ),
       ),
     )
     .map(({ sha }) => sha);
@@ -85,6 +92,7 @@ const NamedFile = z
     filename: z.string(),
     previous_filename: z.string().optional(),
     status: z.unknown().optional(),
+    patch: z.string().optional(),
   })
   .refine(
     (file) => file.previous_filename !== undefined || file.status !== "renamed",
@@ -107,6 +115,31 @@ export function commitFiles(pages) {
   return files;
 }
 
+const CEILING = /\b(APM \d+\.\d+\.\d+ to )\d+\.\d+\.\d+\./;
+
+const withoutCeiling = (line) =>
+  CEILING.test(line) ? line.replace(CEILING, "$1") : null;
+
+export function movesOnlyReadmeRange(pages) {
+  const touching = shaped(FilesPages, pages, "commit")
+    .flatMap((page) => page.files)
+    .filter((file) => file.filename === README);
+  const [file] = touching;
+  if (
+    touching.length !== 1 ||
+    file.status !== "modified" ||
+    file.previous_filename !== undefined ||
+    file.patch === undefined
+  )
+    return false;
+  const changed = file.patch.split("\n").filter((line) => !/^[ @]/.test(line));
+  const [before = "", after = ""] = changed;
+  if (changed.length !== 2 || before[0] !== "-" || after[0] !== "+")
+    return false;
+  const kept = withoutCeiling(before.slice(1));
+  return kept !== null && kept === withoutCeiling(after.slice(1));
+}
+
 const FIXTURES = "tests/fixtures/";
 const APM_RANGE = "apm-range.json";
 
@@ -127,8 +160,9 @@ function main() {
     ...renovate.gitIgnoredAuthors.map((email) => ({
       email,
       paths: [FIXTURES],
+      readmeRange: false,
     })),
-    { email: RENOVATE, paths: [APM_RANGE] },
+    { email: RENOVATE, paths: [APM_RANGE], readmeRange: true },
   ];
   const commits = pullCommits(
     ghJson([
@@ -151,14 +185,17 @@ function main() {
   );
   for (const sha of forged)
     console.log(`not signed by GitHub, yet claims a bot's email: ${sha}`);
-  const stray = strayCommits(scopes, commits, (sha) =>
-    commitFiles(
-      ghJson([
-        "--paginate",
-        "--slurp",
-        `repos/${repo}/commits/${sha}?per_page=100`,
-      ]),
-    ),
+  const pagesOf = (sha) =>
+    ghJson([
+      "--paginate",
+      "--slurp",
+      `repos/${repo}/commits/${sha}?per_page=100`,
+    ]);
+  const stray = strayCommits(
+    scopes,
+    commits,
+    (sha) => commitFiles(pagesOf(sha)),
+    (sha) => movesOnlyReadmeRange(pagesOf(sha)),
   );
   for (const sha of stray)
     console.log(

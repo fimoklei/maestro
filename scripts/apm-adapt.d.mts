@@ -17,6 +17,12 @@ export function withCeiling(text: string, version: string): string;
 
 export function keepsRange(main: string, after: string, version: string): void;
 
+export function keepsReadme(
+  main: string,
+  after: string,
+  range: { floor: string; ceiling: string },
+): void;
+
 export function keepsCaptures(
   fixtures: { name: string; contents: string }[],
   capture: (name: string) => string | null,

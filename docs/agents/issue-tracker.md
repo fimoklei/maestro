@@ -42,6 +42,8 @@ gh api -X POST repos/fimoklei/maestro/issues/<ticket>/dependencies/blocked_by -F
 
 Loop over literal issue numbers (`for n in 914 915 916`), one call per ticket: zsh never word-splits `$ids`, so a list held in one variable reaches `gh` as a single argument. Done when `gh api repos/fimoklei/maestro/issues/<spec>/sub_issues --jq '.[].number'` lists every new ticket.
 
+An acceptance criterion that measures something takes its figures from runs the work makes anyway. Ask for a separate measurement only when its outcome changes a decision, and name that decision in the criterion. A criterion only the operator can meet, such as a commit outside the commit gate, is named when the operator approves the spec.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
