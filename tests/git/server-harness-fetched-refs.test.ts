@@ -113,6 +113,7 @@ describe("shared Harness states read from fetched refs", {
     await commitAll("add grill");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(stages.root);
     const before = await clone();
 

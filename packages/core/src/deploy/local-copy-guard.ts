@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import type { LockfileReading } from "../lockfile/lockfile";
 import type { ConsentedCopy } from "./copy-set-aside";
 import type { LinkedDestination } from "./deploy-ports";
@@ -200,9 +199,7 @@ export class LocalCopyGuard {
       setAsideFolders?: readonly string[];
     },
   ): Promise<LocalCopyCheck> {
-    const setAside = new Set(
-      (input.setAsideFolders ?? []).map((f) => resolve(f)),
-    );
+    const setAside = new Set(input.setAsideFolders ?? []);
     const scopes: CopyScope[] = [
       ...(input.tools
         ? input.tools.map((tool) => ({ tool }))
@@ -233,7 +230,7 @@ export class LocalCopyGuard {
                   })
                   .catch((): string[] => [])
               : [];
-          const handMade = unrecorded.filter((f) => !setAside.has(resolve(f)));
+          const handMade = unrecorded.filter((f) => !setAside.has(f));
           const verdict: CopyVerdict =
             classified !== "hand-made"
               ? classified

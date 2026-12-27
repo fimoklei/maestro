@@ -17,6 +17,19 @@ describe("sourceScanTests", () => {
     ).toEqual([SCAN.path]);
   });
 
+  it("adds a test that lists its package's source through the shared helper", () => {
+    const helperScan = {
+      path: "packages/web/src/focus-contract.test.ts",
+      text: "const files = sourceFileNames(SRC).filter(isProduct);",
+    };
+    expect(
+      sourceScanTests(
+        ["packages/web/src/ui/sub-list-row.tsx"],
+        [helperScan, PLAIN],
+      ),
+    ).toEqual([helperScan.path]);
+  });
+
   it("adds nothing for a change outside the scanned package", () => {
     expect(
       sourceScanTests(["packages/core/src/drift.ts", "README.md"], [SCAN]),

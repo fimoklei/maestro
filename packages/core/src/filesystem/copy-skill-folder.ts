@@ -1,7 +1,6 @@
-import { join, relative, sep } from "node:path";
 import { isSkillContent } from "../skill-content/skill-content";
 import type { CopyEntryFacts, CopyTreeFsPort } from "./copy-tree-fs";
-import { isWithinRoot } from "./path-containment";
+import { join, relativeInside } from "./path-form";
 
 const MAX_FILES = 1000;
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -156,10 +155,11 @@ export class CopySkillFolder {
     ancestors: Set<string>,
   ): Promise<CopySkillFolderError | null> {
     const target = await this.fs.realpath(path);
-    if (target === null || !isWithinRoot(target, walk.root)) {
+    const inside = target === null ? null : relativeInside(walk.root, target);
+    if (target === null || inside === null) {
       return "unsafe-link";
     }
-    if (landsOnSkipped(walk.root, target)) {
+    if (!isSkillContent(inside)) {
       walk.plan.skipped += 1;
       return null;
     }
@@ -309,7 +309,7 @@ export class CopySkillFolder {
   ): Promise<CopySkillFolderError | null> {
     if (file.link !== null) {
       const target = await this.fs.realpath(file.link);
-      if (target === null || !isWithinRoot(target, root)) {
+      if (target === null || relativeInside(root, target) === null) {
         return "unsafe-link";
       }
       if (target !== file.readPath) {
@@ -327,10 +327,6 @@ export class CopySkillFolder {
     }
     return null;
   }
-}
-
-function landsOnSkipped(root: string, target: string): boolean {
-  return !isSkillContent(relative(root, target).split(sep).join("/"));
 }
 
 function isSingleSegment(name: string): boolean {

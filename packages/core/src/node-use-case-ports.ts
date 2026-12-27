@@ -23,23 +23,28 @@ import { parseLockfile } from "./lockfile/lockfile";
 import { NodeFileSystem } from "./registry/node-file-system";
 import { ToolPresenceAdapter } from "./tools/tool-presence";
 
-export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
-  const fs = new NodeFileSystem();
+export function nodeUseCasePorts(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): UseCasePorts {
+  const fs = new NodeFileSystem(platform);
+  const realpath = lenientRealpath(platform);
   const released = new ReleasedContentReader();
-  const location = new DeployedLocation(env, lenientRealpath);
+  const location = new DeployedLocation(env, realpath, platform);
   return {
     env,
+    platform,
     home: () => homedir(),
-    lenientRealpath,
+    lenientRealpath: realpath,
     fs,
-    copyTree: new NodeCopyTreeFs(),
+    copyTree: new NodeCopyTreeFs(platform),
     toolPresence: new ToolPresenceAdapter({ location }),
     deployedCleanup: new DeployedCleanupAdapter({ location }),
     // A scratch dir under MAESTRO_HOME, so apm's .gitignore edit never lands in
     // a real repo.
     apm: new ApmCliDriver({
       prepareGlobalCwd: async () => {
-        const cwd = resolveApmScratchCwd(env);
+        const cwd = resolveApmScratchCwd(env, platform);
         await fs.ensureDir(cwd);
         return cwd;
       },
@@ -47,30 +52,30 @@ export function nodeUseCasePorts(env: NodeJS.ProcessEnv): UseCasePorts {
         const raw = await fs.readFile(
           location.lockfilePath({ kind: "global" }),
         );
-        const lockfile = raw === null ? null : parseLockfile(raw);
+        const lockfile = raw === null ? null : parseLockfile(raw, platform);
         return lockfile?.ok === true
           ? formerClaudeProfiles({
               deployments: lockfile.deployments,
               layout: location.globalLayout(),
-              home: lenientRealpath(resolveHomeDirectory(env)),
-              realpath: lenientRealpath,
+              home: realpath(resolveHomeDirectory(env, platform)),
+              realpath,
             })
           : [];
       },
     }),
     git: {
-      harness: new HarnessGitAdapter({ released }),
+      harness: new HarnessGitAdapter({ released, platform }),
       inventory: (resolveRoot) =>
-        new InventoryGitAdapter({ resolveRoot, released }),
+        new InventoryGitAdapter({ resolveRoot, released, platform }),
       clone: new GitCloneAdapter(),
-      scaffold: new GitHarnessScaffoldAdapter(),
+      scaffold: new GitHarnessScaffoldAdapter({ platform }),
       originUrl: readConfiguredGitOriginUrl,
       defaultBranch: resolveDefaultBranch,
-      isRepositoryRoot,
+      isRepositoryRoot: (path) => isRepositoryRoot(path, platform),
       probeHead,
       githubPage: readGitHubPage,
     },
     gh: new GhCliAdapter(),
-    folderChooser: platformFolderChooser(process.platform),
+    folderChooser: platformFolderChooser(platform),
   };
 }

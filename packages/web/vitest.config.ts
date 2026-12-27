@@ -13,7 +13,7 @@ export default defineConfig({
     pool: "threads",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
-    // Must equal the inline lanes': vitest refuses a run that differs (#1699).
+    // Must equal the core and integration lanes', which share its group (#1699).
     maxWorkers: currentMaxWorkers(),
     testTimeout: 20_000,
     include: ["src/**/*.test.{ts,tsx}"],

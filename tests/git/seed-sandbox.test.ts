@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seededPaths, seedSandbox } from "../../scripts/seed-sandbox.mjs";
 
 // The folder chooser opens on the sandbox HOME, so everything is seeded under it.
@@ -122,6 +122,30 @@ describe("smoke sandbox seeding", () => {
     ];
 
     expect(invoked).toEqual(["store"]);
+  });
+
+  it("lets a proposal be committed where git cannot tell who you are", () => {
+    vi.stubEnv("GIT_CONFIG_COUNT", "1");
+    vi.stubEnv("GIT_CONFIG_KEY_0", "user.useConfigOnly");
+    vi.stubEnv("GIT_CONFIG_VALUE_0", "true");
+    for (const name of ["AUTHOR", "COMMITTER"]) {
+      vi.stubEnv(`GIT_${name}_NAME`, undefined);
+      vi.stubEnv(`GIT_${name}_EMAIL`, undefined);
+    }
+    vi.stubEnv("GIT_CONFIG_GLOBAL", undefined);
+    seedSandbox({ home, inventorySource });
+
+    const identity = execFileSync("git", ["var", "GIT_COMMITTER_IDENT"], {
+      cwd: seededPaths(home).firstRepo,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: home,
+        XDG_CONFIG_HOME: join(home, ".config"),
+      },
+    });
+
+    expect(identity).toMatch(/^Maestro smoke <smoke@maestro\.invalid> /);
   });
 
   it("writes no credential file when no token was bridged", () => {

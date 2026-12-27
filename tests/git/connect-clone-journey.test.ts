@@ -1,19 +1,14 @@
 // The GitHub URL is redirected to a local bare repo with `url.<path>.insteadOf`
 // through git's env config channel, so the journey stays offline.
 import { execFile } from "node:child_process";
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree, stubGitConfig } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 const run = promisify(execFile);
 
@@ -38,8 +33,8 @@ describe("joining a Harness by its GitHub url", () => {
 
   beforeEach(async () => {
     // On macOS the temp dir is a symlink, and connect stores the real path.
-    base = await realpath(await mkdtemp(join(tmpdir(), "maestro-join-")));
-    home = join(base, "home");
+    base = await realForm(await mkdtemp(join(tmpdir(), "maestro-join-")));
+    home = `${base}/home`;
     remote = join(base, "remote.git");
     await mkdir(home);
     await run("git", ["init", "--bare", "-b", "main", remote]);
@@ -64,6 +59,7 @@ describe("joining a Harness by its GitHub url", () => {
       [`url.${remote}.insteadOf`, GITHUB_URL],
       // A redirect at a missing repository, so the failing clone stays local.
       [`url.${join(base, "gone.git")}.insteadOf`, MISSING_URL],
+      ["core.autocrlf", "false"],
     ]);
   });
 
@@ -89,14 +85,14 @@ describe("joining a Harness by its GitHub url", () => {
     // fetches (#841).
     expect(await res.json()).toEqual({
       outcome: "joined",
-      inventoryPath: join(home, "harness"),
+      inventoryPath: `${home}/harness`,
       primitiveCount: 0,
     });
   });
 
   it("leaves the clone on disk with a resolvable default branch", async () => {
     await postConnect(makeApp(), { path: GITHUB_URL });
-    const clone = join(home, "harness");
+    const clone = `${home}/harness`;
 
     expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe(
       "dependencies: []\n",
@@ -117,7 +113,7 @@ describe("joining a Harness by its GitHub url", () => {
 
     const res = await app.request("/api/inventory/config");
     expect(await res.json()).toEqual({
-      inventoryPath: join(home, "harness"),
+      inventoryPath: `${home}/harness`,
       githubRepository: "acme/harness",
       github: {
         kind: "link",
@@ -167,7 +163,7 @@ describe("joining a Harness by its GitHub url", () => {
 
   describe("choosing where the clone lands", () => {
     it("clones into a chosen parent instead of the home ceiling", async () => {
-      const parent = join(home, "Projects");
+      const parent = `${home}/Projects`;
       await mkdir(parent);
 
       const res = await postConnect(makeApp(), { path: GITHUB_URL, parent });
@@ -175,7 +171,7 @@ describe("joining a Harness by its GitHub url", () => {
       expect(res.status).toBe(200);
       expect(
         ((await res.json()) as { inventoryPath: string }).inventoryPath,
-      ).toBe(join(parent, "harness"));
+      ).toBe(`${parent}/harness`);
       expect(await readFile(join(parent, "harness", "apm.yml"), "utf8")).toBe(
         "dependencies: []\n",
       );
@@ -195,7 +191,7 @@ describe("joining a Harness by its GitHub url", () => {
 
     it("connects an existing clone of the same repository instead of re-cloning", async () => {
       await postConnect(makeApp(), { path: GITHUB_URL });
-      const clone = join(home, "harness");
+      const clone = `${home}/harness`;
       await writeFile(join(clone, "MARKER"), "mine\n", "utf8");
 
       const res = await postConnect(makeApp(), { path: GITHUB_URL });

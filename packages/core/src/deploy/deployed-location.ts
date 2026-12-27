@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { join, resolveIn } from "../filesystem/path-form";
 import {
   resolveApmGlobalRoot,
   resolveApmScratchCwd,
@@ -17,22 +17,30 @@ export class DeployedLocation {
   private readonly env: NodeJS.ProcessEnv;
   private readonly realpath: (path: string) => string;
 
-  constructor(env: NodeJS.ProcessEnv, realpath: (path: string) => string) {
+  readonly platform: NodeJS.Platform;
+
+  constructor(
+    env: NodeJS.ProcessEnv,
+    realpath: (path: string) => string,
+    platform: NodeJS.Platform,
+  ) {
     this.env = env;
     this.realpath = realpath;
+    this.platform = platform;
   }
 
   treeRoot(target: DeployTarget): string {
     return target.kind === "repo"
       ? target.repoPath
-      : resolveHomeDirectory(this.env);
+      : resolveHomeDirectory(this.env, this.platform);
   }
 
   globalLayout(): GlobalLayout {
     return resolveGlobalLayout({
       env: this.env,
-      home: resolveHomeDirectory(this.env),
-      apmCwd: resolveApmScratchCwd(this.env),
+      platform: this.platform,
+      home: resolveHomeDirectory(this.env, this.platform),
+      apmCwd: resolveApmScratchCwd(this.env, this.platform),
       realpath: this.realpath,
     });
   }
@@ -42,10 +50,10 @@ export class DeployedLocation {
   }
 
   presenceMarkers(): Record<SupportedTool, readonly string[]> {
-    const home = resolveHomeDirectory(this.env);
+    const home = resolveHomeDirectory(this.env, this.platform);
     const { markers } = this.globalLayout();
     const inHome = (paths: readonly string[]) =>
-      paths.map((path) => resolve(home, path));
+      paths.map((path) => resolveIn(home, path));
     return {
       claude: inHome(markers.claude),
       codex: inHome(markers.codex),
@@ -63,6 +71,6 @@ export class DeployedLocation {
   private apmRoot(target: DeployTarget, file: string): string {
     return target.kind === "repo"
       ? join(target.repoPath, file)
-      : join(resolveApmGlobalRoot(this.env), file);
+      : join(resolveApmGlobalRoot(this.env, this.platform), file);
   }
 }

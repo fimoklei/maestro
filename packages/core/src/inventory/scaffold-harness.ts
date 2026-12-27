@@ -1,6 +1,6 @@
-import { join } from "node:path";
 import { parseGitOrigin } from "../deploy/git-origin";
 import type { InFlightLocks } from "../deploy/in-flight-locks";
+import { join } from "../filesystem/path-form";
 import type { FileSystemPort } from "../registry/file-system";
 import { type RepoPathError, validateRepoPath } from "../registry/repo-path";
 import type { ConnectInventoryResult } from "./connect-inventory";
@@ -38,6 +38,7 @@ export type ScaffoldHarnessResult =
 
 export class ScaffoldHarness {
   private readonly fs: FileSystemPort;
+  private readonly platform: NodeJS.Platform;
   private readonly git: HarnessScaffoldGitPort;
   private readonly locks: InFlightLocks;
   private readonly offers: ScaffoldOffers;
@@ -46,6 +47,7 @@ export class ScaffoldHarness {
 
   constructor(deps: {
     fs: FileSystemPort;
+    platform: NodeJS.Platform;
     git: HarnessScaffoldGitPort;
     locks: InFlightLocks;
     offers: ScaffoldOffers;
@@ -53,6 +55,7 @@ export class ScaffoldHarness {
     connect: (path: string) => Promise<ConnectInventoryResult>;
   }) {
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.git = deps.git;
     this.locks = deps.locks;
     this.offers = deps.offers;
@@ -61,7 +64,7 @@ export class ScaffoldHarness {
   }
 
   async scaffold(input: string): Promise<ScaffoldHarnessResult> {
-    const validated = await validateRepoPath(input, this.fs);
+    const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
       return { ok: false, error: validated.error };
     }

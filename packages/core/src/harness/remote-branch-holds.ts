@@ -1,6 +1,5 @@
+import { isObjectId } from "../git/object-id";
 import { runGit, runGitText } from "../git/run-git-text";
-
-const OBJECT_NAME = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 export async function remoteBranchHolds(
   root: string,
@@ -10,7 +9,7 @@ export async function remoteBranchHolds(
 ): Promise<boolean> {
   const listing = await runGitText(root, ["ls-remote", "origin", branchRef]);
   const [tip = ""] = (listing ?? "").split("\t");
-  if (!OBJECT_NAME.test(tip)) {
+  if (!isObjectId(tip)) {
     return false;
   }
   if (tip === commit) {

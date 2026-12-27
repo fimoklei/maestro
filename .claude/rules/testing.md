@@ -28,7 +28,8 @@ paths:
 - Web (`pnpm test:web`): a sibling `.test.tsx`; `fetch` stubbed.
 - Integration (`tests/integration/`): a journey across modules with real I/O.
   Anything that drives APM or reads real lockfiles lands here.
-- Git (`tests/git/`): the test creates a real repository.
+- Git (`tests/git/`): the test creates a real repository. CI runs this lane; run
+  a matching file by name after a change to code that runs git.
 - Storybook stories are documentation, not coverage.
 
 ## Running tests

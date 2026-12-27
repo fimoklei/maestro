@@ -41,8 +41,14 @@ export function cannedPullRead(args, pullsFile) {
   return JSON.stringify({ data: { repository } });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2);
+export const GUARD_QUESTION = "maestro-smoke-guard";
+export const GUARD_ANSWER = "[smoke] this gh is the sandbox's guard";
+
+export function runSmokeGh(args) {
+  if (args[0] === GUARD_QUESTION) {
+    console.log(GUARD_ANSWER);
+    process.exit(0);
+  }
   const refusal = ghWriteRefusal(args);
   if (refusal !== null) {
     console.error(refusal);
@@ -58,6 +64,15 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     console.error("[smoke] MAESTRO_SMOKE_REAL_GH is not set.");
     process.exit(1);
   }
-  const result = spawnSync(realGh, args, { stdio: "inherit" });
+  const result = spawnSync(realGh, args, {
+    stdio: "inherit",
+    windowsHide: true,
+  });
   process.exit(result.status ?? 1);
 }
+
+if (
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+)
+  runSmokeGh(process.argv.slice(2));

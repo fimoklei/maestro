@@ -44,8 +44,11 @@ describe("deleting a Harness skill from the clone", () => {
   const deleter = () =>
     new DeleteLocal({
       resolveRoot: async () => root,
-      fs: new NodeFileSystem(),
-      git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      fs: new NodeFileSystem(process.platform),
+      git: new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
       locks: new InFlightLocks(),
     });
 
@@ -69,6 +72,7 @@ describe("deleting a Harness skill from the clone", () => {
       (
         await new HarnessGitAdapter({
           released: new ReleasedContentReader(),
+          platform: process.platform,
         }).readMovementTrees(root)
       )?.skill.working ?? {},
     ).sort();
@@ -94,6 +98,7 @@ describe("deleting a Harness skill from the clone", () => {
     await git(root, "push", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
     await writeSkill("scratch", "never proposed");
   }, 30_000);
@@ -142,13 +147,20 @@ describe("deleting a Harness skill from the clone", () => {
 
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(root);
     let freshness: HarnessFreshness = { outcome: null, lastFetchedAt: null };
     const step2 = new PromoteDeletion({
       resolveRoot: async () => root,
-      git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      git: new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
       fetchGate: new HarnessFetchGate({
-        git: new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+        git: new HarnessGitAdapter({
+          released: new ReleasedContentReader(),
+          platform: process.platform,
+        }),
         freshness: {
           read: async () => freshness,
           record: async (_root, next) => {
@@ -184,12 +196,16 @@ describe("deleting a Harness skill from the clone", () => {
     await git(root, "push", "origin", "v1.0.0");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
 
     await expect(confirm("jobs")).resolves.toEqual({ ok: true, name: "jobs" });
 
     const released = await releasedPrimitivesFromGit(
-      new HarnessGitAdapter({ released: new ReleasedContentReader() }),
+      new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }),
     )(root);
     expect(released?.skills.map((skill) => skill.name)).toEqual(["jobs"]);
   });
@@ -205,9 +221,11 @@ describe("deleting a Harness skill from the clone", () => {
       ok: false,
     });
 
-    expect(await new NodeFileSystem().exists(join(outside, "SKILL.md"))).toBe(
-      true,
-    );
+    expect(
+      await new NodeFileSystem(process.platform).exists(
+        join(outside, "SKILL.md"),
+      ),
+    ).toBe(true);
   });
 
   it("refuses a skill that is not there at all", async () => {

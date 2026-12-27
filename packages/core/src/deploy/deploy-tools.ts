@@ -1,4 +1,10 @@
-import { isAbsolute, join, relative, resolve } from "node:path";
+import {
+  fromSystem,
+  isAbsolute,
+  join,
+  relativeBelow,
+  resolveIn,
+} from "../filesystem/path-form";
 
 export const SUPPORTED_TOOLS = ["claude", "codex"] as const;
 
@@ -48,6 +54,7 @@ export const REPO_TOOL_ROOTS: ToolRoots = byTool(
 
 export function resolveGlobalLayout(input: {
   env: NodeJS.ProcessEnv;
+  platform: NodeJS.Platform;
   home: string;
   apmCwd: string;
   // Follows the symlinks of the longest existing prefix; never throws.
@@ -55,21 +62,17 @@ export function resolveGlobalLayout(input: {
 }): GlobalLayout {
   const moved = (tool: DeployTool): string | null => {
     if (tool.configDir === undefined) return null;
-    const value = input.env[tool.configDir.variable]?.trim() ?? "";
+    const value = fromSystem(
+      input.env[tool.configDir.variable]?.trim() ?? "",
+      input.platform,
+    );
     if (value === "") return null;
     const expanded =
       value === "~" || value.startsWith("~/")
         ? join(input.home, value.slice(1))
         : value;
-    const dir = input.realpath(resolve(input.apmCwd, expanded));
-    const home = input.realpath(resolve(input.home));
-    const inside = relative(home, dir);
-    const outside =
-      inside === "" ||
-      inside === ".." ||
-      inside.startsWith("../") ||
-      isAbsolute(inside);
-    return !outside ? inside : dir;
+    const dir = input.realpath(resolveIn(input.apmCwd, expanded));
+    return relativeBelow(input.realpath(input.home), dir) ?? dir;
   };
   const dirs = new Map(DEPLOY_TOOLS.map((tool) => [tool, moved(tool)]));
   return {

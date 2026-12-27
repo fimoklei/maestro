@@ -1,4 +1,4 @@
-import { basename } from "node:path";
+import { nameOf } from "../filesystem/path-form";
 import { type LockfileReading, readPackage } from "../lockfile/lockfile";
 import type {
   RecordedPackagePort,
@@ -17,7 +17,7 @@ export class RecordedPackageAdapter implements RecordedPackagePort {
     const entry = parsed.entries.find(
       (candidate) =>
         candidate.virtual_path !== undefined &&
-        basename(candidate.virtual_path) === input.name,
+        nameOf(candidate.virtual_path) === input.name,
     );
     return entry === undefined
       ? { kind: "unverified" }

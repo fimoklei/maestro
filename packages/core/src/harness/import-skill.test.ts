@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import type { CopySkillFolderResult } from "../filesystem/copy-skill-folder";
+import { openBytes } from "../filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit, type Skills } from "./harness-git.fake";
 import { ImportSkill } from "./import-skill";
 
@@ -31,6 +32,9 @@ const FROM_THIS_HARNESS = ["  host: github.com", "  repo_url: acme/harness"];
 
 const unreachableFacts = {
   describe: async () => {
+    throw new Error("facts port was reached");
+  },
+  openFollowingLinks: async () => {
     throw new Error("facts port was reached");
   },
 };
@@ -118,6 +122,11 @@ function harness(
             executable: executable.has(path),
             identity: path,
           },
+    openFollowingLinks: async (path: string) => {
+      const text = files[path];
+      if (overrides.unreadable?.includes(path) === true) return null;
+      return text === undefined ? "missing" : openBytes(Buffer.from(text));
+    },
   };
 
   const git = new InMemoryHarnessGit().settled(
@@ -134,6 +143,7 @@ function harness(
     overrides.originUrl === undefined ? ORIGIN : overrides.originUrl;
 
   const importSkill = new ImportSkill({
+    platform: "linux",
     resolveRoot: async () => ROOT,
     homeRoot: () => overrides.homeRoot ?? "/",
     fs,
@@ -224,6 +234,7 @@ describe("ImportSkill.check", () => {
 
   it("refuses a folder outside the home ceiling", async () => {
     const outside = new ImportSkill({
+      platform: "linux",
       resolveRoot: async () => ROOT,
       homeRoot: () => "/home/me",
       fs: {
@@ -838,6 +849,7 @@ describe("ImportSkill.check", () => {
 
   it("reports an unconnected harness rather than a blocker", async () => {
     const unconnected = new ImportSkill({
+      platform: "linux",
       resolveRoot: async () => undefined,
       homeRoot: () => "/",
       fs: {

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -74,7 +75,7 @@ describe.runIf(enabled)("real apm install over an edited copy", () => {
     );
     neutral = join(home, "neutral");
     await mkdir(neutral);
-    env = { ...process.env, HOME: home };
+    env = { ...process.env, ...sandboxHomeEnv(home) };
     expect((await installSelection()).exitCode).toBe(0);
   });
 

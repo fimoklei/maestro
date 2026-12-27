@@ -1,18 +1,12 @@
 import { execFile } from "node:child_process";
-import {
-  mkdir,
-  mkdtemp,
-  realpath as nodeRealpath,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type GitCloneOptions, initGitClone } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 const run = promisify(execFile);
 const REMOTE_HEAD = "refs/remotes/origin/HEAD";
@@ -73,7 +67,7 @@ describe("inventory connect HTTP route", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       outcome: "found",
-      inventoryPath: await nodeRealpath(clone),
+      inventoryPath: await realForm(clone),
       primitiveCount: 1,
     });
   });
@@ -88,7 +82,7 @@ describe("inventory connect HTTP route", () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({
       error: "scaffoldable",
-      path: await nodeRealpath(repo),
+      path: await realForm(repo),
     });
   });
 
@@ -295,7 +289,7 @@ describe("inventory connect HTTP route", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       outcome: "found",
-      inventoryPath: await nodeRealpath(clone),
+      inventoryPath: await realForm(clone),
       primitiveCount: 0,
     });
     const primitives = await app.request("/api/inventory/primitives");
@@ -401,7 +395,7 @@ describe("inventory connect HTTP route", () => {
       inventoryPath: string;
       primitiveCount: number | null;
     };
-    expect(body.inventoryPath).toBe(await nodeRealpath(clone));
+    expect(body.inventoryPath).toBe(await realForm(clone));
     expect(body.primitiveCount).toBeNull();
 
     const primitives = await app.request("/api/inventory/primitives");

@@ -8,7 +8,7 @@ const CONFIG_PATH = "/home/me/.maestro/config.json";
 
 const resolveCentralInventoryPath = (
   config: Parameters<typeof resolveInventoryPath>[0],
-) => resolveInventoryPath(config, {});
+) => resolveInventoryPath(config, {}, "linux");
 
 const gitRepos = (...paths: string[]): Record<string, string> =>
   Object.fromEntries(
@@ -20,8 +20,13 @@ const gitRepos = (...paths: string[]): Record<string, string> =>
 
 function makeRegistry(fs: InMemoryFileSystem): Registry {
   return new Registry({
+    platform: "linux",
     fs,
-    store: new ConfigStore({ fs, configPath: () => CONFIG_PATH }),
+    store: new ConfigStore({
+      platform: "linux",
+      fs,
+      configPath: () => CONFIG_PATH,
+    }),
     resolveCentralInventoryPath,
   });
 }
@@ -112,8 +117,17 @@ describe("Registry", () => {
         [configPath]: JSON.stringify({ repos: [], inventoryPath: "/inv" }),
       },
     });
-    const store = new ConfigStore({ fs, configPath: () => configPath });
-    const registry = new Registry({ fs, store, resolveCentralInventoryPath });
+    const store = new ConfigStore({
+      platform: "linux",
+      fs,
+      configPath: () => configPath,
+    });
+    const registry = new Registry({
+      platform: "linux",
+      fs,
+      store,
+      resolveCentralInventoryPath,
+    });
 
     await registry.register("/Users/me/project");
 
@@ -232,8 +246,17 @@ describe("Registry", () => {
           }),
         },
       });
-      const store = new ConfigStore({ fs, configPath: () => configPath });
-      const registry = new Registry({ fs, store, resolveCentralInventoryPath });
+      const store = new ConfigStore({
+        platform: "linux",
+        fs,
+        configPath: () => configPath,
+      });
+      const registry = new Registry({
+        platform: "linux",
+        fs,
+        store,
+        resolveCentralInventoryPath,
+      });
 
       await expect(registry.unregister("/Users/me/old-site")).resolves.toEqual({
         ok: true,

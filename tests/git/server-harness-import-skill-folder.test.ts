@@ -24,6 +24,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { initGitClone } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { needs } from "../helpers/system-lacks";
 
 describe("Import skills over one skill folder", () => {
   let base: string;
@@ -112,7 +113,7 @@ describe("Import skills over one skill folder", () => {
     return outcome;
   };
 
-  it("copies nested content and the executable bit, and skips .git", async () => {
+  it("copies nested content, and skips .git", async () => {
     const app = makeApp();
 
     const outcome = await importFolder(app, source);
@@ -127,8 +128,17 @@ describe("Import skills over one skill folder", () => {
     expect(await readFile(join(landed, "references", "notes.md"), "utf8")).toBe(
       "notes\n",
     );
-    expect((await stat(join(landed, "run.sh"))).mode & 0o111).not.toBe(0);
+    expect(await readFile(join(landed, "run.sh"), "utf8")).toBe("#!/bin/sh\n");
     await expect(stat(join(landed, ".git"))).rejects.toThrow();
+  });
+
+  it("copies the executable bit", async (context) => {
+    needs(context, "executable bits");
+
+    await importFolder(makeApp(), source);
+
+    const landed = join(harnessRoot, ".apm", "skills", "code-review");
+    expect((await stat(join(landed, "run.sh"))).mode & 0o111).not.toBe(0);
   });
 
   it("rewrites the copied manifest's name to the directory name", async () => {
@@ -273,6 +283,7 @@ describe("Import skills over one skill folder", () => {
     expect(await readdir(held)).toEqual(["SKILL.md"]);
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(harnessRoot);
     expect(trees?.skill.working["code-review"]).not.toBe(
       trees?.skill.local["code-review"],
@@ -344,6 +355,7 @@ describe("Import skills over one skill folder", () => {
     );
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(harnessRoot);
     expect(trees?.skill.working.caveman).not.toBe(trees?.skill.local.caveman);
   }, 30_000);

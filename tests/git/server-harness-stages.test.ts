@@ -238,6 +238,7 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
     await git(stages.root, "push", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(stages.root);
     await rm(join(stages.root, ".apm", "skills", "tdd"), {
       recursive: true,

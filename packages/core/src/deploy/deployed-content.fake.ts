@@ -42,6 +42,14 @@ export function placedOnRead(
   };
 }
 
+export const workingHarnessAt = (root: string | undefined) => ({
+  resolveRoot: async () => root,
+  git: {
+    readWorkingSkillTrees: async () => null,
+    readSkillTreeFiles: async () => null,
+  },
+});
+
 const sha = (bytes: Buffer) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
@@ -68,7 +76,11 @@ export function inMemoryDeployedContent(
   const malformed = new Set<string>();
   const listed = new Map<string, Map<string, string[]>>();
 
-  const location = new DeployedLocation({ HOME: FAKE_HOME }, (path) => path);
+  const location = new DeployedLocation(
+    { HOME: FAKE_HOME },
+    (path) => path,
+    "linux",
+  );
   const treeRoot = (target: DeployTarget) => location.treeRoot(target);
   const lockfilePath = (target: DeployTarget) => location.lockfilePath(target);
 
@@ -77,7 +89,7 @@ export function inMemoryDeployedContent(
     fs: tree,
     ...(options.workingHarness === undefined
       ? {}
-      : { workingHarness: async () => options.workingHarness }),
+      : { workingHarness: workingHarnessAt(options.workingHarness) }),
     ...(options.release === undefined
       ? {}
       : {
@@ -311,8 +323,9 @@ export function copiesIn(states: CopyStates | ((name: string) => CopyStates)) {
         onRead.place(input.target, input.name);
         return fake.content.handMadeFolders(input);
       },
-      harnessHolds: (input: Parameters<typeof fake.content.harnessHolds>[0]) =>
-        fake.content.harnessHolds(input),
+      heldInHarness: (
+        input: Parameters<typeof fake.content.heldInHarness>[0],
+      ) => fake.content.heldInHarness(input),
     },
   };
 }

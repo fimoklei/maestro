@@ -38,6 +38,7 @@ describe("Discard change over HTTP", { timeout: 40_000 }, () => {
   const trees = async () => {
     const read = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(stages.root);
     if (read === null) {
       throw new Error("the clone's trees are unreadable");
@@ -80,9 +81,11 @@ describe("Discard change over HTTP", { timeout: 40_000 }, () => {
     const after = await trees();
     expect(after.skill.working.tdd).toBe(after.skill.remote.tdd);
     expect(await readFile(folder("tdd", "kept.md"), "utf8")).toBe("kept\n");
-    expect(await new NodeFileSystem().exists(folder("tdd", "added.md"))).toBe(
-      false,
-    );
+    expect(
+      await new NodeFileSystem(process.platform).exists(
+        folder("tdd", "added.md"),
+      ),
+    ).toBe(false);
     expect(await readFile(folder("scratch", "SKILL.md"), "utf8")).toContain(
       "another skill's edit",
     );

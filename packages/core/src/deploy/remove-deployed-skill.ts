@@ -38,6 +38,7 @@ import { RemoveConsentIssuer } from "./remove-consent";
 import { type EditedFolders, editedFolders } from "./remove-edited-folders";
 import { probeReport } from "./remove-probe";
 import { SelectionWritePlan } from "./selection-write-plan";
+import { targetInForm } from "./target-in-form";
 import type { WriteReport } from "./write-report";
 
 export type DeployedRefPort = {
@@ -181,6 +182,7 @@ export type BulkRemoveReport = {
 
 export class RemoveDeployedSkill {
   private readonly deps: {
+    platform: NodeJS.Platform;
     registry: { isRegistered(path: string): Promise<boolean> };
     deployedRef: DeployedRefPort;
     copyGuard?: Pick<LocalCopyGuard, "check" | "admits">;
@@ -213,8 +215,9 @@ export class RemoveDeployedSkill {
   }
 
   async preflight(
-    input: RemoveDeployedSkillInput,
+    typed: RemoveDeployedSkillInput,
   ): Promise<RemovePreflightResult> {
+    const input = this.inForm(typed);
     const rejection = await this.rejectBadRequest(input);
     if (rejection !== undefined) {
       return { ok: false, error: rejection };
@@ -399,6 +402,12 @@ export class RemoveDeployedSkill {
   }
 
   async execute(
+    typed: RemoveDeployedSkillInput,
+  ): Promise<RemoveDeployedSkillResult> {
+    return this.executeInForm(this.inForm(typed));
+  }
+
+  private async executeInForm(
     input: RemoveDeployedSkillInput,
   ): Promise<RemoveDeployedSkillResult> {
     const rejection = await this.rejectBadRequest(input);
@@ -439,15 +448,16 @@ export class RemoveDeployedSkill {
     };
 
     for (const entry of input.targets) {
+      const target = targetInForm(entry.target, this.deps.platform);
       if (entry.refused !== undefined) {
-        report.refused.push({ target: entry.target, reason: entry.refused });
+        report.refused.push({ target, reason: entry.refused });
         continue;
       }
 
-      const result = await this.execute({
+      const result = await this.executeInForm({
         type: "skill",
         name: input.name,
-        target: entry.target,
+        target,
         confirmedRemovalReceipt: entry.confirmedRemovalReceipt,
       }).catch(
         (): RemoveDeployedSkillResult => ({
@@ -458,12 +468,12 @@ export class RemoveDeployedSkill {
 
       if (result.ok) {
         report.removed.push({
-          target: entry.target,
+          target,
           version: result.removed.version,
         });
       } else {
         report.failed.push({
-          target: entry.target,
+          target,
           reason: result.error,
           ...(result.report ? { report: result.report } : {}),
         });
@@ -471,6 +481,10 @@ export class RemoveDeployedSkill {
     }
 
     return report;
+  }
+
+  private inForm(input: RemoveDeployedSkillInput): RemoveDeployedSkillInput {
+    return { ...input, target: targetInForm(input.target, this.deps.platform) };
   }
 
   private async resolveScope(target: DeployTarget): Promise<ResolvedScope> {

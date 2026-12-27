@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +10,12 @@ const run = promisify(execFile);
 
 const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
-const DEFAULT_COMMAND = ["node_modules/.bin/vitest", "run", "--bail=1"];
+const DEFAULT_COMMAND = [
+  process.execPath,
+  "node_modules/vitest/vitest.mjs",
+  "run",
+  "--bail=1",
+];
 
 export function applyMutation(source, find, replace) {
   const parts = source.split(find);
@@ -28,6 +34,10 @@ export function firstFailure(output) {
 }
 
 async function cloneRoot(root, into) {
+  if (process.platform === "win32") {
+    await cp(root, into, { recursive: true, verbatimSymlinks: true });
+    return;
+  }
   const flags = process.platform === "darwin" ? ["-cR"] : ["-R"];
   await run("cp", [...flags, root, into]);
 }
@@ -41,6 +51,7 @@ async function exitOf(command, cwd) {
     });
     return { failed: false, output: stdout + stderr };
   } catch (error) {
+    if (error.syscall?.startsWith("spawn")) throw error;
     return {
       failed: true,
       output: `${error.stdout ?? ""}${error.stderr ?? ""}`,

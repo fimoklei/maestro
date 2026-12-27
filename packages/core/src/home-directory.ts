@@ -1,26 +1,42 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { fromSystem, join } from "./filesystem/path-form";
 
 export function resolveHomeDirectory(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
 ): string {
-  return env.HOME ?? homedir();
+  const named = platform === "win32" ? env.USERPROFILE : env.HOME;
+  return fromSystem(named ?? homedir(), platform);
 }
 
-function resolveMaestroHome(env: NodeJS.ProcessEnv): string {
-  return env.MAESTRO_HOME ?? join(homedir(), ".maestro");
+function resolveMaestroHome(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): string {
+  return env.MAESTRO_HOME === undefined
+    ? join(fromSystem(homedir(), platform), ".maestro")
+    : fromSystem(env.MAESTRO_HOME, platform);
 }
 
-export function resolveMaestroConfigPath(env: NodeJS.ProcessEnv): string {
-  return join(resolveMaestroHome(env), "config.json");
+export function resolveMaestroConfigPath(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): string {
+  return join(resolveMaestroHome(env, platform), "config.json");
 }
 
 // apm edits the cwd's .gitignore even for -g, so a global deploy must run from
 // a scratch dir, never a real repo.
-export function resolveApmScratchCwd(env: NodeJS.ProcessEnv): string {
-  return join(resolveMaestroHome(env), ".apm-scratch");
+export function resolveApmScratchCwd(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): string {
+  return join(resolveMaestroHome(env, platform), ".apm-scratch");
 }
 
-export function resolveApmGlobalRoot(env: NodeJS.ProcessEnv): string {
-  return join(resolveHomeDirectory(env), ".apm");
+export function resolveApmGlobalRoot(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): string {
+  return join(resolveHomeDirectory(env, platform), ".apm");
 }

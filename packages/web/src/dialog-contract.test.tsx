@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 import type {
   CategoriesProposalPreview,
   CopyMode,
@@ -57,6 +57,7 @@ import { SetLocationDialog } from "./settings/set-location-dialog";
 import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
 import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
 import { bulkDeployDescription } from "./skills/skills-copy";
+import { sourceFileNames } from "./source-file-names";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
 import type { NoticeContent } from "./ui/notice";
 import type { FolderChooser } from "./ui/use-folder-chooser";
@@ -1283,7 +1284,7 @@ const ON_DIALOG: Row[] = [
 
 const SRC = import.meta.dirname;
 
-const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+const sources = sourceFileNames(SRC)
   .filter(
     (file) => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file),
   )
@@ -1316,7 +1317,7 @@ const followedSourceOf = (
   const components = [
     ...text.matchAll(/^import (?!type )[^;]*?from "(\.[^"]+)";/gm),
   ]
-    .map(([, path]) => join(dirname(file), `${path}.tsx`))
+    .map(([, path]) => posix.join(posix.dirname(file), `${path}.tsx`))
     .filter((path) => follows(path) && textOf(path) !== "");
   return [
     text,

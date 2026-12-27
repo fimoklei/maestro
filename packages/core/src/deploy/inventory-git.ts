@@ -1,13 +1,12 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rm } from "node:fs/promises";
+import { join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { indexOptions } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
 import { MAESTRO_TAGS } from "../harness/harness-git";
 import { isOwnChange } from "../harness/own-change";
 import type { ReleasedContentReader } from "../harness/released-content";
-import { harnessSkillSubpath } from "../inventory/harness-layout";
-import { ProcessFailedError, stdoutOf } from "../process/run-process";
+import { stdoutOf } from "../process/run-process";
 import {
   fileCount,
   type SkillTree,
@@ -19,6 +18,7 @@ export class InventoryGitAdapter implements InventoryGitPort {
   private readonly deps: {
     resolveRoot: () => Promise<string | undefined>;
     released: ReleasedContentReader;
+    platform: NodeJS.Platform;
   };
 
   constructor(deps: InventoryGitAdapter["deps"]) {
@@ -27,33 +27,23 @@ export class InventoryGitAdapter implements InventoryGitPort {
 
   async skillExistsAtTag(tag: string, name: string): Promise<boolean> {
     const root = await this.root();
-    const listing = stdoutOf(
-      await runGitProcess(root, [
-        "ls-tree",
-        "--name-only",
-        await tagRef(root, tag),
-        "--",
-        harnessSkillSubpath(name),
-      ]),
-    );
-    return listing.trim().length > 0;
+    const tagged = await tagCommit(root, tag);
+    return (await this.skillAt(root, tagged, name)) !== null;
   }
 
   async skillDivergesFromTag(tag: string, name: string): Promise<boolean> {
     const root = await this.root();
-    const tagged = await tagRef(root, tag);
-    await requireTagCommit(root, tagged);
-    const subtree = harnessSkillSubpath(name);
+    const tagged = await tagCommit(root, tag);
+    const shared = await this.skillAt(root, tagged, name);
     const mergeBase = await runGitText(root, ["merge-base", "HEAD", tagged]);
-    const [working, shared, base] = await Promise.all([
-      workingTree(root),
-      subtreeAt(root, tagged, subtree),
-      subtreeAt(root, mergeBase ?? "HEAD", subtree),
+    const [working, base] = await Promise.all([
+      workingTree(root, this.deps.platform),
+      this.skillAt(root, mergeBase ?? "HEAD", name),
     ]);
     return isOwnChange({
       base,
       shared,
-      working: await subtreeAt(root, working, subtree),
+      working: await this.skillAt(root, working, name),
     });
   }
 
@@ -66,11 +56,26 @@ export class InventoryGitAdapter implements InventoryGitPort {
       return null;
     }
     const files = await this.deps.released
-      .skillFiles(root, await tagRef(root, tag), name)
+      .skillFiles(root, await tagCommit(root, tag), name)
       .catch(() => null);
     if (files === null) return null;
     const tree = skillTree(Object.entries(files));
     return fileCount(tree) === 0 ? null : tree;
+  }
+
+  private async skillAt(
+    root: string,
+    ref: string,
+    name: string,
+  ): Promise<string | null> {
+    const read = await this.deps.released.object(root, ref, {
+      type: "skill",
+      name,
+    });
+    if (read === null) {
+      throw new Error(`git could not read the skills at ${ref}`);
+    }
+    return read.object?.hash ?? null;
   }
 
   private async root(): Promise<string> {
@@ -82,14 +87,11 @@ export class InventoryGitAdapter implements InventoryGitPort {
   }
 }
 
-async function requireTagCommit(root: string, tagged: string): Promise<void> {
-  stdoutOf(
-    await runGitProcess(root, ["rev-parse", "--verify", `${tagged}^{commit}`]),
-  );
-}
-
-async function workingTree(root: string): Promise<string> {
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-inventory-index-"));
+async function workingTree(
+  root: string,
+  platform: NodeJS.Platform,
+): Promise<string> {
+  const indexDir = await makeTempDir("maestro-inventory-index-", platform);
   const options = indexOptions(join(indexDir, "index"));
   try {
     stdoutOf(await runGitProcess(root, ["read-tree", "HEAD"], options));
@@ -100,27 +102,7 @@ async function workingTree(root: string): Promise<string> {
   }
 }
 
-async function subtreeAt(
-  root: string,
-  ref: string,
-  subtree: string,
-): Promise<string | null> {
-  const resolved = await runGitProcess(root, [
-    "rev-parse",
-    "--verify",
-    "--quiet",
-    `${ref}:${subtree}`,
-  ]);
-  if (resolved.ok) {
-    return resolved.stdout.trim();
-  }
-  if (resolved.failure === "failed" && resolved.exitCode === 1) {
-    return null;
-  }
-  throw new ProcessFailedError(resolved);
-}
-
-async function tagRef(root: string, tag: string): Promise<string> {
+async function tagCommit(root: string, tag: string): Promise<string> {
   const fetched = `${MAESTRO_TAGS}/${tag}`;
   const resolved = await runGitProcess(root, [
     "rev-parse",
@@ -128,5 +110,5 @@ async function tagRef(root: string, tag: string): Promise<string> {
     "--quiet",
     `${fetched}^{commit}`,
   ]);
-  return resolved.ok ? fetched : `refs/tags/${tag}`;
+  return resolved.ok ? resolved.stdout.trim() : `refs/tags/${tag}`;
 }

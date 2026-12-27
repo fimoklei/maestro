@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { workingHarnessAt } from "../deploy/deployed-content.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
 import { DeployedContentAdapter, DeployedLocation } from "../index";
@@ -72,24 +73,27 @@ function seeded(seed: Seed, root: string, lockfilePath: string) {
     tree.write(`${HARNESS}/.apm/skills/tdd/SKILL.md`, seed.harness);
   }
   const content = new DeployedContentAdapter({
-    location: new DeployedLocation({ HOME }, (path) => path),
+    location: new DeployedLocation({ HOME }, (path) => path, "linux"),
     fs: tree,
-    workingHarness: async () =>
+    workingHarness: workingHarnessAt(
       seed.harness === undefined ? undefined : HARNESS,
+    ),
   });
   return { fs: tree.fileSystem(), content };
 }
 
 async function repositoryCopy(seed: Seed) {
-  const reader = new DeployStateReader(
-    seeded(seed, REPO, `${REPO}/apm.lock.yaml`),
-  );
+  const reader = new DeployStateReader({
+    platform: "linux",
+    ...seeded(seed, REPO, `${REPO}/apm.lock.yaml`),
+  });
   const result = await reader.read(REPO);
   return result.ok ? result.primitives.map((each) => each.copy) : null;
 }
 
 async function globalCopy(seed: Seed) {
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     ...seeded(seed, HOME, `${GLOBAL_ROOT}/apm.lock.yaml`),
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },

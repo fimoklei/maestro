@@ -135,6 +135,7 @@ describe("import local edits HTTP routes", { timeout: 30_000 }, () => {
     ).toBe(EDITED);
     const trees = await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).readMovementTrees(harnessRoot);
     expect(trees?.skill.working.tdd).not.toBe(trees?.skill.local.tdd);
   });

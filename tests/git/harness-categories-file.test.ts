@@ -44,6 +44,7 @@ describe("the Harness categories at a release tag", { timeout: 30_000 }, () => {
   const read = async () => {
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
     const app = nodeApp(
       { HOME: base, MAESTRO_HOME: base, MAESTRO_INVENTORY_PATH: root },

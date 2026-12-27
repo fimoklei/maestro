@@ -1,4 +1,3 @@
-import { join, resolve } from "node:path";
 import { type CopyReadingPort, readEach } from "../deploy/copy-reading";
 import type { DeployedContentPort, DeployTarget } from "../deploy/deploy-skill";
 import {
@@ -8,8 +7,8 @@ import {
 } from "../deploy/deploy-tools";
 import type { GitOrigin } from "../deploy/git-origin";
 import type { PendingOperation } from "../deploy/retry-target-operation";
+import { join, resolveIn } from "../filesystem/path-form";
 import { type GitHubPage, UNKNOWN_PAGE } from "../git/github-page";
-import { resolveHomeDirectory } from "../home-directory";
 import {
   type LockfileEntry,
   type LockfileReading,
@@ -71,7 +70,7 @@ type GlobalDeployStateResult =
 export type DeployStateExtras = {
   releaseHead?: Pick<ReleaseHeadReader, "read">;
   content?: Pick<DeployedContentPort, "classify"> &
-    Pick<CopyReadingPort, "harnessHolds">;
+    Pick<CopyReadingPort, "heldInHarness">;
   harnessOrigin?: () => Promise<GitOrigin | null>;
   operations?: {
     pending(target: DeployTarget): Promise<PendingOperation | null>;
@@ -81,10 +80,17 @@ export type DeployStateExtras = {
 };
 
 export class DeployStateReader {
+  protected readonly platform: NodeJS.Platform;
   protected readonly fs: FileSystemPort;
   protected readonly extras: DeployStateExtras;
 
-  constructor(deps: { fs: FileSystemPort } & DeployStateExtras) {
+  constructor(
+    deps: {
+      platform: NodeJS.Platform;
+      fs: FileSystemPort;
+    } & DeployStateExtras,
+  ) {
+    this.platform = deps.platform;
     this.fs = deps.fs;
     this.extras = {
       releaseHead: deps.releaseHead,
@@ -124,7 +130,7 @@ export class DeployStateReader {
       };
     }
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.platform);
     if (!parsed.ok) {
       return { ok: false, error: "malformed" };
     }
@@ -229,6 +235,7 @@ export class DeployStateReader {
     if (content === undefined) {
       return;
     }
+    const diverged: DeployedPrimitive[] = [];
     await Promise.all(
       primitives.map(async (primitive) => {
         const state = await content
@@ -240,11 +247,7 @@ export class DeployStateReader {
           })
           .catch(() => null);
         if (state === "diverged") {
-          primitive.copy = (await content
-            .harnessHolds({ target, name: primitive.name, lockfile })
-            .catch(() => false))
-            ? "edits-in-harness"
-            : "local-edits";
+          diverged.push(primitive);
         } else if (state === "hand-made") {
           primitive.copy = "hand-made-folder";
         } else if (state === "unverifiable") {
@@ -252,6 +255,19 @@ export class DeployStateReader {
         }
       }),
     );
+    if (diverged.length === 0) {
+      return;
+    }
+    const held = await content.heldInHarness({
+      target,
+      names: diverged.map(({ name }) => name),
+      lockfile,
+    });
+    for (const primitive of diverged) {
+      primitive.copy = held.has(primitive.name)
+        ? "edits-in-harness"
+        : "local-edits";
+    }
   }
 
   protected async readHead(
@@ -295,9 +311,10 @@ export class GlobalDeployStateReader extends DeployStateReader {
 
   constructor(
     deps: {
+      platform: NodeJS.Platform;
       fs: FileSystemPort;
       toolPresence: ToolPresencePort;
-      treeRoot?: () => string;
+      treeRoot: () => string;
       globalLayout: () => GlobalLayout;
       content?: Pick<DeployedContentPort, "classify" | "handMadeFolders"> &
         CopyReadingPort;
@@ -309,7 +326,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
     this.copies = deps.content;
     this.releaseTags = deps.releaseTags;
     this.globalLayout = deps.globalLayout;
-    this.treeRoot = deps.treeRoot ?? (() => resolveHomeDirectory(process.env));
+    this.treeRoot = deps.treeRoot;
   }
 
   // `rootPath` is server-resolved; no client path reaches here.
@@ -331,7 +348,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
       };
     }
 
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.platform);
     if (!parsed.ok) {
       return { ok: false, error: "malformed" };
     }
@@ -342,7 +359,7 @@ export class GlobalDeployStateReader extends DeployStateReader {
       {
         layout: this.globalLayout(),
         deployments: parsed.deployments,
-        fileExists: (file) => this.fs.isFileEntry(resolve(tree, file)),
+        fileExists: (file) => this.fs.isFileEntry(resolveIn(tree, file)),
         origin: await this.connectedOrigin(),
         harnessPage: this.connectedPage(),
       },

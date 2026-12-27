@@ -107,9 +107,13 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |
 | Anchored floats open below their control; tests reach a float through `test-utils` | `packages/web/src/float-contract.test.ts` |
 | In `core`, only `process/run-process.ts` imports `node:child_process` | Biome `noRestrictedImports` override in `pnpm lint` |
+| Product code in `packages/` imports Node's path module only in `packages/core/src/folder-chooser/windows-folder-chooser.ts` | Biome `noRestrictedImports` overrides in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | `knip` starts only through `scripts/knip.mjs` | `tests/unit/lint-memory.test.ts` |
 | Only `packages/web/src/ui/search-rows.ts` imports `fuse.js` | Biome `noRestrictedImports` in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
+| A script in `scripts/` and an apm canary test give apm a sandbox home only through `sandboxHomeEnv` | `tests/unit/test-isolation.test.ts` |
+| The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts` |
+| The whole suite runs on Windows and macOS after every merge, one result per merge | `.github/workflows/full-suite.yml`, not a required check; `tests/unit/full-suite-workflow.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
 | Only the apm bump automerges, through Renovate | `tests/unit/renovate-config.test.ts` |
 | The apm agent holds only the model key and runs no apm; a job without the key commits only the paths it may change | `tests/unit/apm-agent-workflow.test.ts`, `tests/unit/apm-adapt.test.ts` |
@@ -122,6 +126,9 @@ Run from the repo root:
 - Before pushing a branch that merged other branches, merge `origin/main`
   into it, then run `pnpm lint`, `pnpm typecheck` and
   `pnpm test:affected --since origin/main`.
+- `pnpm test:affected` and the commit gate leave the git lane to CI. After a
+  change to code that runs git or to a file in `tests/git/`, run the matching
+  git test files by name.
 - CI runs the full suite on the pull request, so skip `pnpm test` and
   `pnpm verify` locally unless asked, also when a change reaches every lane
   (`vitest.config.ts`, a test helper): push and read CI. A sub-agent brief

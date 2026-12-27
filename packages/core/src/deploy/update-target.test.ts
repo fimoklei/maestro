@@ -147,6 +147,7 @@ function subject(options: Options = {}) {
       : ("diverged" as const);
   };
   const update = new UpdateTarget({
+    platform: "linux",
     selection: {
       apply: (input) => world.writer.apply(input),
       pending: (key) => world.writer.pending(key),

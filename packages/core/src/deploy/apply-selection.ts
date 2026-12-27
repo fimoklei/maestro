@@ -45,7 +45,7 @@ export type ApplySelectionDeps = {
   fs: Pick<FileSystemPort, "readFile" | "writeFile" | "isFileEntry">;
   location: Pick<
     DeployedLocation,
-    "lockfilePath" | "manifestPath" | "treeRoot" | "toolRoots"
+    "lockfilePath" | "manifestPath" | "treeRoot" | "toolRoots" | "platform"
   >;
   apm: Pick<ApmDriverPort, "deploySkill" | "removeSkill">;
   operations: Pick<TargetOperationStore, "begin" | "clear" | "read">;
@@ -111,7 +111,7 @@ async function applySelection(
     return { ok: false, error: "manifest-legacy-entry" };
   }
 
-  const setAside = deps.setAside.plan(write.consented, write.desired);
+  const setAside = await deps.setAside.plan(write);
   await deps.operations.begin({
     key: write.key,
     target: write.target,

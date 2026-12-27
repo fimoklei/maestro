@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join } from "../filesystem/path-form";
 import {
   type HarnessObject,
   type PrimitiveRef,

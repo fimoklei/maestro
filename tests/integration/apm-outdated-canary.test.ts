@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { ApmCliDriver } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const run = promisify(execFile);
 
@@ -39,7 +40,7 @@ describe.runIf(enabled)("real apm outdated canary", () => {
           env: {
             ...process.env,
             ...options?.env,
-            HOME: home,
+            ...sandboxHomeEnv(home),
           },
         }),
     });

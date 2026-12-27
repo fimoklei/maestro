@@ -27,7 +27,10 @@ describe("Harness primitives by type", { timeout: 30_000 }, () => {
   const git = (cwd: string, ...args: string[]) => run("git", args, { cwd });
 
   const adapter = () =>
-    new HarnessGitAdapter({ released: new ReleasedContentReader() });
+    new HarnessGitAdapter({
+      released: new ReleasedContentReader(),
+      platform: process.platform,
+    });
 
   const writeSkill = async (name: string) => {
     await mkdir(join(root, ".apm", "skills", name), { recursive: true });

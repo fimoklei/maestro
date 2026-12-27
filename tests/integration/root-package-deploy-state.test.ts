@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DeployStateExtras, ReleaseHead } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 // Real files on disk decide what is deployed; the Release head, derived from
 // the Harness's release tags, crosses the HTTP edge shape-checked.
@@ -60,12 +61,12 @@ describe("reading a root-package target over HTTP", () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(NOW));
-    home = await realpath(
+    home = await realForm(
       await mkdtemp(join(tmpdir(), "maestro-root-package-")),
     );
     apmRoot = join(home, ".apm");
     repo = join(home, "repo");
-    harnessRoot = join(home, "harness");
+    harnessRoot = `${home}/harness`;
     await mkdir(apmRoot, { recursive: true });
     await mkdir(join(repo, ".git"), { recursive: true });
     await mkdir(harnessRoot);

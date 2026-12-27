@@ -1,24 +1,17 @@
-import {
-  mkdir,
-  mkdtemp,
-  realpath as nodeRealpath,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReleasedSkill } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InMemoryHarnessGit } from "../../packages/core/src/harness/harness-git.fake";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 
 describe("inventory HTTP route", () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await nodeRealpath(
-      await mkdtemp(join(tmpdir(), "maestro-inventory-")),
-    );
+    dir = await realForm(await mkdtemp(join(tmpdir(), "maestro-inventory-")));
   });
 
   afterEach(async () => {
@@ -168,7 +161,7 @@ describe("inventory HTTP route", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      inventoryPath: await nodeRealpath(dir),
+      inventoryPath: await realForm(dir),
       githubRepository: "acme/harness",
       github: {
         kind: "link",
@@ -184,7 +177,7 @@ describe("inventory HTTP route", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      inventoryPath: await nodeRealpath(dir),
+      inventoryPath: await realForm(dir),
       githubRepository: null,
     });
   });

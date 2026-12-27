@@ -1,6 +1,6 @@
-import { basename } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { fromSystem, nameOf } from "../filesystem/path-form";
 
 const lockfileEntrySchema = z.object({
   resolved_ref: z.string(),
@@ -42,7 +42,11 @@ type LockfileParseResult =
 
 export type LockfileReading = "missing" | LockfileParseResult;
 
-export function parseLockfile(raw: string): LockfileParseResult {
+export function parseLockfile(
+  raw: string,
+  platform: NodeJS.Platform,
+): LockfileParseResult {
+  const inForm = (path: string) => fromSystem(path, platform);
   let data: unknown;
   try {
     data = parse(raw);
@@ -60,19 +64,45 @@ export function parseLockfile(raw: string): LockfileParseResult {
   for (const candidate of parsed.data.dependencies) {
     const entry = lockfileEntrySchema.safeParse(candidate);
     if (entry.success && namesItself(entry.data)) {
-      entries.push(entry.data);
+      entries.push(withPaths(entry.data, inForm));
       continue;
     }
     const named = namedEntrySchema.safeParse(candidate);
     unreadable.push({
-      virtualPath: named.success ? named.data.virtual_path : null,
+      virtualPath: named.success ? inForm(named.data.virtual_path) : null,
     });
   }
   const deployments = (parsed.data.deployments ?? []).flatMap((candidate) => {
     const row = deploymentRowSchema.safeParse(candidate);
-    return row.success ? [row.data] : [];
+    return row.success ? [{ ...row.data, value: inForm(row.data.value) }] : [];
   });
   return { ok: true, entries, unreadable, deployments };
+}
+
+function withPaths(
+  entry: LockfileEntry,
+  inForm: (path: string) => string,
+): LockfileEntry {
+  const { virtual_path, deployed_files, deployed_file_hashes } = entry;
+  return {
+    ...entry,
+    ...(virtual_path === undefined
+      ? {}
+      : { virtual_path: inForm(virtual_path) }),
+    ...(deployed_files === undefined
+      ? {}
+      : { deployed_files: deployed_files.map(inForm) }),
+    ...(deployed_file_hashes === undefined
+      ? {}
+      : {
+          deployed_file_hashes: Object.fromEntries(
+            Object.entries(deployed_file_hashes).map(([path, hash]) => [
+              inForm(path),
+              hash,
+            ]),
+          ),
+        }),
+  };
 }
 
 function namesItself(entry: LockfileEntry): boolean {
@@ -87,8 +117,7 @@ export function unreadableCovers(
   name: string,
 ): boolean {
   return unreadable.some(
-    (entry) =>
-      entry.virtualPath === null || basename(entry.virtualPath) === name,
+    (entry) => entry.virtualPath === null || nameOf(entry.virtualPath) === name,
   );
 }
 
@@ -125,7 +154,7 @@ export type PackageReading =
 export function readPackage(entry: LockfileEntry): PackageReading {
   const kind = classifyPackageType(entry.package_type);
   if (kind === "skill") {
-    return { kind, name: basename(entry.virtual_path ?? "") };
+    return { kind, name: nameOf(entry.virtual_path ?? "") };
   }
   return kind === "package"
     ? { kind }

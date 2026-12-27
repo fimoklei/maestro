@@ -202,6 +202,7 @@ ${
 
   const operations = new TargetOperationStore({
     store: new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => "/home/.maestro/config.json",
     }),
@@ -211,6 +212,7 @@ ${
     writer: new SelectionWriter({
       fs,
       location: {
+        platform: "linux",
         lockfilePath: () => lockfilePath,
         manifestPath: () => manifestPath,
         treeRoot: () => treeRoot,
@@ -224,6 +226,7 @@ ${
           treeRoot: () => treeRoot,
           toolRoots: () => REPO_TOOL_ROOTS,
         },
+        content: { copiesOnlyInCrlf: async () => [] },
         readBack: {
           read: () => Promise.reject(new Error("readBack was reached")),
         },

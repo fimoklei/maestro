@@ -16,6 +16,13 @@ import { fileURLToPath } from "node:url";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { PID_FILE } from "./dev-stacks.mjs";
 import { fixtureRedirectEnv } from "./fixture-harness.mjs";
+import { pnpmHomeEnv } from "./lib/pnpm-home.mjs";
+import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
+import {
+  noteWindowsRun,
+  stopNotedWindowsRun,
+  windowsPortHolders,
+} from "./lib/windows-dev-run.mjs";
 import {
   describeForeignHolders,
   describeHeldPorts,
@@ -30,7 +37,9 @@ import {
   seedSandbox,
   writeSmokeMarker,
 } from "./seed-sandbox.mjs";
-import { ghPullsPath } from "./smoke-gh.mjs";
+import { guardGhWrites } from "./smoke-gh-guard.mjs";
+import { mirrorHarness } from "./smoke-harness-mirror.mjs";
+import { guardGitPushes } from "./smoke-push-guard.mjs";
 import { scenarioPaths } from "./smoke-scenarios.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,11 +48,11 @@ const ports = cockpitPorts();
 const cockpitPortList = [ports.server, ports.web];
 const smoke = process.argv.includes("--smoke");
 const stop = process.argv.includes("--stop");
-// Windows lacks `lsof`, `ps` and process groups (#719).
+// Windows lacks `lsof`, `ps` and process groups.
 const posix = process.platform !== "win32";
 
 // A shell that never loaded nvm hands us the system node, and the failure lands
-// far downstream (corepack, vite) as something that looks unrelated.
+// far downstream (pnpm, vite) as something that looks unrelated.
 const requiredMajor = Number(
   /\d+/.exec(
     JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).engines
@@ -66,10 +75,10 @@ function isAlive(pid) {
   }
 }
 
-// A negative pid is a process group, which Windows lacks: there, the child only.
+// A negative pid is a process group.
 function killRun(pid, signal) {
   try {
-    process.kill(posix ? -pid : pid, signal);
+    process.kill(-pid, signal);
   } catch {
     // group already gone, or pid was never a group leader
   }
@@ -79,11 +88,37 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-if (stop && !posix) {
-  console.error(
-    "[dev] smoke:stop needs process groups, which Windows lacks — stop the run with Ctrl+C in its terminal",
-  );
-  process.exit(1);
+if (!posix) replaceWindowsRun();
+
+function replaceWindowsRun() {
+  const outcome = stopNotedWindowsRun(pidFile);
+  if (outcome === "stopped")
+    console.log("[dev] stopped this worktree's dev/smoke stack");
+  if (outcome === "unknown" || outcome === "still-running") {
+    console.error(
+      outcome === "unknown"
+        ? "[dev] Windows did not list its processes, so nothing was stopped"
+        : "[dev] a process of this worktree's dev/smoke stack is still running",
+    );
+    process.exit(1);
+  }
+
+  const held = describeHeldPorts(windowsPortHolders(cockpitPortList));
+  if (stop) {
+    if (outcome === "not-running")
+      console.log(
+        "[dev] nothing to stop: no dev or smoke stack runs in this worktree",
+      );
+    if (held !== null)
+      console.warn(
+        "[dev] a program this worktree did not start holds a cockpit port — leaving it alone",
+      );
+    process.exit(0);
+  }
+  if (held !== null) {
+    console.error(held);
+    process.exit(1);
+  }
 }
 
 // Steps 1-4 use `lsof`, `ps` and process groups, so they run only on POSIX.
@@ -171,35 +206,20 @@ env.PORT = String(ports.server);
 env.WEB_PORT = String(ports.web);
 
 function wipeSandbox() {
-  rmSync(sandbox, { recursive: true, force: true });
+  rmSync(sandbox, { recursive: true, force: true, maxRetries: 10 });
 }
 
-// Puts smoke-gh.mjs first on the cockpit's PATH as `gh`, so its reads reach
-// GitHub and its pull-request writes stop in the sandbox.
-function guardGhWrites(env) {
-  if (process.platform === "win32") {
-    console.warn(
-      "[smoke] gh writes are not guarded on Windows: a proposal opens a real pull request",
-    );
-    return;
-  }
-  let realGh;
+function guardWrites() {
   try {
-    realGh = execFileSync("which", ["gh"], { encoding: "utf8" }).trim();
-  } catch {
-    return;
+    if (guardGhWrites(env, { sandboxDir: sandbox }))
+      console.log("[smoke] gh pull-request writes stop in the sandbox");
+    guardGitPushes(env, { sandboxDir: sandbox });
+    console.log("[smoke] git pushes stop in the sandbox");
+  } catch (failure) {
+    console.error(`[smoke] refusing to start: ${failure.message}`);
+    wipeSandbox();
+    process.exit(1);
   }
-  const bin = join(sandbox, "bin");
-  mkdirSync(bin, { recursive: true });
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh\nexec "${process.execPath}" "${join(repoRoot, "scripts", "smoke-gh.mjs")}" "$@"\n`,
-    { mode: 0o755 },
-  );
-  env.MAESTRO_SMOKE_REAL_GH = realGh;
-  env.MAESTRO_SMOKE_GH_PULLS = ghPullsPath(sandbox);
-  env.PATH = `${bin}:${env.PATH}`;
-  console.log("[smoke] gh pull-request writes stop in the sandbox");
 }
 
 if (smoke) {
@@ -207,24 +227,22 @@ if (smoke) {
   wipeSandbox();
 
   env.MAESTRO_HOME = sandbox;
-  // apm reads its global location from HOME, so redirect HOME too, or a global
-  // deploy writes into the real ~/.apm.
-  env.HOME = join(sandbox, "home");
+  // apm reads its global location from HOME, on Windows USERPROFILE, so
+  // redirect both, or a global deploy writes into the real ~/.apm.
+  Object.assign(env, sandboxHomeEnv(join(sandbox, "home")));
   mkdirSync(env.HOME, { recursive: true });
   console.log(
     `[smoke] MAESTRO_HOME=${env.MAESTRO_HOME} HOME=${env.HOME} (isolated from real data)`,
   );
 
-  // Corepack keeps pnpm under $HOME, which the redirect hides. Read the real
-  // cache with corepack's own precedence: XDG_CACHE_HOME may be set.
-  env.COREPACK_HOME =
-    process.env.COREPACK_HOME ??
-    join(
-      process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"),
-      "node",
-      "corepack",
-    );
-  env.COREPACK_ENABLE_DOWNLOAD_PROMPT = "0";
+  Object.assign(
+    env,
+    pnpmHomeEnv({
+      platform: process.platform,
+      env: process.env,
+      home: homedir(),
+    }),
+  );
 
   // Smoke screenshots are evidence; the feedback toolbar would sit in them.
   env.VITE_AGENTATION = "0";
@@ -253,7 +271,7 @@ if (smoke) {
   // the scenarios' fixture Harness to the local copy `--scenario` builds.
   Object.assign(env, fixtureRedirectEnv(scenarioPaths(sandbox).bare, env));
 
-  guardGhWrites(env);
+  guardWrites();
 
   // Nothing is pre-registered: connect and registration stay UI steps to exercise.
   const seeded = seedSandbox({
@@ -265,6 +283,13 @@ if (smoke) {
     console.warn(`[smoke] ${warning}`);
   }
   if (seeded.inventory) {
+    const mirror = mirrorHarness({
+      clone: seeded.inventory,
+      bareDir: join(sandbox, "harness-origin.git"),
+      env,
+    });
+    if (mirror !== null) Object.assign(env, mirror.env);
+    if (mirror?.warning) console.warn(`[smoke] ${mirror.warning}`);
     console.log(`[smoke] seeded inventory clone at ${seeded.inventory}`);
   }
   console.log(
@@ -295,8 +320,16 @@ const child = spawn(
   },
 );
 
-// The pidfile is the note step 1 reads; nothing reads it where step 1 is off.
+const startedAt = smoke || !posix ? processStartOf(child.pid) : null;
+
+// The pidfile is the note step 1 reads.
 if (posix) writeFileSync(pidFile, String(child.pid));
+else
+  noteWindowsRun(pidFile, {
+    pid: child.pid,
+    startedAt,
+    launcherPid: process.pid,
+  });
 
 const urls = cockpitUrls(ports);
 console.log(
@@ -307,7 +340,7 @@ console.log(
 if (smoke)
   writeSmokeMarker(sandbox, {
     launcherPid: child.pid,
-    startedAt: processStartOf(child.pid),
+    startedAt,
   });
 
 function teardownSandbox() {
@@ -318,7 +351,8 @@ function teardownSandbox() {
 }
 
 function shutdown() {
-  killRun(child.pid, "SIGTERM");
+  if (posix) killRun(child.pid, "SIGTERM");
+  else stopNotedWindowsRun(pidFile);
   rmSync(pidFile, { force: true });
   teardownSandbox();
   process.exit(0);

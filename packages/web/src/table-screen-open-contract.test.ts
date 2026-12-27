@@ -1,10 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFileNames } from "./source-file-names";
 
 const SRC = import.meta.dirname;
 
-const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+const sources = sourceFileNames(SRC)
   .filter(
     (file) => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file),
   )

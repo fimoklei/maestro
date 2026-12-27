@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { DeployTarget } from "./deploy-skill";
 import { DeployedLocation } from "./deployed-location";
@@ -9,6 +8,7 @@ describe("DeployedLocation", () => {
   const location = new DeployedLocation(
     { HOME: "/sandbox-home" } as NodeJS.ProcessEnv,
     (path) => path,
+    "linux",
   );
 
   it("resolves a repo's tree root to the repo path", () => {
@@ -20,14 +20,12 @@ describe("DeployedLocation", () => {
   });
 
   it("resolves a repo's lockfile path to apm.lock.yaml in the repo", () => {
-    expect(location.lockfilePath(repo)).toBe(
-      join("/work/my-repo", "apm.lock.yaml"),
-    );
+    expect(location.lockfilePath(repo)).toBe("/work/my-repo/apm.lock.yaml");
   });
 
   it("resolves the global lockfile path to ~/.apm/apm.lock.yaml", () => {
     expect(location.lockfilePath(global)).toBe(
-      join("/sandbox-home", ".apm", "apm.lock.yaml"),
+      "/sandbox-home/.apm/apm.lock.yaml",
     );
   });
 
@@ -35,6 +33,7 @@ describe("DeployedLocation", () => {
     const moved = new DeployedLocation(
       { HOME: "/sandbox-home", CLAUDE_CONFIG_DIR: "/elsewhere" },
       (path) => path,
+      "linux",
     );
     expect(moved.toolRoots(repo)).toStrictEqual({
       claude: ".claude",
@@ -44,7 +43,7 @@ describe("DeployedLocation", () => {
 
   it("reads Global's Claude Code folder and marker from CLAUDE_CONFIG_DIR, set after startup", () => {
     const env: NodeJS.ProcessEnv = { HOME: "/sandbox-home" };
-    const moving = new DeployedLocation(env, (path) => path);
+    const moving = new DeployedLocation(env, (path) => path, "linux");
     expect(moving.presenceMarkers().claude).toEqual([
       "/sandbox-home/.claude.json",
     ]);

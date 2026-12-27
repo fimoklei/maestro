@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFileNames } from "./source-file-names";
 
 const SRC_DIR = ["packages/web/src", "src"]
   .map((candidate) => resolve(process.cwd(), candidate))
@@ -14,7 +15,7 @@ const TEST_SUPPORT = "test-utils.tsx";
 const sources = (pick: (entry: string) => boolean) => {
   if (SRC_DIR === undefined) throw new Error("web source tree not found");
   const dir = SRC_DIR;
-  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+  return sourceFileNames(dir)
     .filter(pick)
     .map((entry) => ({
       entry,

@@ -127,9 +127,9 @@ Write copy one screen at a time, with every state of that screen in view.
   three questions. When it fails, write a new one and report the shipped one to
   the operator, who files a tracker issue for it.
 - Approved sentences live in the copy module's catalogue (`<module>.copy.md`),
-  which its sibling test renders. Show new copy to the operator in chat before
-  you apply it; the catalogue diff in the pull request is the check. After a
-  wording change, run `pnpm copy:update`.
+  which its sibling test renders. Apply new copy as you write it; the operator
+  reviews every text of the branch once, before the merge, against the
+  catalogue diff. After a wording change, run `pnpm copy:update`.
 - When you retire a screen word, add the old word to `scripts/copy-guard.mjs`.
   List only a word that is wrong in every screen use; a word with a second
   meaning stays with review.

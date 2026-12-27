@@ -1,10 +1,10 @@
-import { resolve } from "node:path";
 import { harnessSkillPin } from "../deploy-state/pinned-per-skill";
 import {
   deployedRootPackageSkills,
   isRootPackage,
   skillPrefixes,
 } from "../deploy-state/root-package-skills";
+import { resolveIn } from "../filesystem/path-form";
 import { RELEASE_TAG_PATTERN } from "../harness/release-tag";
 import { parseLockfile } from "../lockfile/lockfile";
 import type { FileSystemPort } from "../registry/file-system";
@@ -33,7 +33,10 @@ export type TargetSelection =
 
 export async function readTargetSelection(deps: {
   fs: Pick<FileSystemPort, "readFile" | "isFileEntry">;
-  location: Pick<DeployedLocation, "lockfilePath" | "treeRoot" | "toolRoots">;
+  location: Pick<
+    DeployedLocation,
+    "lockfilePath" | "treeRoot" | "toolRoots" | "platform"
+  >;
   target: DeployTarget;
   origin: GitOrigin;
 }): Promise<TargetSelection> {
@@ -41,7 +44,7 @@ export async function readTargetSelection(deps: {
   if (raw === null) {
     return { kind: "empty" };
   }
-  const parsed = parseLockfile(raw);
+  const parsed = parseLockfile(raw, deps.location.platform);
   if (!parsed.ok || parsed.unreadable.length > 0) {
     return { kind: "unreadable", reason: "lockfile-malformed" };
   }
@@ -72,7 +75,7 @@ export async function readTargetSelection(deps: {
   const skills = await deployedRootPackageSkills(
     root,
     skillPrefixes(toolRoots),
-    (file) => deps.fs.isFileEntry(resolve(treeRoot, file)),
+    (file) => deps.fs.isFileEntry(resolveIn(treeRoot, file)),
   );
   return {
     kind: "root",

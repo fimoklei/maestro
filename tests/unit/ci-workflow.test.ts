@@ -56,6 +56,16 @@ describe("the apm lane's paths", () => {
 });
 
 describe("the CI workflow", () => {
+  it("runs the git lane that the affected-test runs leave out", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    const gitLane = /--project git\b/;
+
+    expect(scripts["test:affected"]).not.toMatch(gitLane);
+    expect(scripts["test:related"]).not.toMatch(gitLane);
+    expect(jobs.get("test")).toMatch(gitLane);
+    expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest\b/);
+  });
+
   it("runs apm in a job that names no secret and no token", () => {
     expect(apmJob).not.toMatch(token);
   });
@@ -139,7 +149,7 @@ describe("the CI workflow", () => {
     for (const command of commands)
       expect(command).toMatch(/^(node base\/scripts\/|pnpm install$)/);
     expect(fixturesJob).toMatch(
-      /working-directory: base\n\s+run: \|\n\s+corepack enable\n\s+pnpm install /,
+      /uses: pnpm\/setup@[\s\S]*working-directory: base\n[\s\S]*working-directory: base\n\s+run: pnpm install /,
     );
   });
 
@@ -163,7 +173,7 @@ describe("the CI workflow", () => {
 
   it("reports verify only after the fixtures are committed", () => {
     expect(jobs.get("verify")).toContain(
-      "needs: [checks, lint-windows, test, apm-scope, apm, apm-fixtures, apm-bot-commits]",
+      "needs: [checks, lint-windows, test, test-windows, apm-scope, apm, apm-fixtures, apm-bot-commits]",
     );
     expect(jobs.get("verify")).toContain(
       '[ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]',
@@ -182,6 +192,49 @@ describe("the CI workflow", () => {
     );
   });
 
+  describe("its Windows tests", () => {
+    const windowsTests = jobs.get("test-windows") ?? "";
+    const webRun = windowsTests.match(/run: >-((?:\n {10}.*)+)/)?.[1] ?? "";
+
+    it("fail verify when they fail", () => {
+      expect(windowsTests).toContain("runs-on: windows-latest");
+      expect(windowsTests).not.toMatch(/\bif:|continue-on-error/);
+      expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest-windows\b/);
+      expect(jobs.get("verify")).toMatch(
+        /\n\s+RESULTS: .*needs\.test-windows\.result/,
+      );
+    });
+
+    it("run the whole core and integration lanes", () => {
+      expect(windowsTests).toMatch(
+        /\n\s+run: pnpm test --project core --project integration\n/,
+      );
+    });
+
+    it("run every web test that reads files from disk", () => {
+      const scans = readdirSync("packages/web/src", {
+        recursive: true,
+        encoding: "utf8",
+      })
+        .map((name) => `packages/web/src/${name.replaceAll("\\", "/")}`)
+        .filter((path) => /\.test\.tsx?$/.test(path))
+        .filter((path) =>
+          /from "(node:fs|[./]+\/source-file-names)"/.test(
+            readFileSync(path, "utf8"),
+          ),
+        );
+
+      expect(scans.length).toBeGreaterThan(0);
+      expect(webRun.trim().split(/\s+/)).toEqual([
+        "pnpm",
+        "test",
+        "--project",
+        "web",
+        ...scans.sort(),
+      ]);
+    });
+  });
+
   it("runs the apm gate in a checkout that keeps no credential", () => {
     expect(apmJob).toContain('pnpm apm:gate --role "$APM_ROLE"');
     expect(apmJob).toContain("persist-credentials: false");
@@ -198,6 +251,13 @@ describe("the CI workflow", () => {
     expect(step).toContain("node scripts/apm-range.mjs . floor");
     expect(step).toContain(
       'echo "MAESTRO_FLOOR_APM=$RUNNER_TEMP/apm-floor/bin/apm" >> "$GITHUB_ENV"',
+    );
+  });
+
+  it("downloads the apm installer once and retries an error page", () => {
+    expect(apmJob?.match(/aka\.ms\/apm-unix/g)).toHaveLength(1);
+    expect(apmJob).toContain(
+      'curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/apm-install.sh"',
     );
   });
 
@@ -223,12 +283,43 @@ describe("the browser-check workflow", () => {
 });
 
 describe("every workflow's pnpm", () => {
-  it.each(readdirSync(".github/workflows"))(
-    "%s runs pnpm from the project it installs, so corepack reads that project's pnpm version",
-    (name) => {
-      expect(readFileSync(`.github/workflows/${name}`, "utf8")).not.toMatch(
-        /pnpm --dir/,
-      );
+  const files = [
+    ...readdirSync(".github/workflows").map(
+      (name) => `.github/workflows/${name}`,
+    ),
+    ".github/actions/setup/action.yml",
+  ];
+
+  it.each(files)(
+    "%s runs pnpm from the project it installs, so pnpm reads that project's version",
+    (path) => {
+      expect(readFileSync(path, "utf8")).not.toMatch(/pnpm --dir/);
+    },
+  );
+
+  it.each(files)("%s works on a machine without Corepack", (path) => {
+    expect(readFileSync(path, "utf8")).not.toMatch(/corepack/i);
+  });
+
+  it.each(files)("%s pins every action to a commit", (path) => {
+    const actions = [
+      ...readFileSync(path, "utf8").matchAll(/uses: (?!\.\/)(.+)/g),
+    ].map(([, action]) => action);
+    for (const action of actions)
+      expect(action).toMatch(/^[^@\s]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+  });
+
+  it.each(files)(
+    "%s takes the pnpm version from packageManager, not from a second place",
+    (path) => {
+      const steps = readFileSync(path, "utf8")
+        .split(/\n {4,6}- /)
+        .filter((step) => step.includes("uses: pnpm/setup@"));
+      for (const step of steps) {
+        expect(step).not.toMatch(/\bversion:/);
+        expect(step).toContain("install: false");
+        expect(step).toContain("node-version-file: false");
+      }
     },
   );
 });

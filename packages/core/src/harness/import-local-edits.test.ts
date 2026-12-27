@@ -7,6 +7,7 @@ import {
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InFlightLocks } from "../deploy/in-flight-locks";
 import { GlobalDeployStateReader } from "../deploy-state/deploy-state-reader";
+import { openBytes } from "../filesystem/copy-tree-fs.fake";
 import { InMemoryHarnessGit } from "./harness-git.fake";
 import { ImportLocalEdits } from "./import-local-edits";
 import { ImportSkill } from "./import-skill";
@@ -192,8 +193,13 @@ function target(
             executable: false,
             identity: path,
           },
+    openFollowingLinks: async (path: string) => {
+      const text = files[path];
+      return text === undefined ? "missing" : openBytes(Buffer.from(text));
+    },
   };
   const importSkill = new ImportSkill({
+    platform: "linux",
     resolveRoot: async () => ROOT,
     homeRoot: () => "/",
     fs,
@@ -217,6 +223,7 @@ function target(
 
   let rootReads = 0;
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     fs,
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },
@@ -237,6 +244,7 @@ function target(
 
   const locks = new InFlightLocks();
   const useCase = new ImportLocalEdits({
+    platform: "linux",
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     registry: {
       resolveRegistered: async (path: string) =>

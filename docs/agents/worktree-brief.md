@@ -18,6 +18,8 @@ auto-loaded rule files, and it may not start on the branch you build on.
   write the code that turns it green.
 - While you work, run `pnpm test:affected`. Skip `pnpm test` and
   `pnpm verify`: CI runs the full suite on the pull request.
+- `pnpm test:affected` leaves out the git lane. After a change to code that runs
+  git or to a file in `tests/git/`, run the matching git test files by name.
 - Run one plain command per call. The isolation guard refuses `&&` and `;`
   chains, `$VAR`, `eval`, heredocs and `python3 -`.
 - `cd` only to an absolute path.

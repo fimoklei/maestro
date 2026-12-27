@@ -1,14 +1,14 @@
+import { segmentsOf } from "@maestro/core/path-form";
+
 // Shortest unique suffix, min 2 segments: deep repo paths share a long prefix,
 // so left-anchored truncation would drop the part that tells clones apart (#211).
 const MIN_SEGMENTS = 2;
 
 export function targetLabel(path: string, siblings: readonly string[]): string {
-  const segments = path.split("/").filter(Boolean);
+  const segments = segmentsOf(path);
   if (segments.length <= MIN_SEGMENTS) return path;
 
-  const others = siblings
-    .filter((sibling) => sibling !== path)
-    .map((sibling) => sibling.split("/").filter(Boolean));
+  const others = siblings.filter((sibling) => sibling !== path).map(segmentsOf);
 
   for (let take = MIN_SEGMENTS; take < segments.length; take++) {
     const suffix = segments.slice(-take);

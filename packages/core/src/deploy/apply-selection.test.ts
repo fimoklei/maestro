@@ -116,6 +116,7 @@ function world() {
 
   const operations = new TargetOperationStore({
     store: new ConfigStore({
+      platform: "linux",
       fs,
       configPath: () => "/home/.maestro/config.json",
     }),
@@ -137,6 +138,7 @@ function world() {
     deps: {
       fs,
       location: {
+        platform: "linux" as const,
         lockfilePath: () => "/repo/apm.lock.yaml",
         manifestPath: () => "/repo/apm.yml",
         treeRoot: () => "/repo",
@@ -150,6 +152,7 @@ function world() {
           treeRoot: () => "/repo",
           toolRoots: () => REPO_TOOL_ROOTS,
         },
+        content: { copiesOnlyInCrlf: async () => [] },
         readBack: {
           read: () => Promise.reject(new Error("readBack was reached")),
         },

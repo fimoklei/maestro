@@ -1,11 +1,11 @@
 import { parseGitOrigin } from "../deploy/git-origin";
 import { type GitHubPage, githubPageFromOriginUrl } from "../git/github-page";
+import type { SkillTree } from "../skill-content/skill-content";
 import type {
   HarnessObject,
   HarnessPrimitiveType,
   PrimitiveRef,
 } from "./harness-primitive";
-
 import type { HarnessReviewPort, ViewerRead } from "./harness-review-port";
 import {
   buildStages,
@@ -158,6 +158,8 @@ export interface HarnessGitPort {
     refs: ProposalSubject[],
   ): Promise<Record<string, string | null>>;
   readMovementTrees(root: string): Promise<HarnessMovementTrees | null>;
+  readWorkingSkillTrees(root: string): Promise<HarnessSkillTree[] | null>;
+  readSkillTreeFiles(root: string, treeHash: string): Promise<SkillTree | null>;
   readListProposal(
     root: string,
     subject: ListFilePush["subject"],

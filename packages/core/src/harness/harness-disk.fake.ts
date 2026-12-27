@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join } from "../filesystem/path-form";
 import { InMemoryFileSystem } from "../registry/file-system.fake";
 import { HARNESS_PRIMITIVE_TYPES, primitiveDir } from "./harness-primitive";
 

@@ -3,10 +3,16 @@ import {
   RELEASE_TAG_PATTERN,
   type WriteReport,
 } from "@maestro/core";
+import { isAbsolute } from "@maestro/core/path-form";
 import { z } from "zod";
 
 const skillName = z.string().refine(isValidSkillSlug);
 const release = z.string().regex(RELEASE_TAG_PATTERN);
+
+const folderPath = z
+  .string()
+  .refine((path) => path.startsWith("~/") || isAbsolute(path))
+  .max(200);
 
 const reportSkill = z.discriminatedUnion("state", [
   z.object({
@@ -37,7 +43,7 @@ const writeReportSchema = z.object({
   places: z.array(
     z.object({
       tool: z.enum(["claude", "codex"]),
-      path: z.string().regex(/^~?\//).max(200).nullable(),
+      path: folderPath.nullable(),
       detected: z.boolean(),
       skills: z.array(reportSkill),
     }),

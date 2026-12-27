@@ -16,7 +16,7 @@ const PHANTOM_LOCKFILE = readFileSync(
 );
 
 const firstEntry = (raw: string): LockfileEntry => {
-  const parsed = parseLockfile(raw);
+  const parsed = parseLockfile(raw, "linux");
   const entry = parsed.ok ? parsed.entries[0] : undefined;
   if (entry === undefined) {
     throw new Error("the lockfile under test must hold one entry");
@@ -108,6 +108,14 @@ describe("countExtraRootPackageFiles", () => {
   it("counts the skill directory row as part of the selection", () => {
     const entry = firstEntry(
       "dependencies:\n- resolved_ref: v1.0.0\n  virtual_path: .\n  package_type: apm_package\n  deployed_files:\n  - .claude/skills/tdd\n  - .claude/skills/tdd/SKILL.md\n",
+    );
+
+    expect(countExtraRootPackageFiles(entry, PREFIXES)).toBe(0);
+  });
+
+  it("does not count the row of the tool folder itself", () => {
+    const entry = firstEntry(
+      "dependencies:\n- resolved_ref: v1.0.0\n  virtual_path: .\n  package_type: apm_package\n  deployed_files:\n  - .claude\n",
     );
 
     expect(countExtraRootPackageFiles(entry, PREFIXES)).toBe(0);

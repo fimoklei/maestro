@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { changedFiles } from "./lib/changed-files.mjs";
 import { idleWatch } from "./lib/idle-watch.mjs";
+import { nodeVersionNotice } from "./lib/node-version-notice.mjs";
 import { sourceScanTests } from "./lib/source-scan-tests.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -97,6 +98,13 @@ const command = `vitest ${args.join(" ")}`;
 log.write(`command: pnpm exec ${command}\n`);
 log.write(`started: ${new Date().toISOString()}\n`);
 log.write("---\n");
+
+const versionNotice = nodeVersionNotice(repoRoot);
+if (versionNotice !== null) {
+  const line = `[run-tests] ${versionNotice}\n`;
+  process.stderr.write(line);
+  log.write(line);
+}
 
 // Colour stays on screen; the file gets plain text so it greps cleanly.
 const vitest = resolve(repoRoot, "node_modules/vitest/vitest.mjs");

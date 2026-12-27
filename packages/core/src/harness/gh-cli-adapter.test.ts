@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GhCliAdapter } from "./gh-cli-adapter";
 
 type RunCall = {
@@ -276,6 +276,8 @@ describe("GhCliAdapter.readReviews", () => {
   });
 
   it("passes ambient environment and no credential of its own", async () => {
+    vi.stubEnv("GH_PROMPT_DISABLED", undefined);
+    vi.stubEnv("NO_COLOR", undefined);
     const { calls, run } = fakeRun(answer());
 
     await new GhCliAdapter({ run }).readReviews(origin, [BRANCH]);

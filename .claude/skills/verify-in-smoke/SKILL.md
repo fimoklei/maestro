@@ -27,9 +27,9 @@ The default `agent-browser` session is shared by every worktree; another session
 
 ## Wrong home: the sandbox `HOME`
 
-`--smoke` redirects `HOME`, so git runs without a credential helper. A private https fetch then fails `could not read Username`, while the same fetch works by hand. → Point the sandbox clone at a local bare mirror with `url.<mirror>.insteadOf <origin url>`, as `scripts/fixture-harness.mjs` does for the fixture harness. Judge the fetch path only from a run that reaches its origin.
+`--smoke` redirects `HOME`, so git runs without a credential helper. A private https fetch then fails `could not read Username`, while the same fetch works by hand. → `pnpm smoke` sends the connected Harness to a local bare mirror with `url.<mirror>.insteadOf <origin url>` (`scripts/smoke-harness-mirror.mjs`). Judge the fetch path only from a run that reaches its origin.
 
-The redirected `HOME` also gives corepack a cold cache: a hang, or `getaddrinfo ENOTFOUND registry.npmjs.org`. → A script that redirects `HOME` carries `COREPACK_HOME` over and sets `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, as `scripts/dev.mjs` does.
+The redirected `HOME` also hides pnpm's own folder, so a pnpm of another version downloads the `packageManager` version again: a slow start, or a failed download without a network. → A script that redirects `HOME` adds `pnpmHomeEnv` from `scripts/lib/pnpm-home.mjs` to its environment, as `scripts/dev.mjs` does.
 
 ## Wrong signal: chained commands flake
 

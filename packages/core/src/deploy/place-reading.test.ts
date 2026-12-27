@@ -34,6 +34,7 @@ function written(
   }
   const content = new DeployedContentAdapter({
     location: {
+      platform: "linux",
       treeRoot: () => HOME,
       lockfilePath: () => LOCKFILE,
       toolRoots: () => DEFAULT_GLOBAL_LAYOUT.roots,
@@ -51,7 +52,7 @@ function written(
   return new PlaceReader({
     content: {
       openReading: (input) => content.openReading(input),
-      harnessHolds: (input) => content.harnessHolds(input),
+      heldInHarness: (input) => content.heldInHarness(input),
       readLockfile: (target) =>
         historyReadable
           ? content.readLockfile(target)

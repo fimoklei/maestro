@@ -43,8 +43,9 @@ describe("DeployedContentAdapter, on the real filesystem", () => {
     );
 
     const content = new DeployedContentAdapter({
-      fs: new NodeCopyTreeFs(),
+      fs: new NodeCopyTreeFs(process.platform),
       location: {
+        platform: process.platform,
         treeRoot: () => root,
         lockfilePath: () => join(root, "apm.lock.yaml"),
         toolRoots: () => REPO_TOOL_ROOTS,
@@ -66,8 +67,9 @@ describe("DeployedContentAdapter, on the real filesystem", () => {
     await symlink(join(root, "apm.lock.yaml"), join(root, "loop.yaml"));
 
     const content = new DeployedContentAdapter({
-      fs: new NodeCopyTreeFs(),
+      fs: new NodeCopyTreeFs(process.platform),
       location: {
+        platform: process.platform,
         treeRoot: () => root,
         lockfilePath: () => join(root, "apm.lock.yaml"),
         toolRoots: () => REPO_TOOL_ROOTS,

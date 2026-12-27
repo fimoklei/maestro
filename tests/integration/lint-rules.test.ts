@@ -84,6 +84,56 @@ describe("lint rules", () => {
     expect(lint("packages/server/src/probe.ts", source)).not.toContain(message);
   });
 
+  it.each([
+    "packages/core/src/harness/probe.ts",
+    "packages/core/src/filesystem/path-form.ts",
+    "packages/core/src/process/run-process.ts",
+    "packages/server/src/probe.ts",
+    "packages/web/src/shell/probe.tsx",
+    "packages/web/src/ui/search-rows.ts",
+  ])("refuses the system's own path functions in %s", (path) => {
+    const message = "Handle a path through filesystem/path-form.ts";
+
+    for (const specifier of ["node:path", "path", "node:path/posix"]) {
+      expect(
+        lint(
+          path,
+          `import { join } from "${specifier}";\nexport const j = join;\n`,
+        ),
+      ).toContain(message);
+    }
+  });
+
+  it("allows the system's own path functions in the Windows folder chooser and in a test", () => {
+    const message = "Handle a path through filesystem/path-form.ts";
+    const source =
+      'import { win32 } from "node:path";\nexport const w = win32;\n';
+
+    for (const path of [
+      "packages/core/src/folder-chooser/windows-folder-chooser.ts",
+      "packages/core/src/harness/probe.test.ts",
+      "packages/web/src/probe.test.tsx",
+    ]) {
+      expect(lint(path, source)).not.toContain(message);
+    }
+  });
+
+  it("keeps the other import restrictions beside the path restriction", () => {
+    const start =
+      'import { exec } from "node:child_process";\nexport const e = exec;\n';
+    const search = 'import Fuse from "fuse.js";\nexport const f = Fuse;\n';
+
+    expect(lint("packages/core/src/harness/probe.ts", start)).toContain(
+      "Start a process through runProcess or runProcessBytes",
+    );
+    expect(lint("packages/server/src/probe.ts", start)).toContain(
+      "Start a process with execFile or spawn and an args array.",
+    );
+    expect(lint("packages/web/src/probe.ts", search)).toContain(
+      "Search through searchRows in ui/search-rows.ts.",
+    );
+  });
+
   it("lets only the search module import fuse.js", () => {
     const message = "Search through searchRows in ui/search-rows.ts.";
     const source = 'import Fuse from "fuse.js";\nexport const f = Fuse;\n';

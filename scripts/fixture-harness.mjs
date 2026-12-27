@@ -9,8 +9,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { devNull } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { appendGitConfig, NO_BACKGROUND_GIT } from "./lib/git-config-env.mjs";
 
 // A real, public and empty GitHub repository: apm's install pre-flight only
@@ -31,10 +31,12 @@ export const FIXTURE_AUTHOR_EMAIL = "fixture@maestro.invalid";
 export const releasesUpTo = (release) =>
   FIXTURE_RELEASES.slice(0, FIXTURE_RELEASES.indexOf(release) + 1);
 
+const GIT_NULL_DEVICE = "/dev/null";
+
 // The operator's own git config (signing, hooks, default branch) must not
 // reach the fixture, or its commit ids would differ per machine.
 const FIXED_GIT_ENV = {
-  GIT_CONFIG_GLOBAL: devNull,
+  GIT_CONFIG_GLOBAL: GIT_NULL_DEVICE,
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "Maestro fixture",
   GIT_AUTHOR_EMAIL: FIXTURE_AUTHOR_EMAIL,
@@ -42,7 +44,11 @@ const FIXED_GIT_ENV = {
   GIT_COMMITTER_NAME: "Maestro fixture",
   GIT_COMMITTER_EMAIL: "fixture@maestro.invalid",
   GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z",
-  ...appendGitConfig({}, NO_BACKGROUND_GIT),
+  ...appendGitConfig({}, [
+    ...NO_BACKGROUND_GIT,
+    ["core.excludesFile", GIT_NULL_DEVICE],
+    ["core.attributesFile", GIT_NULL_DEVICE],
+  ]),
 };
 
 const git = (cwd, args) =>
@@ -57,11 +63,17 @@ const git = (cwd, args) =>
  * without its `.git`, since git finds `<path>.git` for a local path and the
  * origin's own `.git` suffix lands on the same repository.
  */
-export function fixtureRedirectEnv(bareDir, env) {
-  const target = bareDir.replace(/\.git$/, "");
+export const fixtureRedirectEnv = (bareDir, env) =>
+  redirectEnv(bareDir, FIXTURE_URL_FORMS, env);
+
+export function redirectEnv(bareDir, addresses, env) {
+  const folder = bareDir.replace(/\.git$/, "");
+  const target = /^[A-Za-z]:/.test(folder)
+    ? pathToFileURL(folder, { windows: true }).href
+    : folder;
   return appendGitConfig(
     env,
-    FIXTURE_URL_FORMS.map((form) => [`url.${target}.insteadOf`, form]),
+    addresses.map((form) => [`url.${target}.insteadOf`, form]),
   );
 }
 

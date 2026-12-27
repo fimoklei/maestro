@@ -29,6 +29,7 @@ import {
   SelectionWritePlan,
 } from "./selection-write-plan";
 import { ConsentSigner } from "./signed-consent";
+import { targetInForm } from "./target-in-form";
 import type { TargetSelection } from "./target-selection";
 import {
   type ReportSkill,
@@ -154,6 +155,7 @@ const DROPPED: Record<DeployedContentState, RepoState> = {
 
 export class UpdateTarget {
   private readonly deps: {
+    platform: NodeJS.Platform;
     registry: { isRegistered(path: string): Promise<boolean> };
     git: ReleaseHeadGitPort;
     resolveRoot: () => Promise<string | undefined>;
@@ -176,10 +178,14 @@ export class UpdateTarget {
     this.plan = new SelectionWritePlan(deps.copyGuard);
   }
 
-  async preview(input: {
+  async preview(typed: {
     target: DeployTarget;
     add?: string;
   }): Promise<UpdatePreviewResult> {
+    const input = {
+      ...typed,
+      target: targetInForm(typed.target, this.deps.platform),
+    };
     if (
       input.target.kind === "repo" &&
       !(await this.deps.registry.isRegistered(input.target.repoPath))
@@ -194,12 +200,16 @@ export class UpdateTarget {
     }
   }
 
-  async run(input: {
+  async run(typed: {
     target: DeployTarget;
     token: string;
     add?: string;
     confirmedCopyReceipt?: string;
   }): Promise<UpdateRunResult> {
+    const input = {
+      ...typed,
+      target: targetInForm(typed.target, this.deps.platform),
+    };
     if (
       input.target.kind === "repo" &&
       !(await this.deps.registry.isRegistered(input.target.repoPath))

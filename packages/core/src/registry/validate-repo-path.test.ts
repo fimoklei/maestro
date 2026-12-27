@@ -9,7 +9,7 @@ describe("validateRepoPath", () => {
     });
 
     await expect(
-      validateRepoPath("  /Users/me/project  ", fs),
+      validateRepoPath("  /Users/me/project  ", fs, "linux"),
     ).resolves.toEqual({
       ok: true,
       path: "/Users/me/project",
@@ -19,7 +19,9 @@ describe("validateRepoPath", () => {
   it("rejects a path that does not exist as not-found", async () => {
     const fs = new InMemoryFileSystem();
 
-    await expect(validateRepoPath("/Users/me/missing", fs)).resolves.toEqual({
+    await expect(
+      validateRepoPath("/Users/me/missing", fs, "linux"),
+    ).resolves.toEqual({
       ok: false,
       error: "not-found",
     });
@@ -30,7 +32,9 @@ describe("validateRepoPath", () => {
       files: { "/Users/me/notes.txt": "hello" },
     });
 
-    await expect(validateRepoPath("/Users/me/notes.txt", fs)).resolves.toEqual({
+    await expect(
+      validateRepoPath("/Users/me/notes.txt", fs, "linux"),
+    ).resolves.toEqual({
       ok: false,
       error: "not-a-directory",
     });

@@ -67,6 +67,7 @@ describe("released prompts on the Inventory", { timeout: 30_000 }, () => {
     await git(root, "push", "--tags", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 

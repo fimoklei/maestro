@@ -10,6 +10,7 @@ import type {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { unreachable } from "../helpers/in-memory-app";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 import { makeRepoDir } from "../helpers/repo-dir";
 
 // The screen after the run (#409), so the fake apm deletes a target's
@@ -48,8 +49,8 @@ describe("retiring a skill from every target it is deployed to", () => {
 
   beforeEach(async () => {
     home = await mkdtemp(join(tmpdir(), "maestro-bulk-journey-home-"));
-    repoA = await makeRepoDir("maestro-bulk-journey-repo-a-");
-    repoB = await makeRepoDir("maestro-bulk-journey-repo-b-");
+    repoA = await realForm(await makeRepoDir("maestro-bulk-journey-repo-a-"));
+    repoB = await realForm(await makeRepoDir("maestro-bulk-journey-repo-b-"));
   });
 
   afterEach(async () => {

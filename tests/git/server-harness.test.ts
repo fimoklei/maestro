@@ -56,6 +56,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     // an author who opened the Harness once.
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 

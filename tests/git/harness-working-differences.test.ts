@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { git, useHarnessStages } from "../helpers/harness-stages";
 
 const adapter = () =>
-  new HarnessGitAdapter({ released: new ReleasedContentReader() });
+  new HarnessGitAdapter({
+    released: new ReleasedContentReader(),
+    platform: process.platform,
+  });
 
 const tdd = { type: "skill", name: "tdd" } as const;
 const review = { type: "skill", name: "review" } as const;

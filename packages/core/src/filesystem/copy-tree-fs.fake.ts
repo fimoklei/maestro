@@ -1,7 +1,13 @@
 import type { FileSystemPort } from "../registry/file-system";
 import type { CopyEntryFacts, CopyTreeFsPort, OpenFile } from "./copy-tree-fs";
+import { parentOf } from "./path-form";
 
 type MemoryFile = { bytes: Buffer; executable: boolean; version: number };
+
+export const openBytes = (
+  bytes: Buffer,
+  facts: OpenFile["facts"] = async () => null,
+): OpenFile => ({ facts, read: async () => bytes, close: async () => {} });
 
 export class InMemoryCopyTree implements CopyTreeFsPort {
   private readonly files = new Map<string, MemoryFile>();
@@ -174,11 +180,7 @@ export class InMemoryCopyTree implements CopyTreeFsPort {
     if (file === undefined || this.unreadable.has(key)) {
       return null;
     }
-    return {
-      facts: () => this.describe(key),
-      read: async () => Buffer.from(file.bytes),
-      close: async () => {},
-    };
+    return openBytes(Buffer.from(file.bytes), () => this.describe(key));
   }
 
   async openFollowingLinks(path: string): Promise<OpenFile | "missing" | null> {
@@ -247,9 +249,10 @@ export class InMemoryCopyTree implements CopyTreeFsPort {
   }
 
   private ensureParents(path: string): void {
-    const parts = normalize(path).split("/").filter(Boolean);
-    for (let i = 1; i < parts.length; i++) {
-      this.directories.add(`/${parts.slice(0, i).join("/")}`);
+    let parent = parentOf(normalize(path));
+    while (parentOf(parent) !== parent) {
+      this.directories.add(parent);
+      parent = parentOf(parent);
     }
   }
 }

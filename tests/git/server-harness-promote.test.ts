@@ -11,7 +11,7 @@ import {
   ReleasedContentReader,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { removeGitTempTree } from "../helpers/git-fixture";
+import { loseReplyAfterPush, removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
 import { stubReview } from "../helpers/stub-review";
 
@@ -56,6 +56,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     await git(root, "push", "--tags", "origin", "HEAD:main");
     await new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     }).fetch(root);
   }, 30_000);
 
@@ -357,12 +358,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     await promote(app, { name: "tdd" });
 
     // The push errors after the remote applied it (#577).
-    const script = join(base, "receive-pack.sh");
-    await writeFile(script, '#!/bin/sh\ngit-receive-pack "$@"\nexit 1\n', {
-      encoding: "utf8",
-      mode: 0o755,
-    });
-    await git(root, "config", "remote.origin.receivepack", script);
+    await loseReplyAfterPush(base, root);
     await writeSkill("tdd", "second edit");
 
     const response = await promote(app, { name: "tdd" });
@@ -457,6 +453,7 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
       return (
         await new HarnessGitAdapter({
           released: new ReleasedContentReader(),
+          platform: process.platform,
         }).readMovementTrees(root)
       )?.skill.remote.tdd as string;
     };

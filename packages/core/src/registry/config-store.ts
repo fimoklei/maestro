@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { setAsideCopySchema } from "../deploy/copy-set-aside";
 import { SUPPORTED_TOOLS } from "../deploy/deploy-tools";
+import { fromSystem } from "../filesystem/path-form";
 import { type FileStamp, type FileSystemPort, sameStamp } from "./file-system";
 
 const configSchema = z.object({
@@ -39,6 +40,47 @@ const configSchema = z.object({
 
 export type MaestroConfig = z.infer<typeof configSchema>;
 
+function inPathForm(
+  config: MaestroConfig,
+  platform: NodeJS.Platform,
+): MaestroConfig {
+  const { inventoryPath, harnessFreshness, targetOperations } = config;
+  const form = (path: string) => fromSystem(path, platform);
+  return {
+    ...config,
+    repos: [...new Set(config.repos.map((repo) => form(repo.path)))].map(
+      (path) => ({ path }),
+    ),
+    ...(inventoryPath === undefined
+      ? {}
+      : { inventoryPath: form(inventoryPath) }),
+    ...(harnessFreshness === undefined
+      ? {}
+      : {
+          harnessFreshness: {
+            ...harnessFreshness,
+            root: form(harnessFreshness.root),
+          },
+        }),
+    ...(targetOperations === undefined
+      ? {}
+      : {
+          targetOperations: targetOperations.map((operation) =>
+            operation.target.kind === "repo"
+              ? {
+                  ...operation,
+                  key: form(operation.key),
+                  target: {
+                    ...operation.target,
+                    repoPath: form(operation.target.repoPath),
+                  },
+                }
+              : operation,
+          ),
+        }),
+  };
+}
+
 type Mutate<M> = (config: MaestroConfig) => M | Promise<M>;
 
 class ConfigError extends Error {
@@ -52,14 +94,20 @@ type ConfigFs = Pick<FileSystemPort, "readFile" | "writeFile" | "stamp">;
 
 export class ConfigStore {
   private readonly fs: ConfigFs;
+  private readonly platform: NodeJS.Platform;
   private readonly resolvePath: () => string;
   private tail: Promise<unknown> = Promise.resolve();
   private remembered:
     | { path: string; stamp: FileStamp; config: MaestroConfig }
     | undefined;
 
-  constructor(deps: { fs: ConfigFs; configPath: () => string }) {
+  constructor(deps: {
+    fs: ConfigFs;
+    platform: NodeJS.Platform;
+    configPath: () => string;
+  }) {
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.resolvePath = deps.configPath;
   }
 
@@ -105,7 +153,7 @@ export class ConfigStore {
         { cause: result.error },
       );
     }
-    return result.data;
+    return inPathForm(result.data, this.platform);
   }
 
   update<T>(mutate: Mutate<{ config?: MaestroConfig; result: T }>): Promise<T>;

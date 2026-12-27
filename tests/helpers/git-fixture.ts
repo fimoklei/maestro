@@ -1,7 +1,8 @@
 // Turns a directory into a real git repo, optionally with an origin remote.
 // Offline: the remote URL is never fetched.
 import { execFile } from "node:child_process";
-import { rm } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { vi } from "vitest";
 import { appendGitConfig } from "../../scripts/lib/git-config-env.mjs";
@@ -93,6 +94,47 @@ export async function initGitClone(
     );
   }
 }
+
+const asShellPath = (path: string) => path.replaceAll("\\", "/");
+
+export async function writeGitCommand(
+  dir: string,
+  name: string,
+  lines: string[],
+): Promise<string> {
+  const script = join(dir, name);
+  await writeFile(script, ["#!/bin/sh", ...lines, ""].join("\n"), {
+    encoding: "utf8",
+    mode: 0o755,
+  });
+  return asShellPath(script);
+}
+
+export const receivePackThrough = async (
+  dir: string,
+  root: string,
+  lines: string[],
+) =>
+  run(
+    "git",
+    [
+      "config",
+      "remote.origin.receivepack",
+      await writeGitCommand(dir, "receive-pack.sh", lines),
+    ],
+    { cwd: root },
+  );
+
+export const loseReplyAfterPush = (
+  dir: string,
+  root: string,
+  onRemoteAfterPush: string[] = [],
+) =>
+  receivePackThrough(dir, root, [
+    'git-receive-pack "$@"',
+    ...onRemoteAfterPush,
+    "exit 1",
+  ]);
 
 export const removeGitTempTree = (path: string) =>
   rm(path, { recursive: true, force: true });

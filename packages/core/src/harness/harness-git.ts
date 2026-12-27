@@ -1,15 +1,12 @@
-import { access, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { access, rm } from "node:fs/promises";
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
+import { fromSystem, join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
 import { readRemoteDefaultBranch } from "../inventory/default-branch";
-import {
-  HARNESS_SKILLS_DIR,
-  harnessSkillSubpath,
-} from "../inventory/harness-layout";
+import { type SkillTree, skillTree } from "../skill-content/skill-content";
 import { classifyFetchFailure } from "./classify-fetch-failure";
 import { classifyGitError } from "./classify-git-error";
 import { classifyPushFailure } from "./classify-push-failure";
@@ -25,13 +22,10 @@ import {
 import {
   commitSubjectsOnto,
   hashWorkingPrimitive,
-  listPrimitivesAt,
   listWorkingPrimitives,
   primitiveOnDisk,
   readAuthors,
-  readListHash,
   readListProposal,
-  readPrimitiveHash,
   readProposalRefs,
   readStagedDifference,
   readWorkingDifferences,
@@ -69,8 +63,8 @@ import type {
 } from "./read-harness-state";
 import {
   type HarnessSkillTree,
-  parseSkillTreeListing,
   type ReleasedContentReader,
+  skillTreesOf,
 } from "./released-content";
 import { remoteBranchHolds } from "./remote-branch-holds";
 
@@ -80,17 +74,20 @@ export const MAESTRO_TAGS = "refs/maestro/tags";
 const TAG_REFSPEC = `+refs/tags/*:${MAESTRO_TAGS}/*`;
 const BRANCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*";
 
-const UNQUOTED_NAMES = "-z";
-
 const TAG_FORMAT = `%(refname:lstrip=${MAESTRO_TAGS.split("/").length})\t%(objectname)\t%(*objectname)`;
 
 export class HarnessGitAdapter implements HarnessGitPort {
   private readonly released: ReleasedContentReader;
+  private readonly platform: NodeJS.Platform;
 
   // One reader per server, shared with the inventory adapter, so released
   // content read once is remembered across requests.
-  constructor(deps: { released: ReleasedContentReader }) {
+  constructor(deps: {
+    released: ReleasedContentReader;
+    platform: NodeJS.Platform;
+  }) {
     this.released = deps.released;
+    this.platform = deps.platform;
   }
 
   async fetch(root: string): Promise<HarnessFetchOutcome> {
@@ -189,20 +186,22 @@ export class HarnessGitAdapter implements HarnessGitPort {
       return "push-elsewhere";
     }
 
-    const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-promote-"));
+    const indexDir = await makeTempDir(
+      "maestro-harness-promote-",
+      this.platform,
+    );
     try {
-      const object = await hashWorkingPrimitive(root, ref, indexDir);
+      const readWorking = () =>
+        hashWorkingPrimitive(root, ref, indexDir, this.released);
+      const object = await readWorking();
 
       const branchRef = `${PROPOSAL_REFS}/${proposalBranchLeaf(ref)}`;
       await this.refreshProposalRef(root, ref);
       const existingTip = await runGitText(root, ["rev-parse", branchRef]);
       if (existingTip !== null) {
-        const existing = await readPrimitiveHash(root, branchRef, ref);
+        const existing = await this.objectHashAt(root, existingTip, ref);
         if (existing === object.hash) {
-          if (
-            (await hashWorkingPrimitive(root, ref, indexDir)).hash !==
-            object.hash
-          ) {
+          if ((await readWorking()).hash !== object.hash) {
             return "source-changed";
           }
           return "pushed";
@@ -219,9 +218,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
           message: proposalTitle(ref, kind),
         },
       );
-      if (
-        (await hashWorkingPrimitive(root, ref, indexDir)).hash !== object.hash
-      ) {
+      if ((await readWorking()).hash !== object.hash) {
         return "source-changed";
       }
       return await this.pushProposal(root, ref, commit);
@@ -245,13 +242,16 @@ export class HarnessGitAdapter implements HarnessGitPort {
       return "push-elsewhere";
     }
 
-    const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-delete-"));
+    const indexDir = await makeTempDir(
+      "maestro-harness-delete-",
+      this.platform,
+    );
     try {
       const branchRef = `${PROPOSAL_REFS}/${proposalBranchLeaf(ref)}`;
       await this.refreshProposalRef(root, ref);
       const existingTip = await runGitText(root, ["rev-parse", branchRef]);
       if (existingTip !== null) {
-        const existing = await readPrimitiveHash(root, branchRef, ref);
+        const existing = await this.objectHashAt(root, existingTip, ref);
         if (existing === null) {
           return "pushed";
         }
@@ -284,6 +284,8 @@ export class HarnessGitAdapter implements HarnessGitPort {
     withdrawal: DefaultBranchWithdrawal,
   ): Promise<WithdrawalPushOutcome> {
     return await withdrawOnDefaultBranch(root, withdrawal, {
+      content: this.released,
+      platform: this.platform,
       pushLandsWhereItFetched: () => this.pushLandsWhereItFetched(root),
     });
   }
@@ -293,6 +295,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
     push: ListFilePush,
   ): Promise<ListPushOutcome> {
     return await pushListFile(root, push, {
+      platform: this.platform,
       pushLandsWhereItFetched: () => this.pushLandsWhereItFetched(root),
     });
   }
@@ -309,7 +312,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
     refs: readonly PrimitiveRef[],
     commit: string,
   ): Promise<string[] | null> {
-    return await readWorkingDifferences(root, refs, commit);
+    return await readWorkingDifferences(root, refs, commit, this.platform);
   }
 
   async readAuthoredHere(
@@ -354,7 +357,10 @@ export class HarnessGitAdapter implements HarnessGitPort {
     }
     for (const dir of ["rebase-merge", "rebase-apply"]) {
       const path = await runGitText(root, ["rev-parse", "--git-path", dir]);
-      if (path !== null && (await pathExists(join(root, path)))) {
+      if (
+        path !== null &&
+        (await pathExists(join(root, fromSystem(path, this.platform))))
+      ) {
         return "rebase-in-progress";
       }
     }
@@ -446,13 +452,24 @@ export class HarnessGitAdapter implements HarnessGitPort {
   }
 
   async readMovementTrees(root: string): Promise<HarnessMovementTrees | null> {
-    const remote = await listPrimitivesAt(root, REMOTE_HEAD);
-    const local = await listPrimitivesAt(root, "HEAD");
-    const working = await listWorkingPrimitives(root);
-    if (remote === null || local === null || working === null) {
+    const base = await this.remoteHeadCommit(root);
+    const remote =
+      base === null ? null : await this.released.primitives(root, base);
+    const local = await this.released.primitives(root, "HEAD");
+    const working = await listWorkingPrimitives(
+      root,
+      this.released,
+      this.platform,
+    );
+    if (
+      base === null ||
+      remote === null ||
+      local === null ||
+      working === null
+    ) {
       return null;
     }
-    const promote = await readProposalRefs(root, REMOTE_HEAD);
+    const promote = await readProposalRefs(root, this.released, base);
     const hashesOf = (objects: HarnessObject[], type: HarnessPrimitiveType) =>
       Object.fromEntries(
         objects
@@ -468,11 +485,33 @@ export class HarnessGitAdapter implements HarnessGitPort {
     return { skill: typed("skill"), prompt: typed("prompt") };
   }
 
-  readListProposal(
+  async readWorkingSkillTrees(
+    root: string,
+  ): Promise<HarnessSkillTree[] | null> {
+    const working = await listWorkingPrimitives(
+      root,
+      this.released,
+      this.platform,
+    );
+    return working === null ? null : skillTreesOf(working);
+  }
+
+  async readSkillTreeFiles(
+    root: string,
+    treeHash: string,
+  ): Promise<SkillTree | null> {
+    const files = await this.released.treeFiles(root, treeHash);
+    return files === null ? null : skillTree(Object.entries(files));
+  }
+
+  async readListProposal(
     root: string,
     subject: ListSubject,
   ): Promise<ListProposalRefs | null> {
-    return readListProposal(root, subject, REMOTE_HEAD);
+    const base = await this.remoteHeadCommit(root);
+    return base === null
+      ? null
+      : readListProposal(root, this.released, subject, base);
   }
 
   // Takes the exact commit, never `origin/HEAD`: a concurrent fetch can re-point
@@ -494,53 +533,50 @@ export class HarnessGitAdapter implements HarnessGitPort {
     return runGitText(root, ["rev-parse", "HEAD"]);
   }
 
-  readPrimitives = listPrimitivesAt;
-
-  async readRootFiles(root: string, ref: string): Promise<string[] | null> {
-    const listing = await this.readRawOutput(root, [
-      "ls-tree",
-      UNQUOTED_NAMES,
-      ref,
-    ]);
-    return listing === null
-      ? null
-      : listing.split("\0").flatMap((line) => {
-          const [meta = "", name] = line.split("\t");
-          return name !== undefined && meta.split(" ")[1] === "blob"
-            ? [name]
-            : [];
-        });
+  readPrimitives(root: string, ref: string): Promise<HarnessObject[] | null> {
+    return this.released.primitives(root, ref);
   }
 
-  async readFileAt(
+  readRootFiles(root: string, ref: string): Promise<string[] | null> {
+    return this.released.rootFiles(root, ref);
+  }
+
+  readFileAt(
     root: string,
     ref: string,
     path: string,
     maxBytes: number,
   ): Promise<FileAtRef | null> {
-    const listing = await this.readRawOutput(root, [
-      "ls-tree",
-      UNQUOTED_NAMES,
-      "-l",
-      ref,
-      "--",
-      path,
-    ]);
-    if (listing === null) return null;
-    const [meta = "", name] = listing.split("\0")[0]?.split("\t") ?? [];
-    const [, type, hash, size] = meta.split(/\s+/);
-    if (name !== path || type !== "blob" || hash === undefined) {
-      return { kind: "absent" };
-    }
-    if (Number(size) > maxBytes) return { kind: "too-large" };
-    const text = await this.readRawOutput(root, ["cat-file", "blob", hash]);
-    return text === null ? null : { kind: "text", text };
+    return this.released.fileAt(root, ref, path, maxBytes);
+  }
+
+  async readListHash(
+    root: string,
+    ref: string,
+    subject: ListSubject,
+  ): Promise<{ hash: string | null } | null> {
+    const read = await this.released.object(root, ref, subject);
+    return read === null ? null : { hash: read.object?.hash ?? null };
   }
 
   readAuthors = readAuthors;
-  readListHash = readListHash;
   readStagedDifference = readStagedDifference;
-  writePrimitiveInto = writePrimitiveInto;
+
+  writePrimitiveInto(
+    root: string,
+    ref: PrimitiveRef,
+    commit: string,
+    into: string,
+  ): Promise<"written" | "missing" | "failed"> {
+    return writePrimitiveInto(
+      root,
+      ref,
+      commit,
+      into,
+      this.released,
+      this.platform,
+    );
+  }
 
   async readOrigin(root: string): Promise<GitOrigin | null> {
     const url = await readConfiguredGitOriginUrl(root);
@@ -577,45 +613,37 @@ export class HarnessGitAdapter implements HarnessGitPort {
     return this.released.promptTexts(root, `${MAESTRO_TAGS}/${tag}`, names);
   }
 
-  async readSkillTrees(
+  readSkillTrees(
     root: string,
     ref: string,
   ): Promise<HarnessSkillTree[] | null> {
-    const listing = await this.readRawOutput(root, [
-      "ls-tree",
-      UNQUOTED_NAMES,
-      `${ref}:${HARNESS_SKILLS_DIR}`,
-    ]);
-    if (listing === null) {
-      // Tells an unresolvable ref from one with no skills directory. `^{tree}`:
-      // a caller may pass a bare tree hash (#580).
-      const resolves = await this.readRawOutput(root, [
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        `${ref}^{tree}`,
-      ]);
-      return resolves === null ? null : [];
-    }
-
-    return parseSkillTreeListing(listing);
+    return this.released.skillTrees(root, ref);
   }
 
-  async readSkillManifests(
+  readSkillManifests(
     root: string,
     ref: string,
     names: string[],
   ): Promise<Record<string, string | null>> {
-    const manifests = await Promise.all(
-      names.map(async (name) => [
-        name,
-        await this.readRawOutput(root, [
-          "show",
-          `${ref}:${harnessSkillSubpath(name)}/SKILL.md`,
-        ]),
-      ]),
-    );
-    return Object.fromEntries(manifests);
+    return this.released.skillManifests(root, ref, names);
+  }
+
+  private async objectHashAt(
+    root: string,
+    commit: string,
+    ref: PrimitiveRef,
+  ): Promise<string | null> {
+    const read = await this.released.object(root, commit, ref);
+    return read?.object?.hash ?? null;
+  }
+
+  private remoteHeadCommit(root: string): Promise<string | null> {
+    return runGitText(root, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${REMOTE_HEAD}^{commit}`,
+    ]);
   }
 
   private async readRawOutput(

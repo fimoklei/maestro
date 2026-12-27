@@ -10,6 +10,7 @@ import {
   type DeployTarget,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sandboxHomeEnv } from "../../scripts/lib/sandbox-home-env.mjs";
 
 const exists = async (path: string): Promise<boolean> => {
   try {
@@ -25,9 +26,9 @@ describe("DeployedCleanupAdapter — global target", () => {
   const target: DeployTarget = { kind: "global" };
 
   const adapter = () => {
-    const env = { HOME: home } as NodeJS.ProcessEnv;
+    const env = sandboxHomeEnv(home);
     return new DeployedCleanupAdapter({
-      location: new DeployedLocation(env, (path) => path),
+      location: new DeployedLocation(env, (path) => path, process.platform),
     });
   };
 
@@ -99,6 +100,24 @@ describe("DeployedCleanupAdapter — global target", () => {
     expect(await exists(join(home, ".agents/keep/SKILL.md"))).toBe(true);
   });
 
+  it("refuses a name that leaves the skills folder with a Windows separator", async () => {
+    const onWindows = new DeployedCleanupAdapter({
+      location: new DeployedLocation(
+        sandboxHomeEnv(home),
+        (path) => path,
+        "win32",
+      ),
+    });
+
+    await expect(
+      onWindows.removeSkillTargets({
+        target,
+        name: "..\\keep",
+        tools: ["codex"],
+      }),
+    ).rejects.toThrow("single path segment");
+  });
+
   it("removes Claude Code's copy from a CLAUDE_CONFIG_DIR folder outside HOME (#1796)", async () => {
     const outside = await mkdtemp(join(tmpdir(), "maestro-claude-config-"));
     try {
@@ -107,8 +126,9 @@ describe("DeployedCleanupAdapter — global target", () => {
       await writeDeployed(".claude/skills/tdd/SKILL.md", "old claude\n");
       const moved = new DeployedCleanupAdapter({
         location: new DeployedLocation(
-          { HOME: home, CLAUDE_CONFIG_DIR: outside },
+          { ...sandboxHomeEnv(home), CLAUDE_CONFIG_DIR: outside },
           (path) => path,
+          process.platform,
         ),
       });
 

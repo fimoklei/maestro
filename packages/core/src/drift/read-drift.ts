@@ -171,7 +171,7 @@ export class ReadDrift {
     if (raw === null) {
       return [];
     }
-    const parsed = parseLockfile(raw);
+    const parsed = parseLockfile(raw, this.deps.location.platform);
     return parsed.ok ? parsed.entries : [];
   }
 }

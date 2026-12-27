@@ -7,14 +7,22 @@ const CONFIG_PATH = "/home/me/.maestro/config.json";
 describe("ConfigStore", () => {
   it("reads a missing config as an empty registry", async () => {
     const fs = new InMemoryFileSystem();
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await expect(store.read()).resolves.toEqual({ repos: [] });
   });
 
   it("round-trips a written registry through read", async () => {
     const fs = new InMemoryFileSystem();
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await store.write({ repos: [{ path: "/Users/me/project" }] });
 
@@ -26,7 +34,11 @@ describe("ConfigStore", () => {
   it("resolves a lazily-provided config path on each access", async () => {
     const fs = new InMemoryFileSystem();
     let path = "/home/me/.maestro/config.json";
-    const store = new ConfigStore({ fs, configPath: () => path });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => path,
+    });
 
     await store.write({ repos: [{ path: "/Users/me/project" }] });
     path = "/sandbox/.maestro/config.json";
@@ -38,7 +50,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: "{ not json" },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await expect(store.read()).rejects.toThrow("is not valid JSON.");
   });
@@ -47,7 +63,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: "not-an-array" }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await expect(store.read()).rejects.toThrow(
       "does not match the expected shape.",
@@ -75,6 +95,7 @@ describe("ConfigStore", () => {
           }),
         },
       }),
+      platform: "linux",
       configPath: () => CONFIG_PATH,
     }).read();
 
@@ -102,7 +123,11 @@ describe("ConfigStore", () => {
         }),
       },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await expect(store.read()).resolves.toEqual({ repos: [] });
   });
@@ -116,7 +141,11 @@ describe("ConfigStore", () => {
         }),
       },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await expect(store.read()).resolves.toEqual({
       repos: [{ path: "/Users/me/project" }],
@@ -125,7 +154,11 @@ describe("ConfigStore", () => {
 
   it("lets one update finish before the next reads, so neither is lost", async () => {
     const fs = new InMemoryFileSystem();
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     await Promise.all([
       store.update((config) => ({
@@ -144,7 +177,11 @@ describe("ConfigStore", () => {
 
   it("skips the write when an update decides there is nothing to change", async () => {
     const fs = new InMemoryFileSystem();
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.write({ repos: [{ path: "/Users/me/project" }] });
 
     const refused = await store.update(() => ({ result: "refused" as const }));
@@ -159,7 +196,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: [] }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.read();
 
     await fs.writeFile(
@@ -178,7 +219,11 @@ describe("ConfigStore", () => {
         [CONFIG_PATH]: JSON.stringify({ repos: [{ path: "/Users/me/a" }] }),
       },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.read();
     const readFile = vi.spyOn(fs, "readFile");
 
@@ -192,7 +237,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: [] }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.read();
 
     await fs.writeFile(CONFIG_PATH, "{ not json");
@@ -204,7 +253,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: [] }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.read();
 
     await store.update((config) => ({
@@ -221,7 +274,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: [] }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
 
     (await store.read()).repos.push({ path: "/Users/me/stray" });
 
@@ -232,7 +289,11 @@ describe("ConfigStore", () => {
     const fs = new InMemoryFileSystem({
       files: { [CONFIG_PATH]: JSON.stringify({ repos: [] }) },
     });
-    const store = new ConfigStore({ fs, configPath: () => CONFIG_PATH });
+    const store = new ConfigStore({
+      fs,
+      platform: "linux",
+      configPath: () => CONFIG_PATH,
+    });
     await store.read();
 
     (await store.read()).repos.push({ path: "/Users/me/stray" });
@@ -243,6 +304,7 @@ describe("ConfigStore", () => {
   it("runs the next update after one that rejects", async () => {
     const store = new ConfigStore({
       fs: new InMemoryFileSystem(),
+      platform: "linux",
       configPath: () => CONFIG_PATH,
     });
 
@@ -253,5 +315,68 @@ describe("ConfigStore", () => {
     ).rejects.toThrow("refused");
 
     await expect(store.update(() => ({ result: "ran" }))).resolves.toBe("ran");
+  });
+
+  describe("a config stored on Windows with backslashes", () => {
+    const stored = {
+      repos: [
+        { path: "C:\\Users\\me\\project" },
+        { path: "C:/Users/me/project" },
+        { path: "C:\\Users\\me\\other" },
+      ],
+      inventoryPath: "C:\\Users\\me\\harness",
+      harnessFreshness: {
+        root: "C:\\Users\\me\\harness",
+        outcome: "fetched",
+        lastFetchedAt: "2026-11-24T10:00:00.000Z",
+      },
+      targetOperations: [
+        {
+          ...operation(["claude"]),
+          key: "C:\\Users\\me\\project",
+          target: { kind: "repo", repoPath: "C:\\Users\\me\\project" },
+        },
+        {
+          ...operation(["claude"]),
+          key: "global",
+          target: { kind: "global" },
+        },
+      ],
+      categories: { note: "a\\b" },
+    };
+    const readOn = (platform: NodeJS.Platform) =>
+      new ConfigStore({
+        fs: new InMemoryFileSystem({
+          files: { [CONFIG_PATH]: JSON.stringify(stored) },
+        }),
+        platform,
+        configPath: () => CONFIG_PATH,
+      }).read();
+
+    it("reads every path with forward slashes and each repository once", async () => {
+      await expect(readOn("win32")).resolves.toEqual({
+        repos: [{ path: "C:/Users/me/project" }, { path: "C:/Users/me/other" }],
+        inventoryPath: "C:/Users/me/harness",
+        harnessFreshness: {
+          ...stored.harnessFreshness,
+          root: "C:/Users/me/harness",
+        },
+        targetOperations: [
+          {
+            ...operation(["claude"]),
+            key: "C:/Users/me/project",
+            target: { kind: "repo", repoPath: "C:/Users/me/project" },
+          },
+          stored.targetOperations[1],
+        ],
+        categories: { note: "a\\b" },
+      });
+    });
+
+    it("keeps a backslash in a folder name on macOS", async () => {
+      expect((await readOn("darwin")).inventoryPath).toBe(
+        "C:\\Users\\me\\harness",
+      );
+    });
   });
 });

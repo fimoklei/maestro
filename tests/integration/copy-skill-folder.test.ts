@@ -15,7 +15,6 @@ import {
 } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import {
   CopySkillFolder,
@@ -23,6 +22,9 @@ import {
   NodeCopyTreeFs,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { join } from "../../packages/core/src/filesystem/path-form";
+import { realForm } from "../helpers/real-form";
+import { needs } from "../helpers/system-lacks";
 
 const run = promisify(execFile);
 
@@ -38,7 +40,7 @@ describe("CopySkillFolder", () => {
       replaceExisting?: boolean;
     } = {},
   ): Promise<CopySkillFolderResult> =>
-    new CopySkillFolder({ fs: new NodeCopyTreeFs() }).copy({
+    new CopySkillFolder({ fs: new NodeCopyTreeFs(process.platform) }).copy({
       source: overrides.source ?? source,
       destinationParent,
       name: overrides.name ?? "imported",
@@ -62,7 +64,7 @@ describe("CopySkillFolder", () => {
     );
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "maestro-copy-"));
+    root = await realForm(await mkdtemp(join(tmpdir(), "maestro-copy-")));
     source = join(root, "source");
     destinationParent = join(root, "harness");
     await mkdir(source, { recursive: true });
@@ -79,11 +81,9 @@ describe("CopySkillFolder", () => {
   };
 
   describe("a source it accepts", () => {
-    it("copies nested content with file contents and executable bits intact", async () => {
+    it("copies nested content with file contents intact", async () => {
       await write("SKILL.md", "# skill\n");
       await write("nested/deep/notes.md", "deep\n");
-      const script = await write("bin/run.sh", "#!/bin/sh\necho hi\n");
-      await chmod(script, 0o755);
 
       const result = await copy();
 
@@ -94,12 +94,22 @@ describe("CopySkillFolder", () => {
       expect(
         await readFile(join(destination(), "nested/deep/notes.md"), "utf8"),
       ).toBe("deep\n");
-      const copied = await lstat(join(destination(), "bin/run.sh"));
-      expect(copied.mode & 0o111).not.toBe(0);
-      expect((await lstat(join(destination(), "SKILL.md"))).mode & 0o111).toBe(
-        0,
-      );
       expect(await readdir(destinationParent)).toEqual(["imported"]);
+    });
+
+    it("gives the copy of an executable file alone the executable bit", async (context) => {
+      needs(context, "executable bits");
+
+      await write("SKILL.md", "# skill\n");
+      const script = await write("bin/run.sh", "#!/bin/sh\necho hi\n");
+      await chmod(script, 0o755);
+
+      expect(await copy()).toMatchObject({ ok: true, path: destination() });
+
+      const modeOf = async (path: string) =>
+        (await lstat(join(destination(), path))).mode & 0o111;
+      expect(await modeOf("bin/run.sh")).not.toBe(0);
+      expect(await modeOf("SKILL.md")).toBe(0);
     });
 
     it("omits .git entries at any depth", async () => {
@@ -110,7 +120,10 @@ describe("CopySkillFolder", () => {
 
       expect(await copy()).toMatchObject({ ok: true, path: destination() });
 
-      expect(await readdir(destination())).toEqual(["SKILL.md", "nested"]);
+      expect((await readdir(destination())).sort()).toEqual([
+        "SKILL.md",
+        "nested",
+      ]);
       expect(await readdir(join(destination(), "nested"))).toEqual(["kept.md"]);
     });
 
@@ -235,7 +248,17 @@ describe("CopySkillFolder", () => {
       await expectNothingWritten();
     });
 
-    it("refuses a link that escapes to a special file without naming its type", async () => {
+    it("refuses a directory link that points at the subfolder it lies in", async () => {
+      await write("nested/deep/SKILL.md", "# skill\n");
+      await symlink(join(source, "nested"), join(source, "nested/deep/up"));
+
+      expect(await copy()).toEqual({ ok: false, error: "unsafe-link" });
+      await expectNothingWritten();
+    });
+
+    it("refuses a link that escapes to a special file without naming its type", async (context) => {
+      needs(context, "named pipes");
+
       await write("SKILL.md", "# skill\n");
       const outsidePipe = join(root, "outside-pipe");
       await run("mkfifo", [outsidePipe]);
@@ -255,7 +278,9 @@ describe("CopySkillFolder", () => {
       await expectNothingWritten();
     });
 
-    it("refuses a FIFO", async () => {
+    it("refuses a FIFO", async (context) => {
+      needs(context, "named pipes");
+
       await write("SKILL.md", "# skill\n");
       await run("mkfifo", [join(source, "pipe")]);
 
@@ -264,7 +289,9 @@ describe("CopySkillFolder", () => {
     });
 
     // Device files take root to create; they reach the same branch as this socket.
-    it("refuses a unix socket", async () => {
+    it("refuses a unix socket", async (context) => {
+      needs(context, "unix sockets");
+
       await write("SKILL.md", "# skill\n");
       const server = createServer();
       await new Promise<void>((resolve) =>
@@ -308,7 +335,7 @@ describe("CopySkillFolder", () => {
     const copyWhileDisturbing = async (
       disturb: () => Promise<void>,
     ): Promise<CopySkillFolderResult> => {
-      const fs = new NodeCopyTreeFs();
+      const fs = new NodeCopyTreeFs(process.platform);
       const original = fs.openFile.bind(fs);
       let disturbed = false;
       fs.openFile = async (path) => {
@@ -373,7 +400,7 @@ describe("CopySkillFolder", () => {
 
     it("fails the whole operation when a folder is replaced before it is copied", async () => {
       await mkdir(join(source, "empty"));
-      const fs = new NodeCopyTreeFs();
+      const fs = new NodeCopyTreeFs(process.platform);
       const original = fs.makeDir.bind(fs);
       let replaced = false;
       fs.makeDir = async (path) => {
@@ -443,7 +470,7 @@ describe("CopySkillFolder", () => {
       await write("SKILL.md", "# skill\n");
 
       const result = await new CopySkillFolder({
-        fs: new NodeCopyTreeFs(),
+        fs: new NodeCopyTreeFs(process.platform),
       }).copy({
         source,
         destinationParent,
@@ -477,7 +504,10 @@ describe("CopySkillFolder", () => {
       const result = await copy({ replaceExisting: true });
 
       expect(result).toEqual({ ok: true, path: destination(), skipped: 1 });
-      expect(await readdir(destination())).toEqual(["SKILL.md", "nested"]);
+      expect((await readdir(destination())).sort()).toEqual([
+        "SKILL.md",
+        "nested",
+      ]);
       expect(await readFile(join(destination(), "SKILL.md"), "utf8")).toBe(
         "# new\n",
       );
@@ -486,7 +516,7 @@ describe("CopySkillFolder", () => {
 
     it("keeps the original folder when finalize refuses the staged copy", async () => {
       const result = await new CopySkillFolder({
-        fs: new NodeCopyTreeFs(),
+        fs: new NodeCopyTreeFs(process.platform),
       }).copy({
         source,
         destinationParent,
@@ -504,7 +534,7 @@ describe("CopySkillFolder", () => {
 
     it("keeps the original folder when the publishing move fails", async () => {
       // Only the second move can fail here.
-      const fs = new NodeCopyTreeFs();
+      const fs = new NodeCopyTreeFs(process.platform);
       const original = fs.movePath.bind(fs);
       let refused = false;
       fs.movePath = async (from, to) => {

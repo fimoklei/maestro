@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { DeployedContentAdapter, GlobalDeployStateReader } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { workingHarnessAt } from "../../packages/core/src/deploy/deployed-content.fake";
 import {
   releasedFile,
   releasedTree,
@@ -55,12 +56,14 @@ function globalWith(
     );
   }
   const reader = new GlobalDeployStateReader({
+    platform: "linux",
     fs: tree.fileSystem(),
     globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
     toolPresence: { detectGlobalTools: async () => ["claude", "codex"] },
     treeRoot: () => HOME,
     content: new DeployedContentAdapter({
       location: {
+        platform: "linux",
         treeRoot: () => HOME,
         lockfilePath: () => LOCKFILE,
         toolRoots: () => DEFAULT_GLOBAL_LAYOUT.roots,
@@ -70,7 +73,7 @@ function globalWith(
         readSkillFilesAtTag: async (tag, name) =>
           releasedTree(tag, name, options.released),
       },
-      workingHarness: async () => HARNESS,
+      workingHarness: workingHarnessAt(HARNESS),
     }),
     releaseTags: async () => ["v2.0.0", "v1.1.0", "v1.0.0"],
   });

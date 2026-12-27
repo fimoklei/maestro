@@ -1,6 +1,6 @@
-import { join } from "node:path";
 import { parseGitOrigin } from "../deploy/git-origin";
-import { isWithinRoot } from "../filesystem/path-containment";
+import { inComparableCase } from "../filesystem/letter-case";
+import { join, relativeInside } from "../filesystem/path-form";
 import type { ConfigStore } from "../registry/config-store";
 import type { FileSystemPort } from "../registry/file-system";
 import {
@@ -38,6 +38,7 @@ export type ConnectInventoryResult =
 
 export class ConnectInventory {
   private readonly fs: FileSystemPort;
+  private readonly platform: NodeJS.Platform;
   private readonly store: ConfigStore;
   private readonly originUrl: (path: string) => Promise<string | null>;
   private readonly defaultBranch: (path: string) => Promise<string | null>;
@@ -50,6 +51,7 @@ export class ConnectInventory {
 
   constructor(deps: {
     fs: FileSystemPort;
+    platform: NodeJS.Platform;
     store: ConfigStore;
     originUrl: (path: string) => Promise<string | null>;
     defaultBranch: (path: string) => Promise<string | null>;
@@ -60,6 +62,7 @@ export class ConnectInventory {
     offers: ScaffoldOffers;
   }) {
     this.fs = deps.fs;
+    this.platform = deps.platform;
     this.store = deps.store;
     this.originUrl = deps.originUrl;
     this.defaultBranch = deps.defaultBranch;
@@ -162,26 +165,41 @@ export class ConnectInventory {
     if (chosen === undefined) {
       return home;
     }
-    const normalized = normalizeRepoPathInput(chosen);
+    const normalized = normalizeRepoPathInput(chosen, this.platform);
     if (
       !normalized.ok ||
-      (!isWithinRoot(normalized.path, home) &&
-        !isWithinRoot(normalized.path, rawHome))
+      (!this.mayBeInside(home, normalized.path) &&
+        !this.mayBeInside(rawHome, normalized.path))
     ) {
       return null;
     }
-    const validated = await validateRepoPath(normalized.path, this.fs);
+    const validated = await validateRepoPath(
+      normalized.path,
+      this.fs,
+      this.platform,
+    );
     if (!validated.ok) {
       return null;
     }
-    return isWithinRoot(validated.path, home) ? validated.path : null;
+    return relativeInside(home, validated.path) === null
+      ? null
+      : validated.path;
+  }
+
+  private mayBeInside(folder: string, typed: string): boolean {
+    return (
+      relativeInside(
+        inComparableCase(folder, this.platform),
+        inComparableCase(typed, this.platform),
+      ) !== null
+    );
   }
 
   private async connectDirectory(
     input: string,
     outcome: ConnectOutcome,
   ): Promise<ConnectInventoryResult> {
-    const validated = await validateRepoPath(input, this.fs);
+    const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
       return { ok: false, error: validated.error };
     }

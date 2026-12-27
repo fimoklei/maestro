@@ -4,14 +4,14 @@ import {
   readdir,
   readFile,
   realpath,
-  rename,
   rm,
   stat,
   writeFile,
 } from "node:fs/promises";
-import { dirname } from "node:path";
 import { hasErrnoCode } from "../filesystem/errno";
+import { fromSystem, parentOf } from "../filesystem/path-form";
 import type { FileStamp, FileSystemPort, RawDirEntry } from "./file-system";
+import { replaceFile } from "./replace-file";
 
 let writeCounter = 0;
 
@@ -27,8 +27,14 @@ async function readdirOrEmpty<T>(op: () => Promise<T[]>): Promise<T[]> {
 }
 
 export class NodeFileSystem implements FileSystemPort {
+  private readonly platform: NodeJS.Platform;
+
+  constructor(platform: NodeJS.Platform) {
+    this.platform = platform;
+  }
+
   async realpath(path: string): Promise<string> {
-    return realpath(path);
+    return fromSystem(await realpath(path), this.platform);
   }
 
   async isDirectory(path: string): Promise<boolean> {
@@ -99,14 +105,19 @@ export class NodeFileSystem implements FileSystemPort {
   }
 
   async writeFile(path: string, contents: string): Promise<void> {
-    await mkdir(dirname(path), { recursive: true });
+    await mkdir(parentOf(path), { recursive: true });
     const tmp = `${path}.tmp-${process.pid}-${writeCounter++}`;
-    await writeFile(tmp, contents, "utf8");
-    await rename(tmp, path);
+    try {
+      await writeFile(tmp, contents, "utf8");
+      await replaceFile(tmp, path, this.platform);
+    } catch (error) {
+      await rm(tmp, { force: true }).catch(() => {});
+      throw error;
+    }
   }
 
   async createNewFile(path: string, contents: string): Promise<boolean> {
-    await mkdir(dirname(path), { recursive: true });
+    await mkdir(parentOf(path), { recursive: true });
     try {
       await writeFile(path, contents, { encoding: "utf8", flag: "wx" });
       return true;

@@ -72,6 +72,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   const readerFor = (root: string) => {
     const harnessGit = new HarnessGitAdapter({
       released: new ReleasedContentReader(),
+      platform: process.platform,
     });
     const freshness = {
       read: async () => FETCHED,

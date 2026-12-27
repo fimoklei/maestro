@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
+import { join, posix, relative, sep } from "node:path";
 
 export function forgetRecordedHashes(lockfilePath, skill) {
   const recorded = new RegExp(`^ {4}\\S+/skills/${skill}/\\S*: sha256:`);
@@ -56,7 +56,8 @@ export function putOlderCopy({
       .filter((entry) => entry.isFile())
       .map((entry) => {
         const path = join(entry.parentPath, entry.name);
-        return [relative(root, path), fileHash(path)];
+        const recorded = relative(root, path).split(sep).join(posix.sep);
+        return [recorded, fileHash(path)];
       }),
   );
   writeFileSync(

@@ -39,6 +39,7 @@ import {
 import { isValidSkillSlug } from "./package-ref";
 import type { PlaceReader } from "./place-reading";
 import { SelectionWritePlan } from "./selection-write-plan";
+import { targetInForm } from "./target-in-form";
 import { union } from "./target-selection";
 import {
   reportWrite,
@@ -183,6 +184,7 @@ const COPY_ERRORS: Record<CopyBlock, DeploySkillError> = {
 export class DeploySkill {
   private readonly deps: {
     inventory: { read(): Promise<InventoryResult> };
+    platform: NodeJS.Platform;
     registry: { isRegistered(path: string): Promise<boolean> };
     apm: Pick<ApmDriverPort, "resolveLatestTag" | "deploySkill">;
     inventoryGit: InventoryGitPort;
@@ -216,10 +218,11 @@ export class DeploySkill {
     if (input.type !== "skill") {
       return { ok: false, error: "unsupported-primitive-type" };
     }
+    const target = targetInForm(input.target, this.deps.platform);
     const sink: RunSink = {};
     const rows = await this.run(
       [input.name],
-      input.target,
+      target,
       { whole: input.confirmedCopyReceipt, each: [] },
       sink,
     );
@@ -230,7 +233,7 @@ export class DeploySkill {
     if (!result.ok) {
       return result;
     }
-    const report = await this.reportOf(input.target, rows, sink);
+    const report = await this.reportOf(target, rows, sink);
     return report === undefined ? result : { ...result, report };
   }
 
@@ -254,22 +257,22 @@ export class DeploySkill {
 
   private async report(
     names: readonly string[],
-    target: DeployTarget,
+    typedTarget: DeployTarget,
     consent: Consent,
   ): Promise<BulkDeployReport> {
-    const input = { names, target };
+    const target = targetInForm(typedTarget, this.deps.platform);
     let rows: BatchDeployResult[];
     const sink: RunSink = {};
     try {
-      rows = await this.run(input.names, input.target, consent, sink);
+      rows = await this.run(names, target, consent, sink);
     } catch {
-      rows = input.names.map((name) => ({
+      rows = names.map((name) => ({
         name,
         result: { ok: false, error: "deploy-not-started" },
       }));
     }
 
-    const report = await this.reportOf(input.target, rows, sink);
+    const report = await this.reportOf(target, rows, sink);
     const deployed: BulkDeployReport["deployed"] = [];
     const attention: BulkAttentionRow[] = [];
     const failures = new Map<string, BulkFailure>();
@@ -311,7 +314,7 @@ export class DeploySkill {
       failures.set(key, line);
     }
     return {
-      target: input.target,
+      target,
       deployed,
       attention,
       failed: [...failures.values()],

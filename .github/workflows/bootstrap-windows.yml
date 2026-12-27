@@ -33,8 +33,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Enable corepack
-        run: corepack enable
+      - name: Install pnpm with the readme's command
+        run: npm install --global pnpm
 
       # No apm on the runner, and the job does not install one: that would make
       # every pull request depend on an external download. What Windows has to

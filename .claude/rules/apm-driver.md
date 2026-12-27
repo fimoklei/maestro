@@ -127,8 +127,9 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 ## Danger
 
 - Never run a bare `apm uninstall -g`; always name the package.
-- Never point a spike `-g` command at the real home; sandbox `HOME` always,
-  with `GITHUB_TOKEN=$(gh auth token)` and `GITHUB_APM_PAT` set.
+- Never point a spike `-g` command at the real home; sandbox `HOME` and
+  `USERPROFILE` always, with `GITHUB_TOKEN=$(gh auth token)` and
+  `GITHUB_APM_PAT` set.
 - Run `apm compile` only with `--validate` or `--dry-run`. Plain `compile`
   overwrites `AGENTS.md`/`CLAUDE.md` in `$PWD`; `--user-scope` overwrites
   `~/.claude/CLAUDE.md`.

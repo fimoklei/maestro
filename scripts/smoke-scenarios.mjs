@@ -2,7 +2,6 @@
 // the cockpit's own API and real apm, then read back and checked.
 import { execFileSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -10,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, posix, sep } from "node:path";
 import {
   buildFixtureHarness,
   FIXTURE_ORIGIN,
@@ -22,6 +21,7 @@ import {
   pushUnreleasedChange,
   releasesUpTo,
 } from "./fixture-harness.mjs";
+import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
 import { seedToolPresence } from "./seed-sandbox.mjs";
 import { CLOSED_BY_OTHER } from "./smoke-closed-by-other.mjs";
 import { readCockpit, readGlobalCockpit } from "./smoke-cockpit-reading.mjs";
@@ -38,6 +38,11 @@ import {
   HARNESS_CATEGORIES_SUMMARY,
   releaseHarnessCategories,
 } from "./smoke-harness-categories.mjs";
+import {
+  EMPTY_HARNESS_SCENARIO,
+  harnessEmptyMismatch,
+  refuseBesideEmptyHarness,
+} from "./smoke-harness-empty.mjs";
 import { NO_TOOLS_SCENARIO, seedNoTools } from "./smoke-no-tools.mjs";
 import { OWN_PROPOSAL } from "./smoke-own-proposal.mjs";
 import {
@@ -45,8 +50,10 @@ import {
   releaseMirrorProblem,
   unprefixedHashes,
 } from "./smoke-release-mirror.mjs";
+import { whileUnwritable } from "./smoke-unwritable.mjs";
 
 export {
+  harnessEmptyMismatch,
   readCockpit,
   readGlobalCockpit,
   releaseMirrorProblem,
@@ -264,10 +271,14 @@ const UNRELEASED = "code-review";
 const PROMPT_CATEGORY = { prompt: "plan-feature", category: "Planning" };
 // Leaves the Harness unreachable until the next `pnpm smoke` run.
 const OFFLINE_SCENARIO = "harness-offline";
-const EMPTY_HARNESS_SCENARIO = "harness-empty";
 // Port 1 refuses every connection, so git reports "Failed to connect".
 const UNREACHABLE_ORIGIN = "http://127.0.0.1:1/";
 const PULL_REQUEST_SCENARIOS = [CLOSED_BY_OTHER, OWN_PROPOSAL];
+const FILLS_THE_HARNESS = [
+  "edits-in-harness",
+  HARNESS_SCENARIO,
+  ...PULL_REQUEST_SCENARIOS.map(({ name }) => name),
+];
 
 /** Every scenario `--scenario` seeds, with one line saying what it seeds. */
 export const SCENARIO_CATALOG = [
@@ -319,6 +330,7 @@ export function parseScenarioArg(argv) {
         `unknown scenario "${name}"; valid: ${SCENARIO_NAMES.join(", ")}, or all`,
       );
   }
+  refuseBesideEmptyHarness(names, FILLS_THE_HARNESS);
   return [...new Set(names)];
 }
 
@@ -415,19 +427,6 @@ export function harnessMismatch({ releaseState, stages }) {
     : `scenario "${HARNESS_SCENARIO}": ${problems.join("; ")}`;
 }
 
-export function harnessEmptyMismatch({ stages }) {
-  const problems = Object.entries(stages).flatMap(([name, stage]) => {
-    if (stage.outcome !== "read") return [`${name} read as "${stage.outcome}"`];
-    const count = stage.rows.length;
-    return count === 0
-      ? []
-      : [`${name} with ${count} ${count === 1 ? "row" : "rows"}`];
-  });
-  return problems.length === 0
-    ? null
-    : `scenario "${EMPTY_HARNESS_SCENARIO}": expected every stage empty, got ${problems.join("; ")}`;
-}
-
 /** Null when the Harness read found its remote unreachable. */
 export function harnessOfflineMismatch({ freshness }) {
   return freshness?.outcome === "offline"
@@ -448,8 +447,10 @@ export function scenarioPaths(sandboxDir) {
   };
 }
 
+const asCockpitPath = (path) => path.split(sep).join(posix.sep);
+
 function makeWritable(dir) {
-  if (existsSync(dir))
+  if (process.platform !== "win32" && existsSync(dir))
     execFileSync("chmod", ["-R", "u+w", dir], { stdio: "ignore" });
 }
 
@@ -458,8 +459,9 @@ function makeWritable(dir) {
 // run shows.
 async function wipe(api, paths) {
   const { repos } = await api.get("/api/registry/repos");
+  const scenarioRepos = asCockpitPath(paths.repos);
   for (const { path } of repos ?? []) {
-    if (path.startsWith(paths.repos))
+    if (path.startsWith(scenarioRepos))
       await api.del("/api/registry/repos", { path });
   }
   const configPath = join(paths.sandboxDir, "config.json");
@@ -467,7 +469,7 @@ async function wipe(api, paths) {
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     if (Array.isArray(config.targetOperations)) {
       config.targetOperations = config.targetOperations.filter(
-        (record) => !record.key.startsWith(paths.repos),
+        (record) => !record.key.startsWith(scenarioRepos),
       );
       writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
     }
@@ -518,7 +520,7 @@ function seedingSteps(api, paths) {
   const token = githubToken();
   const apmEnv = {
     ...process.env,
-    HOME: paths.home,
+    ...sandboxHomeEnv(paths.home),
     ...fixtureRedirectEnv(paths.bare, process.env),
     ...(token ? { GITHUB_TOKEN: token } : {}),
   };
@@ -563,14 +565,7 @@ function seedingSteps(api, paths) {
           `the update of ${repo} was expected to stop half-way but finished`,
         );
     },
-    async whileUnwritable(dir, act) {
-      chmodSync(dir, 0o555);
-      try {
-        await act();
-      } finally {
-        chmodSync(dir, 0o755);
-      }
-    },
+    whileUnwritable,
     installSkillDependency(repo, skill, release) {
       execFileSync(
         "apm",
@@ -665,7 +660,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   const scenarios = SCENARIOS.filter((scenario) =>
     names.includes(scenario.name),
   );
-  const repoOf = (scenario) => join(paths.repos, scenario.name);
+  const repoOf = (scenario) => asCockpitPath(join(paths.repos, scenario.name));
   for (const scenario of scenarios) {
     mkdirSync(repoOf(scenario), { recursive: true });
     execFileSync("git", ["init", "-q", repoOf(scenario)]);
@@ -687,10 +682,16 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   await refreshAndCheckMirror(api, paths, commits, V2);
   for (const scenario of scenarios)
     await scenario.atV2?.(steps, repoOf(scenario));
+  const problems = [];
+  if (names.includes(EMPTY_HARNESS_SCENARIO)) {
+    const mismatch = harnessEmptyMismatch(
+      await api.post("/api/harness/refresh", {}),
+    );
+    if (mismatch !== null) problems.push(mismatch);
+  }
   for (const scenario of scenarios)
     await scenario.afterAllDeploys?.(steps, repoOf(scenario));
 
-  const problems = [];
   for (const scenario of scenarios) {
     const repo = repoOf(scenario);
     const unprefixed = hashProblem(
@@ -734,12 +735,6 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
       home: paths.home,
       keptRepos: scenarios.map(repoOf),
     });
-    if (mismatch !== null) problems.push(mismatch);
-  }
-  if (names.includes(EMPTY_HARNESS_SCENARIO)) {
-    const mismatch = harnessEmptyMismatch(
-      await api.post("/api/harness/refresh", {}),
-    );
     if (mismatch !== null) problems.push(mismatch);
   }
   // Last, so no deploy reading is taken against the changed Harness.

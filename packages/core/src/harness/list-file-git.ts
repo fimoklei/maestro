@@ -1,6 +1,6 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "../filesystem/path-form";
+import { makeTempDir } from "../filesystem/temp-dir";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGit, runGitProcess, runGitText } from "../git/run-git-text";
 import { classifyFetchFailure } from "./classify-fetch-failure";
@@ -29,7 +29,10 @@ const parentsOf = async (
 export async function pushListFile(
   root: string,
   { subject, text, defaultTip, message }: ListFilePush,
-  deps: { pushLandsWhereItFetched: () => Promise<boolean> },
+  deps: {
+    platform: NodeJS.Platform;
+    pushLandsWhereItFetched: () => Promise<boolean>;
+  },
 ): Promise<ListPushOutcome> {
   if (!(await deps.pushLandsWhereItFetched())) {
     return "push-elsewhere";
@@ -46,7 +49,7 @@ export async function pushListFile(
     `${fetchedRef}^{commit}`,
   ]);
 
-  const indexDir = await mkdtemp(join(tmpdir(), "maestro-harness-list-"));
+  const indexDir = await makeTempDir("maestro-harness-list-", deps.platform);
   let commit: string;
   try {
     const file = join(indexDir, "file");

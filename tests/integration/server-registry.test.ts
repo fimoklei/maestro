@@ -1,13 +1,8 @@
-import {
-  mkdir,
-  realpath as nodeRealpath,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeApp } from "../helpers/node-app";
+import { realForm } from "../helpers/real-form";
 import { makeRepoDir } from "../helpers/repo-dir";
 
 describe("registry HTTP routes", () => {
@@ -34,7 +29,7 @@ describe("registry HTTP routes", () => {
 
   it("POST registers a valid directory and GET then lists it", async () => {
     const app = makeApp();
-    const real = await nodeRealpath(dir);
+    const real = await realForm(dir);
 
     const post = await app.request("/api/registry/repos", {
       method: "POST",
@@ -58,7 +53,7 @@ describe("registry HTTP routes", () => {
     for (const path of [gone, plain]) {
       expect((await postPath(app, path)).status).toBe(201);
     }
-    const goneReal = await nodeRealpath(gone);
+    const goneReal = await realForm(gone);
     await rm(gone, { recursive: true, force: true });
     await rm(join(plain, ".git"), { recursive: true, force: true });
 
@@ -67,7 +62,7 @@ describe("registry HTTP routes", () => {
     expect(await res.json()).toEqual({
       repos: [
         { path: goneReal, status: "folder-missing" },
-        { path: await nodeRealpath(plain), status: "not-a-git-repo" },
+        { path: await realForm(plain), status: "not-a-git-repo" },
       ],
     });
     await rm(plain, { recursive: true, force: true });
@@ -99,11 +94,28 @@ describe("registry HTTP routes", () => {
     expect(again.status).toBe(400);
     expect(await again.json()).toEqual({ error: "already-registered" });
     expect(await listedPaths(app)).toEqual([
-      await nodeRealpath(dir),
-      await nodeRealpath(second),
+      await realForm(dir),
+      await realForm(second),
     ]);
     await rm(second, { recursive: true, force: true });
   });
+
+  it.runIf(process.platform === "win32")(
+    "registers a repository typed in another letter case on Windows once",
+    async () => {
+      const app = makeApp();
+      const typed = [dir.toUpperCase(), dir.toLowerCase()];
+
+      const answers = [];
+      for (const path of typed) {
+        answers.push((await postPath(app, path)).status);
+      }
+
+      expect(answers).toEqual([201, 400]);
+      expect(await listedPaths(app)).toEqual([await realForm(dir)]);
+      expect(await realForm(dir)).toMatch(/^[A-Z]:\/.*\/maestro-server-/);
+    },
+  );
 
   it("refuses a folder that is not a Git repository and writes nothing", async () => {
     const app = makeApp();
@@ -130,7 +142,7 @@ describe("registry HTTP routes", () => {
 
     const ok = await checkPath(app, dir);
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ path: await nodeRealpath(dir) });
+    expect(await ok.json()).toEqual({ path: await realForm(dir) });
 
     const refused = await checkPath(app, join(dir, "does-not-exist"));
     expect(refused.status).toBe(400);
@@ -171,7 +183,7 @@ describe("registry HTTP routes", () => {
     // Proves the route reads the persisted config, not in-process state.
     expect((await postPath(makeApp(), dir)).status).toBe(201);
 
-    expect(await listedPaths(makeApp())).toEqual([await nodeRealpath(dir)]);
+    expect(await listedPaths(makeApp())).toEqual([await realForm(dir)]);
   });
 
   it("rejects a relative path with its own 400 code", async () => {

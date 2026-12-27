@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,12 @@ import { removeGitTempTree } from "../helpers/git-fixture";
 const fixtureDir = fileURLToPath(
   new URL("../fixtures/fixture-harness", import.meta.url),
 );
+
+const COMMITS = {
+  "v1.0.0": "7cbccb26064d250a8f124fb91a203187a2f9cd02",
+  "v1.1.0": "6a721883b5199c2878cef1b422e0965ea5e9f381",
+  "v2.0.0": "868741f17cfa88f024861a5df004862cb531a594",
+};
 
 const tags = (bare: string) =>
   execFileSync(
@@ -45,6 +51,35 @@ describe("the scenarios' fixture Harness", () => {
 
     expect(Object.keys(first)).toEqual(FIXTURE_RELEASES);
     expect(second).toEqual(first);
+  });
+
+  it("builds the commits every system gives", () => {
+    expect(
+      buildFixtureHarness({ fixtureDir, workDir: join(root, "work") }),
+    ).toEqual(COMMITS);
+  });
+
+  it("builds the same commits under a developer's own git settings", async () => {
+    const home = join(root, "home");
+    const settings = join(home, ".config", "git");
+    await mkdir(settings, { recursive: true });
+    await writeFile(
+      join(home, ".gitconfig"),
+      "[commit]\n\tgpgSign = true\n[core]\n\tautocrlf = true\n\thooksPath = missing\n[i18n]\n\tcommitEncoding = latin1\n",
+    );
+    await writeFile(join(settings, "ignore"), "prompts/\n");
+    await writeFile(
+      join(settings, "attributes"),
+      "*.md working-tree-encoding=UTF-16\n",
+    );
+    vi.stubEnv("GIT_CONFIG_COUNT", undefined);
+    vi.stubEnv("GIT_CONFIG_GLOBAL", undefined);
+    vi.stubEnv("XDG_CONFIG_HOME", undefined);
+    vi.stubEnv("HOME", home);
+
+    expect(
+      buildFixtureHarness({ fixtureDir, workDir: join(root, "work") }),
+    ).toEqual(COMMITS);
   });
 
   it("publishes only the releases up to the one asked for", () => {

@@ -80,8 +80,39 @@ describe("checkPrerequisites", () => {
     const [nodeGap, pnpmGap, apmGap] = result.gaps;
     expect(nodeGap?.fix).toContain("https://nodejs.org/");
     expect(nodeGap?.fix).toContain("v22.1.0");
-    expect(pnpmGap?.fix).toBe("Run `corepack enable`");
+    expect(pnpmGap?.fix).toBe("Run `npm install --global pnpm`");
     expect(apmGap?.fix).toBe("Run `curl -sSL https://aka.ms/apm-unix | sh`");
+  });
+
+  const pnpmGapsFor = (banner: string) =>
+    checkPrerequisites({
+      nodeVersion: "v24.1.0",
+      requiredMajor: 24,
+      platform: "darwin",
+      apmRange,
+      run: stubRun([
+        { name: "pnpm", banner },
+        {
+          name: "apm",
+          banner: "Agent Package Manager (APM) CLI version 0.39.1",
+        },
+      ]),
+    }).gaps;
+
+  it.each(["8.15.9", "9.15.9"])(
+    "refuses pnpm %s, which ignores packageManager, and names the version found",
+    (version) => {
+      expect(pnpmGapsFor(version)).toEqual([
+        {
+          tool: "pnpm",
+          fix: `Run \`npm install --global pnpm\` (found ${version})`,
+        },
+      ]);
+    },
+  );
+
+  it.each(["10.0.0", "11.29.0", "12.31.0"])("accepts pnpm %s", (version) => {
+    expect(pnpmGapsFor(version)).toEqual([]);
   });
 
   it.each([
@@ -158,14 +189,14 @@ describe("formatGaps", () => {
         tool: "Node",
         fix: "Install Node 24 or newer from https://nodejs.org/ (found v22.1.0)",
       },
-      { tool: "pnpm", fix: "Run `corepack enable`" },
+      { tool: "pnpm", fix: "Run `npm install --global pnpm`" },
     ]);
 
     expect(text).toBe(
       [
         "[bootstrap] cannot start — fix these first:",
         "  - Node: Install Node 24 or newer from https://nodejs.org/ (found v22.1.0)",
-        "  - pnpm: Run `corepack enable`",
+        "  - pnpm: Run `npm install --global pnpm`",
       ].join("\n"),
     );
   });

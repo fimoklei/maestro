@@ -28,6 +28,7 @@ import { ReadDrift } from "./drift/read-drift";
 import { ReusedOutdated } from "./drift/reused-outdated";
 import { CopySkillFolder } from "./filesystem/copy-skill-folder";
 import type { CopyTreeFsPort } from "./filesystem/copy-tree-fs";
+import { fromSystem } from "./filesystem/path-form";
 import { ChooseFolder } from "./folder-chooser/choose-folder";
 import type { FolderChooserPort } from "./folder-chooser/folder-chooser-port";
 import type { GitHubPage } from "./git/github-page";
@@ -75,6 +76,7 @@ import type { ToolPresencePort } from "./tools/tool-presence-port";
 
 export type UseCasePorts = {
   env: NodeJS.ProcessEnv;
+  platform: NodeJS.Platform;
   home: () => string;
   lenientRealpath: (path: string) => string;
   fs: FileSystemPort;
@@ -114,20 +116,24 @@ const OUTDATED_MAX_AGE_MS = 30_000;
 const VIEWER_READ_MAX_AGE_MS = 30_000;
 
 export function composeUseCases(ports: UseCasePorts) {
-  const { env, fs, git } = ports;
+  const { env, platform, fs, git } = ports;
+  const homeRoot = () => fromSystem(ports.home(), platform);
   const harnessGit = git.harness;
   const { copyTree: copyTreeFs, toolPresence, deployedCleanup } = ports;
   const store = new ConfigStore({
+    platform,
     fs,
-    configPath: () => resolveMaestroConfigPath(env),
+    configPath: () => resolveMaestroConfigPath(env, platform),
   });
   const registry = new Registry({
+    platform,
     fs,
     store,
-    resolveCentralInventoryPath: (config) => resolveInventoryPath(config, env),
+    resolveCentralInventoryPath: (config) =>
+      resolveInventoryPath(config, env, platform),
   });
   const inventoryPath = async () =>
-    resolveInventoryPath(await store.read(), env);
+    resolveInventoryPath(await store.read(), env, platform);
   const inventory = new InventoryReader({
     fs,
     resolvePath: inventoryPath,
@@ -145,7 +151,11 @@ export function composeUseCases(ports: UseCasePorts) {
     return await fs.realpath(path).catch(() => undefined);
   };
   const inventoryGit = git.inventory(harnessRoot);
-  const deployedLocation = new DeployedLocation(env, ports.lenientRealpath);
+  const deployedLocation = new DeployedLocation(
+    env,
+    ports.lenientRealpath,
+    platform,
+  );
   const globalLayout = () => deployedLocation.globalLayout();
   const canonicalPath = (path: string) => fs.realpath(path);
   // Every use case drives apm through this one, so each write drops its answer.
@@ -164,7 +174,7 @@ export function composeUseCases(ports: UseCasePorts) {
   const releaseAwareContent = new DeployedContentAdapter({
     location: deployedLocation,
     inventoryGit,
-    workingHarness: harnessRoot,
+    workingHarness: { resolveRoot: harnessRoot, git: harnessGit },
     fs: copyTreeFs,
   });
   const deployedContent = new DeployedContentAdapter({
@@ -185,6 +195,7 @@ export function composeUseCases(ports: UseCasePorts) {
     now: () => new Date(),
   });
   const deployState = new GlobalDeployStateReader({
+    platform,
     fs,
     toolPresence,
     treeRoot: () => deployedLocation.treeRoot({ kind: "global" }),
@@ -256,10 +267,12 @@ export function composeUseCases(ports: UseCasePorts) {
     setAside: new CopySetAside({
       fs: copyTreeFs,
       location: deployedLocation,
+      content: releaseAwareContent,
       readBack: outcomes,
     }),
   });
   const deploy = new DeploySkill({
+    platform,
     outcomes,
     inventory,
     registry,
@@ -279,6 +292,7 @@ export function composeUseCases(ports: UseCasePorts) {
     locks: apmWriteLocks,
   });
   const remove = new RemoveDeployedSkill({
+    platform,
     registry,
     deployedRef: new DeployedRefAdapter({ fs, location: deployedLocation }),
     copyGuard,
@@ -292,6 +306,7 @@ export function composeUseCases(ports: UseCasePorts) {
     harnessOrigin,
   });
   const retryOperation = new RetryTargetOperation({
+    platform,
     outcomes,
     registry,
     selection,
@@ -311,6 +326,7 @@ export function composeUseCases(ports: UseCasePorts) {
   });
   const scaffoldOffers = new ScaffoldOffers();
   const connect = new ConnectInventory({
+    platform,
     fs,
     store,
     offers: scaffoldOffers,
@@ -318,14 +334,15 @@ export function composeUseCases(ports: UseCasePorts) {
     defaultBranch: git.defaultBranch,
     isRepositoryRoot: git.isRepositoryRoot,
     probeHead: git.probeHead,
-    homeRoot: ports.home,
+    homeRoot,
     clone: git.clone,
   });
 
   const importSkill = new ImportSkill({
     resolveRoot: harnessRoot,
     fs,
-    homeRoot: ports.home,
+    homeRoot,
+    platform,
     copy: new CopySkillFolder({ fs: copyTreeFs }),
     facts: copyTreeFs,
     git: harnessGit,
@@ -359,7 +376,7 @@ export function composeUseCases(ports: UseCasePorts) {
     categories: new Categories({
       store,
       harness: categoryHarness,
-      configPath: () => resolveMaestroConfigPath(env),
+      configPath: () => resolveMaestroConfigPath(env, platform),
       held: heldItemsFrom({ git: harnessGit, fs }),
       git: harnessGit,
     }),
@@ -377,6 +394,7 @@ export function composeUseCases(ports: UseCasePorts) {
     harness,
     // Shares the lock Delete takes, as Import local edits does.
     importSkills: new ImportSkills({
+      platform,
       resolveRoot: harnessRoot,
       fs,
       importSkill,
@@ -390,15 +408,16 @@ export function composeUseCases(ports: UseCasePorts) {
     }),
     // Measured by Deploy-state's own reader; shares the lock Delete and Restore take.
     importLocalEdits: new ImportLocalEdits({
+      platform,
       registry,
       deployState,
       content: releaseAwareContent,
       tree: {
         listRawEntries: (path) => fs.listRawEntries(path),
-        readFile: (path) => fs.readFile(path),
         describe: (path) => copyTreeFs.describe(path),
+        openFollowingLinks: (path) => copyTreeFs.openFollowingLinks(path),
       },
-      globalRoot: () => resolveApmGlobalRoot(env),
+      globalRoot: () => resolveApmGlobalRoot(env, platform),
       home: () => deployedLocation.treeRoot({ kind: "global" }),
       globalLayout,
       importSkill,
@@ -501,6 +520,7 @@ export function composeUseCases(ports: UseCasePorts) {
     }),
     connect,
     scaffold: new ScaffoldHarness({
+      platform,
       fs,
       git: git.scaffold,
       // Own lock, keyed on the repository being scaffolded: two scaffolds of
@@ -511,14 +531,16 @@ export function composeUseCases(ports: UseCasePorts) {
       connect: (path) => connect.connect(path),
     }),
     folderChooser: new ChooseFolder({
+      platform,
       chooser: ports.folderChooser,
       fs,
-      homeRoot: ports.home,
+      homeRoot,
     }),
     deployState,
     deploy,
     remove,
     update: new UpdateTarget({
+      platform,
       registry,
       git: harnessGit,
       resolveRoot: harnessRoot,
@@ -534,6 +556,6 @@ export function composeUseCases(ports: UseCasePorts) {
     }),
     retryOperation,
     drift,
-    resolveGlobalRoot: () => resolveApmGlobalRoot(env),
+    resolveGlobalRoot: () => resolveApmGlobalRoot(env, platform),
   };
 }

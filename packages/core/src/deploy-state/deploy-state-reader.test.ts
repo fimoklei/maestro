@@ -50,7 +50,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: lockfile(typedEntry("skills/tdd", "hybrid")) },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -69,7 +69,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: lockfile(typedEntry("skills/tdd", "invalid")) },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -88,7 +88,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: lockfile(skillEntry("v0.5.0", "skills/tdd")) },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -106,7 +106,7 @@ describe("DeployStateReader", () => {
         ),
       },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     const result = await reader.read(REPO);
 
@@ -124,7 +124,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: TWO_TOOL_LOCKFILE },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -135,7 +135,7 @@ describe("DeployStateReader", () => {
 
   it("shows an empty list when the repo has no lockfile", async () => {
     const fs = new InMemoryFileSystem();
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -151,7 +151,7 @@ describe("DeployStateReader", () => {
           "lockfile_version: '1'\napm_version: 0.16.0\ndependencies: []\n",
       },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -164,7 +164,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: "dependencies: [unterminated\n" },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: false,
@@ -176,7 +176,7 @@ describe("DeployStateReader", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: "dependencies: not-a-list\n" },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: false,
@@ -192,7 +192,7 @@ describe("DeployStateReader", () => {
         [LOCKFILE]: lockfile(hookEntry + skillEntry("v0.5.0", "skills/tdd")),
       },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     const result = await reader.read(REPO);
 
@@ -217,7 +217,7 @@ describe("DeployStateReader", () => {
         [LOCKFILE]: lockfile(localEntry + skillEntry("v0.5.0", "skills/tdd")),
       },
     });
-    const reader = new DeployStateReader({ fs });
+    const reader = new DeployStateReader({ platform: "linux", fs });
 
     await expect(reader.read(REPO)).resolves.toEqual({
       ok: true,
@@ -257,6 +257,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(twoToolEntry("v0.5.0", "tdd")) },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -277,6 +279,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(twoToolEntry("v0.5.0", "tdd")) },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -299,6 +303,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: lockfile(entry) },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -320,6 +326,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -339,6 +347,7 @@ describe("GlobalDeployStateReader.readGlobal", () => {
     const build = () =>
       // @ts-expect-error
       new GlobalDeployStateReader({
+        platform: "linux",
         fs: new InMemoryFileSystem(),
         globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       });
@@ -349,6 +358,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
   it("returns every folder empty when there is no lockfile", async () => {
     const fs = new InMemoryFileSystem();
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -368,6 +379,8 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       files: { [GLOBAL_LOCKFILE]: "dependencies: not-a-list\n" },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -422,7 +435,9 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
 
-    await expect(new DeployStateReader({ fs }).read(REPO)).resolves.toEqual({
+    await expect(
+      new DeployStateReader({ platform: "linux", fs }).read(REPO),
+    ).resolves.toEqual({
       ok: true,
       primitives: [
         { type: "skill", name: "tdd", version: "v0.3.2" },
@@ -443,7 +458,9 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(result).toEqual({
       ok: true,
@@ -464,7 +481,9 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(result).toEqual({
       ok: true,
@@ -482,7 +501,9 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(result).toMatchObject({ ok: true });
     expect(
@@ -505,6 +526,7 @@ describe("DeployStateReader on a root-package target", () => {
     });
     const seen: string[][] = [];
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       releaseHead: {
         read: async (input) => {
@@ -547,6 +569,7 @@ describe("DeployStateReader on a root-package target", () => {
     });
     const seen: string[][] = [];
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       releaseHead: {
         read: async (input) => {
@@ -579,6 +602,7 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       harnessOrigin: HARNESS_ORIGIN,
       releaseHead: {
@@ -618,6 +642,7 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: copiesIn((name) =>
         name === "tdd"
@@ -648,6 +673,7 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: copiesIn({ claude: "clean", codex: "hand-made" }).content,
     });
@@ -675,6 +701,7 @@ describe("DeployStateReader on a root-package target", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: copiesIn({ claude: "unverifiable", codex: "unverifiable" })
         .content,
@@ -704,6 +731,7 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -730,9 +758,11 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () =>
         resolveGlobalLayout({
+          platform: "linux",
           env: { CLAUDE_CONFIG_DIR: "/work/claude" },
           home: "/home",
           apmCwd: "/home/.maestro/.apm-scratch",
@@ -762,6 +792,7 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -799,6 +830,7 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -834,6 +866,7 @@ describe("GlobalDeployStateReader on a root-package target", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -877,6 +910,7 @@ describe("DeployStateReader copy chips", () => {
     }
     const disk = tree.fileSystem();
     const reader = new DeployStateReader({
+      platform: "linux",
       fs: {
         ...disk,
         readFile: (path) => {
@@ -886,6 +920,7 @@ describe("DeployStateReader copy chips", () => {
       },
       content: new DeployedContentAdapter({
         location: {
+          platform: "linux",
           treeRoot: () => REPO,
           lockfilePath: () => LOCKFILE,
           toolRoots: () => REPO_TOOL_ROOTS,
@@ -922,6 +957,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: editedTdd.content,
     });
@@ -942,10 +978,11 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: {
         classify: () => Promise.reject(new Error("copy unreadable")),
-        harnessHolds: async () => false,
+        heldInHarness: async () => new Set<string>(),
       },
     });
 
@@ -968,6 +1005,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: released.content,
       releaseHead: latestIs("v0.4.1"),
@@ -992,6 +1030,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: released.content,
       releaseHead: latestIs(null),
@@ -1016,6 +1055,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       content: released.content,
       releaseHead: latestIs("v0.4.2"),
@@ -1043,6 +1083,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -1078,6 +1119,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -1108,6 +1150,7 @@ describe("DeployStateReader copy chips", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -1195,7 +1238,11 @@ describe("DeployStateReader on a target pinned per skill", () => {
         ),
       },
     });
-    const reader = new DeployStateReader({ fs, harnessOrigin: HARNESS_ORIGIN });
+    const reader = new DeployStateReader({
+      platform: "linux",
+      fs,
+      harnessOrigin: HARNESS_ORIGIN,
+    });
 
     const result = await reader.read(REPO);
 
@@ -1213,7 +1260,11 @@ describe("DeployStateReader on a target pinned per skill", () => {
     const fs = new InMemoryFileSystem({
       files: { [LOCKFILE]: lockfile(foreign) },
     });
-    const reader = new DeployStateReader({ fs, harnessOrigin: HARNESS_ORIGIN });
+    const reader = new DeployStateReader({
+      platform: "linux",
+      fs,
+      harnessOrigin: HARNESS_ORIGIN,
+    });
 
     const result = await reader.read(REPO);
 
@@ -1231,6 +1282,7 @@ describe("DeployStateReader on a target pinned per skill", () => {
       files: { [LOCKFILE]: lockfile(pinnedEntry("tdd", "v0.3.1")) },
     });
     const reader = new DeployStateReader({
+      platform: "linux",
       fs,
       harnessOrigin: () => Promise.reject(new Error("git unavailable")),
     });
@@ -1251,7 +1303,9 @@ describe("DeployStateReader on a target pinned per skill", () => {
       files: { [LOCKFILE]: lockfile(pinnedEntry("tdd", "v0.3.1")) },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(
       "pinnedPerSkill" in result ? result.pinnedPerSkill : undefined,
@@ -1269,7 +1323,9 @@ describe("DeployStateReader on a record holding extra files", () => {
       },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(result).toMatchObject({ ok: true, extraFiles: 1 });
   });
@@ -1283,7 +1339,9 @@ describe("DeployStateReader on a record holding extra files", () => {
       },
     });
 
-    const result = await new DeployStateReader({ fs }).read(REPO);
+    const result = await new DeployStateReader({ platform: "linux", fs }).read(
+      REPO,
+    );
 
     expect(
       "extraFiles" in result ? result.extraFiles : undefined,
@@ -1302,6 +1360,7 @@ describe("GlobalDeployStateReader on a target pinned per skill", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -1330,6 +1389,7 @@ describe("GlobalDeployStateReader on a target pinned per skill", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude", "codex"]),
@@ -1352,6 +1412,7 @@ describe("DeployStateReader on a target with an unfinished operation", () => {
 
   const readerWith = (operations: DeployStateExtras["operations"]) =>
     new DeployStateReader({
+      platform: "linux",
       fs: new InMemoryFileSystem({
         files: {
           [LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
@@ -1369,6 +1430,7 @@ describe("DeployStateReader on a target with an unfinished operation", () => {
 
   it("offers the retry on a target a first deploy left with no lockfile", async () => {
     const reader = new DeployStateReader({
+      platform: "linux",
       fs: new InMemoryFileSystem({ files: {} }),
       operations: { pending: async () => pending },
     });
@@ -1381,6 +1443,8 @@ describe("DeployStateReader on a target with an unfinished operation", () => {
 
   it("offers the retry on Global when a first deploy left no lockfile", async () => {
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
+      treeRoot: () => "/home",
       fs: new InMemoryFileSystem(),
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),
@@ -1418,6 +1482,7 @@ describe("DeployStateReader on a repository's GitHub page", () => {
     files: Record<string, string> = {},
   ) =>
     new DeployStateReader({
+      platform: "linux",
       fs: new InMemoryFileSystem({ files }),
       githubPage,
     });
@@ -1465,7 +1530,7 @@ describe("DeployStateReader on the Harness's GitHub pages", () => {
   const read = (
     fs: InMemoryFileSystem,
     harnessPage: DeployStateExtras["harnessPage"],
-  ) => new DeployStateReader({ fs, harnessPage }).read(REPO);
+  ) => new DeployStateReader({ platform: "linux", fs, harnessPage }).read(REPO);
 
   it("links each selected skill to its folder, and the release to its page", async () => {
     const result = await read(repoAt("v0.3.2"), async () => ({
@@ -1488,6 +1553,7 @@ describe("DeployStateReader on the Harness's GitHub pages", () => {
 
   it("links the latest release to its page beside the current one", async () => {
     const result = await new DeployStateReader({
+      platform: "linux",
       fs: repoAt("v0.3.2"),
       harnessPage: async () => ({ kind: "link", url: HARNESS }),
       releaseHead: latestIs("v0.3.4"),
@@ -1614,6 +1680,7 @@ describe("DeployStateReader on the Harness's GitHub pages", () => {
 
   it("links a Global per-skill dependency the same way", async () => {
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs: new InMemoryFileSystem({
         files: { [GLOBAL_LOCKFILE]: lockfile(legacyAt("v0.2.0")) },
       }),
@@ -1643,6 +1710,7 @@ describe("DeployStateReader on the Harness's GitHub pages", () => {
       },
     });
     const reader = new GlobalDeployStateReader({
+      platform: "linux",
       fs,
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: fakePresence(["claude"]),

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CategoryList } from "@maestro/core";
 import type { QueryClient } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ import {
 } from "./registry/repositories-test-helpers";
 import { SkillsPanel } from "./skills/skills-panel";
 import { SkillsView } from "./skills/skills-view";
+import { sourceFileNames } from "./source-file-names";
 import {
   fakeTimeouts,
   focusByKeyboard,
@@ -781,7 +782,7 @@ async function expectOneStatusCard(card: StatusCard) {
 
 const SRC = import.meta.dirname;
 
-const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+const sources = sourceFileNames(SRC)
   .filter(
     (file) => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file),
   )

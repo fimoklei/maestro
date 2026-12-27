@@ -66,7 +66,10 @@ and zoom the change touches, and each state you could not reach.
 - In smoke, `gh` reads reach GitHub and its pull-request writes stop in
   the sandbox (`scripts/smoke-gh.mjs`), so a proposal opens no pull
   request.
-- Smoke's git pushes land in a local copy: press a write that pushes.
+- Smoke's git pushes land in a local copy, with and without `--scenario`:
+  press a write that pushes. The connected Harness reads that copy too, taken
+  from GitHub when `pnpm smoke` started. A push to any other repository
+  outside the sandbox is refused, and the cockpit shows it as failed.
 
 ## Drive the browser
 

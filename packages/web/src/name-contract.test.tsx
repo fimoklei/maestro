@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
 import { DeletionDialog } from "./harness/deletion-dialog";
 import { ReleaseDialog } from "./harness/release-dialog";
+import { sourceFileNames } from "./source-file-names";
 
 // A name inside a visible sentence is set apart from the words around it, so
 // every template that interpolates a name is either a `phrase` or listed here
@@ -199,7 +200,7 @@ function skipTemplate(text: string, open: number): number {
 const withoutLiterals = (expr: string) =>
   expr.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "");
 
-const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+const sources = sourceFileNames(SRC)
   .filter(
     (file) =>
       /\.tsx?$/.test(file) &&

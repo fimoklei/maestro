@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { sourceFileNames } from "./source-file-names";
 
 // Proves one module names a target: a caller that shortens a path itself can
 // shorten it without the other registered repositories (#1476).
@@ -23,10 +24,11 @@ const HARNESS_CALLERS = [
 const NAMES_HARNESS_NAME = /\bharnessName\b/;
 const HARNESS_NAME_OWNERS = [
   "shell/target-name.ts",
+  "shell/target-name.test.ts",
   "target-name-contract.test.ts",
 ];
 
-const sources = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+const sources = sourceFileNames(SRC)
   .filter((file) => /\.tsx?$/.test(file))
   .map((file) => ({ file, text: readFileSync(join(SRC, file), "utf8") }));
 

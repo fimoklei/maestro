@@ -1,3 +1,5 @@
+import { segmentsOf } from "../filesystem/path-form";
+
 const OPERATING_SYSTEM_FILE_PATTERNS = [
   ".DS_Store",
   "._*",
@@ -23,7 +25,7 @@ const isNonContentName = (name: string): boolean =>
   isOperatingSystemFile(name);
 
 export const isSkillContent = (path: string): boolean =>
-  !path.split("/").some(isNonContentName);
+  !segmentsOf(path).some(isNonContentName);
 
 const builtByTheRule: unique symbol = Symbol("SkillTree");
 
@@ -58,6 +60,38 @@ export function compareSkillTrees(
   }
   return "same";
 }
+
+export function filesEqualOnlyInLf(
+  copy: SkillTree,
+  held: SkillTree,
+  heldInLf: SkillTree,
+): ReadonlyMap<string, string> | null {
+  if (copy.files.size !== held.files.size) {
+    return null;
+  }
+  const onlyInLf = new Map<string, string>();
+  for (const [path, hash] of copy.files) {
+    if (held.files.get(path) === hash) {
+      continue;
+    }
+    if (heldInLf.files.get(path) !== hash) {
+      return null;
+    }
+    onlyInLf.set(path, hash);
+  }
+  return onlyInLf;
+}
+
+export const sameApartFromCrlf = (
+  held: SkillTree,
+  copy: SkillTree,
+  copyInLf: SkillTree,
+): boolean => filesEqualOnlyInLf(held, copy, copyInLf) !== null;
+
+export const containsFiles = (
+  tree: SkillTree,
+  files: ReadonlyMap<string, string>,
+): boolean => [...files].every(([path, hash]) => tree.files.get(path) === hash);
 
 export const fileCount = (tree: SkillTree): number => tree.files.size;
 
