@@ -1,13 +1,15 @@
-import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
+import { gh, ghJson, REPO, readGitHub } from "./lib/github.mjs";
 import { shaped } from "./lib/shape.mjs";
-import { mainState, readGitHub } from "./main-state.mjs";
+import { MORE_NAMES, mainState } from "./main-state.mjs";
 
-const REPO = "repos/{owner}/{repo}";
 const BOT = "github-actions[bot]";
 const PAGE = 100;
+const RESTART_DAYS = 30;
+const MAX_ATTEMPTS = 50;
+const DAY = 24 * 60 * 60 * 1000;
 const TITLE = "Tests fail on main";
 const LABELS = ["bug", "needs-triage"];
 const MARKER = "<!-- maestro:full-suite-alert -->";
@@ -84,9 +86,7 @@ const systemSection = (state, body, system) => {
     `## ${SYSTEMS[system]}`,
     headline(state[system]),
     ...(now.length > 0 ? [now.join("\n")] : []),
-    ...(state[system].namesLeftOut
-      ? ["There may be more: GitHub names at most 10 per job."]
-      : []),
+    ...(state[system].namesLeftOut ? [MORE_NAMES] : []),
     ...(now.length > 0 ? [causeLine(state[system])] : []),
     ...(before.length > 0
       ? ["Failed before, not named in the last result:", before.join("\n")]
@@ -208,17 +208,40 @@ const report = async (write, issue, step, operator) => {
   await write("PATCH", path, { title: TITLE, body: step.body });
 };
 
-export async function watch(github, { operator, startAgain }) {
-  const state = await mainState(github.read);
+const Run = z.object({
+  run_attempt: z.int().positive(),
+  created_at: z.iso.datetime(),
+});
+
+const mayStartAgain = async (read, run, { scheduled, now }) => {
+  const { run_attempt, created_at } = shaped(
+    Run,
+    await read(`${REPO}/actions/runs/${run}`),
+    "workflow run",
+  );
+  if (
+    run_attempt >= MAX_ATTEMPTS ||
+    now - Date.parse(created_at) >= RESTART_DAYS * DAY
+  ) {
+    console.log(
+      `main watch: run ${run} stays unknown: GitHub starts no run again after ${RESTART_DAYS} days or ${MAX_ATTEMPTS} attempts`,
+    );
+    return false;
+  }
+  return scheduled || run_attempt === 1;
+};
+
+export async function watch(github, { operator, scheduled, now }) {
   const issue = await lastReport(github);
+  const state = await mainState(github.read);
   const step = issueStep(state, issue);
   console.log(`main watch: issue: ${step.step}`);
   await report(github.write, issue, step, operator);
-  if (!startAgain) return;
   const runs = new Set(Object.values(state).map(({ restart }) => restart));
   runs.delete(null);
   const refused = [];
   for (const run of runs) {
+    if (!(await mayStartAgain(github.read, run, { scheduled, now }))) continue;
     console.log(`main watch: starting run ${run} again`);
     try {
       await github.write(
@@ -245,27 +268,18 @@ const ClosedBy = z.object({
   ),
 });
 
-const gh = (args, input) =>
-  execFileSync("gh", args, {
-    encoding: "utf8",
-    input,
-    stdio: ["pipe", "pipe", "inherit"],
-  });
-
 const realGitHub = {
   read: readGitHub,
   closingPulls: async (issue) =>
     shaped(
       ClosedBy,
-      JSON.parse(
-        gh([
-          "issue",
-          "view",
-          String(issue),
-          "--json",
-          "closedByPullRequestsReferences",
-        ]),
-      ),
+      ghJson([
+        "issue",
+        "view",
+        String(issue),
+        "--json",
+        "closedByPullRequestsReferences",
+      ]),
       "closing pull requests",
     ).closedByPullRequestsReferences.map(({ number }) => number),
   write: async (method, path, body) => {
@@ -285,6 +299,7 @@ const required = (name) => {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   await watch(realGitHub, {
     operator: required("OPERATOR"),
-    startAgain: required("START_AGAIN") === "true",
+    scheduled: required("SCHEDULED") === "true",
+    now: Date.now(),
   });
 }

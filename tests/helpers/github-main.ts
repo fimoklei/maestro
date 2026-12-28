@@ -4,6 +4,7 @@ type Part = {
   conclusion: string | null;
   steps: Step[];
   titles?: string[];
+  ranInAttempt?: number;
 };
 
 export const passed: Part = {
@@ -22,6 +23,11 @@ export const failedTest = (...titles: string[]): Part => ({
     { name: "Test", conclusion: "failure" },
   ],
   titles,
+});
+export const copiedFromAttempt = (attempt: number, part: Part): Part => ({
+  ...part,
+  titles: [],
+  ranInAttempt: attempt,
 });
 export const noMachine: Part = {
   status: "completed",
@@ -100,22 +106,25 @@ export function githubMain({
       name,
       status: part.status,
       conclusion: part.conclusion,
+      started_at: day(id + (part.ranInAttempt ?? attempt) / 60),
       steps: part.steps,
     }));
+  const runAnswer = ({ id, commit, attempts, hour }: Run) => {
+    const parts = Object.values(attempts.at(-1) ?? {});
+    const open = parts.some(({ status }) => status !== "completed");
+    return {
+      id,
+      head_sha: commit,
+      run_attempt: attempts.length,
+      status: open ? "in_progress" : "completed",
+      created_at: day(hour),
+    };
+  };
   const listedRuns = (file: string | undefined) =>
     runs
       .filter(({ workflow }) => workflow === file)
-      .map(({ id, commit, attempts, hour }) => {
-        const parts = Object.values(attempts.at(-1) ?? {});
-        const open = parts.some(({ status }) => status !== "completed");
-        return {
-          id,
-          head_sha: commit,
-          run_attempt: attempts.length,
-          status: open ? "in_progress" : "completed",
-          created_at: day(hour),
-        };
-      });
+      .sort((a, b) => b.hour - a.hour)
+      .map(runAnswer);
   const annotations = (id: number) => {
     const [runId, attempt, index] = [
       Math.floor(id / 10_000),
@@ -145,6 +154,10 @@ export function githubMain({
       const all = listedJobs(Number(jobs[1]), Number(jobs[2]));
       return { total_count: all.length, jobs: page(all, query) };
     }
+    const single = runs.find(({ id }) =>
+      url.pathname.endsWith(`/actions/runs/${id}`),
+    );
+    if (single) return runAnswer(single);
     if (notes) return page(annotations(Number(notes[1])), query);
     if (since) {
       const base = commits.indexOf(since[1] ?? "");

@@ -28,9 +28,7 @@ describe("the main-watch workflow", () => {
       /actions\/checkout@.+\n {8}with:\n {10}ref: main\n {10}persist-credentials: false\n/,
     );
     expect(workflow).not.toMatch(/download-artifact|secrets\./);
-    expect(workflow.match(/github\.event\.[\w.]+/g)).toEqual([
-      "github.event.workflow_run.run_attempt",
-    ]);
+    expect(workflow).not.toContain("github.event.");
   });
 
   it("may write issues and start runs again, and nothing else", () => {
@@ -47,10 +45,9 @@ describe("the main-watch workflow", () => {
     );
   });
 
-  it("starts a run again at once after its first attempt, and after that only on the schedule", () => {
+  it("tells the script only whether the schedule started it, so a newer pass can replace a waiting one", () => {
     expect(job).toContain(
-      "START_AGAIN: $" +
-        "{{ github.event_name == 'schedule' || github.event.workflow_run.run_attempt == 1 }}\n",
+      "SCHEDULED: $" + "{{ github.event_name == 'schedule' }}\n",
     );
     expect(job).toMatch(/run: node scripts\/main-watch\.mjs\n$/);
   });

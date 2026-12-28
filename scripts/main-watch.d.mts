@@ -23,5 +23,5 @@ export function watch(
     closingPulls: (issue: number) => Promise<number[]>;
     write: (method: string, path: string, body: object) => Promise<void>;
   },
-  options: { operator: string; startAgain: boolean },
+  options: { operator: string; scheduled: boolean; now: number },
 ): Promise<void>;

@@ -432,6 +432,46 @@ b0: pullRequests(headRefName: $b0, states: [OPEN, CLOSED, MERGED], first: 100) {
 - 121 branches in three calls of up to 50 answered in 0.9 s; GitHub's node
   limit allows 50 aliases × (100 requests × 20 reviewers).
 
+## 8. Actions runs (measured 2026-12-28, `gh` 2.108.0, #2356)
+
+Read by `scripts/main-state.mjs` and `scripts/main-watch.mjs`.
+
+**A failed step keeps 10 failure annotations.** Job 161785877238 failed 12
+tests; its log has 13 `##[error]` lines, the exit code included. GitHub kept 10
+annotations, all of them tests. A job with fewer failures also keeps the
+untitled `Process completed with exit code 1.` No job with two failed steps was
+measured.
+
+```sh
+gh api "repos/fimoklei/maestro/check-runs/161785877238/annotations?per_page=100" --jq length   # 10
+gh api --allow-escape-sequences repos/fimoklei/maestro/actions/jobs/161785877238/logs | grep -ac '##\[error\]'   # 13
+```
+
+**A new attempt copies the jobs that did not run again**, under a new id and
+without their annotations. The copy keeps `name`, `steps`, `conclusion` and
+`started_at`. In run 52081846913 only `macos` ran again:
+
+```sh
+gh api "repos/fimoklei/maestro/actions/runs/52081846913/attempts/1/jobs?per_page=100" --jq '.jobs[]|[.id,.name,.started_at]|@tsv'
+gh api "repos/fimoklei/maestro/actions/runs/52081846913/attempts/2/jobs?per_page=100" --jq '.jobs[]|[.id,.name,.started_at]|@tsv'
+gh api repos/fimoklei/maestro/check-runs/161040250925/annotations --jq length   # attempt 1: 2
+gh api repos/fimoklei/maestro/check-runs/161045595363/annotations --jq length   # attempt 2: 0
+```
+
+**A list of runs with a `branch` filter stops at 1000.** Page 10 of 100 gives
+`total_count` 2500 and 100 runs; page 11 gives `total_count` 0 and no runs, so
+only the first page's count shows that runs are missing.
+
+```sh
+gh api "repos/home-assistant/core/actions/workflows/ci.yaml/runs?branch=dev&per_page=100&page=11" --jq '[.total_count,(.workflow_runs|length)]'   # [0,0]
+```
+
+**Starting a run again: documented, not observed**, because it needs a write.
+GitHub allows it up to 30 days after the first attempt and at most 50 times.
+Past 50 it gives a failed check suite with an annotation. The docs name no
+status or message for a refusal, so the watcher reads the run's age and attempt
+and does not ask GitHub past a limit.
+
 ## Commands, for re-running
 
 ```sh
@@ -486,5 +526,7 @@ gh pr list --repo nonexistent-host.invalid/some/project --state all --json numbe
 - [`gh` environment variables](https://cli.github.com/manual/gh_help_environment) — `GH_TOKEN`, `GITHUB_TOKEN`, `GH_HOST`, `GH_CONFIG_DIR`, `GH_PROMPT_DISABLED`, `NO_COLOR`, `CLICOLOR`, `GH_DEBUG`.
 - [GitHub REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) — 5,000/hour for a personal access token; 403 or 429 with `x-ratelimit-remaining: 0`.
 - [Troubleshooting the REST API](https://docs.github.com/en/rest/overview/troubleshooting-the-rest-api) — *"GitHub uses a `404 Not Found` response instead of a `403 Forbidden` response to avoid confirming the existence of private repositories."*
+- [Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) and the [50 reruns changelog](https://github.blog/changelog/2026-04-10-actions-workflows-are-limited-to-50-reruns/) — the two limits of §8.
+- [List workflow runs](https://docs.github.com/en/rest/actions/workflow-runs) — up to 1,000 results per filtered search.
 - Repo code read for this note: `packages/core/src/harness/classify-movement.ts`, `promote-branch.ts`, `classify-fetch-failure.ts`, `read-harness-state.ts`, `harness-git.ts`, `packages/core/src/tools/tool-presence-port.ts`.
 - Repo rules and decisions: `.claude/rules/architecture.md`, `.claude/rules/security.md`, ADR-0011, ADR-0014, ADR-0018, ADR-0019, ADR-0021.

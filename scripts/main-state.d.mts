@@ -14,4 +14,7 @@ export function mainState(
   read: (path: string) => Promise<unknown>,
 ): Promise<MainState>;
 
-export function answer(state: MainState): { text: string; exitCode: 0 | 1 };
+export function textAndExitCode(state: MainState): {
+  text: string;
+  exitCode: 0 | 1;
+};

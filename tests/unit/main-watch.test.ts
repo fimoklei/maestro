@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { watch } from "../../scripts/main-watch.mjs";
 import {
   failedTest,
@@ -84,7 +84,11 @@ function repository(
   };
 }
 
-const options = { operator: "fimoklei", startAgain: true };
+const options = {
+  operator: "fimoklei",
+  scheduled: true,
+  now: Date.parse("2026-12-28T00:00:00Z"),
+};
 const brokenMac = {
   runs: [
     run(1, "c1", { macos: passed }),
@@ -181,6 +185,41 @@ describe("watch", () => {
     expect(issues).toHaveLength(2);
   });
 
+  it("opens no second issue when the fix merges while it reads GitHub", async () => {
+    const issues: Issue[] = [];
+    await watch(repository(brokenMac, issues).github, options);
+    const before = repository(brokenMac, issues).github;
+    const after = repository(
+      {
+        ...brokenMac,
+        commits: ["c1", "c2", "c3"],
+        pulls: [...brokenMac.pulls, { number: 13, commit: "c3" }],
+      },
+      issues,
+    ).github;
+    const isIssues = (path: string) => path.includes("/issues?");
+    let first: string | undefined;
+
+    await watch(
+      {
+        ...after,
+        read: async (path) => {
+          first ??= path;
+          if (isIssues(path) === isIssues(first)) return before.read(path);
+          Object.assign(issues[0] ?? {}, {
+            state: "closed",
+            closed_at: "2026-12-27T12:00:00Z",
+            closedBy: [13],
+          });
+          return after.read(path);
+        },
+      },
+      options,
+    );
+
+    expect(issues).toHaveLength(1);
+  });
+
   it("starts the newest unknown run again once, and opens no issue for it", async () => {
     const { github, issues, restarted } = repository({
       runs: [
@@ -235,16 +274,69 @@ describe("watch", () => {
     expect(restarted).toEqual([2]);
   });
 
-  it("starts nothing again when it was not asked to", async () => {
+  it.each([
+    ["a first attempt at once", 1, false, [1]],
+    ["a later attempt not at once", 2, false, []],
+    ["a later attempt on the schedule", 2, true, [1]],
+    ["the 49th attempt", 49, true, [1]],
+  ])("starts again %s", async (_, attempts, scheduled, expected) => {
+    const { github, restarted } = repository({
+      runs: [
+        run(
+          1,
+          "c1",
+          ...Array.from({ length: attempts }, () => ({ macos: noMachine })),
+        ),
+      ],
+      commits: ["c1"],
+    });
+
+    await watch(github, { ...options, scheduled });
+
+    expect(restarted).toEqual(expected);
+  });
+
+  it("starts a run again until it is 30 days old", async () => {
     const { github, restarted } = repository({
       runs: [run(1, "c1", { macos: noMachine })],
       commits: ["c1"],
     });
 
-    await watch(github, { ...options, startAgain: false });
+    await watch(github, {
+      ...options,
+      now: Date.parse("2027-01-26T00:59:59Z"),
+    });
 
-    expect(restarted).toEqual([]);
+    expect(restarted).toEqual([1]);
   });
+
+  it.each([
+    ["is 30 days old", 1, "2027-01-26T01:00:00Z"],
+    ["had its 50 attempts", 50, "2026-12-28T00:00:00Z"],
+  ])(
+    "only logs that a run stays unknown when it %s",
+    async (_, attempts, now) => {
+      const log = vi.spyOn(console, "log");
+      onTestFinished(() => log.mockRestore());
+      const { github, restarted } = repository({
+        runs: [
+          run(
+            1,
+            "c1",
+            ...Array.from({ length: attempts }, () => ({ macos: noMachine })),
+          ),
+        ],
+        commits: ["c1"],
+      });
+
+      await watch(github, { ...options, now: Date.parse(now) });
+
+      expect(restarted).toEqual([]);
+      expect(log).toHaveBeenCalledWith(
+        "main watch: run 1 stays unknown: GitHub starts no run again after 30 days or 50 attempts",
+      );
+    },
+  );
 
   it.each([
     ["the runs", "/runs?"],

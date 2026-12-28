@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { answer, mainState } from "../../scripts/main-state.mjs";
+import { mainState, textAndExitCode } from "../../scripts/main-state.mjs";
 import {
+  copiedFromAttempt,
   failedInstall,
   failedTest,
   githubMain,
@@ -185,6 +186,79 @@ describe("mainState", () => {
     );
 
     expect(macos).toMatchObject({ state: "broken", judged: "c1" });
+  });
+
+  describe("when GitHub does not serve every run", () => {
+    const servingOnly = (
+      pages: number,
+      main: Parameters<typeof githubMain>[0],
+    ) => {
+      const github = githubMain(main);
+      return async (asked: string) => {
+        const { pathname, searchParams } = new URL(
+          asked,
+          "https://github.test/",
+        );
+        return pathname.endsWith("/runs") &&
+          Number(searchParams.get("page")) > pages
+          ? { total_count: 0, workflow_runs: [] }
+          : github(asked);
+      };
+    };
+    const unknownRuns = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        run(index + 2, "c2", { "windows (web 1/3)": passed, macos: noMachine }),
+      );
+
+    it("answers when the runs it did serve hold the answer", async () => {
+      const { macos } = await mainState(
+        servingOnly(1, {
+          runs: [
+            run(1, "c1", { macos: failedTest("an old test") }),
+            ...unknownRuns(120),
+            run(122, "c3", { macos: passed }),
+            run(123, "c4", { macos: failedTest(LINT_TEST) }),
+          ],
+          commits: ["c1", "c2", "c3", "c4"],
+          pulls: [{ number: 14, commit: "c4" }],
+        }),
+      );
+
+      expect(macos).toMatchObject({
+        state: "broken",
+        judged: "c4",
+        suspects: [14],
+      });
+    });
+
+    it.each([
+      ["a page is missing", 1, 120],
+      ["the runs go past the 1000 it serves", 10, 1100],
+    ])("gives no state when %s before a result", async (_, pages, count) => {
+      await expect(
+        mainState(
+          servingOnly(pages, {
+            runs: [run(1, "c1", { macos: passed }), ...unknownRuns(count)],
+            commits: ["c1", "c2"],
+          }),
+        ),
+      ).rejects.toThrow("incomplete workflow runs list");
+    });
+
+    it("gives no state when a system is broken and the last run that worked is out of reach", async () => {
+      await expect(
+        mainState(
+          servingOnly(1, {
+            runs: [
+              run(1, "c1", { macos: passed }),
+              ...unknownRuns(120),
+              run(122, "c3", { macos: failedTest(LINT_TEST) }),
+            ],
+            commits: ["c1", "c2", "c3"],
+          }),
+        ),
+      ).rejects.toThrow("incomplete workflow runs list");
+    });
   });
 
   it("answers from the last finished run while a newer one is in progress, and starts nothing again", async () => {
@@ -384,6 +458,60 @@ describe("mainState", () => {
     expect(macos.failing).toHaveLength(9);
   });
 
+  describe("when another job of the run was started again by hand", () => {
+    const failed = failedTest("a web test");
+
+    it("names the failing tests of the attempt in which the job ran", async () => {
+      const { windows } = await mainState(
+        githubMain({
+          runs: [
+            run(
+              1,
+              "c1",
+              {
+                "windows (git 1/4)": passed,
+                "windows (web 1/3)": failed,
+                macos: noMachine,
+              },
+              {
+                "windows (web 1/3)": copiedFromAttempt(1, failed),
+                macos: noMachine,
+              },
+              {
+                "windows (web 1/3)": copiedFromAttempt(1, failed),
+                macos: passed,
+              },
+            ),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(windows).toMatchObject({
+        state: "broken",
+        failing: ["a web test"],
+      });
+    });
+
+    it("gives no names of an earlier attempt to a job that ran again and has none", async () => {
+      const { windows } = await mainState(
+        githubMain({
+          runs: [
+            run(
+              1,
+              "c1",
+              { "windows (web 1/3)": failed },
+              { "windows (web 1/3)": failedTest() },
+            ),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(windows).toMatchObject({ state: "broken", failing: [] });
+    });
+  });
+
   describe("with a workflow for each system", () => {
     it("reads the state of each system from its own workflow", async () => {
       const { windows, macos } = await mainState(
@@ -563,7 +691,7 @@ describe("mainState", () => {
   });
 });
 
-describe("answer", () => {
+describe("textAndExitCode", () => {
   const works = {
     state: "works" as const,
     judged: "bb66f0ad8de246b03509bd4c1ee1b74a6e39ed13",
@@ -575,7 +703,7 @@ describe("answer", () => {
   };
 
   it("allows a release when both systems work and every merge is tested", () => {
-    expect(answer({ windows: works, macos: works })).toEqual({
+    expect(textAndExitCode({ windows: works, macos: works })).toEqual({
       text: [
         "windows: works at bb66f0ad",
         "  Every merged pull request is tested.",
@@ -588,7 +716,7 @@ describe("answer", () => {
 
   it("names the failing tests and the untested merges, and allows no release", () => {
     expect(
-      answer({
+      textAndExitCode({
         windows: { ...works, untested: [2383, 2384] },
         macos: {
           ...works,
@@ -612,12 +740,12 @@ describe("answer", () => {
   it("allows no release while a merge is untested, also when both systems work", () => {
     const behind = { ...works, untested: [2384] };
 
-    expect(answer({ windows: works, macos: behind }).exitCode).toBe(1);
-    expect(answer({ windows: behind, macos: works }).exitCode).toBe(1);
+    expect(textAndExitCode({ windows: works, macos: behind }).exitCode).toBe(1);
+    expect(textAndExitCode({ windows: behind, macos: works }).exitCode).toBe(1);
   });
 
   it("names the last tested commit of an unknown system, or says there is none", () => {
-    const { text, exitCode } = answer({
+    const { text, exitCode } = textAndExitCode({
       windows: { ...works, state: "unknown" },
       macos: { ...works, state: "unknown", judged: null },
     });
@@ -638,7 +766,7 @@ describe("answer", () => {
       state: "broken" as const,
       failing: Array.from({ length: count }, (_, index) => `test ${index}`),
     });
-    const { text } = answer({
+    const { text } = textAndExitCode({
       windows: failing(11),
       macos: { ...failing(10), namesLeftOut: true },
     });
@@ -650,7 +778,7 @@ describe("answer", () => {
   });
 
   it("says so when GitHub names no failing test", () => {
-    const { text } = answer({
+    const { text } = textAndExitCode({
       windows: { ...works, state: "broken" },
       macos: works,
     });

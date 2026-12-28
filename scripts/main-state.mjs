@@ -1,15 +1,16 @@
-import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
+import { REPO, readGitHub } from "./lib/github.mjs";
 import { shaped } from "./lib/shape.mjs";
 
-const REPO = "repos/{owner}/{repo}";
 const WORKFLOWS = { windows: "windows-suite.yml", macos: "macos-suite.yml" };
 const SHARED_WORKFLOW = "full-suite.yml";
 const PARTS = { windows: /^windows \(/, macos: /^macos$/ };
 const TEST_STEP = "Test";
+const RUNS_PER_PAGE = 100;
 const NAMES_PER_JOB = 10;
+export const MORE_NAMES = `There may be more: GitHub names at most ${NAMES_PER_JOB} per job.`;
 
 const Workflows = z.object({
   total_count: z.int(),
@@ -35,6 +36,7 @@ const Jobs = z.object({
       name: z.string(),
       status: z.string(),
       conclusion: z.string().nullable(),
+      started_at: z.iso.datetime().nullable(),
       steps: z.array(
         z.object({ name: z.string(), conclusion: z.string().nullable() }),
       ),
@@ -71,11 +73,13 @@ const readOnce = (read) => {
 
 async function* counted(pageAt, what) {
   let seen = 0;
+  let expected;
   for (let page = 1; ; page += 1) {
     const { total, items } = await pageAt(page);
+    expected ??= total;
     yield* items;
     seen += items.length;
-    if (seen >= total) return;
+    if (seen >= expected) return;
     if (items.length === 0) throw new Error(`incomplete ${what} list`);
   }
 }
@@ -102,27 +106,39 @@ const workflowsTesting = async (read, system) => {
 };
 
 const runsOf = (read, workflow) =>
-  Array.fromAsync(
-    counted(async (page) => {
-      const answer = shaped(
-        Runs,
-        await read(
-          `${REPO}/actions/workflows/${workflow}/runs?branch=main&per_page=100&page=${page}`,
-        ),
-        "workflow runs",
-      );
-      return { total: answer.total_count, items: answer.workflow_runs };
-    }, "workflow runs"),
-  );
+  counted(async (page) => {
+    const answer = shaped(
+      Runs,
+      await read(
+        `${REPO}/actions/workflows/${workflow}/runs?branch=main&per_page=${RUNS_PER_PAGE}&page=${page}`,
+      ),
+      "workflow runs",
+    );
+    return { total: answer.total_count, items: answer.workflow_runs };
+  }, "workflow runs");
+
+const newestFirst = (a, b) =>
+  Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id;
+
+async function* merged(lists) {
+  const queues = lists.map((list) => ({ list, next: null }));
+  for (;;) {
+    for (const queue of queues) queue.next ??= await queue.list.next();
+    const [first] = queues
+      .filter(({ next }) => !next.done)
+      .sort((a, b) => newestFirst(a.next.value, b.next.value));
+    if (first === undefined) return;
+    yield first.next.value;
+    first.next = null;
+  }
+}
 
 const mainRuns = async (read, system) => {
-  const runs = [];
-  for (const file of await workflowsTesting(read, system))
-    runs.push(...(await runsOf(read, file)));
-  return runs.sort(
-    (a, b) =>
-      Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
-  );
+  const workflows = await workflowsTesting(read, system);
+  return {
+    [Symbol.asyncIterator]: () =>
+      merged(workflows.map((workflow) => runsOf(read, workflow))),
+  };
 };
 
 const jobsOf = (read, run, attempt) =>
@@ -158,13 +174,13 @@ const partsOf = (jobs, system) =>
   jobs.filter(({ name }) => PARTS[system].test(name));
 
 async function* results(read, runs, system) {
-  for (const run of runs)
+  for await (const run of runs)
     for (let attempt = run.run_attempt; attempt > 0; attempt -= 1) {
       const parts = partsOf(await jobsOf(read, run, attempt), system);
       const over = attempt < run.run_attempt || finished(run);
       const verdict = verdictOf(parts, over);
       if (verdict !== "in progress")
-        yield { verdict, commit: run.head_sha, parts };
+        yield { verdict, commit: run.head_sha, parts, run, attempt };
     }
 }
 
@@ -185,24 +201,54 @@ const lastWorking = async (read, runs, system) => {
   return null;
 };
 
-const testNames = async (read, parts) => {
+const namesIn = async (read, { id }) =>
+  shaped(
+    Annotations,
+    await read(`${REPO}/check-runs/${id}/annotations?per_page=100`),
+    "annotations",
+  ).filter((note) => note.annotation_level === "failure" && note.title);
+
+const copiedFrom = async (read, job, run, attempt) => {
+  const earlier = attempt > 1 ? await jobsOf(read, run, attempt - 1) : [];
+  return earlier.find(
+    ({ name, started_at }) =>
+      name === job.name && started_at === job.started_at,
+  );
+};
+
+const namesOf = async (read, job, run, attempt) => {
+  const named = await namesIn(read, job);
+  if (named.length > 0) return named;
+  const original = await copiedFrom(read, job, run, attempt);
+  return original === undefined
+    ? []
+    : namesOf(read, original, run, attempt - 1);
+};
+
+const testNames = async (read, { parts, run, attempt }) => {
   const names = new Set();
   let namesLeftOut = false;
-  for (const { id } of parts.filter(failedATest)) {
-    const named = shaped(
-      Annotations,
-      await read(`${REPO}/check-runs/${id}/annotations?per_page=100`),
-      "annotations",
-    ).filter((note) => note.annotation_level === "failure" && note.title);
+  for (const job of parts.filter(failedATest)) {
+    const named = await namesOf(read, job, run, attempt);
     if (named.length >= NAMES_PER_JOB) namesLeftOut = true;
     for (const { title } of named) names.add(title);
   }
   return { failing: [...names], namesLeftOut };
 };
 
+const newestOf = async (runs) => {
+  const newest = [];
+  for await (const run of runs) {
+    newest.push(run);
+    if (newest.length === RUNS_PER_PAGE) break;
+  }
+  return newest;
+};
+
 const runToRestart = async (read, runs, system) => {
-  const [newest] = runs;
-  if (newest === undefined || !runs.every(finished)) return null;
+  const recent = await newestOf(runs);
+  const [newest] = recent;
+  if (newest === undefined || !recent.every(finished)) return null;
   const jobs = await jobsOf(read, newest, newest.run_attempt);
   if (jobs.some(failedATest)) return null;
   return verdictOf(partsOf(jobs, system), true) === "unknown"
@@ -262,11 +308,12 @@ export async function mainState(read) {
   const once = readOnce(read);
   const systemState = async (system) => {
     const runs = await mainRuns(once, system);
-    const { verdict, commit, parts } = await latestResult(once, runs, system);
+    const result = await latestResult(once, runs, system);
+    const { verdict, commit } = result;
     return {
       state: verdict,
       judged: commit,
-      ...(await testNames(once, parts)),
+      ...(await testNames(once, result)),
       suspects:
         verdict === "broken"
           ? await mergedSinceWorking(once, runs, system, commit)
@@ -294,10 +341,11 @@ const failingLines = ({ state, failing, namesLeftOut }) => {
   if (state !== "broken") return [];
   if (failing.length === 0)
     return ["  GitHub does not name the failing tests."];
-  const more = namesLeftOut
-    ? [`  There may be more: GitHub names at most ${NAMES_PER_JOB} per job.`]
-    : [];
-  return ["  Failing tests:", ...failing.map((name) => `  - ${name}`), ...more];
+  return [
+    "  Failing tests:",
+    ...failing.map((name) => `  - ${name}`),
+    ...(namesLeftOut ? [`  ${MORE_NAMES}`] : []),
+  ];
 };
 
 const untestedLines = ({ judged, untested }) => {
@@ -307,7 +355,7 @@ const untestedLines = ({ judged, untested }) => {
   return [`  Merged but not tested yet: ${numbers}`];
 };
 
-export function answer(state) {
+export function textAndExitCode(state) {
   const systems = Object.entries(state);
   const releasable = systems.every(
     ([, system]) => system.state === "works" && system.untested.length === 0,
@@ -324,18 +372,9 @@ export function answer(state) {
   };
 }
 
-export const readGitHub = async (path) =>
-  JSON.parse(
-    execFileSync("gh", ["api", path], {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "inherit"],
-    }),
-  );
-
 async function main() {
   try {
-    const { text, exitCode } = answer(await mainState(readGitHub));
+    const { text, exitCode } = textAndExitCode(await mainState(readGitHub));
     console.log(text);
     process.exitCode = exitCode;
   } catch (error) {
