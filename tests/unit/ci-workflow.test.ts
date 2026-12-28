@@ -233,7 +233,9 @@ describe("the CI workflow", () => {
 
   describe("its Windows tests", () => {
     const windowsTests = jobs.get("test-windows") ?? "";
-    const webRun = windowsTests.match(/run: >-((?:\n {10}.*)+)/)?.[1] ?? "";
+    const webRun =
+      (jobs.get("lint-windows") ?? "").match(/run: >-((?:\n {10}.*)+)/)?.[1] ??
+      "";
 
     it("fail verify when they fail", () => {
       expect(windowsTests).toContain("runs-on: windows-latest");
@@ -244,9 +246,11 @@ describe("the CI workflow", () => {
       );
     });
 
-    it("run the whole core and integration lanes", () => {
+    it("run the whole core and integration lanes, split over parallel jobs", () => {
+      expect(windowsTests).toContain("fail-fast: false");
+      expect(windowsTests).toContain("shard: [1/2, 2/2]\n");
       expect(windowsTests).toMatch(
-        /\n\s+run: pnpm test --project core --project integration\n/,
+        /\n\s+run: pnpm test --project core --project integration --shard \$\{\{ matrix\.shard \}\}\n/,
       );
     });
 
@@ -280,7 +284,7 @@ describe("the CI workflow", () => {
     it("run the whole git lane, split over parallel jobs", () => {
       expect(gitTests).toContain("runs-on: windows-latest");
       expect(gitTests).toContain("fail-fast: false");
-      expect(gitTests).toContain("shard: [1/4, 2/4, 3/4, 4/4]\n");
+      expect(gitTests).toContain("shard: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]\n");
       expect(gitTests).toMatch(
         /\n\s+run: pnpm test --project git --shard \$\{\{ matrix\.shard \}\}\n/,
       );
@@ -368,6 +372,13 @@ describe("every workflow's pnpm", () => {
 
   it.each(files)("%s works on a machine without Corepack", (path) => {
     expect(readFileSync(path, "utf8")).not.toMatch(/corepack/i);
+  });
+
+  it("installs from the registry, which is faster than unpacking a cached store", () => {
+    const setup = readFileSync(".github/actions/setup/action.yml", "utf8");
+
+    expect(setup).toContain("run: pnpm install --frozen-lockfile\n");
+    expect(setup).not.toMatch(/actions\/cache|pnpm store/);
   });
 
   it.each(files)("%s pins every action to a commit", (path) => {

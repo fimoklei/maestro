@@ -52,6 +52,18 @@ The queue lets a run start anyway after 30 minutes. No second run reached the
 earlier limit of 10 minutes, but a third would have: both runs before it took
 837 to 1128 s together.
 
+Update 2026-12-28 (vitest 5.1.2, GitHub's 4-core machines): CI gives each core a
+worker, 4 instead of vitest's default of 3. Mean over runs in rotating order on
+the same machines, [run 52333221821](https://github.com/fimoklei/maestro/actions/runs/52333221821):
+
+| Tests | 3 workers | 4 workers | 6 workers |
+|---|---|---|---|
+| Windows, git shard 3/4, 3 machines | 81 s | 68 s | 70 s |
+| Windows, core + integration, 4 machines | 69 s | 64 s | 65 s, one test failed on 2 machines |
+| Linux, git, 2 machines | 61 s | 55 s | 48 s |
+| Linux, web shard 1/3, 2 machines | 63 s | 60 s | 60 s |
+| Linux, core + integration, 2 machines | 37 s | 34 s | 33 s |
+
 The premise was that the four lanes each start a worker pool and together
 oversubscribe the CPU. They do not: vitest 4.1 runs all projects in one pool
 of `availableParallelism() - 1` workers (7 here), unless a project sets its

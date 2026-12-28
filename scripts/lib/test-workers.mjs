@@ -15,9 +15,9 @@ const readPmset = () =>
     timeout: 2_000,
   });
 
-/** Undefined keeps vitest's default: on mains power, in CI, or when unread. */
+/** Undefined keeps vitest's default: on mains power, or when unread. */
 export function testMaxWorkers({ env, platform, cores, readPowerSource }) {
-  if (env.CI) return undefined;
+  if (env.CI) return cores;
   if (platform === "win32") return Math.min(WINDOWS_CAP, cores);
   if (platform !== "darwin") return undefined;
   try {

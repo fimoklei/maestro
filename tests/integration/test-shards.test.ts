@@ -26,18 +26,24 @@ async function listed(...args: string[]): Promise<string[]> {
     .map((line) => line.replace(/^\[[^\]]+\] /, ""));
 }
 
-const shards = (lane: string, count: number) =>
+const projects = (lanes: string[]) =>
+  lanes.flatMap((lane) => ["--project", lane]);
+
+const shards = (lanes: string[], count: number) =>
   Promise.all(
     Array.from({ length: count }, (_, index) =>
-      listed("--project", lane, "--shard", `${index + 1}/${count}`),
+      listed(...projects(lanes), "--shard", `${index + 1}/${count}`),
     ),
   );
 
-describe("the split of a test lane over parallel jobs", () => {
+describe.each([
+  ["after a merge", 4],
+  ["for a pull request", 6],
+])("the split of the git lane over the jobs %s", (_when, count) => {
   let gitJobs: string[][];
 
   beforeAll(async () => {
-    gitJobs = await shards("git", 4);
+    gitJobs = await shards(["git"], count);
   });
 
   it("runs every git test file in exactly one job", () => {
@@ -56,16 +62,21 @@ describe("the split of a test lane over parallel jobs", () => {
 
     expect(Math.max(...totals)).toBeLessThan(Math.min(...totals) * 1.1);
   });
+});
 
+describe("the split of a test lane over parallel jobs", () => {
   it("keeps a measured time only for a git test file that exists", () => {
     expect(
       Object.keys(seconds).filter((name) => !gitTests.includes(name)),
     ).toEqual([]);
   });
 
-  it("runs every web test file in exactly one job", async () => {
-    const whole = await listed("--project", "web");
-    const split = await shards("web", 3);
+  it.each([
+    [["web"], 3],
+    [["core", "integration"], 2],
+  ])("runs every %j test file in exactly one job", async (lanes, count) => {
+    const whole = await listed(...projects(lanes));
+    const split = await shards(lanes, count);
 
     expect(whole.length).toBeGreaterThan(0);
     expect(split.flat().sort()).toEqual(whole.sort());
