@@ -9,6 +9,7 @@ import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { initGitClone, removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -23,61 +24,65 @@ describe("import local edits HTTP routes", { timeout: 30_000 }, () => {
   let harnessRoot: string;
   let repo: string;
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-import-local-edits-"));
     harnessRoot = join(base, "harness");
     repo = join(base, "app");
-    await mkdir(join(harnessRoot, ".apm", "skills", "tdd"), {
-      recursive: true,
-    });
-    await writeFile(
-      join(harnessRoot, ".apm", "skills", "tdd", "SKILL.md"),
-      RELEASED,
-      "utf8",
-    );
-    await initGitClone(harnessRoot);
-    await run("git", ["add", "-A"], { cwd: harnessRoot });
-    await run(
-      "git",
-      [
-        "-c",
-        "user.name=Fixture",
-        "-c",
-        "user.email=fixture@example.invalid",
-        "commit",
-        "-m",
-        "tdd",
-      ],
-      { cwd: harnessRoot },
-    );
-    // The release `tdd` was deployed from, still the Harness's latest state.
-    await run("git", ["update-ref", "refs/maestro/tags/v1.0.0", "HEAD"], {
-      cwd: harnessRoot,
-    });
+    await prepare(base, async () => {
+      await mkdir(join(harnessRoot, ".apm", "skills", "tdd"), {
+        recursive: true,
+      });
+      await writeFile(
+        join(harnessRoot, ".apm", "skills", "tdd", "SKILL.md"),
+        RELEASED,
+        "utf8",
+      );
+      await initGitClone(harnessRoot);
+      await run("git", ["add", "-A"], { cwd: harnessRoot });
+      await run(
+        "git",
+        [
+          "-c",
+          "user.name=Fixture",
+          "-c",
+          "user.email=fixture@example.invalid",
+          "commit",
+          "-m",
+          "tdd",
+        ],
+        { cwd: harnessRoot },
+      );
+      // The release `tdd` was deployed from, still the Harness's latest state.
+      await run("git", ["update-ref", "refs/maestro/tags/v1.0.0", "HEAD"], {
+        cwd: harnessRoot,
+      });
 
-    // What a deploy of `tdd` from this Harness leaves behind.
-    const deployed = join(repo, ".claude", "skills", "tdd");
-    await mkdir(deployed, { recursive: true });
-    await run("git", ["init"], { cwd: repo });
-    await writeFile(join(deployed, "SKILL.md"), RELEASED, "utf8");
-    await writeFile(
-      join(repo, "apm.lock.yaml"),
-      [
-        "dependencies:",
-        "- virtual_path: .apm/skills/tdd",
-        "  resolved_ref: v1.0.0",
-        "  package_type: claude_skill",
-        "  host: github.com",
-        "  repo_url: acme/harness",
-        "  deployed_files:",
-        "  - .claude/skills/tdd",
-        "  - .claude/skills/tdd/SKILL.md",
-        "  deployed_file_hashes:",
-        `    .claude/skills/tdd/SKILL.md: '${sha(RELEASED)}'`,
-        "",
-      ].join("\n"),
-      "utf8",
-    );
+      // What a deploy of `tdd` from this Harness leaves behind.
+      const deployed = join(repo, ".claude", "skills", "tdd");
+      await mkdir(deployed, { recursive: true });
+      await run("git", ["init"], { cwd: repo });
+      await writeFile(join(deployed, "SKILL.md"), RELEASED, "utf8");
+      await writeFile(
+        join(repo, "apm.lock.yaml"),
+        [
+          "dependencies:",
+          "- virtual_path: .apm/skills/tdd",
+          "  resolved_ref: v1.0.0",
+          "  package_type: claude_skill",
+          "  host: github.com",
+          "  repo_url: acme/harness",
+          "  deployed_files:",
+          "  - .claude/skills/tdd",
+          "  - .claude/skills/tdd/SKILL.md",
+          "  deployed_file_hashes:",
+          `    .claude/skills/tdd/SKILL.md: '${sha(RELEASED)}'`,
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+    });
   });
 
   afterEach(async () => {

@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -44,12 +45,16 @@ describe("ReleasedContentReader", { timeout: 30_000 }, () => {
     await git(["update-ref", TAG, "HEAD"]);
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "maestro-released-content-"));
-    await git(["init", "--initial-branch=main", "."]);
-    await writeSkill("tdd", "tdd v1\n");
-    await writeSkill("workflow-commit", "commit v1\n");
-    await release("first release");
+    await prepare(root, async () => {
+      await git(["init", "--initial-branch=main", "."]);
+      await writeSkill("tdd", "tdd v1\n");
+      await writeSkill("workflow-commit", "commit v1\n");
+      await release("first release");
+    });
   });
 
   afterEach(async () => {

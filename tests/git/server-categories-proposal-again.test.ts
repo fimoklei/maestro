@@ -10,6 +10,7 @@ import {
   rowsOf,
   useHarnessStages,
 } from "../helpers/harness-stages";
+import { preparedTree } from "../helpers/prepared-tree";
 import { proposeCategories } from "../helpers/propose-categories";
 
 const NAME = "maestro/list.categories";
@@ -23,12 +24,16 @@ describe("proposing the categories again on a real Harness", {
   // A second clone where GitHub's merges and a teammate's pushes happen.
   let github = "";
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
-    await git(h.remote, "config", "receive.denyNonFastForwards", "true");
     github = join(h.base, "github");
-    await git(h.base, "clone", h.remote, github);
-    await git(github, "config", "user.email", "mira@example.com");
-    await git(github, "config", "user.name", "Mira");
+    await prepare(h.base, async () => {
+      await git(h.remote, "config", "receive.denyNonFastForwards", "true");
+      await git(h.base, "clone", h.remote, github);
+      await git(github, "config", "user.email", "mira@example.com");
+      await git(github, "config", "user.name", "Mira");
+    });
   });
 
   const post = (app: HarnessStagesApp, path: string, body: unknown) =>

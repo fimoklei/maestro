@@ -9,6 +9,7 @@ import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -31,33 +32,37 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
 
   const git = (cwd: string, ...args: string[]) => run("git", args, { cwd });
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-server-harness-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await mkdir(join(root, ".apm", "skills", "tdd"), { recursive: true });
-    await writeFile(
-      join(root, ".apm", "skills", "tdd", "SKILL.md"),
-      "---\ndescription: Test-driven development loop\n---\n",
-      "utf8",
-    );
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
-    await git(root, "add", ".");
-    await git(root, "commit", "-m", "first skill");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    // One adapter fetch sets origin/HEAD and Maestro's tag namespace, as for
-    // an author who opened the Harness once.
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await mkdir(join(root, ".apm", "skills", "tdd"), { recursive: true });
+      await writeFile(
+        join(root, ".apm", "skills", "tdd", "SKILL.md"),
+        "---\ndescription: Test-driven development loop\n---\n",
+        "utf8",
+      );
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+      await git(root, "add", ".");
+      await git(root, "commit", "-m", "first skill");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      // One adapter fetch sets origin/HEAD and Maestro's tag namespace, as for
+      // an author who opened the Harness once.
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+    });
   }, 30_000);
 
   afterEach(async () => {

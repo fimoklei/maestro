@@ -10,6 +10,7 @@ import {
 } from "../../scripts/fixture-harness.mjs";
 import { seedOwnProposalBranch } from "../../scripts/smoke-own-proposal.mjs";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const fixtureDir = fileURLToPath(
   new URL("../fixtures/fixture-harness", import.meta.url),
@@ -23,6 +24,8 @@ describe("the harness-own-proposal scenario's git state", () => {
   const git = (cwd: string, ...args: string[]) =>
     execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "maestro-own-proposal-"));
     paths = {
@@ -30,13 +33,15 @@ describe("the harness-own-proposal scenario's git state", () => {
       bare: join(root, "fixture.git"),
       clone: join(root, "clone"),
     };
-    buildFixtureHarness({ fixtureDir, workDir: paths.work });
-    publishFixtureRelease({
-      workDir: paths.work,
-      bareDir: paths.bare,
-      release: "v2.0.0",
+    await prepare(root, async () => {
+      buildFixtureHarness({ fixtureDir, workDir: paths.work });
+      publishFixtureRelease({
+        workDir: paths.work,
+        bareDir: paths.bare,
+        release: "v2.0.0",
+      });
+      execFileSync("git", ["clone", "-q", paths.bare, paths.clone]);
     });
-    execFileSync("git", ["clone", "-q", paths.bare, paths.clone]);
   });
 
   afterEach(async () => {

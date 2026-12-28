@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mirrorHarness } from "../../scripts/smoke-harness-mirror.mjs";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 let root: string;
 let origin: string;
@@ -47,17 +48,21 @@ const inSmoke = (mirror: { env: Record<string, string> }) => ({
     }).trim(),
 });
 
-beforeEach(() => {
+const prepare = preparedTree();
+
+beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "maestro-harness-mirror-"));
   origin = join(root, "origin.git");
   const work = join(root, "work");
   clone = join(root, "clone");
-  git(root, "init", "-q", "--bare", "-b", "trunk", origin);
-  git(root, "init", "-q", "-b", "trunk", work);
-  commit(work, "first");
-  git(work, "tag", "v1.0.0");
-  git(work, "push", "-q", origin, "trunk", "v1.0.0");
-  git(root, "clone", "-q", origin, clone);
+  await prepare(root, async () => {
+    git(root, "init", "-q", "--bare", "-b", "trunk", origin);
+    git(root, "init", "-q", "-b", "trunk", work);
+    commit(work, "first");
+    git(work, "tag", "v1.0.0");
+    git(work, "push", "-q", origin, "trunk", "v1.0.0");
+    git(root, "clone", "-q", origin, clone);
+  });
 });
 
 afterEach(async () => {

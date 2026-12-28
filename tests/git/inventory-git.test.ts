@@ -13,6 +13,7 @@ import {
   skillTree,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -30,15 +31,19 @@ describe("InventoryGitAdapter", () => {
     );
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "maestro-inventory-git-"));
-    await git("init");
-    await git("config", "user.email", "test@example.com");
-    await git("config", "user.name", "Test");
-    await addSkill("tdd");
-    await git("add", ".");
-    await git("commit", "-m", "add tdd skill");
-    await git("tag", "v0.1.0");
+    await prepare(root, async () => {
+      await git("init");
+      await git("config", "user.email", "test@example.com");
+      await git("config", "user.name", "Test");
+      await addSkill("tdd");
+      await git("add", ".");
+      await git("commit", "-m", "add tdd skill");
+      await git("tag", "v0.1.0");
+    });
   });
 
   afterEach(async () => {
@@ -307,6 +312,7 @@ describe("InventoryGitAdapter", () => {
 describe("the pre-deploy sync through the Harness fetch gate", () => {
   // #666: Maestro's own clone never moves after a merge on GitHub, so
   // `git diff <tag> -- path` read the just-released skill as diverged.
+  let base: string;
   let bareRemote: string;
   let root: string;
   let author: string;
@@ -322,28 +328,31 @@ describe("the pre-deploy sync through the Harness fetch gate", () => {
     );
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
-    bareRemote = await mkdtemp(join(tmpdir(), "maestro-inventory-bare-"));
-    await run("git", ["init", "--bare", "-b", "main", bareRemote]);
+    base = await mkdtemp(join(tmpdir(), "maestro-inventory-sync-"));
+    bareRemote = join(base, "remote.git");
+    author = join(base, "author");
+    root = join(base, "root");
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", bareRemote]);
 
-    author = await mkdtemp(join(tmpdir(), "maestro-inventory-author-"));
-    await git(author, "clone", bareRemote, ".");
-    await git(author, "config", "user.email", "test@example.com");
-    await git(author, "config", "user.name", "Test");
-    await addSkill(author, "tdd");
-    await git(author, "add", ".");
-    await git(author, "commit", "-m", "add tdd skill");
-    await git(author, "tag", "v0.1.0");
-    await git(author, "push", "origin", "main", "v0.1.0");
+      await git(base, "clone", bareRemote, author);
+      await git(author, "config", "user.email", "test@example.com");
+      await git(author, "config", "user.name", "Test");
+      await addSkill(author, "tdd");
+      await git(author, "add", ".");
+      await git(author, "commit", "-m", "add tdd skill");
+      await git(author, "tag", "v0.1.0");
+      await git(author, "push", "origin", "main", "v0.1.0");
 
-    root = await mkdtemp(join(tmpdir(), "maestro-inventory-root-"));
-    await git(root, "clone", bareRemote, ".");
+      await git(base, "clone", bareRemote, root);
+    });
   });
 
   afterEach(async () => {
-    await rm(bareRemote, { recursive: true, force: true });
-    await rm(author, { recursive: true, force: true });
-    await rm(root, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true });
   });
 
   const adapter = () =>

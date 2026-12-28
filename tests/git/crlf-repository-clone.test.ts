@@ -16,6 +16,7 @@ import type { ApmDriverPort, DeployTarget } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -182,36 +183,45 @@ describe("a deployed copy that git checked out with CRLF", {
     },
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-crlf-repo-"));
     harness = join(base, "harness");
     repo = join(base, "app");
     refusesInstall = false;
     const origin = join(base, "app-origin");
-    for (const root of [harness, origin]) {
-      await mkdir(root);
-      await git(root, "init", "-q", "-b", "main");
-      await git(root, "config", "core.autocrlf", "false");
-    }
-    for (const [release, skills] of Object.entries(RELEASES)) {
-      for (const [name, files] of Object.entries(skills)) {
-        await writeFiles(join(harness, ".apm", "skills", name), files);
+    await prepare(base, async () => {
+      for (const root of [harness, origin]) {
+        await mkdir(root);
+        await git(root, "init", "-q", "-b", "main");
+        await git(root, "config", "core.autocrlf", "false");
       }
-      await git(harness, "add", "-A");
-      await git(harness, "commit", "-q", "-m", release);
-      await git(harness, "update-ref", `refs/maestro/tags/${release}`, "HEAD");
-    }
-    await git(
-      harness,
-      "remote",
-      "add",
-      "origin",
-      "git@github.com:acme/harness.git",
-    );
-    await writeFiles(origin, installed("v1.0.0", ["plan", "tdd"]));
-    await git(origin, "add", "-A");
-    await git(origin, "commit", "-q", "-m", "deploy");
-    await git(base, "clone", "-q", "-c", "core.autocrlf=true", origin, repo);
+      for (const [release, skills] of Object.entries(RELEASES)) {
+        for (const [name, files] of Object.entries(skills)) {
+          await writeFiles(join(harness, ".apm", "skills", name), files);
+        }
+        await git(harness, "add", "-A");
+        await git(harness, "commit", "-q", "-m", release);
+        await git(
+          harness,
+          "update-ref",
+          `refs/maestro/tags/${release}`,
+          "HEAD",
+        );
+      }
+      await git(
+        harness,
+        "remote",
+        "add",
+        "origin",
+        "git@github.com:acme/harness.git",
+      );
+      await writeFiles(origin, installed("v1.0.0", ["plan", "tdd"]));
+      await git(origin, "add", "-A");
+      await git(origin, "commit", "-q", "-m", "deploy");
+      await git(base, "clone", "-q", "-c", "core.autocrlf=true", origin, repo);
+    });
     app = nodeApp(
       { HOME: base, MAESTRO_HOME: base, MAESTRO_INVENTORY_PATH: harness },
       { apm, toolPresence: { detectGlobalTools: async () => ["claude"] } },
