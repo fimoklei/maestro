@@ -1,5 +1,5 @@
 name: Setup
-description: Node from .nvmrc, pnpm from packageManager, the cached pnpm store, and a frozen install.
+description: Node from .nvmrc, pnpm from packageManager, and a frozen install.
 
 runs:
   using: composite
@@ -12,16 +12,6 @@ runs:
       with:
         node-version-file: false
         install: false
-
-    - name: Locate the pnpm store
-      shell: bash
-      run: echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
-
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ env.PNPM_STORE_PATH }}
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-        restore-keys: pnpm-store-${{ runner.os }}-
 
     - name: Install
       shell: bash
