@@ -14,6 +14,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
@@ -29,6 +30,12 @@ const REWRITTEN_URL = "https://github.com/acme/harness.git";
 const LONG_AGO = new Date("2026-01-02T03:04:05.000Z");
 
 const withSlashes = (path: string) => path.replaceAll("\\", "/");
+
+async function throughLink(folder: string): Promise<string> {
+  await mkdir(join(folder, "real", "tree"), { recursive: true });
+  await symlink(join(folder, "real"), join(folder, "link"), "dir");
+  return join(folder, "link", "tree");
+}
 
 describe("a prepared tree", { timeout: 30_000 }, () => {
   let first: string;
@@ -110,11 +117,6 @@ describe("a prepared tree", { timeout: 30_000 }, () => {
     };
 
     it("points a copy at its own remote when git wrote the real path", async () => {
-      const throughLink = async (folder: string) => {
-        await mkdir(join(folder, "real", "tree"), { recursive: true });
-        await symlink(join(folder, "real"), join(folder, "link"), "dir");
-        return join(folder, "link", "tree");
-      };
       const firstTree = await throughLink(first);
       const secondTree = await throughLink(second);
       await prepare(firstTree, buildIn(firstTree));
@@ -156,6 +158,33 @@ describe("a prepared tree", { timeout: 30_000 }, () => {
       await prepare(second, buildIn(second));
 
       expect(await readlink(join(second, "link.md"))).toBe("note.md");
+    });
+  });
+
+  describe("copied in a later second than its commit", () => {
+    const prepare = preparedTree();
+
+    const buildIn = (base: string) => async () => {
+      await run("git", ["init", "clone"], { cwd: base });
+      const clone = join(base, "clone");
+      await git(clone, "config", "user.email", "test@example.com");
+      await git(clone, "config", "user.name", "Test");
+      await writeFile(join(clone, "same.md"), "as built", "utf8");
+      await writeFile(join(clone, "edited.md"), "as built", "utf8");
+      await git(clone, "add", ".");
+      await git(clone, "commit", "-m", "first");
+      await writeFile(join(clone, "edited.md"), "left uncommitted", "utf8");
+    };
+
+    it("shows git only the change the build left", async () => {
+      await prepare(first, buildIn(first));
+      await setTimeout(1_100);
+
+      await prepare(second, buildIn(second));
+
+      expect(
+        await git(join(second, "clone"), "diff-files", "--name-only"),
+      ).toBe("edited.md");
     });
   });
 
@@ -226,9 +255,7 @@ describe("a prepared tree", { timeout: 30_000 }, () => {
     const prepare = preparedTree<{ roots: string[] }>();
 
     it("refuses it and keeps nothing", async () => {
-      await mkdir(join(first, "real", "tree"), { recursive: true });
-      await symlink(join(first, "real"), join(first, "link"), "dir");
-      const base = join(first, "link", "tree");
+      const base = await throughLink(first);
 
       await expect(
         prepare(base, async () => ({ roots: [await spell(base)] })),
