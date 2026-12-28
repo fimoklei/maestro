@@ -1,11 +1,11 @@
 // `pnpm cockpit:snapshot <selector> [path]` — one region of this worktree's
 // cockpit as a trimmed accessibility tree, read from the worktree's own
 // agent-browser session so an open pane or dialog shows up.
-import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cockpitUrls } from "./cockpit-ports.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const NAME_LIMIT = 80;
 
@@ -69,7 +69,7 @@ async function main([selector, path]) {
   );
   const session = `maestro-${basename(repoRoot)}`;
   const browse = (...args) =>
-    execFileSync("agent-browser", ["--session", session, ...args], {
+    runAgentBrowser(["--session", session, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();

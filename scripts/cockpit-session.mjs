@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cockpitUrls } from "./cockpit-ports.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 export function failWith(tag) {
   return (message) => {
@@ -19,7 +19,7 @@ export function worktreeBrowser(tag) {
   const session = `maestro-${basename(repoRoot)}`;
   const browse = (...args) => {
     try {
-      return execFileSync("agent-browser", ["--session", session, ...args], {
+      return runAgentBrowser(["--session", session, ...args], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       }).trim();

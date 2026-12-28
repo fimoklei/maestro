@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { centreScript } from "./cockpit-hover.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const USAGE =
   'pnpm motion:filmstrip --url <page> --steps \'<json [[agent-browser args], ...]>\' --out <dir> [--name <prefix>] [--reduced] [--video]; a step ["hold","<selector>"] holds the pointer down on that element';
@@ -148,7 +148,7 @@ function main(argv) {
   );
   const session = `maestro-filmstrip-${basename(repoRoot)}`;
   const browse = (...args) =>
-    execFileSync("agent-browser", ["--session", session, ...args], {
+    runAgentBrowser(["--session", session, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
@@ -169,9 +169,7 @@ function main(argv) {
   };
 
   try {
-    execFileSync("agent-browser", ["--session", session, "close"], {
-      stdio: "ignore",
-    });
+    browse("close");
   } catch {}
 
   try {
@@ -220,9 +218,7 @@ function main(argv) {
     );
   } finally {
     try {
-      execFileSync("agent-browser", ["--session", session, "close"], {
-        stdio: "ignore",
-      });
+      browse("close");
     } catch {}
   }
 }

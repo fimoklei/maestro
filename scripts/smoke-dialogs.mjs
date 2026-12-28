@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cockpitUrls } from "./cockpit-ports.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const SCENARIOS = [
   "behind",
@@ -180,7 +181,7 @@ const slug = (text) =>
 
 function browser(session) {
   return (...args) =>
-    execFileSync("agent-browser", ["--session", session, ...args], {
+    runAgentBrowser(["--session", session, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
