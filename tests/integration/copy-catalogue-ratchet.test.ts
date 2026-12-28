@@ -108,6 +108,15 @@ describe("copy catalogue ratchet", () => {
     expect(retypedSentences(root)).toEqual([]);
   });
 
+  it("finds a sentence of a few letters", () => {
+    plant(CATALOGUE, "## Done\n\nGo on.\n");
+    plant(FLOW, 'see("Go on.");\n');
+
+    expect(retypedSentences(root)).toEqual([
+      { file: FLOW, line: 1, sentence: "Go on." },
+    ]);
+  });
+
   it("reads a label without an ending stop as no sentence", () => {
     plantCatalogue();
     plant(

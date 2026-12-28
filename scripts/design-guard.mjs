@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
 import { sourceFiles } from "./lib/source-files.mjs";
+import { childNodes } from "./lib/syntax.mjs";
 
 const STATUS =
   'role="status" outside ui: report through the table screen\'s region (useWriteAction, useScreenReport), useScreenStatus (ui/screen-status) in Settings, or StatusLine (ui/status-line)';
@@ -93,7 +94,7 @@ function* offencesIn(path, text) {
   const stack = [source];
   while (stack.length > 0) {
     const node = stack.pop();
-    stack.push(...node.getChildren(source));
+    stack.push(...childNodes(node));
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
       if (literalValue(attribute(node, "role")) === "status") {
