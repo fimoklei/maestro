@@ -124,8 +124,8 @@ jobs:
           packages/web/src/ui/third-party-notices.test.ts
 
   # The whole git lane on Windows, split by the times in
-  # tests/git/file-times.json. Not in verify, so a failure shows but does not
-  # block a merge. The work drive is faster than the system drive.
+  # tests/git/file-times.json. Not part of the required verify check.
+  # The work drive is faster than the system drive.
   test-windows-git:
     name: test-windows-git (${{ matrix.shard }})
     runs-on: windows-latest

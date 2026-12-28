@@ -29,8 +29,8 @@ paths:
 - Integration (`tests/integration/`): a journey across modules with real I/O.
   Anything that drives APM or reads real lockfiles lands here.
 - Git (`tests/git/`): the test creates a real repository. CI runs this lane; run
-  a matching file by name after a change to code that runs git. When a git test
-  file becomes much slower or faster, write its seconds from a
+  a matching file by name after a change to code that runs git. After adding a git
+  test file or making one much slower or faster, write its seconds from a
   `test-windows-git` job log in `tests/git/file-times.json`.
 - Storybook stories are documentation, not coverage.
 

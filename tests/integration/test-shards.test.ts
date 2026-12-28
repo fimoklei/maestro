@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const run = promisify(execFile);
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -34,19 +34,23 @@ const shards = (lane: string, count: number) =>
   );
 
 describe("the split of a test lane over parallel jobs", () => {
-  it("runs every git test file in exactly one job", async () => {
-    const split = await shards("git", 4);
+  let gitJobs: string[][];
 
+  beforeAll(async () => {
+    gitJobs = await shards("git", 4);
+  });
+
+  it("runs every git test file in exactly one job", () => {
     expect(
-      split
+      gitJobs
         .flat()
         .map((path) => basename(path))
         .sort(),
     ).toEqual([...gitTests].sort());
   });
 
-  it("gives each git job about the same measured time", async () => {
-    const totals = (await shards("git", 4)).map((files) =>
+  it("gives each git job about the same measured time", () => {
+    const totals = gitJobs.map((files) =>
       files.reduce((sum, path) => sum + (seconds[basename(path)] ?? 0), 0),
     );
 

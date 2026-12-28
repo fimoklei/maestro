@@ -271,7 +271,7 @@ describe("the CI workflow", () => {
         );
     });
 
-    it("report a failure as a failure, and do not hold up a merge yet", () => {
+    it("report a failure as a failure, outside the required verify check", () => {
       expect(gitTests).not.toMatch(/\bif:|continue-on-error/);
       expect(jobs.get("verify")).not.toContain("test-windows-git");
     });

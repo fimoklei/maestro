@@ -9,8 +9,9 @@ const secondsByFile = JSON.parse(
     "utf8",
   ),
 );
-const measured = Object.values(secondsByFile).sort((a, b) => a - b);
-const median = measured[Math.floor(measured.length / 2)] ?? 1;
+const sortedSeconds = Object.values(secondsByFile).sort((a, b) => a - b);
+const fallbackSeconds =
+  sortedSeconds[Math.floor(sortedSeconds.length / 2)] ?? 1;
 
 const byName = (a, b) => (a.name < b.name ? -1 : 1);
 
@@ -30,7 +31,7 @@ function splitByTime(files, count) {
     const lightest = shards.reduce((least, shard) =>
       shard.total < least.total ? shard : least,
     );
-    lightest.total += secondsByFile[name] ?? median;
+    lightest.total += secondsByFile[name] ?? fallbackSeconds;
     lightest.files.push(file);
   }
   return shards.map((shard) => shard.files);
