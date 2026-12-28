@@ -128,6 +128,77 @@ The MVP1 cockpit grows into a control plane. These are the deliberately-deferred
 
 The vision stays on the page as direction. It does not leak into MVP1 scope.
 
+### Portable agent environments (design direction, 2026-12-26)
+
+A developer should be able to switch devices, execution hosts and agent
+interfaces without rebuilding their curated way of working. A powerful local
+machine remains the place for heavy parallel work; an always-on remote host
+runs lighter work when the local machine is off. The host choice must not
+implicitly move work, change a Target's Selection or overwrite another host.
+
+There are three independent forms of portability:
+
+| Layer | Responsibility |
+| --- | --- |
+| Session portability | The execution interface (e.g. Orca or T3 Code) controls agents and, where supported, hands off conversation and work. |
+| Agent environment portability | Maestro makes released primitives, their placement, versions and differences visible and steerable across execution hosts. APM remains the distribution engine. |
+| Knowledge portability | A separate, provider-independent knowledge base can expose reviewed project knowledge, decisions and durable learnings to agents on each host. Whether Maestro has any role here remains open. |
+
+T3 Code is an instructive example, not a dependency. It discovers Claude
+skills from the host's config, project and enabled plugins; it drives the
+installed provider, and can add MCP servers or disable skills at environment
+or project scope. Its portable handoff carries a bounded history selection,
+not a clone of the provider's runtime state. A thread handoff therefore does
+not establish that the destination has the same skills, hooks, instructions,
+MCP access or memory. Native Claude and Codex memories are local generated
+state, not a shared knowledge base. Headless execution can also expose
+incompatibilities in terminal-dependent hooks and plugins.
+
+**Candidate direction:** extend see + steer from repositories and tools to
+hosts and agent configuration scopes. Keep one released Harness inventory,
+independent Target releases and Selections, and host-local APM operations.
+The cockpit should make it possible to inspect what is available, steer
+intentional placement, see drift or unknown/offline state, and verify that
+the receiving agent can actually use a selected primitive. A provider-aware
+compatibility check is a hypothesis, not a new installer or a promise of
+identical model outputs. Hooks, rules, plugins and MCP dependencies need
+their own supported packaging and deployment semantics; credentials remain
+host-local. Do not equate copied files or a successful install with a
+working agent environment.
+
+**Memory boundary:** distinguish session history, native provider memory,
+and reviewed durable knowledge. Explore whether useful learnings can be
+promoted to shared, versioned knowledge or curated primitives, rather than
+blindly syncing provider home directories, generated memory stores or logs.
+Do not make Maestro a memory service, knowledge base, execution orchestrator
+or second package manager. Whether the knowledge/compounding loop belongs
+in Maestro at all needs its own discovery.
+
+**Evidence before committing further scope:** use real Claude Code and Codex
+sessions on local and remote hosts, including through a mobile-controlled
+interface. Verify skill invocation, instruction discovery, representative
+hook behavior and tool availability; test differences in agent profiles,
+OS dependencies and unavailable hosts. Prove the existing skill capability
+first. Treat a shared knowledge integration and broader configuration
+parity as separate hypotheses, not acceptance criteria for host support.
+
+Related work: [#2303](https://github.com/fimoklei/maestro/issues/2303)
+(host support), [#2304](https://github.com/fimoklei/maestro/issues/2304)
+(cockpit availability), [#2135](https://github.com/fimoklei/maestro/issues/2135)
+(packaging), [#1282](https://github.com/fimoklei/maestro/issues/1282) (hooks),
+[#1402](https://github.com/fimoklei/maestro/issues/1402) (MCP) and
+[#1286](https://github.com/fimoklei/maestro/issues/1286) (plugins).
+Their existing scope and the accepted ADRs stand. No new job, spec, ADR,
+transport choice or implementation commitment is made by this note.
+
+External context (read 2026-12-26):
+[T3 Claude](https://t3.codes/docs/providers-claude),
+[T3 MCP and skills](https://t3.codes/docs/tools),
+[T3 portable handoffs](https://t3.codes/docs/portable-handoffs),
+[Claude memory](https://code.claude.com/docs/en/memory),
+[Codex memories](https://learn.chatgpt.com/docs/customization/memories),
+and [Orca execution modes](https://orca.dev/docs/ways-to-run).
+
 ---
 
 ## Product principles
