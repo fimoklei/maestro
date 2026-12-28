@@ -595,22 +595,7 @@ describe("mainState", () => {
       });
     });
 
-    it("answers from the shared workflow while main does not have the new ones yet", async () => {
-      const { windows, macos } = await mainState(
-        githubMain({
-          workflows: [SHARED_SUITE],
-          runs: [
-            run(1, "c1", { "windows (web 1/3)": passed, macos: noMachine }),
-          ],
-          commits: ["c1"],
-        }),
-      );
-
-      expect(windows).toMatchObject({ state: "works", judged: "c1" });
-      expect(macos).toMatchObject({ state: "unknown", restart: 1 });
-    });
-
-    it("answers from the new workflows when GitHub no longer lists the shared one", async () => {
+    it("answers from the new workflows when GitHub no longer has the runs of the shared one", async () => {
       const { windows, macos } = await mainState(
         githubMain({
           workflows: [WINDOWS_SUITE, MACOS_SUITE],
@@ -626,13 +611,22 @@ describe("mainState", () => {
       expect(macos.state).toBe("works");
     });
 
-    it("gives no state when GitHub lists no workflow that tests a system", async () => {
+    it("gives no state when the older runs of the shared workflow cannot be read", async () => {
+      const github = githubMain({
+        runs: [windowsRun(1, "c1", { "windows (web 1/3)": passed })],
+        commits: ["c1"],
+      });
+
       await expect(
-        mainState(githubMain({ workflows: [WINDOWS_SUITE], runs: [] })),
-      ).rejects.toThrow("no workflow tests macos");
+        mainState(async (asked) => {
+          if (asked.includes(`/${SHARED_SUITE}/runs`))
+            throw new Error("GitHub answered HTTP 502");
+          return github(asked);
+        }),
+      ).rejects.toThrow("HTTP 502");
     });
 
-    it("gives no state when the runs of a listed workflow cannot be read", async () => {
+    it("gives no state when a system's own workflow has no runs to read", async () => {
       const github = githubMain({
         runs: [run(1, "c1", { "windows (web 1/3)": passed, macos: passed })],
         commits: ["c1"],
@@ -657,7 +651,6 @@ describe("mainState", () => {
   });
 
   it.each([
-    ["the workflows", /\/workflows\?/],
     ["the runs", /\/runs\?/],
     ["the jobs", /\/jobs\?/],
     ["the failing tests", /\/annotations\?/],
@@ -737,11 +730,37 @@ describe("textAndExitCode", () => {
     });
   });
 
-  it("allows no release while a merge is untested, also when both systems work", () => {
-    const behind = { ...works, untested: [2384] };
+  it("allows no release while Windows does not work or has a merge untested", () => {
+    for (const windows of [
+      { ...works, untested: [2384] },
+      { ...works, state: "unknown" as const },
+      { ...works, state: "broken" as const, failing: [LINT_TEST] },
+    ])
+      expect(textAndExitCode({ windows, macos: works }).exitCode).toBe(1);
+  });
 
-    expect(textAndExitCode({ windows: works, macos: behind }).exitCode).toBe(1);
-    expect(textAndExitCode({ windows: behind, macos: works }).exitCode).toBe(1);
+  it.each([
+    ["is unknown", { ...works, state: "unknown" as const, untested: [2384] }],
+    [
+      "has no result yet",
+      { ...works, state: "unknown" as const, judged: null },
+    ],
+    ["works with a merge untested", { ...works, untested: [2384] }],
+  ])("allows a release while the Mac %s, and says so", (_, macos) => {
+    const { text, exitCode } = textAndExitCode({ windows: works, macos });
+
+    expect(exitCode).toBe(0);
+    expect(text).toMatch(
+      /\nA release does not wait for macOS, which is not fully tested\.$/,
+    );
+  });
+
+  it("allows no release while the Mac is broken, also by an older run", () => {
+    const macos = { ...works, state: "broken" as const, untested: [2384] };
+    const { text, exitCode } = textAndExitCode({ windows: works, macos });
+
+    expect(exitCode).toBe(1);
+    expect(text).not.toContain("A release does not wait");
   });
 
   it("names the last tested commit of an unknown system, or says there is none", () => {

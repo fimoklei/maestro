@@ -185,18 +185,11 @@ export function githubMain({
       );
     const suite = url.pathname.match(/workflows\/([^/]+)\/runs$/)?.[1];
     if (suite !== undefined) {
-      if (!workflows.includes(suite)) throw new Error("HTTP 404");
+      if (!workflows.includes(suite))
+        throw new Error("GitHub answered HTTP 404");
       const all = listedRuns(suite);
       return { total_count: all.length, workflow_runs: page(all, query) };
     }
-    if (url.pathname.endsWith("/actions/workflows"))
-      return {
-        total_count: workflows.length,
-        workflows: page(
-          workflows.map((file) => ({ path: `.github/workflows/${file}` })),
-          query,
-        ),
-      };
     throw new Error(`no answer for ${path}`);
   };
 }

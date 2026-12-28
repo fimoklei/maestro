@@ -8,14 +8,11 @@ const WORKFLOWS = { windows: "windows-suite.yml", macos: "macos-suite.yml" };
 const SHARED_WORKFLOW = "full-suite.yml";
 const PARTS = { windows: /^windows \(/, macos: /^macos$/ };
 const TEST_STEP = "Test";
+const NOT_FOUND = /\bHTTP 404$/;
 const RUNS_PER_PAGE = 100;
 const NAMES_PER_JOB = 10;
 export const MORE_NAMES = `There may be more: GitHub names at most ${NAMES_PER_JOB} per job.`;
 
-const Workflows = z.object({
-  total_count: z.int(),
-  workflows: z.array(z.object({ path: z.string() })),
-});
 const Runs = z.object({
   total_count: z.int(),
   workflow_runs: z.array(
@@ -84,27 +81,6 @@ async function* counted(pageAt, what) {
   }
 }
 
-const listedWorkflows = (read) =>
-  Array.fromAsync(
-    counted(async (page) => {
-      const answer = shaped(
-        Workflows,
-        await read(`${REPO}/actions/workflows?per_page=100&page=${page}`),
-        "workflows",
-      );
-      return { total: answer.total_count, items: answer.workflows };
-    }, "workflows"),
-  );
-
-const workflowsTesting = async (read, system) => {
-  const listed = (await listedWorkflows(read)).map(({ path }) => path);
-  const files = [WORKFLOWS[system], SHARED_WORKFLOW].filter((file) =>
-    listed.includes(`.github/workflows/${file}`),
-  );
-  if (files.length === 0) throw new Error(`no workflow tests ${system}`);
-  return files;
-};
-
 const runsOf = (read, workflow) =>
   counted(async (page) => {
     const answer = shaped(
@@ -133,13 +109,18 @@ async function* merged(lists) {
   }
 }
 
-const mainRuns = async (read, system) => {
-  const workflows = await workflowsTesting(read, system);
-  return {
-    [Symbol.asyncIterator]: () =>
-      merged(workflows.map((workflow) => runsOf(read, workflow))),
-  };
-};
+async function* sharedRuns(read) {
+  try {
+    yield* runsOf(read, SHARED_WORKFLOW);
+  } catch (error) {
+    if (!NOT_FOUND.test(error.message)) throw error;
+  }
+}
+
+const mainRuns = (read, system) => ({
+  [Symbol.asyncIterator]: () =>
+    merged([runsOf(read, WORKFLOWS[system]), sharedRuns(read)]),
+});
 
 const jobsOf = (read, run, attempt) =>
   Array.fromAsync(
@@ -307,7 +288,7 @@ const mergedSinceWorking = async (read, runs, system, broken) => {
 export async function mainState(read) {
   const once = readOnce(read);
   const systemState = async (system) => {
-    const runs = await mainRuns(once, system);
+    const runs = mainRuns(once, system);
     const result = await latestResult(once, runs, system);
     const { verdict, commit } = result;
     return {
@@ -355,19 +336,24 @@ const untestedLines = ({ judged, untested }) => {
   return [`  Merged but not tested yet: ${numbers}`];
 };
 
+const fullyTested = ({ state, untested }) =>
+  state === "works" && untested.length === 0;
+
 export function textAndExitCode(state) {
   const systems = Object.entries(state);
-  const releasable = systems.every(
-    ([, system]) => system.state === "works" && system.untested.length === 0,
-  );
+  const releasable =
+    fullyTested(state.windows) && state.macos.state !== "broken";
   return {
-    text: systems
-      .flatMap(([name, system]) => [
+    text: [
+      ...systems.flatMap(([name, system]) => [
         `${name}: ${headline(system)}`,
         ...failingLines(system),
         ...untestedLines(system),
-      ])
-      .join("\n"),
+      ]),
+      ...(releasable && !fullyTested(state.macos)
+        ? ["A release does not wait for macOS, which is not fully tested."]
+        : []),
+    ].join("\n"),
     exitCode: releasable ? 0 : 1,
   };
 }
