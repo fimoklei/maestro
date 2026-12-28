@@ -62,8 +62,7 @@ export type ToolCopyState =
   | "deleted";
 
 export type CopyStates =
-  | DeployedContentState
-  | Partial<Record<SupportedTool, ToolCopyState>>;
+  DeployedContentState | Partial<Record<SupportedTool, ToolCopyState>>;
 
 export function inMemoryDeployedContent(
   options: {

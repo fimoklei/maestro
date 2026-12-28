@@ -9,18 +9,13 @@ export type RepoStatus = "ready" | "folder-missing" | "not-a-git-repo";
 export type RegistryEntry = RegisteredRepo & { status: RepoStatus };
 
 export type RegisterError =
-  | RepoPathError
-  | "central-inventory"
-  | "not-a-git-repo"
-  | "already-registered";
+  RepoPathError | "central-inventory" | "not-a-git-repo" | "already-registered";
 
 type CheckResult =
-  | { ok: true; path: string }
-  | { ok: false; error: RegisterError };
+  { ok: true; path: string } | { ok: false; error: RegisterError };
 
 type RegisterResult =
-  | { ok: true; repos: RegisteredRepo[] }
-  | { ok: false; error: RegisterError };
+  { ok: true; repos: RegisteredRepo[] } | { ok: false; error: RegisterError };
 
 type UnregisterResult =
   | { ok: true; repos: RegisteredRepo[] }

@@ -23,8 +23,7 @@ import {
 import type { ProposeRunEnd, ProposeRunPhase } from "./use-propose-run";
 
 export type ProposeBatchStep =
-  | { phase: "confirming"; onConfirm: () => void }
-  | ProposeRunPhase;
+  { phase: "confirming"; onConfirm: () => void } | ProposeRunPhase;
 
 const CONFIRMATION_SLOTS = [22, 18];
 const RUNNING_SLOTS = [14, 32];

@@ -122,11 +122,7 @@ export function unreadableCovers(
 }
 
 export type PackageClass =
-  | "skill"
-  | "package"
-  | "unsupported"
-  | "invalid"
-  | "other";
+  "skill" | "package" | "unsupported" | "invalid" | "other";
 
 const UNSUPPORTED_TYPES = new Set(["hybrid", "marketplace_plugin"]);
 

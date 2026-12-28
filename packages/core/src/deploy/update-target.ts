@@ -83,8 +83,7 @@ type PreviewRefusal = {
 };
 
 export type UpdatePreviewResult =
-  | { ok: true; preview: UpdatePreview }
-  | PreviewRefusal;
+  { ok: true; preview: UpdatePreview } | PreviewRefusal;
 
 export type UpdateScope = {
   target: DeployTarget;

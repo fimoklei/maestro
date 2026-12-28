@@ -79,8 +79,7 @@ export type ImportCheck = {
 };
 
 export type ImportCheckResult =
-  | { ok: true; check: ImportCheck }
-  | { ok: false; error: "not-configured" };
+  { ok: true; check: ImportCheck } | { ok: false; error: "not-configured" };
 
 export type ImportSkillResult =
   | { ok: true; mode: ImportMode; name: string; skipped: number }

@@ -1,10 +1,7 @@
 import type { HarnessChange } from "./harness-stages";
 
 export type ReleaseWithdrawalEffect =
-  | "takes-out"
-  | "reverts"
-  | "brings-back"
-  | "renames-back";
+  "takes-out" | "reverts" | "brings-back" | "renames-back";
 
 export type NameWithdrawalEffect = Exclude<
   ReleaseWithdrawalEffect,

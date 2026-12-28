@@ -31,9 +31,7 @@ import type {
 } from "./read-harness-state";
 
 export type HarnessStage =
-  | "pending-proposal"
-  | "pending-review"
-  | "pending-release";
+  "pending-proposal" | "pending-review" | "pending-release";
 
 const STAGE_ORDER = [
   "pending-proposal",
@@ -104,8 +102,7 @@ export type ReviewRequestLink = {
 };
 
 type ProposalComparison =
-  | { kind: "proposal"; number: number | null }
-  | { kind: "default-branch" };
+  { kind: "proposal"; number: number | null } | { kind: "default-branch" };
 
 export type HarnessStageRow = {
   stage: HarnessStage;

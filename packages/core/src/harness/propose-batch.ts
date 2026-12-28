@@ -24,16 +24,13 @@ import {
 type Deletion = PrimitiveRef & { change: "deletion"; seenRemoteTree: string };
 
 export type BatchRequest =
-  | (PrimitiveRef & { change: Exclude<HarnessChange, "deletion"> })
-  | Deletion;
+  (PrimitiveRef & { change: Exclude<HarnessChange, "deletion"> }) | Deletion;
 
 const isDeletion = (item: BatchRequest): item is Deletion =>
   item.change === "deletion";
 
 export type BatchItemError =
-  | "invalid-skill"
-  | ProposeChangeError
-  | ProposeDeletionError;
+  "invalid-skill" | ProposeChangeError | ProposeDeletionError;
 
 export type BatchProposal = PrimitiveRef & {
   branch: string;
@@ -52,8 +49,7 @@ export type BatchReport = {
 };
 
 export type RunEnd =
-  | { outcome: "reported"; report: BatchReport }
-  | { outcome: "failed" };
+  { outcome: "reported"; report: BatchReport } | { outcome: "failed" };
 
 export type RunProgress = {
   items: BatchRequest[];
@@ -71,8 +67,7 @@ export type ProposeBatchError =
   | "promote-in-progress";
 
 export type ProposeBatchStart =
-  | ({ ok: true } & RunningProposeRun)
-  | { ok: false; error: ProposeBatchError };
+  ({ ok: true } & RunningProposeRun) | { ok: false; error: ProposeBatchError };
 
 export type RunningProposeRun = { runId: string; progress: RunProgress };
 

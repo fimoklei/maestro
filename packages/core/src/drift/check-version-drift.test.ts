@@ -6,8 +6,7 @@ const registeredRepo = "/repos/app";
 
 type VersionDrift = { name: string; current: string; latest: string };
 type OutdatedResult =
-  | { ok: true; behind: VersionDrift[] }
-  | { ok: false; reason?: "unverified" };
+  { ok: true; behind: VersionDrift[] } | { ok: false; reason?: "unverified" };
 
 const tddBehind: VersionDrift = {
   name: "tdd",

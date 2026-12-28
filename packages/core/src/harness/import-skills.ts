@@ -49,8 +49,7 @@ export type ImportSkillsInput = {
 export type ImportSkillsError = "not-configured" | "import-in-progress";
 
 export type ScanSkillFoldersResult =
-  | { ok: true; scan: SkillFolderScan }
-  | { ok: false; error: "not-configured" };
+  { ok: true; scan: SkillFolderScan } | { ok: false; error: "not-configured" };
 
 export type ImportSkillsResult =
   | { ok: true; outcomes: SkillFolderOutcome[] }

@@ -16,9 +16,7 @@ const UNAVAILABLE_PHRASES = [
 ];
 
 export type CloneFailure =
-  | "clone-auth-failed"
-  | "clone-unavailable"
-  | "clone-failed";
+  "clone-auth-failed" | "clone-unavailable" | "clone-failed";
 
 export const classifyCloneFailure = (stderr: string): CloneFailure => {
   const normalized = normalizeCommandOutput(stderr);

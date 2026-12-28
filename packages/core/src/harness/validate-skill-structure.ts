@@ -1,9 +1,7 @@
 import { readFrontmatter } from "./frontmatter";
 
 export type StructuralProblem =
-  | "missing-manifest"
-  | "invalid-frontmatter"
-  | "empty-description";
+  "missing-manifest" | "invalid-frontmatter" | "empty-description";
 
 export type StructuralFinding = { skill: string; problem: StructuralProblem };
 

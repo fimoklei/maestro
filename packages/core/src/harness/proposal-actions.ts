@@ -73,8 +73,7 @@ export type WithdrawCheckResult =
   | { ok: false; error: "invalid-skill" | "not-configured" | "no-answer" };
 
 export type ProposalActionResult =
-  | { ok: true }
-  | { ok: false; error: ProposalActionError };
+  { ok: true } | { ok: false; error: ProposalActionError };
 
 type Ready = {
   ok: true;

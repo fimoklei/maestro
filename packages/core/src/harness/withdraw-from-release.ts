@@ -62,8 +62,7 @@ export type WithdrawFromReleaseCheck =
 type CloneCopy = "own-change" | "no-own-change" | "unreadable";
 
 export type WithdrawFromReleaseResult =
-  | { ok: true; name: string }
-  | { ok: false; error: WithdrawFromReleaseError };
+  { ok: true; name: string } | { ok: false; error: WithdrawFromReleaseError };
 
 const PUSH_ERROR: Record<
   Exclude<WithdrawalPushOutcome, "pushed">,

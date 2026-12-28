@@ -1,11 +1,7 @@
 // Feature code passes a family, never a colour.
 
 export type StatusFamily =
-  | "good"
-  | "attention"
-  | "failed"
-  | "unknown"
-  | "neutral";
+  "good" | "attention" | "failed" | "unknown" | "neutral";
 
 type StatusTokens = {
   glyph: string;

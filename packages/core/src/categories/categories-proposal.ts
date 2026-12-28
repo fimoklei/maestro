@@ -157,14 +157,12 @@ export type CategoriesProposalRowResult =
   | { ok: false; error: "not-configured" | "categories-unreadable" };
 
 export type CategoriesProposalPreviewResult =
-  | { ok: true; preview: CategoriesProposalPreview }
-  | Refused;
+  { ok: true; preview: CategoriesProposalPreview } | Refused;
 
 export type CategoriesProposalCreated = { pullRequest: PullRequestOutcome };
 
 export type CategoriesProposalSubmitResult =
-  | ({ ok: true } & CategoriesProposalCreated)
-  | Refused;
+  ({ ok: true } & CategoriesProposalCreated) | Refused;
 
 type ReviewReads = Pick<HarnessReviewPort, "readReviews" | "readViewer">;
 

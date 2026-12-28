@@ -1,10 +1,7 @@
 export const CATEGORY_NAME_MAX_LENGTH = 64;
 
 export type CategoryNameProblem =
-  | "empty"
-  | "too-long"
-  | "control-character"
-  | "reserved";
+  "empty" | "too-long" | "control-character" | "reserved";
 
 const UNCATEGORISED = "No category";
 

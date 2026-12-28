@@ -29,8 +29,7 @@ export type DeleteLocalError =
   | "delete-in-progress";
 
 export type DeleteLocalResult =
-  | { ok: true; name: string }
-  | { ok: false; error: DeleteLocalError };
+  { ok: true; name: string } | { ok: false; error: DeleteLocalError };
 
 type DeletionChecks = Record<
   HarnessPrimitiveType,

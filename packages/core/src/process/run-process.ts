@@ -27,8 +27,7 @@ export type ProcessFailure =
     };
 
 export type ProcessOutcome =
-  | { ok: true; stdout: string; stderr: string }
-  | ProcessFailure;
+  { ok: true; stdout: string; stderr: string } | ProcessFailure;
 
 export type BytesOutcome = { ok: true; stdout: Buffer } | ProcessFailure;
 

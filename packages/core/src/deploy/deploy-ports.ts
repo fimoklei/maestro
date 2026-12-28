@@ -4,8 +4,7 @@ import type { SkillTree } from "../skill-content/skill-content";
 import type { SupportedTool } from "./deploy-tools";
 
 export type DeployTarget =
-  | { kind: "repo"; repoPath: string }
-  | { kind: "global" };
+  { kind: "repo"; repoPath: string } | { kind: "global" };
 
 export type ResolveLatestTagResult =
   | { ok: true; tag: string }
@@ -23,8 +22,7 @@ export type DeploySkillDriverResult =
     };
 
 export type RemoveSkillDriverResult =
-  | { ok: true }
-  | { ok: false; reason?: "timed-out" | "destination-symlinked" };
+  { ok: true } | { ok: false; reason?: "timed-out" | "destination-symlinked" };
 
 export type ApmDriverPort = {
   resolveLatestTag(ownerRepo: string): Promise<ResolveLatestTagResult>;
@@ -93,8 +91,7 @@ export type LinkedDestination = {
 };
 
 export type RecordedPackageResult =
-  | { kind: "recorded"; reading: PackageReading }
-  | { kind: "unverified" };
+  { kind: "recorded"; reading: PackageReading } | { kind: "unverified" };
 
 export type RecordedPackagePort = {
   read(input: {
