@@ -1,7 +1,7 @@
 // Measures, in a real browser, whether each table screen's table fits its
 // panel at a few widths, with and without a detail pane open, and that band 2
 // and an open pane hide nothing. happy-dom measures nothing.
-import { execFileSync } from "node:child_process";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const TABLE_SCREENS = [
   { screen: "Deploy-state", path: "/", pane: true, bar: false },
@@ -320,7 +320,7 @@ async function measureScreens(screens, viewport) {
 /** Drives agent-browser in its own session, so no other worktree's tab moves. */
 export function checkTableFit({ webOrigin, session }) {
   const run = (args, input) =>
-    execFileSync("agent-browser", ["--session", session, ...args], {
+    runAgentBrowser(["--session", session, ...args], {
       encoding: "utf8",
       input,
       stdio: ["pipe", "pipe", "pipe"],

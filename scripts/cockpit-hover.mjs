@@ -1,11 +1,11 @@
 // `pnpm cockpit:hover <selector>` — hovers one element of this worktree's
 // cockpit in its own agent-browser session and prints each open hover card's
 // text, so a card needs no pixel position read from a screenshot.
-import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cockpitUrls } from "./cockpit-ports.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 // The hover card and tooltip open after 400 ms.
 const OPEN_WAIT_MS = 900;
@@ -48,7 +48,7 @@ async function main([selector]) {
   );
   const session = `maestro-${basename(repoRoot)}`;
   const browse = (...args) =>
-    execFileSync("agent-browser", ["--session", session, ...args], {
+    runAgentBrowser(["--session", session, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
