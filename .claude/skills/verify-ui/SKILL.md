@@ -37,7 +37,7 @@ and zoom the change touches, and each state you could not reach.
 6. Click through the screen's primary flow once in smoke.
 7. Run the `verify-in-smoke` checks before treating the screenshot as proof.
 8. Save each screenshot under `~/Pictures/maestro/<branch>/`. In chat, give each as
-   a full `file:///Users/…` link on its own line, without backticks. In the commit
+   a full `file:///Users/…` link (Windows: `file:///C:/Users/…`) on its own line, without backticks. In the commit
    body, list what the check covered: each screen, state, theme, width and zoom.
    Name each state you could not reach.
 9. Stop the run with `pnpm smoke:stop`, stop Storybook, then close this
@@ -80,7 +80,7 @@ Repeat the session through a function, never a variable:
 | To | Run |
 | --- | --- |
 | Switch theme | `ab set media dark` or `ab set media light` |
-| Read a region as text | `pnpm cockpit:snapshot "<selector>" [path]`, never a bare `agent-browser snapshot`; the open detail pane is `'aside[aria-label$=" detail"]'` |
+| Read a region as text | `pnpm cockpit:snapshot "<selector>" [path]`, the path without its leading slash (`inventory/skills`; Git Bash rewrites `/inventory/skills`), never a bare `agent-browser snapshot`; the open detail pane is `'aside[aria-label$=" detail"]'` |
 | Open a hover card | `pnpm cockpit:hover "<selector>"`: it hovers the element and prints the open card's text; screenshot after it |
 | Measure alignment | `pnpm cockpit:boxes "<selector>" ["<selector>" …]`: one call prints, per selector, every match's box and whether their left edges line up, on the page the session has open (smoke or Storybook) |
 | Paste a file into a field | `pnpm cockpit:paste "<selector>" <file>`; it prints the field's value |

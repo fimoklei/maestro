@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trimSnapshot } from "../../scripts/cockpit-snapshot.mjs";
+import { pagePath, trimSnapshot } from "../../scripts/cockpit-snapshot.mjs";
 
 const long = "a".repeat(200);
 
@@ -54,5 +54,18 @@ describe("trimSnapshot", () => {
     expect(trimSnapshot(`- cell "${name}"`)).toBe(
       `- cell "${"a".repeat(79)}…"`,
     );
+  });
+});
+
+describe("pagePath", () => {
+  it.each(["/inventory/skills", "inventory/skills"])(
+    "opens the same page for %s",
+    (given) => {
+      expect(pagePath(given)).toBe("/inventory/skills");
+    },
+  );
+
+  it("refuses a path Git Bash turned into a Windows folder", () => {
+    expect(pagePath("C:/Program Files/Git/inventory/skills")).toBeNull();
   });
 });
