@@ -1,0 +1,31 @@
+name: macOS suite
+
+# The whole test suite on macOS after a merge. Apart from windows-suite.yml,
+# because a Mac can take hours to come free. Not a required check. One run at a
+# time per branch: merges that arrive during a run share the next one, which
+# tests the newest main.
+# scripts/main-state.mjs reads this file's name and its job name.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-suite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Test
+        run: pnpm test

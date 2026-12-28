@@ -93,7 +93,7 @@ jobs:
   # The part of the suite that finds a Windows path error fast: the core and
   # integration lanes whole, and the web tests that read files from disk. The
   # git lane has its own jobs below; the rest runs on Windows after the merge
-  # (full-suite.yml).
+  # (windows-suite.yml).
   test-windows:
     runs-on: windows-latest
     steps:

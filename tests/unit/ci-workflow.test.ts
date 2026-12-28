@@ -5,6 +5,7 @@ import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
 const retryWorkflow = readFileSync(".github/workflows/apm-retry.yml", "utf8");
+const watchWorkflow = readFileSync(".github/workflows/main-watch.yml", "utf8");
 const browserCheckWorkflow = readFileSync(
   ".github/workflows/browser-check.yml",
   "utf8",
@@ -154,7 +155,7 @@ describe("the CI workflow", () => {
   });
 
   it("installs the scripts' dependencies without their install scripts where a job runs a script without the setup", () => {
-    const scriptJobs = [...jobs.values(), retryWorkflow].filter(
+    const scriptJobs = [...jobs.values(), retryWorkflow, watchWorkflow].filter(
       (body) =>
         /node (base\/)?scripts\//.test(body) &&
         !body.includes("uses: ./.github/actions/setup\n"),

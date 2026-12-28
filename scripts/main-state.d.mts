@@ -1,0 +1,20 @@
+type SystemState = {
+  state: "works" | "broken" | "unknown";
+  judged: string | null;
+  failing: string[];
+  namesLeftOut: boolean;
+  suspects: number[] | null;
+  untested: number[];
+  restart: number | null;
+};
+
+export type MainState = Record<"windows" | "macos", SystemState>;
+
+export function mainState(
+  read: (path: string) => Promise<unknown>,
+): Promise<MainState>;
+
+export function textAndExitCode(state: MainState): {
+  text: string;
+  exitCode: 0 | 1;
+};
