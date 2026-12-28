@@ -115,6 +115,8 @@ jobs:
   # on Windows after the merge (windows-suite.yml). GitHub runs 20 jobs at once
   # on this plan, and a pull request uses 19 with code scanning and the browser
   # check, so a new shard here makes another job wait.
+  # The work drive is faster than the system drive; after the merge these lanes
+  # run on the system drive, whose temporary folder is the one Windows gives.
   test-windows:
     name: test-windows (${{ matrix.shard }})
     runs-on: windows-latest
@@ -126,6 +128,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/setup
+
+      - name: Use the work drive for temporary files
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/t"
+          echo "TEMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
 
       - name: Test core and integration
         run: pnpm test --project core --project integration --shard ${{ matrix.shard }}

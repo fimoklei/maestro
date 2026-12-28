@@ -267,15 +267,6 @@ describe("the CI workflow", () => {
       );
     });
 
-    it("put temporary files on the work drive before they start", () => {
-      const beforeTheTests = gitTests.slice(0, gitTests.indexOf("pnpm test"));
-      expect(beforeTheTests).toContain('mkdir "$RUNNER_TEMP/t"\n');
-      for (const name of ["TEMP", "TMP"])
-        expect(beforeTheTests).toContain(
-          `echo "${name}=$RUNNER_TEMP\\\\t" >> "$GITHUB_ENV"\n`,
-        );
-    });
-
     it("fail verify when they fail", () => {
       expect(gitTests).not.toMatch(/\bif:|continue-on-error/);
       expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest-windows-git\b/);
@@ -284,6 +275,19 @@ describe("the CI workflow", () => {
       );
     });
   });
+
+  it.each(["test-windows", "test-windows-git"])(
+    "%s puts temporary files on the work drive before its tests start",
+    (name) => {
+      const body = jobs.get(name) ?? "";
+      const beforeTheTests = body.slice(0, body.indexOf("pnpm test"));
+      expect(beforeTheTests).toContain('mkdir "$RUNNER_TEMP/t"\n');
+      for (const variable of ["TEMP", "TMP"])
+        expect(beforeTheTests).toContain(
+          `echo "${variable}=$RUNNER_TEMP\\\\t" >> "$GITHUB_ENV"\n`,
+        );
+    },
+  );
 
   it("runs the apm gate in a checkout that keeps no credential", () => {
     expect(apmJob).toContain('pnpm apm:gate --role "$APM_ROLE"');
