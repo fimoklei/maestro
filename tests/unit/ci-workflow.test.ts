@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { posix } from "node:path";
+import ts from "typescript-6";
 import { describe, expect, it } from "vitest";
 import { touchesApm } from "../../scripts/apm-lane.mjs";
 import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
@@ -23,6 +25,14 @@ const botCommitsJob = jobs.get("apm-bot-commits") ?? "";
 const token =
   /secrets\.|github\.token|GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT|: write/;
 
+const relativeImportsOf = (path: string) =>
+  ts
+    .preProcessFile(readFileSync(path, "utf8"))
+    .importedFiles.map(({ fileName }) => fileName)
+    .filter((specifier) => specifier.startsWith("."))
+    .map((specifier) => posix.join(posix.dirname(path), specifier))
+    .map((file) => (posix.extname(file) === "" ? `${file}.ts` : file));
+
 describe("the apm lane's paths", () => {
   const patterns =
     pathsOf(readFileSync(".claude/rules/apm-driver.md", "utf8")) ?? [];
@@ -40,6 +50,19 @@ describe("the apm lane's paths", () => {
     "scripts/run-apm-canary.sh",
   ])("run the apm lane for %s", (path) => {
     expect(touchesApm(["README.md", path], patterns)).toBe(true);
+  });
+
+  it.each([
+    "packages/core/src/deploy/apm-cli-driver.ts",
+    "scripts/apm-gate.mjs",
+    "scripts/capture-apm-fixtures.mjs",
+    ...readdirSync("tests/integration")
+      .filter((name) => /^apm-.*canary\.test\.ts$/.test(name))
+      .map((name) => `tests/integration/${name}`),
+  ])("run the apm lane for every file %s imports", (path) => {
+    expect(
+      relativeImportsOf(path).filter((file) => !touchesApm([file], patterns)),
+    ).toEqual([]);
   });
 
   it("skip the apm lane for web-only changes", () => {
