@@ -113,16 +113,12 @@ export function readWindowsProcesses() {
 }
 
 function stopWindowsProcesses(targets) {
-  try {
-    const rows = powershell(STOP_PROCESSES + LIST_PROCESSES, {
-      MAESTRO_STOP_TARGETS: targets
-        .map(({ pid, startedAt }) => `${pid} ${startedAt}`)
-        .join(";"),
-    });
-    return { gone: goneIn(rows), alive: aliveIn(rows) };
-  } catch {
-    return { gone: [], alive: readWindowsProcesses() };
-  }
+  const rows = powershell(STOP_PROCESSES + LIST_PROCESSES, {
+    MAESTRO_STOP_TARGETS: targets
+      .map(({ pid, startedAt }) => `${pid} ${startedAt}`)
+      .join(";"),
+  });
+  return { gone: goneIn(rows), alive: aliveIn(rows) };
 }
 
 const startedAfter = (child, parent) =>
@@ -182,7 +178,12 @@ export function stopWindowsRun(
     }
     if (targets.length === 0) return "stopped";
 
-    const stopped = system.stop(targets);
+    let stopped;
+    try {
+      stopped = system.stop(targets);
+    } catch {
+      return "unknown";
+    }
     for (const { pid, goneBy } of stopped.gone) {
       const target = targets.find((each) => each.pid === pid);
       const member = members.find((each) => isSame(each, target));

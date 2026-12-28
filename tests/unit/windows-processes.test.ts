@@ -182,6 +182,17 @@ describe("stopWindowsRun", () => {
     expect(pc.alive()).toEqual([90, 500]);
   });
 
+  it("claims nothing when the stop fails halfway, with a child of a killed process still alive", () => {
+    const pc = computer(run);
+    const stop: typeof pc.stop = (targets) => {
+      pc.add(process(140, 110, 30));
+      pc.stop(targets);
+      throw new Error("PowerShell stopped with code 1");
+    };
+    expect(stopWindowsRun(root, { ...pc, stop })).toBe("unknown");
+    expect(pc.alive()).toContain(140);
+  });
+
   it("claims nothing when Windows cannot list its processes after the stop", () => {
     const pc = computer(run);
     const stop = (targets: Parameters<typeof pc.stop>[0]) => ({
