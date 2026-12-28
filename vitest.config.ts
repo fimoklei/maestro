@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 import { holdTestSlot, testQueue } from "./scripts/lib/test-slots.mjs";
 import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
+import { TimedShardSequencer } from "./scripts/lib/timed-shard-sequencer.mjs";
 
 // One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
 // the web component lane (happy-dom, its own config for the React plugin), and git.
@@ -26,6 +27,7 @@ export default defineConfig({
     maxWorkers: currentMaxWorkers(),
     testTimeout: 20_000,
     unstubEnvs: true,
+    sequence: { sequencer: TimedShardSequencer },
     // Runs once per run, before any lane: a killed run never reaches its
     // `afterEach`, so its temp trees are swept here instead.
     globalSetup: [

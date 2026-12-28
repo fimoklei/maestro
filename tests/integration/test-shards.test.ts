@@ -1,0 +1,73 @@
+import { execFile } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const run = promisify(execFile);
+const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+const gitTests = readdirSync(`${repoRoot}tests/git`).filter((name) =>
+  name.endsWith(".test.ts"),
+);
+const seconds: Record<string, number> = JSON.parse(
+  readFileSync(`${repoRoot}tests/git/file-times.json`, "utf8"),
+);
+
+async function listed(...args: string[]): Promise<string[]> {
+  const { stdout } = await run(
+    process.execPath,
+    ["node_modules/vitest/vitest.mjs", "list", "--filesOnly", ...args],
+    { cwd: repoRoot, env: { ...process.env, NO_COLOR: "1" } },
+  );
+  return stdout
+    .split(/\r?\n/)
+    .filter((line) => /\.test\.tsx?$/.test(line))
+    .map((line) => line.replace(/^\[[^\]]+\] /, ""));
+}
+
+const shards = (lane: string, count: number) =>
+  Promise.all(
+    Array.from({ length: count }, (_, index) =>
+      listed("--project", lane, "--shard", `${index + 1}/${count}`),
+    ),
+  );
+
+describe("the split of a test lane over parallel jobs", () => {
+  let gitJobs: string[][];
+
+  beforeAll(async () => {
+    gitJobs = await shards("git", 4);
+  });
+
+  it("runs every git test file in exactly one job", () => {
+    expect(
+      gitJobs
+        .flat()
+        .map((path) => basename(path))
+        .sort(),
+    ).toEqual([...gitTests].sort());
+  });
+
+  it("gives each git job about the same measured time", () => {
+    const totals = gitJobs.map((files) =>
+      files.reduce((sum, path) => sum + (seconds[basename(path)] ?? 0), 0),
+    );
+
+    expect(Math.max(...totals)).toBeLessThan(Math.min(...totals) * 1.1);
+  });
+
+  it("keeps a measured time only for a git test file that exists", () => {
+    expect(
+      Object.keys(seconds).filter((name) => !gitTests.includes(name)),
+    ).toEqual([]);
+  });
+
+  it("runs every web test file in exactly one job", async () => {
+    const whole = await listed("--project", "web");
+    const split = await shards("web", 3);
+
+    expect(whole.length).toBeGreaterThan(0);
+    expect(split.flat().sort()).toEqual(whole.sort());
+  });
+});
