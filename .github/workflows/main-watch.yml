@@ -1,0 +1,55 @@
+name: main watch
+
+# Keeps the one issue about a broken main and starts unknown results again. It
+# holds a token that writes, so it runs only main's code, never the code of the
+# run that started it. A result that stays unknown waits for the schedule: a
+# failed install would otherwise start itself again every minute.
+on:
+  workflow_run:
+    workflows:
+      - Full suite
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "47 */3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          node-version-file: false
+          install: false
+
+      - name: Install the script dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Keep the issue and start unknown results again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATOR: fimoklei
+          START_AGAIN: ${{ github.event_name == 'schedule' || github.event.workflow_run.run_attempt == 1 }}
+        run: node scripts/main-watch.mjs

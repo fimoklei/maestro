@@ -19,6 +19,8 @@ describe("mainState", () => {
       state: "works",
       judged: "c1",
       failing: [],
+      namesLeftOut: false,
+      suspects: [],
       untested: [],
       restart: null,
     };
@@ -74,6 +76,8 @@ describe("mainState", () => {
       state: "unknown",
       judged: null,
       failing: [],
+      namesLeftOut: false,
+      suspects: [],
       untested: [],
       restart: 1,
     });
@@ -224,11 +228,27 @@ describe("mainState", () => {
     expect(macos).toMatchObject({ state: "unknown", restart: null });
   });
 
+  it("starts nothing again while an older run is still in progress", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: waiting }),
+          run(2, "c2", { macos: noMachine }),
+        ],
+        commits: ["c1", "c2"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "unknown", restart: null });
+  });
+
   it("says both systems are unknown when nothing ran yet", async () => {
     const unknown = {
       state: "unknown",
       judged: null,
       failing: [],
+      namesLeftOut: false,
+      suspects: [],
       untested: [],
       restart: null,
     };
@@ -283,6 +303,82 @@ describe("mainState", () => {
     );
   });
 
+  describe("the merges that may have broken a system", () => {
+    const pulls = [
+      { number: 11, commit: "c1" },
+      { number: 12, commit: "c2" },
+      { number: 13, commit: "c3" },
+      { number: 14, commit: "c4" },
+    ];
+    const commits = ["c1", "c2", "c3", "c4"];
+
+    it("are the ones after the last commit that worked, the broken one included", async () => {
+      const { macos } = await mainState(
+        githubMain({
+          runs: [
+            run(1, "c1", { macos: passed }),
+            run(2, "c2", { macos: noMachine }),
+            run(3, "c3", { macos: failedTest(LINT_TEST) }),
+          ],
+          commits,
+          pulls,
+        }),
+      );
+
+      expect(macos).toMatchObject({ suspects: [12, 13], untested: [14] });
+    });
+
+    it("keep the first broken merge when a later one is broken too", async () => {
+      const { macos } = await mainState(
+        githubMain({
+          runs: [
+            run(1, "c1", { macos: passed }),
+            run(2, "c2", { macos: failedTest(LINT_TEST) }),
+            run(3, "c3", { macos: failedTest("another test") }),
+          ],
+          commits,
+          pulls,
+        }),
+      );
+
+      expect(macos.suspects).toEqual([12, 13]);
+    });
+
+    it("are not known when no commit worked yet", async () => {
+      const { macos } = await mainState(
+        githubMain({
+          runs: [run(1, "c1", { macos: failedTest(LINT_TEST) })],
+          commits,
+          pulls,
+        }),
+      );
+
+      expect(macos.suspects).toBeNull();
+    });
+  });
+
+  it("says GitHub may have left out test names once one job has ten", async () => {
+    const titles = (count: number) =>
+      Array.from({ length: count }, (_, index) => `test ${index}`);
+    const { windows, macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", {
+            "windows (web 1/3)": failedTest(...titles(9)),
+            "windows (git 1/4)": failedTest("a git test", "another git test"),
+            macos: failedTest(...titles(9), "test 8"),
+          }),
+        ],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(windows).toMatchObject({ namesLeftOut: false });
+    expect(windows.failing).toHaveLength(11);
+    expect(macos).toMatchObject({ namesLeftOut: true });
+    expect(macos.failing).toHaveLength(9);
+  });
+
   it("gives no state when GitHub cannot be reached", async () => {
     await expect(
       mainState(async () => {
@@ -330,6 +426,8 @@ describe("answer", () => {
     state: "works" as const,
     judged: "bb66f0ad8de246b03509bd4c1ee1b74a6e39ed13",
     failing: [],
+    namesLeftOut: false,
+    suspects: [],
     untested: [],
     restart: null,
   };
@@ -392,13 +490,16 @@ describe("answer", () => {
     expect(exitCode).toBe(1);
   });
 
-  it("says more tests may fail when GitHub's limit per job is reached", () => {
+  it("says more tests may fail when GitHub may have left out names", () => {
     const failing = (count: number) => ({
       ...works,
       state: "broken" as const,
       failing: Array.from({ length: count }, (_, index) => `test ${index}`),
     });
-    const { text } = answer({ windows: failing(9), macos: failing(10) });
+    const { text } = answer({
+      windows: failing(11),
+      macos: { ...failing(10), namesLeftOut: true },
+    });
 
     expect(text.match(/There may be more/g)).toHaveLength(1);
     expect(text).toMatch(

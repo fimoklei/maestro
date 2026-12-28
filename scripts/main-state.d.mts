@@ -2,6 +2,8 @@ type SystemState = {
   state: "works" | "broken" | "unknown";
   judged: string | null;
   failing: string[];
+  namesLeftOut: boolean;
+  suspects: number[] | null;
   untested: number[];
   restart: number | null;
 };

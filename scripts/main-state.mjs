@@ -8,6 +8,7 @@ const REPO = "repos/{owner}/{repo}";
 const WORKFLOW = "full-suite.yml";
 const PARTS = { windows: /^windows \(/, macos: /^macos$/ };
 const TEST_STEP = "Test";
+const NAMES_PER_JOB = 10;
 
 const Runs = z.object({
   total_count: z.int(),
@@ -147,21 +148,30 @@ const latestResult = async (read, runs, system) => {
   return { verdict: "unknown", commit: null, parts: [] };
 };
 
+const lastWorking = async (read, runs, system) => {
+  for await (const { verdict, commit } of results(read, runs, system))
+    if (verdict === "works") return commit;
+  return null;
+};
+
 const testNames = async (read, parts) => {
   const names = new Set();
-  for (const { id } of parts.filter(failedATest))
-    for (const note of shaped(
+  let namesLeftOut = false;
+  for (const { id } of parts.filter(failedATest)) {
+    const named = shaped(
       Annotations,
       await read(`${REPO}/check-runs/${id}/annotations?per_page=100`),
       "annotations",
-    ))
-      if (note.annotation_level === "failure" && note.title)
-        names.add(note.title);
-  return [...names];
+    ).filter((note) => note.annotation_level === "failure" && note.title);
+    if (named.length >= NAMES_PER_JOB) namesLeftOut = true;
+    for (const { title } of named) names.add(title);
+  }
+  return { failing: [...names], namesLeftOut };
 };
 
-const runToRestart = async (read, [newest], system) => {
-  if (newest === undefined || !finished(newest)) return null;
+const runToRestart = async (read, runs, system) => {
+  const [newest] = runs;
+  if (newest === undefined || !runs.every(finished)) return null;
   const jobs = await jobsOf(read, newest, newest.run_attempt);
   if (jobs.some(failedATest)) return null;
   return verdictOf(partsOf(jobs, system), true) === "unknown"
@@ -169,14 +179,14 @@ const runToRestart = async (read, [newest], system) => {
     : null;
 };
 
-const commitsAfter = async (read, commit) => {
+const commitsBetween = async (read, commit, last) => {
   let since = null;
   const commits = await Array.fromAsync(
     counted(async (page) => {
       const answer = shaped(
         Comparison,
         await read(
-          `${REPO}/compare/${commit}...main?per_page=100&page=${page}`,
+          `${REPO}/compare/${commit}...${last}?per_page=100&page=${page}`,
         ),
         "comparison",
       );
@@ -202,15 +212,19 @@ async function* pullsUpdatedSince(read, since) {
   }
 }
 
-const mergedAfter = async (read, commit) => {
-  if (commit === null) return [];
-  const { since, commits } = await commitsAfter(read, commit);
+const mergedBetween = async (read, commit, last) => {
+  const { since, commits } = await commitsBetween(read, commit, last);
   if (commits.length === 0) return [];
   const mergedAs = new Map();
   for await (const pull of pullsUpdatedSince(read, since))
     if (pull.merged_at !== null)
       mergedAs.set(pull.merge_commit_sha, pull.number);
   return commits.flatMap((sha) => mergedAs.get(sha) ?? []);
+};
+
+const mergedSinceWorking = async (read, runs, system, broken) => {
+  const worked = await lastWorking(read, runs, system);
+  return worked === null ? null : mergedBetween(read, worked, broken);
 };
 
 export async function mainState(read) {
@@ -221,8 +235,13 @@ export async function mainState(read) {
     return {
       state: verdict,
       judged: commit,
-      failing: await testNames(once, parts),
-      untested: await mergedAfter(once, commit),
+      ...(await testNames(once, parts)),
+      suspects:
+        verdict === "broken"
+          ? await mergedSinceWorking(once, runs, system, commit)
+          : [],
+      untested:
+        commit === null ? [] : await mergedBetween(once, commit, "main"),
       restart: await runToRestart(once, runs, system),
     };
   };
@@ -232,8 +251,6 @@ export async function mainState(read) {
   };
 }
 
-const NAMES_PER_JOB = 10;
-
 const headline = ({ state, judged }) => {
   const commit = judged?.slice(0, 8);
   if (state !== "unknown") return `${state} at ${commit}`;
@@ -242,14 +259,13 @@ const headline = ({ state, judged }) => {
     : `unknown, last tested at ${commit}`;
 };
 
-const failingLines = ({ state, failing }) => {
+const failingLines = ({ state, failing, namesLeftOut }) => {
   if (state !== "broken") return [];
   if (failing.length === 0)
     return ["  GitHub does not name the failing tests."];
-  const more =
-    failing.length < NAMES_PER_JOB
-      ? []
-      : [`  There may be more: GitHub names at most ${NAMES_PER_JOB} per job.`];
+  const more = namesLeftOut
+    ? [`  There may be more: GitHub names at most ${NAMES_PER_JOB} per job.`]
+    : [];
   return ["  Failing tests:", ...failing.map((name) => `  - ${name}`), ...more];
 };
 
@@ -277,7 +293,7 @@ export function answer(state) {
   };
 }
 
-const readGitHub = async (path) =>
+export const readGitHub = async (path) =>
   JSON.parse(
     execFileSync("gh", ["api", path], {
       encoding: "utf8",

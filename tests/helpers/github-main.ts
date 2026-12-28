@@ -113,7 +113,7 @@ export function githubMain({ runs, commits = [], pulls = [] }: Main) {
     const query = url.searchParams;
     const jobs = url.pathname.match(/runs\/(\d+)\/attempts\/(\d+)\/jobs$/);
     const notes = url.pathname.match(/check-runs\/(\d+)\/annotations$/);
-    const since = url.pathname.match(/compare\/(.+)\.\.\.main$/);
+    const since = url.pathname.match(/compare\/(.+)\.\.\.(.+)$/);
     if (jobs) {
       const all = listedJobs(Number(jobs[1]), Number(jobs[2]));
       return { total_count: all.length, jobs: page(all, query) };
@@ -121,7 +121,10 @@ export function githubMain({ runs, commits = [], pulls = [] }: Main) {
     if (notes) return page(annotations(Number(notes[1])), query);
     if (since) {
       const base = commits.indexOf(since[1] ?? "");
-      const later = commits.slice(base + 1).map((sha) => ({ sha }));
+      const end = since[2] === "main" ? -1 : commits.indexOf(since[2] ?? "");
+      const later = commits
+        .slice(base + 1, end === -1 ? undefined : end + 1)
+        .map((sha) => ({ sha }));
       return {
         total_commits: later.length,
         base_commit: { commit: { committer: { date: day(base) } } },
