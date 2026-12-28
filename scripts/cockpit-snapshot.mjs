@@ -44,18 +44,26 @@ export function trimSnapshot(snapshot) {
   );
 }
 
+export function pagePath(given) {
+  if (/^[a-z]:/i.test(given)) return null;
+  return given.startsWith("/") ? given : `/${given}`;
+}
+
 function fail(message) {
   console.error(`[cockpit:snapshot] ${message}`);
   process.exit(1);
 }
 
-async function main([selector, path]) {
+async function main([selector, givenPath]) {
   if (!selector)
     fail(
-      'give a CSS selector: pnpm cockpit:snapshot "main table" [/inventory/skills]',
+      'give a CSS selector: pnpm cockpit:snapshot "main table" [inventory/skills]',
     );
-  if (path !== undefined && !path.startsWith("/"))
-    fail(`give the path from its leading slash: /${path}`);
+  const path = givenPath === undefined ? undefined : pagePath(givenPath);
+  if (path === null)
+    fail(
+      `give the path without its leading slash, such as inventory/skills; got ${givenPath}`,
+    );
 
   const { web } = cockpitUrls();
   try {
