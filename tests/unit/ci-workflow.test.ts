@@ -347,6 +347,13 @@ describe("every workflow's pnpm", () => {
     expect(readFileSync(path, "utf8")).not.toMatch(/corepack/i);
   });
 
+  it("installs from the registry, which is faster than unpacking a cached store", () => {
+    const setup = readFileSync(".github/actions/setup/action.yml", "utf8");
+
+    expect(setup).toContain("run: pnpm install --frozen-lockfile\n");
+    expect(setup).not.toMatch(/actions\/cache|pnpm store/);
+  });
+
   it.each(files)("%s pins every action to a commit", (path) => {
     const actions = [
       ...readFileSync(path, "utf8").matchAll(/uses: (?!\.\/)(.+)/g),
