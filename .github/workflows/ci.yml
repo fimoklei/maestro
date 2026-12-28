@@ -81,6 +81,12 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - name: Reach the temporary folder through a link, as on a Mac
+        run: |
+          mkdir "$RUNNER_TEMP/real"
+          ln -s "$RUNNER_TEMP/real" "$RUNNER_TEMP/link"
+          echo "TMPDIR=$RUNNER_TEMP/link" >> "$GITHUB_ENV"
+
       - name: Test
         run: pnpm test ${{ matrix.args }}
 

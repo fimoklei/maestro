@@ -192,6 +192,29 @@ describe("the CI workflow", () => {
     );
   });
 
+  it("runs every Linux test job with a temporary folder reached through a link", () => {
+    const linuxTestJobs = [...jobs].filter(
+      ([, body]) =>
+        body.includes("runs-on: ubuntu-latest") && body.includes("pnpm test"),
+    );
+
+    expect(linuxTestJobs.map(([name]) => name)).toContain("test");
+    for (const [, body] of linuxTestJobs) {
+      const steps = body.split(/\n {6}- /);
+      const linkStep = steps.findIndex(
+        (step) =>
+          step.includes('ln -s "$RUNNER_TEMP/real" "$RUNNER_TEMP/link"') &&
+          step.includes('echo "TMPDIR=$RUNNER_TEMP/link" >> "$GITHUB_ENV"'),
+      );
+      const testStep = steps.findIndex((step) => step.includes("pnpm test"));
+
+      expect(steps[linkStep]).toBeDefined();
+      expect(steps[linkStep]).not.toMatch(/\bif:|continue-on-error/);
+      expect(linkStep).toBeLessThan(testStep);
+      expect(body).not.toMatch(/\bTMPDIR:/);
+    }
+  });
+
   describe("its Windows tests", () => {
     const windowsTests = jobs.get("test-windows") ?? "";
     const webRun = windowsTests.match(/run: >-((?:\n {10}.*)+)/)?.[1] ?? "";

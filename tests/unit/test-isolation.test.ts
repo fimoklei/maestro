@@ -7,9 +7,10 @@ import { fromSystem } from "../../packages/core/src/filesystem/path-form";
 
 const inForm = (path: string) => fromSystem(path, process.platform);
 const operatorHome = inForm(userInfo().homedir);
-const tempFolder = inForm(realpathSync.native(tmpdir()));
+const tempFolders = [tmpdir(), realpathSync.native(tmpdir())].map(inForm);
 const reachesOperatorHome = (path: string) =>
-  path.startsWith(operatorHome) && !path.startsWith(tempFolder);
+  path.startsWith(operatorHome) &&
+  !tempFolders.some((folder) => path.startsWith(folder));
 const REPO = join(import.meta.dirname, "../..");
 const HOME_KEY = /\bHOME:|env\.HOME\s*=(?!=)/;
 const ENV_WRITE = /process\.env(\.\w+|\[[^\]]+\])\s*=(?!=)|delete process\.env/;
@@ -32,6 +33,14 @@ function testFiles(): string[] {
 // A test that outlives its own env restore must not reach the operator's
 // config (#1935).
 describe("test isolation", () => {
+  it("catches a test that names the operator's home", () => {
+    const { homedir: home } = userInfo();
+    const env = { HOME: home, USERPROFILE: home };
+    expect(
+      reachesOperatorHome(resolveApmGlobalRoot(env, process.platform)),
+    ).toBe(true);
+  });
+
   it("keeps HOME outside the operator's home", () => {
     expect(reachesOperatorHome(inForm(homedir()))).toBe(false);
   });
