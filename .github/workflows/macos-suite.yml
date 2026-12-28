@@ -1,13 +1,10 @@
 name: macOS suite
 
-# The whole test suite on macOS after a merge. Apart from windows-suite.yml,
-# because a Mac can take hours to come free. Not a required check. One run at a
-# time per branch: merges that arrive during a run share the next one, which
-# tests the newest main.
+# The whole test suite on macOS. Apart from windows-suite.yml, because a Mac can
+# take hours to come free. main-watch.yml starts it at night when a merge is
+# untested. Not a required check. One run at a time per branch.
 # scripts/main-state.mjs reads this file's name and its job name.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

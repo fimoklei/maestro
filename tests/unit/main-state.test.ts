@@ -28,6 +28,7 @@ describe("mainState", () => {
       namesLeftOut: false,
       suspects: [],
       untested: [],
+      underway: false,
       restart: null,
     };
 
@@ -85,6 +86,7 @@ describe("mainState", () => {
       namesLeftOut: false,
       suspects: [],
       untested: [],
+      underway: false,
       restart: 1,
     });
   });
@@ -329,6 +331,7 @@ describe("mainState", () => {
       namesLeftOut: false,
       suspects: [],
       untested: [],
+      underway: false,
       restart: null,
     };
 
@@ -692,6 +695,7 @@ describe("textAndExitCode", () => {
     namesLeftOut: false,
     suspects: [],
     untested: [],
+    underway: false,
     restart: null,
   };
 

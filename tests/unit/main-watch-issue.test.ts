@@ -14,6 +14,7 @@ const works: System = {
   namesLeftOut: false,
   suspects: [],
   untested: [],
+  underway: false,
   restart: null,
 };
 const unknown: System = { ...works, state: "unknown", restart: 7 };

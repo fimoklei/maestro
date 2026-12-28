@@ -4,7 +4,10 @@ import { z } from "zod";
 import { REPO, readGitHub } from "./lib/github.mjs";
 import { shaped } from "./lib/shape.mjs";
 
-const WORKFLOWS = { windows: "windows-suite.yml", macos: "macos-suite.yml" };
+export const WORKFLOWS = {
+  windows: "windows-suite.yml",
+  macos: "macos-suite.yml",
+};
 const SHARED_WORKFLOW = "full-suite.yml";
 const PARTS = { windows: /^windows \(/, macos: /^macos$/ };
 const TEST_STEP = "Test";
@@ -280,6 +283,8 @@ const mergedBetween = async (read, commit, last) => {
   return commits.flatMap((sha) => mergedAs.get(sha) ?? []);
 };
 
+const isUnderway = async (runs) => !(await newestOf(runs)).every(finished);
+
 const mergedSinceWorking = async (read, runs, system, broken) => {
   const worked = await lastWorking(read, runs, system);
   return worked === null ? null : mergedBetween(read, worked, broken);
@@ -301,6 +306,7 @@ export async function mainState(read) {
           : [],
       untested:
         commit === null ? [] : await mergedBetween(once, commit, "main"),
+      underway: await isUnderway(runs),
       restart: await runToRestart(once, runs, system),
     };
   };

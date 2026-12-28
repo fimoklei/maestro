@@ -45,6 +45,7 @@ function repository(
 ) {
   const read = githubMain(main);
   const restarted: number[] = [];
+  const started: string[] = [];
   const written: string[] = [];
   const issueOf = (number: string | undefined) => {
     const found = issues.find((each) => each.number === Number(number));
@@ -54,6 +55,7 @@ function repository(
   return {
     issues,
     restarted,
+    started,
     written,
     github: {
       read: async (path: string) => {
@@ -70,9 +72,12 @@ function repository(
       write: async (method: string, path: string, body: object) => {
         written.push(`${method} ${path}`);
         const rerun = path.match(/runs\/(\d+)\/rerun-failed-jobs$/);
+        const dispatch = path.match(/workflows\/([^/]+)\/dispatches$/);
         const comment = path.match(/issues\/(\d+)\/comments$/);
         const edit = path.match(/issues\/(\d+)$/);
         if (rerun) restarted.push(Number(rerun[1]));
+        else if (dispatch)
+          started.push(`${dispatch[1]} ${(body as { ref: string }).ref}`);
         else if (comment)
           issueOf(comment[1]).comments.push((body as { body: string }).body);
         else if (edit) Object.assign(issueOf(edit[1]), body);
@@ -337,6 +342,113 @@ describe("watch", () => {
       );
     },
   );
+
+  describe("the nightly start of the suites", () => {
+    const night = { ...options, now: Date.parse("2026-12-28T03:47:00Z") };
+    const untested = {
+      runs: [
+        windowsRun(1, "c1", { "windows (web 1/3)": passed }),
+        macosRun(2, "c1", { macos: passed }),
+      ],
+      commits: ["c1", "c2"],
+      pulls: [{ number: 12, commit: "c2" }],
+    };
+
+    it("starts both suites on main when a merge is untested", async () => {
+      const { github, started } = repository(untested);
+
+      await watch(github, night);
+
+      expect(started).toEqual([
+        "windows-suite.yml main",
+        "macos-suite.yml main",
+      ]);
+    });
+
+    it("starts only the suite of the system that has not tested the merge", async () => {
+      const { github, started } = repository({
+        ...untested,
+        runs: [
+          ...untested.runs,
+          windowsRun(3, "c2", { "windows (web 1/3)": passed }),
+        ],
+      });
+
+      await watch(github, night);
+
+      expect(started).toEqual(["macos-suite.yml main"]);
+    });
+
+    it("starts nothing when every merge is tested", async () => {
+      const { github, started } = repository({ ...untested, commits: ["c1"] });
+
+      await watch(github, night);
+
+      expect(started).toEqual([]);
+    });
+
+    it("starts no second run while one waits for a machine", async () => {
+      const { github, started } = repository({
+        ...untested,
+        runs: [...untested.runs, macosRun(3, "c2", { macos: waiting })],
+      });
+
+      await watch(github, night);
+
+      expect(started).toEqual(["windows-suite.yml main"]);
+    });
+
+    it("tests the newest main instead of starting an older unknown run again", async () => {
+      const { github, started, restarted } = repository({
+        ...untested,
+        runs: [...untested.runs, macosRun(3, "c1", { macos: noMachine })],
+      });
+
+      await watch(github, night);
+
+      expect(started).toContain("macos-suite.yml main");
+      expect(restarted).toEqual([]);
+    });
+
+    it.each([
+      ["22:00", true, 2],
+      ["05:59", true, 2],
+      ["06:00", true, 0],
+      ["21:59", true, 0],
+      ["03:47", false, 0],
+    ])(
+      "at %s UTC, on the schedule %s, starts %i suites",
+      async (time, scheduled, count) => {
+        const { github, started } = repository(untested);
+
+        await watch(github, {
+          ...options,
+          scheduled,
+          now: Date.parse(`2026-12-28T${time}:00Z`),
+        });
+
+        expect(started).toHaveLength(count);
+      },
+    );
+
+    it("starts the other suite when GitHub refuses the first, and still fails", async () => {
+      const { github, started } = repository(untested);
+
+      await expect(
+        watch(
+          {
+            ...github,
+            write: async (method, path, body) => {
+              if (path.includes("windows-suite")) throw new Error("HTTP 403");
+              await github.write(method, path, body);
+            },
+          },
+          night,
+        ),
+      ).rejects.toThrow("GitHub refused to start windows-suite.yml");
+      expect(started).toEqual(["macos-suite.yml main"]);
+    });
+  });
 
   it.each([
     ["the runs", "/runs?"],

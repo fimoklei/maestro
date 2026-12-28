@@ -36,14 +36,11 @@ const shards = (lanes: string[], count: number) =>
     ),
   );
 
-describe.each([
-  ["after a merge", 4],
-  ["for a pull request", 6],
-])("the split of the git lane over the jobs %s", (_when, count) => {
+describe("the split of the git lane over the jobs for a pull request", () => {
   let gitJobs: string[][];
 
   beforeAll(async () => {
-    gitJobs = await shards(["git"], count);
+    gitJobs = await shards(["git"], 6);
   });
 
   it("runs every git test file in exactly one job", () => {

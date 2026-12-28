@@ -112,7 +112,7 @@ jobs:
 
   # The part of the suite that finds a Windows path error fast: the core and
   # integration lanes whole. The git lane has its own jobs below; the rest runs
-  # on Windows after the merge (windows-suite.yml). GitHub runs 20 jobs at once
+  # on Windows at night (windows-suite.yml). GitHub runs 20 jobs at once
   # on this plan, and a pull request uses 19 with code scanning and the browser
   # check, so a new shard here makes another job wait.
   test-windows:
