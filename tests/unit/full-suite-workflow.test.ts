@@ -50,6 +50,10 @@ describe("the full-suite workflow", () => {
     expect(macos).not.toContain("matrix");
   });
 
+  it("runs the tests in a step called Test, by which main:state tells a failed test from no result", () => {
+    expect(suite.match(/- name: Test\n {8}run: pnpm test/g)).toHaveLength(2);
+  });
+
   it("reports a failing part as a failure", () => {
     expect(suite).not.toMatch(/\bif:/);
     expect(jobs).not.toContain("continue-on-error");

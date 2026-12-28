@@ -1,0 +1,419 @@
+import { describe, expect, it } from "vitest";
+import { answer, mainState } from "../../scripts/main-state.mjs";
+import {
+  failedInstall,
+  failedTest,
+  githubMain,
+  noMachine,
+  passed,
+  run,
+  waiting,
+} from "../helpers/github-main";
+
+const LINT_TEST =
+  "[integration] lint-steps.test.ts > the lint run > ends with exit code 1 and names the failing step";
+
+describe("mainState", () => {
+  it("says a system works when every part passed", async () => {
+    const works = {
+      state: "works",
+      judged: "c1",
+      failing: [],
+      untested: [],
+      restart: null,
+    };
+
+    expect(
+      await mainState(
+        githubMain({
+          runs: [
+            run(1, "c1", {
+              "windows (web 1/3)": passed,
+              "windows (git 1/4)": passed,
+              macos: passed,
+            }),
+          ],
+          commits: ["c1"],
+        }),
+      ),
+    ).toEqual({ windows: works, macos: works });
+  });
+
+  it("says a system is broken when a test failed, and names each test once", async () => {
+    const { windows, macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", {
+            "windows (web 1/3)": passed,
+            macos: failedTest(LINT_TEST, LINT_TEST),
+          }),
+        ],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(macos).toMatchObject({
+      state: "broken",
+      judged: "c1",
+      failing: [LINT_TEST],
+      restart: null,
+    });
+    expect(windows).toMatchObject({ state: "works", failing: [] });
+  });
+
+  it.each([
+    ["no machine was free", { macos: noMachine }],
+    ["the install failed", { macos: failedInstall }],
+    ["a newer run superseded it before it had jobs", {}],
+  ])("says a system is unknown when %s", async (_, attempt) => {
+    const { macos } = await mainState(
+      githubMain({ runs: [run(1, "c1", attempt)], commits: ["c1"] }),
+    );
+
+    expect(macos).toEqual({
+      state: "unknown",
+      judged: null,
+      failing: [],
+      untested: [],
+      restart: 1,
+    });
+  });
+
+  it("says a system is broken when one part failed a test and another had no machine", async () => {
+    const { windows } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", {
+            "windows (web 1/3)": noMachine,
+            "windows (git 1/4)": failedTest("a git test"),
+            macos: passed,
+          }),
+        ],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(windows).toMatchObject({
+      state: "broken",
+      failing: ["a git test"],
+      restart: null,
+    });
+  });
+
+  it("keeps a system broken when a later run is unknown", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: passed }),
+          run(2, "c2", { macos: failedTest(LINT_TEST) }),
+          run(3, "c3", { macos: noMachine }),
+          run(4, "c4", { macos: noMachine }),
+        ],
+        commits: ["c1", "c2", "c3", "c4"],
+      }),
+    );
+
+    expect(macos).toMatchObject({
+      state: "broken",
+      judged: "c2",
+      failing: [LINT_TEST],
+      restart: 4,
+    });
+  });
+
+  it("keeps a system broken when its failed run was started again and got no machine", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: failedTest(LINT_TEST) }, { macos: noMachine }),
+        ],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "broken", failing: [LINT_TEST] });
+  });
+
+  it("says a broken system works again once a later run passed", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: failedTest(LINT_TEST) }),
+          run(2, "c2", { macos: passed }),
+        ],
+        commits: ["c1", "c2"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "works", judged: "c2", failing: [] });
+  });
+
+  it("says a system that worked is unknown after an unknown run, and names the last commit tested", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: passed }),
+          run(2, "c2", { macos: noMachine }),
+        ],
+        commits: ["c1", "c2"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "unknown", judged: "c1", restart: 2 });
+  });
+
+  it("reads past the first page of runs", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: failedTest(LINT_TEST) }),
+          ...Array.from({ length: 120 }, (_, index) =>
+            run(index + 2, "c2", { macos: noMachine }),
+          ),
+        ],
+        commits: ["c1", "c2"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "broken", judged: "c1" });
+  });
+
+  it("answers from the last finished run while a newer one is in progress, and starts nothing again", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { macos: passed }),
+          run(2, "c2", { macos: waiting }),
+        ],
+        commits: ["c1", "c2"],
+      }),
+    );
+
+    expect(macos).toMatchObject({
+      state: "works",
+      judged: "c1",
+      restart: null,
+    });
+  });
+
+  it("answers for a system whose parts are done while the other waits for a machine", async () => {
+    const { windows, macos } = await mainState(
+      githubMain({
+        runs: [run(1, "c1", { "windows (web 1/3)": passed, macos: waiting })],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(windows).toMatchObject({ state: "works", judged: "c1" });
+    expect(macos).toMatchObject({ state: "unknown", judged: null });
+  });
+
+  it("starts no run again in which the other system failed a test", async () => {
+    const { macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", {
+            "windows (web 1/3)": failedTest("a web test"),
+            macos: noMachine,
+          }),
+        ],
+        commits: ["c1"],
+      }),
+    );
+
+    expect(macos).toMatchObject({ state: "unknown", restart: null });
+  });
+
+  it("says both systems are unknown when nothing ran yet", async () => {
+    const unknown = {
+      state: "unknown",
+      judged: null,
+      failing: [],
+      untested: [],
+      restart: null,
+    };
+
+    expect(await mainState(githubMain({ runs: [] }))).toEqual({
+      windows: unknown,
+      macos: unknown,
+    });
+  });
+
+  it("names the pull requests merged after the commit each system was judged on", async () => {
+    const commits = [
+      "c1",
+      "c2",
+      ...Array.from({ length: 130 }, (_, index) => `branch-${index}`),
+      "c3",
+      "c4",
+    ];
+    const { windows, macos } = await mainState(
+      githubMain({
+        runs: [
+          run(1, "c1", { "windows (web 1/3)": passed, macos: passed }),
+          run(2, "c2", { "windows (web 1/3)": passed, macos: noMachine }),
+        ],
+        commits,
+        pulls: [
+          { number: 11, commit: "c1" },
+          { number: 12, commit: "c2" },
+          { number: 13, commit: "c3" },
+          { number: 14, commit: "c4" },
+          { number: 15, commit: "c4", merged: false },
+        ],
+      }),
+    );
+
+    expect(windows).toMatchObject({ state: "works", untested: [13, 14] });
+    expect(macos).toMatchObject({ state: "unknown", untested: [12, 13, 14] });
+  });
+
+  it("names every untested pull request when they fill more than one page", async () => {
+    const commits = Array.from({ length: 131 }, (_, index) => `c${index}`);
+    const { macos } = await mainState(
+      githubMain({
+        runs: [run(1, "c0", { macos: passed })],
+        commits,
+        pulls: commits.map((commit, index) => ({ number: index + 1, commit })),
+      }),
+    );
+
+    expect(macos.untested).toEqual(
+      Array.from({ length: 130 }, (_, index) => index + 2),
+    );
+  });
+
+  it("gives no state when GitHub cannot be reached", async () => {
+    await expect(
+      mainState(async () => {
+        throw new Error("offline");
+      }),
+    ).rejects.toThrow("offline");
+  });
+
+  it.each([
+    ["the runs", /\/runs\?/],
+    ["the jobs", /\/jobs\?/],
+    ["the failing tests", /\/annotations\?/],
+    ["the commits", /\/compare\//],
+    ["the pull requests", /\/pulls\?/],
+  ])("gives no state when %s come in an unexpected shape", async (_, path) => {
+    const github = githubMain({
+      runs: [run(1, "c1", { macos: failedTest(LINT_TEST) })],
+      commits: ["c1", "c2"],
+      pulls: [{ number: 12, commit: "c2" }],
+    });
+
+    await expect(
+      mainState(async (asked) =>
+        path.test(asked) ? { message: "Not Found" } : github(asked),
+      ),
+    ).rejects.toThrow(/^unexpected .+ shape$/);
+  });
+
+  it("gives no state when GitHub leaves jobs out of its list", async () => {
+    const github = githubMain({
+      runs: [run(1, "c1", { macos: passed })],
+      commits: ["c1"],
+    });
+
+    await expect(
+      mainState(async (asked) =>
+        asked.includes("/jobs?") ? { total_count: 9, jobs: [] } : github(asked),
+      ),
+    ).rejects.toThrow("incomplete jobs list");
+  });
+});
+
+describe("answer", () => {
+  const works = {
+    state: "works" as const,
+    judged: "bb66f0ad8de246b03509bd4c1ee1b74a6e39ed13",
+    failing: [],
+    untested: [],
+    restart: null,
+  };
+
+  it("allows a release when both systems work and every merge is tested", () => {
+    expect(answer({ windows: works, macos: works })).toEqual({
+      text: [
+        "windows: works at bb66f0ad",
+        "  Every merged pull request is tested.",
+        "macos: works at bb66f0ad",
+        "  Every merged pull request is tested.",
+      ].join("\n"),
+      exitCode: 0,
+    });
+  });
+
+  it("names the failing tests and the untested merges, and allows no release", () => {
+    expect(
+      answer({
+        windows: { ...works, untested: [2383, 2384] },
+        macos: {
+          ...works,
+          state: "broken",
+          failing: [LINT_TEST],
+        },
+      }),
+    ).toEqual({
+      text: [
+        "windows: works at bb66f0ad",
+        "  Merged but not tested yet: #2383, #2384",
+        "macos: broken at bb66f0ad",
+        "  Failing tests:",
+        `  - ${LINT_TEST}`,
+        "  Every merged pull request is tested.",
+      ].join("\n"),
+      exitCode: 1,
+    });
+  });
+
+  it("allows no release while a merge is untested, also when both systems work", () => {
+    const behind = { ...works, untested: [2384] };
+
+    expect(answer({ windows: works, macos: behind }).exitCode).toBe(1);
+    expect(answer({ windows: behind, macos: works }).exitCode).toBe(1);
+  });
+
+  it("names the last tested commit of an unknown system, or says there is none", () => {
+    const { text, exitCode } = answer({
+      windows: { ...works, state: "unknown" },
+      macos: { ...works, state: "unknown", judged: null },
+    });
+
+    expect(text).toBe(
+      [
+        "windows: unknown, last tested at bb66f0ad",
+        "  Every merged pull request is tested.",
+        "macos: unknown, no commit tested yet",
+      ].join("\n"),
+    );
+    expect(exitCode).toBe(1);
+  });
+
+  it("says more tests may fail when GitHub's limit per job is reached", () => {
+    const failing = (count: number) => ({
+      ...works,
+      state: "broken" as const,
+      failing: Array.from({ length: count }, (_, index) => `test ${index}`),
+    });
+    const { text } = answer({ windows: failing(9), macos: failing(10) });
+
+    expect(text.match(/There may be more/g)).toHaveLength(1);
+    expect(text).toMatch(
+      /- test 9\n {2}There may be more: GitHub names at most 10 per job\.\n/,
+    );
+  });
+
+  it("says so when GitHub names no failing test", () => {
+    const { text } = answer({
+      windows: { ...works, state: "broken" },
+      macos: works,
+    });
+
+    expect(text).toContain(
+      "windows: broken at bb66f0ad\n  GitHub does not name the failing tests.\n",
+    );
+  });
+});

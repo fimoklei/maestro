@@ -1,0 +1,150 @@
+type Step = { name: string; conclusion: string | null };
+type Part = {
+  status: string;
+  conclusion: string | null;
+  steps: Step[];
+  titles?: string[];
+};
+
+export const passed: Part = {
+  status: "completed",
+  conclusion: "success",
+  steps: [
+    { name: "Run ./.github/actions/setup", conclusion: "success" },
+    { name: "Test", conclusion: "success" },
+  ],
+};
+export const failedTest = (...titles: string[]): Part => ({
+  status: "completed",
+  conclusion: "failure",
+  steps: [
+    { name: "Run ./.github/actions/setup", conclusion: "success" },
+    { name: "Test", conclusion: "failure" },
+  ],
+  titles,
+});
+export const noMachine: Part = {
+  status: "completed",
+  conclusion: "cancelled",
+  steps: [],
+};
+export const failedInstall: Part = {
+  status: "completed",
+  conclusion: "failure",
+  steps: [
+    { name: "Run ./.github/actions/setup", conclusion: "failure" },
+    { name: "Test", conclusion: "skipped" },
+  ],
+};
+export const waiting: Part = { status: "queued", conclusion: null, steps: [] };
+
+type Attempt = Record<string, Part>;
+type Run = { id: number; commit: string; attempts: Attempt[]; hour: number };
+
+export const run = (
+  id: number,
+  commit: string,
+  ...attempts: Attempt[]
+): Run => ({ id, commit, attempts, hour: id });
+
+type Pull = { number: number; commit: string; merged?: boolean };
+
+type Main = {
+  runs: Run[];
+  commits?: string[];
+  pulls?: Pull[];
+};
+
+const day = (hour: number) =>
+  new Date(Date.UTC(2026, 11, 27) + hour * 3_600_000).toISOString();
+
+const page = <Item>(items: Item[], query: URLSearchParams) => {
+  const size = Number(query.get("per_page") ?? 30);
+  const start = (Number(query.get("page") ?? 1) - 1) * size;
+  return items.slice(start, start + size);
+};
+
+const jobId = (runId: number, attempt: number, index: number) =>
+  runId * 10_000 + attempt * 1_000 + index;
+
+export function githubMain({ runs, commits = [], pulls = [] }: Main) {
+  const listedJobs = (id: number, attempt: number) =>
+    Object.entries(
+      runs.find((each) => each.id === id)?.attempts[attempt - 1] ?? {},
+    ).map(([name, part], index) => ({
+      id: jobId(id, attempt, index),
+      name,
+      status: part.status,
+      conclusion: part.conclusion,
+      steps: part.steps,
+    }));
+  const listedRuns = runs.map(({ id, commit, attempts, hour }) => {
+    const parts = Object.values(attempts.at(-1) ?? {});
+    const open = parts.some(({ status }) => status !== "completed");
+    return {
+      id,
+      head_sha: commit,
+      run_attempt: attempts.length,
+      status: open ? "in_progress" : "completed",
+      created_at: day(hour),
+    };
+  });
+  const annotations = (id: number) => {
+    const [runId, attempt, index] = [
+      Math.floor(id / 10_000),
+      Math.floor((id % 10_000) / 1_000),
+      id % 1_000,
+    ];
+    const parts = Object.values(
+      runs.find((each) => each.id === runId)?.attempts[attempt - 1] ?? {},
+    );
+    return [
+      { annotation_level: "warning", title: "Failed to save a cache" },
+      { annotation_level: "failure", title: "" },
+      ...(parts[index]?.titles ?? []).map((title) => ({
+        annotation_level: "failure",
+        title,
+      })),
+    ];
+  };
+
+  return async (path: string): Promise<unknown> => {
+    const url = new URL(path, "https://api.github.com/");
+    const query = url.searchParams;
+    const jobs = url.pathname.match(/runs\/(\d+)\/attempts\/(\d+)\/jobs$/);
+    const notes = url.pathname.match(/check-runs\/(\d+)\/annotations$/);
+    const since = url.pathname.match(/compare\/(.+)\.\.\.main$/);
+    if (jobs) {
+      const all = listedJobs(Number(jobs[1]), Number(jobs[2]));
+      return { total_count: all.length, jobs: page(all, query) };
+    }
+    if (notes) return page(annotations(Number(notes[1])), query);
+    if (since) {
+      const base = commits.indexOf(since[1] ?? "");
+      const later = commits.slice(base + 1).map((sha) => ({ sha }));
+      return {
+        total_commits: later.length,
+        base_commit: { commit: { committer: { date: day(base) } } },
+        commits: page(later, query),
+      };
+    }
+    if (url.pathname.endsWith("/pulls"))
+      return page(
+        pulls
+          .map(({ number, commit, merged = true }) => ({
+            number,
+            merged_at: merged ? day(commits.indexOf(commit)) : null,
+            merge_commit_sha: commit,
+            updated_at: day(commits.indexOf(commit)),
+          }))
+          .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+        query,
+      );
+    if (url.pathname.endsWith("/runs"))
+      return {
+        total_count: listedRuns.length,
+        workflow_runs: page(listedRuns, query),
+      };
+    throw new Error(`no answer for ${path}`);
+  };
+}
