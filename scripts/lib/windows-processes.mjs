@@ -7,52 +7,70 @@ const START_FORMAT = "yyyy-MM-ddTHH:mm:ss.ffffffZ";
 const LIST_PROCESSES = `
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$rows = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate, Name | ForEach-Object {
-  $started = $null
-  if ($_.CreationDate) { $started = $_.CreationDate.ToUniversalTime().ToString('${START_FORMAT}', [Globalization.CultureInfo]::InvariantCulture) }
-  [pscustomobject]@{ pid = $_.ProcessId; parentPid = $_.ParentProcessId; name = $_.Name; startedAt = $started }
+$invariant = [Globalization.CultureInfo]::InvariantCulture
+$query = [wmisearcher]'SELECT ProcessId, ParentProcessId, CreationDate, Name FROM Win32_Process'
+$rows = foreach ($each in $query.Get()) {
+  $started = ''
+  if ($each['CreationDate']) { $started = [Management.ManagementDateTimeConverter]::ToDateTime($each['CreationDate']).ToUniversalTime().ToString('${START_FORMAT}', $invariant) }
+  'alive', $each['ProcessId'], $each['ParentProcessId'], $started, $each['Name'] -join [char]9
 }
-ConvertTo-Json -Compress -InputObject @($rows)
+[Console]::Out.WriteLine($rows -join [char]10)
 `;
 
 const STOP_PROCESSES = `
 $invariant = [Globalization.CultureInfo]::InvariantCulture
 $held = @()
-$targets = ConvertFrom-Json $env:MAESTRO_STOP_TARGETS
-foreach ($target in $targets) {
+foreach ($target in $env:MAESTRO_STOP_TARGETS -split ';') {
   try {
-    $process = [Diagnostics.Process]::GetProcessById($target.pid)
+    $id, $started = $target -split ' '
+    $process = [Diagnostics.Process]::GetProcessById($id)
     $null = $process.Handle
-    if ($process.StartTime.ToUniversalTime().ToString('${START_FORMAT}', $invariant) -cne $target.started) { continue }
+    if ($process.StartTime.ToUniversalTime().ToString('${START_FORMAT}', $invariant) -cne $started) { continue }
     $process.Kill()
     $held += $process
   } catch { }
 }
-$gone = @(foreach ($process in $held) {
+foreach ($process in $held) {
   if ($process.WaitForExit(5000)) {
-    [pscustomobject]@{ pid = $process.Id; goneBy = [DateTime]::UtcNow.ToString('${START_FORMAT}', $invariant) }
+    [Console]::Out.WriteLine(('gone', $process.Id, [DateTime]::UtcNow.ToString('${START_FORMAT}', $invariant) -join [char]9))
   }
-})
-ConvertTo-Json -Compress -InputObject $gone
+}
 `;
 
 const inSystem32 = (...parts) =>
   join(process.env.SystemRoot ?? "C:\\Windows", "System32", ...parts);
 
 const powershell = (script, env = {}) =>
-  JSON.parse(
-    execFileSync(
-      inSystem32("WindowsPowerShell", "v1.0", "powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-Command", script],
-      {
-        encoding: "utf8",
-        env: { ...process.env, ...env },
-        maxBuffer: 16 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "ignore"],
-        windowsHide: true,
-      },
-    ),
-  );
+  execFileSync(
+    inSystem32("WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-Command", script],
+    {
+      encoding: "utf8",
+      env: { ...process.env, ...env },
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    },
+  )
+    .split(/\r?\n/)
+    .map((line) => line.split("\t"));
+
+function aliveIn(rows) {
+  const alive = rows
+    .filter(([kind]) => kind === "alive")
+    .map(([, pid, parentPid, startedAt, name]) => ({
+      pid: Number(pid),
+      parentPid: Number(parentPid),
+      name,
+      startedAt: startedAt === "" ? null : startedAt,
+    }));
+  return alive.length === 0 ? null : alive;
+}
+
+const goneIn = (rows) =>
+  rows
+    .filter(([kind]) => kind === "gone")
+    .map(([, pid, goneBy]) => ({ pid: Number(pid), goneBy }));
 
 const TCP_LINE = /^\s*TCP\s+\S+:(\d+)\s+(\S+)\s.*?(\d+)\s*$/;
 const LISTENING_REMOTES = new Set(["0.0.0.0:0", "[::]:0"]);
@@ -88,7 +106,7 @@ export function readWindowsListeners(port) {
 
 export function readWindowsProcesses() {
   try {
-    return powershell(LIST_PROCESSES);
+    return aliveIn(powershell(LIST_PROCESSES));
   } catch {
     return null;
   }
@@ -96,13 +114,14 @@ export function readWindowsProcesses() {
 
 function stopWindowsProcesses(targets) {
   try {
-    return powershell(STOP_PROCESSES, {
-      MAESTRO_STOP_TARGETS: JSON.stringify(
-        targets.map(({ pid, startedAt }) => ({ pid, started: startedAt })),
-      ),
+    const rows = powershell(STOP_PROCESSES + LIST_PROCESSES, {
+      MAESTRO_STOP_TARGETS: targets
+        .map(({ pid, startedAt }) => `${pid} ${startedAt}`)
+        .join(";"),
     });
+    return { gone: goneIn(rows), alive: aliveIn(rows) };
   } catch {
-    return [];
+    return { gone: [], alive: readWindowsProcesses() };
   }
 }
 
@@ -135,8 +154,8 @@ export function stopWindowsRun(
   system = { read: readWindowsProcesses, stop: stopWindowsProcesses },
 ) {
   const members = [];
+  let alive = system.read();
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const alive = system.read();
     if (alive === null) return "unknown";
     if (round === 0) {
       if (!alive.some((each) => isSame(each, root))) return "not-running";
@@ -163,11 +182,13 @@ export function stopWindowsRun(
     }
     if (targets.length === 0) return "stopped";
 
-    for (const { pid, goneBy } of system.stop(targets)) {
+    const stopped = system.stop(targets);
+    for (const { pid, goneBy } of stopped.gone) {
       const target = targets.find((each) => each.pid === pid);
       const member = members.find((each) => isSame(each, target));
       member.goneBy = goneBy;
     }
+    alive = stopped.alive;
   }
   return "still-running";
 }

@@ -108,7 +108,7 @@ function computer(initial: WindowsProcess[]) {
         .map(({ pid }) => pid);
       stopped.push(...ids);
       alive = alive.filter(({ pid }) => !ids.includes(pid));
-      return ids.map((pid) => ({ pid, goneBy: at(second) }));
+      return { gone: ids.map((pid) => ({ pid, goneBy: at(second) })), alive };
     },
   };
 }
@@ -149,24 +149,45 @@ describe("stopWindowsRun", () => {
     const pc = computer(run);
     let first = true;
     const stop: typeof pc.stop = (targets) => {
-      const gone = pc.stop(targets);
+      const { gone } = pc.stop(targets);
       if (first) pc.add(process(700, 110, 50));
       first = false;
-      return gone;
+      return { gone, alive: pc.read() };
     };
     expect(stopWindowsRun(root, { ...pc, stop })).toBe("stopped");
     expect(pc.alive()).toContain(700);
   });
 
   it("says so when a process of the run survives", () => {
-    expect(stopWindowsRun(root, { read: () => run, stop: () => [] })).toBe(
+    const stop = () => ({ gone: [], alive: run });
+    expect(stopWindowsRun(root, { read: () => run, stop })).toBe(
       "still-running",
     );
   });
 
   it("claims nothing when Windows cannot list its processes", () => {
-    expect(stopWindowsRun(root, { read: () => null, stop: () => [] })).toBe(
-      "unknown",
-    );
+    const stop = () => ({ gone: [], alive: null });
+    expect(stopWindowsRun(root, { read: () => null, stop })).toBe("unknown");
+  });
+
+  it("knows the run is gone from the list the stop itself returns", () => {
+    const pc = computer(run);
+    let listed = false;
+    const read = () => {
+      if (listed) return null;
+      listed = true;
+      return pc.read();
+    };
+    expect(stopWindowsRun(root, { ...pc, read })).toBe("stopped");
+    expect(pc.alive()).toEqual([90, 500]);
+  });
+
+  it("claims nothing when Windows cannot list its processes after the stop", () => {
+    const pc = computer(run);
+    const stop = (targets: Parameters<typeof pc.stop>[0]) => ({
+      gone: pc.stop(targets).gone,
+      alive: null,
+    });
+    expect(stopWindowsRun(root, { ...pc, stop })).toBe("unknown");
   });
 });
