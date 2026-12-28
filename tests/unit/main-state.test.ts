@@ -4,10 +4,15 @@ import {
   failedInstall,
   failedTest,
   githubMain,
+  MACOS_SUITE,
+  macosRun,
   noMachine,
   passed,
   run,
+  SHARED_SUITE,
+  WINDOWS_SUITE,
   waiting,
+  windowsRun,
 } from "../helpers/github-main";
 
 const LINT_TEST =
@@ -379,6 +384,142 @@ describe("mainState", () => {
     expect(macos.failing).toHaveLength(9);
   });
 
+  describe("with a workflow for each system", () => {
+    it("reads the state of each system from its own workflow", async () => {
+      const { windows, macos } = await mainState(
+        githubMain({
+          runs: [
+            windowsRun(1, "c1", { "windows (web 1/3)": passed }),
+            macosRun(2, "c1", { macos: failedTest(LINT_TEST) }),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(windows).toMatchObject({ state: "works", judged: "c1" });
+      expect(macos).toMatchObject({ state: "broken", failing: [LINT_TEST] });
+    });
+
+    it.each([
+      ["waits for a machine", waiting],
+      ["failed a test", failedTest(LINT_TEST)],
+    ])(
+      "starts an unknown Windows run again while the Mac %s",
+      async (_, mac) => {
+        const { windows } = await mainState(
+          githubMain({
+            runs: [
+              windowsRun(1, "c1", { "windows (web 1/3)": noMachine }),
+              macosRun(2, "c1", { macos: mac }),
+            ],
+            commits: ["c1"],
+          }),
+        );
+
+        expect(windows).toMatchObject({ state: "unknown", restart: 1 });
+      },
+    );
+
+    it.each([
+      ["is in progress", waiting],
+      ["failed a test", failedTest("a web test")],
+    ])("starts an unknown Mac run again while Windows %s", async (_, part) => {
+      const { macos } = await mainState(
+        githubMain({
+          runs: [
+            macosRun(1, "c1", { macos: noMachine }),
+            windowsRun(2, "c1", { "windows (web 1/3)": part }),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(macos).toMatchObject({ state: "unknown", restart: 1 });
+    });
+
+    it("keeps a system broken by an older run of the shared workflow", async () => {
+      const { windows, macos } = await mainState(
+        githubMain({
+          runs: [
+            run(1, "c1", { "windows (web 1/3)": passed, macos: passed }),
+            run(2, "c2", {
+              "windows (web 1/3)": passed,
+              macos: failedTest(LINT_TEST),
+            }),
+            windowsRun(3, "c3", { "windows (web 1/3)": passed }),
+            macosRun(4, "c3", { macos: noMachine }),
+          ],
+          commits: ["c1", "c2", "c3"],
+          pulls: [
+            { number: 12, commit: "c2" },
+            { number: 13, commit: "c3" },
+          ],
+        }),
+      );
+
+      expect(windows).toMatchObject({ state: "works", judged: "c3" });
+      expect(macos).toMatchObject({
+        state: "broken",
+        judged: "c2",
+        suspects: [12],
+        untested: [13],
+        restart: 4,
+      });
+    });
+
+    it("answers from the shared workflow while main does not have the new ones yet", async () => {
+      const { windows, macos } = await mainState(
+        githubMain({
+          workflows: [SHARED_SUITE],
+          runs: [
+            run(1, "c1", { "windows (web 1/3)": passed, macos: noMachine }),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(windows).toMatchObject({ state: "works", judged: "c1" });
+      expect(macos).toMatchObject({ state: "unknown", restart: 1 });
+    });
+
+    it("answers from the new workflows when GitHub no longer lists the shared one", async () => {
+      const { windows, macos } = await mainState(
+        githubMain({
+          workflows: [WINDOWS_SUITE, MACOS_SUITE],
+          runs: [
+            windowsRun(1, "c1", { "windows (web 1/3)": passed }),
+            macosRun(2, "c1", { macos: passed }),
+          ],
+          commits: ["c1"],
+        }),
+      );
+
+      expect(windows.state).toBe("works");
+      expect(macos.state).toBe("works");
+    });
+
+    it("gives no state when GitHub lists no workflow that tests a system", async () => {
+      await expect(
+        mainState(githubMain({ workflows: [WINDOWS_SUITE], runs: [] })),
+      ).rejects.toThrow("no workflow tests macos");
+    });
+
+    it("gives no state when the runs of a listed workflow cannot be read", async () => {
+      const github = githubMain({
+        runs: [run(1, "c1", { "windows (web 1/3)": passed, macos: passed })],
+        commits: ["c1"],
+      });
+
+      await expect(
+        mainState(async (asked) => {
+          if (asked.includes(`/${MACOS_SUITE}/runs`))
+            throw new Error("HTTP 404");
+          return github(asked);
+        }),
+      ).rejects.toThrow("HTTP 404");
+    });
+  });
+
   it("gives no state when GitHub cannot be reached", async () => {
     await expect(
       mainState(async () => {
@@ -388,6 +529,7 @@ describe("mainState", () => {
   });
 
   it.each([
+    ["the workflows", /\/workflows\?/],
     ["the runs", /\/runs\?/],
     ["the jobs", /\/jobs\?/],
     ["the failing tests", /\/annotations\?/],

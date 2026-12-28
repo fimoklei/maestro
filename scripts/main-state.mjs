@@ -5,11 +5,16 @@ import { z } from "zod";
 import { shaped } from "./lib/shape.mjs";
 
 const REPO = "repos/{owner}/{repo}";
-const WORKFLOW = "full-suite.yml";
+const WORKFLOWS = { windows: "windows-suite.yml", macos: "macos-suite.yml" };
+const SHARED_WORKFLOW = "full-suite.yml";
 const PARTS = { windows: /^windows \(/, macos: /^macos$/ };
 const TEST_STEP = "Test";
 const NAMES_PER_JOB = 10;
 
+const Workflows = z.object({
+  total_count: z.int(),
+  workflows: z.array(z.object({ path: z.string() })),
+});
 const Runs = z.object({
   total_count: z.int(),
   workflow_runs: z.array(
@@ -75,19 +80,45 @@ async function* counted(pageAt, what) {
   }
 }
 
-const mainRuns = async (read) => {
-  const runs = await Array.fromAsync(
+const listedWorkflows = (read) =>
+  Array.fromAsync(
+    counted(async (page) => {
+      const answer = shaped(
+        Workflows,
+        await read(`${REPO}/actions/workflows?per_page=100&page=${page}`),
+        "workflows",
+      );
+      return { total: answer.total_count, items: answer.workflows };
+    }, "workflows"),
+  );
+
+const workflowsTesting = async (read, system) => {
+  const listed = (await listedWorkflows(read)).map(({ path }) => path);
+  const files = [WORKFLOWS[system], SHARED_WORKFLOW].filter((file) =>
+    listed.includes(`.github/workflows/${file}`),
+  );
+  if (files.length === 0) throw new Error(`no workflow tests ${system}`);
+  return files;
+};
+
+const runsOf = (read, workflow) =>
+  Array.fromAsync(
     counted(async (page) => {
       const answer = shaped(
         Runs,
         await read(
-          `${REPO}/actions/workflows/${WORKFLOW}/runs?branch=main&per_page=100&page=${page}`,
+          `${REPO}/actions/workflows/${workflow}/runs?branch=main&per_page=100&page=${page}`,
         ),
         "workflow runs",
       );
       return { total: answer.total_count, items: answer.workflow_runs };
     }, "workflow runs"),
   );
+
+const mainRuns = async (read, system) => {
+  const runs = [];
+  for (const file of await workflowsTesting(read, system))
+    runs.push(...(await runsOf(read, file)));
   return runs.sort(
     (a, b) =>
       Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
@@ -229,8 +260,8 @@ const mergedSinceWorking = async (read, runs, system, broken) => {
 
 export async function mainState(read) {
   const once = readOnce(read);
-  const runs = await mainRuns(once);
   const systemState = async (system) => {
+    const runs = await mainRuns(once, system);
     const { verdict, commit, parts } = await latestResult(once, runs, system);
     return {
       state: verdict,

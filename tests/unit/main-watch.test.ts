@@ -3,10 +3,12 @@ import { watch } from "../../scripts/main-watch.mjs";
 import {
   failedTest,
   githubMain,
+  macosRun,
   noMachine,
   passed,
   run,
   waiting,
+  windowsRun,
 } from "../helpers/github-main";
 
 const MARKER = "<!-- maestro:full-suite-alert -->";
@@ -207,6 +209,30 @@ describe("watch", () => {
     await watch(github, options);
 
     expect(restarted).toEqual([]);
+  });
+
+  it("starts the unknown run of the other system again when GitHub refuses the first, and still fails", async () => {
+    const { github, restarted } = repository({
+      runs: [
+        windowsRun(1, "c1", { "windows (web 1/3)": noMachine }),
+        macosRun(2, "c1", { macos: noMachine }),
+      ],
+      commits: ["c1"],
+    });
+
+    await expect(
+      watch(
+        {
+          ...github,
+          write: async (method, path, body) => {
+            if (path.includes("/runs/1/")) throw new Error("HTTP 403");
+            await github.write(method, path, body);
+          },
+        },
+        options,
+      ),
+    ).rejects.toThrow("GitHub refused to start run 1 again");
+    expect(restarted).toEqual([2]);
   });
 
   it("starts nothing again when it was not asked to", async () => {

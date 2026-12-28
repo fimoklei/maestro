@@ -217,14 +217,26 @@ export async function watch(github, { operator, startAgain }) {
   if (!startAgain) return;
   const runs = new Set(Object.values(state).map(({ restart }) => restart));
   runs.delete(null);
+  const refused = [];
   for (const run of runs) {
     console.log(`main watch: starting run ${run} again`);
-    await github.write(
-      "POST",
-      `${REPO}/actions/runs/${run}/rerun-failed-jobs`,
-      {},
-    );
+    try {
+      await github.write(
+        "POST",
+        `${REPO}/actions/runs/${run}/rerun-failed-jobs`,
+        {},
+      );
+    } catch (error) {
+      refused.push(
+        new Error(`GitHub refused to start run ${run} again`, { cause: error }),
+      );
+    }
   }
+  if (refused.length > 0)
+    throw new AggregateError(
+      refused,
+      refused.map(({ message }) => message).join("; "),
+    );
 }
 
 const ClosedBy = z.object({

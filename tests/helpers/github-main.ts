@@ -38,14 +38,32 @@ export const failedInstall: Part = {
 };
 export const waiting: Part = { status: "queued", conclusion: null, steps: [] };
 
-type Attempt = Record<string, Part>;
-type Run = { id: number; commit: string; attempts: Attempt[]; hour: number };
+export const SHARED_SUITE = "full-suite.yml";
+export const WINDOWS_SUITE = "windows-suite.yml";
+export const MACOS_SUITE = "macos-suite.yml";
 
-export const run = (
-  id: number,
-  commit: string,
-  ...attempts: Attempt[]
-): Run => ({ id, commit, attempts, hour: id });
+type Attempt = Record<string, Part>;
+type Run = {
+  id: number;
+  commit: string;
+  attempts: Attempt[];
+  hour: number;
+  workflow: string;
+};
+
+const runOf =
+  (workflow: string) =>
+  (id: number, commit: string, ...attempts: Attempt[]): Run => ({
+    id,
+    commit,
+    attempts,
+    hour: id,
+    workflow,
+  });
+
+export const run = runOf(SHARED_SUITE);
+export const windowsRun = runOf(WINDOWS_SUITE);
+export const macosRun = runOf(MACOS_SUITE);
 
 type Pull = { number: number; commit: string; merged?: boolean };
 
@@ -53,6 +71,7 @@ type Main = {
   runs: Run[];
   commits?: string[];
   pulls?: Pull[];
+  workflows?: string[];
 };
 
 const day = (hour: number) =>
@@ -67,7 +86,12 @@ const page = <Item>(items: Item[], query: URLSearchParams) => {
 const jobId = (runId: number, attempt: number, index: number) =>
   runId * 10_000 + attempt * 1_000 + index;
 
-export function githubMain({ runs, commits = [], pulls = [] }: Main) {
+export function githubMain({
+  runs,
+  commits = [],
+  pulls = [],
+  workflows = [SHARED_SUITE, WINDOWS_SUITE, MACOS_SUITE],
+}: Main) {
   const listedJobs = (id: number, attempt: number) =>
     Object.entries(
       runs.find((each) => each.id === id)?.attempts[attempt - 1] ?? {},
@@ -78,17 +102,20 @@ export function githubMain({ runs, commits = [], pulls = [] }: Main) {
       conclusion: part.conclusion,
       steps: part.steps,
     }));
-  const listedRuns = runs.map(({ id, commit, attempts, hour }) => {
-    const parts = Object.values(attempts.at(-1) ?? {});
-    const open = parts.some(({ status }) => status !== "completed");
-    return {
-      id,
-      head_sha: commit,
-      run_attempt: attempts.length,
-      status: open ? "in_progress" : "completed",
-      created_at: day(hour),
-    };
-  });
+  const listedRuns = (file: string | undefined) =>
+    runs
+      .filter(({ workflow }) => workflow === file)
+      .map(({ id, commit, attempts, hour }) => {
+        const parts = Object.values(attempts.at(-1) ?? {});
+        const open = parts.some(({ status }) => status !== "completed");
+        return {
+          id,
+          head_sha: commit,
+          run_attempt: attempts.length,
+          status: open ? "in_progress" : "completed",
+          created_at: day(hour),
+        };
+      });
   const annotations = (id: number) => {
     const [runId, attempt, index] = [
       Math.floor(id / 10_000),
@@ -143,10 +170,19 @@ export function githubMain({ runs, commits = [], pulls = [] }: Main) {
           .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
         query,
       );
-    if (url.pathname.endsWith("/runs"))
+    const suite = url.pathname.match(/workflows\/([^/]+)\/runs$/)?.[1];
+    if (suite !== undefined) {
+      if (!workflows.includes(suite)) throw new Error("HTTP 404");
+      const all = listedRuns(suite);
+      return { total_count: all.length, workflow_runs: page(all, query) };
+    }
+    if (url.pathname.endsWith("/actions/workflows"))
       return {
-        total_count: listedRuns.length,
-        workflow_runs: page(listedRuns, query),
+        total_count: workflows.length,
+        workflows: page(
+          workflows.map((file) => ({ path: `.github/workflows/${file}` })),
+          query,
+        ),
       };
     throw new Error(`no answer for ${path}`);
   };

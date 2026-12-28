@@ -1,18 +1,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MACOS_SUITE, WINDOWS_SUITE } from "../helpers/github-main";
 
 const workflow = readFileSync(".github/workflows/main-watch.yml", "utf8");
 const [head = "", job = ""] = workflow.split("\njobs:\n");
 
 describe("the main-watch workflow", () => {
-  it("starts when a full suite of main completes and every 3 hours, and on nothing else", () => {
-    const suite = readFileSync(".github/workflows/full-suite.yml", "utf8");
-    const [, name] = suite.match(/^name: (.+)$/m) ?? [];
+  it("starts when the Windows or macOS suite of main completes and every 3 hours, and on nothing else", () => {
+    const names = [WINDOWS_SUITE, MACOS_SUITE].map(
+      (file) =>
+        readFileSync(`.github/workflows/${file}`, "utf8").match(
+          /^name: (.+)$/m,
+        )?.[1],
+    );
 
     expect(head).toMatch(
       /\non:\n {2}workflow_run:\n {4}workflows:\n(?: {6}- .+\n)+ {4}types: \[completed\]\n {4}branches: \[main\]\n {2}schedule:\n {4}- cron: "\d+ \*\/3 \* \* \*"\n\n/,
     );
-    expect(head).toContain(`\n      - ${name}\n`);
+    expect(
+      [...head.matchAll(/^ {6}- (.+)$/gm)].map(([, name]) => name),
+    ).toEqual(names);
   });
 
   it("runs only the code of main, and takes nothing from the run that started it", () => {

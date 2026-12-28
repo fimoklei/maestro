@@ -117,7 +117,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts` |
 | The whole git lane runs on Windows on each pull request, split by the times in `tests/git/file-times.json`; not part of the required `verify` check | the `test-windows-git` jobs in CI; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | Every Linux test job in CI reaches its temporary folder through a link, as on a Mac | `tests/unit/ci-workflow.test.ts` |
-| The whole suite runs on Windows and macOS after every merge, one result per merge, with a read-only token | `.github/workflows/full-suite.yml`, not a required check; `tests/unit/full-suite-workflow.test.ts` |
+| The whole suite runs on Windows and on macOS after a merge, each in its own workflow with a read-only token and one run at a time; merges that arrive meanwhile share the next run | `.github/workflows/windows-suite.yml` and `.github/workflows/macos-suite.yml`, not required checks; `tests/unit/main-suite-workflows.test.ts` |
 | A failed test on `main` is reported in one open issue, and an unknown result is started again; the workflow that does so runs only `main`'s code | `.github/workflows/main-watch.yml`; `tests/unit/main-watch.test.ts`, `tests/unit/main-watch-issue.test.ts`, `tests/unit/main-watch-workflow.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
 | `README.md` names the apm range of `apm-range.json` | `tests/unit/apm-range.test.ts` |
