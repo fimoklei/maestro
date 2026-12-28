@@ -114,7 +114,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Only `packages/web/src/ui/search-rows.ts` imports `fuse.js` | Biome `noRestrictedImports` in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | A script in `scripts/` and an apm canary test give apm a sandbox home only through `sandboxHomeEnv` | `tests/unit/test-isolation.test.ts` |
-| The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts` |
+| The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` jobs and, for the web tests, the `lint-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | The whole git lane passes on Windows before a merge, split by the times in `tests/git/file-times.json` | the `test-windows-git` jobs in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | Every Linux test job in CI reaches its temporary folder through a link, as on a Mac | `tests/unit/ci-workflow.test.ts` |
 | The whole suite runs on Windows and on macOS after a merge, each in its own workflow with a read-only token and one run at a time; merges that arrive meanwhile share the next run | `.github/workflows/windows-suite.yml` and `.github/workflows/macos-suite.yml`, not required checks; `tests/unit/main-suite-workflows.test.ts` |
