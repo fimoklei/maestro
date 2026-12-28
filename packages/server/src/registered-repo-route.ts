@@ -2,8 +2,7 @@ import type { Registry } from "@maestro/core";
 import type { Context } from "hono";
 
 type RegisteredRepoGate =
-  | { ok: false; response: Response }
-  | { ok: true; path: string };
+  { ok: false; response: Response } | { ok: true; path: string };
 
 export async function requireRegisteredRepo(
   c: Context,

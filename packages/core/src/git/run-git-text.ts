@@ -6,8 +6,7 @@ import {
 import { gitOptions } from "./non-interactive";
 
 export type GitRun =
-  | { ok: true; stdout: string }
-  | { ok: false; exitCode: number | null };
+  { ok: true; stdout: string } | { ok: false; exitCode: number | null };
 
 export function runGitProcess(
   root: string,

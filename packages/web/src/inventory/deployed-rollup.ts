@@ -66,11 +66,7 @@ export const skillReading = (
   target.drift.skillStatus(skillName);
 
 export type TargetBucket =
-  | EditedKind
-  | "behind"
-  | "unknown"
-  | "checking"
-  | "up-to-date";
+  EditedKind | "behind" | "unknown" | "checking" | "up-to-date";
 
 export function targetBucket(
   target: DeploymentTarget,

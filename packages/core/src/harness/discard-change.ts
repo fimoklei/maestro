@@ -26,8 +26,7 @@ export type DiscardChangeError =
   | "discard-failed";
 
 export type DiscardChangeResult =
-  | { ok: true; name: string }
-  | { ok: false; error: DiscardChangeError };
+  { ok: true; name: string } | { ok: false; error: DiscardChangeError };
 
 export type DiscardEffect = Extract<ReplaceEffect, "replaced">;
 
@@ -37,8 +36,7 @@ type DiscardCheckError = Exclude<
 >;
 
 export type DiscardCheckResult =
-  | { ok: true; effect: DiscardEffect }
-  | { ok: false; error: DiscardCheckError };
+  { ok: true; effect: DiscardEffect } | { ok: false; error: DiscardCheckError };
 
 type DiscardRead =
   | {

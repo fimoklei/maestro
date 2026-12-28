@@ -110,8 +110,7 @@ type Priced =
     } & EditedFolders);
 
 type LocalEditsRefusal =
-  | "deployed-diverged-from-lock"
-  | "deployed-diverged-pinned-per-skill";
+  "deployed-diverged-from-lock" | "deployed-diverged-pinned-per-skill";
 
 type ResolvedScope =
   | { ok: true; scope: "repo" }
@@ -119,8 +118,7 @@ type ResolvedScope =
   | { ok: false; error: "no-supported-tool" };
 
 type RemovedScope =
-  | { kind: "repo" }
-  | { kind: "global"; tools: readonly SupportedTool[] };
+  { kind: "repo" } | { kind: "global"; tools: readonly SupportedTool[] };
 
 type RemoveDeployedSkillResult =
   | {

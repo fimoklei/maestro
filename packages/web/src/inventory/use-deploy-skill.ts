@@ -10,8 +10,7 @@ import { DEPLOY_STATE_KEY } from "../deploy-state/use-deploy-state";
 
 // Mirrors core's DeployTarget: a repo carries a path; global carries none.
 export type DeployTarget =
-  | { kind: "repo"; repoPath: string }
-  | { kind: "global" };
+  { kind: "repo"; repoPath: string } | { kind: "global" };
 
 export const sameTarget = (a: DeployTarget | undefined, b: DeployTarget) =>
   a !== undefined &&

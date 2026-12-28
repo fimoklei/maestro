@@ -18,10 +18,7 @@ export type ReplaceDeps = {
 };
 
 export type ReplaceOutcome =
-  | "replaced"
-  | "destination-unsafe"
-  | "destination-unreadable"
-  | "failed";
+  "replaced" | "destination-unsafe" | "destination-unreadable" | "failed";
 
 type Item = {
   ref: PrimitiveRef;

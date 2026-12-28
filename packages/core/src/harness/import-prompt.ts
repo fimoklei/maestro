@@ -41,8 +41,7 @@ export type ReadPromptError =
   | "destination-unreadable";
 
 export type ReadPromptResult =
-  | { ok: true; prompt: PromptFile }
-  | { ok: false; error: ReadPromptError };
+  { ok: true; prompt: PromptFile } | { ok: false; error: ReadPromptError };
 
 export type PromptImportDraft = PromptDraft & { replace: boolean };
 
@@ -80,8 +79,7 @@ export type EditPromptError =
   | "write-failed";
 
 export type EditPromptResult =
-  | { ok: true; name: string }
-  | { ok: false; error: EditPromptError };
+  { ok: true; name: string } | { ok: false; error: EditPromptError };
 
 export class ImportPrompt {
   private readonly deps: {

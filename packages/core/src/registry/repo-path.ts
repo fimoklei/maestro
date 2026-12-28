@@ -2,18 +2,13 @@ import { fromSystem, isAbsolute } from "../filesystem/path-form";
 import type { FileSystemPort } from "./file-system";
 
 type NormalizedRepoPath =
-  | { ok: true; path: string }
-  | { ok: false; error: "missing" | "relative" };
+  { ok: true; path: string } | { ok: false; error: "missing" | "relative" };
 
 export type RepoPathError =
-  | "missing"
-  | "relative"
-  | "not-found"
-  | "not-a-directory";
+  "missing" | "relative" | "not-found" | "not-a-directory";
 
 type ValidatedRepoPath =
-  | { ok: true; path: string }
-  | { ok: false; error: RepoPathError };
+  { ok: true; path: string } | { ok: false; error: RepoPathError };
 
 export function normalizeRepoPathInput(
   input: string,

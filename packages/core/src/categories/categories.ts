@@ -75,8 +75,7 @@ type Refused =
     };
 
 export type CategoryResult =
-  | { ok: true; list: CategoryList; added?: string }
-  | Refused;
+  { ok: true; list: CategoryList; added?: string } | Refused;
 
 export type CopyPreview = {
   tag: string;

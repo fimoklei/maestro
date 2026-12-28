@@ -41,11 +41,7 @@ import { type WaitingChange, waitingChanges } from "./waiting-changes";
 export type HarnessFetchOutcome = "fetched" | "offline" | "fetch-failed";
 
 export type PublishTagOutcome =
-  | "pushed"
-  | "already-exists"
-  | "stale-tip"
-  | "offline"
-  | "push-failed";
+  "pushed" | "already-exists" | "stale-tip" | "offline" | "push-failed";
 
 export type PromoteSkillOutcome =
   | "pushed"
@@ -98,9 +94,7 @@ export type HarnessFreshness = {
 export type HarnessTag = { name: string; commit: string };
 
 export type FileAtRef =
-  | { kind: "absent" }
-  | { kind: "too-large" }
-  | { kind: "text"; text: string };
+  { kind: "absent" } | { kind: "too-large" } | { kind: "text"; text: string };
 
 export type CloneSync = "current" | "unreadable";
 
@@ -242,10 +236,7 @@ export interface HarnessFreshnessPort {
 }
 
 type HarnessReleaseState =
-  | "released"
-  | "pending-release"
-  | "never-released"
-  | "unknown";
+  "released" | "pending-release" | "never-released" | "unknown";
 
 export type HarnessState = {
   origin: string;
@@ -263,8 +254,7 @@ export type HarnessState = {
 export type HarnessStateError = "not-configured" | "no-usable-origin";
 
 export type HarnessStateResult =
-  | { ok: true; state: HarnessState }
-  | { ok: false; error: HarnessStateError };
+  { ok: true; state: HarnessState } | { ok: false; error: HarnessStateError };
 
 export type ReleasePlan = {
   delta: PendingMovement[];
@@ -280,13 +270,10 @@ export type ReleasePlan = {
 };
 
 export type ReleasePlanError =
-  | "not-configured"
-  | "no-usable-origin"
-  | "no-answer";
+  "not-configured" | "no-usable-origin" | "no-answer";
 
 export type ReleasePlanResult =
-  | { ok: true; plan: ReleasePlan }
-  | { ok: false; error: ReleasePlanError };
+  { ok: true; plan: ReleasePlan } | { ok: false; error: ReleasePlanError };
 
 export class ReadHarnessState {
   private readonly deps: {

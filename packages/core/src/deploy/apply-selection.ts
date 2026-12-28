@@ -38,8 +38,7 @@ type SelectionError =
   | "apply-failed";
 
 export type SelectionResult =
-  | { ok: true }
-  | { ok: false; error: SelectionError };
+  { ok: true } | { ok: false; error: SelectionError };
 
 export type ApplySelectionDeps = {
   fs: Pick<FileSystemPort, "readFile" | "writeFile" | "isFileEntry">;

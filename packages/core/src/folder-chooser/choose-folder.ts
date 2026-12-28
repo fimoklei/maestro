@@ -3,13 +3,10 @@ import { validateRepoPath } from "../registry/repo-path";
 import type { FolderChooserPort } from "./folder-chooser-port";
 
 export type ChooseFolderError =
-  | "chooser-unavailable"
-  | "chooser-busy"
-  | "chooser-failed";
+  "chooser-unavailable" | "chooser-busy" | "chooser-failed";
 
 export type ChooseFolderResult =
-  | { ok: true; path: string | null }
-  | { ok: false; error: ChooseFolderError };
+  { ok: true; path: string | null } | { ok: false; error: ChooseFolderError };
 
 export class ChooseFolder {
   private readonly chooser: FolderChooserPort | null;

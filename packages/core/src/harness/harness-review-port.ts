@@ -3,13 +3,10 @@ import type { GitOrigin } from "../deploy/git-origin";
 type ReviewRequestState = "open" | "closed" | "merged";
 
 export type ReviewDecision =
-  | "approved"
-  | "changes-requested"
-  | "review-required";
+  "approved" | "changes-requested" | "review-required";
 
 export type RequestedReviewer =
-  | { kind: "user"; login: string }
-  | { kind: "team"; slug: string };
+  { kind: "user"; login: string } | { kind: "team"; slug: string };
 
 export type ReviewRequest = {
   number: number;
@@ -44,8 +41,7 @@ export type ReviewFailure = { ok: false; error: "unavailable" | "failed" };
 export type ReviewWriteOutcome = { ok: true } | ReviewFailure;
 
 export type ReviewCreateOutcome =
-  | ({ ok: true } & PullRequestRef)
-  | ReviewFailure;
+  ({ ok: true } & PullRequestRef) | ReviewFailure;
 
 export type NewReviewRequest = {
   head: string;
