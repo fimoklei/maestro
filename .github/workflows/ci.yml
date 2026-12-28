@@ -124,8 +124,7 @@ jobs:
           packages/web/src/ui/third-party-notices.test.ts
 
   # The whole git lane on Windows, split by the times in
-  # tests/git/file-times.json. Not part of the required verify check.
-  # The work drive is faster than the system drive.
+  # tests/git/file-times.json. The work drive is faster than the system drive.
   test-windows-git:
     name: test-windows-git (${{ matrix.shard }})
     runs-on: windows-latest
@@ -439,13 +438,13 @@ jobs:
   # this job always runs and fails unless every job it needs succeeded. The apm
   # job alone may be skipped: it runs only on pull requests that touch apm.
   verify:
-    needs: [checks, lint-windows, test, test-windows, apm-scope, apm, apm-fixtures, apm-bot-commits]
+    needs: [checks, lint-windows, test, test-windows, test-windows-git, apm-scope, apm, apm-fixtures, apm-bot-commits]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job succeeded
         env:
-          RESULTS: ${{ needs.checks.result }} ${{ needs.lint-windows.result }} ${{ needs.test.result }} ${{ needs.test-windows.result }} ${{ needs.apm-scope.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.lint-windows.result }} ${{ needs.test.result }} ${{ needs.test-windows.result }} ${{ needs.test-windows-git.result }} ${{ needs.apm-scope.result }}
           APM_RESULT: ${{ needs.apm.result }}
           FIXTURES_RESULT: ${{ needs.apm-fixtures.result }}
           BOT_COMMITS_RESULT: ${{ needs.apm-bot-commits.result }}

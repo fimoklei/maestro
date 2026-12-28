@@ -173,7 +173,7 @@ describe("the CI workflow", () => {
 
   it("reports verify only after the fixtures are committed", () => {
     expect(jobs.get("verify")).toContain(
-      "needs: [checks, lint-windows, test, test-windows, apm-scope, apm, apm-fixtures, apm-bot-commits]",
+      "needs: [checks, lint-windows, test, test-windows, test-windows-git, apm-scope, apm, apm-fixtures, apm-bot-commits]",
     );
     expect(jobs.get("verify")).toContain(
       '[ "$BOT_COMMITS_RESULT" = success ] || [ "$BOT_COMMITS_RESULT" = skipped ]',
@@ -271,9 +271,12 @@ describe("the CI workflow", () => {
         );
     });
 
-    it("report a failure as a failure, outside the required verify check", () => {
+    it("fail verify when they fail", () => {
       expect(gitTests).not.toMatch(/\bif:|continue-on-error/);
-      expect(jobs.get("verify")).not.toContain("test-windows-git");
+      expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest-windows-git\b/);
+      expect(jobs.get("verify")).toMatch(
+        /\n\s+RESULTS: .*needs\.test-windows-git\.result/,
+      );
     });
   });
 

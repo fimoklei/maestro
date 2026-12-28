@@ -115,7 +115,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | A script in `scripts/` and an apm canary test give apm a sandbox home only through `sandboxHomeEnv` | `tests/unit/test-isolation.test.ts` |
 | The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts` |
-| The whole git lane runs on Windows on each pull request, split by the times in `tests/git/file-times.json`; not part of the required `verify` check | the `test-windows-git` jobs in CI; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
+| The whole git lane passes on Windows before a merge, split by the times in `tests/git/file-times.json` | the `test-windows-git` jobs in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | Every Linux test job in CI reaches its temporary folder through a link, as on a Mac | `tests/unit/ci-workflow.test.ts` |
 | The whole suite runs on Windows and macOS after every merge, one result per merge | `.github/workflows/full-suite.yml`, not a required check: a failure opens or updates one issue; `tests/unit/full-suite-workflow.test.ts`, `tests/unit/full-suite-alert.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |

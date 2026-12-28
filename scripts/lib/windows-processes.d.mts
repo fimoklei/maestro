@@ -31,6 +31,9 @@ export function stopWindowsRun(
   root: WindowsRun,
   system?: {
     read: () => WindowsProcess[] | null;
-    stop: (targets: WindowsRun[]) => { pid: number; goneBy: string }[];
+    stop: (targets: WindowsRun[]) => {
+      gone: { pid: number; goneBy: string }[];
+      alive: WindowsProcess[] | null;
+    };
   },
 ): "stopped" | "not-running" | "still-running" | "unknown";
