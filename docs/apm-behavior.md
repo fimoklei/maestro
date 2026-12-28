@@ -1218,3 +1218,4 @@ against apm 0.26.0 and re-checked on 0.29.0 as noted per bullet.
   front-matter names (§ Root package); OpenCode's skills back in
   `~/.agents/skills` at `-g` (§ Lockfile); the `Retired <n> stale hook
   entr…` summary (§ Install signals, item 2).
+

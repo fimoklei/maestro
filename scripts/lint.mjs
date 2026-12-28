@@ -68,7 +68,7 @@ export async function runSteps({ root, steps, limit }) {
   return results;
 }
 
-if (import.meta.main) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const results = await runSteps({
     root: join(dirname(fileURLToPath(import.meta.url)), ".."),
     steps: LINT_STEPS,
