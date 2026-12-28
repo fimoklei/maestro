@@ -13,6 +13,7 @@ import {
 import { afterEach, beforeEach } from "vitest";
 import { removeGitTempTree } from "./git-fixture";
 import { nodeApp } from "./node-app";
+import { preparedTree } from "./prepared-tree";
 import { type StubReview, stubReview } from "./stub-review";
 
 const run = promisify(execFile);
@@ -58,29 +59,33 @@ export function useHarnessStages() {
     );
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-server-stages-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
     review = stubReview();
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // The GitHub origin resolves to the bare repo next door, so the suite stays
-    // offline while the origin still parses as GitHub.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeSkill("tdd", "as published");
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
-    await git(root, "add", ".");
-    await git(root, "commit", "-m", "first skill");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // The GitHub origin resolves to the bare repo next door, so the suite stays
+      // offline while the origin still parses as GitHub.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeSkill("tdd", "as published");
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+      await git(root, "add", ".");
+      await git(root, "commit", "-m", "first skill");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+    });
   }, 40_000);
 
   afterEach(async () => {

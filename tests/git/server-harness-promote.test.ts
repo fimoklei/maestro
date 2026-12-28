@@ -13,6 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loseReplyAfterPush, removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -35,29 +36,33 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     );
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-server-promote-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // git resolves the GitHub origin to the bare repo next door, so the suite
-    // stays offline while the link is built from a real origin.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeSkill("tdd", "as published");
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
-    await git(root, "add", ".");
-    await git(root, "commit", "-m", "first skill");
-    // Released once already, so a merged promotion waits for the next release.
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // git resolves the GitHub origin to the bare repo next door, so the suite
+      // stays offline while the link is built from a real origin.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeSkill("tdd", "as published");
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+      await git(root, "add", ".");
+      await git(root, "commit", "-m", "first skill");
+      // Released once already, so a merged promotion waits for the next release.
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+    });
   }, 30_000);
 
   afterEach(async () => {

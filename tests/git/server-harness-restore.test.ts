@@ -23,6 +23,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -72,33 +73,38 @@ describe("harness restore HTTP route", { timeout: 30_000 }, () => {
     remote: (await git(remote, "show-ref")).stdout,
   });
 
+  const prepare = preparedTree<string>();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-server-restore-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // git resolves the GitHub origin to the bare repo next door, so the suite
-    // stays offline.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+    localHead = await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // git resolves the GitHub origin to the bare repo next door, so the suite
+      // stays offline.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
 
-    await commit("as released", "first skill");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    await commit("newer on origin", "a teammate's change");
-    await git(root, "push", "origin", "HEAD:main");
-    await commit("on the proposal branch", "proposed change");
-    await git(root, "push", "origin", "HEAD:refs/heads/maestro/tdd");
-    localHead = await commit("only in the local commit", "local work");
+      await commit("as released", "first skill");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      await commit("newer on origin", "a teammate's change");
+      await git(root, "push", "origin", "HEAD:main");
+      await commit("on the proposal branch", "proposed change");
+      await git(root, "push", "origin", "HEAD:refs/heads/maestro/tdd");
+      const head = await commit("only in the local commit", "local work");
 
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+      return head;
+    });
   }, 30_000);
 
   afterEach(async () => {
