@@ -120,6 +120,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | The whole suite runs on Windows and on macOS after a merge, each in its own workflow with a read-only token and one run at a time; merges that arrive meanwhile share the next run | `.github/workflows/windows-suite.yml` and `.github/workflows/macos-suite.yml`, not required checks; `tests/unit/main-suite-workflows.test.ts` |
 | A failed test on `main` is reported in one open issue, and an unknown result is started again; the workflow that does so runs only `main`'s code | `.github/workflows/main-watch.yml`; `tests/unit/main-watch.test.ts`, `tests/unit/main-watch-issue.test.ts`, `tests/unit/main-watch-workflow.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
+| A pull request that changes a file the apm driver, gate, capture script or a canary test imports by relative path runs the apm lane | `paths:` in `.claude/rules/apm-driver.md`; `tests/unit/ci-workflow.test.ts` |
 | `README.md` names the apm range of `apm-range.json` | `tests/unit/apm-range.test.ts` |
 | Only the apm bump automerges, through Renovate | `tests/unit/renovate-config.test.ts` |
 | The apm agent holds only the model key and runs no apm; a job without the key commits only the paths it may change | `tests/unit/apm-agent-workflow.test.ts`, `tests/unit/apm-adapt.test.ts` |
