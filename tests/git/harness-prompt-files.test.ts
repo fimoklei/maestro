@@ -21,6 +21,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -50,25 +51,30 @@ describe("prompt files on disk", { timeout: 30_000 }, () => {
 
   const onDisk = () => readFile(join(root, FILE), "utf8");
 
+  const prepare = preparedTree<string>();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-prompt-files-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // git resolves the GitHub origin to the bare repo next door.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
-    await commit("Review $ARGUMENTS\n", "first prompt");
-    await git(root, "push", "origin", "HEAD:main");
-    localHead = await commit("Review $ARGUMENTS locally\n", "local work");
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    localHead = await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // git resolves the GitHub origin to the bare repo next door.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+      await commit("Review $ARGUMENTS\n", "first prompt");
+      await git(root, "push", "origin", "HEAD:main");
+      const head = await commit("Review $ARGUMENTS locally\n", "local work");
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+      return head;
+    });
   }, 30_000);
 
   afterEach(async () => {

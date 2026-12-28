@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { convertToLf, filesWithoutLf } from "../../scripts/line-endings.mjs";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const repo = resolve(import.meta.dirname, "../..");
 const script = join(repo, "scripts/line-endings.mjs");
@@ -73,18 +74,22 @@ describe("a Windows clone with git's default settings", () => {
 });
 
 describe("an existing Windows clone that pulls the line-ending setting", () => {
-  beforeEach(() => {
-    commit("files");
-    windowsClone();
-    cpSync(join(repo, ".gitattributes"), join(source, ".gitattributes"));
-    commit("line endings");
+  const prepare = preparedTree();
 
-    writeFileSync(join(clone, "staged.md"), "één\r\nstaged\r\n");
-    git(clone, "add", "staged.md");
-    writeFileSync(join(clone, "edited.md"), "één\r\nedited\r\n");
-    rmSync(join(clone, "deleted.md"));
-    writeFileSync(join(clone, "untracked.md"), "new\r\n");
-    git(clone, "pull", "-q", "--ff-only");
+  beforeEach(async () => {
+    await prepare(root, async () => {
+      commit("files");
+      windowsClone();
+      cpSync(join(repo, ".gitattributes"), join(source, ".gitattributes"));
+      commit("line endings");
+
+      writeFileSync(join(clone, "staged.md"), "één\r\nstaged\r\n");
+      git(clone, "add", "staged.md");
+      writeFileSync(join(clone, "edited.md"), "één\r\nedited\r\n");
+      rmSync(join(clone, "deleted.md"));
+      writeFileSync(join(clone, "untracked.md"), "new\r\n");
+      git(clone, "pull", "-q", "--ff-only");
+    });
   });
 
   it("keeps CRLF until it converts", () => {

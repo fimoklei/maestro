@@ -14,6 +14,7 @@ import { promisify } from "node:util";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -56,21 +57,25 @@ describe("Harness primitives by type", { timeout: 30_000 }, () => {
       ? null
       : objects.map((object) => `${object.type}:${object.name}`).sort();
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-harness-primitives-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await git(remote, "config", "user.email", "remote@example.com");
-    await git(remote, "config", "user.name", "Remote");
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    await writeSkill("tdd");
-    await commitAll("first skill");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    await adapter().fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await git(remote, "config", "user.email", "remote@example.com");
+      await git(remote, "config", "user.name", "Remote");
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      await writeSkill("tdd");
+      await commitAll("first skill");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      await adapter().fetch(root);
+    });
   }, 30_000);
 
   afterEach(async () => {

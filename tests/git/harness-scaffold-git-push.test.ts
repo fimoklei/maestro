@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { GitHarnessScaffoldAdapter } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -20,20 +21,24 @@ describe("GitHarnessScaffoldAdapter push", () => {
   const read = async (cwd: string, ...args: string[]) =>
     (await git(cwd, ...args)).stdout.trim();
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-scaffold-push-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    // `git init` + `remote add`, not `git clone`: no branch tracking config
-    // exists on this repository at all, unlike a normal clone.
-    await run("git", ["init", "-b", "main", root]);
-    await git(root, "remote", "add", "origin", remote);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    await writeFile(join(root, "apm.yml"), "name: team-harness\n", "utf8");
-    await git(root, "add", "apm.yml");
-    await git(root, "commit", "-m", "Scaffold the Harness");
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      // `git init` + `remote add`, not `git clone`: no branch tracking config
+      // exists on this repository at all, unlike a normal clone.
+      await run("git", ["init", "-b", "main", root]);
+      await git(root, "remote", "add", "origin", remote);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      await writeFile(join(root, "apm.yml"), "name: team-harness\n", "utf8");
+      await git(root, "add", "apm.yml");
+      await git(root, "commit", "-m", "Scaffold the Harness");
+    });
   }, 30_000);
 
   afterEach(async () => {

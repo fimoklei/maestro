@@ -473,30 +473,34 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
   describe("tags outside the default branch's history", () => {
     // A release tag is the highest `vX.Y.Z` wherever it points, so a tag on
     // an unmerged side branch still prices the next release.
+    const prepareSideTag = preparedTree();
+
     beforeEach(async () => {
-      const other = await teammate();
-      await git(other, "checkout", "-b", "side");
-      await writeFile(join(other, "side.md"), "side\n", "utf8");
-      await git(other, "add", ".");
-      await git(other, "commit", "-m", "side commit");
-      await git(other, "tag", "v0.4.0");
-      await git(other, "push", "--tags", "origin", "HEAD:refs/heads/side");
-      // Keeps main's own delta since v0.4.0 non-empty (#970).
-      await mkdir(join(root, ".apm", "skills", "prototype"), {
-        recursive: true,
+      await prepareSideTag(base, async () => {
+        const other = await teammate();
+        await git(other, "checkout", "-b", "side");
+        await writeFile(join(other, "side.md"), "side\n", "utf8");
+        await git(other, "add", ".");
+        await git(other, "commit", "-m", "side commit");
+        await git(other, "tag", "v0.4.0");
+        await git(other, "push", "--tags", "origin", "HEAD:refs/heads/side");
+        // Keeps main's own delta since v0.4.0 non-empty (#970).
+        await mkdir(join(root, ".apm", "skills", "prototype"), {
+          recursive: true,
+        });
+        await writeFile(
+          join(root, ".apm", "skills", "prototype", "SKILL.md"),
+          "---\ndescription: Prototype loop\n---\n",
+          "utf8",
+        );
+        await git(root, "add", ".");
+        await git(root, "commit", "-m", "third skill");
+        await git(root, "push", "origin", "HEAD:main");
+        await new HarnessGitAdapter({
+          released: new ReleasedContentReader(),
+          platform: process.platform,
+        }).fetch(root);
       });
-      await writeFile(
-        join(root, ".apm", "skills", "prototype", "SKILL.md"),
-        "---\ndescription: Prototype loop\n---\n",
-        "utf8",
-      );
-      await git(root, "add", ".");
-      await git(root, "commit", "-m", "third skill");
-      await git(root, "push", "origin", "HEAD:main");
-      await new HarnessGitAdapter({
-        released: new ReleasedContentReader(),
-        platform: process.platform,
-      }).fetch(root);
     }, 30_000);
 
     it("prices the release from a tag the default branch cannot reach", async () => {

@@ -13,6 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -53,19 +54,23 @@ describe("the Harness categories at a release tag", { timeout: 30_000 }, () => {
     return (await app.request("/api/categories/harness")).json();
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-harness-categories-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git("config", "user.email", "test@example.com");
-    await git("config", "user.name", "Test");
-    // git resolves the GitHub origin to the bare repo next door.
-    await git("config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git("remote", "set-url", "origin", ORIGIN_URL);
-    await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
-    await commit(null, "harness");
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git("config", "user.email", "test@example.com");
+      await git("config", "user.name", "Test");
+      // git resolves the GitHub origin to the bare repo next door.
+      await git("config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git("remote", "set-url", "origin", ORIGIN_URL);
+      await writeFile(join(root, "apm.yml"), "name: harness\n", "utf8");
+      await commit(null, "harness");
+    });
   }, 30_000);
 
   afterEach(async () => {

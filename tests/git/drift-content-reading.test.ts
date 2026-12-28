@@ -13,6 +13,7 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 // A release moves the latest tag for every skill at once; only the
 // content reading separates the one that changed.
@@ -49,40 +50,44 @@ describe("the content reading beside apm's Behind", () => {
   let harness: string;
   let repo: string;
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     tree = await mkdtemp(join(tmpdir(), "maestro-drift-content-"));
     const remote = join(tree, "origin.git");
     harness = join(tree, "harness");
     repo = join(tree, "repo");
-    await mkdir(remote);
-    await mkdir(harness);
-    await mkdir(repo);
+    await prepare(tree, async () => {
+      await mkdir(remote);
+      await mkdir(harness);
+      await mkdir(repo);
 
-    await git(remote, ["init", "--bare", "--initial-branch=main", "."]);
-    await git(harness, ["init", "--initial-branch=main", "."]);
-    await git(harness, ["remote", "add", "origin", ORIGIN_URL]);
-    // The rewrite is transport only: `remote.origin.url` still reads github.com.
-    await git(harness, ["config", `url.${remote}.insteadOf`, ORIGIN_URL]);
+      await git(remote, ["init", "--bare", "--initial-branch=main", "."]);
+      await git(harness, ["init", "--initial-branch=main", "."]);
+      await git(harness, ["remote", "add", "origin", ORIGIN_URL]);
+      // The rewrite is transport only: `remote.origin.url` still reads github.com.
+      await git(harness, ["config", `url.${remote}.insteadOf`, ORIGIN_URL]);
 
-    await writeSkill(harness, "workflow-commit", "commit v1\n");
-    await writeSkill(harness, "tdd", "tdd v1\n");
-    await git(harness, ["add", "-A"]);
-    await git(harness, ["commit", "-m", "first release"]);
-    await git(harness, ["tag", "v0.2.0"]);
+      await writeSkill(harness, "workflow-commit", "commit v1\n");
+      await writeSkill(harness, "tdd", "tdd v1\n");
+      await git(harness, ["add", "-A"]);
+      await git(harness, ["commit", "-m", "first release"]);
+      await git(harness, ["tag", "v0.2.0"]);
 
-    await writeSkill(harness, "tdd", "tdd v2\n");
-    await git(harness, ["add", "-A"]);
-    await git(harness, ["commit", "-m", "second release"]);
-    await git(harness, ["tag", "v0.3.0"]);
+      await writeSkill(harness, "tdd", "tdd v2\n");
+      await git(harness, ["add", "-A"]);
+      await git(harness, ["commit", "-m", "second release"]);
+      await git(harness, ["tag", "v0.3.0"]);
 
-    await git(harness, ["push", "origin", "main", "--tags"]);
-    await git(harness, ["tag", "-d", "v0.2.0"]);
-    await git(harness, ["tag", "-d", "v0.3.0"]);
+      await git(harness, ["push", "origin", "main", "--tags"]);
+      await git(harness, ["tag", "-d", "v0.2.0"]);
+      await git(harness, ["tag", "-d", "v0.3.0"]);
 
-    await writeFile(
-      join(repo, "apm.lock.yaml"),
-      lockfile(["workflow-commit", "tdd"], "v0.2.0"),
-    );
+      await writeFile(
+        join(repo, "apm.lock.yaml"),
+        lockfile(["workflow-commit", "tdd"], "v0.2.0"),
+      );
+    });
   });
 
   afterEach(async () => {

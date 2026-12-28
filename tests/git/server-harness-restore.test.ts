@@ -324,17 +324,20 @@ describe("harness restore HTTP route", { timeout: 30_000 }, () => {
       expect(await refs()).toEqual(before);
     };
 
+    const prepareConflict = preparedTree();
+
     // The conflict is outside the skills tree.
-    const conflictingBranch = async () => {
-      await git(root, "checkout", "-b", "theirs");
-      await writeFile(join(root, "README.md"), "theirs\n", "utf8");
-      await git(root, "add", "README.md");
-      await git(root, "commit", "-m", "theirs");
-      await git(root, "checkout", "main");
-      await writeFile(join(root, "README.md"), "mine\n", "utf8");
-      await git(root, "add", "README.md");
-      await git(root, "commit", "-m", "mine");
-    };
+    const conflictingBranch = () =>
+      prepareConflict(base, async () => {
+        await git(root, "checkout", "-b", "theirs");
+        await writeFile(join(root, "README.md"), "theirs\n", "utf8");
+        await git(root, "add", "README.md");
+        await git(root, "commit", "-m", "theirs");
+        await git(root, "checkout", "main");
+        await writeFile(join(root, "README.md"), "mine\n", "utf8");
+        await git(root, "add", "README.md");
+        await git(root, "commit", "-m", "mine");
+      });
 
     it("refuses while the checkout is sparse", async () => {
       await git(root, "sparse-checkout", "init");

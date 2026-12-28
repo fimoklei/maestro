@@ -9,6 +9,7 @@ import {
   rowsOf,
   useHarnessStages,
 } from "../helpers/harness-stages";
+import { preparedTree } from "../helpers/prepared-tree";
 import { proposeCategories } from "../helpers/propose-categories";
 
 const NAME = "maestro/list.categories";
@@ -22,12 +23,17 @@ describe("Withdraw from release on the Categories row of a real Harness", {
   // A second clone where GitHub's merges and a teammate's pushes happen.
   let github = "";
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
-    await git(h.remote, "config", "receive.denyNonFastForwards", "true");
     stubGitConfig([["core.autocrlf", "false"]]);
-    github = await h.cloneTeammate();
-    // The machine's global ignore rules must not hide an untracked file.
-    await git(h.root, "config", "core.excludesFile", "/dev/null");
+    github = h.teammatePath;
+    await prepare(h.base, async () => {
+      await git(h.remote, "config", "receive.denyNonFastForwards", "true");
+      await h.cloneTeammate();
+      // The machine's global ignore rules must not hide an untracked file.
+      await git(h.root, "config", "core.excludesFile", "/dev/null");
+    });
   });
 
   const post = async (app: HarnessStagesApp, path: string, body: unknown) => {

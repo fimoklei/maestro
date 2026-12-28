@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loseReplyAfterPush, removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -28,22 +29,26 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
     await git(root, "commit", "-m", message);
   };
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-harness-git-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    await commit("first skill");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
-    // Seeded through the adapter, so the clone carries the product's own refs.
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      await commit("first skill");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+      // Seeded through the adapter, so the clone carries the product's own refs.
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+    });
   }, 30_000);
 
   afterEach(async () => {

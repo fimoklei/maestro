@@ -4,22 +4,27 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { changedFiles } from "../../scripts/lib/changed-files.mjs";
+import { preparedTree } from "../helpers/prepared-tree";
 
 describe("changedFiles", () => {
   let repo: string;
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: repo, stdio: "ignore" });
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     repo = await mkdtemp(join(tmpdir(), "maestro-changed-"));
-    git("init", "-q");
-    git("config", "user.email", "test@example.com");
-    git("config", "user.name", "Test");
-    await writeFile(join(repo, ".gitignore"), "*.log\n");
-    await writeFile(join(repo, "a.ts"), "one\n");
-    await writeFile(join(repo, "b.ts"), "one\n");
-    git("add", ".");
-    git("commit", "-qm", "init");
+    await prepare(repo, async () => {
+      git("init", "-q");
+      git("config", "user.email", "test@example.com");
+      git("config", "user.name", "Test");
+      await writeFile(join(repo, ".gitignore"), "*.log\n");
+      await writeFile(join(repo, "a.ts"), "one\n");
+      await writeFile(join(repo, "b.ts"), "one\n");
+      git("add", ".");
+      git("commit", "-qm", "init");
+    });
   });
 
   afterEach(async () => {
@@ -57,12 +62,16 @@ describe("changedFiles", () => {
   });
 
   describe("since a ref", () => {
+    const prepareBranch = preparedTree();
+
     beforeEach(async () => {
-      git("branch", "base");
-      await writeFile(join(repo, "a.ts"), "committed on the branch\n");
-      await writeFile(join(repo, "c.ts"), "added on the branch\n");
-      git("add", ".");
-      git("commit", "-qm", "branch work");
+      await prepareBranch(repo, async () => {
+        git("branch", "base");
+        await writeFile(join(repo, "a.ts"), "committed on the branch\n");
+        await writeFile(join(repo, "c.ts"), "added on the branch\n");
+        git("add", ".");
+        git("commit", "-qm", "branch work");
+      });
     });
 
     it("lists files committed since the ref plus uncommitted work", async () => {

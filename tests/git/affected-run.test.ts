@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const repo = resolve(import.meta.dirname, "../..");
 
@@ -27,35 +28,39 @@ const probe = (name: string) =>
 const changeManifest = () =>
   write("package.json", '{ "type": "module", "version": "2.0.0" }');
 
-beforeEach(() => {
+const prepare = preparedTree();
+
+beforeEach(async () => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "maestro-affected-run-")));
-  mkdirSync(join(root, "scripts"));
-  cpSync(
-    join(repo, "scripts/run-tests.mjs"),
-    join(root, "scripts/run-tests.mjs"),
-  );
-  cpSync(join(repo, "scripts/lib"), join(root, "scripts/lib"), {
-    recursive: true,
+  await prepare(root, async () => {
+    mkdirSync(join(root, "scripts"));
+    cpSync(
+      join(repo, "scripts/run-tests.mjs"),
+      join(root, "scripts/run-tests.mjs"),
+    );
+    cpSync(join(repo, "scripts/lib"), join(root, "scripts/lib"), {
+      recursive: true,
+    });
+    write(".gitignore", "node_modules\n.logs\n");
+    write("package.json", '{ "type": "module" }');
+    write(".nvmrc", `${process.versions.node}\n`);
+    for (const name of ["changed", "untouched"]) {
+      write(`${name}.js`, "export const value = 1;\n");
+      write(`${name}.test.js`, probe(name));
+    }
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: root, stdio: "ignore" });
+    git("init", "-q");
+    git("config", "user.email", "test@example.com");
+    git("config", "user.name", "Test");
+    git("add", ".");
+    git("commit", "-qm", "init");
   });
   symlinkSync(
     join(repo, "node_modules"),
     join(root, "node_modules"),
     "junction",
   );
-  write(".gitignore", "node_modules\n.logs\n");
-  write("package.json", '{ "type": "module" }');
-  write(".nvmrc", `${process.versions.node}\n`);
-  for (const name of ["changed", "untouched"]) {
-    write(`${name}.js`, "export const value = 1;\n");
-    write(`${name}.test.js`, probe(name));
-  }
-  const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: root, stdio: "ignore" });
-  git("init", "-q");
-  git("config", "user.email", "test@example.com");
-  git("config", "user.name", "Test");
-  git("add", ".");
-  git("commit", "-qm", "init");
 });
 
 afterEach(() => {

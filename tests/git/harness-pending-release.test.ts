@@ -14,9 +14,12 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
+
+const ORIGIN_URL = "https://github.com/fimoklei/harness.git";
 
 // Only a confirmed fetch makes tags mean anything.
 const FETCHED: HarnessFreshness = {
@@ -45,27 +48,38 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
     await git(root, "commit", "-m", message);
   };
 
+  const prepareClone = preparedTree();
+  const prepareHarness = preparedTree();
+
+  const clonePaths = () => ({
+    remote: join(base, "remote.git"),
+    root: join(base, "clone"),
+  });
+
   // The GitHub origin is rewritten to the bare repo beside it, so the lane
   // stays offline.
-  const buildClone = async (label: string) => {
-    const remote = join(base, `${label}.git`);
-    const root = join(base, label);
-    const originUrl = `https://github.com/fimoklei/${label}.git`;
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await run("git", ["clone", remote, root]);
-    await git(root, "remote", "set-url", "origin", originUrl);
-    await git(root, "config", `url.${remote}.insteadOf`, originUrl);
-    await git(root, "config", "user.email", "author@example.com");
-    await git(root, "config", "user.name", "Author");
+  const buildClone = async () => {
+    const { remote, root } = clonePaths();
+    await prepareClone(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await run("git", ["clone", remote, root]);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "config", "user.email", "author@example.com");
+      await git(root, "config", "user.name", "Author");
+    });
     return { remote, root };
   };
 
-  const buildHarness = async (label: string) => {
-    const { remote, root } = await buildClone(label);
-    await writeSkill(root, "tdd", "first");
-    await commitAll(root, "add tdd");
-    await git(root, "tag", "v0.1.0");
-    await git(root, "push", "--tags", "origin", "HEAD:main");
+  const buildHarness = async () => {
+    const { remote, root } = clonePaths();
+    await prepareHarness(base, async () => {
+      await buildClone();
+      await writeSkill(root, "tdd", "first");
+      await commitAll(root, "add tdd");
+      await git(root, "tag", "v0.1.0");
+      await git(root, "push", "--tags", "origin", "HEAD:main");
+    });
     return { remote, root };
   };
 
@@ -115,8 +129,8 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   };
 
   const deliver = async (strategy: Strategy) => {
-    const { remote, root } = await buildHarness(strategy);
-    const mate = join(base, `${strategy}-mate`);
+    const { remote, root } = await buildHarness();
+    const mate = join(base, "mate");
     await run("git", ["clone", remote, mate]);
     await git(mate, "config", "user.email", "mate@example.com");
     await git(mate, "config", "user.name", "Mate");
@@ -179,7 +193,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("counts a change outside the skills directory as no movement at all", async () => {
-    const { root } = await buildHarness("unrelated");
+    const { root } = await buildHarness();
     await writeFile(join(root, "README.md"), "docs\n", "utf8");
     await commitAll(root, "document the harness");
     await git(root, "push", "origin", "HEAD:main");
@@ -188,7 +202,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("reads the whole remote skill set of a never-tagged harness", async () => {
-    const { root } = await buildClone("fresh");
+    const { root } = await buildClone();
     await writeSkill(root, "tdd", "first");
     await writeSkill(root, "research", "first");
     await commitAll(root, "first skills");
@@ -213,7 +227,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("compares against the highest tag even where it sits outside main's history", async () => {
-    const { root } = await buildHarness("sidetag");
+    const { root } = await buildHarness();
     await git(root, "checkout", "-b", "side");
     await writeSkill(root, "tdd", "side release");
     await commitAll(root, "side work");
@@ -244,7 +258,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("names the author who deleted a skill, from the branch that no longer has it", async () => {
-    const { root } = await buildHarness("deleted");
+    const { root } = await buildHarness();
     await rm(join(root, ".apm", "skills", "tdd"), { recursive: true });
     await commitAll(root, "retire tdd");
     await git(root, "push", "origin", "HEAD:main");
@@ -262,7 +276,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
 
   it("names a removal's author from the release the branch never carried", async () => {
     // The tag sits on another history, so main's log answers nothing.
-    const { root } = await buildHarness("offhistory");
+    const { root } = await buildHarness();
     await git(root, "checkout", "-b", "side");
     await writeSkill(root, "grilling", "side only");
     await git(root, "add", "-A");
@@ -283,7 +297,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("reads a harness with no skills directory as empty, not as unreadable", async () => {
-    const { root } = await buildClone("bare");
+    const { root } = await buildClone();
     await writeFile(join(root, "README.md"), "no skills yet\n", "utf8");
     await commitAll(root, "start the harness");
     await git(root, "push", "origin", "HEAD:main");
@@ -300,7 +314,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   });
 
   it("reads a renamed skill directory as one movement", async () => {
-    const { root } = await buildHarness("renamed");
+    const { root } = await buildHarness();
     await git(
       root,
       "mv",
@@ -325,7 +339,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
   // Measured against the latest release, not anything local (#845).
   describe("Pending release membership", () => {
     it("holds a change reverted before release out of the stage", async () => {
-      const { root } = await buildHarness("reverted");
+      const { root } = await buildHarness();
       await writeSkill(root, "tdd", "second");
       await commitAll(root, "sharpen tdd");
       await writeSkill(root, "tdd", "first");
@@ -337,7 +351,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
     });
 
     it("leaves a skill untouched by another skill's change out of the stage", async () => {
-      const { root } = await buildClone("unrelated-skill");
+      const { root } = await buildClone();
       await writeSkill(root, "tdd", "first");
       await writeSkill(root, "research", "first");
       await commitAll(root, "first skills");
@@ -352,7 +366,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
     });
 
     it("awaits release for every skill on the default branch before the first release", async () => {
-      const { root } = await buildClone("first-release");
+      const { root } = await buildClone();
       await writeSkill(root, "tdd", "first");
       await writeSkill(root, "research", "first");
       await commitAll(root, "first skills");
@@ -365,7 +379,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
     });
 
     it("reads a deletion on the default branch as a deletion row", async () => {
-      const { root } = await buildHarness("stage-deleted");
+      const { root } = await buildHarness();
       await rm(join(root, ".apm", "skills", "tdd"), { recursive: true });
       await commitAll(root, "retire tdd");
       await git(root, "push", "origin", "HEAD:main");
@@ -375,7 +389,7 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
 
     it("never reads a proposal branch's content as released work", async () => {
       // Only what the default branch carries can await release (#845).
-      const { root } = await buildHarness("reused-branch");
+      const { root } = await buildHarness();
       await git(root, "checkout", "-b", "maestro/tdd");
       await writeSkill(root, "tdd", "second");
       await commitAll(root, "sharpen tdd");

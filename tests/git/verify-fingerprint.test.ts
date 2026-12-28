@@ -4,21 +4,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { treeFingerprint } from "../../scripts/verify-reuse.mjs";
+import { preparedTree } from "../helpers/prepared-tree";
 
 describe("treeFingerprint", () => {
   let repo: string;
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: repo, stdio: "ignore" });
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     repo = await mkdtemp(join(tmpdir(), "maestro-verify-"));
-    git("init", "-q");
-    git("config", "user.email", "test@example.com");
-    git("config", "user.name", "Test");
-    await writeFile(join(repo, ".gitignore"), "*.log\n");
-    await writeFile(join(repo, "a.txt"), "one\n");
-    git("add", ".");
-    git("commit", "-qm", "init");
+    await prepare(repo, async () => {
+      git("init", "-q");
+      git("config", "user.email", "test@example.com");
+      git("config", "user.name", "Test");
+      await writeFile(join(repo, ".gitignore"), "*.log\n");
+      await writeFile(join(repo, "a.txt"), "one\n");
+      git("add", ".");
+      git("commit", "-qm", "init");
+    });
   });
 
   afterEach(async () => {

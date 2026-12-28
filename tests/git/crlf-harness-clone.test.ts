@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 
 const run = promisify(execFile);
 
@@ -55,17 +56,21 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   const skillIn = (root: string, name = "tdd") =>
     join(root, ".apm", "skills", name);
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-crlf-clone-"));
     source = join(base, "source");
     clone = join(base, "harness");
     repo = join(base, "app");
     app = undefined;
-    await mkdir(source);
-    await mkdir(repo);
-    await git(repo, "init", "-q");
-    await git(source, "init", "-q", "-b", "main");
-    await git(source, "config", "core.autocrlf", "false");
+    await prepare(base, async () => {
+      await mkdir(source);
+      await mkdir(repo);
+      await git(repo, "init", "-q");
+      await git(source, "init", "-q", "-b", "main");
+      await git(source, "config", "core.autocrlf", "false");
+    });
   });
 
   afterEach(async () => {
@@ -102,6 +107,11 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
     await commit("edit");
     await cloneHarness();
   };
+
+  const prepareMain = preparedTree();
+
+  const releaseThenEditToMain = () =>
+    prepareMain(base, () => releaseThenEdit(RELEASE, MAIN));
 
   const lockfile = (recorded: Files, folders: string[]) =>
     [
@@ -197,7 +207,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   const MAIN = { "SKILL.md": EDITED, "steps.md": STEPS, "logo.png": IMAGE };
 
   it("contains CRLF text and an unchanged binary file", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
 
     expect(await readFile(join(skillIn(clone), "steps.md"), "utf8")).toBe(
       "One.\r\nTwo.\r\n",
@@ -206,21 +216,21 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   });
 
   it("offers no import of a copy equal to main", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     await deployToRepo(RELEASE, MAIN);
 
     expect(await offeredForImport()).toEqual([]);
   });
 
   it("reads a Repository's copy equal to main as edits in the Harness", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     await deployToRepo(RELEASE, MAIN);
 
     expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
   });
 
   it("reads a Global copy equal to main as edits in the Harness", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     await deployToGlobal(RELEASE, MAIN);
 
     expect(await readCopy("/api/deploy-state/global")).toEqual([
@@ -229,7 +239,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   });
 
   it("finds nothing to carry back in a folder equal to main", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
 
     expect(await importVerdict(MAIN)).toEqual(["nothing-to-carry-back"]);
   });
@@ -241,7 +251,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
       { "logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 10, 26, 10, 0, 10]) },
     ],
   ])("offers a copy with changed %s", async (_, change) => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     await deployToRepo(RELEASE, { ...MAIN, ...change });
 
     expect(await repoState()).toEqual([["tdd", "local-edits"]]);
@@ -252,7 +262,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   });
 
   it("offers a copy with one changed byte in a binary file", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     const image = Buffer.from(IMAGE);
     image[0] = 0x90;
     await deployToRepo(RELEASE, { ...MAIN, "logo.png": image });
@@ -288,7 +298,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   });
 
   it("imports a real edit without a change to the line endings git stores", async () => {
-    await releaseThenEdit(RELEASE, MAIN);
+    await releaseThenEditToMain();
     const edited = { ...MAIN, "steps.md": "One.\nThree.\n" };
     await deployToRepo(RELEASE, edited);
 

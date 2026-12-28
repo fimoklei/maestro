@@ -17,6 +17,7 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 import { unavailableHarnessReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -77,30 +78,34 @@ describe("deleting a Harness skill from the clone", () => {
       )?.skill.working ?? {},
     ).sort();
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-local-deletion-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await git(remote, "config", "user.email", "remote@example.com");
-    await git(remote, "config", "user.name", "Remote");
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // git rewrites the GitHub origin to the bare repo next door, so the suite
-    // stays offline.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeSkill("jobs", "published");
-    await writeFile(join(root, "README.md"), "harness\n", "utf8");
-    await git(root, "add", ".");
-    await git(root, "commit", "-m", "one skill");
-    await git(root, "push", "origin", "HEAD:main");
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
-    await writeSkill("scratch", "never proposed");
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await git(remote, "config", "user.email", "remote@example.com");
+      await git(remote, "config", "user.name", "Remote");
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // git rewrites the GitHub origin to the bare repo next door, so the suite
+      // stays offline.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeSkill("jobs", "published");
+      await writeFile(join(root, "README.md"), "harness\n", "utf8");
+      await git(root, "add", ".");
+      await git(root, "commit", "-m", "one skill");
+      await git(root, "push", "origin", "HEAD:main");
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+      await writeSkill("scratch", "never proposed");
+    });
   }, 30_000);
 
   afterEach(async () => {

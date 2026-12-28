@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree, stubGitConfig } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
+import { preparedTree } from "../helpers/prepared-tree";
 import { realForm } from "../helpers/real-form";
 
 const run = promisify(execFile);
@@ -31,27 +32,31 @@ describe("joining a Harness by its GitHub url", () => {
   const git = (cwd: string, ...args: string[]) =>
     run("git", args, { cwd, env: { ...process.env, ...IDENTITY } });
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     // On macOS the temp dir is a symlink, and connect stores the real path.
     base = await realForm(await mkdtemp(join(tmpdir(), "maestro-join-")));
     home = `${base}/home`;
     remote = join(base, "remote.git");
-    await mkdir(home);
-    await run("git", ["init", "--bare", "-b", "main", remote]);
+    await prepare(base, async () => {
+      await mkdir(home);
+      await run("git", ["init", "--bare", "-b", "main", remote]);
 
-    const seed = join(base, "seed");
-    await mkdir(join(seed, ".apm", "skills", "tdd"), { recursive: true });
-    await writeFile(join(seed, "apm.yml"), "dependencies: []\n", "utf8");
-    await writeFile(
-      join(seed, ".apm", "skills", "tdd", "SKILL.md"),
-      "---\nname: tdd\ndescription: Test-driven development loop\n---\n\n# tdd\n",
-      "utf8",
-    );
-    await git(seed, "init", "-b", "main");
-    await git(seed, "add", ".");
-    await git(seed, "commit", "-m", "harness");
-    await git(seed, "remote", "add", "origin", remote);
-    await git(seed, "push", "origin", "main");
+      const seed = join(base, "seed");
+      await mkdir(join(seed, ".apm", "skills", "tdd"), { recursive: true });
+      await writeFile(join(seed, "apm.yml"), "dependencies: []\n", "utf8");
+      await writeFile(
+        join(seed, ".apm", "skills", "tdd", "SKILL.md"),
+        "---\nname: tdd\ndescription: Test-driven development loop\n---\n\n# tdd\n",
+        "utf8",
+      );
+      await git(seed, "init", "-b", "main");
+      await git(seed, "add", ".");
+      await git(seed, "commit", "-m", "harness");
+      await git(seed, "remote", "add", "origin", remote);
+      await git(seed, "push", "origin", "main");
+    });
 
     // Reaches every git this process starts and survives apm's
     // `GIT_CONFIG_GLOBAL` isolation.

@@ -14,6 +14,7 @@ import {
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { preparedTree } from "../helpers/prepared-tree";
 import { unavailableHarnessReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
@@ -72,31 +73,35 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
       }).readMovementTrees(root)
     )?.skill.remote[skill] as string;
 
+  const prepare = preparedTree();
+
   beforeEach(async () => {
     base = await mkdtemp(join(tmpdir(), "maestro-harness-deletion-"));
     remote = join(base, "remote.git");
     root = join(base, "clone");
     freshness = { outcome: null, lastFetchedAt: null };
-    await run("git", ["init", "--bare", "-b", "main", remote]);
-    await git(remote, "config", "user.email", "remote@example.com");
-    await git(remote, "config", "user.name", "Remote");
-    await run("git", ["clone", remote, root]);
-    await git(root, "config", "user.email", "test@example.com");
-    await git(root, "config", "user.name", "Test");
-    // git rewrites the GitHub origin to the bare repo next door, so the suite
-    // stays offline.
-    await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
-    await git(root, "remote", "set-url", "origin", ORIGIN_URL);
-    await writeSkill("tdd", "as published");
-    await writeSkill("jobs", "kept");
-    await writeFile(join(root, "README.md"), "harness\n", "utf8");
-    await git(root, "add", ".");
-    await git(root, "commit", "-m", "two skills");
-    await git(root, "push", "origin", "HEAD:main");
-    await new HarnessGitAdapter({
-      released: new ReleasedContentReader(),
-      platform: process.platform,
-    }).fetch(root);
+    await prepare(base, async () => {
+      await run("git", ["init", "--bare", "-b", "main", remote]);
+      await git(remote, "config", "user.email", "remote@example.com");
+      await git(remote, "config", "user.name", "Remote");
+      await run("git", ["clone", remote, root]);
+      await git(root, "config", "user.email", "test@example.com");
+      await git(root, "config", "user.name", "Test");
+      // git rewrites the GitHub origin to the bare repo next door, so the suite
+      // stays offline.
+      await git(root, "config", `url.${remote}.insteadOf`, ORIGIN_URL);
+      await git(root, "remote", "set-url", "origin", ORIGIN_URL);
+      await writeSkill("tdd", "as published");
+      await writeSkill("jobs", "kept");
+      await writeFile(join(root, "README.md"), "harness\n", "utf8");
+      await git(root, "add", ".");
+      await git(root, "commit", "-m", "two skills");
+      await git(root, "push", "origin", "HEAD:main");
+      await new HarnessGitAdapter({
+        released: new ReleasedContentReader(),
+        platform: process.platform,
+      }).fetch(root);
+    });
   }, 30_000);
 
   afterEach(async () => {
@@ -285,14 +290,17 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
       await refuses("unresolved-conflicts");
     });
 
+    const prepareConflict = preparedTree();
+
     // The conflict is outside the skills tree.
-    const conflictingBranch = async () => {
-      await git(root, "checkout", "-b", "theirs");
-      await writeFile(join(root, "README.md"), "theirs\n", "utf8");
-      await git(root, "commit", "-am", "theirs");
-      await git(root, "checkout", "main");
-      await writeFile(join(root, "README.md"), "mine\n", "utf8");
-      await git(root, "commit", "-am", "mine");
-    };
+    const conflictingBranch = () =>
+      prepareConflict(base, async () => {
+        await git(root, "checkout", "-b", "theirs");
+        await writeFile(join(root, "README.md"), "theirs\n", "utf8");
+        await git(root, "commit", "-am", "theirs");
+        await git(root, "checkout", "main");
+        await writeFile(join(root, "README.md"), "mine\n", "utf8");
+        await git(root, "commit", "-am", "mine");
+      });
   });
 });

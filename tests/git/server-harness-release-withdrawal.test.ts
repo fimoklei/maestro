@@ -10,6 +10,7 @@ import {
   rowsOf,
   useHarnessStages,
 } from "../helpers/harness-stages";
+import { preparedTree } from "../helpers/prepared-tree";
 
 describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
   const stages = useHarnessStages();
@@ -197,8 +198,13 @@ describe("Withdraw from release over HTTP", { timeout: 40_000 }, () => {
   describe("on a clone behind the default branch", () => {
     let teammate = "";
 
+    const prepare = preparedTree();
+
     beforeEach(async () => {
-      teammate = await stages.cloneTeammate();
+      teammate = stages.teammatePath;
+      await prepare(stages.base, async () => {
+        await stages.cloneTeammate();
+      });
     });
 
     const pushFromTeammate = async (name: string, body: string) => {
