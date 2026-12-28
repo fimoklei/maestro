@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { cockpitSession, failWith } from "./cockpit-session.mjs";
+import {
+  browserSession,
+  requireCockpit,
+  runBrowserCheck,
+} from "./browser-check.mjs";
 
 const TAG = "cockpit:paste";
 
@@ -24,18 +28,24 @@ export function valueScript(selector) {
   return `document.querySelector(${JSON.stringify(selector)})?.value ?? null`;
 }
 
-async function main([selector, path]) {
-  if (!selector || !path)
-    failWith(TAG)(
-      "give a CSS selector and a file: pnpm cockpit:paste '[role=dialog] textarea' prompt.md",
-    );
-  const text = readFileSync(path, "utf8");
-  const { session, browse, fail } = await cockpitSession(TAG);
-  const pasted = JSON.parse(browse("eval", pasteScript(selector, text)));
-  if (pasted === null)
-    fail(`nothing matches ${selector} on ${browse("get", "url")}`);
-  console.error(`[${TAG}] session ${session}`);
-  console.log(JSON.parse(browse("eval", valueScript(selector))));
+function main([selector, path]) {
+  const text = selector && path ? readFileSync(path, "utf8") : null;
+  return runBrowserCheck(
+    TAG,
+    browserSession(),
+    async ({ session, browse, fail }) => {
+      if (text === null)
+        fail(
+          "give a CSS selector and a file: pnpm cockpit:paste '[role=dialog] textarea' prompt.md",
+        );
+      await requireCockpit();
+      const pasted = JSON.parse(browse("eval", pasteScript(selector, text)));
+      if (pasted === null)
+        fail(`nothing matches ${selector} on ${browse("get", "url")}`);
+      console.error(`[${TAG}] session ${session}`);
+      console.log(JSON.parse(browse("eval", valueScript(selector))));
+    },
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

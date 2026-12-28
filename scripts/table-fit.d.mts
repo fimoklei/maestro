@@ -1,3 +1,5 @@
+import type { BrowserSession } from "./browser-check.mjs";
+
 export type TableMeasurement =
   | {
       screen: string;
@@ -31,5 +33,5 @@ export function tableFitReport(
 
 export function checkTableFit(input: {
   webOrigin: string;
-  session: string;
+  browser: BrowserSession;
 }): TableFitReport & { measured: number; bars: string[] };

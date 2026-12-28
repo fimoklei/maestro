@@ -1,5 +1,9 @@
 import { fileURLToPath } from "node:url";
-import { cockpitSession } from "./cockpit-session.mjs";
+import {
+  browserSession,
+  requireCockpit,
+  runBrowserCheck,
+} from "./browser-check.mjs";
 
 const TAG = "cockpit:announcements";
 
@@ -27,23 +31,31 @@ export function readScript() {
   return "window.__cockpitAnnouncements?.log ?? null";
 }
 
-async function main([command]) {
-  const { session, browse, fail } = await cockpitSession(TAG);
-  if (command === "start") {
-    const now = JSON.parse(browse("eval", startScript()));
-    console.error(`[${TAG}] session ${session} · recording`);
-    console.log(`0 ms  ${now}`);
-    return;
-  }
-  if (command !== undefined)
-    fail("give start, or nothing to print: pnpm cockpit:announcements [start]");
-  const log = JSON.parse(browse("eval", readScript()));
-  if (log === null)
-    fail(
-      "nothing recorded: run `pnpm cockpit:announcements start` first, on the page you check",
-    );
-  console.error(`[${TAG}] session ${session}`);
-  console.log(log.map(({ ms, text }) => `${ms} ms  ${text}`).join("\n"));
+function main([command]) {
+  return runBrowserCheck(
+    TAG,
+    browserSession(),
+    async ({ session, browse, fail }) => {
+      await requireCockpit();
+      if (command === "start") {
+        const now = JSON.parse(browse("eval", startScript()));
+        console.error(`[${TAG}] session ${session} · recording`);
+        console.log(`0 ms  ${now}`);
+        return;
+      }
+      if (command !== undefined)
+        fail(
+          "give start, or nothing to print: pnpm cockpit:announcements [start]",
+        );
+      const log = JSON.parse(browse("eval", readScript()));
+      if (log === null)
+        fail(
+          "nothing recorded: run `pnpm cockpit:announcements start` first, on the page you check",
+        );
+      console.error(`[${TAG}] session ${session}`);
+      console.log(log.map(({ ms, text }) => `${ms} ms  ${text}`).join("\n"));
+    },
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

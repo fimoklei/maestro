@@ -1,7 +1,6 @@
 // Measures, in a real browser, whether each table screen's table fits its
 // panel at a few widths, with and without a detail pane open, and that band 2
 // and an open pane hide nothing. happy-dom measures nothing.
-import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const TABLE_SCREENS = [
   { screen: "Deploy-state", path: "/", pane: true, bar: false },
@@ -317,24 +316,22 @@ async function measureScreens(screens, viewport) {
   return results;
 }
 
-/** Drives agent-browser in its own session, so no other worktree's tab moves. */
-export function checkTableFit({ webOrigin, session }) {
-  const run = (args, input) =>
-    runAgentBrowser(["--session", session, ...args], {
-      encoding: "utf8",
-      input,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+export function checkTableFit({
+  webOrigin,
+  browser: { browse, browseWithInput },
+}) {
   const measurements = [];
   let screens = TABLE_SCREENS;
   try {
-    run(["open", webOrigin]);
+    browse("open", webOrigin);
     for (const viewport of VIEWPORTS) {
-      run(["set", "viewport", String(viewport), String(VIEWPORT_HEIGHT)]);
+      browse("set", "viewport", String(viewport), String(VIEWPORT_HEIGHT));
       const answer = JSON.parse(
-        run(
-          ["eval", "--stdin", "--json"],
+        browseWithInput(
           `(${measureScreens})(${JSON.stringify(screens)}, ${viewport})`,
+          "eval",
+          "--stdin",
+          "--json",
         ),
       );
       if (!answer.success)
@@ -348,7 +345,7 @@ export function checkTableFit({ webOrigin, session }) {
     }
   } finally {
     try {
-      run(["close"]);
+      browse("close");
     } catch {
       // already closed
     }

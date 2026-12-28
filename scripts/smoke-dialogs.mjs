@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { browserFailure, browserSession } from "./browser-check.mjs";
 import { cockpitUrls } from "./cockpit-ports.mjs";
-import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const SCENARIOS = [
   "behind",
@@ -179,20 +179,6 @@ const slug = (text) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-function browser(session) {
-  return (...args) =>
-    runAgentBrowser(["--session", session, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
-}
-
-function firstLine(failure) {
-  return String(failure.stderr || failure.message)
-    .trim()
-    .split("\n")[0];
-}
-
 function poll(browse, read, wanted) {
   for (let tried = 0; tried < STEP_TRIES; tried++) {
     const value = read();
@@ -215,7 +201,7 @@ function take(browse, { role, name, exact }) {
       browse("wait", String(POLL_MS));
     }
   }
-  throw new Error(`no ${role} "${name}": ${firstLine(failure)}`);
+  throw new Error(`no ${role} "${name}": ${browserFailure(failure)}`);
 }
 
 function open(browse, web, { path, steps }) {
@@ -289,15 +275,16 @@ function main() {
   const shots = join(homedir(), "Pictures", "maestro", branch, "dialogs");
   mkdirSync(shots, { recursive: true });
 
-  const session = `maestro-dialogs-${basename(repoRoot)}`;
-  const browse = browser(session);
+  const { session, browse } = browserSession("dialogs");
   const { web } = cockpitUrls();
   try {
     browse("set", "viewport", "1440", "900");
     browse("open", web);
     browse("storage", "local", "clear");
   } catch (failure) {
-    fail(`agent-browser failed in session ${session}: ${firstLine(failure)}`);
+    fail(
+      `agent-browser failed in session ${session}: ${browserFailure(failure)}`,
+    );
   }
 
   const { lines, exitCode } = tourReport(tour(browse, { web, shots }, stops));

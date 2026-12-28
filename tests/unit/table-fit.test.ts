@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tableFitReport } from "../../scripts/table-fit.mjs";
+import { checkTableFit, tableFitReport } from "../../scripts/table-fit.mjs";
 
 const fits = {
   screen: "Skills",
@@ -205,5 +205,31 @@ describe("tableFitReport", () => {
     ).toEqual([
       "no table showed rows to measure — run `pnpm smoke:ready` first",
     ]);
+  });
+});
+
+describe("checkTableFit", () => {
+  it("measures through the given session, also when that is already closed at the end", () => {
+    const answer = {
+      success: true,
+      data: { result: [{ screen: "Skills", viewport: 1440, rows: false }] },
+    };
+
+    const fit = checkTableFit({
+      webOrigin: "http://localhost:20001",
+      browser: {
+        session: "maestro-test",
+        browse: (command) => {
+          if (command === "close") throw new Error("already closed");
+          return "";
+        },
+        browseWithInput: () => JSON.stringify(answer),
+      },
+    });
+
+    expect(fit.measured).toBe(0);
+    expect(fit.failures).toContain(
+      "Skills, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+    );
   });
 });

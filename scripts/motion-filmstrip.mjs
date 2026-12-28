@@ -1,8 +1,8 @@
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { browserSession, runBrowserCheck } from "./browser-check.mjs";
 import { centreScript } from "./cockpit-hover.mjs";
-import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const USAGE =
   'pnpm motion:filmstrip --url <page> --steps \'<json [[agent-browser args], ...]>\' --out <dir> [--name <prefix>] [--reduced] [--video]; a step ["hold","<selector>"] holds the pointer down on that element';
@@ -127,31 +127,7 @@ export function summaryLines(readings) {
   );
 }
 
-function fail(message) {
-  console.error(`[motion:filmstrip] ${message}`);
-  process.exit(1);
-}
-
-function main(argv) {
-  let options;
-  try {
-    options = parseArgs(argv);
-  } catch (error) {
-    fail(error.message);
-  }
-  const { url, steps, name, reduced, video } = options;
-  const out = resolve(options.out);
-  mkdirSync(out, { recursive: true });
-
-  const repoRoot = realpathSync(
-    join(dirname(fileURLToPath(import.meta.url)), ".."),
-  );
-  const session = `maestro-filmstrip-${basename(repoRoot)}`;
-  const browse = (...args) =>
-    runAgentBrowser(["--session", session, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
+function filmstrip(browse, { url, steps, out, name, reduced, video }) {
   const run = ([command, ...args]) => {
     if (command !== "hold") return browse(command, ...args);
     const point = JSON.parse(browse("eval", centreScript(args[0])));
@@ -211,11 +187,6 @@ function main(argv) {
       browse("record", "stop");
       console.log(file);
     }
-  } catch (failure) {
-    const reason = String(failure.stderr ?? failure.message).trim();
-    fail(
-      `agent-browser failed in session ${session}: ${reason.split("\n")[0]}`,
-    );
   } finally {
     try {
       browse("close");
@@ -223,5 +194,23 @@ function main(argv) {
   }
 }
 
+function main(argv) {
+  return runBrowserCheck(
+    "motion:filmstrip",
+    browserSession("filmstrip"),
+    ({ browse, fail }) => {
+      let options;
+      try {
+        options = parseArgs(argv);
+        options.out = resolve(options.out);
+        mkdirSync(options.out, { recursive: true });
+      } catch (error) {
+        fail(error.message);
+      }
+      filmstrip(browse, options);
+    },
+  );
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url))
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
