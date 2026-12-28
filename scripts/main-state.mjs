@@ -336,19 +336,24 @@ const untestedLines = ({ judged, untested }) => {
   return [`  Merged but not tested yet: ${numbers}`];
 };
 
+const fullyTested = ({ state, untested }) =>
+  state === "works" && untested.length === 0;
+
 export function textAndExitCode(state) {
   const systems = Object.entries(state);
-  const releasable = systems.every(
-    ([, system]) => system.state === "works" && system.untested.length === 0,
-  );
+  const releasable =
+    fullyTested(state.windows) && state.macos.state !== "broken";
   return {
-    text: systems
-      .flatMap(([name, system]) => [
+    text: [
+      ...systems.flatMap(([name, system]) => [
         `${name}: ${headline(system)}`,
         ...failingLines(system),
         ...untestedLines(system),
-      ])
-      .join("\n"),
+      ]),
+      ...(releasable && !fullyTested(state.macos)
+        ? ["A release does not wait for macOS, which is not fully tested."]
+        : []),
+    ].join("\n"),
     exitCode: releasable ? 0 : 1,
   };
 }

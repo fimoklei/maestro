@@ -33,7 +33,7 @@ that repeats gets a check in the same change.
 | --- | --- |
 | Merge only after CI is green | `workflow-ship` → `wait-for-checks.sh`; ruleset on `main` |
 | Before a merge, run `pnpm main:state`. When a system is `broken`, name its failing tests and propose to fix them first; the operator says yes or no. On no, merge with a warning. A pull request that fixes the broken test needs no proposal | `pnpm main:state`, run by the agent that merges |
-| Release only when both systems are `works` with no merge untested; this outranks the release skill, which accepts any successful run | `pnpm main:state` exits 0; run by the agent that releases |
+| Release only when Windows is `works` with no merge untested and macOS is not `broken`; never wait for a macOS result. When macOS is not fully tested, say so in one line. This outranks the release skill, which accepts any successful run | `pnpm main:state` exits 0; run by the agent that releases |
 | Product copy reads natural and states traced facts | judgement: `.claude/rules/copy.md`, the main agent writes it |
 | A spec promises unchanged behaviour and a review finds a change: record it on the issue; the operator decides before the merge | judgement: the implementing agent |
 | A bug brief about git behaviour carries a reproduction on a real clone for each case it changes | judgement: the triaging agent |

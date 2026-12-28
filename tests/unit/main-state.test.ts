@@ -730,11 +730,37 @@ describe("textAndExitCode", () => {
     });
   });
 
-  it("allows no release while a merge is untested, also when both systems work", () => {
-    const behind = { ...works, untested: [2384] };
+  it("allows no release while Windows does not work or has a merge untested", () => {
+    for (const windows of [
+      { ...works, untested: [2384] },
+      { ...works, state: "unknown" as const },
+      { ...works, state: "broken" as const, failing: [LINT_TEST] },
+    ])
+      expect(textAndExitCode({ windows, macos: works }).exitCode).toBe(1);
+  });
 
-    expect(textAndExitCode({ windows: works, macos: behind }).exitCode).toBe(1);
-    expect(textAndExitCode({ windows: behind, macos: works }).exitCode).toBe(1);
+  it.each([
+    ["is unknown", { ...works, state: "unknown" as const, untested: [2384] }],
+    [
+      "has no result yet",
+      { ...works, state: "unknown" as const, judged: null },
+    ],
+    ["works with a merge untested", { ...works, untested: [2384] }],
+  ])("allows a release while the Mac %s, and says so", (_, macos) => {
+    const { text, exitCode } = textAndExitCode({ windows: works, macos });
+
+    expect(exitCode).toBe(0);
+    expect(text).toMatch(
+      /\nA release does not wait for macOS, which is not fully tested\.$/,
+    );
+  });
+
+  it("allows no release while the Mac is broken, also by an older run", () => {
+    const macos = { ...works, state: "broken" as const, untested: [2384] };
+    const { text, exitCode } = textAndExitCode({ windows: works, macos });
+
+    expect(exitCode).toBe(1);
+    expect(text).not.toContain("A release does not wait");
   });
 
   it("names the last tested commit of an unknown system, or says there is none", () => {
