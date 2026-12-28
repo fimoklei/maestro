@@ -250,6 +250,33 @@ describe("the CI workflow", () => {
     });
   });
 
+  describe("its Windows git tests", () => {
+    const gitTests = jobs.get("test-windows-git") ?? "";
+
+    it("run the whole git lane, split over parallel jobs", () => {
+      expect(gitTests).toContain("runs-on: windows-latest");
+      expect(gitTests).toContain("fail-fast: false");
+      expect(gitTests).toContain("shard: [1/4, 2/4, 3/4, 4/4]\n");
+      expect(gitTests).toMatch(
+        /\n\s+run: pnpm test --project git --shard \$\{\{ matrix\.shard \}\}\n/,
+      );
+    });
+
+    it("put temporary files on the work drive before they start", () => {
+      const beforeTheTests = gitTests.slice(0, gitTests.indexOf("pnpm test"));
+      expect(beforeTheTests).toContain('mkdir "$RUNNER_TEMP/t"\n');
+      for (const name of ["TEMP", "TMP"])
+        expect(beforeTheTests).toContain(
+          `echo "${name}=$RUNNER_TEMP\\\\t" >> "$GITHUB_ENV"\n`,
+        );
+    });
+
+    it("report a failure as a failure, and do not hold up a merge yet", () => {
+      expect(gitTests).not.toMatch(/\bif:|continue-on-error/);
+      expect(jobs.get("verify")).not.toContain("test-windows-git");
+    });
+  });
+
   it("runs the apm gate in a checkout that keeps no credential", () => {
     expect(apmJob).toContain('pnpm apm:gate --role "$APM_ROLE"');
     expect(apmJob).toContain("persist-credentials: false");

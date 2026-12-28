@@ -1,8 +1,8 @@
 name: CI
 
 # The only enforced gate (no local git hooks): lint, typecheck, build and
-# build-storybook in one job, lint on Windows, the test lanes and a fast part of
-# them on Windows in parallel jobs beside it.
+# build-storybook in one job, lint on Windows, the test lanes, and a fast part of
+# them and the git lane on Windows in parallel jobs beside it.
 # Runs on every pull request, so the required `verify` check always reports.
 # No push trigger: every merge reaches main through a pull request.
 on:
@@ -92,7 +92,8 @@ jobs:
 
   # The part of the suite that finds a Windows path error fast: the core and
   # integration lanes whole, and the web tests that read files from disk. The
-  # rest runs on Windows after the merge (full-suite.yml).
+  # git lane has its own jobs below; the rest runs on Windows after the merge
+  # (full-suite.yml).
   test-windows:
     runs-on: windows-latest
     steps:
@@ -121,6 +122,31 @@ jobs:
           packages/web/src/table-screen-open-contract.test.ts
           packages/web/src/target-name-contract.test.ts
           packages/web/src/ui/third-party-notices.test.ts
+
+  # The whole git lane on Windows, split by the times in
+  # tests/git/file-times.json. Not in verify, so a failure shows but does not
+  # block a merge. The work drive is faster than the system drive.
+  test-windows-git:
+    name: test-windows-git (${{ matrix.shard }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Use the work drive for temporary files
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/t"
+          echo "TEMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: pnpm test --project git --shard ${{ matrix.shard }}
 
   # Decides whether the branch touches apm since its merge base with main, on a
   # pull_request and a dispatched run alike, which apm versions the range file
