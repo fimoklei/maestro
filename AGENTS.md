@@ -54,7 +54,7 @@ that repeats gets a check in the same change.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.
   Only the operator can start it, so it is missing from the skill list: read
   the file, then hand over the command `/generate-release`.
-- Committing → `workflow-commit`. Shipping → `workflow-ship`. Publishing an
-  issue (job, spec or ticket) → `docs/agents/issue-tracker.md`.
+- Committing → `workflow-commit`. Shipping → `workflow-ship`. Reading or
+  publishing an issue (job, spec or ticket) → `docs/agents/issue-tracker.md`.
 - Browser: the cockpit → `agent-browser` (the `verify-ui` skill);
   a live third-party site → the Chrome tools (the operator's logged-in profile).
