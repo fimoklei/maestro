@@ -3,12 +3,13 @@ import { z } from "zod";
 
 import { gh, ghJson, REPO, readGitHub } from "./lib/github.mjs";
 import { shaped } from "./lib/shape.mjs";
-import { MORE_NAMES, mainState } from "./main-state.mjs";
+import { MORE_NAMES, mainState, WORKFLOWS } from "./main-state.mjs";
 
 const BOT = "github-actions[bot]";
 const PAGE = 100;
 const RESTART_DAYS = 30;
 const MAX_ATTEMPTS = 50;
+const NIGHT = { fromHourUtc: 22, untilHourUtc: 6 };
 const DAY = 24 * 60 * 60 * 1000;
 const TITLE = "Tests fail on main";
 const LABELS = ["bug", "needs-triage"];
@@ -231,30 +232,54 @@ const mayStartAgain = async (read, run, { scheduled, now }) => {
   return scheduled || run_attempt === 1;
 };
 
+const atNight = (now) => {
+  const hour = new Date(now).getUTCHours();
+  return hour >= NIGHT.fromHourUtc || hour < NIGHT.untilHourUtc;
+};
+
+const suitesToStart = (state, { scheduled, now }) =>
+  scheduled && atNight(now)
+    ? Object.keys(WORKFLOWS).filter(
+        (system) =>
+          state[system].untested.length > 0 && !state[system].underway,
+      )
+    : [];
+
 export async function watch(github, { operator, scheduled, now }) {
   const issue = await lastReport(github);
   const state = await mainState(github.read);
   const step = issueStep(state, issue);
   console.log(`main watch: issue: ${step.step}`);
   await report(github.write, issue, step, operator);
-  const runs = new Set(Object.values(state).map(({ restart }) => restart));
-  runs.delete(null);
   const refused = [];
-  for (const run of runs) {
-    if (!(await mayStartAgain(github.read, run, { scheduled, now }))) continue;
-    console.log(`main watch: starting run ${run} again`);
+  const start = async (what, path, body) => {
+    console.log(`main watch: starting ${what}`);
     try {
-      await github.write(
-        "POST",
-        `${REPO}/actions/runs/${run}/rerun-failed-jobs`,
-        {},
-      );
+      await github.write("POST", `${REPO}/actions/${path}`, body);
     } catch (error) {
       refused.push(
-        new Error(`GitHub refused to start run ${run} again`, { cause: error }),
+        new Error(`GitHub refused to start ${what}`, { cause: error }),
       );
     }
-  }
+  };
+  const suites = suitesToStart(state, { scheduled, now });
+  for (const system of suites)
+    await start(
+      WORKFLOWS[system],
+      `workflows/${WORKFLOWS[system]}/dispatches`,
+      {
+        ref: "main",
+      },
+    );
+  const runs = new Set(
+    Object.keys(WORKFLOWS)
+      .filter((system) => !suites.includes(system))
+      .map((system) => state[system].restart),
+  );
+  runs.delete(null);
+  for (const run of runs)
+    if (await mayStartAgain(github.read, run, { scheduled, now }))
+      await start(`run ${run} again`, `runs/${run}/rerun-failed-jobs`, {});
   if (refused.length > 0)
     throw new AggregateError(
       refused,

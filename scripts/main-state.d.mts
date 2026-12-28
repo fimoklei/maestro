@@ -5,8 +5,11 @@ type SystemState = {
   namesLeftOut: boolean;
   suspects: number[] | null;
   untested: number[];
+  underway: boolean;
   restart: number | null;
 };
+
+export const WORKFLOWS: Record<"windows" | "macos", string>;
 
 export type MainState = Record<"windows" | "macos", SystemState>;
 

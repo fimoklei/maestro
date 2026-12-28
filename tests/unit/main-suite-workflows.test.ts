@@ -13,19 +13,16 @@ const read = (file: string) => {
 };
 const windows = read(WINDOWS_SUITE);
 const macos = read(MACOS_SUITE);
-const [lanes = "", gitLane = ""] = windows.jobs.split("\n  windows-git:\n");
 
 describe.each([
-  ["windows", windows, 2],
-  ["macos", macos, 1],
-])("the %s suite workflow", (system, { text, head, jobs }, jobCount) => {
-  it("runs after a merge to main and on request, and on nothing else", () => {
-    expect(head).toMatch(
-      /\non:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:\n\n/,
-    );
+  ["windows", windows],
+  ["macos", macos],
+])("the %s suite workflow", (system, { text, head, jobs }) => {
+  it("runs on request and on nothing else, so a merge starts no tests", () => {
+    expect(head).toMatch(/\non:\n {2}workflow_dispatch:\n\n/);
   });
 
-  it("runs one at a time per branch, and a newer merge never cancels a run in progress", () => {
+  it("runs one at a time per branch, and a newer request never cancels a run in progress", () => {
     expect(head).toContain(
       `\nconcurrency:\n  group: ${system}-suite-$` +
         "{{ github.ref }}\n  cancel-in-progress: false\n",
@@ -37,14 +34,12 @@ describe.each([
     expect(head).toMatch(/\npermissions:\n {2}contents: read$/m);
     expect(jobs).not.toMatch(/permissions:|github\.token/);
     expect(text).not.toContain("secrets.");
-    expect(jobs.match(/actions\/checkout@/g)).toHaveLength(jobCount);
-    expect(jobs.match(/persist-credentials: false/g)).toHaveLength(jobCount);
+    expect(jobs.match(/actions\/checkout@/g)).toHaveLength(1);
+    expect(jobs.match(/persist-credentials: false/g)).toHaveLength(1);
   });
 
   it("runs the tests in a step called Test, by which main:state tells a failed test from no result", () => {
-    expect(jobs.match(/- name: Test\n {8}run: pnpm test/g)).toHaveLength(
-      jobCount,
-    );
+    expect(jobs.match(/- name: Test\n {8}run: pnpm test/g)).toHaveLength(1);
   });
 
   it("reports a failing part as a failure", () => {
@@ -53,36 +48,20 @@ describe.each([
   });
 });
 
-describe("the test lanes after a merge", () => {
-  it("all run on Windows, split over parallel jobs", () => {
-    expect(windows.jobs.match(/runs-on: windows-latest/g)).toHaveLength(2);
-    expect(windows.jobs.match(/fail-fast: false/g)).toHaveLength(2);
-    expect(lanes).toContain("    name: windows ($" + "{{ matrix.name }})\n");
-    expect(lanes).toContain("run: pnpm test $" + "{{ matrix.args }}\n");
-    expect([...lanes.matchAll(/args: (.+)/g)].map(([, args]) => args)).toEqual([
-      "--project core --project integration",
-      "--project web --shard 1/3",
-      "--project web --shard 2/3",
-      "--project web --shard 3/3",
-    ]);
-    expect(gitLane).toContain(
-      "    name: windows (git $" + "{{ matrix.shard }})\n",
+describe("the test lanes the suites run", () => {
+  it("are the web lane on Windows, split over parallel jobs, because the pull request leaves it out", () => {
+    expect(windows.jobs).toContain("runs-on: windows-latest");
+    expect(windows.jobs).toContain("fail-fast: false");
+    expect(windows.jobs).toContain(
+      "    name: windows (web $" + "{{ matrix.shard }})\n",
     );
-    expect(gitLane).toContain("        shard: [1/4, 2/4, 3/4, 4/4]\n");
-    expect(gitLane).toContain(
-      "run: pnpm test --project git --shard $" + "{{ matrix.shard }}\n",
+    expect(windows.jobs).toContain("        shard: [1/3, 2/3, 3/3]\n");
+    expect(windows.jobs).toContain(
+      "run: pnpm test --project web --shard $" + "{{ matrix.shard }}\n",
     );
   });
 
-  it("use the work drive for the temporary files of the git lane on Windows, as before the merge", () => {
-    const step = (text: string) =>
-      text.match(/ {6}- name: Use the work drive[\s\S]+?\n\n/)?.[0];
-
-    expect(step(gitLane)).toBeDefined();
-    expect(step(gitLane)).toBe(step(read("ci.yml").jobs));
-  });
-
-  it("all run in one macOS job", () => {
+  it("are all lanes on macOS, in one job", () => {
     expect(macos.jobs).toContain("runs-on: macos-latest");
     expect(macos.jobs).toMatch(/run: pnpm test\n/);
     expect(macos.jobs).not.toContain("matrix");
@@ -91,7 +70,7 @@ describe("the test lanes after a merge", () => {
   it("have no other job beside them, and no workflow that both systems share", () => {
     const jobNames = (jobs: string) => jobs.match(/^ {2}[a-z-]+:$/gm);
 
-    expect(jobNames(windows.jobs)).toEqual(["  windows:", "  windows-git:"]);
+    expect(jobNames(windows.jobs)).toEqual(["  windows:"]);
     expect(jobNames(macos.jobs)).toEqual(["  macos:"]);
     expect(existsSync(`.github/workflows/${SHARED_SUITE}`)).toBe(false);
   });

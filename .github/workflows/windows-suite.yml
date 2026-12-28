@@ -1,12 +1,10 @@
 name: Windows suite
 
-# The whole test suite on Windows after a merge, too slow to hold up a pull
-# request. Not a required check. One run at a time per branch: merges that
-# arrive during a run share the next one, which tests the newest main.
+# The tests that a pull request leaves out on Windows: the web lane. main-watch.yml
+# starts it at night when a merge is untested, and an agent before a release.
+# Not a required check. One run at a time per branch.
 # scripts/main-state.mjs reads this file's name and its job names.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,20 +16,12 @@ concurrency:
 
 jobs:
   windows:
-    name: windows (${{ matrix.name }})
+    name: windows (web ${{ matrix.shard }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: core + integration
-            args: --project core --project integration
-          - name: web 1/3
-            args: --project web --shard 1/3
-          - name: web 2/3
-            args: --project web --shard 2/3
-          - name: web 3/3
-            args: --project web --shard 3/3
+        shard: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,29 +30,4 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Test
-        run: pnpm test ${{ matrix.args }}
-
-  # The work drive is faster than the system drive.
-  windows-git:
-    name: windows (git ${{ matrix.shard }})
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1/4, 2/4, 3/4, 4/4]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-
-      - name: Use the work drive for temporary files
-        shell: bash
-        run: |
-          mkdir "$RUNNER_TEMP/t"
-          echo "TEMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
-          echo "TMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
-
-      - name: Test
-        run: pnpm test --project git --shard ${{ matrix.shard }}
+        run: pnpm test --project web --shard ${{ matrix.shard }}
