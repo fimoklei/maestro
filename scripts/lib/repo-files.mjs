@@ -2,7 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-export function repoFiles(root) {
+export const isOnDisk = (root, path) => existsSync(join(root, path));
+
+export function listedFiles(root) {
   return execFileSync(
     "git",
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
@@ -14,8 +16,8 @@ export function repoFiles(root) {
   )
     .toString()
     .split("\0")
-    .filter(
-      (path) =>
-        path !== "" && !path.endsWith("/") && existsSync(join(root, path)),
-    );
+    .filter((path) => path !== "" && !path.endsWith("/"));
 }
+
+export const repoFiles = (root) =>
+  listedFiles(root).filter((path) => isOnDisk(root, path));

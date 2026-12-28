@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
 import { sourceFiles } from "./lib/source-files.mjs";
+import { childNodes } from "./lib/syntax.mjs";
 
 // An import dialog's confirm reads the bare singular for one checked row;
 // the same words anywhere else are a retired menu item.
@@ -194,7 +195,7 @@ function* textsOf(path, text) {
     ) {
       yield { line: lineOf(node), text: node.text };
     }
-    stack.push(...node.getChildren(source));
+    stack.push(...childNodes(node));
   }
 }
 
@@ -227,7 +228,7 @@ function multiWordLabels(files) {
         pattern: new RegExp(`(?<![\\w-])${escapeRegExp(label)}(?![\\w-])`),
       });
     }
-    stack.push(...node.getChildren(source));
+    stack.push(...childNodes(node));
   }
   return labels;
 }

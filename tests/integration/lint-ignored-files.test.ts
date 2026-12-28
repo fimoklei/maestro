@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { findOffenders as commentGuard } from "../../scripts/comment-guard.mjs";
 import { checkRatchet as commentRatchet } from "../../scripts/comment-ratchet.mjs";
@@ -96,3 +97,11 @@ it.each([
     expect(report).not.toContain("prototype");
   },
 );
+
+it("skips a file deleted from disk that git still lists", () => {
+  plantIn(root, `${WEB}/a.ts`, "// one\n");
+  execFileSync("git", ["add", "-A"], { cwd: root, stdio: "pipe" });
+  rmSync(join(root, `${WEB}/a.ts`));
+
+  expect(commentRatchet(root)).toEqual([]);
+});

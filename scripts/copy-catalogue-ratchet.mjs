@@ -37,6 +37,31 @@ function catalogueSentences(root) {
   return owners;
 }
 
+const ENDING_LENGTH = 8;
+
+function sentencesByEnding(sentences) {
+  const byEnding = new Map();
+  for (const sentence of sentences) {
+    const ending = sentence.slice(-ENDING_LENGTH);
+    byEnding.set(ending, [...(byEnding.get(ending) ?? []), sentence]);
+  }
+  return byEnding;
+}
+
+function sentencesIn(source, byEnding) {
+  const found = new Set();
+  for (const { index } of source.matchAll(/[.?!]/g)) {
+    const end = index + 1;
+    for (let length = 1; length <= ENDING_LENGTH; length += 1) {
+      const ending = source.slice(Math.max(0, end - length), end);
+      for (const sentence of byEnding.get(ending) ?? []) {
+        if (source.endsWith(sentence, end)) found.add(sentence);
+      }
+    }
+  }
+  return found;
+}
+
 function occurrences(line, sentence) {
   const found = [];
   for (
@@ -51,14 +76,15 @@ function occurrences(line, sentence) {
 
 export function retypedSentences(root) {
   const owners = catalogueSentences(root);
+  const byEnding = sentencesByEnding(owners.keys());
   const tests = sourceFiles(root, {
     under: ["packages", "tests"],
     match: (file) => TEST_FILE.test(file),
   });
   return tests.flatMap(({ file, text: source }) => {
+    const spelled = sentencesIn(source, byEnding);
     const retyped = [...owners.keys()].filter(
-      (sentence) =>
-        source.includes(sentence) && !owners.get(sentence).has(file),
+      (sentence) => spelled.has(sentence) && !owners.get(sentence).has(file),
     );
     return source.split("\n").flatMap((text, index) =>
       retyped

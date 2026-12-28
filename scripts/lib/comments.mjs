@@ -1,9 +1,15 @@
 import ts from "typescript-6";
 
-const COMMENT_OPENING = /\/[/*]/;
+const COMMENT_OPENING = /\/[/*]/g;
 
 export function commentsByLine(path, text) {
-  if (!COMMENT_OPENING.test(text)) return new Map();
+  const openings = Array.from(
+    text.matchAll(COMMENT_OPENING),
+    ({ index }) => index,
+  );
+  if (openings.length === 0) return new Map();
+  const holdsOpening = ({ pos, end }) =>
+    openings.some((opening) => opening >= pos && opening < end);
   const kind = path.endsWith(".tsx")
     ? ts.ScriptKind.TSX
     : /\.m?js$/.test(path)
@@ -24,7 +30,9 @@ export function commentsByLine(path, text) {
     ]) {
       ranges.set(range.pos, range.end);
     }
-    for (const child of node.getChildren(source)) visit(child);
+    for (const child of node.getChildren(source)) {
+      if (holdsOpening(child)) visit(child);
+    }
   };
   visit(source);
 

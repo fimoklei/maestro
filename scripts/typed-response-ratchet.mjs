@@ -6,7 +6,10 @@ import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/typed-response-baseline.json";
 
+const MAY_CALL_JSON_RESPONSE = /jsonResponse|\\u/;
+
 export function untypedResponses(path, text) {
+  if (!MAY_CALL_JSON_RESPONSE.test(text)) return 0;
   const source = ts.createSourceFile(
     path,
     text,
