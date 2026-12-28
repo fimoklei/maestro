@@ -180,6 +180,21 @@ describe("the CI workflow", () => {
     );
   });
 
+  it("runs every Linux test job with a temporary folder that is reached through a link", () => {
+    const testCommand = /run: pnpm (test|apm:gate)\b/;
+    const linuxTestJobs = [...jobs].filter(
+      ([, body]) =>
+        body.includes("runs-on: ubuntu-latest") && testCommand.test(body),
+    );
+    expect(linuxTestJobs.map(([name]) => name)).toEqual(["test", "apm"]);
+    for (const [, body] of linuxTestJobs) {
+      const beforeTheTests = body.slice(0, body.search(testCommand));
+      expect(beforeTheTests).toMatch(
+        /\n {6}- name: .+\n {8}run: \|\n {10}mkdir "\$RUNNER_TEMP\/real-tmp"\n {10}ln -s "\$RUNNER_TEMP\/real-tmp" "\$RUNNER_TEMP\/linked-tmp"\n {10}echo "TMPDIR=\$RUNNER_TEMP\/linked-tmp" >> "\$GITHUB_ENV"\n/,
+      );
+    }
+  });
+
   it("fails verify unless a default Windows clone has LF files and passes lint", () => {
     const windowsJob = jobs.get("lint-windows") ?? "";
     expect(windowsJob).toContain("runs-on: windows-latest");
