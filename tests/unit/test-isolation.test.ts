@@ -7,9 +7,10 @@ import { fromSystem } from "../../packages/core/src/filesystem/path-form";
 
 const inForm = (path: string) => fromSystem(path, process.platform);
 const operatorHome = inForm(userInfo().homedir);
-const tempFolder = inForm(realpathSync.native(tmpdir()));
+const tempFolders = [tmpdir(), realpathSync.native(tmpdir())].map(inForm);
 const reachesOperatorHome = (path: string) =>
-  path.startsWith(operatorHome) && !path.startsWith(tempFolder);
+  path.startsWith(operatorHome) &&
+  !tempFolders.some((folder) => path.startsWith(folder));
 const REPO = join(import.meta.dirname, "../..");
 const HOME_KEY = /\bHOME:|env\.HOME\s*=(?!=)/;
 const ENV_WRITE = /process\.env(\.\w+|\[[^\]]+\])\s*=(?!=)|delete process\.env/;
@@ -55,6 +56,18 @@ describe("test isolation", () => {
       ).toBe(false);
     },
   );
+
+  it("tells a path in the operator's home apart from a sandbox home", () => {
+    const { homedir: home } = userInfo();
+    expect(
+      reachesOperatorHome(
+        resolveApmGlobalRoot(
+          { HOME: home, USERPROFILE: home },
+          process.platform,
+        ),
+      ),
+    ).toBe(true);
+  });
 
   it("gives apm a sandbox home only through sandboxHomeEnv", () => {
     const scripts = readdirSync(join(REPO, "scripts"))
