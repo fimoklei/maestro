@@ -466,6 +466,17 @@ only the first page's count shows that runs are missing.
 gh api "repos/home-assistant/core/actions/workflows/ci.yaml/runs?branch=dev&per_page=100&page=11" --jq '[.total_count,(.workflow_runs|length)]'   # [0,0]
 ```
 
+**A deleted workflow file can leave GitHub's list while its runs stay
+readable by file name.** Minutes after the merge that removed `full-suite.yml`
+the list no longer named it, and its 25 runs on `main` were still served. For
+`benchmark_markdown.yml` of biomejs/biome the list still names the deleted
+file. So the list does not say which runs can be read.
+
+```sh
+gh api "repos/fimoklei/maestro/actions/workflows?per_page=100" --jq '.workflows[].path' | grep -c full-suite   # 0
+gh api "repos/fimoklei/maestro/actions/workflows/full-suite.yml/runs?branch=main&per_page=1" --jq .total_count   # 25
+```
+
 **Starting a run again: documented, not observed**, because it needs a write.
 GitHub allows it up to 30 days after the first attempt and at most 50 times.
 Past 50 it gives a failed check suite with an annotation. The docs name no

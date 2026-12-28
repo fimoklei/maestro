@@ -595,22 +595,7 @@ describe("mainState", () => {
       });
     });
 
-    it("answers from the shared workflow while main does not have the new ones yet", async () => {
-      const { windows, macos } = await mainState(
-        githubMain({
-          workflows: [SHARED_SUITE],
-          runs: [
-            run(1, "c1", { "windows (web 1/3)": passed, macos: noMachine }),
-          ],
-          commits: ["c1"],
-        }),
-      );
-
-      expect(windows).toMatchObject({ state: "works", judged: "c1" });
-      expect(macos).toMatchObject({ state: "unknown", restart: 1 });
-    });
-
-    it("answers from the new workflows when GitHub no longer lists the shared one", async () => {
+    it("answers from the new workflows when GitHub no longer has the runs of the shared one", async () => {
       const { windows, macos } = await mainState(
         githubMain({
           workflows: [WINDOWS_SUITE, MACOS_SUITE],
@@ -626,13 +611,22 @@ describe("mainState", () => {
       expect(macos.state).toBe("works");
     });
 
-    it("gives no state when GitHub lists no workflow that tests a system", async () => {
+    it("gives no state when the older runs of the shared workflow cannot be read", async () => {
+      const github = githubMain({
+        runs: [windowsRun(1, "c1", { "windows (web 1/3)": passed })],
+        commits: ["c1"],
+      });
+
       await expect(
-        mainState(githubMain({ workflows: [WINDOWS_SUITE], runs: [] })),
-      ).rejects.toThrow("no workflow tests macos");
+        mainState(async (asked) => {
+          if (asked.includes(`/${SHARED_SUITE}/runs`))
+            throw new Error("GitHub answered HTTP 502");
+          return github(asked);
+        }),
+      ).rejects.toThrow("HTTP 502");
     });
 
-    it("gives no state when the runs of a listed workflow cannot be read", async () => {
+    it("gives no state when a system's own workflow has no runs to read", async () => {
       const github = githubMain({
         runs: [run(1, "c1", { "windows (web 1/3)": passed, macos: passed })],
         commits: ["c1"],
@@ -657,7 +651,6 @@ describe("mainState", () => {
   });
 
   it.each([
-    ["the workflows", /\/workflows\?/],
     ["the runs", /\/runs\?/],
     ["the jobs", /\/jobs\?/],
     ["the failing tests", /\/annotations\?/],
