@@ -28,16 +28,19 @@ describe("testMaxWorkers", () => {
     ).toBeUndefined();
   });
 
-  it("keeps vitest's default in CI, even on battery power", () => {
-    expect(
-      testMaxWorkers({
-        env: { CI: "true" },
-        platform: "darwin",
-        cores: 16,
-        readPowerSource: () => ON_BATTERY,
-      }),
-    ).toBeUndefined();
-  });
+  it.each(["linux", "win32", "darwin"] as const)(
+    "gives each core a worker in CI on %s, even on battery power",
+    (platform) => {
+      expect(
+        testMaxWorkers({
+          env: { CI: "true" },
+          platform,
+          cores: 16,
+          readPowerSource: () => ON_BATTERY,
+        }),
+      ).toBe(16);
+    },
+  );
 
   it("keeps vitest's default when the power source cannot be read", () => {
     expect(
@@ -83,16 +86,5 @@ describe("testMaxWorkers", () => {
         readPowerSource: () => "",
       }),
     ).toBe(4);
-  });
-
-  it("keeps vitest's default in CI on Windows", () => {
-    expect(
-      testMaxWorkers({
-        env: { CI: "true" },
-        platform: "win32",
-        cores: 16,
-        readPowerSource: () => "",
-      }),
-    ).toBeUndefined();
   });
 });
