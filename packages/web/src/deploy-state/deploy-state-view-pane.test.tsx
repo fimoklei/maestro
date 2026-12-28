@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  focusByKeyboard,
   hoverOpen,
   jsonResponse,
   openFootMenu,
@@ -168,7 +169,7 @@ describe("Deploy-state pane — facts", () => {
     renderDeployState();
     const pane = await openPane(LABEL);
 
-    within(pane).getByText(REPO).focus();
+    focusByKeyboard(within(pane).getByText(REPO));
 
     expect(
       await screen.findByRole("tooltip", { hidden: true }),
