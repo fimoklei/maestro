@@ -44,7 +44,7 @@ const PLAIN: Record<string, Record<string, string>> = {
   },
   "deploy-state/update-target-copy.ts": {
     "`Update ${target}`": "dialog title",
-    "`${row.name} in ${toolDisplayName(row.tool)}`": "report row name",
+    "`${name} in ${place}`": "report row name",
   },
   "deploy-state/update-target-dialog.tsx": {
     '`${row.name}:${row.tool ?? ""}`': "key",

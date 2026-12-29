@@ -6,9 +6,11 @@ import {
   deployNotice,
   removeNotice,
   retryNotice,
+} from "./deploy-state/notice-copy";
+import {
   updateNotice,
   updatePreviewNotice,
-} from "./deploy-state/notice-copy";
+} from "./deploy-state/update-notice-copy";
 import { refusalReading } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 

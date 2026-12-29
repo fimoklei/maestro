@@ -2,6 +2,7 @@
 
 import type { CopyConsentRow, ReportSkillState } from "@maestro/core";
 import { IMPORT_LOCAL_EDITS, UPDATE_TARGET } from "../ui/control-labels";
+import type { Problem } from "../ui/notice";
 import {
   type Copy,
   machine,
@@ -114,8 +115,8 @@ export const consentSentence = (kind: ConsentKind, release: string): Copy =>
     ? phrase`Replaces the edits with release ${machine(release)}.`
     : "Maestro couldn't verify this copy.";
 
-export const consentRowName = (row: CopyConsentRow): string =>
-  row.tool === null ? row.name : `${row.name} in ${toolDisplayName(row.tool)}`;
+export const outcomeRowName = (name: string, place: string | null): string =>
+  place === null ? name : `${name} in ${place}`;
 
 export const LOADING_PREVIEW = "Loading the update preview…";
 
@@ -141,22 +142,49 @@ export type UnlandedState = Extract<
   "not-updated" | "missing" | "not-removed" | "not-confirmed"
 >;
 
-// From what was read back, never from apm's own words. A landed row needs no
-// sentence beyond the release it reached.
-export function outcomeDetail(
-  state: UnlandedState,
-  releases: { from: string; to: string },
-  retry: boolean,
-): Copy {
+export const UNLANDED_LABELS: Record<UnlandedState, string> = {
+  "not-updated": "Not updated",
+  missing: "Missing",
+  "not-removed": "Not removed",
+  "not-confirmed": "Not confirmed",
+};
+
+export function outcomeProblem({
+  state,
+  stillAt,
+  release,
+  retry,
+  count,
+}: {
+  state: UnlandedState;
+  stillAt: string | null;
+  release: string;
+  retry: boolean;
+  count: number;
+}): Problem {
+  const label = UNLANDED_LABELS[state];
+  const one = count === 1;
   if (state === "not-confirmed") {
-    return "Maestro couldn't read this skill back. Check its state on the Deploy-state screen.";
+    return {
+      tone: "attention",
+      label,
+      message: `Check ${one ? "its" : "their"} state on the Deploy-state screen.`,
+      detail: `Maestro couldn't read ${one ? "this skill" : "these skills"} back.`,
+    };
   }
-  const fact = {
-    "not-updated": phrase`Still at ${machine(releases.from)}.`,
-    missing: "Not deployed.",
-    "not-removed": phrase`Still deployed, though ${machine(releases.to)} drops it.`,
-  }[state];
-  return phrase`${fact} ${retry ? RETRY_UPDATE_STEP : `Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`}`;
+  return {
+    tone: "failed",
+    label,
+    message: retry
+      ? RETRY_UPDATE_STEP
+      : `Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`,
+    detail: {
+      "not-updated":
+        stillAt === null ? undefined : phrase`Still at ${machine(stillAt)}.`,
+      missing: "Not deployed.",
+      "not-removed": phrase`Still deployed, though ${machine(release)} drops ${one ? "it" : "them"}.`,
+    }[state],
+  };
 }
 
 export const UPDATE_INCOMPLETE = "Update incomplete";

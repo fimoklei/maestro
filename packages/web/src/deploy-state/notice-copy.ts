@@ -5,8 +5,6 @@ import type {
   RemoveDeployedSkillError,
   RemovePreflightError,
   RetryTargetOperationError,
-  UpdatePreviewError,
-  UpdateRunError,
 } from "@maestro/core";
 import type { EditedKind } from "@maestro/core/reading-order";
 import { HttpError } from "../api/http";
@@ -53,11 +51,6 @@ import {
 } from "./removal-reading";
 import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
 import { SKILL_MARKS, type SkillMark } from "./skill-mark";
-import {
-  RETRY_UPDATE,
-  UPDATE_AGAIN,
-  UPDATE_INCOMPLETE_SENTENCE,
-} from "./update-target-copy";
 
 export type DeployStateNotice = NoticeCopy;
 
@@ -69,9 +62,9 @@ const NOTHING_CHANGED = "Nothing was changed.";
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
-const DEPLOY_AGAIN = "then deploy again.";
+export const DEPLOY_AGAIN = "then deploy again.";
 
-const CREATE_RELEASE_STEP = `Select ${CREATE_RELEASE} on the Harness screen`;
+export const CREATE_RELEASE_STEP = `Select ${CREATE_RELEASE} on the Harness screen`;
 
 export const FIX_AND_RELEASE = `Fix the skill in the Harness. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`;
 
@@ -80,29 +73,30 @@ const REMOVE_AGAIN = `then select ${REMOVE_SKILL} again.`;
 const COPY_PREDATES_TRACKING =
   "This copy predates content tracking, so any change in it is invisible.";
 
-const COPIES_PREDATE_TRACKING =
+export const COPIES_PREDATE_TRACKING =
   "These copies predate content tracking, so any change in them is invisible.";
 
-const MANIFEST_OTHER_SHAPE =
+export const MANIFEST_OTHER_SHAPE =
   "Maestro edits that list only, and it found another shape.";
 
-const DELETE_PER_SKILL_DEPENDENCIES =
+export const DELETE_PER_SKILL_DEPENDENCIES =
   "Delete each per-skill dependency on the Harness from apm.yml,";
 
-const PER_SKILL_DEPENDENCY =
+export const PER_SKILL_DEPENDENCY =
   "A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.";
 
-const FILES_MISSING = "apm reported success, but some files are missing.";
+export const FILES_MISSING =
+  "apm reported success, but some files are missing.";
 
 const FILES_REMAIN = "apm reported success, but some files remain.";
 
 // Must match the server's timeout on an apm write.
-const STOPPED_AFTER = "stopped after 5 minutes.";
+export const STOPPED_AFTER = "stopped after 5 minutes.";
 
 const FILES_MAY_REMAIN =
   "Some of the skill's files may still be in the target.";
 
-type Body = Omit<NoticeCopy, "label"> & { message: string };
+export type Body = Omit<NoticeCopy, "label"> & { message: string };
 
 /** A refused deploy's way out, offered as a button on its bulk Report row. */
 export type DeployRecovery = { kind: "update-target"; label: string };
@@ -364,7 +358,7 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   },
 };
 
-const UNKNOWN_DETAIL =
+export const UNKNOWN_DETAIL =
   "A dropped connection, or a failure this version of Maestro doesn't name.";
 
 // A failure with no code — a dropped connection, or a code this build predates.
@@ -381,123 +375,9 @@ const UNKNOWN_REMOVE: DeployStateNotice = {
   detail: UNKNOWN_DETAIL,
 };
 
-const UNKNOWN_UPDATE: DeployStateNotice = {
-  label: "Preview outcome unknown",
-  message: `Nothing was changed. Wait a moment, ${UPDATE_AGAIN}`,
-  detail: UNKNOWN_DETAIL,
-};
-
-// The target may hold a partial update, so this sends the reader to the card.
-const UNKNOWN_UPDATE_RUN: DeployStateNotice = {
-  label: "Update outcome unknown",
-  message: `Nothing confirmed the update. Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`,
-  detail: UNKNOWN_DETAIL,
-};
-
-// Global: nothing read the folders back, so any of them may have changed.
-const UNKNOWN_GLOBAL_UPDATE_RUN: DeployStateNotice = {
-  label: UNKNOWN_UPDATE_RUN.label,
-  message: "Maestro couldn't confirm that the update finished.",
-  detail: `Some folders may have changed. Check them on the Deploy-state screen, ${UPDATE_AGAIN}`,
-};
-
-const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {
-  "repo-not-registered": {
-    message: `${REGISTER_STEP}, ${UPDATE_AGAIN}`,
-  },
-  "no-supported-tool": {
-    message:
-      "Neither Claude Code nor Codex is on this machine. There is nothing here to update.",
-  },
-  "not-deployed": {
-    message: `This target follows no release. Select ${DEPLOY_SKILL} on Skills to put one on it.`,
-  },
-  "lockfile-malformed": {
-    message: `Repair or delete apm.lock.yaml in the target, ${UPDATE_AGAIN}`,
-    detail:
-      "The file is present but doesn't parse, so the target's state is unknown.",
-  },
-  "deployed-unreadable": {
-    message: `Nothing was changed. Make the deployed copy readable, ${UPDATE_AGAIN}`,
-    detail: "Its permissions or its shape blocked the check.",
-  },
-  "inventory-not-configured": {
-    message: `${CHANGE_LOCATION_STEP}, ${UPDATE_AGAIN}`,
-  },
-  "inventory-unreadable": {
-    message: `Select ${rereadLabel("Inventory")} on the Harness location screen, ${UPDATE_AGAIN}`,
-  },
-  "no-published-tag": {
-    message: `${CREATE_RELEASE_STEP}, ${UPDATE_AGAIN}`,
-    detail: "An update moves the target to a published tag.",
-  },
-  "inventory-origin-unavailable": {
-    message: `Point your clone's origin at its GitHub repository, ${UPDATE_AGAIN}`,
-    detail: "An update takes the skill from a GitHub tag, over https or ssh.",
-  },
-  "ref-unresolvable": {
-    message: `Nothing was changed. Leave one entry for the Harness in apm.lock.yaml, ${UPDATE_AGAIN}`,
-    detail: "The target's record names more than one, or names no release.",
-  },
-  "skill-not-in-release": {
-    message: `The latest release doesn't hold this skill. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
-    detail: "Nothing was changed, and the target keeps its own release.",
-  },
-  "destination-symlinked": {
-    message: `Nothing was written. ${unnamedLink(UPDATE_AGAIN)}`,
-  },
-  "hand-made-skill-folder": handMadeFallback(
-    "update",
-    ...WRITE_REFUSAL_STEPS.update,
-  ),
-  "preview-failed": {
-    message: `Nothing was changed. Wait a moment, ${UPDATE_AGAIN}`,
-  },
-};
-
-const UPDATE: Record<UpdateRunError, Body> = {
-  ...UPDATE_PREVIEW,
-  "status-out-of-date": {
-    message: `Nothing was changed. The target changed after the preview. Select ${UPDATE_TARGET} again.`,
-  },
-  "update-in-progress": {
-    message:
-      "An update is still running on this target. Wait for it to finish.",
-  },
-  "operation-unfinished": {
-    message: `An earlier change on this target didn't finish. Open the target on the Deploy-state screen and finish that change, then select ${UPDATE_TARGET} again.`,
-  },
-  "deployed-diverged-from-lock": {
-    message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the local edits before updating.`,
-  },
-  "deployed-unverifiable": {
-    message: `Nothing was changed. Select ${UPDATE_TARGET} again to review the unverified copies before updating.`,
-    detail: COPIES_PREDATE_TRACKING,
-  },
-  "manifest-not-recognised": {
-    message: `Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, ${UPDATE_AGAIN}`,
-    detail: MANIFEST_OTHER_SHAPE,
-  },
-  "manifest-legacy-entry": {
-    message: `Nothing was changed. ${DELETE_PER_SKILL_DEPENDENCIES} ${UPDATE_AGAIN}`,
-    detail: PER_SKILL_DEPENDENCY,
-  },
-  "update-incomplete": {
-    message: UPDATE_INCOMPLETE_SENTENCE,
-    detail: FILES_MISSING,
-  },
-  "update-timed-out": {
-    message: `The update ${STOPPED_AFTER} Select ${RETRY_UPDATE} to run it again.`,
-    detail: "Some skills may still be on the earlier release.",
-  },
-  "update-failed": {
-    message: `Nothing proved the update finished. Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`,
-  },
-};
-
 // Required return, never `?? error.message`: an uncovered code would otherwise
 // render the wrapper's own "Request failed with status 422." on screen.
-function noticeFor(
+export function noticeFor(
   bodies: Partial<Record<string, Body>>,
   error: unknown,
   fallback: DeployStateNotice,
@@ -620,42 +500,12 @@ export function deployNotice(
 const withFolders = (
   notice: DeployStateNotice,
   error: unknown,
-  write: "update" | "remove",
 ): DeployStateNotice =>
   withHandMade(
-    withLinked(notice, error, ...WRITE_REFUSAL_STEPS[write]),
+    withLinked(notice, error, ...WRITE_REFUSAL_STEPS.remove),
     error,
-    write,
+    "remove",
   );
-
-/** The whole notice for a refused Update preview. */
-export function updatePreviewNotice(error: unknown): DeployStateNotice {
-  return withFolders(
-    noticeFor(UPDATE_PREVIEW, error, UNKNOWN_UPDATE),
-    error,
-    "update",
-  );
-}
-
-/** The whole notice for a refused or failed Update. */
-export function updateNotice(error: unknown): DeployStateNotice {
-  return withFolders(
-    noticeFor(UPDATE, error, UNKNOWN_UPDATE_RUN),
-    error,
-    "update",
-  );
-}
-
-/** A failed Global update; `unknown` where nothing proved what it did. */
-export function globalUpdateNotice(error: unknown): {
-  notice: DeployStateNotice;
-  unknown: boolean;
-} {
-  const notice = updateNotice(error);
-  return notice.label === UNKNOWN_UPDATE_RUN.label
-    ? { notice: UNKNOWN_GLOBAL_UPDATE_RUN, unknown: true }
-    : { notice, unknown: false };
-}
 
 /** The whole notice for a refused or failed removal. */
 export function removeNotice(
@@ -670,7 +520,7 @@ export function removeNotice(
       message: unwrittenFoldersStep(error) ?? `${NOT_REMOVED[code]} ${step}`,
     };
   }
-  return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove");
+  return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error);
 }
 
 type RetriedOperation = Pick<PendingOperation, "kind" | "release">;

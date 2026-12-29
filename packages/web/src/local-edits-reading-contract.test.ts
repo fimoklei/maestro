@@ -6,11 +6,11 @@ import {
   deployNotice,
   removeNotice,
   retryNotice,
-  updateNotice,
 } from "./deploy-state/notice-copy";
 import { editedCopyMark } from "./deploy-state/removal-reading";
 import type { RefusalCode } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
+import { updateNotice } from "./deploy-state/update-notice-copy";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 import { plainText } from "./ui/phrase";
