@@ -16,7 +16,7 @@
   "packages/web/src/deploy-state/deploy-state-view-update.test.tsx": 15,
   "packages/web/src/deploy-state/deploy-state-view.test.tsx": 19,
   "packages/web/src/deploy-state/import-local-edits-handover.test.tsx": 5,
-  "packages/web/src/deploy-state/remove-skill-flow.test.tsx": 21,
+  "packages/web/src/deploy-state/remove-skill-flow.test.tsx": 17,
   "packages/web/src/deploy-state/remove-skill-row.test.tsx": 3,
   "packages/web/src/deploy-state/selected-skills.test.tsx": 2,
   "packages/web/src/deploy-state/skill-mark.test.ts": 4,

@@ -4,17 +4,18 @@ import { HttpError } from "./api/http";
 import {
   type DeployStateNotice,
   deployNotice,
-  removeNotice,
   retryNotice,
   updateNotice,
 } from "./deploy-state/notice-copy";
+import { removeNotice } from "./deploy-state/removal-notice-copy";
 import { editedCopyMark } from "./deploy-state/removal-reading";
-import type { RefusalCode } from "./deploy-state/remove-preflight-view";
+import type { RemovePreflightView } from "./deploy-state/remove-preflight-view";
 import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 import { plainText } from "./ui/phrase";
 
+type RefusalCode = Extract<RemovePreflightView, { kind: "refused" }>["code"];
 type Case = { code: RefusalCode; mark: SkillMark | null };
 type Shown = { word: string; step: string | null };
 
@@ -74,6 +75,14 @@ const READINGS: [string, Case, Shown][] = [
 const target: DeployTarget = { kind: "repo", repoPath: "/dev/acme-web" };
 const label = "/dev/acme-web";
 
+const stepIn = (message: string): string | null =>
+  [RESTORE, OTHER, PINNED].find((step) => message === step) ?? null;
+
+const read = ({ label: word, message }: DeployStateNotice): Shown => ({
+  word,
+  step: stepIn(plainText(message)),
+});
+
 function bulkRemoveDialog({ code, mark }: Case): Shown | undefined {
   const view = bulkRemoveDialogView([
     {
@@ -83,12 +92,12 @@ function bulkRemoveDialog({ code, mark }: Case): Shown | undefined {
       preflight: {
         kind: "refused",
         code,
-        notice: { label: "unused", message: "unused" },
+        notice: removeNotice(new HttpError(409, "unused", code), mark),
       },
     },
   ]);
   const row = view.kind === "grouped" ? view.refused[0] : undefined;
-  return row && { word: row.reason, step: row.step };
+  return row && read(row.problem);
 }
 
 function bulkRemoveReport(
@@ -104,7 +113,7 @@ function bulkRemoveReport(
       reason: code as BulkRemoveReport["failed"][number]["reason"],
     };
     const view = bulkRemoveReportView({
-      targets: [{ target, label, version: "v1.0.0", mark }],
+      targets: [{ target, label, version: "v1.0.0", mark, refusal: null }],
       report: {
         name: "tdd",
         removed: [],
@@ -113,16 +122,12 @@ function bulkRemoveReport(
       },
     });
     const shown = view?.kind === "report" ? view.leftAlone[0] : undefined;
-    return shown && { word: shown.reason, step: shown.step };
+    return shown && read(shown.problem);
   };
 }
 
-const stepIn = (message: string): string | null =>
-  [RESTORE, OTHER, PINNED].find((step) => message.endsWith(` ${step}`)) ?? null;
-
 function singleTargetRemove({ code, mark }: Case): Shown {
-  const notice = removeNotice(new HttpError(409, "unused", code), mark);
-  return { word: notice.label, step: stepIn(plainText(notice.message)) };
+  return read(removeNotice(new HttpError(409, "unused", code), mark));
 }
 
 const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
@@ -134,18 +139,14 @@ const SURFACES: Record<string, (each: Case) => Shown | undefined> = {
 
 describe("one word and one next step per local-edits reading", () => {
   it.each(READINGS)("%s reads the same on every surface", (_, each, shown) => {
-    for (const [surface, read] of Object.entries(SURFACES)) {
-      expect({ surface, ...read(each) }).toEqual({ surface, ...shown });
+    for (const [surface, shownOn] of Object.entries(SURFACES)) {
+      expect({ surface, ...shownOn(each) }).toEqual({ surface, ...shown });
     }
   });
 });
 
 describe("a Deploy-state notice names a local-edits refusal by its reading's word", () => {
   const refusal = (code: string) => new HttpError(409, "unused", code);
-  const shown = ({ label, message }: DeployStateNotice): Shown => ({
-    word: label,
-    step: stepIn(plainText(message)),
-  });
   const NOTICES: [string, DeployStateNotice, Shown][] = [
     [
       "removal",
@@ -247,6 +248,6 @@ describe("a Deploy-state notice names a local-edits refusal by its reading's wor
   ];
 
   it.each(NOTICES)("%s", (_, notice, expected) => {
-    expect(shown(notice)).toEqual(expected);
+    expect(read(notice)).toEqual(expected);
   });
 });

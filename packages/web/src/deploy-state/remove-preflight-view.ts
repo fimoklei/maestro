@@ -8,7 +8,8 @@ import type {
   RemoveWarning,
 } from "@maestro/core";
 import { HttpError } from "../api/http";
-import { type DeployStateNotice, removeNotice } from "./notice-copy";
+import type { DeployStateNotice } from "./notice-copy";
+import { removeNotice } from "./removal-notice-copy";
 import type { SkillMark } from "./skill-mark";
 import type { RemovePreflight } from "./use-remove-preflight";
 
@@ -41,7 +42,7 @@ export type RemovePreflightView =
   // The code rides along so a bulk run can name which refusal took the target out (#423).
   | { kind: "refused"; code: RefusalCode; notice: DeployStateNotice };
 
-export type RefusalCode = RemovePreflightError | "invalid-body";
+type RefusalCode = RemovePreflightError | "invalid-body";
 
 // Keyed by core's error union, so a new refusal there is a type error here.
 // An unrecognised code falls through to the failure state.

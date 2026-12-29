@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpError } from "../api/http";
-import { type DeployStateNotice, removeNotice } from "./notice-copy";
+import type { DeployStateNotice } from "./notice-copy";
+import { removeNotice } from "./removal-notice-copy";
 import type { RemoveRowWarning } from "./remove-preflight-view";
 import { RemoveSkillDialog } from "./remove-skill-dialog";
 import { SKILL_MARKS } from "./skill-mark";

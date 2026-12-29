@@ -1170,8 +1170,11 @@ const ON_DIALOG: Row[] = [
               refused: [
                 {
                   label: "/dev/legacy-etl",
-                  reason: "Repository not registered",
-                  step: null,
+                  problem: {
+                    tone: "failed",
+                    label: "Repository not registered",
+                    message: "Register it.",
+                  },
                 },
               ],
               removableCount: 4,
@@ -1901,8 +1904,11 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
             {
               label: "/dev/legacy-etl",
               outcome: "refused",
-              reason: "Repository not registered",
-              step: null,
+              problem: {
+                tone: "failed",
+                label: "Repository not registered",
+                message: "Register it.",
+              },
             },
           ],
         }}

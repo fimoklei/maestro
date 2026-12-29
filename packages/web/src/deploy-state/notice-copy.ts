@@ -2,8 +2,6 @@ import type {
   BulkDeployReport,
   DeploySkillError,
   PendingOperation,
-  RemoveDeployedSkillError,
-  RemovePreflightError,
   RetryTargetOperationError,
   UpdatePreviewError,
   UpdateRunError,
@@ -41,17 +39,9 @@ import { REASON, type ReasonCode, TARGET_BUSY } from "./reason-copy";
 import {
   RETRY_DEPLOY,
   RETRY_LABELS,
-  RETRY_REMOVAL,
   unfinishedOperationNotice,
 } from "./release-head-copy";
-import {
-  editedKindOf,
-  isLocalEditsCode,
-  type LocalEditsCode,
-  readingOf,
-  removalReading,
-} from "./removal-reading";
-import { unwrittenFoldersStep } from "./remove-edits-notice-copy";
+import { editedKindOf, readingOf } from "./removal-reading";
 import { SKILL_MARKS, type SkillMark } from "./skill-mark";
 import {
   RETRY_UPDATE,
@@ -75,34 +65,27 @@ const CREATE_RELEASE_STEP = `Select ${CREATE_RELEASE} on the Harness screen`;
 
 export const FIX_AND_RELEASE = `Fix the skill in the Harness. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`;
 
-const REMOVE_AGAIN = `then select ${REMOVE_SKILL} again.`;
-
 const COPY_PREDATES_TRACKING =
   "This copy predates content tracking, so any change in it is invisible.";
 
 const COPIES_PREDATE_TRACKING =
   "These copies predate content tracking, so any change in them is invisible.";
 
-const MANIFEST_OTHER_SHAPE =
+export const MANIFEST_OTHER_SHAPE =
   "Maestro edits that list only, and it found another shape.";
 
-const DELETE_PER_SKILL_DEPENDENCIES =
+export const DELETE_PER_SKILL_DEPENDENCIES =
   "Delete each per-skill dependency on the Harness from apm.yml,";
 
-const PER_SKILL_DEPENDENCY =
+export const PER_SKILL_DEPENDENCY =
   "A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.";
 
 const FILES_MISSING = "apm reported success, but some files are missing.";
 
-const FILES_REMAIN = "apm reported success, but some files remain.";
-
 // Must match the server's timeout on an apm write.
-const STOPPED_AFTER = "stopped after 5 minutes.";
+export const STOPPED_AFTER = "stopped after 5 minutes.";
 
-const FILES_MAY_REMAIN =
-  "Some of the skill's files may still be in the target.";
-
-type Body = Omit<NoticeCopy, "label"> & { message: string };
+export type Body = Omit<NoticeCopy, "label"> & { message: string };
 
 /** A refused deploy's way out, offered as a button on its bulk Report row. */
 export type DeployRecovery = { kind: "update-target"; label: string };
@@ -272,112 +255,13 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   },
 };
 
-type RemoveCode = RemoveDeployedSkillError | RemovePreflightError;
-
-const NOT_REMOVED: Record<LocalEditsCode, string> = {
-  "deployed-diverged-from-lock": "The skill wasn't removed.",
-  "deployed-diverged-pinned-per-skill": "The skill wasn't removed.",
-  "kept-diverged-from-lock": "Nothing was removed.",
-};
-
-const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
-  "unsupported-primitive-type": {
-    message:
-      "Nothing was removed. Maestro removes skills only. Select a skill, then remove again.",
-  },
-  "invalid-name": {
-    message:
-      "Nothing was removed. A skill name uses lowercase letters, digits and single hyphens.",
-  },
-  "repo-not-registered": {
-    message: `${REGISTER_STEP}, then remove again.`,
-  },
-  "no-supported-tool": {
-    message:
-      "Neither Claude Code nor Codex is on this machine. There is nothing here to remove.",
-  },
-  "not-deployed": {
-    message: `Nothing was removed. Select ${rereadLabel("Deploy-state")} on the Deploy-state screen to read the list again.`,
-  },
-  "lockfile-malformed": {
-    message: "Repair or delete apm.lock.yaml in the target, then remove again.",
-    detail:
-      "The file is present but doesn't parse, so nothing can name what to remove.",
-  },
-  "ref-unresolvable": {
-    message:
-      "A removal could delete the wrong package. Deploy the skill again to restore a readable entry.",
-    detail:
-      "Its reference doesn't point at this skill the way a Maestro deploy would.",
-  },
-  "deployed-unreadable": {
-    message:
-      "Nothing can say what a removal would delete. Make the deployed copy readable, then remove again.",
-  },
-  "cost-not-acknowledged": {
-    message: `Nothing was removed. A copy changed after the check. Read the list again, then select ${REMOVE_SKILL}.`,
-  },
-  "remove-in-progress": {
-    message:
-      "A removal is still running on this target. Wait for it to finish.",
-  },
-  "manifest-not-recognised": {
-    message:
-      "Nothing was removed. Leave one dependency on the Harness with a skills list in apm.yml, then remove the skill again.",
-    detail: MANIFEST_OTHER_SHAPE,
-  },
-  "manifest-legacy-entry": {
-    message: `Nothing was removed. ${DELETE_PER_SKILL_DEPENDENCIES} then remove the skill again.`,
-    detail: PER_SKILL_DEPENDENCY,
-  },
-  "operation-unfinished": {
-    message:
-      "An earlier change on this target didn't finish. Open the target on the Deploy-state screen and finish that change, then remove the skill again.",
-  },
-  "destination-symlinked": {
-    message: `Nothing was removed. ${unnamedLink(REMOVE_AGAIN)}`,
-  },
-  "hand-made-skill-folder": handMadeFallback(
-    "remove",
-    ...WRITE_REFUSAL_STEPS.remove,
-  ),
-  "remove-incomplete": {
-    message: `The skill's files are still in the target. Select ${RETRY_REMOVAL} to run the same removal again.`,
-    detail: FILES_REMAIN,
-  },
-  "remove-timed-out": {
-    message: `The removal ${STOPPED_AFTER} On the Deploy-state screen, select ${RETRY_REMOVAL}.`,
-    detail: FILES_MAY_REMAIN,
-  },
-  // No operation was kept, so there is nothing to retry: the reader starts over.
-  "remove-timed-out-unrecorded": {
-    message: `The removal ${STOPPED_AFTER} Select ${REMOVE_SKILL} to start it again.`,
-    detail: FILES_MAY_REMAIN,
-  },
-  "remove-failed": {
-    message:
-      "The copy may be gone or may still be there. Confirm the removal again to delete whatever is left.",
-    detail: "The removal ran but proved nothing.",
-  },
-  "preflight-failed": {
-    message: "Make the deployed copy readable, then start the removal again.",
-  },
-};
-
-const UNKNOWN_DETAIL =
+export const UNKNOWN_DETAIL =
   "A dropped connection, or a failure this version of Maestro doesn't name.";
 
 // A failure with no code — a dropped connection, or a code this build predates.
 const UNKNOWN_DEPLOY: DeployStateNotice = {
   label: "Deploy outcome unknown",
   message: `Nothing confirmed the deploy. ${RECHECK_TARGET}`,
-  detail: UNKNOWN_DETAIL,
-};
-
-const UNKNOWN_REMOVE: DeployStateNotice = {
-  label: "Removal outcome unknown",
-  message:
-    "Nothing confirmed the removal. Check the target on the Deploy-state screen to see whether the skill is still deployed.",
   detail: UNKNOWN_DETAIL,
 };
 
@@ -497,7 +381,7 @@ const UPDATE: Record<UpdateRunError, Body> = {
 
 // Required return, never `?? error.message`: an uncovered code would otherwise
 // render the wrapper's own "Request failed with status 422." on screen.
-function noticeFor(
+export function noticeFor(
   bodies: Partial<Record<string, Body>>,
   error: unknown,
   fallback: DeployStateNotice,
@@ -655,22 +539,6 @@ export function globalUpdateNotice(error: unknown): {
   return notice.label === UNKNOWN_UPDATE_RUN.label
     ? { notice: UNKNOWN_GLOBAL_UPDATE_RUN, unknown: true }
     : { notice, unknown: false };
-}
-
-/** The whole notice for a refused or failed removal. */
-export function removeNotice(
-  error: unknown,
-  mark: SkillMark | null,
-): DeployStateNotice {
-  const code = error instanceof HttpError ? (error.code ?? "") : "";
-  if (isLocalEditsCode(code)) {
-    const { word, step } = removalReading(code, mark);
-    return {
-      label: word,
-      message: unwrittenFoldersStep(error) ?? `${NOT_REMOVED[code]} ${step}`,
-    };
-  }
-  return withFolders(noticeFor(REMOVE, error, UNKNOWN_REMOVE), error, "remove");
 }
 
 type RetriedOperation = Pick<PendingOperation, "kind" | "release">;

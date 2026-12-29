@@ -20,11 +20,11 @@ import {
   deployNoticeFor,
   deployRecoveryFor,
   globalUpdateNotice,
-  removeNotice,
   retryNotice,
   updateNotice,
   updatePreviewNotice,
 } from "./notice-copy";
+import { removeNotice } from "./removal-notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
 
 // Contract tests: the words live once, in the copy module and the flow test
@@ -247,7 +247,6 @@ describe.each(SURFACES)("$name", (each) => {
 
 const SURFACE_LABELS: Record<string, string> = {
   deployNotice: "Deploy",
-  removeNotice: "Remove skill",
   updatePreviewNotice: "Update preview",
   updateNotice: "Update target",
   "retryNotice for a deploy": "Retry deploy",
@@ -287,12 +286,6 @@ const malformedRequest = new HttpError(
   { detail: "The request carries a type, a name and a target." },
 );
 
-const formerFolderRemoval = (body: Record<string, string[]>) =>
-  removeNotice(
-    new HttpError(409, "unused", "deployed-diverged-from-lock", body),
-    null,
-  );
-
 const attention = (
   blockingCopies: {
     name: string;
@@ -312,8 +305,10 @@ const attention = (
     null,
   );
 
+const LISTED = SURFACES.filter(({ name }) => name !== "removeNotice");
+
 const CATALOGUE: readonly CopyExample[] = [
-  ...SURFACES.flatMap(({ name, read, codes }) =>
+  ...LISTED.flatMap(({ name, read, codes }) =>
     [...codes, UNKNOWN_CODE].map(
       (code): CopyExample => [
         `${surfaceLabel(name)} · ${code === UNKNOWN_CODE ? "no known code" : code}`,
@@ -321,7 +316,7 @@ const CATALOGUE: readonly CopyExample[] = [
       ],
     ),
   ),
-  ...SURFACES.flatMap(({ name, read }): CopyExample[] => [
+  ...LISTED.flatMap(({ name, read }): CopyExample[] => [
     ...LINKED.map(
       (linked): CopyExample => [
         `${surfaceLabel(name)} · linked ${linked.kind}`,
@@ -339,42 +334,9 @@ const CATALOGUE: readonly CopyExample[] = [
   ]),
   ["Any surface · malformed request", deployNotice(malformedRequest, null, [])],
   [
-    "Remove skill · local edits in a former Claude Code folder",
-    formerFolderRemoval({
-      folders: ["~/.claude-work/skills"],
-      former: ["~/.claude-work/skills"],
-    }),
-  ],
-  [
-    "Remove skill · local edits in two former Claude Code folders",
-    formerFolderRemoval({
-      folders: ["~/.claude-old/skills", "~/.claude-work/skills"],
-      former: ["~/.claude-old/skills", "~/.claude-work/skills"],
-    }),
-  ],
-  [
-    "Remove skill · local edits in a former folder and an undetected tool's folder",
-    formerFolderRemoval({
-      folders: ["~/.agents/skills", "~/.claude-work/skills"],
-      notWritten: ["~/.agents/skills"],
-      former: ["~/.claude-work/skills"],
-    }),
-  ],
-  [
     "Deploy · deployed-diverged-from-lock · Edits in your clone",
     deployNotice(refusal("deployed-diverged-from-lock"), EDITS_IN_CLONE, []),
   ],
-  ...(
-    [
-      "deployed-diverged-from-lock",
-      "deployed-diverged-pinned-per-skill",
-    ] as const
-  ).map(
-    (code): CopyExample => [
-      `Remove skill · ${code} · Edits in your clone`,
-      removeNotice(refusal(code), EDITS_IN_CLONE),
-    ],
-  ),
   ...KINDS.map(
     (kind): CopyExample => [
       `${surfaceLabel(`retryNotice for a ${kind}`)} · deployed-diverged-from-lock · Edits in your clone`,

@@ -1,15 +1,19 @@
-import type { BulkRemoveReport, RemoveDeployedSkillError } from "@maestro/core";
+import type {
+  BulkRemoveReport,
+  RemoveDeployedSkillError,
+  RemovePreflightError,
+} from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "./api/http";
 import { pullRequestNotice } from "./categories/pull-request-copy";
 import {
   deployNotice,
-  removeNotice,
   retryNotice,
   updateNotice,
   updatePreviewNotice,
 } from "./deploy-state/notice-copy";
-import { refusalReading } from "./skills/bulk-remove-dialog-view";
+import { removeNotice } from "./deploy-state/removal-notice-copy";
+import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
 
 // The approved reason per server code (#1459). Every surface that names one of
@@ -72,17 +76,42 @@ function reportReason(code: string): string | undefined {
     failed: [{ target, reason: code as RemoveDeployedSkillError }],
   };
   const view = bulkRemoveReportView({
-    targets: [{ target, label: "global", version: "v1.0.0", mark: null }],
+    targets: [
+      {
+        target,
+        label: "global",
+        version: "v1.0.0",
+        mark: null,
+        refusal: null,
+      },
+    ],
     report,
   });
-  const reason = view?.kind === "report" ? view.leftAlone[0]?.reason : "";
+  const reason =
+    view?.kind === "report" ? view.leftAlone[0]?.problem.label : "";
   // An unrecognised code falls back to itself.
   return reason === code ? undefined : reason;
 }
 
 function dialogReason(code: string): string | undefined {
-  const { reason } = refusalReading(code as RemoveDeployedSkillError, null);
-  return reason === code ? undefined : reason;
+  const view = bulkRemoveDialogView([
+    {
+      label: "global",
+      version: "v1.0.0",
+      mark: null,
+      preflight: {
+        kind: "refused",
+        code: code as RemovePreflightError,
+        notice: removeNotice(refusal(code), null),
+      },
+    },
+  ]);
+  const reason =
+    view.kind === "grouped" ? view.refused[0]?.problem.label : undefined;
+  return reason === undefined ||
+    (code !== "remove-failed" && FALLBACKS.has(reason))
+    ? undefined
+    : reason;
 }
 
 describe("one reason per server code", () => {
