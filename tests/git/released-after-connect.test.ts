@@ -83,9 +83,9 @@ describe("what a Harness released, right after connecting", () => {
     nodeApp({ HOME: home, MAESTRO_HOME: base, ...env });
   type App = ReturnType<typeof makeApp>;
 
-  const cloneAt = async (name: string, url = GITHUB_URL) => {
-    const clone = `${home}/${name}`;
-    await run("git", ["clone", "-q", url, clone]);
+  const cloneByHand = async () => {
+    const clone = `${home}/mine`;
+    await run("git", ["clone", "-q", GITHUB_URL, clone]);
     return clone;
   };
 
@@ -113,7 +113,7 @@ describe("what a Harness released, right after connecting", () => {
   it("lists the released items of an existing clone", async () => {
     const app = makeApp();
 
-    expect(await connect(app, await cloneAt("mine"))).toEqual({
+    expect(await connect(app, await cloneByHand())).toEqual({
       status: 200,
       count: 2,
     });
@@ -129,7 +129,7 @@ describe("what a Harness released, right after connecting", () => {
 
   it("connects without a count while GitHub cannot be reached, and lists the items on the next read that reaches it", async () => {
     const app = makeApp();
-    const clone = await cloneAt("mine");
+    const clone = await cloneByHand();
     await rename(remote, `${remote}.away`);
 
     expect(await connect(app, clone)).toEqual({ status: 200, count: null });
@@ -140,7 +140,7 @@ describe("what a Harness released, right after connecting", () => {
   });
 
   it("lists the released items of a Harness connected earlier and never fetched", async () => {
-    const clone = await cloneAt("mine");
+    const clone = await cloneByHand();
 
     const app = makeApp({ MAESTRO_INVENTORY_PATH: clone });
 
@@ -161,7 +161,7 @@ describe("what a Harness released, right after connecting", () => {
 
   it("lists the last release read without a connection, after another Harness was connected in between", async () => {
     const app = makeApp();
-    const clone = await cloneAt("mine");
+    const clone = await cloneByHand();
     await connect(app, clone);
     await connect(app, UNRELEASED_URL);
     await rename(remote, `${remote}.away`);
@@ -172,10 +172,10 @@ describe("what a Harness released, right after connecting", () => {
 
   it("counts a clone made again at the same path as never read", async () => {
     const app = makeApp();
-    const clone = await cloneAt("mine");
+    const clone = await cloneByHand();
     await connect(app, clone);
     await rm(clone, { recursive: true, force: true });
-    await cloneAt("mine");
+    await cloneByHand();
     await rename(remote, `${remote}.away`);
 
     expect(await inventory(app)).toEqual(NOT_READ);

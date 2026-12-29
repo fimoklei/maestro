@@ -28,6 +28,7 @@
   "line-endings.test.ts": 4.0,
   "no-background-git.test.ts": 0.4,
   "prepared-tree.test.ts": 4.8,
+  "released-after-connect.test.ts": 12.3,
   "released-content.test.ts": 3.0,
   "scaffold-harness-journey.test.ts": 12.3,
   "seed-sandbox.test.ts": 2.4,
