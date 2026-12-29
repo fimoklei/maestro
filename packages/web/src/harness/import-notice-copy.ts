@@ -1,58 +1,157 @@
 import type { LocalEditsRefusal } from "@maestro/core";
+import { NO_LOCAL_EDITS } from "../deploy-state/import-local-edits-copy";
+import { REASON } from "../deploy-state/reason-copy";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { IMPORT_LOCAL_EDITS } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
+import type { NoticeCopy, Problem } from "../ui/notice";
 
-// Import local edits has no folder to pick, so where a skill import would ask
-// for another folder, the way through is the manual copy or the deployed copy
-// itself.
-const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, string> = {
-  "not-configured": `${CHANGE_LOCATION_STEP}, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "destination-unsafe": `Nothing was copied. Make the clone's skills folder a real folder inside it, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "source-unreadable": `Nothing was copied. Make the folder readable, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "outside-root":
-    "Maestro reads only inside your home folder, and this copy is outside it. Copy the changed files into your clone yourself.",
-  "deployed-copy":
-    "Deployed by another Harness. Make the change in that Harness.",
-  "origin-unproven":
-    "The deployment record doesn't name this copy's Harness. Copy the changed files into your clone yourself.",
-  "missing-manifest": `This copy has no SKILL.md. Put it back, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "invalid-frontmatter": `Fix the SKILL.md frontmatter, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "empty-description": `Fill in the description in SKILL.md, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "nothing-to-carry-back":
-    "The Harness already has these changes. See the skill on the Harness screen.",
-  "invalid-name":
-    "The deployment record gives this skill a name the Harness can't use. Copy the changed files into your clone yourself.",
-  "name-taken":
-    "The Harness already contains a skill under this name. Copy the changed files into your clone yourself.",
-  "not-found": `Nothing was copied. The deployed folder is gone. Select ${CLOSE}, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "not-a-directory": `Nothing was copied. The deployed copy is no longer a folder. Select ${CLOSE}, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "destination-exists":
-    "The Harness already contains a folder under this name. Copy the changed files into your clone yourself.",
-  "unsafe-link": `Nothing was copied. Replace the symbolic link in the skill folder with a real file, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "hard-linked-file": `Nothing was copied. Replace the hard-linked file in the skill folder with a plain copy, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "special-file": `Nothing was copied. Take the special file out of the skill folder, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "too-many-files": `Nothing was copied. This copy contains over 1,000 files. Remove the files the skill doesn't need, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "too-large": `Nothing was copied. This copy is over 50 MiB. Remove the files the skill doesn't need, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "source-changed": `The skill wasn't imported. Wait for the folder change to finish, then select ${IMPORT_LOCAL_EDITS} again.`,
-  "copy-failed": `The skill wasn't imported. Free up disk space, then select ${IMPORT_LOCAL_EDITS} again.`,
-  // A record may name this Harness and still not list the folder.
-  "not-an-update":
-    "The deployment record doesn't list this folder, so Maestro can't tell which skill it updates. Copy the changed files into your clone yourself.",
-  unverified:
-    "Maestro holds no record of this copy's deployed files. Copy the changed files into your clone yourself.",
-  "copy-not-selected": `The copies changed after the check and now differ, so this skill wasn't imported. Select ${IMPORT_LOCAL_EDITS} again to choose a copy.`,
-  "copy-not-offered": `The copies changed after the check, so this skill wasn't imported. Select ${IMPORT_LOCAL_EDITS} again to check them.`,
-  "no-local-edits": "No local edits left in this copy. Nothing was imported.",
-  "undoes-newer-changes": `The Harness changed this skill after the check, so it wasn't imported. Select ${IMPORT_LOCAL_EDITS} again to choose whether to undo that change.`,
-  "replaces-own-change": `Importing would replace your change under Pending proposal. To replace it, select ${IMPORT_LOCAL_EDITS} again.`,
+const AGAIN = `then select ${IMPORT_LOCAL_EDITS} again.`;
+const COPY_YOURSELF = "Copy the changed files into your clone yourself.";
+const NOTHING_COPIED = "Nothing was copied.";
+const NOTHING_IMPORTED = "Nothing was imported.";
+
+const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
+  "not-configured": {
+    label: REASON["inventory-not-configured"],
+    message: `${CHANGE_LOCATION_STEP}, ${AGAIN}`,
+  },
+  "destination-unsafe": {
+    label: "Link in the Harness",
+    wholeRun: NOTHING_COPIED,
+    message: `Make the clone's skills folder a real folder inside it, ${AGAIN}`,
+  },
+  "source-unreadable": {
+    label: REASON["deployed-unreadable"],
+    wholeRun: NOTHING_COPIED,
+    message: `Make the folder readable, ${AGAIN}`,
+  },
+  "outside-root": {
+    label: "Folder out of reach",
+    message: COPY_YOURSELF,
+    detail: "Maestro reads only inside your home folder.",
+  },
+  "deployed-copy": {
+    label: "Copy from another Harness",
+    message: "Make the change in that Harness.",
+  },
+  "origin-unproven": {
+    label: "Origin not recorded",
+    message: COPY_YOURSELF,
+    detail: "The deployment record doesn't name the copy's Harness.",
+  },
+  "missing-manifest": {
+    label: "No SKILL.md",
+    message: `Put SKILL.md back, ${AGAIN}`,
+  },
+  "invalid-frontmatter": {
+    label: "Couldn't read the SKILL.md frontmatter",
+    message: `Fix the SKILL.md frontmatter, ${AGAIN}`,
+  },
+  "empty-description": {
+    label: "No description in SKILL.md",
+    message: `Fill in the description in SKILL.md, ${AGAIN}`,
+  },
+  "nothing-to-carry-back": {
+    label: "Changes already in the Harness",
+    message: "See the skill on the Harness screen.",
+  },
+  "invalid-name": {
+    label: REASON["invalid-name"],
+    message: COPY_YOURSELF,
+    detail: "The Harness can't use the skill name in the deployment record.",
+  },
+  "name-taken": {
+    label: "Skill name taken",
+    message: COPY_YOURSELF,
+    detail: "The Harness already contains a skill with the same name.",
+  },
+  "not-found": {
+    label: "Deployed folder not found",
+    wholeRun: NOTHING_COPIED,
+    message: `Select ${CLOSE}, ${AGAIN}`,
+  },
+  "not-a-directory": {
+    label: "Deployed copy no longer a folder",
+    wholeRun: NOTHING_COPIED,
+    message: `Select ${CLOSE}, ${AGAIN}`,
+  },
+  "destination-exists": {
+    label: "Folder already there",
+    message: COPY_YOURSELF,
+    detail: "The Harness already contains a folder with the same name.",
+  },
+  "unsafe-link": {
+    label: "Symbolic link in the skill folder",
+    wholeRun: NOTHING_COPIED,
+    message: `Replace the symbolic link in the skill folder with a real file, ${AGAIN}`,
+  },
+  "hard-linked-file": {
+    label: "Hard-linked file in the skill folder",
+    wholeRun: NOTHING_COPIED,
+    message: `Replace the hard-linked file in the skill folder with a plain copy, ${AGAIN}`,
+  },
+  "special-file": {
+    label: "Special file in the skill folder",
+    wholeRun: NOTHING_COPIED,
+    message: `Take the special file out of the skill folder, ${AGAIN}`,
+  },
+  "too-many-files": {
+    label: "Over 1,000 files",
+    wholeRun: NOTHING_COPIED,
+    message: `Remove the files the skill doesn't need, ${AGAIN}`,
+  },
+  "too-large": {
+    label: "Over 50 MiB",
+    wholeRun: NOTHING_COPIED,
+    message: `Remove the files the skill doesn't need, ${AGAIN}`,
+  },
+  "source-changed": {
+    label: "Folder changed during the import",
+    wholeRun: NOTHING_IMPORTED,
+    message: `Wait for the folder change to finish, ${AGAIN}`,
+  },
+  "copy-failed": {
+    label: "Copy failed",
+    wholeRun: NOTHING_IMPORTED,
+    message: `Free up disk space, ${AGAIN}`,
+  },
+  "not-an-update": {
+    label: "Folder not in the deployment record",
+    message: COPY_YOURSELF,
+    detail: "Maestro can't tell which skill the folder updates.",
+  },
+  unverified: {
+    label: REASON["deployed-unverifiable"],
+    message: COPY_YOURSELF,
+    detail: "Maestro holds no record of the deployed files.",
+  },
+  "copy-not-selected": {
+    label: "Copies now differ",
+    message: `Select ${IMPORT_LOCAL_EDITS} again to choose a copy.`,
+    detail: "The copies changed after the check.",
+  },
+  "copy-not-offered": {
+    label: "Copies changed after the check",
+    message: `Select ${IMPORT_LOCAL_EDITS} again to check them.`,
+  },
+  "no-local-edits": {
+    label: NO_LOCAL_EDITS,
+    wholeRun: NOTHING_IMPORTED,
+    message: "The copy has no edits left to import.",
+  },
+  "undoes-newer-changes": {
+    label: "Undoes newer Harness changes",
+    message: `Select ${IMPORT_LOCAL_EDITS} again to choose whether to undo them.`,
+    detail: "The Harness changed the skill after the check.",
+  },
+  "replaces-own-change": {
+    label: "Replaces a change not yet proposed",
+    message: `Importing would replace your change under Pending proposal. To replace it, select ${IMPORT_LOCAL_EDITS} again.`,
+  },
 };
 
-// One sentence under a skill Import local edits did not carry back.
-export function localEditsRefusal({
-  refusal,
-}: {
-  refusal: LocalEditsRefusal;
-}): string {
-  return LOCAL_EDITS_REFUSALS[refusal];
-}
+export const localEditsProblem = (refusal: LocalEditsRefusal): Problem => ({
+  tone: "failed",
+  ...LOCAL_EDITS_REFUSALS[refusal],
+});

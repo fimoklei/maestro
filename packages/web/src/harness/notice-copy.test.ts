@@ -4,7 +4,7 @@ import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, readNotice, unselectedControls } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
 import { plainText } from "../ui/phrase";
-import { localEditsRefusal } from "./import-notice-copy";
+import { localEditsProblem } from "./import-notice-copy";
 import { localDeletionNotice } from "./local-deletion-copy";
 import {
   CONCURRENT_CHANGE_NOTICE,
@@ -438,20 +438,41 @@ describe("restoredNotice", () => {
   });
 });
 
-describe("localEditsRefusal", () => {
-  it("states every refusal as a sentence of its own", () => {
-    const sentences = LOCAL_EDITS_REFUSALS.map((refusal) =>
-      localEditsRefusal({ refusal }),
-    );
+describe("localEditsProblem", () => {
+  const problems = LOCAL_EDITS_REFUSALS.map((refusal) => ({
+    refusal,
+    ...localEditsProblem(refusal),
+  }));
 
-    expect(sentences.every((each) => each.endsWith("."))).toBe(true);
-    expect(new Set(sentences).size).toBe(sentences.length);
+  it("states every refusal under a heading of its own, in whole sentences", () => {
+    const headings = problems.map(({ label }) => label);
+
+    expect(headings).not.toContain("");
+    expect(new Set(headings).size).toBe(headings.length);
+    for (const { refusal, message, detail, wholeRun } of problems) {
+      for (const each of [message, detail, wholeRun]) {
+        if (each !== undefined) {
+          expect(plainText(each), refusal).toMatch(/\.$/);
+        }
+      }
+    }
+  });
+
+  it("keeps what holds for the whole run out of the words a row shows", () => {
+    for (const { refusal, label, message, detail } of problems) {
+      expect(
+        [label, message, detail ?? ""].map(plainText).join(" "),
+        refusal,
+      ).not.toMatch(/nothing was|wasn't imported/i);
+    }
   });
 
   it("names every control it points to as select {Control}", () => {
-    for (const refusal of LOCAL_EDITS_REFUSALS) {
+    for (const { refusal, message, detail } of problems) {
       expect(
-        unselectedControls(localEditsRefusal({ refusal })),
+        [message, detail ?? ""].flatMap((each) =>
+          unselectedControls(plainText(each)),
+        ),
         refusal,
       ).toEqual([]);
     }
