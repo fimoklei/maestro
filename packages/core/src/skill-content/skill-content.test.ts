@@ -210,6 +210,22 @@ describe("equalsWorkingSkill", () => {
     ).resolves.toBe(true);
   });
 
+  it.each<[string, string, boolean]>([
+    ["only in CRLF", "Mine.\r\n", true],
+    ["in its text", "Yours.\n", false],
+  ])(
+    "compares a file git does not store by its text, here different %s",
+    async (_, inClone, equal) => {
+      await expect(
+        equalsWorkingSkill(
+          onDisk({ ...inLf, "notes.log": "Mine.\n" }),
+          onDisk({ ...inLf, "notes.log": inClone }),
+          async () => stored(inLf),
+        ),
+      ).resolves.toBe(equal);
+    },
+  );
+
   it("counts a file git stores and the copy lacks as a difference", async () => {
     await expect(
       equalsWorkingSkill(

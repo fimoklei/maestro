@@ -19,19 +19,33 @@ export async function sameTree(
   fs: SameTreeFs,
   left: string,
   right: string,
+  landed: (folder: string, files: SkillFiles) => Promise<SkillFiles | null>,
   exclude: ReadonlySet<string> = NOTHING,
 ): Promise<boolean> {
   const [one, other] = await Promise.all([
     readSkillFolder(fs, left, exclude),
     readSkillFolder(fs, right, exclude),
   ]);
+  if (
+    one === null ||
+    other === null ||
+    !sameExecutableBits(one, other) ||
+    one.folders.size !== other.folders.size ||
+    ![...one.folders].every((folder) => other.folders.has(folder))
+  ) {
+    return false;
+  }
+  if (sameBytes(one.files, other.files)) {
+    return true;
+  }
+  const [oneLanded, otherLanded] = await Promise.all([
+    landed(left, one.files),
+    landed(right, other.files),
+  ]);
   return (
-    one !== null &&
-    other !== null &&
-    sameBytes(one.files, other.files) &&
-    sameExecutableBits(one, other) &&
-    one.folders.size === other.folders.size &&
-    [...one.folders].every((folder) => other.folders.has(folder))
+    oneLanded !== null &&
+    otherLanded !== null &&
+    sameBytes(oneLanded, otherLanded)
   );
 }
 

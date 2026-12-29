@@ -412,11 +412,6 @@ export function composeUseCases(ports: UseCasePorts) {
       registry,
       deployState,
       content: releaseAwareContent,
-      tree: {
-        listRawEntries: (path) => fs.listRawEntries(path),
-        describe: (path) => copyTreeFs.describe(path),
-        openFollowingLinks: (path) => copyTreeFs.openFollowingLinks(path),
-      },
       globalRoot: () => resolveApmGlobalRoot(env, platform),
       home: () => deployedLocation.treeRoot({ kind: "global" }),
       globalLayout,

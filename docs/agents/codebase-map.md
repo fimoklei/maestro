@@ -32,7 +32,8 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   `packages/web/src/prompts/`.
 - **What counts as skill content** (bytecode, apm's pin marker, operating-system
   files and `.git` never do): `packages/core/src/skill-content/`. Every
-  comparison of skill files takes its `SkillTree`.
+  comparison of skill files takes its `SkillTree`. The line endings a copy gets
+  in the Harness: `landing.ts` there.
 - **Drift / Behind**: read in `packages/core/src/drift/` (from `apm outdated`);
   served by `/api/drift` in `deploy-routes.ts`, not a `drift-routes.ts`. The
   per-skill readings feed `packages/web/src/drift/drift-view-model.ts`; the

@@ -5,6 +5,7 @@
 - **Narrows** the refusal decided in [#626](https://github.com/fimoklei/maestro/issues/626) — a deployed copy is no longer refused outright.
 - **Resolves** [the spec for carrying an edited deployed copy back](https://github.com/fimoklei/maestro/issues/729), ticket [#732](https://github.com/fimoklei/maestro/issues/732).
 - **Amended** by [#2161](https://github.com/fimoklei/maestro/issues/2161): the guard on the write protects an **Own change**, not uncommitted work.
+- **Amended** by [#2401](https://github.com/fimoklei/maestro/issues/2401): text lands in LF, not in the copy's own line endings.
 
 ## Context
 
@@ -54,6 +55,9 @@ Three consequences follow, and each is deliberate:
 The replacement is whole-folder and atomic (ADR-0002's ports; the staging and
 rename shape in `copy-skill-folder`, #731). Files the Harness held and the
 edited copy does not are gone, and those deletions are what the reviewer sees.
+Text lands in LF; a file git stores with CRLF keeps the copy's bytes, and so
+does every file of a skill git cannot read. Two tools' copies that land the
+same are one copy.
 
 **The guard on the write.** An update replaces an **Own change** only where
 the operator checked that skill, and an unreadable comparison counts as an own

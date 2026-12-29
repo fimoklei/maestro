@@ -28,6 +28,8 @@ import { needs } from "../helpers/system-lacks";
 
 const run = promisify(execFile);
 
+const asCopied = (_: string, bytes: Buffer) => bytes;
+
 describe("CopySkillFolder", () => {
   let root: string;
   let source: string;
@@ -44,6 +46,7 @@ describe("CopySkillFolder", () => {
       source: overrides.source ?? source,
       destinationParent,
       name: overrides.name ?? "imported",
+      toLanded: asCopied,
       replaceExisting: overrides.replaceExisting,
     });
 
@@ -349,6 +352,7 @@ describe("CopySkillFolder", () => {
         source,
         destinationParent,
         name: "imported",
+        toLanded: asCopied,
       });
     };
 
@@ -416,6 +420,7 @@ describe("CopySkillFolder", () => {
         source,
         destinationParent,
         name: "imported",
+        toLanded: asCopied,
       });
 
       expect(result).toEqual({ ok: false, error: "source-changed" });
@@ -475,6 +480,7 @@ describe("CopySkillFolder", () => {
         source,
         destinationParent,
         name: "imported",
+        toLanded: asCopied,
         finalize: async () => {
           await mkdir(destination());
           return true;
@@ -521,6 +527,7 @@ describe("CopySkillFolder", () => {
         source,
         destinationParent,
         name: "imported",
+        toLanded: asCopied,
         replaceExisting: true,
         finalize: async () => false,
       });
@@ -549,6 +556,7 @@ describe("CopySkillFolder", () => {
         source,
         destinationParent,
         name: "imported",
+        toLanded: asCopied,
         replaceExisting: true,
       });
 

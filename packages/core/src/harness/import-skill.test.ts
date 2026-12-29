@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sha } from "../deploy/fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
-import type { CopySkillFolderResult } from "../filesystem/copy-skill-folder";
+import type {
+  CopySkillFolderInput,
+  CopySkillFolderResult,
+} from "../filesystem/copy-skill-folder";
 import { openBytes } from "../filesystem/copy-tree-fs.fake";
-import { skillTree } from "../index";
+import { type SkillTree, skillTree } from "../index";
 import { InMemoryHarnessGit, type Skills } from "./harness-git.fake";
 import { ImportSkill } from "./import-skill";
 
@@ -68,7 +71,7 @@ function harness(
     SOURCE,
     ...(overrides.directories ?? []),
   ]);
-  const copied: { input: unknown }[] = [];
+  const copied: { input: CopySkillFolderInput }[] = [];
 
   const fs = {
     realpath: async (path: string) => {
@@ -1058,6 +1061,36 @@ describe("ImportSkill.execute", () => {
     ).resolves.toMatchObject({ ok: true, mode: "update" });
     expect(update.copied).toHaveLength(1);
   });
+
+  it.each<[string, SkillTree | null, string]>([
+    ["cannot read", null, "One.\r\n"],
+    ["stores in LF", skillTree([["SKILL.md", sha(HELD_MANIFEST)]]), "One.\n"],
+  ])(
+    "settles the line endings of a skill git %s",
+    async (_, stored, landed) => {
+      const deployed = "/repo/.claude/skills/code-review";
+      const update = harness({
+        files: {
+          [`${deployed}/SKILL.md`]: MANIFEST,
+          [`${ROOT}/.apm/skills/code-review/SKILL.md`]: HELD_MANIFEST,
+          [`${deployed}/steps.md`]: "One.\r\n",
+          "/repo/apm.lock.yaml": lockfile(FROM_THIS_HARNESS),
+        },
+        directories: [deployed, `${ROOT}/.apm/skills/code-review`],
+        deployedTargets: [
+          { treeRoot: "/repo", lockfilePath: "/repo/apm.lock.yaml" },
+        ],
+      });
+      update.git.readSkillTreeFiles = async () => stored;
+
+      await update.importSkill.execute({ source: deployed }, NO_CONSENT);
+
+      const [copy] = update.copied;
+      expect(
+        copy?.input.toLanded("steps.md", Buffer.from("One.\r\n")).toString(),
+      ).toBe(landed);
+    },
+  );
 
   it("passes a refused copy back as its own reason", async () => {
     const failing = harness({

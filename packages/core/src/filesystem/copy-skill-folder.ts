@@ -27,6 +27,7 @@ export type CopySkillFolderInput = {
   destinationParent: string;
   name: string;
   replaceExisting?: boolean;
+  toLanded: (relPath: string, bytes: Buffer) => Buffer;
   finalize?: (payload: string) => Promise<boolean>;
 };
 
@@ -226,7 +227,7 @@ export class CopySkillFolder {
         await this.fs.makeDir(join(payload, dir.relPath));
       }
       for (const file of plan.files) {
-        const refusal = await this.copyOne(root, payload, file);
+        const refusal = await this.copyOne(input, root, payload, file);
         if (refusal !== null) {
           return { ok: false, error: refusal };
         }
@@ -270,6 +271,7 @@ export class CopySkillFolder {
   }
 
   private async copyOne(
+    { toLanded }: CopySkillFolderInput,
     root: string,
     payload: string,
     file: PlannedFile,
@@ -294,7 +296,7 @@ export class CopySkillFolder {
       }
       await this.fs.writeFile(
         join(payload, file.relPath),
-        await open.read(),
+        toLanded(file.relPath, await open.read()),
         file.facts.executable,
       );
       return null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openBytes } from "./copy-tree-fs.fake";
-import { type SameTreeFs, sameTree } from "./same-tree";
+import { readSkillFolder, type SameTreeFs, sameTree } from "./same-tree";
 
 type File = { text: string; executable?: boolean; symlink?: boolean };
 
@@ -50,6 +50,8 @@ function disk(files: Record<string, File>): SameTreeFs {
 
 const text = (body: string): File => ({ text: body });
 
+const unchanged = async <T>(_: string, files: T) => files;
+
 describe("sameTree", () => {
   it("reads two folders holding the same files as one tree", async () => {
     const fs = disk({
@@ -59,7 +61,9 @@ describe("sameTree", () => {
       "/right/steps/first.md": text("Two.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(true);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      true,
+    );
   });
 
   it("reads a file only one side holds as a difference", async () => {
@@ -69,7 +73,21 @@ describe("sameTree", () => {
       "/right/SKILL.md": text("One.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      false,
+    );
+  });
+
+  it("reads folders whose files become the same as one tree", async () => {
+    const fs = disk({
+      "/left/SKILL.md": text("One.\n"),
+      "/right/SKILL.md": text("Two.\n"),
+    });
+    const left = await readSkillFolder(fs, "/left", new Set());
+
+    await expect(
+      sameTree(fs, "/left", "/right", async () => left?.files ?? null),
+    ).resolves.toBe(true);
   });
 
   it("reads an empty folder only one side holds as a difference", async () => {
@@ -87,7 +105,9 @@ describe("sameTree", () => {
       ],
     };
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      false,
+    );
   });
 
   it("reads changed text as a difference", async () => {
@@ -96,7 +116,9 @@ describe("sameTree", () => {
       "/right/SKILL.md": text("Two.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      false,
+    );
   });
 
   it("reads an executable bit only one side carries as a difference", async () => {
@@ -105,7 +127,9 @@ describe("sameTree", () => {
       "/right/run.sh": text("One.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      false,
+    );
   });
 
   it("reads a symbolic link as a difference", async () => {
@@ -114,7 +138,9 @@ describe("sameTree", () => {
       "/right/steps.md": text("One.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      false,
+    );
   });
 
   it("leaves a repository's own internals out at every depth", async () => {
@@ -127,7 +153,9 @@ describe("sameTree", () => {
       "/left/steps/first.md": text("Two.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(true);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      true,
+    );
   });
 
   it("leaves operating-system files out at every depth", async () => {
@@ -142,7 +170,9 @@ describe("sameTree", () => {
       "/right/steps/first.md": text("Two.\n"),
     });
 
-    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(true);
+    await expect(sameTree(fs, "/left", "/right", unchanged)).resolves.toBe(
+      true,
+    );
   });
 
   it("leaves out the names the caller excludes, at the top level only", async () => {
@@ -154,7 +184,7 @@ describe("sameTree", () => {
     });
 
     await expect(
-      sameTree(fs, "/left", "/right", new Set(["SKILL.md"])),
+      sameTree(fs, "/left", "/right", unchanged, new Set(["SKILL.md"])),
     ).resolves.toBe(false);
   });
 
@@ -173,6 +203,8 @@ describe("sameTree", () => {
       },
     };
 
-    await expect(sameTree(unreadable, "/left", "/right")).resolves.toBe(false);
+    await expect(
+      sameTree(unreadable, "/left", "/right", unchanged),
+    ).resolves.toBe(false);
   });
 });
