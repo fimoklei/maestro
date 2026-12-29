@@ -8,9 +8,7 @@ import { type Copy, named, namedList, phrase } from "../ui/phrase";
 const deployed = (held: readonly string[]) =>
   held.length === 1
     ? phrase`${named(held[0] ?? "")}`
-    : held.length === 2
-      ? phrase`both skills`
-      : phrase`all ${held.length} skills`;
+    : phrase`these ${held.length} skills`;
 
 /** `edited`: the skills whose copies hold the run; `held`: every skill it held. */
 export function heldDeployNotice(input: {
