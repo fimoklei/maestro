@@ -123,7 +123,9 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
   which announces nothing. A `DialogTable` row takes a list, `problems`, drawn
   under it across every column, one inline Notice per problem. Keep the row's
   action at the end of the row, outside the Notice. Never put a bar inside a
-  row.
+  row. `packages/web/src/dialog-contract.test.tsx` enforces this for every
+  dialog: list a new dialog there with its `failedRows`. The typecheck refuses
+  a failed row without a `problem`; a row a handed `bar` covers says `"in-bar"`.
 - Give the inline Notice only to an item that can't run, was held back or
   failed, or in Pending release to a skill check finding or an unmerged change,
   in that order. A cost keeps its amber row.

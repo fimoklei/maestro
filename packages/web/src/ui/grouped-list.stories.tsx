@@ -49,7 +49,11 @@ export const Checklist: Story = {
           {
             key: "brief",
             name: "brief",
-            sentence: "The Claude Code and Codex copies differ.",
+            problem: {
+              tone: "failed",
+              label: "Copies differ",
+              message: "Make the Claude Code and Codex copies the same.",
+            },
           },
         ],
       },
@@ -149,9 +153,11 @@ export const ChecklistWithControls: Story = {
           {
             key: "brief",
             name: "brief",
-            sentence:
-              "The skill folder ~/Projects/acme/.claude/skills/brief holds no SKILL.md. Add one, then select Import skills again.",
-            control: rowControl("brief"),
+            problem: {
+              tone: "failed",
+              label: "No SKILL.md",
+              message: "Add a SKILL.md, then select Import skills again.",
+            },
           },
         ],
       },
@@ -221,7 +227,11 @@ export const ReadOnly: Story = {
           {
             key: "legacy-etl",
             name: "legacy-etl",
-            sentence: "Repository not registered",
+            problem: {
+              tone: "failed",
+              label: "Repository not registered",
+              message: "Register the repository, then remove the skill again.",
+            },
           },
         ],
       },

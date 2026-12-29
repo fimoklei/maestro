@@ -238,7 +238,7 @@ describe("removeLedgerRows", () => {
         globalOutcome,
       );
 
-      expect(report.groups.flatMap((group) => group.rows)).toHaveLength(2);
+      expect(report.groups.flatMap((group) => [...group.rows])).toHaveLength(2);
     });
 
     it("never reads an unproven target as removed", () => {
@@ -257,7 +257,10 @@ describe("removeLedgerRows", () => {
         repoRemoval("not-removed"),
       );
 
-      expect(report.groups[0]?.rows[0]).toEqual({ name: "…/me/project" });
+      expect(report.groups[0]?.rows[0]).toEqual({
+        name: "…/me/project",
+        problem: "in-bar",
+      });
     });
 
     it("counts the folders the removal came off in its heading", () => {

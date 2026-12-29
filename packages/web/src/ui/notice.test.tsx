@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { Notice } from "./notice";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { Notice, type NoticeContent, type NoticeProps } from "./notice";
 import { machine, named, phrase } from "./phrase";
 
 describe("Notice", () => {
@@ -372,6 +372,13 @@ describe("Notice", () => {
         /^✕Linked skill folderDelete the link, then deploy again\.$/,
       );
     });
+  });
+
+  it("is silent only in the inline form, never as a bar", () => {
+    type Silent = { trigger: "silent"; notice: NoticeContent };
+    expectTypeOf<Silent & { variant: "inline" }>().toExtend<NoticeProps>();
+    expectTypeOf<Silent>().not.toExtend<NoticeProps>();
+    expectTypeOf<Silent & { variant: "block" }>().not.toExtend<NoticeProps>();
   });
 
   it("announces nothing in its silent form", () => {

@@ -476,7 +476,10 @@ function bulkDeployReportGroups(input: {
       landed: false,
       rows:
         view.hold !== null
-          ? view.hold.names.map((name) => ({ name }))
+          ? view.hold.names.map((name) => ({
+              name,
+              problem: "in-bar" as const,
+            }))
           : view.attention.map((row) => ({
               name: row.name,
               problem: {
@@ -500,7 +503,7 @@ function bulkDeployReportGroups(input: {
       landed: true,
       rows: view.deployed.map((row) => ({
         name: row.name,
-        detail: row.version,
+        version: row.version,
       })),
     },
   ];

@@ -103,6 +103,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | A Harness detail sentence names only a control its row offers, a band control, or a control in another place | `packages/web/src/harness/stage-copy-controls.test.ts` |
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | A module in the type-aware override passes Biome's type-aware rules | Biome override in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
+| A failure on a dialog row is an inline Notice with a heading and a message, and no row contains a bar; a new dialog fails until it is listed | `packages/web/src/dialog-contract.test.tsx`; the `ReportGroup` and `GroupedListGroup` types in `pnpm typecheck` |
 | Only `ScrollRegion` makes an element scroll | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → scroll regions) |
 | A table screen opens a row after a write only through the write (`opens`, `opensOnRefusal`), never from an effect or a write handler of its own | `packages/web/src/table-screen-open-contract.test.ts` |
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |

@@ -148,7 +148,12 @@ const failedReport = (
   stoppedHalfway: false,
   action: null,
   groups: [
-    { tone: "failed" as const, label: "Failed", landed: false, rows },
+    {
+      tone: "failed" as const,
+      label: "Failed",
+      landed: false as const,
+      rows,
+    },
     {
       tone: "neutral" as const,
       label: "Already up to date",
@@ -193,8 +198,8 @@ export const PartialReport: Story = {
           label: "Deployed",
           landed: true,
           rows: [
-            { name: "grilling", detail: "v1.4.0" },
-            { name: "prototype", detail: "v1.4.0" },
+            { name: "grilling", version: "v1.4.0" },
+            { name: "prototype", version: "v1.4.0" },
           ],
         },
         {
@@ -312,8 +317,8 @@ export const GlobalReport: Story = {
           label: "Deployed",
           landed: true,
           rows: [
-            { name: "code-review", detail: "v2.0.0" },
-            { name: "commit-message", detail: "v2.0.0" },
+            { name: "code-review", version: "v2.0.0" },
+            { name: "commit-message", version: "v2.0.0" },
           ],
         },
       ],
@@ -347,7 +352,7 @@ export const GlobalReportFolderShort: Story = {
           tone: "good",
           label: "Deployed",
           landed: true,
-          rows: [{ name: "code-review", detail: "v2.0.0" }],
+          rows: [{ name: "code-review", version: "v2.0.0" }],
         },
       ],
     },
@@ -425,7 +430,10 @@ export const GlobalReportHeldByLocalEdits: Story = {
           tone: "attention",
           label: "Attention",
           landed: false,
-          rows: [{ name: "code-review" }, { name: "commit-message" }],
+          rows: [
+            { name: "code-review", problem: "in-bar" },
+            { name: "commit-message", problem: "in-bar" },
+          ],
         },
       ],
     },

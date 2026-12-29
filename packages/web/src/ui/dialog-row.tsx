@@ -26,7 +26,7 @@ export function DialogRow({
   problemId?: string;
   under: ReactNode;
   consent: readonly ConsentOffer[];
-  tone: StatusFamily;
+  tone: Exclude<StatusFamily, "failed">;
 }) {
   const indent = lead !== null && "pl-control-row";
   return (

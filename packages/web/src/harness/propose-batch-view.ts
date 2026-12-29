@@ -204,14 +204,9 @@ export function reportGroups(
         name: each.name,
         change: changeOf(each),
         compare: { label: CREATE_PULL_REQUEST_ON_GITHUB, url: each.compareUrl },
-        ...(lacksGh(each)
-          ? {}
-          : {
-              problem: {
-                tone: "attention" as const,
-                ...PULL_REQUEST_MISSING_REASON,
-              },
-            }),
+        problem: lacksGh(each)
+          ? "in-bar"
+          : { tone: "attention", ...PULL_REQUEST_MISSING_REASON },
       })),
     },
     {

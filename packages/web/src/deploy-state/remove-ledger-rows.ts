@@ -87,17 +87,6 @@ export function targetRemoveState(report: WriteReport): RemoveTargetState {
     : "unknown";
 }
 
-const OUTCOME_GROUPS: {
-  state: RemoveTargetState;
-  tone: ReportGroup["tone"];
-  label: string;
-}[] = [
-  { state: "not-removed", tone: "failed", label: "Not removed" },
-  // An unproven target may still be there, so the reader checks it.
-  { state: "unknown", tone: "attention", label: "Outcome unknown" },
-  { state: "removed", tone: "good", label: "Removed" },
-];
-
 // The server re-detects tools at execution time, so the card's list only sets
 // the order; the heading counts the server's report, never the rows on screen.
 export function removeOutcomeReport(
@@ -120,7 +109,13 @@ export function removeOutcomeReport(
   const ordered = [...reported].sort(
     (a, b) => rank(onScreen, a.name) - rank(onScreen, b.name),
   );
-  const removed = reported.filter((entry) => entry.state === "removed").length;
+  const named = (state: RemoveTargetState) =>
+    ordered
+      .filter((entry) => entry.state === state)
+      .map((entry) => ({ name: entry.name }));
+  const inBar = (state: RemoveTargetState) =>
+    named(state).map((row) => ({ ...row, problem: "in-bar" as const }));
+  const removed = named("removed").length;
   const noun = global
     ? reported.length === 1
       ? "folder"
@@ -130,14 +125,27 @@ export function removeOutcomeReport(
       : "targets";
   return {
     heading: `Removed from ${removed} of ${reported.length} ${noun}`,
-    groups: OUTCOME_GROUPS.map(({ state, tone, label }) => ({
-      tone,
-      label,
-      landed: state === "removed",
-      rows: ordered
-        .filter((entry) => entry.state === state)
-        .map((entry) => ({ name: entry.name })),
-    })),
+    groups: [
+      {
+        tone: "failed",
+        label: "Not removed",
+        landed: false,
+        rows: inBar("not-removed"),
+      },
+      // An unproven target may still be there, so the reader checks it.
+      {
+        tone: "attention",
+        label: "Outcome unknown",
+        landed: false,
+        rows: inBar("unknown"),
+      },
+      {
+        tone: "good",
+        label: "Removed",
+        landed: true,
+        rows: named("removed"),
+      },
+    ],
   };
 }
 

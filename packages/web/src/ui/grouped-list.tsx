@@ -11,42 +11,58 @@ import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { MachineValue } from "./machine-value";
 import type { Problem } from "./notice";
 import { LIST_TOKENS, STATUS_TOKENS, type StatusFamily } from "./status-family";
-import { StepRunList } from "./step-run-list";
 
-type GroupedListRow = {
+type ListedTone = Exclude<StatusFamily, "failed">;
+
+type ListedRow = {
   /** What the checked set holds for this row. */
   key: string;
   name: string;
   /** The name is a path or another machine value, set in mono. */
   machineName?: boolean;
-  /** A row the action leaves alone, such as a folder it does not write. */
-  muted?: boolean;
   /** The full text a shortened name stands for, on hover; keeps the name on one line. */
   title?: string;
-  value?: string;
-  /** Its cost or reason, after the name. */
-  sentence?: ReactNode;
-  problem?: Problem;
-  /** One 24px control that sets a value of this row only, at the row's end; never drawn in a refused group. */
-  control?: (describedBy: string | undefined) => ReactNode;
-  /** A choice the row asks the reader to make, such as a radio group, under the row. */
-  choice?: ReactNode;
-  /** The row's next step; consecutive rows with the same step show it once, under the last. */
-  step?: string;
-  /** The row's own reading where it differs from its group's. */
-  tone?: StatusFamily;
   /** For a dialog that reads the row out with its question. */
   id?: string;
 };
 
-export type GroupedListGroup = {
-  tone: StatusFamily;
+export type GroupedListRow = ListedRow & {
+  /** A row the action leaves alone, such as a folder it does not write. */
+  muted?: boolean;
+  value?: string;
+  /** Its cost or fact, after the name. */
+  sentence?: ReactNode;
+  problem?: Problem;
+  /** One 24px control that sets a value of this row only, at the row's end. */
+  control?: (describedBy: string | undefined) => ReactNode;
+  /** A choice the row asks the reader to make, such as a radio group, under the row. */
+  choice?: ReactNode;
+  /** The row's own reading where it differs from its group's. */
+  tone?: ListedTone;
+};
+
+type RefusedRow = ListedRow & {
+  problem: Problem;
+  muted?: never;
+  value?: never;
+  sentence?: never;
+  control?: never;
+  choice?: never;
+  tone?: never;
+};
+
+type GroupBase = {
   /** The group's name with its count; null where the dialog already names it. */
   legend: string | null;
-  rows: readonly GroupedListRow[];
   /** For a dialog that reads the group out with its question. */
   id?: string;
 };
+
+export type GroupedListGroup = GroupBase &
+  (
+    | { tone: ListedTone; rows: readonly GroupedListRow[] }
+    | { tone: "failed"; rows: readonly RefusedRow[] }
+  );
 
 type Checklist = {
   checked: ReadonlySet<string>;
@@ -64,7 +80,7 @@ type SlottedRow = {
 };
 
 type SlottedGroup = {
-  tone: StatusFamily;
+  tone: ListedTone;
   legend: string;
   rows: readonly SlottedRow[];
   /** Starts shut, so a group the reader need not read first stays out of view. */
@@ -191,8 +207,9 @@ function Group({
   const id = useId();
   // Refused, not disabled: the box stays focusable so its reason is heard.
   const refused = group.tone === "failed";
-  const renderRow = (row: GroupedListRow, index: number) => {
-    const tone = row.tone ?? group.tone;
+  const listedTone = group.tone === "failed" ? "neutral" : group.tone;
+  const renderRow = (row: GroupedListRow | RefusedRow, index: number) => {
+    const tone = row.tone ?? listedTone;
     const marked = row.tone !== undefined && row.tone !== group.tone;
     const boxId = `${id}-box-${index}`;
     const sentenceId = `${id}-sentence-${index}`;
@@ -244,7 +261,7 @@ function Group({
       row.name
     );
     const control =
-      row.control === undefined || refused ? null : (
+      row.control === undefined ? null : (
         <span className="ml-auto flex h-6 flex-none items-center">
           {row.control(row.problem === undefined ? undefined : problemId)}
         </span>
@@ -319,11 +336,7 @@ function Group({
             fold={null}
           />
         )}
-        <StepRunList
-          rows={group.rows}
-          tone={group.tone}
-          renderRow={renderRow}
-        />
+        <ul className={DIALOG_LIST}>{group.rows.map(renderRow)}</ul>
       </fieldset>
     </div>
   );

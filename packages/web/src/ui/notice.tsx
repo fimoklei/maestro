@@ -86,7 +86,7 @@ export type NoticeProps = NoticeBaseProps &
     | {
         trigger: "silent";
         notice: NoticeContent;
-        variant?: "block" | "inline";
+        variant: "inline";
         onDismiss?: never;
       }
   );

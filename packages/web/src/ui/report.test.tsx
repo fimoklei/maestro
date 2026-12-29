@@ -1,41 +1,48 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps, ReactElement } from "react";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { htmlElement } from "../test-utils";
 import { Dialog } from "./dialog";
+import type { Problem } from "./notice";
 import { Report, type ReportGroup } from "./report";
 
-const GROUPS = [
+const LOCAL_EDITS = {
+  tone: "attention" as const,
+  label: "Local edits",
+  message: "Deploy this skill again.",
+};
+
+const NO_RESPONSE = {
+  tone: "failed" as const,
+  label: "Deploy not confirmed",
+  message: "The Maestro server didn't respond. Deploy to this target again.",
+};
+
+const GROUPS: ReportGroup[] = [
   {
-    tone: "good" as const,
+    tone: "good",
     label: "Deployed",
     landed: true,
     rows: [{ name: "grilling" }],
   },
   {
-    tone: "neutral" as const,
+    tone: "neutral",
     label: "Already up to date",
     landed: false,
     rows: [{ name: "wayfinder" }],
   },
   {
-    tone: "attention" as const,
+    tone: "attention",
     label: "Attention",
     landed: false,
-    rows: [{ name: "tdd", detail: "Local edits" }],
+    rows: [{ name: "tdd", problem: LOCAL_EDITS }],
   },
   {
-    tone: "failed" as const,
+    tone: "failed",
     label: "Failed",
     landed: false,
-    rows: [
-      {
-        name: "research",
-        detail:
-          "The Maestro server didn't respond. Deploy to this target again.",
-      },
-    ],
+    rows: [{ name: "research", problem: NO_RESPONSE }],
   },
 ];
 
@@ -204,34 +211,6 @@ describe("Report", () => {
     ).toBeTruthy();
   });
 
-  it("states a step once under the consecutive rows that share it", () => {
-    render(
-      <Report
-        bar={null}
-        stoppedHalfway={false}
-        lead={null}
-        groups={[
-          {
-            tone: "failed",
-            label: "Refused",
-            landed: false,
-            rows: [
-              { name: "acme-web", detail: "Local edits", step: "Restore it." },
-              { name: "acme-api", detail: "Local edits", step: "Restore it." },
-              { name: "global", detail: "Busy" },
-            ],
-          },
-        ]}
-      />,
-    );
-
-    expect(
-      screen.getByRole("region", { name: "Refused · 3" }).textContent,
-    ).toBe(
-      "Refused · 3acme-webLocal editsacme-apiLocal editsRestore it.globalBusy",
-    );
-  });
-
   it("offers a row's own way out where the caller gave one", async () => {
     const onClick = vi.fn();
     render(
@@ -247,7 +226,7 @@ describe("Report", () => {
             rows: [
               {
                 name: "tdd",
-                detail: "Local edits",
+                problem: LOCAL_EDITS,
                 action: { label: "Deploy tdd again", onClick },
               },
             ],
@@ -263,7 +242,7 @@ describe("Report", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it("counts the skills a group holds, where one row stands for several", () => {
+  it("states a landed row's version beside its name", () => {
     render(
       <Report
         bar={null}
@@ -271,56 +250,20 @@ describe("Report", () => {
         lead={null}
         groups={[
           {
-            tone: "failed",
-            label: "Failed",
-            landed: false,
-            rows: [{ name: "tdd, review", count: 2, detail: "Deploy failed" }],
+            tone: "good",
+            label: "Deployed",
+            landed: true,
+            rows: [{ name: "grilling", version: "v1.4.0" }],
           },
         ]}
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
-      "Failed · 2",
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^grillingv1\.4\.0$/,
     );
   });
 
-  it("states a row's whole notice: heading, sentence and detail", () => {
-    render(
-      <Report
-        bar={null}
-        stoppedHalfway={false}
-        lead={null}
-        groups={[
-          {
-            tone: "failed",
-            label: "Failed",
-            landed: false,
-            rows: [
-              {
-                name: "tdd",
-                notice: {
-                  label: "No GitHub access",
-                  message:
-                    "Nothing was deployed. Set up GitHub access in git, then deploy again.",
-                  detail: "GitHub refused the download.",
-                },
-              },
-            ],
-          },
-        ]}
-      />,
-    );
-
-    const row = screen.getByRole("listitem");
-    expect(within(row).getByText("No GitHub access")).toBeVisible();
-    expect(
-      within(row).getByText(
-        "Nothing was deployed. Set up GitHub access in git, then deploy again.",
-      ),
-    ).toBeVisible();
-    expect(within(row).getByText("GitHub refused the download.")).toBeVisible();
-  });
   it("states the summary and the run's next step in the dialog's description, above the groups", () => {
     renderInDialog();
 
@@ -373,14 +316,16 @@ const HELD = {
   message: "Deploy this skill again to replace the local edits.",
 };
 
-const failed = (rows: ReportGroup["rows"]): ReportGroup => ({
+type ProblemRows = Extract<ReportGroup, { landed: false }>["rows"];
+
+const failed = (rows: ProblemRows): ReportGroup => ({
   tone: "failed",
   label: "Failed",
   landed: false,
   rows,
 });
 
-const attention = (rows: ReportGroup["rows"]): ReportGroup => ({
+const attention = (rows: ProblemRows): ReportGroup => ({
   tone: "attention",
   label: "Attention",
   landed: false,
@@ -531,10 +476,10 @@ describe("a Report's form", () => {
     ]);
   });
 
-  it("keeps a row for an item without a problem beside a refused one", () => {
+  it("keeps a row for an item without a problem of its own beside a refused one", () => {
     report([
       failed([{ name: "tdd", problem: TAKEN }]),
-      attention([{ name: "review" }]),
+      attention([{ name: "review", problem: "in-bar" }]),
     ]);
 
     expect(screen.queryByRole("alert")).toBeNull();
@@ -597,9 +542,17 @@ describe("a Report's form", () => {
   });
 
   it("states the bar it was handed, and no other one", () => {
-    report([attention([{ name: "tdd" }, { name: "review" }])], {
-      bar: { level: "warning", label: "Local edits", message: "Two edits." },
-    });
+    report(
+      [
+        attention([
+          { name: "tdd", problem: "in-bar" },
+          { name: "review", problem: "in-bar" },
+        ]),
+      ],
+      {
+        bar: { level: "warning", label: "Local edits", message: "Two edits." },
+      },
+    );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       /^⚠Local editsTwo edits\.$/,
@@ -610,7 +563,7 @@ describe("a Report's form", () => {
   it("keeps the row of an item the handed bar doesn't cover", () => {
     report(
       [
-        attention([{ name: "tdd" }]),
+        attention([{ name: "tdd", problem: "in-bar" }]),
         failed([{ name: "lint", problem: TAKEN }]),
       ],
       { bar: { level: "warning", label: "Local edits", message: "One edit." } },
@@ -648,5 +601,43 @@ describe("a Report's form", () => {
     expect(screen.getByText(TAKEN.message)).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("the rows a Report takes", () => {
+  type Group<Tone extends string, Row> = {
+    tone: Tone;
+    label: string;
+    landed: false;
+    rows: readonly Row[];
+  };
+
+  it.each(["failed", "attention"] as const)(
+    "takes a %s row only with its problem",
+    (tone) => {
+      type Tone = typeof tone;
+      expectTypeOf<
+        Group<Tone, { name: string; problem: Problem }>
+      >().toExtend<ReportGroup>();
+      expectTypeOf<Group<Tone, { name: string }>>().not.toExtend<ReportGroup>();
+      expectTypeOf<
+        Group<Tone, { name: string; detail: string }>
+      >().not.toExtend<ReportGroup>();
+      expectTypeOf<
+        Group<Tone, { name: string; problem: string }>
+      >().not.toExtend<ReportGroup>();
+      expectTypeOf<
+        Group<Tone, { name: string; problem: ReactElement }>
+      >().not.toExtend<ReportGroup>();
+      expectTypeOf<
+        Group<Tone, { name: string; problem: Problem; version: string }>
+      >().not.toExtend<ReportGroup>();
+    },
+  );
+
+  it("takes no problem on a row in a calm group", () => {
+    expectTypeOf<
+      Group<"neutral", { name: string; problem: Problem }>
+    >().not.toExtend<ReportGroup>();
   });
 });

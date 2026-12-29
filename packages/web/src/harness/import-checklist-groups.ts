@@ -6,7 +6,7 @@ import {
   ownChangeLegend,
   REPLACES_LINE,
 } from "../deploy-state/import-local-edits-copy";
-import type { GroupedListGroup } from "../ui/grouped-list";
+import type { GroupedListGroup, GroupedListRow } from "../ui/grouped-list";
 import type { Problem } from "../ui/notice";
 
 /** One row an import source lists. */
@@ -30,7 +30,7 @@ export function importChecklistGroups<Refusal>(
   problemOf: (refusal: Refusal) => Problem,
   rowParts: (
     row: ImportRow<Refusal>,
-  ) => Pick<GroupedListGroup["rows"][number], "control" | "problem">,
+  ) => Pick<GroupedListRow, "control" | "problem">,
 ): GroupedListGroup[] {
   const fresh = rows.filter((row) => row.refusal === null && !row.held);
   const held = rows.filter(

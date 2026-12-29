@@ -31,8 +31,12 @@ export const Partial: Story = {
         rows: [
           {
             name: "research",
-            detail:
-              "The Maestro server didn't respond. Deploy to this target again.",
+            problem: {
+              tone: "failed",
+              label: "Deploy not confirmed",
+              message:
+                "The Maestro server didn't respond. Deploy to this target again.",
+            },
           },
         ],
       },
@@ -43,7 +47,8 @@ export const Partial: Story = {
         rows: [
           {
             name: "tdd",
-            notice: {
+            problem: {
+              tone: "attention",
               label: "Local edits",
               message:
                 "Deploy this skill again to replace the local edits with the latest release.",
@@ -63,9 +68,9 @@ export const Partial: Story = {
         label: "Deployed",
         landed: true,
         rows: [
-          { name: "grilling", detail: "v1.4.0" },
-          { name: "domain-modeling", detail: "v1.4.0" },
-          { name: "prototype", detail: "v1.4.0" },
+          { name: "grilling", version: "v1.4.0" },
+          { name: "domain-modeling", version: "v1.4.0" },
+          { name: "prototype", version: "v1.4.0" },
         ],
       },
     ],
@@ -99,8 +104,11 @@ export const Proposed: Story = {
           {
             name: "old-deploy",
             change: "Deletion",
-            detail:
-              "The push to GitHub failed. Select Propose change again to retry.",
+            problem: {
+              tone: "failed",
+              label: "Push failed",
+              message: "Select Propose change again to retry.",
+            },
           },
         ],
       },
@@ -112,8 +120,13 @@ export const Proposed: Story = {
           {
             name: "pr-body",
             change: "Addition",
-            detail:
-              "The proposal branch is on GitHub without a pull request. Close this dialog, then select Create pull request.",
+            problem: {
+              tone: "attention",
+              label: "Pull request missing",
+              message: "Close this dialog, then select Create pull request.",
+              detail:
+                "The proposal branch is on GitHub without a pull request.",
+            },
           },
         ],
       },
@@ -147,9 +160,9 @@ export const Clean: Story = {
         label: "Deployed",
         landed: true,
         rows: [
-          { name: "grilling", detail: "v1.4.0" },
-          { name: "domain-modeling", detail: "v1.4.0" },
-          { name: "prototype", detail: "v1.4.0" },
+          { name: "grilling", version: "v1.4.0" },
+          { name: "domain-modeling", version: "v1.4.0" },
+          { name: "prototype", version: "v1.4.0" },
         ],
       },
     ],

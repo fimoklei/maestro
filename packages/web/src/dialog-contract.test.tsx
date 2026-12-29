@@ -19,21 +19,34 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CATEGORY_NOT_ADDED } from "./categories/categories-copy";
 import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
+import { deployNoticeFor } from "./deploy-state/notice-copy";
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
+import { outcomeProblem } from "./deploy-state/update-target-copy";
 import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
 import { DeletionDialog, type DeletionMode } from "./harness/deletion-dialog";
-import { CLONE_CHECKING } from "./harness/dialog-copy";
+import { CLONE_CHECKING, unmergedChangeProblem } from "./harness/dialog-copy";
 import { type DiscardCheck, DiscardDialog } from "./harness/discard-dialog";
 import { EditPromptDialog } from "./harness/edit-prompt-dialog";
 import type { ImportRow } from "./harness/import-checklist-groups";
-import type { PromptFileRefusal } from "./harness/import-prompts-copy";
+import { localEditsProblem } from "./harness/import-notice-copy";
+import {
+  type PromptFileRefusal,
+  promptFileProblem,
+} from "./harness/import-prompts-copy";
 import { ImportPromptsDialog } from "./harness/import-prompts-dialog";
+import { skillFolderProblem } from "./harness/import-skills-copy";
 import {
   ImportSkillsDialog,
   skillFolderRow,
 } from "./harness/import-skills-dialog";
-import { noGhNotice } from "./harness/propose-batch-copy";
+import { ITEM_WORDS } from "./harness/item-words";
+import { promoteRefusals } from "./harness/notice-copy";
+import {
+  noGhNotice,
+  PULL_REQUEST_MISSING_REASON,
+} from "./harness/propose-batch-copy";
 import { ProposeBatchDialog } from "./harness/propose-batch-dialog";
 import { ReleaseDialog, type ReleasePlanLoad } from "./harness/release-dialog";
 import {
@@ -60,11 +73,20 @@ import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
 import { bulkDeployDescription } from "./skills/skills-copy";
 import { sourceFileNames } from "./source-file-names";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
-import type { NoticeContent } from "./ui/notice";
+import type { NoticeContent, Problem } from "./ui/notice";
+import { plainText } from "./ui/phrase";
+import { STATUS_TOKENS, WARNING_GLYPH } from "./ui/status-family";
 import type { FolderChooser } from "./ui/use-folder-chooser";
 
 // Proves each dialog runs on `Dialog`, and keeps the parts of the dialog rules
 // each dialog decides for itself.
+
+type FailedRow = {
+  state: string;
+  name: string;
+  problem: Problem;
+  render: () => ReactElement;
+};
 
 type Row = {
   /** The dialog's source, from `packages/web/src`. */
@@ -88,6 +110,7 @@ type Row = {
     place?: "report-top";
     render: () => ReactElement;
   }[];
+  failedRows: "none" | "in-bar" | readonly FailedRow[];
 };
 
 const NO_CHOOSER: FolderChooser = {
@@ -159,11 +182,16 @@ type Options = {
 
 const releaseDialog = (
   load: ReleasePlanLoad,
-  { running = false, onClose = vi.fn() }: Options = {},
+  {
+    running = false,
+    onClose = vi.fn(),
+    inFlight = [],
+  }: Options &
+    Partial<Pick<ComponentProps<typeof ReleaseDialog>, "inFlight">> = {},
 ) => (
   <ReleaseDialog
     origin="github.com/acme/harness"
-    inFlight={[]}
+    inFlight={inFlight}
     load={load}
     onClose={onClose}
     onPublish={vi.fn()}
@@ -340,6 +368,7 @@ const SKILL_FOLDERS: SkillFolderScan = {
 // An import checklist frozen as listed, each given row checked.
 const listedChecklist = <Refusal,>(
   rows: readonly ImportRow<Refusal>[] | null,
+  { addFailed = false } = {},
 ): ImportChecklist<Refusal> => {
   const keys = (rows ?? []).map(({ key }) => key);
   return {
@@ -351,7 +380,20 @@ const listedChecklist = <Refusal,>(
       replace: false,
       replaceOwnChange: false,
     })),
-    rowCategory: () => null,
+    rowCategory: (row) =>
+      addFailed && row.refusal === null
+        ? {
+            name: row.name,
+            value: null,
+            suggested: null,
+            open: false,
+            addFailed,
+            add: idleCategoryAdd,
+            toggleMenu: vi.fn(),
+            pick: vi.fn(),
+            closeMenu: vi.fn(),
+          }
+        : null,
     categoryAdd: idleCategoryAdd,
     saveCategories: async () => [],
   };
@@ -572,6 +614,121 @@ const createPullRequestDialog = (
   />
 );
 
+const NOT_REGISTERED: Problem = {
+  tone: "failed",
+  label: "Repository not registered",
+  message: "Register it.",
+};
+
+const NO_GITHUB_ACCESS: Problem = {
+  tone: "failed",
+  ...deployNoticeFor({ error: "auth-required", names: ["tdd"] }, null),
+};
+
+const FOLDER_SHORT: Problem = {
+  tone: "failed",
+  label: "Skill missing",
+  message: "Deploy it again.",
+};
+
+const DEPLOY_REPORT = (
+  <BulkDeployDialog
+    count={2}
+    targets={[{ value: "global", label: "Global" }]}
+    selected="global"
+    skills={[]}
+    writesTo={null}
+    description={null}
+    onSelect={vi.fn()}
+    unavailable={null}
+    fieldsChanged={true}
+    busy={false}
+    failure={null}
+    report={{
+      heading: "Deployed 1 of 2 skills to Global",
+      notice: null,
+      writtenTo: [
+        {
+          path: "~/.agents/skills",
+          muted: false,
+          fact: "0 skills",
+          problem: FOLDER_SHORT,
+        },
+      ],
+      stoppedHalfway: true,
+      groups: [
+        {
+          tone: "failed",
+          label: "Failed",
+          landed: false,
+          rows: [{ name: "tdd", problem: NO_GITHUB_ACCESS }],
+        },
+        {
+          tone: "good",
+          label: "Deployed",
+          landed: true,
+          rows: [{ name: "lint", version: "v1.0.0" }],
+        },
+      ],
+      action: null,
+    }}
+    reportFailure={null}
+    onDeploy={vi.fn()}
+    onClose={vi.fn()}
+  />
+);
+
+const { level: _level, ...INVALID_SKILL } = promoteRefusals(ITEM_WORDS.skill)[
+  "invalid-skill"
+];
+
+const NOT_PROPOSED_PROBLEM: Problem = { tone: "failed", ...INVALID_SKILL };
+
+const PROPOSE_REPORT = (
+  <ProposeBatchDialog
+    items={[
+      { type: "skill", name: "tdd", change: "edit", seenRemoteTree: null },
+      { type: "skill", name: "lint", change: "edit", seenRemoteTree: null },
+    ]}
+    origin="acme/harness"
+    step={{
+      phase: "report",
+      end: {
+        kind: "ran",
+        report: {
+          proposed: [
+            {
+              type: "skill",
+              name: "lint",
+              branch: "maestro/lint",
+              compareUrl:
+                "https://github.com/acme/harness/compare/main...maestro/lint?expand=1",
+              pullRequest: { state: "missing", gh: "available" },
+            },
+          ],
+          failed: [
+            {
+              error: "invalid-skill",
+              items: [{ type: "skill", name: "tdd" }],
+            },
+          ],
+          gh: "available",
+        },
+      },
+    }}
+    onClose={vi.fn()}
+  />
+);
+
+const PROMPT_ROW: ImportRow<PromptFileRefusal> = {
+  key: "0",
+  name: "standup",
+  refusal: null,
+  held: false,
+  ownChange: false,
+  fileCategory: null,
+};
+
 const ON_DIALOG: Row[] = [
   {
     file: "settings/create-pull-request-dialog.tsx",
@@ -634,6 +791,7 @@ const ON_DIALOG: Row[] = [
           ),
       },
     ],
+    failedRows: "none",
   },
   {
     file: "deploy-state/remove-skill-dialog.tsx",
@@ -724,6 +882,7 @@ const ON_DIALOG: Row[] = [
         ),
       },
     ],
+    failedRows: "in-bar",
   },
   {
     file: "harness/release-dialog.tsx",
@@ -757,6 +916,18 @@ const ON_DIALOG: Row[] = [
         render: () => releaseDialog(ROOT_SKILL_FILE_PLAN),
       },
     ],
+    failedRows: [
+      {
+        state: "Pending release table",
+        name: "tdd",
+        problem: unmergedChangeProblem("skill"),
+        render: () =>
+          releaseDialog(
+            { kind: "ready", plan: PLAN },
+            { inFlight: [{ type: "skill", name: "tdd" }] },
+          ),
+      },
+    ],
   },
   {
     file: "harness/deletion-dialog.tsx",
@@ -784,6 +955,7 @@ const ON_DIALOG: Row[] = [
         render: () => deletionDialog({ ...LOCAL_DELETION, ownChange: true }),
       },
     ],
+    failedRows: "none",
   },
   {
     file: "harness/restore-dialog.tsx",
@@ -806,6 +978,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "harness/discard-dialog.tsx",
@@ -824,6 +997,7 @@ const ON_DIALOG: Row[] = [
         notice: FAILED,
       }),
     notices: [],
+    failedRows: "none",
   },
   {
     file: "harness/propose-batch-dialog.tsx",
@@ -891,6 +1065,20 @@ const ON_DIALOG: Row[] = [
             onClose={vi.fn()}
           />
         ),
+      },
+    ],
+    failedRows: [
+      {
+        state: "Report, not proposed",
+        name: "tdd",
+        problem: NOT_PROPOSED_PROBLEM,
+        render: () => PROPOSE_REPORT,
+      },
+      {
+        state: "Report, pull request missing",
+        name: "lint",
+        problem: { tone: "attention", ...PULL_REQUEST_MISSING_REASON },
+        render: () => PROPOSE_REPORT,
       },
     ],
   },
@@ -978,6 +1166,20 @@ const ON_DIALOG: Row[] = [
         ),
       },
     ],
+    failedRows: [
+      {
+        state: "Report, failed",
+        name: "tdd",
+        problem: NO_GITHUB_ACCESS,
+        render: () => DEPLOY_REPORT,
+      },
+      {
+        state: "Report, Written to",
+        name: "~/.agents/skills",
+        problem: FOLDER_SHORT,
+        render: () => DEPLOY_REPORT,
+      },
+    ],
   },
   {
     file: "harness/withdraw-dialog.tsx",
@@ -1005,6 +1207,7 @@ const ON_DIALOG: Row[] = [
           }),
       },
     ],
+    failedRows: "none",
   },
   {
     file: "harness/release-withdrawal-dialog.tsx",
@@ -1030,6 +1233,7 @@ const ON_DIALOG: Row[] = [
     loadFailed: () =>
       releaseWithdrawalDialog({ kind: "refused", notice: FAILED }),
     notices: [],
+    failedRows: "none",
   },
   {
     file: "deploy-state/update-target-dialog.tsx",
@@ -1049,6 +1253,33 @@ const ON_DIALOG: Row[] = [
     },
     loadFailed: () => updateDialog({ error: FAILED }),
     notices: [],
+    failedRows: [
+      {
+        state: "Report on a repository",
+        name: "tdd",
+        problem: outcomeProblem({
+          state: "missing",
+          stillAt: PREVIEW.release,
+          release: PREVIEW.chosenRelease,
+          retry: false,
+          count: 1,
+        }),
+        render: () =>
+          updateDialog({
+            preview: {
+              ...PREVIEW,
+              changed: [...PREVIEW.changed, { name: "lint", url: null }],
+            },
+            outcome: {
+              kind: "skills",
+              rows: [
+                { name: "tdd", tool: null, state: "missing" },
+                { name: "lint", tool: null, state: "written" },
+              ],
+            },
+          }),
+      },
+    ],
   },
   {
     file: "registry/register-repository-dialog.tsx",
@@ -1065,6 +1296,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "registry/unregister-dialog.tsx",
@@ -1083,6 +1315,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "settings/add-category-dialog.tsx",
@@ -1100,6 +1333,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "settings/rename-category-dialog.tsx",
@@ -1116,6 +1350,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "settings/copy-harness-categories-dialog.tsx",
@@ -1135,6 +1370,7 @@ const ON_DIALOG: Row[] = [
         render: () => copyCategoriesDialog(COPY_PREVIEW, { mode: "replace" }),
       },
     ],
+    failedRows: "none",
   },
   {
     file: "settings/delete-category-dialog.tsx",
@@ -1146,6 +1382,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "settings/set-location-dialog.tsx",
@@ -1165,6 +1402,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "harness/edit-prompt-dialog.tsx",
@@ -1183,6 +1421,7 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: "none",
   },
   {
     file: "skills/bulk-remove-dialog.tsx",
@@ -1267,6 +1506,58 @@ const ON_DIALOG: Row[] = [
         ),
       },
     ],
+    failedRows: [
+      {
+        state: "confirmation",
+        name: "/dev/legacy-etl",
+        problem: NOT_REGISTERED,
+        render: () => (
+          <BulkRemoveDialog
+            skillName="tdd"
+            targetCount={2}
+            view={{
+              kind: "grouped",
+              clean: null,
+              cost: [],
+              refused: [{ label: "/dev/legacy-etl", problem: NOT_REGISTERED }],
+              removableCount: 1,
+              confirmLabel: "Remove from 1 target",
+            }}
+            isRemoving={false}
+            report={null}
+            onCancel={vi.fn()}
+            onConfirm={vi.fn()}
+          />
+        ),
+      },
+      {
+        state: "Report",
+        name: "/dev/legacy-etl",
+        problem: NOT_REGISTERED,
+        render: () => (
+          <BulkRemoveDialog
+            skillName="tdd"
+            targetCount={2}
+            view={{ kind: "checking", line: "Checking 2 targets…" }}
+            isRemoving={false}
+            report={{
+              kind: "report",
+              heading: "Removed from 1 of 2 targets",
+              removed: ["/dev/acme-web"],
+              leftAlone: [
+                {
+                  label: "/dev/legacy-etl",
+                  outcome: "refused",
+                  problem: NOT_REGISTERED,
+                },
+              ],
+            }}
+            onCancel={vi.fn()}
+            onConfirm={vi.fn()}
+          />
+        ),
+      },
+    ],
   },
   {
     file: "deploy-state/import-local-edits-dialog.tsx",
@@ -1286,6 +1577,29 @@ const ON_DIALOG: Row[] = [
     },
     loadFailed: () => importLocalEditsDialog({ skills: null, failure: FAILED }),
     notices: [],
+    failedRows: [
+      {
+        state: "checklist",
+        name: "review",
+        problem: localEditsProblem("replaces-own-change"),
+        render: () =>
+          importLocalEditsDialog({
+            skills: [{ name: "review", refusal: "replaces-own-change" }],
+          }),
+      },
+      {
+        state: "Report",
+        name: "review",
+        problem: localEditsProblem("replaces-own-change"),
+        render: () =>
+          importLocalEditsDialog({
+            outcomes: [
+              { name: "tdd", refusal: null },
+              { name: "review", refusal: "replaces-own-change" },
+            ],
+          }),
+      },
+    ],
   },
   {
     file: "harness/import-skills-dialog.tsx",
@@ -1334,6 +1648,61 @@ const ON_DIALOG: Row[] = [
           }),
       },
     ],
+    failedRows: [
+      {
+        state: "checklist",
+        name: "lint",
+        problem: skillFolderProblem("name-taken"),
+        render: () =>
+          importSkillsDialog({
+            load: {
+              kind: "ready",
+              scan: {
+                ...SKILL_FOLDERS,
+                folders: SKILL_FOLDERS.folders.map((folder) => ({
+                  ...folder,
+                  entry: "lint",
+                  name: "lint",
+                  refusal: "name-taken" as const,
+                })),
+              },
+            },
+          }),
+      },
+      {
+        state: "refused category",
+        name: "tdd",
+        problem: { tone: "failed", ...CATEGORY_NOT_ADDED },
+        render: () =>
+          importSkillsDialog({
+            load: { kind: "ready", scan: SKILL_FOLDERS },
+            checklist: listedChecklist(
+              SKILL_FOLDERS.folders.map(skillFolderRow),
+              { addFailed: true },
+            ),
+          }),
+      },
+      {
+        state: "Report",
+        name: "lint",
+        problem: skillFolderProblem("name-taken"),
+        render: () =>
+          importSkillsDialog({
+            report: {
+              outcomes: [
+                { entry: "tdd", name: "tdd", refusal: null, replaces: false },
+                {
+                  entry: "lint",
+                  name: "lint",
+                  refusal: "name-taken",
+                  replaces: false,
+                },
+              ],
+              unsavedCategories: [],
+            },
+          }),
+      },
+    ],
   },
   {
     file: "harness/import-prompts-dialog.tsx",
@@ -1362,6 +1731,43 @@ const ON_DIALOG: Row[] = [
     loading: null,
     loadFailed: null,
     notices: [],
+    failedRows: [
+      {
+        state: "checklist",
+        name: "standup",
+        problem: promptFileProblem("prompt-taken"),
+        render: () =>
+          importPromptsDialog({
+            checklist: listedChecklist<PromptFileRefusal>([
+              { ...PROMPT_ROW, refusal: "prompt-taken" },
+            ]),
+          }),
+      },
+      {
+        state: "refused category",
+        name: "standup",
+        problem: { tone: "failed", ...CATEGORY_NOT_ADDED },
+        render: () =>
+          importPromptsDialog({
+            checklist: listedChecklist([PROMPT_ROW], { addFailed: true }),
+          }),
+      },
+      {
+        state: "Report",
+        name: "standup",
+        problem: promptFileProblem("prompt-taken"),
+        render: () =>
+          importPromptsDialog({
+            report: {
+              outcomes: [
+                { name: "release-notes", imported: true, mode: "add" },
+                { name: "standup", imported: false, refusal: "prompt-taken" },
+              ],
+              unsavedCategories: [],
+            },
+          }),
+      },
+    ],
   },
 ];
 
@@ -1449,6 +1855,60 @@ function expectDescriptionBeforeLists() {
 const RENDERS_A_FIELD =
   /<(PathField|Field|Select|SegmentedControl|ChoiceCards)\b|checklist=\{\{|\bconsent=\{(?!\[\]\})/;
 const RENDERS_A_TEXT_FIELD = /<(PathField|Field)\b/;
+
+const CAN_FAIL_A_ROW = /<(Report|DialogTable)\b|\btone: "failed"/;
+
+const LIVE_REGION = '[role="alert"], [role="status"], [aria-live]';
+
+const PROBLEM_MARKS: Record<Problem["tone"], string> = {
+  failed: STATUS_TOKENS.failed.glyph,
+  attention: WARNING_GLYPH,
+};
+
+const inlineNoticeText = ({ tone, label, message, detail }: Problem) =>
+  [
+    PROBLEM_MARKS[tone],
+    label,
+    plainText(message),
+    detail === undefined ? "" : plainText(detail),
+  ].join("");
+
+const textOfRow = (parts: readonly Element[]) =>
+  parts.map((part) => part.textContent).join("");
+
+function dialogRows(): Element[][] {
+  const dialog = screen.getByRole("dialog");
+  const rows: Element[][] = [...dialog.querySelectorAll("li")].map((row) => [
+    row,
+  ]);
+  for (const line of dialog.querySelectorAll("tbody tr")) {
+    const above = rows.at(-1);
+    if (line.children.length === 1 && above !== undefined) above.push(line);
+    else rows.push([line]);
+  }
+  return rows;
+}
+
+const statesOf = (
+  row: Row,
+): { state: string; render: () => ReactElement }[] => [
+  ...[false, true].map((running) => ({
+    state: running ? "running" : "opened",
+    render: () => row.render({ running, onClose: vi.fn() }),
+  })),
+  ...(row.loading === null
+    ? []
+    : [{ state: "loading", render: row.loading.render }]),
+  ...(row.loadFailed === null
+    ? []
+    : [{ state: "read failed", render: row.loadFailed }]),
+  ...row.notices.map(({ label, render }) => ({ state: label, render })),
+  ...(typeof row.failedRows === "string" ? [] : row.failedRows),
+  ...REPORTS.filter(({ file }) => file === row.file).map(({ render }) => ({
+    state: "its Report",
+    render,
+  })),
+];
 
 // Radix registers its outside listener on the next tick, and dismisses on
 // pointerdown.
@@ -1549,6 +2009,28 @@ describe("every dialog", () => {
     ).toEqual(withNotice);
   });
 
+  it("declares the failed rows of each dialog whose rows can fail", () => {
+    const canFailARow = ON_DIALOG.filter((row) =>
+      CAN_FAIL_A_ROW.test(renderedSourceOf(row.file)),
+    ).map((row) => row.file);
+
+    expect(
+      ON_DIALOG.filter(
+        ({ failedRows }) => failedRows !== "none" && failedRows.length > 0,
+      ).map((row) => row.file),
+    ).toEqual(canFailARow);
+  });
+
+  it("states a failure its rows leave out in a bar at the top of the Report", () => {
+    const withoutBar = ON_DIALOG.filter(
+      ({ failedRows, notices }) =>
+        failedRows === "in-bar" &&
+        !notices.some(({ place }) => place === "report-top"),
+    ).map((row) => row.file);
+
+    expect(withoutBar).toEqual([]);
+  });
+
   it("names no describer beside its description", () => {
     const withDescribedBy = ON_DIALOG.filter((row) =>
       /\bdescribedBy=/.test(sourceOf(row.file)),
@@ -1608,6 +2090,37 @@ describe("every dialog", () => {
         render(row.render({ running: false, onClose: vi.fn() }));
 
         expectDescriptionBeforeLists();
+      },
+    );
+
+    it.each(typeof row.failedRows === "string" ? [] : row.failedRows)(
+      "states a failure on a row as an inline Notice, $state",
+      ({ name, problem, render: renderFailed }) => {
+        render(renderFailed());
+
+        const failed = dialogRows()
+          .map(textOfRow)
+          .find((text) => text.startsWith(name));
+        expect(
+          failed,
+          `the row of ${name} has a mark, a heading and a message under its name`,
+        ).toContain(inlineNoticeText(problem));
+      },
+    );
+
+    it.each(statesOf(row))(
+      "puts no bar in a row, $state",
+      ({ render: renderState }) => {
+        render(renderState());
+
+        expect(
+          dialogRows()
+            .filter((parts) =>
+              parts.some((part) => part.querySelector(LIVE_REGION) !== null),
+            )
+            .map(textOfRow),
+          "the rows that contain a bar",
+        ).toEqual([]);
       },
     );
 
