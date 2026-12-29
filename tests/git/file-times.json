@@ -29,6 +29,7 @@
   "no-background-git.test.ts": 0.4,
   "prepared-tree.test.ts": 4.8,
   "released-content.test.ts": 3.0,
+  "repository-root.test.ts": 0.5,
   "scaffold-harness-journey.test.ts": 12.3,
   "seed-sandbox.test.ts": 2.4,
   "server-categories-proposal-again.test.ts": 24.7,
