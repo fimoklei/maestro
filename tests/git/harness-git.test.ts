@@ -406,6 +406,66 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
     });
   });
 
+  describe.each(["main", "linked"])("ambiguity in a %s worktree", (kind) => {
+    let worktree: string;
+
+    const commitNotes = async (text: string) => {
+      await writeFile(join(worktree, "notes.md"), `${text}\n`, "utf8");
+      await git(worktree, "add", "notes.md");
+      await git(worktree, "commit", "-m", text);
+    };
+
+    const stopOnConflict = async () => {
+      await git(worktree, "checkout", "-b", "theirs", "HEAD~1");
+      await commitNotes("theirs");
+      await git(worktree, "checkout", "mine");
+      await expect(
+        git(worktree, "rebase", "--apply", "theirs"),
+      ).rejects.toThrow();
+    };
+
+    beforeEach(async () => {
+      worktree = kind === "main" ? root : join(base, "linked");
+      if (kind === "linked") {
+        await git(root, "worktree", "add", "--detach", worktree);
+      }
+      await git(worktree, "checkout", "-b", "mine");
+      await commitNotes("mine");
+    });
+
+    it("finds none without a rebase", async () => {
+      expect(await adapter().readWorktreeAmbiguity(worktree)).toBeNull();
+    });
+
+    it("sees a merge-style rebase stopped without conflicts", async () => {
+      await expect(
+        git(worktree, "rebase", "--force-rebase", "--exec", "false", "HEAD~1"),
+      ).rejects.toThrow();
+
+      expect(await adapter().readWorktreeAmbiguity(worktree)).toBe(
+        "rebase-in-progress",
+      );
+    });
+
+    it("sees an apply-style rebase whose conflict is still open", async () => {
+      await stopOnConflict();
+
+      expect(await adapter().readWorktreeAmbiguity(worktree)).toBe(
+        "rebase-in-progress",
+      );
+    });
+
+    it("sees an apply-style rebase whose conflict is resolved but not continued", async () => {
+      await stopOnConflict();
+      await writeFile(join(worktree, "notes.md"), "both\n", "utf8");
+      await git(worktree, "add", "notes.md");
+
+      expect(await adapter().readWorktreeAmbiguity(worktree)).toBe(
+        "rebase-in-progress",
+      );
+    });
+  });
+
   describe("publishTag", () => {
     it("creates and pushes a lightweight tag at the exact commit, without a local tag object", async () => {
       const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();

@@ -1,6 +1,6 @@
 import { access, rm } from "node:fs/promises";
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
-import { fromSystem, join } from "../filesystem/path-form";
+import { fromSystem, resolveIn } from "../filesystem/path-form";
 import { makeTempDir } from "../filesystem/temp-dir";
 import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
@@ -359,7 +359,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
       const path = await runGitText(root, ["rev-parse", "--git-path", dir]);
       if (
         path !== null &&
-        (await pathExists(join(root, fromSystem(path, this.platform))))
+        (await pathExists(resolveIn(root, fromSystem(path, this.platform))))
       ) {
         return "rebase-in-progress";
       }
