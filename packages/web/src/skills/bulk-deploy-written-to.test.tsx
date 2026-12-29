@@ -9,11 +9,16 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import {
+  type FolderReport,
+  writtenToLine,
+} from "../deploy-state/written-to-copy";
+import {
   chooseDeployTarget,
   findReportSummary,
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { BulkDeployAction } from "./bulk-deploy-action";
 
 // A Global deploy's Report opens with the folders it wrote (#1805).
@@ -63,6 +68,27 @@ const ONE_SHORT: BulkDeployReport = {
   failed: [{ error: "deploy-incomplete", names: ["commit-message"] }],
   unfinished: true,
   report: CODEX_SHORT,
+};
+
+const HELD_BESIDE_DEPLOYED: BulkDeployReport = {
+  target: { kind: "global" },
+  deployed: [{ name: "code-review", version: "v1.0.0" }],
+  attention: [
+    {
+      name: "commit-message",
+      error: "deployed-diverged-from-lock",
+      forceable: true,
+      copyReceipt: "b".repeat(64),
+    },
+  ],
+  failed: [],
+  report: outcome(
+    [written("code-review"), written("commit-message")],
+    [
+      written("code-review"),
+      { name: "commit-message", state: "not-updated", stillAt: "v0.9.0" },
+    ],
+  ),
 };
 
 const retryAnswer = (report: WriteReport, landed: string[]) =>
@@ -140,8 +166,30 @@ const lines = (dialog: HTMLElement) =>
     .getAllByRole("listitem")
     .map((line) => line.textContent);
 
+const shortLine = (skills: ReportSkill[], retry: boolean) => {
+  const folder: FolderReport = {
+    tool: "codex",
+    path: "~/.agents/skills",
+    detected: true,
+    skills,
+  };
+  const { fact, problem } = writtenToLine(folder, {
+    statedElsewhere: new Set(),
+    retry,
+  });
+  if (problem === null) throw new Error("The folder names no skill");
+  return [
+    folder.path,
+    plainText(fact),
+    "✕",
+    problem.label,
+    plainText(problem.message),
+    plainText(problem.detail ?? ""),
+  ].join("");
+};
+
 describe("Global deploy Report: Written to", () => {
-  it("counts the skills each folder got, with no fold and no retry", async () => {
+  it("counts the skills each folder got, with no retry", async () => {
     stub({
       target: { kind: "global" },
       deployed: [
@@ -156,8 +204,8 @@ describe("Global deploy Report: Written to", () => {
     const dialog = await deployToGlobal();
 
     expect(lines(dialog)).toEqual([
-      "✓~/.claude/skills2 skills deployed",
-      "✓~/.agents/skills2 skills deployed",
+      "~/.claude/skills2 skills deployed",
+      "~/.agents/skills2 skills deployed",
     ]);
     expect(
       within(writtenTo(dialog)).queryByRole("button"),
@@ -187,9 +235,10 @@ describe("Global deploy Report: Written to", () => {
     const dialog = await deployToGlobal();
 
     expect(lines(dialog)).toEqual([
-      "✕~/.claude/skills1 of 2 skills deployedNot writtencode-review",
-      "✕~/.agents/skills1 of 2 skills deployedNot writtencode-review",
+      "~/.claude/skills1 of 2 skills deployed",
+      "~/.agents/skills1 of 2 skills deployed",
     ]);
+    expect(within(dialog).getAllByText(/code-review/)).toHaveLength(1);
   });
 
   it("names the undetected tool of a folder the deploy skipped", async () => {
@@ -210,12 +259,12 @@ describe("Global deploy Report: Written to", () => {
     const dialog = await deployToGlobal();
 
     expect(lines(dialog)).toEqual([
-      "✓~/.claude/skills2 skills deployed",
-      "–~/.agents/skillsCodex not detected · not written",
+      "~/.claude/skills2 skills deployed",
+      "~/.agents/skillsCodex not detected · not written",
     ]);
   });
 
-  it("folds a short folder open to its missing skill, with Retry deploy in the footer", async () => {
+  it("names a missing skill under its folder alone, with Retry deploy in the footer", async () => {
     stub(ONE_SHORT);
 
     const dialog = await deployToGlobal();
@@ -223,15 +272,12 @@ describe("Global deploy Report: Written to", () => {
     expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 1 of 2 skills to Global",
     );
-    const fold = within(writtenTo(dialog)).getByRole("button", {
-      name: /~\/\.agents\/skills/,
-    });
-    expect(fold).toHaveAttribute("aria-expanded", "true");
-    expect(fold).toHaveTextContent("1 of 2 skills missing");
-    expect(writtenTo(dialog)).toHaveTextContent("Missingcommit-message");
-    expect(writtenTo(dialog)).toHaveTextContent(
-      "Retry the deploy to run it again.",
-    );
+    const short = shortLine(CODEX_SHORT.places[1]?.skills ?? [], true);
+    expect(short).toContain("commit-message");
+    expect(lines(dialog)).toEqual(["~/.claude/skills2 skills deployed", short]);
+    expect(
+      within(writtenTo(dialog)).queryByRole("button"),
+    ).not.toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(
       "Some deployed skills are missing from the target.",
     );
@@ -240,15 +286,9 @@ describe("Global deploy Report: Written to", () => {
         .getAllByRole("heading", { level: 3 })
         .map((group) => group.textContent),
     ).toEqual(["Deployed · 1"]);
-    const footer = within(dialog).getByRole("button", { name: "Retry deploy" });
-    expect(footer).toBeVisible();
-
-    await userEvent.click(fold);
-
-    expect(fold).toHaveAttribute("aria-expanded", "false");
     expect(
-      within(writtenTo(dialog)).getByText("commit-message"),
-    ).not.toBeVisible();
+      within(dialog).getByRole("button", { name: "Retry deploy" }),
+    ).toBeVisible();
   });
 
   it("retries the unfinished deploy and reads the folders it then wrote", async () => {
@@ -261,8 +301,8 @@ describe("Global deploy Report: Written to", () => {
 
     await waitFor(() =>
       expect(lines(dialog)).toEqual([
-        "✓~/.claude/skills2 skills deployed",
-        "✓~/.agents/skills2 skills deployed",
+        "~/.claude/skills2 skills deployed",
+        "~/.agents/skills2 skills deployed",
       ]),
     );
     expect(await findReportSummary(dialog)).toHaveTextContent(
@@ -296,29 +336,24 @@ describe("Global deploy Report: Written to", () => {
     expect(await findReportSummary(dialog)).toHaveTextContent(
       "Deployed 1 of 2 skills to Global",
     );
+    expect(lines(dialog)[1]).toBe(
+      shortLine(CODEX_SHORT.places[1]?.skills ?? [], false),
+    );
+  });
+
+  it("names a held skill in Attention alone, not under the folder it is short in", async () => {
+    stub(HELD_BESIDE_DEPLOYED);
+
+    const dialog = await deployToGlobal();
+
+    expect(lines(dialog)).toEqual([
+      "~/.claude/skills2 skills deployed",
+      "~/.agents/skills1 of 2 skills deployed",
+    ]);
   });
 
   it("reads the folders again after a row's own Deploy again", async () => {
-    stub({
-      target: { kind: "global" },
-      deployed: [{ name: "code-review", version: "v1.0.0" }],
-      attention: [
-        {
-          name: "commit-message",
-          error: "deployed-diverged-from-lock",
-          forceable: true,
-          copyReceipt: "b".repeat(64),
-        },
-      ],
-      failed: [],
-      report: outcome(
-        [written("code-review"), written("commit-message")],
-        [
-          written("code-review"),
-          { name: "commit-message", state: "not-updated", stillAt: "v0.9.0" },
-        ],
-      ),
-    });
+    stub(HELD_BESIDE_DEPLOYED);
     const dialog = await deployToGlobal();
 
     await userEvent.click(
@@ -329,8 +364,8 @@ describe("Global deploy Report: Written to", () => {
 
     await waitFor(() =>
       expect(lines(dialog)).toEqual([
-        "✓~/.claude/skills2 skills deployed",
-        "✓~/.agents/skills2 skills deployed",
+        "~/.claude/skills2 skills deployed",
+        "~/.agents/skills2 skills deployed",
       ]),
     );
   });

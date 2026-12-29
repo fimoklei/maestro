@@ -133,7 +133,12 @@ export function outcomeHeading(to: string, verdict: OutcomeVerdict): string {
 
 export const RETRY_UPDATE = "Retry update";
 
-export const RETRY_UPDATE_STEP = "Retry the update to run it again.";
+const RETRY_UPDATE_STEP = "Retry the update to run it again.";
+
+export const CHECK_THE_TARGET = "Check the target on the Deploy-state screen";
+export const CHECK_ITS_STATE = "Check its state on the Deploy-state screen.";
+export const CHECK_THEIR_STATE =
+  "Check their state on the Deploy-state screen.";
 
 export const UPDATE_AGAIN = `then select ${UPDATE_TARGET} again.`;
 
@@ -168,16 +173,14 @@ export function outcomeProblem({
     return {
       tone: "attention",
       label,
-      message: `Check ${one ? "its" : "their"} state on the Deploy-state screen.`,
+      message: one ? CHECK_ITS_STATE : CHECK_THEIR_STATE,
       detail: `Maestro couldn't read ${one ? "this skill" : "these skills"} back.`,
     };
   }
   return {
     tone: "failed",
     label,
-    message: retry
-      ? RETRY_UPDATE_STEP
-      : `Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`,
+    message: retry ? RETRY_UPDATE_STEP : `${CHECK_THE_TARGET}, ${UPDATE_AGAIN}`,
     detail: {
       "not-updated":
         stillAt === null ? undefined : phrase`Still at ${machine(stillAt)}.`,

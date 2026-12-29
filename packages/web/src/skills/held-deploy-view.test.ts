@@ -39,7 +39,7 @@ describe("a Global deploy held whole by local edits", () => {
     expect(view?.held).toEqual([
       { name: "code-review", confirmedCopyReceipt: "a".repeat(64) },
     ]);
-    expect(view?.lines.map((line) => line.fact)).toEqual([
+    expect(view?.writtenTo.map((row) => row.fact)).toEqual([
       "0 of 2 skills deployed",
       "0 of 2 skills deployed",
     ]);

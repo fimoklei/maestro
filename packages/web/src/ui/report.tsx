@@ -179,14 +179,12 @@ export function Report({
 
   return (
     <div className="flex min-w-0 flex-col">
-      {form.bar === null && lead === null ? null : (
-        <div className="flex min-w-0 flex-col gap-cell px-dialog pt-cell">
-          {form.bar === null ? null : (
-            <Notice trigger="user-action" notice={form.bar} />
-          )}
-          {lead}
+      {form.bar === null ? null : (
+        <div className="min-w-0 px-dialog pt-cell">
+          <Notice trigger="user-action" notice={form.bar} />
         </div>
       )}
+      {lead}
       {drawn.map(({ group, rows }) => (
         <Group key={group.label} group={group} rows={rows} />
       ))}

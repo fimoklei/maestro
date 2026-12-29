@@ -3,11 +3,11 @@ import type {
   GlobalFolderState,
   WriteReport,
 } from "@maestro/core";
-import type { FoldLine } from "../ui/fold-list";
+import type { WrittenToRow } from "../deploy-state/written-to-copy";
 import type { SkillRelease } from "./bulk-deploy-run-state";
 import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { BULK_DEPLOY_NO_ANSWER, bulkDeployReportHeading } from "./skills-copy";
-import { landedByRetry, writtenToLines } from "./written-to-view";
+import { landedByRetry, writtenToRows } from "./written-to-view";
 
 export type BulkDeployReportView =
   | {
@@ -18,7 +18,7 @@ export type BulkDeployReportView =
       skipped: string[];
       attention: BulkDeployReport["attention"];
       failed: BulkDeployReport["failed"];
-      writtenTo: FoldLine[] | null;
+      writtenTo: WrittenToRow[] | null;
       stoppedHalfway: boolean;
       retry: boolean;
       hold: HeldDeployView | null;
@@ -79,17 +79,24 @@ export function bulkDeployReportView(input: {
       !hold?.names.includes(name) &&
       !writtenByAgain.some((row) => row.name === name),
   );
-  const lines =
-    hold?.lines ??
+  const stoppedHalfway = (line: BulkDeployReport["failed"][number]) =>
+    places !== null && line.error === "deploy-incomplete";
+  const failed = report.failed.filter((line) => !stoppedHalfway(line));
+  const writtenTo =
+    hold?.writtenTo ??
     (places === null
       ? null
-      : writtenToLines({
+      : writtenToRows({
           ran: {
             ...report,
             deployed: [...report.deployed, ...writtenByAgain],
           },
           report: places,
           skipped,
+          statedElsewhere: new Set([
+            ...attention.map((row) => row.name),
+            ...failed.flatMap((line) => line.names),
+          ]),
           retry,
         }));
   const landed = landedByRetry(report, input.landedByRetry);
@@ -99,8 +106,6 @@ export function bulkDeployReportView(input: {
     ...landed,
     ...redeployed,
   ];
-  const stoppedHalfway = (line: BulkDeployReport["failed"][number]) =>
-    places !== null && line.error === "deploy-incomplete";
   const stillFailed = failedCount - landed.length;
   const tried =
     deployed.length + (hold?.names.length ?? attention.length) + stillFailed;
@@ -112,9 +117,11 @@ export function bulkDeployReportView(input: {
     deployed,
     skipped,
     attention: hold === null ? attention : [],
-    failed: report.failed.filter((line) => !stoppedHalfway(line)),
-    stoppedHalfway: report.failed.some(stoppedHalfway),
-    writtenTo: lines,
+    failed,
+    stoppedHalfway:
+      report.failed.some(stoppedHalfway) ||
+      (writtenTo ?? []).some((row) => row.problem !== null),
+    writtenTo,
     retry,
     hold,
   };

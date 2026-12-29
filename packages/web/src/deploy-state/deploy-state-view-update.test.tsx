@@ -458,8 +458,8 @@ describe("Deploy-state — Update target on the global target", () => {
       await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)).toEqual([
-      "✓~/.claude/skillsAt v0.3.5",
-      "–~/.agents/skillsCodex not detected · not written",
+      "~/.claude/skills1 skill at v0.3.5",
+      "~/.agents/skillsCodex not detected · not written",
     ]);
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
@@ -570,11 +570,10 @@ describe("Deploy-state — Update target on the global target", () => {
 
     await within(dialog).findByText("Not every skill reached v0.3.5.");
     expect(writtenToLines(dialog)).toEqual([
-      "✓~/.claude/skillsAt v0.3.5",
-      "✕~/.agents/skills1 skill not updated" +
-        "Not updatedtdd · still at v0.3.4" +
-        "Retry the update to run it again.",
+      "~/.claude/skills1 skill at v0.3.5",
+      "~/.agents/skills0 of 1 skill at v0.3.5",
     ]);
+    expect(within(dialog).getAllByText(/^tdd/)).toHaveLength(1);
     expect(within(dialog).queryByText("Update incomplete")).toBeNull();
     expect(within(dialog).queryByText(/in Codex/)).toBeNull();
     expect(within(dialog).queryByRole("alert")).toBeNull();
@@ -623,7 +622,7 @@ describe("Deploy-state — Update target on the global target", () => {
     expect(
       await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
-    expect(writtenToLines(dialog)[0]).toBe("✓~/.claude/skillsAt v0.3.5");
+    expect(writtenToLines(dialog)[0]).toBe("~/.claude/skills1 skill at v0.3.5");
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
     ).toBeNull();
@@ -649,8 +648,8 @@ describe("Deploy-state — Update target on the global target", () => {
         "Some folders may have changed. Check them on the Deploy-state screen, then select Update target again.",
     );
     expect(writtenToLines(dialog)).toEqual([
-      "?~/.claude/skillsNot confirmed",
-      "?~/.agents/skillsNot confirmed",
+      "~/.claude/skillsNot confirmed",
+      "~/.agents/skillsNot confirmed",
     ]);
     expect(within(dialog).queryByText(/^Updated to/)).toBeNull();
     expect(
@@ -711,7 +710,7 @@ describe("Deploy-state — Update target on the global target", () => {
     expect(within(dialog).queryByText("Update incomplete")).toBeNull();
   });
 
-  it("names a folder's missing copy and offers Retry update", async () => {
+  it("names a folder's missing copy once, in Failed, and offers Retry update", async () => {
     const update = deferred();
     stubUpdate(update.promise, {
       before: GLOBAL_BEHIND,
@@ -744,11 +743,14 @@ describe("Deploy-state — Update target on the global target", () => {
 
     await within(dialog).findByRole("group", { name: "Written to" });
     expect(writtenToLines(dialog)).toEqual([
-      "✕~/.claude/skills1 skill missing" +
-        "Missingtdd" +
-        "Retry the update to run it again.",
-      "✓~/.agents/skillsAt v0.3.5",
+      "~/.claude/skills0 of 1 skill at v0.3.5",
+      "~/.agents/skills1 skill at v0.3.5",
     ]);
+    expect(
+      within(skillSection(dialog, "Failed")).getByText(
+        "tdd in ~/.claude/skills",
+      ),
+    ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Retry update" }),
     ).toBeInTheDocument();

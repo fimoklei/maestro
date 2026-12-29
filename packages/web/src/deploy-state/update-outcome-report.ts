@@ -3,7 +3,6 @@ import type {
   SupportedTool,
   WriteReport,
 } from "@maestro/core";
-import type { FoldLine } from "../ui/fold-list";
 import type { ReportGroup } from "../ui/report";
 import { toolDisplayName } from "./tool-presentation";
 import {
@@ -15,11 +14,12 @@ import {
   UPDATE_INCOMPLETE,
 } from "./update-target-copy";
 import {
-  folderLines,
   folderReports,
+  folderRows,
   type GlobalFolderRef,
   unconfirmedLine,
   updatedToLine,
+  type WrittenToRow,
 } from "./written-to-copy";
 
 export type UpdateRow = {
@@ -66,7 +66,7 @@ export function updateOutcomeReport({
 }): {
   heading: string;
   groups: ReportGroup[];
-  lines: FoldLine[] | null;
+  writtenTo: WrittenToRow[] | null;
   unlanded: ReadonlySet<string>;
   stoppedHalfway: boolean;
 } {
@@ -114,10 +114,10 @@ export function updateOutcomeReport({
         rows: unconfirmed,
       },
     ],
-    lines:
+    writtenTo:
       outcome.kind === "folders"
-        ? folderLines(folderReports(outcome.report.places), (folder) =>
-            updatedToLine(folder, { release, retry }),
+        ? folderRows(folderReports(outcome.report.places), (folder) =>
+            updatedToLine(folder, release),
           )
         : null,
     unlanded: names,
@@ -128,9 +128,9 @@ export function updateOutcomeReport({
 }
 
 /** Every folder Global writes reads Not confirmed: nothing read them back. */
-export const unconfirmedLines = (
+export const unconfirmedRows = (
   folders: readonly GlobalFolderRef[],
-): FoldLine[] => folderLines(folders, () => unconfirmedLine);
+): WrittenToRow[] => folderRows(folders, () => unconfirmedLine);
 
 const repositorySkills = (
   rows: readonly UpdateRow[],

@@ -69,6 +69,45 @@ describe("the Report's tried count", () => {
   });
 });
 
+describe("a skill only Written to names", () => {
+  it("counts as stopped halfway, so a refused skill beside it keeps its row", () => {
+    const view = bulkDeployReportView({
+      report: {
+        ...ran({
+          deployed: [],
+          attention: [],
+          failed: [{ error: "auth-required", names: ["tdd"] }],
+        }),
+        report: {
+          release: "v1.0.0",
+          places: [
+            {
+              tool: "claude",
+              path: "~/.claude/skills",
+              detected: true,
+              skills: [
+                { name: "tdd", state: "refused", reason: "auth-required" },
+                { name: "docs", state: "missing" },
+              ],
+            },
+          ],
+        },
+      },
+      globalFolders: [],
+      skippedClean: ["docs"],
+      redeployed: [],
+      retried: null,
+      landedByRetry: null,
+      reread: null,
+      targetLabel: "Global",
+      requestFailed: false,
+      heldRun: null,
+    });
+
+    expect(view).toEqual(expect.objectContaining({ stoppedHalfway: true }));
+  });
+});
+
 describe("a skipped skill whose local edits held a Global run", () => {
   const written = (name: string) => ({ name, state: "written" as const });
   const heldRun: BulkDeployReport = {

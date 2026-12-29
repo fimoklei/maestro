@@ -73,7 +73,7 @@ describe("update outcome report", () => {
         { tone: "failed", label: "Failed", landed: false, rows: [] },
         { tone: "attention", label: "Attention", landed: false, rows: [] },
       ],
-      lines: null,
+      writtenTo: null,
       unlanded: new Set(),
       stoppedHalfway: false,
     });

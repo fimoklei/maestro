@@ -1,9 +1,16 @@
+import type { ReportSkill } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   deployAttentionNotice,
   deployNoticeFor,
 } from "../deploy-state/notice-copy";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
+import {
+  type FolderReport,
+  folderRows,
+  heldLine,
+  writtenToLine,
+} from "../deploy-state/written-to-copy";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { bulkDeployDescription } from "./skills-copy";
 
@@ -265,30 +272,37 @@ export const AttentionEditsInTheHarness: Story = {
   },
 };
 
+const WRITTEN: ReportSkill[] = [
+  { name: "code-review", state: "written" },
+  { name: "commit-message", state: "written" },
+];
+
+const CLAUDE_FOLDER: FolderReport = {
+  path: "~/.claude/skills",
+  tool: "claude",
+  detected: true,
+  skills: WRITTEN,
+};
+
+const CODEX_FOLDER: FolderReport = {
+  path: "~/.agents/skills",
+  tool: "codex",
+  detected: true,
+  skills: WRITTEN,
+};
+
+const deployedLine = (folder: FolderReport) =>
+  writtenToLine(folder, { statedElsewhere: new Set(), retry: true });
+
 export const GlobalReport: Story = {
   args: {
     count: 2,
     report: {
       heading: "Deployed 2 of 2 skills to Global",
-      writtenTo: [
-        {
-          key: "claude",
-          name: "~/.claude/skills",
-          tone: "good",
-          fact: "2 skills deployed",
-          details: [],
-          step: null,
-        },
-        {
-          key: "codex",
-          name: "~/.agents/skills",
-          tone: "neutral",
-          muted: true,
-          fact: "Codex not detected · not written",
-          details: [],
-          step: null,
-        },
-      ],
+      writtenTo: folderRows(
+        [CLAUDE_FOLDER, { ...CODEX_FOLDER, detected: false }],
+        deployedLine,
+      ),
       notice: null,
       stoppedHalfway: false,
       action: null,
@@ -312,24 +326,19 @@ export const GlobalReportFolderShort: Story = {
     count: 2,
     report: {
       heading: "Deployed 1 of 2 skills to Global",
-      writtenTo: [
-        {
-          key: "claude",
-          name: "~/.claude/skills",
-          tone: "good",
-          fact: "2 skills deployed",
-          details: [],
-          step: null,
-        },
-        {
-          key: "codex",
-          name: "~/.agents/skills",
-          tone: "failed",
-          fact: "1 of 2 skills missing",
-          details: [{ label: "Missing", value: "commit-message" }],
-          step: "Retry the deploy to run it again.",
-        },
-      ],
+      writtenTo: folderRows(
+        [
+          CLAUDE_FOLDER,
+          {
+            ...CODEX_FOLDER,
+            skills: [
+              { name: "code-review", state: "written" },
+              { name: "commit-message", state: "missing" },
+            ],
+          },
+        ],
+        deployedLine,
+      ),
       notice: null,
       stoppedHalfway: true,
       action: { label: "Retry deploy", onRun: () => {} },
@@ -339,6 +348,53 @@ export const GlobalReportFolderShort: Story = {
           label: "Deployed",
           landed: true,
           rows: [{ name: "code-review", detail: "v2.0.0" }],
+        },
+      ],
+    },
+  },
+};
+
+export const GlobalReportRefusedBesideFolderShort: Story = {
+  args: {
+    count: 2,
+    report: {
+      heading: "Deployed 0 of 2 skills to Global",
+      writtenTo: folderRows(
+        [
+          {
+            ...CLAUDE_FOLDER,
+            skills: [
+              {
+                name: "research",
+                state: "refused",
+                reason: "hand-made-skill-folder",
+              },
+              { name: "commit-message", state: "written" },
+            ],
+          },
+          {
+            ...CODEX_FOLDER,
+            skills: [
+              {
+                name: "research",
+                state: "refused",
+                reason: "hand-made-skill-folder",
+              },
+              { name: "commit-message", state: "missing" },
+            ],
+          },
+        ],
+        deployedLine,
+      ),
+      notice: null,
+      stoppedHalfway: true,
+      action: { label: "Retry deploy", onRun: () => {} },
+      groups: [
+        {
+          tone: "failed",
+          label: "Failed",
+          landed: false,
+          rows: [{ name: "research", problem: FOLDER_IN_THE_WAY }],
         },
       ],
     },
@@ -361,24 +417,7 @@ export const GlobalReportHeldByLocalEdits: Story = {
         detail:
           "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
       },
-      writtenTo: [
-        {
-          key: "claude",
-          name: "~/.claude/skills",
-          tone: "neutral",
-          fact: "0 of 2 skills deployed",
-          details: [],
-          step: null,
-        },
-        {
-          key: "codex",
-          name: "~/.agents/skills",
-          tone: "neutral",
-          fact: "0 of 2 skills deployed",
-          details: [],
-          step: null,
-        },
-      ],
+      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () => heldLine(2)),
       stoppedHalfway: false,
       action: { label: "Deploy again", onRun: () => {} },
       groups: [

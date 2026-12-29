@@ -7,7 +7,6 @@ const SRC = join(import.meta.dirname);
 
 const NOT_A_MACHINE_VALUE: Record<string, string> = {
   "ui/notice.tsx": "status glyph",
-  "ui/fold-list.tsx": "status glyph",
   "ui/grouped-list.tsx": "status glyph",
   "ui/toast.tsx": "status glyph",
   "ui/actions-menu.tsx": "menu trigger glyph",

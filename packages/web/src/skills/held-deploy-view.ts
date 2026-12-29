@@ -3,11 +3,11 @@
 // receipt (#952).
 import type { BulkDeployReport, HeldSkill } from "@maestro/core";
 import {
-  folderLines,
+  folderRows,
   type GlobalFolderRef,
   heldLine,
+  type WrittenToRow,
 } from "../deploy-state/written-to-copy";
-import type { FoldLine } from "../ui/fold-list";
 import type { NoticeContent } from "../ui/notice";
 import { heldDeployNotice } from "./held-deploy-copy";
 
@@ -17,7 +17,7 @@ export type HeldDeployView = {
   /** The rows Deploy again sends, each with its own receipt. */
   held: HeldSkill[];
   notice: NoticeContent;
-  lines: FoldLine[];
+  writtenTo: WrittenToRow[];
 };
 
 const wroteAny = (report: BulkDeployReport): boolean => {
@@ -77,6 +77,6 @@ export function heldDeployView(
       level: "warning",
       ...heldDeployNotice({ edited, held: names }),
     },
-    lines: folderLines(folders, () => heldLine(names.length)),
+    writtenTo: folderRows(folders, () => heldLine(names.length)),
   };
 }

@@ -6,7 +6,6 @@ import { UPDATE_TARGET } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { DialogFold } from "../ui/dialog-fold";
 import { DIALOG_LIST, DialogRow } from "../ui/dialog-row";
-import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GitHubMarkLink } from "../ui/github-mark-link";
 import type { NoticeContent } from "../ui/notice";
 import { PhraseText } from "../ui/phrase-text";
@@ -18,7 +17,7 @@ import type { DeployStateNotice } from "./notice-copy";
 import { toolDisplayName } from "./tool-presentation";
 import {
   type UpdateRunView,
-  unconfirmedLines,
+  unconfirmedRows,
   updateOutcomeReport,
 } from "./update-outcome-report";
 import {
@@ -40,7 +39,8 @@ import {
   updateDescription,
   updateDialogTitle,
 } from "./update-target-copy";
-import { type GlobalFolderRef, WRITTEN_TO } from "./written-to-copy";
+import { WrittenTo } from "./written-to";
+import type { GlobalFolderRef, WrittenToRow } from "./written-to-copy";
 
 type WritesToFolder = GlobalFolderRef;
 
@@ -127,8 +127,8 @@ type UpdateReportView = {
   /** Null where nothing read the outcome back: the notice says so. */
   heading: string | null;
   groups: ReportGroup[];
-  /** Global's `Written to` lines; null on a repository. */
-  lines: FoldLine[] | null;
+  /** Null on a repository. */
+  writtenTo: WrittenToRow[] | null;
   stoppedHalfway: boolean;
 };
 
@@ -170,7 +170,7 @@ function reportOf(
     return {
       heading: null,
       groups: [],
-      lines: unconfirmedLines(folders ?? []),
+      writtenTo: unconfirmedRows(folders ?? []),
       stoppedHalfway: false,
     };
   }
@@ -321,9 +321,7 @@ export function UpdateTargetDialog({
       />
     );
   const writtenTo =
-    report?.lines == null ? null : (
-      <FoldList legend={WRITTEN_TO} lines={report.lines} />
-    );
+    report?.writtenTo == null ? null : <WrittenTo rows={report.writtenTo} />;
   const reported =
     report !== null && preview !== null && report.heading !== null
       ? { ...report, heading: report.heading, preview }
@@ -346,6 +344,8 @@ export function UpdateTargetDialog({
             stoppedHalfway={reported.stoppedHalfway}
             groups={reported.groups}
           />
+        ) : report !== null ? (
+          writtenTo
         ) : band === null || band.rows.length === 0 ? null : (
           <SkillBand rows={band.rows} consentsOf={consentsOf} />
         )
@@ -358,8 +358,6 @@ export function UpdateTargetDialog({
             newInRelease={false}
             keepEdits={false}
           />
-        ) : report !== null ? (
-          writtenTo
         ) : preview === null || band === null ? null : (
           <Folds
             preview={preview}

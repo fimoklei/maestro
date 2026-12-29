@@ -261,10 +261,6 @@ Maestro couldn't confirm every skill reached v0.3.4
 
 Retry update
 
-## Retry update step
-
-Retry the update to run it again.
-
 ## Update again
 
 then select Update target again.

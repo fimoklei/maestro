@@ -1,19 +1,20 @@
 import type { BulkDeployReport, WriteReport } from "@maestro/core";
 import {
-  folderLines,
   folderReports,
+  folderRows,
+  type WrittenToRow,
   writtenToLine,
 } from "../deploy-state/written-to-copy";
-import type { FoldLine } from "../ui/fold-list";
 
-export function writtenToLines(input: {
+export function writtenToRows(input: {
   ran: BulkDeployReport;
   report: WriteReport;
   skipped: readonly string[];
+  statedElsewhere: ReadonlySet<string>;
   retry: boolean;
-}): FoldLine[] {
-  const { ran, retry } = input;
-  const stated = new Set([
+}): WrittenToRow[] {
+  const { ran, statedElsewhere, retry } = input;
+  const asked = new Set([
     ...ran.deployed.map((row) => row.name),
     ...ran.attention.map((row) => row.name),
     ...ran.failed.flatMap((line) => line.names),
@@ -21,9 +22,11 @@ export function writtenToLines(input: {
   ]);
   const folders = folderReports(input.report.places).map((folder) => ({
     ...folder,
-    skills: folder.skills.filter((skill) => stated.has(skill.name)),
+    skills: folder.skills.filter((skill) => asked.has(skill.name)),
   }));
-  return folderLines(folders, (folder) => writtenToLine(folder, retry));
+  return folderRows(folders, (folder) =>
+    writtenToLine(folder, { statedElsewhere, retry }),
+  );
 }
 
 export function landedByRetry(

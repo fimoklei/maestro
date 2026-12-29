@@ -1,9 +1,9 @@
 import { useId } from "react";
-import { WRITTEN_TO } from "../deploy-state/written-to-copy";
+import { WrittenTo } from "../deploy-state/written-to";
+import type { WrittenToRow } from "../deploy-state/written-to-copy";
 import { ACTIONS } from "../ui/busy-copy";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
-import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
 import type { NoticeContent } from "../ui/notice";
 import type { Copy } from "../ui/phrase";
@@ -61,7 +61,7 @@ export function BulkDeployDialog({
   report: {
     heading: string;
     /** The Global folders the run wrote; null for a repository. */
-    writtenTo: readonly FoldLine[] | null;
+    writtenTo: readonly WrittenToRow[] | null;
     /** Why the run wrote nothing, above the folders; null when it ran. */
     notice: NoticeContent | null;
     groups: ReportGroup[];
@@ -130,7 +130,7 @@ export function BulkDeployDialog({
             bar={report.notice}
             lead={
               report.writtenTo === null ? null : (
-                <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
+                <WrittenTo rows={report.writtenTo} />
               )
             }
             groups={report.groups}
