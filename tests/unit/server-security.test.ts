@@ -52,6 +52,17 @@ describe("write-route Origin/Host guard", () => {
     expect(res.status).toBe(403);
   });
 
+  it("rejects a write to a foreign Host from an allowlisted Origin", async () => {
+    const res = await post({
+      "content-type": "application/json",
+      host: "evil.example.com",
+      origin: LOCAL_ORIGIN,
+    });
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: "forbidden-host" });
+  });
+
   it("rejects a write that is not application/json", async () => {
     const res = await post({
       "content-type": "text/plain",
