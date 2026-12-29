@@ -15,8 +15,12 @@ describe("DialogTable", () => {
           { name: "Author", width: 18 },
         ]}
         rows={[
-          { key: "research", cells: ["research", "Addition", "Grace"] },
-          { key: "tdd", cells: ["tdd", "Edit", "Ada"] },
+          {
+            key: "research",
+            cells: ["research", "Addition", "Grace"],
+            problem: null,
+          },
+          { key: "tdd", cells: ["tdd", "Edit", "Ada"], problem: null },
         ]}
       />,
     );
@@ -50,6 +54,42 @@ describe("DialogTable", () => {
         .map((cell) => cell.textContent),
     ).toEqual(["research", "Addition", "Grace"]);
     expect(second).toHaveTextContent(/^tddEditAda$/);
+  });
+
+  it("states a row's problem under it across every column, and announces nothing", () => {
+    render(
+      <DialogTable
+        label="Pending release"
+        heading={null}
+        placement="panel"
+        columns={[
+          { name: "Skill", width: null },
+          { name: "Change", width: 24 },
+        ]}
+        rows={[
+          {
+            key: "tdd",
+            cells: ["tdd", "Edit"],
+            problem: {
+              tone: "attention",
+              label: "Check the skill",
+              message: "The description is empty.",
+            },
+          },
+          { key: "zoom", cells: ["zoom", "Edit"], problem: null },
+        ]}
+      />,
+    );
+
+    const [, , under, next] = screen.getAllByRole("row");
+    const cell = within(under as HTMLElement).getByRole("cell");
+    expect(cell).toHaveTextContent(
+      /^⚠Check the skillThe description is empty\.$/,
+    );
+    expect(cell).toHaveAttribute("colspan", "2");
+    expect(next).toHaveTextContent(/^zoomEdit$/);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps a text cell on one line with its full text on hover", () => {

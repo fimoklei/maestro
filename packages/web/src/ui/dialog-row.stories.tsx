@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
 import { DIALOG_LIST, DialogRow } from "./dialog-row";
+import { machine, phrase } from "./phrase";
+
+const LONG_FOLDER = machine(
+  "/Users/developer/Projects/acme/platform-services/.claude/skills/workflow-commit",
+);
 
 const meta = {
   title: "Shell/DialogRow",
@@ -16,6 +22,7 @@ const meta = {
     lead: null,
     name: "tdd",
     trailing: null,
+    problem: null,
     under: null,
     consent: [],
     tone: "neutral",
@@ -55,6 +62,41 @@ export const WithConsent: Story = {
   },
 };
 
+export const FailedProblem: Story = {
+  args: {
+    name: "workflow-commit",
+    problem: {
+      tone: "failed",
+      label: "Skill folder in the way",
+      message: phrase`Rename or move ${LONG_FOLDER}, then deploy again.`,
+      detail: "A hand-made skill folder already uses this name.",
+    },
+  },
+};
+
+export const AttentionProblem: Story = {
+  args: {
+    name: "workflow-commit",
+    problem: {
+      tone: "attention",
+      label: "Local edits",
+      message: phrase`Import the edits in ${LONG_FOLDER} first.`,
+      detail: "Deploying would overwrite them.",
+    },
+  },
+};
+
+export const ProblemWithAction: Story = {
+  args: {
+    ...FailedProblem.args,
+    trailing: (
+      <Button variant="quiet" size="sm" className="shrink-0" onClick={() => {}}>
+        Deploy workflow-commit again
+      </Button>
+    ),
+  },
+};
+
 export const Groups: Story = {
   render: () => (
     <>
@@ -74,6 +116,7 @@ export const Groups: Story = {
               lead={null}
               name={name}
               trailing={null}
+              problem={null}
               under={null}
               consent={[]}
               tone="neutral"
@@ -95,6 +138,7 @@ export const Groups: Story = {
             lead={null}
             name="wayfinder"
             trailing={null}
+            problem={null}
             under={null}
             consent={[]}
             tone="neutral"
@@ -122,6 +166,7 @@ export const ReportGroups: Story = {
             lead={null}
             name="commit-message"
             trailing={null}
+            problem={null}
             under={null}
             consent={[]}
             tone="neutral"
@@ -151,6 +196,7 @@ export const ReportGroups: Story = {
                   Pull request #214
                 </span>
               }
+              problem={null}
               under={null}
               consent={[]}
               tone="neutral"

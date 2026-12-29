@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { deployAttentionNotice } from "../deploy-state/notice-copy";
+import {
+  deployAttentionNotice,
+  deployNoticeFor,
+} from "../deploy-state/notice-copy";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { bulkDeployDescription } from "./skills-copy";
@@ -108,6 +111,66 @@ export const DidNotRun: Story = {
   },
 };
 
+const NO_GITHUB_ACCESS = {
+  tone: "failed" as const,
+  ...deployNoticeFor(
+    { error: "auth-required", names: ["research", "code-review"] },
+    null,
+  ),
+};
+
+const FOLDER_IN_THE_WAY = {
+  tone: "failed" as const,
+  ...deployNoticeFor(
+    {
+      error: "hand-made-skill-folder",
+      names: ["research", "code-review"],
+      handMade: ["/Users/m/Projects/maestro/.claude/skills/wayfinder"],
+    },
+    null,
+  ),
+};
+
+const failedReport = (
+  heading: string,
+  rows: { name: string; problem: typeof NO_GITHUB_ACCESS }[],
+) => ({
+  heading,
+  writtenTo: null,
+  notice: null,
+  stoppedHalfway: false,
+  action: null,
+  groups: [
+    { tone: "failed" as const, label: "Failed", landed: false, rows },
+    {
+      tone: "neutral" as const,
+      label: "Already up to date",
+      landed: false,
+      rows: [{ name: "wayfinder" }],
+    },
+  ],
+});
+
+export const OneCauseStoppedEverySkill: Story = {
+  args: {
+    count: 3,
+    report: failedReport("Deployed 0 of 2 skills to maestro", [
+      { name: "research", problem: FOLDER_IN_THE_WAY },
+      { name: "code-review", problem: FOLDER_IN_THE_WAY },
+    ]),
+  },
+};
+
+export const TwoCausesAndNothingDeployed: Story = {
+  args: {
+    count: 3,
+    report: failedReport("Deployed 0 of 2 skills to maestro", [
+      { name: "research", problem: NO_GITHUB_ACCESS },
+      { name: "code-review", problem: FOLDER_IN_THE_WAY },
+    ]),
+  },
+};
+
 export const PartialReport: Story = {
   args: {
     report: {
@@ -115,11 +178,13 @@ export const PartialReport: Story = {
         "Deployed to maestro · 2 failed · 1 attention · 2 deployed · 1 skipped",
       writtenTo: null,
       notice: null,
+      stoppedHalfway: false,
       action: null,
       groups: [
         {
           tone: "good",
           label: "Deployed",
+          landed: true,
           rows: [
             { name: "grilling", detail: "v1.4.0" },
             { name: "prototype", detail: "v1.4.0" },
@@ -128,15 +193,18 @@ export const PartialReport: Story = {
         {
           tone: "neutral",
           label: "Already up to date",
+          landed: false,
           rows: [{ name: "wayfinder" }],
         },
         {
           tone: "attention",
           label: "Attention",
+          landed: false,
           rows: [
             {
               name: "tdd",
-              notice: {
+              problem: {
+                tone: "attention",
                 label: "Local edits",
                 message:
                   "Deploy this skill again to replace the local edits with the latest release.",
@@ -148,17 +216,10 @@ export const PartialReport: Story = {
         {
           tone: "failed",
           label: "Failed",
+          landed: false,
           rows: [
-            {
-              name: "research, code-review",
-              count: 2,
-              notice: {
-                label: "No GitHub access",
-                message:
-                  "Nothing was deployed. Set up GitHub access in git, then deploy again.",
-                detail: "GitHub refused the download.",
-              },
-            },
+            { name: "research", problem: NO_GITHUB_ACCESS },
+            { name: "code-review", problem: NO_GITHUB_ACCESS },
           ],
         },
       ],
@@ -173,23 +234,28 @@ export const AttentionEditsInTheHarness: Story = {
       heading: "Deployed 0 of 1 skill to maestro",
       writtenTo: null,
       notice: null,
+      stoppedHalfway: false,
       action: null,
       groups: [
         {
           tone: "attention",
           label: "Attention",
+          landed: false,
           rows: [
             {
               name: "tdd",
-              notice: deployAttentionNotice(
-                {
-                  name: "tdd",
-                  error: "deployed-diverged-from-lock",
-                  forceable: true,
-                  copyReceipt: "c".repeat(64),
-                },
-                SKILL_MARKS["edits-in-harness"],
-              ),
+              problem: {
+                tone: "attention",
+                ...deployAttentionNotice(
+                  {
+                    name: "tdd",
+                    error: "deployed-diverged-from-lock",
+                    forceable: true,
+                    copyReceipt: "c".repeat(64),
+                  },
+                  SKILL_MARKS["edits-in-harness"],
+                ),
+              },
               action: { label: "Deploy tdd again", onClick: () => {} },
             },
           ],
@@ -224,11 +290,13 @@ export const GlobalReport: Story = {
         },
       ],
       notice: null,
+      stoppedHalfway: false,
       action: null,
       groups: [
         {
           tone: "good",
           label: "Deployed",
+          landed: true,
           rows: [
             { name: "code-review", detail: "v2.0.0" },
             { name: "commit-message", detail: "v2.0.0" },
@@ -263,11 +331,13 @@ export const GlobalReportFolderShort: Story = {
         },
       ],
       notice: null,
+      stoppedHalfway: true,
       action: { label: "Retry deploy", onRun: () => {} },
       groups: [
         {
           tone: "good",
           label: "Deployed",
+          landed: true,
           rows: [{ name: "code-review", detail: "v2.0.0" }],
         },
       ],
@@ -309,8 +379,16 @@ export const GlobalReportHeldByLocalEdits: Story = {
           step: null,
         },
       ],
+      stoppedHalfway: false,
       action: { label: "Deploy again", onRun: () => {} },
-      groups: [],
+      groups: [
+        {
+          tone: "attention",
+          label: "Attention",
+          landed: false,
+          rows: [{ name: "code-review" }, { name: "commit-message" }],
+        },
+      ],
     },
   },
 };

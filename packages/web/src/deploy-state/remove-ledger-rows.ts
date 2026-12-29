@@ -133,6 +133,7 @@ export function removeOutcomeReport(
     groups: OUTCOME_GROUPS.map(({ state, tone, label }) => ({
       tone,
       label,
+      landed: state === "removed",
       rows: ordered
         .filter((entry) => entry.state === state)
         .map((entry) => ({ name: entry.name })),

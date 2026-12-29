@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { cn } from "./cn";
 import { DialogGroupHeading } from "./dialog-group-heading";
+import { Notice, type Problem, problemNotice } from "./notice";
 
 type DialogTableColumn = {
   name: string;
@@ -10,6 +11,7 @@ type DialogTableColumn = {
 type DialogTableRow = {
   key: string;
   cells: readonly ReactNode[];
+  problem: Problem | null;
 };
 
 const EDGE = "first:pl-dialog last:pr-dialog";
@@ -75,32 +77,48 @@ export function DialogTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr
-              key={row.key}
-              className={cn(
-                "h-dialog-row",
-                index < rows.length - 1 && "border-divider border-b",
-              )}
-            >
-              {row.cells.map((cell, column) => (
-                <td
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a cell is its column
-                  key={column}
-                  title={typeof cell === "string" ? cell : undefined}
+          {rows.map((row, index) => {
+            const divider =
+              index < rows.length - 1 && "border-divider border-b";
+            return (
+              <Fragment key={row.key}>
+                <tr
                   className={cn(
-                    "truncate px-inline py-tight align-middle",
-                    EDGE,
-                    column === 0
-                      ? "font-medium text-gray-12 text-row"
-                      : "text-gray-11 text-meta",
+                    "h-dialog-row",
+                    row.problem === null && divider,
                   )}
                 >
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
+                  {row.cells.map((cell, column) => (
+                    <td
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a cell is its column
+                      key={column}
+                      title={typeof cell === "string" ? cell : undefined}
+                      className={cn(
+                        "truncate px-inline py-tight align-middle",
+                        EDGE,
+                        column === 0
+                          ? "font-medium text-gray-12 text-row"
+                          : "text-gray-11 text-meta",
+                      )}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+                {row.problem === null ? null : (
+                  <tr className={cn(divider)}>
+                    <td colSpan={columns.length} className="px-dialog pb-cell">
+                      <Notice
+                        trigger="silent"
+                        variant="inline"
+                        notice={problemNotice(row.problem)}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

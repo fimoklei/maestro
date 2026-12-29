@@ -345,7 +345,13 @@ describe("Global deploy Report: Written to", () => {
       within(dialog).getByRole("button", { name: "Retry deploy" }),
     );
 
-    expect(await within(dialog).findByRole("alert")).toBeVisible();
+    const bar = await within(dialog).findByRole("alert");
+    expect(bar).toBeVisible();
+    expect(
+      within(dialog)
+        .getByRole("region", { name: "Deployed · 1" })
+        .compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       within(dialog).getByRole("button", { name: "Retry deploy" }),
     ).toBeVisible();

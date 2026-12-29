@@ -5,8 +5,14 @@ import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
 import { DialogRow } from "./dialog-row";
 import { Icon } from "./icon";
-import type { NoticeCopy } from "./notice";
-import type { Copy } from "./phrase";
+import {
+  Notice,
+  type NoticeContent,
+  type NoticeCopy,
+  type Problem,
+  problemNotice,
+} from "./notice";
+import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
@@ -14,7 +20,7 @@ import { StepRunList } from "./step-run-list";
 
 type ReportTone = Exclude<StatusFamily, "unknown">;
 
-type ReportRow = {
+type ReportItem = {
   name: string;
   /** What the change does, as the Harness's Change column states it, such as `Addition`. */
   change?: string;
@@ -22,6 +28,20 @@ type ReportRow = {
   pullRequest?: PullRequestRef;
   /** A GitHub page this row's reader opens next, such as a compare page. */
   compare?: { label: string; url: string };
+  /** This row's own way out, where the reader has one. */
+  action?: ReportRowAction;
+};
+
+type ProblemRow = ReportItem & {
+  problem: Problem;
+  detail?: never;
+  notice?: never;
+  count?: never;
+  step?: never;
+};
+
+type PlainRow = ReportItem & {
+  problem?: never;
   /** Why this row reads the way it does, in one or two short sentences. */
   detail?: Copy | ReactElement;
   /** A refusal or failure, stated as the same notice a single action shows. */
@@ -29,9 +49,9 @@ type ReportRow = {
   /** How many primitives the row stands for, where one reason hit several. */
   count?: number;
   step?: string;
-  /** This row's own way out, where the reader has one. */
-  action?: ReportRowAction;
 };
+
+type ReportRow = ProblemRow | PlainRow;
 
 export type ReportRowAction = {
   label: string;
@@ -45,6 +65,7 @@ export type ReportGroup = {
   label: string;
   /** One sentence for the whole group, such as its next step, after its rows. */
   note?: string;
+  landed: boolean;
   rows: readonly ReportRow[];
 };
 
@@ -58,39 +79,135 @@ const UNDER: Record<ReportTone, boolean> = {
   good: false,
 };
 
+type Form = {
+  bar: NoticeContent | null;
+  groups: readonly { group: ReportGroup; rows: readonly DrawnRow[] }[];
+};
+
+type DrawnRow = { row: ReportRow; names: readonly string[] };
+
+function reportForm(input: {
+  bar: NoticeContent | null;
+  groups: readonly ReportGroup[];
+  stoppedHalfway: boolean;
+}): Form {
+  const { bar, groups, stoppedHalfway } = input;
+  const cause = bar === null && !stoppedHalfway ? onlyCause(groups) : null;
+  return {
+    bar: cause === null ? bar : problemNotice(cause),
+    groups: groups.map((group) => ({
+      group,
+      rows: cause === null ? mergedRows(group.rows) : namesOnly(group.rows),
+    })),
+  };
+}
+
+function onlyCause(groups: readonly ReportGroup[]): Problem | null {
+  if (groups.some((group) => group.landed && group.rows.length > 0)) {
+    return null;
+  }
+  const tried = groups
+    .filter((group) => UNDER[group.tone])
+    .flatMap((group) => group.rows);
+  const cause = tried[0]?.problem;
+  return cause !== undefined &&
+    tried.every((row) => !hasOwnWayOut(row) && sameProblem(row.problem, cause))
+    ? cause
+    : null;
+}
+
+const hasOwnWayOut = (row: ReportRow): boolean =>
+  row.action !== undefined ||
+  row.compare !== undefined ||
+  row.pullRequest !== undefined;
+
+const wordsOf = ({ tone, label, message, detail, wholeRun }: Problem) =>
+  JSON.stringify([
+    tone,
+    label,
+    plainText(message),
+    detail === undefined ? null : plainText(detail),
+    wholeRun ?? null,
+  ]);
+
+const sameProblem = (one: Problem | undefined, other: Problem): boolean =>
+  one !== undefined && wordsOf(one) === wordsOf(other);
+
+const drawnAsIs = (row: ReportRow): DrawnRow => ({ row, names: [row.name] });
+
+const namesOnly = (rows: readonly ReportRow[]): DrawnRow[] =>
+  rows.map((row) =>
+    drawnAsIs(row.problem === undefined ? row : { name: row.name }),
+  );
+
+function mergedRows(rows: readonly ReportRow[]): DrawnRow[] {
+  const merged = new Map<string, DrawnRow>();
+  rows.forEach((row, index) => {
+    const mergeable = row.problem !== undefined && !hasOwnWayOut(row);
+    const key = mergeable ? wordsOf(row.problem) : String(index);
+    const same = merged.get(key);
+    merged.set(
+      key,
+      same === undefined || row.problem === undefined
+        ? drawnAsIs(row)
+        : {
+            row: { name: same.row.name, problem: row.problem },
+            names: [...same.names, row.name],
+          },
+    );
+  });
+  return [...merged.values()];
+}
+
 export function Report({
+  bar,
   lead,
   groups,
+  stoppedHalfway,
 }: {
+  bar: NoticeContent | null;
   lead: ReactNode;
   groups: readonly ReportGroup[];
+  stoppedHalfway: boolean;
 }) {
+  const form = reportForm({ bar, groups, stoppedHalfway });
   const drawn = ORDER.flatMap((tone) =>
-    groups.filter((group) => group.tone === tone && group.rows.length > 0),
+    form.groups.filter(
+      ({ group, rows }) => group.tone === tone && rows.length > 0,
+    ),
   );
 
   return (
     <div className="flex min-w-0 flex-col">
-      {lead === null ? null : (
+      {form.bar === null && lead === null ? null : (
         <div className="flex min-w-0 flex-col gap-cell px-dialog pt-cell">
+          {form.bar === null ? null : (
+            <Notice trigger="user-action" notice={form.bar} />
+          )}
           {lead}
         </div>
       )}
-      {drawn.map((group) => (
-        <Group key={group.label} group={group} />
+      {drawn.map(({ group, rows }) => (
+        <Group key={group.label} group={group} rows={rows} />
       ))}
     </div>
   );
 }
 
-function Group({ group }: { group: ReportGroup }) {
+function Group({
+  group,
+  rows,
+}: {
+  group: ReportGroup;
+  rows: readonly DrawnRow[];
+}) {
   const count = group.rows.reduce((total, row) => total + (row.count ?? 1), 0);
   const under = UNDER[group.tone];
-  const renderRow = (row: ReportRow) => (
+  const renderRow = ({ row, names }: DrawnRow) => (
     <DialogRow
-      key={row.name}
+      key={names.join()}
       lead={null}
-      name={row.name}
+      name={names.join(", ")}
       trailing={
         <>
           {under || row.detail === undefined ? null : (
@@ -111,6 +228,7 @@ function Group({ group }: { group: ReportGroup }) {
           <RowAction action={row.action} />
         </>
       }
+      problem={row.problem ?? null}
       under={under ? <Reason row={row} /> : null}
       consent={[]}
       tone="neutral"
@@ -129,7 +247,11 @@ function Group({ group }: { group: ReportGroup }) {
         note={null}
         fold={null}
       />
-      <StepRunList rows={group.rows} tone="neutral" renderRow={renderRow} />
+      <StepRunList
+        rows={rows.map((drawn) => ({ ...drawn, step: drawn.row.step }))}
+        tone="neutral"
+        renderRow={renderRow}
+      />
       {group.note === undefined ? null : (
         <p className="m-0 px-dialog py-inline font-ui text-gray-11 text-meta">
           {group.note}

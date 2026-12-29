@@ -206,29 +206,25 @@ export function BulkDeployRun({
           .map((primitive) => primitive.copy),
       ),
     );
+  const forced = forceDeploy.variables ? [forceDeploy.variables.name] : [];
   // The Report states the reinstall: its row moves to Deployed.
   const forceWrite = useWriteAction(forceDeploy, {
     screen,
     action: "deploy",
     subject: () => null,
     failure: (error) => ({
-      ...deployNotice(
-        error,
-        markOf(forceDeploy.variables ? [forceDeploy.variables.name] : []),
-      ),
+      ...deployNotice(error, markOf(forced), forced),
       level: "error" as const,
     }),
   });
+  const heldAgain = again.variables?.held.map((row) => row.name) ?? [];
   // The Report states the run again: held rows move to Deployed.
   const againWrite = useWriteAction(again, {
     screen,
     action: "deploy",
     subject: () => null,
     failure: (error) => ({
-      ...deployNotice(
-        error,
-        markOf(again.variables?.held.map((row) => row.name) ?? []),
-      ),
+      ...deployNotice(error, markOf(heldAgain), heldAgain),
       level: "error" as const,
     }),
   });
@@ -343,6 +339,7 @@ export function BulkDeployRun({
               heading: view.heading,
               writtenTo: view.writtenTo,
               notice: view.hold?.notice ?? null,
+              stoppedHalfway: view.stoppedHalfway,
               action:
                 view.hold !== null
                   ? {
@@ -464,36 +461,43 @@ function bulkDeployReportGroups(input: {
     {
       tone: "failed",
       label: "Failed",
-      rows: view.failed.map((line) => ({
-        name: line.names.join(", "),
-        count: line.names.length,
-        notice: deployNoticeFor(
-          line.error,
-          line.linked,
-          line.handMade,
-          markOf(line.names),
-        ),
-      })),
+      landed: false,
+      rows: view.failed.flatMap((line) => {
+        const problem = {
+          tone: "failed" as const,
+          ...deployNoticeFor(line, markOf(line.names)),
+        };
+        return line.names.map((name) => ({ name, problem }));
+      }),
     },
     {
       tone: "attention",
       label: "Attention",
-      rows: view.attention.map((row) => ({
-        name: row.name,
-        notice: deployAttentionNotice(row, markOf([row.name])),
-        action: row.forceable
-          ? deployAgain(row.name, row.copyReceipt, force)
-          : recoveryAction(row, onUpdate),
-      })),
+      landed: false,
+      rows:
+        view.hold !== null
+          ? view.hold.names.map((name) => ({ name }))
+          : view.attention.map((row) => ({
+              name: row.name,
+              problem: {
+                tone: "attention" as const,
+                ...deployAttentionNotice(row, markOf([row.name])),
+              },
+              action: row.forceable
+                ? deployAgain(row.name, row.copyReceipt, force)
+                : recoveryAction(row, onUpdate),
+            })),
     },
     {
       tone: "neutral",
       label: "Already up to date",
+      landed: false,
       rows: view.skipped.map((name) => ({ name })),
     },
     {
       tone: "good",
       label: "Deployed",
+      landed: true,
       rows: view.deployed.map((row) => ({
         name: row.name,
         detail: row.version,

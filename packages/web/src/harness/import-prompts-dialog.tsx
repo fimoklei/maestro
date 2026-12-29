@@ -113,12 +113,15 @@ export function ImportPromptsDialog({
           ) : null
         ) : (
           <Report
+            bar={null}
             lead={null}
+            stoppedHalfway={false}
             groups={[
               ...report.unsavedCategories,
               {
                 tone: "failed",
                 label: NOT_IMPORTED,
+                landed: false,
                 rows: report.outcomes.flatMap((outcome) =>
                   outcome.imported
                     ? []
@@ -133,6 +136,7 @@ export function ImportPromptsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
+                landed: true,
                 rows: report.outcomes.flatMap((outcome) =>
                   outcome.imported
                     ? [

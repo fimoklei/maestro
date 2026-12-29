@@ -120,6 +120,7 @@ function SkillBand({
               busy={false}
             />
           }
+          problem={null}
           under={null}
           consent={consentsOf(row.name)}
           tone="neutral"
@@ -154,16 +155,19 @@ function landedGroups(
     {
       tone: "neutral",
       label: ACTIONS.deploy.done,
+      landed: true,
       rows: rows(preview.addedByThisDeploy.map((row) => row.name)),
     },
     {
       tone: "neutral",
       label: CHANGED,
+      landed: true,
       rows: rows(preview.changed.map((row) => row.name)),
     },
     {
       tone: "neutral",
       label: REMOVED_BY_THIS_RELEASE,
+      landed: true,
       rows: rows(preview.removed),
     },
   ];
@@ -383,7 +387,12 @@ export function UpdateTargetDialog({
       fieldsChanged={consented.length > 0}
       band={
         reported !== null ? (
-          <Report lead={writtenTo} groups={reported.groups} />
+          <Report
+            bar={null}
+            lead={writtenTo}
+            stoppedHalfway={false}
+            groups={reported.groups}
+          />
         ) : band === null || band.rows.length === 0 ? null : (
           <SkillBand rows={band.rows} consentsOf={consentsOf} />
         )

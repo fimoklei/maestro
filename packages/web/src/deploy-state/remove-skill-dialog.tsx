@@ -190,7 +190,16 @@ export function RemoveSkillDialog({
       failure={failure}
       fieldsChanged={false}
       band={
-        report === null ? band : <Report lead={null} groups={report.groups} />
+        report === null ? (
+          band
+        ) : (
+          <Report
+            bar={null}
+            lead={null}
+            stoppedHalfway={false}
+            groups={report.groups}
+          />
+        )
       }
       below={below}
       onClose={onCancel}

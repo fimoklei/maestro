@@ -177,9 +177,14 @@ describe("Global deploy Report: held by local edits", () => {
         "Select Deploy again to replace those edits with the latest release and deploy both skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
-    expect(within(dialog).queryAllByRole("heading", { level: 3 })).toHaveLength(
-      0,
-    );
+    const heldSkills = within(dialog).getByRole("region", {
+      name: "Attention · 2",
+    });
+    expect(
+      within(heldSkills)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["code-review", "commit-message"]);
     expect(
       within(dialog).getAllByRole("button", { name: /again/ }),
     ).toHaveLength(1);

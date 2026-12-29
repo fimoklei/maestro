@@ -192,11 +192,14 @@ export function ImportLocalEditsDialog({
       band={
         outcomes !== null ? (
           <Report
+            bar={null}
             lead={null}
+            stoppedHalfway={false}
             groups={[
               {
                 tone: "failed",
                 label: NOT_IMPORTED,
+                landed: false,
                 rows: outcomes.flatMap((row) =>
                   row.refusal === null
                     ? []
@@ -211,6 +214,7 @@ export function ImportLocalEditsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
+                landed: true,
                 rows: landed.map((row) => ({ name: row.name })),
               },
             ]}

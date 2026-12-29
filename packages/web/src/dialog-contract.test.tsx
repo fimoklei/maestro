@@ -888,6 +888,7 @@ const ON_DIALOG: Row[] = [
                   "Nothing was deployed, because commit-message has local edits.",
               },
               writtenTo: null,
+              stoppedHalfway: false,
               groups: [],
               action: { label: "Deploy again", onRun: vi.fn() },
             }}
@@ -1456,7 +1457,7 @@ describe("every dialog", () => {
     const showsNotice = (file: string) =>
       USES_CONFIRMATION.test(textOf(file))
         ? !/loadNotice=\{null\}/.test(textOf(file))
-        : /<Notice\b/.test(textOf(file));
+        : /<Notice\b|\bbar=\{(?!null\})/.test(textOf(file));
     const withNotice = ON_DIALOG.filter((row) => showsNotice(row.file)).map(
       (row) => row.file,
     );
@@ -1867,10 +1868,12 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
           heading: "Deployed 2 of 2 skills to Global",
           notice: null,
           writtenTo: null,
+          stoppedHalfway: false,
           groups: [
             {
               tone: "good",
               label: "Deployed",
+              landed: true,
               rows: [{ name: "tdd" }, { name: "lint" }],
             },
           ],

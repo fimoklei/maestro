@@ -77,6 +77,78 @@ describe("GroupedList as a checklist", () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
+  it("states a refused row's problem under its name and describes the box with it", async () => {
+    const { onToggle } = checklist({
+      groups: [
+        {
+          tone: "failed",
+          legend: "Can't be imported · 1",
+          rows: [
+            {
+              key: "brief",
+              name: "brief",
+              problem: {
+                tone: "failed",
+                label: "Copies differ",
+                message: "Make the copies the same.",
+                detail: "Claude Code and Codex contain different versions.",
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^brief✕Copies differMake the copies the same\.Claude Code and Codex contain different versions\.$/,
+    );
+    const box = screen.getByRole("checkbox", { name: "brief" });
+    expect(box).toHaveAccessibleDescription(
+      "Copies differ Make the copies the same. Claude Code and Codex contain different versions.",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    box.focus();
+    expect(box).toHaveFocus();
+    await userEvent.click(box);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("states a refused category under a row that can still run, after its cost", async () => {
+    const { onToggle } = checklist({
+      groups: [
+        {
+          tone: "attention",
+          legend: "Already in the Harness · 1",
+          rows: [
+            {
+              key: "review",
+              name: "review",
+              sentence: "Replaces the one in the Harness",
+              control: <button type="button">Set category for review</button>,
+              problem: {
+                tone: "failed",
+                label: "Category not added",
+                message: "Add it again.",
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^reviewReplaces the one in the HarnessSet category for review✕Category not addedAdd it again\.$/,
+    );
+    const box = screen.getByRole("checkbox", { name: "review" });
+    expect(box).toHaveAccessibleDescription(
+      "Replaces the one in the Harness Category not added Add it again.",
+    );
+    await userEvent.click(box);
+    expect(onToggle).toHaveBeenCalledWith("review");
+  });
+
   it("links a costly row's sentence to its box", () => {
     checklist();
 
@@ -343,6 +415,37 @@ describe("GroupedList read-only", () => {
     const [clean, costly] = screen.getAllByRole("listitem");
     expect(clean).toHaveTextContent(/^Claude Code$/);
     expect(costly).toHaveTextContent("⚠");
+  });
+
+  it("draws a problem's mark as the row's only one", () => {
+    render(
+      <GroupedList
+        groups={[
+          {
+            tone: "neutral",
+            legend: null,
+            rows: [
+              {
+                key: "codex",
+                name: "Codex",
+                tone: "attention",
+                problem: {
+                  tone: "attention",
+                  label: "Choose a copy",
+                  message: "Select the copy to import.",
+                },
+              },
+            ],
+          },
+        ]}
+        checklist={null}
+        live={null}
+      />,
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^Codex⚠Choose a copySelect the copy to import\.$/,
+    );
   });
 
   it("is heard as its rows arrive, in a region named apart from its siblings", () => {

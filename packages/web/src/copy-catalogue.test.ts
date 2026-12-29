@@ -72,6 +72,28 @@ This publishes tdd as v2.0.0.
 `);
   });
 
+  it("lists a notice's sentence about the whole run apart from its body", () => {
+    expect(
+      copyCatalogue("dialog-copy.ts", [
+        [
+          "Refused",
+          {
+            label: "Linked skill folder",
+            wholeRun: "Nothing was packed.",
+            message: "Copy them first.",
+          },
+        ],
+      ]),
+    ).toBe(`# dialog-copy.ts
+
+## Refused
+
+- Heading: Linked skill folder
+- Whole run: Nothing was packed.
+- Body: Copy them first.
+`);
+  });
+
   it("writes paragraphs shown together as separate paragraphs", () => {
     expect(
       copyCatalogue("dialog-copy.ts", [

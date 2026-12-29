@@ -30,6 +30,13 @@ export type NoticeCopy = {
   message: Copy;
   /** Why this happened, or the alternative recovery; never a second problem. */
   detail?: Copy;
+  wholeRun?: string;
+};
+
+export type Problem = NoticeCopy & {
+  tone: Extract<StatusFamily, "failed" | "attention">;
+  items?: never;
+  action?: never;
 };
 
 type NoticeBase = NoticeCopy & {
@@ -42,6 +49,16 @@ export type NoticeContent = NoticeBase & {
   level: NoticeLevel;
   action?: NoticeAction;
 };
+
+const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
+  failed: "error",
+  attention: "warning",
+};
+
+export const problemNotice = ({ tone, ...copy }: Problem): NoticeContent => ({
+  level: PROBLEM_LEVELS[tone],
+  ...copy,
+});
 
 type NoticeBaseProps = {
   notice: NoticeContent | null;
@@ -65,6 +82,12 @@ export type NoticeProps = NoticeBaseProps &
         variant?: "block";
         /** Renders a close control; the caller clears the outcome it states. */
         onDismiss: () => void;
+      }
+    | {
+        trigger: "silent";
+        notice: NoticeContent;
+        variant?: "block" | "inline";
+        onDismiss?: never;
       }
   );
 
@@ -97,7 +120,7 @@ export function Notice({
     return <div id={id} aria-live="polite" className="sr-only" />;
   }
 
-  const { level, label, message, detail, items, action } = notice;
+  const { level, label, message, detail, wholeRun, items, action } = notice;
   const assertive =
     (level === "warning" || level === "error") && trigger === "user-action";
   const glyph = glyphs[level];
@@ -107,7 +130,7 @@ export function Notice({
     <div
       id={id}
       // The only place the "alert" role may be written (#465).
-      role={assertive ? "alert" : "status"}
+      role={trigger === "silent" ? undefined : assertive ? "alert" : "status"}
       className={
         variant === "inline"
           ? `flex gap-inline border-l pl-cell ${tokens.edge}`
@@ -127,9 +150,10 @@ export function Notice({
         <span className={`font-semibold font-ui text-meta ${tokens.ink}`}>
           {label}
         </span>
-        <span
-          className={`font-ui text-meta ${variant === "inline" ? "text-gray-11" : "text-gray-12"}`}
-        >
+        <span className="font-ui text-gray-12 text-meta">
+          {variant === "inline" || wholeRun === undefined
+            ? null
+            : `${wholeRun} `}
           <PhraseText copy={message} />
         </span>
         {items === undefined || items.length === 0 ? null : (

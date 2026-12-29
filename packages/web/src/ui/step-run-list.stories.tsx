@@ -15,6 +15,7 @@ const meta = {
         lead={null}
         name={row.name}
         trailing={<span className="text-gray-11 text-meta">{row.reason}</span>}
+        problem={null}
         under={null}
         consent={[]}
         tone="failed"

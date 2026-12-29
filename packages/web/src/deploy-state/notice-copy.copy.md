@@ -3,51 +3,60 @@
 ## Deploy · unsupported-primitive-type
 
 - Heading: Skills only
-- Body: Nothing was deployed. Maestro deploys skills only. Select a skill, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Maestro deploys skills only. Select a skill, then deploy again.
 - Detail: Hooks and MCP servers stay in the Harness.
 
 ## Deploy · invalid-name
 
 - Heading: Unusable skill name
-- Body: Nothing was deployed. Rename the skill in the Harness, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Rename the skill in the Harness, then deploy again.
 - Detail: A skill name uses lowercase letters, digits and single hyphens.
 
 ## Deploy · unknown-skill
 
 - Heading: Skill not in the Inventory
-- Body: Nothing was deployed. Select Re-read Skills, then select the skill again.
+- Whole run: Nothing was deployed.
+- Body: Select Re-read Skills, then select the skill again.
 
 ## Deploy · inventory-not-configured
 
 - Heading: No Harness connected
-- Body: Nothing was deployed. Select Change Harness location in Settings, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Select Change Harness location in Settings, then deploy again.
 
 ## Deploy · inventory-unreadable
 
 - Heading: Couldn't read the Inventory
-- Body: Nothing was deployed. Select Re-read Skills, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Select Re-read Skills, then deploy again.
 
 ## Deploy · repo-not-registered
 
 - Heading: Repository not registered
-- Body: Nothing was deployed. Select Register repository on the Repositories screen, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Select Register repository on the Repositories screen, then deploy again.
 
 ## Deploy · inventory-origin-unavailable
 
 - Heading: No GitHub origin
-- Body: Nothing was deployed. Point your clone's origin at its GitHub repository, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Point your clone's origin at its GitHub repository, then deploy again.
 - Detail: A deploy takes the skill from a GitHub tag, over https or ssh.
 
 ## Deploy · no-published-tag
 
 - Heading: Not in any release
-- Body: Nothing was deployed. Select Create a release on the Harness screen, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Select Create a release on the Harness screen, then deploy again.
 - Detail: A deploy takes the skill from a published tag.
 
 ## Deploy · local-diverged-from-tag
 
 - Heading: Harness copy unreleased
-- Body: Nothing was deployed. Select Create a release on the Harness screen, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Select Create a release on the Harness screen, then deploy again.
 - Detail: A deploy takes the latest release, not the Harness copy.
 
 ## Deploy · target-behind-release
@@ -69,24 +78,28 @@
 ## Deploy · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
-- Body: Nothing was deployed. Make the deployed copy readable, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Make the deployed copy readable, then deploy again.
 - Detail: Its permissions or its shape blocked the check.
 
 ## Deploy · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
-- Body: Nothing was deployed. Repair or delete apm.lock.yaml in the target, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Repair or delete apm.lock.yaml in the target, then deploy again.
 - Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Deploy · deploy-in-progress
 
 - Heading: Target busy
-- Body: Nothing was deployed. Wait for the running deploy on this target to finish, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Wait for the running deploy on this target to finish, then deploy again.
 
 ## Deploy · ref-unresolvable
 
 - Heading: Deployed version unknown
-- Body: Nothing was deployed. Leave one entry for the Harness in apm.lock.yaml, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Leave one entry for the Harness in apm.lock.yaml, then deploy again.
 - Detail: The target's record names more than one, or names no release.
 
 ## Deploy · not-at-target-release
@@ -97,25 +110,29 @@
 ## Deploy · target-pinned-per-skill
 
 - Heading: Pinned per skill
-- Body: Nothing was deployed. Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release.
+- Whole run: Nothing was deployed.
+- Body: Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release.
 - Detail: This target holds skills from separate deployments.
 
 ## Deploy · manifest-not-recognised
 
 - Heading: Manifest not recognised
-- Body: Nothing was deployed. Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.
 - Detail: Maestro edits that list only, and it found another shape.
 
 ## Deploy · manifest-legacy-entry
 
 - Heading: Per-skill dependencies in apm.yml
-- Body: Nothing was deployed. Delete each per-skill dependency on the Harness from apm.yml, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Delete each per-skill dependency on the Harness from apm.yml, then deploy again.
 - Detail: A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.
 
 ## Deploy · operation-unfinished
 
 - Heading: Unfinished operation
-- Body: Nothing was deployed. Open the target on the Deploy-state screen and finish the earlier change, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Open the target on the Deploy-state screen and finish the earlier change, then deploy again.
 - Detail: An earlier change on this target didn't finish.
 
 ## Deploy · deploy-incomplete
@@ -127,30 +144,34 @@
 ## Deploy · no-supported-tool
 
 - Heading: No supported tool
-- Body: Nothing was deployed. Install Claude Code or Codex, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Install Claude Code or Codex, then deploy again.
 - Detail: A global deploy puts skills into Claude Code or Codex.
 
 ## Deploy · auth-required
 
 - Heading: No GitHub access
-- Body: Nothing was deployed. Set up GitHub access in git, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Set up GitHub access in git, then deploy again.
 - Detail: GitHub refused the download.
 
 ## Deploy · destination-symlinked
 
 - Heading: Linked folder
-- Body: Nothing was written. One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then deploy again.
+- Whole run: Nothing was written.
+- Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then deploy again.
 
 ## Deploy · hand-made-skill-folder
 
 - Heading: Hand-made skill folder
-- Body: Nothing was deployed. Rename or move the folder that has the skill's name in your tools' skills folders, then deploy again.
-- Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was deployed.
+- Body: Rename or move the folder that has the skill's name in your tools' skills folders, then deploy again.
 
 ## Deploy · tag-check-timed-out
 
 - Heading: Release check timed out
-- Body: Nothing was deployed. Check your network connection, then deploy again.
+- Whole run: Nothing was deployed.
+- Body: Check your network connection, then deploy again.
 - Detail: The latest release didn't load within 1 minute.
 
 ## Deploy · deploy-timed-out
@@ -168,7 +189,8 @@
 ## Deploy · deploy-not-started
 
 - Heading: Deploy didn't start
-- Body: Nothing was deployed. Select Deploy skill on the Skills screen to try again.
+- Whole run: Nothing was deployed.
+- Body: Select Deploy skill on the Skills screen to try again.
 
 ## Deploy · no known code
 
@@ -530,62 +552,72 @@
 ## Retry deploy · repo-not-registered
 
 - Heading: Repository not registered
-- Body: Nothing was changed. Select Register repository on the Repositories screen, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Select Register repository on the Repositories screen, then select Retry deploy again.
 
 ## Retry deploy · destination-symlinked
 
 - Heading: Linked folder
-- Body: Nothing was changed. One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry deploy again.
 
 ## Retry deploy · hand-made-skill-folder
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry deploy again.
-- Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry deploy again.
 
 ## Retry deploy · nothing-to-retry
 
 - Heading: Change already finished
-- Body: Nothing was changed. The earlier change on this target already finished.
+- Whole run: Nothing was changed.
+- Body: The earlier change on this target already finished.
 
 ## Retry deploy · retry-in-progress
 
 - Heading: Target busy
-- Body: Nothing was changed. Wait for the running change to finish, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Wait for the running change to finish, then select Retry deploy again.
 
 ## Retry deploy · deployed-diverged-from-lock
 
 - Heading: Local edits
-- Body: Nothing was changed. Undo the local edits in the deployed files, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Undo the local edits in the deployed files, then select Retry deploy again.
 
 ## Retry deploy · deployed-unverifiable
 
 - Heading: Local edits unverifiable
-- Body: Nothing was changed. Delete the unverified copies in the target, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Delete the unverified copies in the target, then select Retry deploy again.
 - Detail: These copies predate content tracking, so any change in them is invisible.
 
 ## Retry deploy · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
-- Body: Nothing was changed. Make the deployed copy readable, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Make the deployed copy readable, then select Retry deploy again.
 - Detail: Its permissions or its shape blocked the check.
 
 ## Retry deploy · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
-- Body: Nothing was changed. Repair or delete apm.lock.yaml in the target, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Repair or delete apm.lock.yaml in the target, then select Retry deploy again.
 - Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry deploy · manifest-not-recognised
 
 - Heading: Manifest not recognised
-- Body: Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry deploy again.
 - Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry deploy · manifest-legacy-entry
 
 - Heading: Per-skill dependencies in apm.yml
-- Body: Nothing was changed. Delete each per-skill dependency on the Harness from apm.yml, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Delete each per-skill dependency on the Harness from apm.yml, then select Retry deploy again.
 - Detail: A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.
 
 ## Retry deploy · retry-incomplete
@@ -613,62 +645,73 @@
 ## Retry removal · repo-not-registered
 
 - Heading: Repository not registered
-- Body: Nothing was changed. Select Register repository on the Repositories screen, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Select Register repository on the Repositories screen, then select Retry removal again.
 
 ## Retry removal · destination-symlinked
 
 - Heading: Linked folder
-- Body: Nothing was changed. One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry removal again.
 
 ## Retry removal · hand-made-skill-folder
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry removal again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
 ## Retry removal · nothing-to-retry
 
 - Heading: Change already finished
-- Body: Nothing was changed. The earlier change on this target already finished.
+- Whole run: Nothing was changed.
+- Body: The earlier change on this target already finished.
 
 ## Retry removal · retry-in-progress
 
 - Heading: Target busy
-- Body: Nothing was changed. Wait for the running change to finish, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Wait for the running change to finish, then select Retry removal again.
 
 ## Retry removal · deployed-diverged-from-lock
 
 - Heading: Local edits
-- Body: Nothing was changed. Undo the local edits in the deployed files, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Undo the local edits in the deployed files, then select Retry removal again.
 
 ## Retry removal · deployed-unverifiable
 
 - Heading: Local edits unverifiable
-- Body: Nothing was changed. Delete the unverified copies in the target, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Delete the unverified copies in the target, then select Retry removal again.
 - Detail: These copies predate content tracking, so any change in them is invisible.
 
 ## Retry removal · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
-- Body: Nothing was changed. Make the deployed copy readable, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Make the deployed copy readable, then select Retry removal again.
 - Detail: Its permissions or its shape blocked the check.
 
 ## Retry removal · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
-- Body: Nothing was changed. Repair or delete apm.lock.yaml in the target, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Repair or delete apm.lock.yaml in the target, then select Retry removal again.
 - Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry removal · manifest-not-recognised
 
 - Heading: Manifest not recognised
-- Body: Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry removal again.
 - Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry removal · manifest-legacy-entry
 
 - Heading: Per-skill dependencies in apm.yml
-- Body: Nothing was changed. Delete each per-skill dependency on the Harness from apm.yml, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Delete each per-skill dependency on the Harness from apm.yml, then select Retry removal again.
 - Detail: A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.
 
 ## Retry removal · retry-incomplete
@@ -696,62 +739,73 @@
 ## Retry update · repo-not-registered
 
 - Heading: Repository not registered
-- Body: Nothing was changed. Select Register repository on the Repositories screen, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Select Register repository on the Repositories screen, then select Retry update again.
 
 ## Retry update · destination-symlinked
 
 - Heading: Linked folder
-- Body: Nothing was changed. One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry update again.
 
 ## Retry update · hand-made-skill-folder
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Retry update · nothing-to-retry
 
 - Heading: Change already finished
-- Body: Nothing was changed. The earlier change on this target already finished.
+- Whole run: Nothing was changed.
+- Body: The earlier change on this target already finished.
 
 ## Retry update · retry-in-progress
 
 - Heading: Target busy
-- Body: Nothing was changed. Wait for the running change to finish, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Wait for the running change to finish, then select Retry update again.
 
 ## Retry update · deployed-diverged-from-lock
 
 - Heading: Local edits
-- Body: Nothing was changed. Undo the local edits in the deployed files, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Undo the local edits in the deployed files, then select Retry update again.
 
 ## Retry update · deployed-unverifiable
 
 - Heading: Local edits unverifiable
-- Body: Nothing was changed. Delete the unverified copies in the target, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Delete the unverified copies in the target, then select Retry update again.
 - Detail: These copies predate content tracking, so any change in them is invisible.
 
 ## Retry update · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
-- Body: Nothing was changed. Make the deployed copy readable, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Make the deployed copy readable, then select Retry update again.
 - Detail: Its permissions or its shape blocked the check.
 
 ## Retry update · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
-- Body: Nothing was changed. Repair or delete apm.lock.yaml in the target, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Repair or delete apm.lock.yaml in the target, then select Retry update again.
 - Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry update · manifest-not-recognised
 
 - Heading: Manifest not recognised
-- Body: Nothing was changed. Leave one dependency on the Harness with a skills list in apm.yml, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry update again.
 - Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry update · manifest-legacy-entry
 
 - Heading: Per-skill dependencies in apm.yml
-- Body: Nothing was changed. Delete each per-skill dependency on the Harness from apm.yml, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Delete each per-skill dependency on the Harness from apm.yml, then select Retry update again.
 - Detail: A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.
 
 ## Retry update · retry-incomplete
@@ -779,26 +833,30 @@
 ## Deploy · linked tool-folder
 
 - Heading: Linked tool folder
-- Body: Nothing was written. Replace the link ~/.claude/skills with a real folder, then deploy again.
+- Whole run: Nothing was written.
+- Body: Replace the link ~/.claude/skills with a real folder, then deploy again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Deploy · linked skill-folder
 
 - Heading: Linked skill folder
-- Body: Nothing was written. Run rm ~/.claude/skills/tdd and then deploy again.
+- Whole run: Nothing was written.
+- Body: Run rm ~/.claude/skills/tdd and then deploy again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Deploy · hand-made skill folder named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was deployed. Rename or move the folder ~/.claude/skills/tdd, then deploy again.
-- Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was deployed.
+- Body: Rename or move the folder ~/.claude/skills/tdd, then deploy again.
+- Detail: This folder has the same name as the skill.
 
 ## Deploy · hand-made skill folders named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was deployed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then deploy again.
-- Detail: Maestro didn't create these folders, and they have the same names as skills this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was deployed.
+- Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then deploy again.
+- Detail: A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.
 
 ## Remove skill · linked tool-folder
 
@@ -875,73 +933,85 @@
 ## Retry deploy · linked tool-folder
 
 - Heading: Linked tool folder
-- Body: Nothing was changed. Replace the link ~/.claude/skills with a real folder, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Replace the link ~/.claude/skills with a real folder, then select Retry deploy again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Retry deploy · linked skill-folder
 
 - Heading: Linked skill folder
-- Body: Nothing was changed. Run rm ~/.claude/skills/tdd and then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Run rm ~/.claude/skills/tdd and then select Retry deploy again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Retry deploy · hand-made skill folder named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry deploy again.
-- Detail: Maestro didn't create this folder, and it has the same name as a skill this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry deploy again.
+- Detail: A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.
 
 ## Retry deploy · hand-made skill folders named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry deploy again.
-- Detail: Maestro didn't create these folders, and they have the same names as skills this deploy installs. Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry deploy again.
+- Detail: A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.
 
 ## Retry removal · linked tool-folder
 
 - Heading: Linked tool folder
-- Body: Nothing was changed. Replace the link ~/.claude/skills with a real folder, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Replace the link ~/.claude/skills with a real folder, then select Retry removal again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Retry removal · linked skill-folder
 
 - Heading: Linked skill folder
-- Body: Nothing was changed. Run rm ~/.claude/skills/tdd and then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Run rm ~/.claude/skills/tdd and then select Retry removal again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Retry removal · hand-made skill folder named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry removal again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
 ## Retry removal · hand-made skill folders named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry removal again.
 - Detail: Maestro didn't create these folders, and they have the same names as skills that stay on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
 ## Retry update · linked tool-folder
 
 - Heading: Linked tool folder
-- Body: Nothing was changed. Replace the link ~/.claude/skills with a real folder, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Replace the link ~/.claude/skills with a real folder, then select Retry update again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Retry update · linked skill-folder
 
 - Heading: Linked skill folder
-- Body: Nothing was changed. Run rm ~/.claude/skills/tdd and then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Run rm ~/.claude/skills/tdd and then select Retry update again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Retry update · hand-made skill folder named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folder ~/.claude/skills/tdd, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry update again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Retry update · hand-made skill folders named
 
 - Heading: Hand-made skill folder
-- Body: Nothing was changed. Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
 - Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Any surface · malformed request
@@ -982,17 +1052,20 @@
 ## Retry deploy · deployed-diverged-from-lock · Edits in your clone
 
 - Heading: Edits in your clone
-- Body: Nothing was changed. Undo the edits in the deployed files, then select Retry deploy again.
+- Whole run: Nothing was changed.
+- Body: Undo the edits in the deployed files, then select Retry deploy again.
 
 ## Retry removal · deployed-diverged-from-lock · Edits in your clone
 
 - Heading: Edits in your clone
-- Body: Nothing was changed. Undo the edits in the deployed files, then select Retry removal again.
+- Whole run: Nothing was changed.
+- Body: Undo the edits in the deployed files, then select Retry removal again.
 
 ## Retry update · deployed-diverged-from-lock · Edits in your clone
 
 - Heading: Edits in your clone
-- Body: Nothing was changed. Undo the edits in the deployed files, then select Retry update again.
+- Whole run: Nothing was changed.
+- Body: Undo the edits in the deployed files, then select Retry update again.
 
 ## Global update · no known code
 

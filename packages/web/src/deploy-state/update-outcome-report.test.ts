@@ -30,8 +30,8 @@ describe("update outcome report", () => {
     ).toStrictEqual({
       heading: "Updated to v0.3.4",
       groups: [
-        { tone: "failed", label: "Failed", rows: [] },
-        { tone: "attention", label: "Attention", rows: [] },
+        { tone: "failed", label: "Failed", landed: false, rows: [] },
+        { tone: "attention", label: "Attention", landed: false, rows: [] },
       ],
     });
   });
