@@ -149,12 +149,12 @@ export const WithTableBelow: Story = {
           {
             key: "research",
             cells: ["research", "Addition", "Grace"],
-            problem: null,
+            problems: [],
           },
           {
             key: "grilling",
             cells: ["grilling", "Deletion", "Linus"],
-            problem: null,
+            problems: [],
           },
         ]}
       />

@@ -46,7 +46,7 @@ import type { HarnessDialogPayloads } from "./harness-dialogs";
 import { proposalRow } from "./harness-route";
 import {
   harnessSummary,
-  inFlightNames,
+  inFlightItems,
   releaseCause,
   releaseEnabled,
   type StageSection,
@@ -491,7 +491,7 @@ export function HarnessView({
               <ReleaseDialog
                 origin={state.origin}
                 load={planLoad(plan)}
-                inFlight={inFlightNames(releaseRead)}
+                inFlight={inFlightItems(releaseRead)}
                 onClose={closePlan}
                 onPublish={handlePublish}
                 publishing={publishWrite.phase === "running"}

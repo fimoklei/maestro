@@ -356,7 +356,7 @@ export const GlobalReportHeldByLocalEdits: Story = {
         message:
           "Nothing was deployed, because commit-message has local edits.",
         items: [
-          "Select Deploy again to replace those edits with the latest release and deploy both skills.",
+          "Select Deploy again to replace those edits with the latest release and deploy these 2 skills.",
         ],
         detail:
           "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",

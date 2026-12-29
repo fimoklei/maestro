@@ -2,6 +2,7 @@ import type {
   DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
+  HarnessStageRow,
   ItemWithdrawalEffect,
   NameWithdrawalEffect,
   StructuralProblem,
@@ -58,6 +59,20 @@ export const inFlightNotice = (
         label: "Release uses older versions",
         message: phrase`These skills and prompts have newer changes that aren't merged: ${namedList(names)}.`,
       };
+
+const HAS_NEWER_CHANGE: Record<HarnessStageRow["type"], string> = {
+  skill: "This skill has a newer change that isn't merged.",
+  prompt: "This prompt has a newer change that isn't merged.",
+  categories: "The categories have a newer change that isn't merged.",
+};
+
+export const olderVersionProblem = (
+  type: HarnessStageRow["type"],
+): Problem => ({
+  tone: "attention",
+  label: "Release uses an older version",
+  message: HAS_NEWER_CHANGE[type],
+});
 
 export const PENDING_RELEASE_COLUMNS = {
   name: "Name",

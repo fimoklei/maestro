@@ -18,9 +18,9 @@ describe("DialogTable", () => {
           {
             key: "research",
             cells: ["research", "Addition", "Grace"],
-            problem: null,
+            problems: [],
           },
-          { key: "tdd", cells: ["tdd", "Edit", "Ada"], problem: null },
+          { key: "tdd", cells: ["tdd", "Edit", "Ada"], problems: [] },
         ]}
       />,
     );
@@ -56,7 +56,7 @@ describe("DialogTable", () => {
     expect(second).toHaveTextContent(/^tddEditAda$/);
   });
 
-  it("states a row's problem under it across every column, and announces nothing", () => {
+  it("states each of a row's problems under it across every column, and announces nothing", () => {
     render(
       <DialogTable
         label="Pending release"
@@ -70,13 +70,20 @@ describe("DialogTable", () => {
           {
             key: "tdd",
             cells: ["tdd", "Edit"],
-            problem: {
-              tone: "attention",
-              label: "Check the skill",
-              message: "The description is empty.",
-            },
+            problems: [
+              {
+                tone: "attention",
+                label: "Check the skill",
+                message: "The description is empty.",
+              },
+              {
+                tone: "failed",
+                label: "Skill not read",
+                message: "Read it again.",
+              },
+            ],
           },
-          { key: "zoom", cells: ["zoom", "Edit"], problem: null },
+          { key: "zoom", cells: ["zoom", "Edit"], problems: [] },
         ]}
       />,
     );
@@ -84,7 +91,7 @@ describe("DialogTable", () => {
     const [, , under, next] = screen.getAllByRole("row");
     const cell = within(under as HTMLElement).getByRole("cell");
     expect(cell).toHaveTextContent(
-      /^⚠Check the skillThe description is empty\.$/,
+      /^⚠Check the skillThe description is empty\.✕Skill not readRead it again\.$/,
     );
     expect(cell).toHaveAttribute("colspan", "2");
     expect(next).toHaveTextContent(/^zoomEdit$/);

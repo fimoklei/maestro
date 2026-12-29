@@ -30,10 +30,10 @@ const movementName = (movement: PendingMovement): string => {
 
 export function ReleaseDelta({
   movements,
-  skillProblems,
+  problemsOf,
 }: {
   movements: PendingMovement[];
-  skillProblems: ReadonlyMap<string, Problem>;
+  problemsOf: (movement: PendingMovement) => readonly Problem[];
 }) {
   const label = STAGE_NAMES["pending-release"];
   const rows = ORDER.flatMap((change) =>
@@ -46,10 +46,7 @@ export function ReleaseDelta({
           CHANGE_WORD[movement.change],
           movement.author ?? "Unknown",
         ],
-        problem:
-          movement.type === "skill"
-            ? (skillProblems.get(movement.name) ?? null)
-            : null,
+        problems: problemsOf(movement),
       })),
   );
   return (
