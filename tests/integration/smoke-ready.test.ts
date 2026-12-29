@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MARKER_FILE, writeSmokeMarker } from "../../scripts/seed-sandbox.mjs";
 import {
   identifySmokeInstance,
@@ -534,19 +534,27 @@ describe("smoke-ready --check", () => {
 
   const budgetMs = 10_000;
 
-  const runCheck = () =>
-    spawnSync(process.execPath, [script, "--check"], {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const runCheckWithoutCockpit = () => {
+    vi.stubEnv("PORT", "1");
+    vi.stubEnv("WEB_PORT", "2");
+    return spawnSync(process.execPath, [script, "--check"], {
       encoding: "utf8",
       timeout: budgetMs,
     });
+  };
 
   it(
-    "answers without waiting out the cockpit deadline",
+    "refuses without waiting out the cockpit deadline when no cockpit runs",
     () => {
-      const result = runCheck();
+      const result = runCheckWithoutCockpit();
 
       expect(result.signal).toBeNull();
-      expect(typeof result.status).toBe("number");
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("the cockpit is not yours");
     },
     budgetMs * 2,
   );
