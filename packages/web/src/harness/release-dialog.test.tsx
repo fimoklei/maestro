@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
 import { plainText } from "../ui/phrase";
-import { FINDING_TEXT, skillChecksNotice } from "./dialog-copy";
+import {
+  FINDING_TEXT,
+  inFlightNotice,
+  olderVersionProblem,
+  skillChecksNotice,
+} from "./dialog-copy";
+import type { InFlightItem } from "./harness-view-model";
 import { ReleaseDialog } from "./release-dialog";
 
 const chosenStep = () => screen.getByRole("radio", { checked: true });
@@ -17,6 +23,14 @@ const row = (name: string) => {
   const item = screen.getByText(name).closest("tr");
   if (item === null) throw new Error(`${name} has no row`);
   return item;
+};
+
+const under = (name: string) =>
+  screen.getByRole("row", { name }).nextElementSibling;
+
+const olderVersionWords = (type: InFlightItem["type"]) => {
+  const { label, message } = olderVersionProblem(type);
+  return `⚠${label}${plainText(message)}`;
 };
 
 const PLAN: ReleasePlan = {
@@ -54,12 +68,13 @@ const renderReady = (
     onPublish?: (step: ReleasePlan["proposedStep"]) => void;
     publishing?: boolean;
     publishError?: NoticeContent | null;
+    inFlight?: readonly InFlightItem[];
   } = {},
 ) =>
   render(
     <ReleaseDialog
       origin="github.com/acme/harness"
-      inFlight={[]}
+      inFlight={overrides.inFlight ?? []}
       load={{ kind: "ready", plan: { ...PLAN, ...plan } }}
       onClose={overrides.onClose ?? vi.fn()}
       onPublish={overrides.onPublish ?? vi.fn()}
@@ -436,6 +451,83 @@ describe("ReleaseDialog", () => {
       screen.getByRole("row", { name: "tdd Edit Linus" }).nextElementSibling,
     ).toBe(screen.getByRole("row", { name: "tdd Edit Ada" }));
     expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
+  });
+
+  it("warns on the row of each shown item that a newer change isn't merged", () => {
+    renderReady(
+      {
+        delta: [
+          {
+            type: "skill",
+            kind: "changed",
+            change: "edit",
+            name: "tdd",
+            author: "Ada",
+          },
+          {
+            type: "prompt",
+            kind: "changed",
+            change: "edit",
+            name: "standup",
+            author: "Linus",
+          },
+          {
+            type: "categories",
+            kind: "changed",
+            change: "edit",
+            name: "categories",
+            author: "Grace",
+          },
+        ],
+      },
+      {
+        inFlight: [
+          { type: "skill", name: "tdd" },
+          { type: "prompt", name: "standup" },
+          { type: "categories", name: "Categories" },
+        ],
+      },
+    );
+
+    expect(under("tdd Edit Ada")?.textContent).toBe(olderVersionWords("skill"));
+    expect(under("standup Edit Linus")?.textContent).toBe(
+      olderVersionWords("prompt"),
+    );
+    expect(under("Categories Edit Grace")?.textContent).toBe(
+      olderVersionWords("categories"),
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps an item with a newer change in the bar when the table doesn't show it", () => {
+    renderReady(
+      {},
+      {
+        inFlight: [
+          { type: "skill", name: "tdd" },
+          { type: "prompt", name: "research" },
+        ],
+      },
+    );
+
+    expect(under("research Addition Grace")).toBe(
+      screen.getByRole("row", { name: "tdd Edit Ada" }),
+    );
+    expect(under("tdd Edit Ada")?.textContent).toBe(olderVersionWords("skill"));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      plainText(inFlightNotice(["research"])?.message ?? ""),
+    );
+  });
+
+  it("states a skill's finding before its newer change on one row", () => {
+    renderReady(
+      { findings: [{ skill: "tdd", problem: "empty-description" }] },
+      { inFlight: [{ type: "skill", name: "tdd" }] },
+    );
+
+    expect(under("tdd Edit Ada")?.textContent).toBe(
+      `⚠Skill checks found issuestdd ${FINDING_TEXT["empty-description"]}${olderVersionWords("skill")}`,
+    );
   });
 
   it("shows no structural checks when every skill is sound", () => {

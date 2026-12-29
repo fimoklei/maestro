@@ -5,7 +5,7 @@ const meta = {
   title: "Harness/ReleaseDelta",
   component: ReleaseDelta,
   args: {
-    skillProblems: new Map(),
+    problemsOf: () => [],
     movements: [
       {
         type: "skill",

@@ -24,18 +24,18 @@ const meta = {
       {
         key: "research",
         cells: ["research", "Addition", "Grace"],
-        problem: null,
+        problems: [],
       },
-      { key: "tdd", cells: ["tdd", "Edit", "Ada"], problem: null },
+      { key: "tdd", cells: ["tdd", "Edit", "Ada"], problems: [] },
       {
         key: "test-first",
         cells: ["tdd-legacy → test-first", "Rename", "Ada"],
-        problem: null,
+        problems: [],
       },
       {
         key: "grilling",
         cells: ["grilling", "Deletion", "Linus"],
-        problem: null,
+        problems: [],
       },
     ],
   },
@@ -54,16 +54,23 @@ export const WithProblem: Story = {
       {
         key: "tdd",
         cells: ["tdd", "Edit", "Ada"],
-        problem: {
-          tone: "attention",
-          label: "Skill checks found issues",
-          message: "tdd has an empty description.",
-        },
+        problems: [
+          {
+            tone: "attention",
+            label: "Skill checks found issues",
+            message: "tdd has an empty description.",
+          },
+          {
+            tone: "attention",
+            label: "Release uses an older version",
+            message: "This skill has a newer change that isn't merged.",
+          },
+        ],
       },
       {
         key: "grilling",
         cells: ["grilling", "Deletion", "Linus"],
-        problem: null,
+        problems: [],
       },
     ],
   },

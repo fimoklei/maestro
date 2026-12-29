@@ -23,6 +23,7 @@ import {
   listReleaseWithdrawalChanges,
   listWithdrawBody,
   NO_CHANGE_SINCE_RELEASE,
+  olderVersionProblem,
   PENDING_RELEASE_COLUMNS,
   PULL_REQUEST_FACT,
   RELEASE_WITHDRAWAL_CHECKING,
@@ -182,6 +183,12 @@ const CATALOGUE: readonly CopyExample[] = [
     "Release uses older versions · three items",
     inFlightNotice(["research", "standup", "tdd"]) ?? "",
   ],
+  ...(["skill", "prompt", "categories"] as const).map(
+    (type): CopyExample => [
+      `Release uses an older version · Pending release row · ${type}`,
+      olderVersionProblem(type),
+    ],
+  ),
   ["Root SKILL.md notice", rootSkillFileNotice("main")],
   ["Root SKILL.md fact", ROOT_SKILL_FILE],
   ...Object.entries(FINDING_TEXT).map(
