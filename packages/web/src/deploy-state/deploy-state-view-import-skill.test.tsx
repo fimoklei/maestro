@@ -2,7 +2,13 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, jsonResponse } from "../test-utils";
+import { localEditsProblem } from "../harness/import-notice-copy";
+import {
+  describedWords,
+  expectTooltipCause,
+  jsonResponse,
+  shownWords,
+} from "../test-utils";
 import {
   globalAnswer,
   importRoutes,
@@ -172,7 +178,7 @@ describe("Deploy-state — Import local edits on a skill row", () => {
 
     expect(box).toHaveAttribute("aria-disabled", "true");
     expect(box).toHaveAccessibleDescription(
-      "Deployed by another Harness. Make the change in that Harness.",
+      describedWords(localEditsProblem("deployed-copy")),
     );
     expectTooltipCause(
       within(dialog).getByRole("button", { name: "Import skills" }),
@@ -199,6 +205,9 @@ describe("Deploy-state — Import local edits on a skill row", () => {
       name: "Not imported · 1",
     });
     expect(within(refused).getByText("tdd")).toBeInTheDocument();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      `✕${shownWords(localEditsProblem("replaces-own-change"))}`,
+    );
     expect(dialog).toBeInTheDocument();
   });
 

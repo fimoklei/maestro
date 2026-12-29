@@ -12,6 +12,7 @@ import type {
   ReleasePlanError,
   RestoreError,
 } from "@maestro/core";
+import { wholeRunInMessage } from "../deploy-state/whole-run-in-message";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { HARNESS_BUSY } from "../ui/busy-copy";
 import {
@@ -141,33 +142,60 @@ export const typeFolderNotRead = (
   message,
 });
 
-export const promoteHeadings = (w: ItemWords): NoticeTable<PromoteError> => ({
+const NOTHING_PUSHED = "Nothing was pushed.";
+const HARNESS_UNCHANGED = "The Harness is as it was.";
+
+type RefusalTable<E extends string> = Record<
+  E,
+  NoticeTable<E>[E] & { wholeRun?: string }
+>;
+
+const wholeRunJoined = <E extends string>(
+  table: RefusalTable<E>,
+): NoticeTable<E> =>
+  Object.fromEntries(
+    Object.entries<RefusalTable<E>[E]>(table).map(
+      ([code, { level, ...copy }]) => [
+        code,
+        { level, ...wholeRunInMessage(copy) },
+      ],
+    ),
+  ) as NoticeTable<E>;
+
+export const promoteRefusals = (w: ItemWords): RefusalTable<PromoteError> => ({
   ...harnessHeadings,
   "invalid-skill": invalidNameHeading(w),
   "no-answer": {
     level: "error",
     label: "GitHub didn't respond",
-    message: `Nothing was pushed. Select ${rereadLabel("Harness")}, then select ${PROPOSE_CHANGE} again.`,
+    wholeRun: NOTHING_PUSHED,
+    message: `Select ${rereadLabel("Harness")}, then select ${PROPOSE_CHANGE} again.`,
   },
   "skill-missing": {
     level: "error",
     label: `${w.Noun} no longer in the Harness`,
-    message: `Nothing was pushed. Select ${rereadLabel("Harness")} to read the list again.`,
+    wholeRun: NOTHING_PUSHED,
+    message: `Select ${rereadLabel("Harness")} to read the list again.`,
   },
-  "destination-unsafe": linkInHarness(
-    w,
-    `Nothing was pushed. Replace the link with a real ${w.holder}, then select ${PROPOSE_CHANGE} again.`,
-  ),
+  "destination-unsafe": {
+    ...linkInHarness(
+      w,
+      `Replace the link with a real ${w.holder}, then select ${PROPOSE_CHANGE} again.`,
+    ),
+    wholeRun: NOTHING_PUSHED,
+  },
   "push-elsewhere": {
     level: "error",
     label: "Different push remote",
-    message: "Nothing was pushed. Point the clone's push remote at its origin.",
+    wholeRun: NOTHING_PUSHED,
+    message: "Point the clone's push remote at its origin.",
     detail: "Maestro publishes only to the origin it reads from.",
   },
   "source-changed": {
     level: "error",
     label: "Files changed during the check",
-    message: `Nothing was pushed. Wait for the change to finish, then select ${PROPOSE_CHANGE} again.`,
+    wholeRun: NOTHING_PUSHED,
+    message: `Wait for the change to finish, then select ${PROPOSE_CHANGE} again.`,
   },
   "concurrent-change": {
     level: "error",
@@ -177,19 +205,22 @@ export const promoteHeadings = (w: ItemWords): NoticeTable<PromoteError> => ({
   "extra-requests": {
     level: "error",
     label: "Multiple pull requests",
-    message: `Nothing was pushed. Select a View pull request link to close the extras, then select ${PROPOSE_CHANGE} again.`,
+    wholeRun: NOTHING_PUSHED,
+    message: `Select a View pull request link to close the extras, then select ${PROPOSE_CHANGE} again.`,
     detail: `More than one open pull request matches this ${w.noun}'s branch.`,
   },
   "proposed-by-other": {
     level: "error",
     label: "Another contributor's pull request is open",
-    message: `Nothing was pushed. Wait until it is merged or closed, then select ${PROPOSE_CHANGE} again.`,
+    wholeRun: NOTHING_PUSHED,
+    message: `Wait until it is merged or closed, then select ${PROPOSE_CHANGE} again.`,
     detail: oneContributor(w),
   },
   "promote-failed": {
     level: "error",
     label: "Change not proposed",
-    message: `The Harness is as it was. Select ${PROPOSE_CHANGE} again once GitHub is reachable.`,
+    wholeRun: HARNESS_UNCHANGED,
+    message: `Select ${PROPOSE_CHANGE} again once GitHub is reachable.`,
   },
   "promote-in-progress": {
     level: "error",
@@ -202,10 +233,10 @@ export const promoteHeadings = (w: ItemWords): NoticeTable<PromoteError> => ({
 // Deliberately its own table, not a re-export: a code can refuse two surfaces
 // with different words. Where the label holds for both, the row is shared and
 // only the way through is rewritten.
-export const deletionHeadings = (
+export const deletionRefusals = (
   w: ItemWords,
-): NoticeTable<PromoteDeletionError> => {
-  const promote = promoteHeadings(w);
+): RefusalTable<PromoteDeletionError> => {
+  const promote = promoteRefusals(w);
   const DELETE = w.deleteLabel;
   return {
     ...harnessHeadings,
@@ -213,11 +244,13 @@ export const deletionHeadings = (
     "push-elsewhere": promote["push-elsewhere"],
     "no-answer": {
       ...promote["no-answer"],
-      message: `Nothing was pushed. Select ${rereadLabel("Harness")}, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Select ${rereadLabel("Harness")}, then select ${DELETE} again.`,
     },
     "source-changed": {
       ...promote["source-changed"],
-      message: `Nothing was pushed. Select ${rereadLabel("Harness")} to read the list again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Select ${rereadLabel("Harness")} to read the list again.`,
     },
     "promote-in-progress": {
       ...promote["promote-in-progress"],
@@ -226,20 +259,24 @@ export const deletionHeadings = (
     "promote-failed": {
       ...promote["promote-failed"],
       label: "Deletion not proposed",
-      message: `The Harness is as it was. Select ${DELETE} again once GitHub is reachable.`,
+      wholeRun: HARNESS_UNCHANGED,
+      message: `Select ${DELETE} again once GitHub is reachable.`,
     },
     "extra-requests": {
       ...promote["extra-requests"],
-      message: `Nothing was pushed. Select a View pull request link to close the extras, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Select a View pull request link to close the extras, then select ${DELETE} again.`,
     },
     "proposed-by-other": {
       ...promote["proposed-by-other"],
-      message: `Nothing was pushed. Wait until it is merged or closed, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Wait until it is merged or closed, then select ${DELETE} again.`,
     },
     "confirmation-stale": {
       level: "error",
       label: "Confirmation out of date",
-      message: `Nothing was pushed. Select ${rereadLabel("Harness")}, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Select ${rereadLabel("Harness")}, then select ${DELETE} again.`,
       detail: STALE_NEXT_RELEASE,
     },
     "not-deleted": {
@@ -252,34 +289,46 @@ export const deletionHeadings = (
     "sparse-checkout": {
       level: "error",
       label: "Partial clone",
-      message: `Nothing was pushed. Connect a complete clone to delete ${w.noun}s.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Connect a complete clone to delete ${w.noun}s.`,
       detail: `A missing ${w.holder} in a partial clone isn't proof of a deletion.`,
     },
     "merge-in-progress": {
       level: "error",
       label: "Unfinished merge",
-      message: `Nothing was pushed. Finish or abort the merge, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Finish or abort the merge, then select ${DELETE} again.`,
       detail: "A half-merged working tree doesn't state what should go.",
     },
     "rebase-in-progress": {
       level: "error",
       label: "Unfinished rebase",
-      message: `Nothing was pushed. Finish or abort the rebase, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Finish or abort the rebase, then select ${DELETE} again.`,
       detail: "A half-rebased working tree doesn't state what should go.",
     },
     "unresolved-conflicts": {
       level: "error",
       label: "Unresolved conflicts",
-      message: `Nothing was pushed. Resolve the conflicts, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Resolve the conflicts, then select ${DELETE} again.`,
       detail: "A conflicted working tree doesn't state what should go.",
     },
     unreadable: {
       level: "error",
       label: "Couldn't read your clone",
-      message: `Nothing was pushed. Make the Harness folder readable, then select ${DELETE} again.`,
+      wholeRun: NOTHING_PUSHED,
+      message: `Make the Harness folder readable, then select ${DELETE} again.`,
     },
   };
 };
+
+export const promoteHeadings = (w: ItemWords): NoticeTable<PromoteError> =>
+  wholeRunJoined(promoteRefusals(w));
+
+export const deletionHeadings = (
+  w: ItemWords,
+): NoticeTable<PromoteDeletionError> => wholeRunJoined(deletionRefusals(w));
 
 // Every refusal leaves the working tree as it was, so every sentence opens by
 // saying so, written once over the whole table (#915).

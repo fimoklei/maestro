@@ -60,25 +60,37 @@ Pushed 9 of 9 changes.
 
 Pull request missing
 
-## Pull request missing detail
+## Pull request missing reason
 
-The proposal branch is on GitHub without a pull request. Create one on GitHub, or create it from its row on the Harness screen.
+- Heading: Pull request not opened
+- Body: Create one on GitHub, or create it from its row on the Harness screen.
+- Detail: The proposal branch is on GitHub without a pull request.
 
 ## Create pull request on GitHub
 
 Create pull request on GitHub
 
-## Pull request missing detail · after a restart
+## Pull request missing after a restart · one change
 
-The proposal branch is on GitHub without a pull request. On the Harness screen, select Create pull request in the menu.
+- Heading: Pull request not opened
+- Body: On the Harness screen, select Create pull request in the menu.
+- Detail: The proposal branch is on GitHub without a pull request.
+
+## Pull request missing after a restart · several changes
+
+- Heading: Pull requests not opened
+- Body: On the Harness screen, select Create pull request in the menu.
+- Detail: The proposal branches are on GitHub without a pull request.
 
 ## Restarted · one change
 
-Maestro restarted before this change was proposed. Select it again under Pending proposal.
+- Heading: Maestro restarted before this change was proposed
+- Body: Select it again under Pending proposal.
 
 ## Restarted · several changes
 
-Maestro restarted before these changes were proposed. Select them again under Pending proposal.
+- Heading: Maestro restarted before these changes were proposed
+- Body: Select them again under Pending proposal.
 
 ## No gh · one row
 

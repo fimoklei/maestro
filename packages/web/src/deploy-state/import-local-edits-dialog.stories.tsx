@@ -96,6 +96,35 @@ export const PartlyImported: Story = {
   },
 };
 
+export const SeveralReasonsBesideAnImport: Story = {
+  args: {
+    outcomes: [
+      { name: "code-review", refusal: null },
+      { name: "tdd", refusal: "source-unreadable" },
+      { name: "grilling", refusal: "source-unreadable" },
+      { name: "prototype", refusal: "origin-unproven" },
+    ],
+  },
+};
+
+export const OneCauseStoppedEverySkill: Story = {
+  args: {
+    outcomes: [
+      { name: "code-review", refusal: "destination-unsafe" },
+      { name: "tdd", refusal: "destination-unsafe" },
+    ],
+  },
+};
+
+export const TwoCausesAndNothingImported: Story = {
+  args: {
+    outcomes: [
+      { name: "code-review", refusal: "source-changed" },
+      { name: "tdd", refusal: "replaces-own-change" },
+    ],
+  },
+};
+
 export const HarnessChanging: Story = {
   args: {
     failure: localEditsImportNotice(
