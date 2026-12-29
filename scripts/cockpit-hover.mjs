@@ -1,11 +1,12 @@
 // `pnpm cockpit:hover <selector>` — hovers one element of this worktree's
 // cockpit in its own agent-browser session and prints each open hover card's
 // text, so a card needs no pixel position read from a screenshot.
-import { realpathSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cockpitUrls } from "./cockpit-ports.mjs";
-import { runAgentBrowser } from "./lib/agent-browser.mjs";
+import {
+  browserSession,
+  requireCockpit,
+  runBrowserCheck,
+} from "./browser-check.mjs";
 
 // The hover card and tooltip open after 400 ms.
 const OPEN_WAIT_MS = 900;
@@ -25,51 +26,28 @@ export function centreScript(selector) {
 })()`;
 }
 
-function fail(message) {
-  console.error(`[cockpit:hover] ${message}`);
-  process.exit(1);
-}
-
-async function main([selector]) {
-  if (!selector)
-    fail(
-      "give a CSS selector: pnpm cockpit:hover 'aside [role=img][aria-label=\"Behind\"]'",
-    );
-
-  const { web } = cockpitUrls();
-  try {
-    await fetch(web, { signal: AbortSignal.timeout(5_000) });
-  } catch {
-    fail(`no cockpit answers at ${web} — start \`pnpm smoke\` first`);
-  }
-
-  const repoRoot = realpathSync(
-    join(dirname(fileURLToPath(import.meta.url)), ".."),
+function main([selector]) {
+  return runBrowserCheck(
+    "cockpit:hover",
+    browserSession(),
+    async ({ session, browse, fail }) => {
+      if (!selector)
+        fail(
+          "give a CSS selector: pnpm cockpit:hover 'aside [role=img][aria-label=\"Behind\"]'",
+        );
+      await requireCockpit();
+      const point = JSON.parse(browse("eval", centreScript(selector)));
+      if (point === null)
+        fail(`nothing matches ${selector} on ${browse("get", "url")}`);
+      // From outside first, so the pointer enters the element.
+      browse("mouse", "move", "0", "0");
+      browse("mouse", "move", String(point[0]), String(point[1]));
+      browse("wait", String(OPEN_WAIT_MS));
+      const cards = JSON.parse(browse("eval", CARDS));
+      console.error(`[cockpit:hover] session ${session} · ${point.join(",")}`);
+      console.log(cards.length === 0 ? "(no card open)" : cards.join("\n"));
+    },
   );
-  const session = `maestro-${basename(repoRoot)}`;
-  const browse = (...args) =>
-    runAgentBrowser(["--session", session, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
-
-  try {
-    const point = JSON.parse(browse("eval", centreScript(selector)));
-    if (point === null)
-      fail(`nothing matches ${selector} on ${browse("get", "url")}`);
-    // From outside first, so the pointer enters the element.
-    browse("mouse", "move", "0", "0");
-    browse("mouse", "move", String(point[0]), String(point[1]));
-    browse("wait", String(OPEN_WAIT_MS));
-    const cards = JSON.parse(browse("eval", CARDS));
-    console.error(`[cockpit:hover] session ${session} · ${point.join(",")}`);
-    console.log(cards.length === 0 ? "(no card open)" : cards.join("\n"));
-  } catch (failure) {
-    const reason = String(failure.stderr ?? failure.message).trim();
-    fail(
-      `agent-browser failed in session ${session}: ${reason.split("\n")[0]}`,
-    );
-  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

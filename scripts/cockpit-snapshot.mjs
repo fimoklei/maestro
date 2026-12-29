@@ -1,11 +1,12 @@
 // `pnpm cockpit:snapshot <selector> [path]` — one region of this worktree's
 // cockpit as a trimmed accessibility tree, read from the worktree's own
 // agent-browser session so an open pane or dialog shows up.
-import { realpathSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cockpitUrls } from "./cockpit-ports.mjs";
-import { runAgentBrowser } from "./lib/agent-browser.mjs";
+import {
+  browserSession,
+  requireCockpit,
+  runBrowserCheck,
+} from "./browser-check.mjs";
 
 const NAME_LIMIT = 80;
 
@@ -49,65 +50,43 @@ export function pagePath(given) {
   return given.startsWith("/") ? given : `/${given}`;
 }
 
-function fail(message) {
-  console.error(`[cockpit:snapshot] ${message}`);
-  process.exit(1);
-}
+function main([selector, givenPath]) {
+  return runBrowserCheck(
+    "cockpit:snapshot",
+    browserSession(),
+    async ({ session, browse, fail }) => {
+      if (!selector)
+        fail(
+          'give a CSS selector: pnpm cockpit:snapshot "main table" [inventory/skills]',
+        );
+      const path = givenPath === undefined ? undefined : pagePath(givenPath);
+      if (path === null)
+        fail(
+          `give the path without its leading slash, such as inventory/skills; got ${givenPath}`,
+        );
 
-async function main([selector, givenPath]) {
-  if (!selector)
-    fail(
-      'give a CSS selector: pnpm cockpit:snapshot "main table" [inventory/skills]',
-    );
-  const path = givenPath === undefined ? undefined : pagePath(givenPath);
-  if (path === null)
-    fail(
-      `give the path without its leading slash, such as inventory/skills; got ${givenPath}`,
-    );
-
-  const { web } = cockpitUrls();
-  try {
-    await fetch(web, { signal: AbortSignal.timeout(5_000) });
-  } catch {
-    fail(`no cockpit answers at ${web} — start \`pnpm smoke\` first`);
-  }
-
-  const repoRoot = realpathSync(
-    join(dirname(fileURLToPath(import.meta.url)), ".."),
-  );
-  const session = `maestro-${basename(repoRoot)}`;
-  const browse = (...args) =>
-    runAgentBrowser(["--session", session, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
-
-  try {
-    const current = browse("get", "url");
-    if (path !== undefined || !current.startsWith(`${web}/`)) {
-      browse("open", `${web}${path ?? "/"}`);
-      try {
-        browse("wait", selector);
-      } catch {
-        // The snapshot below names the miss.
+      const web = await requireCockpit();
+      const current = browse("get", "url");
+      if (path !== undefined || !current.startsWith(`${web}/`)) {
+        browse("open", `${web}${path ?? "/"}`);
+        try {
+          browse("wait", selector);
+        } catch {
+          // The snapshot below names the miss.
+        }
       }
-    }
-    const url = browse("get", "url");
-    let snapshot;
-    try {
-      snapshot = browse("snapshot", "-s", selector);
-    } catch (failure) {
-      if (!String(failure.stderr).includes("did not match")) throw failure;
-      fail(`nothing matches ${selector} on ${url}`);
-    }
-    console.error(`[cockpit:snapshot] session ${session} · ${url}`);
-    console.log(trimSnapshot(snapshot));
-  } catch (failure) {
-    const reason = String(failure.stderr ?? failure.message).trim();
-    fail(
-      `agent-browser failed in session ${session}: ${reason.split("\n")[0]}`,
-    );
-  }
+      const url = browse("get", "url");
+      let snapshot;
+      try {
+        snapshot = browse("snapshot", "-s", selector);
+      } catch (failure) {
+        if (!String(failure.stderr).includes("did not match")) throw failure;
+        fail(`nothing matches ${selector} on ${url}`);
+      }
+      console.error(`[cockpit:snapshot] session ${session} · ${url}`);
+      console.log(trimSnapshot(snapshot));
+    },
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

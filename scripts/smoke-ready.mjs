@@ -3,8 +3,9 @@
 // consuming repo.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { browserSession } from "./browser-check.mjs";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { requestFailure } from "./lib/request-failure.mjs";
 import {
@@ -292,7 +293,7 @@ function check(repoRoot) {
   try {
     fit = checkTableFit({
       webOrigin: WEB_ORIGIN,
-      session: `maestro-table-fit-${basename(repoRoot)}`,
+      browser: browserSession("table-fit"),
     });
   } catch (failure) {
     console.error(

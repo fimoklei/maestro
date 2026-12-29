@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { failWith, worktreeBrowser } from "./cockpit-session.mjs";
+import { browserSession, runBrowserCheck } from "./browser-check.mjs";
 
 const TAG = "cockpit:boxes";
 const TEXT_LIMIT = 40;
@@ -35,17 +35,21 @@ export function boxesReport(selector, boxes) {
 }
 
 function main(selectors) {
-  if (selectors.length === 0)
-    failWith(TAG)(
-      "give one or more CSS selectors: pnpm cockpit:boxes 'li > :nth-child(2)' 'li > :nth-child(3)'",
-    );
-  const { session, browse } = worktreeBrowser(TAG);
-  console.error(`[${TAG}] session ${session} · ${browse("get", "url")}`);
-  for (const selector of selectors)
-    console.log(
-      boxesReport(selector, JSON.parse(browse("eval", boxesScript(selector)))),
-    );
+  return runBrowserCheck(TAG, browserSession(), ({ session, browse, fail }) => {
+    if (selectors.length === 0)
+      fail(
+        "give one or more CSS selectors: pnpm cockpit:boxes 'li > :nth-child(2)' 'li > :nth-child(3)'",
+      );
+    console.error(`[${TAG}] session ${session} · ${browse("get", "url")}`);
+    for (const selector of selectors)
+      console.log(
+        boxesReport(
+          selector,
+          JSON.parse(browse("eval", boxesScript(selector))),
+        ),
+      );
+  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
