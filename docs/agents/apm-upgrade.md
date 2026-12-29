@@ -50,7 +50,8 @@ and runs the canaries and tests.
 CI records again when the cache holds no valid recording. It never keeps a
 recording with a missing or failed case or a `GitHub API rate limit hit` line.
 The gate's log says `apm captures: reused …` or
-`apm captures: recorded in this run, …`.
+`apm captures: recorded in this run, …`. On a reuse the log still holds one
+`anonymous GitHub quota` line: the canary script prints it and never waits.
 
 To force a fresh recording, delete the pull request's entries, then re-run the
 `apm` jobs:
