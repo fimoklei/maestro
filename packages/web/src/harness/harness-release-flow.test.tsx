@@ -7,7 +7,7 @@ import { useInventory } from "../inventory/use-inventory";
 import { expectTooltipCause, renderAtUrl, sentence } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { ToastHost } from "../ui/toast";
-import { inFlightNotice, olderVersionProblem } from "./dialog-copy";
+import { inFlightNotice, unmergedChangeProblem } from "./dialog-copy";
 import {
   installHarnessHooks,
   PLAN,
@@ -164,7 +164,7 @@ describe("Harness release", () => {
   });
 
   const IN_FLIGHT_NOTICE = sentence(
-    /^These skills and prompts have newer changes that aren't merged: /,
+    /^These skills and prompts have other changes that aren't merged: /,
   );
   const openReleaseDialog = async (state: HarnessState) => {
     stubHarnessServer({ read: { body: state }, plan: { body: PLAN } });
@@ -200,7 +200,7 @@ describe("Harness release", () => {
     expect(
       within(dialog).getByRole("row", { name: "research Addition Grace" })
         .nextElementSibling,
-    ).toHaveTextContent(plainText(olderVersionProblem("skill").message));
+    ).toHaveTextContent(plainText(unmergedChangeProblem("skill").message));
     expect(
       within(dialog).getByText(
         sentence(plainText(inFlightNotice(["standup"])?.message ?? "")),
@@ -226,7 +226,7 @@ describe("Harness release", () => {
 
     expect(within(dialog).queryByText(IN_FLIGHT_NOTICE)).toBeNull();
     expect(
-      within(dialog).queryByText(olderVersionProblem("skill").label),
+      within(dialog).queryByText(unmergedChangeProblem("skill").label),
     ).toBeNull();
     expect(
       within(dialog).getByRole("button", { name: "Publish release" }),

@@ -125,7 +125,7 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
   action at the end of the row, outside the Notice. Never put a bar inside a
   row.
 - Give the inline Notice only to an item that can't run, was held back or
-  failed, or in Pending release to a skill check finding or an older version,
+  failed, or in Pending release to a skill check finding or an unmerged change,
   in that order. A cost keeps its amber row.
 - Give a ✕ close control, `Close {heading}`, only to a notice at the top of
   the panel that states the outcome of the reader's own action. Give none to a

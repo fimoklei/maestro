@@ -8,8 +8,8 @@ import { plainText } from "../ui/phrase";
 import {
   FINDING_TEXT,
   inFlightNotice,
-  olderVersionProblem,
   skillChecksNotice,
+  unmergedChangeProblem,
 } from "./dialog-copy";
 import type { InFlightItem } from "./harness-view-model";
 import { ReleaseDialog } from "./release-dialog";
@@ -29,7 +29,7 @@ const under = (name: string) =>
   screen.getByRole("row", { name }).nextElementSibling;
 
 const olderVersionWords = (type: InFlightItem["type"]) => {
-  const { label, message } = olderVersionProblem(type);
+  const { label, message } = unmergedChangeProblem(type);
   return `⚠${label}${plainText(message)}`;
 };
 
@@ -453,7 +453,7 @@ describe("ReleaseDialog", () => {
     expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
   });
 
-  it("warns on the row of each shown item that a newer change isn't merged", () => {
+  it("warns on the row of each shown item that another change isn't merged", () => {
     renderReady(
       {
         delta: [
@@ -499,7 +499,7 @@ describe("ReleaseDialog", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("keeps an item with a newer change in the bar when the table doesn't show it", () => {
+  it("keeps an item with another change in the bar when the table doesn't show it", () => {
     renderReady(
       {},
       {
@@ -519,7 +519,7 @@ describe("ReleaseDialog", () => {
     );
   });
 
-  it("states a skill's finding before its newer change on one row", () => {
+  it("states a skill's finding before its other change on one row", () => {
     renderReady(
       { findings: [{ skill: "tdd", problem: "empty-description" }] },
       { inFlight: [{ type: "skill", name: "tdd" }] },

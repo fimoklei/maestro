@@ -302,30 +302,30 @@ Checking what GitHub holds…
 - Heading: Skill checks found issues
 - Body: tdd has an empty description.
 
-## Release uses older versions · one item
+## Changes not in this release · one item
 
-- Heading: Release uses older versions
-- Body: These skills and prompts have newer changes that aren't merged: research.
+- Heading: Changes not in this release
+- Body: These skills and prompts have other changes that aren't merged: research.
 
-## Release uses older versions · three items
+## Changes not in this release · three items
 
-- Heading: Release uses older versions
-- Body: These skills and prompts have newer changes that aren't merged: research, standup and tdd.
+- Heading: Changes not in this release
+- Body: These skills and prompts have other changes that aren't merged: research, standup and tdd.
 
-## Release uses an older version · Pending release row · skill
+## Change not in this release · Pending release row · skill
 
-- Heading: Release uses an older version
-- Body: This skill has a newer change that isn't merged.
+- Heading: Change not in this release
+- Body: This skill has another change that isn't merged.
 
-## Release uses an older version · Pending release row · prompt
+## Change not in this release · Pending release row · prompt
 
-- Heading: Release uses an older version
-- Body: This prompt has a newer change that isn't merged.
+- Heading: Change not in this release
+- Body: This prompt has another change that isn't merged.
 
-## Release uses an older version · Pending release row · categories
+## Change not in this release · Pending release row · categories
 
-- Heading: Release uses an older version
-- Body: The categories have a newer change that isn't merged.
+- Heading: Change not in this release
+- Body: The categories have another change that isn't merged.
 
 ## Root SKILL.md notice
 

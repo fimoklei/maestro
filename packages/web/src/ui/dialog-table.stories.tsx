@@ -62,8 +62,8 @@ export const WithProblem: Story = {
           },
           {
             tone: "attention",
-            label: "Release uses an older version",
-            message: "This skill has a newer change that isn't merged.",
+            label: "Change not in this release",
+            message: "This skill has another change that isn't merged.",
           },
         ],
       },

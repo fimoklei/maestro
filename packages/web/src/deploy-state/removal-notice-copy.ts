@@ -195,6 +195,10 @@ const PROVEN: Record<
     "remove-timed-out-unrecorded": { message: TIMED_OUT_UNRECORDED },
   },
   "not-removed": {
+    "remove-incomplete": {
+      message: RETRY_ON_DEPLOY_STATE,
+      detail: FILES_REMAIN,
+    },
     "remove-failed": {
       message: `Select ${REMOVE_SKILL} on the Deploy-state screen to start the removal again.`,
     },

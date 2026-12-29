@@ -50,7 +50,7 @@ Reading the folder…
 ## Skill folder refused · missing-manifest
 
 - Heading: No SKILL.md
-- Body: This folder has no SKILL.md, so it isn't a skill.
+- Body: Add a SKILL.md, then select the folder again.
 
 ## Skill folder refused · invalid-frontmatter
 
@@ -83,12 +83,13 @@ Reading the folder…
 ## Skill folder refused · not-found
 
 - Heading: Folder not found
-- Body: The folder was moved or deleted before Maestro could copy it.
+- Body: Select Import skills again to choose the folder.
+- Detail: The folder was moved or deleted before Maestro could copy it.
 
 ## Skill folder refused · not-a-directory
 
 - Heading: No longer a folder
-- Body: Maestro didn't copy it.
+- Body: Select Import skills again to choose the folder.
 
 ## Skill folder refused · source-changed
 
