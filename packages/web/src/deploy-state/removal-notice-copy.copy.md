@@ -209,7 +209,7 @@
 ## remove-incomplete, copy still there
 
 - Heading: Removal incomplete
-- Body: The skill's files are still in the target. Select Retry removal to run the same removal again.
+- Body: On the Deploy-state screen, select Retry removal.
 - Detail: apm reported success, but some files remain.
 
 ## remove-incomplete, copy gone

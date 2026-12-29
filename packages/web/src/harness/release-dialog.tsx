@@ -14,12 +14,12 @@ import {
   EMPTY_RELEASE_PLAN,
   FINDING_TEXT,
   inFlightNotice,
-  olderVersionProblem,
   ROOT_SKILL_FILE,
   releaseDescription,
   rootSkillFileNotice,
   skillCheckProblem,
   skillChecksNotice,
+  unmergedChangeProblem,
 } from "./dialog-copy";
 import type { InFlightItem } from "./harness-view-model";
 import { NOTHING_TO_RELEASE } from "./notice-copy";
@@ -49,7 +49,7 @@ export function ReleaseDialog({
 }: {
   origin: string;
   load: ReleasePlanLoad;
-  /** Pending release items with a newer change still in review or proposal. */
+  /** Pending release items with another change still in review or proposal. */
   inFlight: readonly InFlightItem[];
   onClose: () => void;
   onPublish: (step: SemverStep, plan: ReleasePlan) => void;
@@ -178,7 +178,7 @@ function PlanBelow({
       .map((finding) => skillCheckProblem(findingSentence(finding))),
     ...inFlight
       .filter((item) => sameItem(item, movement))
-      .map(({ type }) => olderVersionProblem(type)),
+      .map(({ type }) => unmergedChangeProblem(type)),
   ];
   return (
     <>

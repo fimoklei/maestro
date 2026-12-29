@@ -77,7 +77,6 @@ const REFUSALS: Record<PromptFileRefusal, NoticeCopy> = {
   "not-text": {
     label: "Not UTF-8 text",
     message: "Save the file as UTF-8, then select it again.",
-    detail: "Maestro reads only UTF-8 text.",
   },
   "empty-name": {
     label: UNUSABLE_NAME,

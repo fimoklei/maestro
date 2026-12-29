@@ -91,7 +91,7 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
   },
   "missing-manifest": {
     label: sharedHeading("missing-manifest"),
-    message: "This folder has no SKILL.md, so it isn't a skill.",
+    message: "Add a SKILL.md, then select the folder again.",
   },
   "invalid-frontmatter": {
     label: sharedHeading("invalid-frontmatter"),
@@ -122,11 +122,12 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
   },
   "not-found": {
     label: "Folder not found",
-    message: "The folder was moved or deleted before Maestro could copy it.",
+    message: `Select ${IMPORT_SKILLS} again to choose the folder.`,
+    detail: "The folder was moved or deleted before Maestro could copy it.",
   },
   "not-a-directory": {
     label: "No longer a folder",
-    message: "Maestro didn't copy it.",
+    message: `Select ${IMPORT_SKILLS} again to choose the folder.`,
   },
   "source-changed": {
     label: sharedHeading("source-changed"),

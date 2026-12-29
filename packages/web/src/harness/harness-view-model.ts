@@ -152,7 +152,7 @@ export const releaseCause = ({
 export type InFlightItem = Pick<HarnessStageRow, "type" | "name">;
 
 /**
- * The Pending release items a newer change is still in review or proposal for.
+ * The Pending release items another change is still in review or proposal for.
  * An item whose Also in is unknown is left out.
  */
 export const inFlightItems = (

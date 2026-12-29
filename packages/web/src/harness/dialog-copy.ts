@@ -56,22 +56,22 @@ export const inFlightNotice = (
     ? null
     : {
         level: "warning",
-        label: "Release uses older versions",
-        message: phrase`These skills and prompts have newer changes that aren't merged: ${namedList(names)}.`,
+        label: "Changes not in this release",
+        message: phrase`These skills and prompts have other changes that aren't merged: ${namedList(names)}.`,
       };
 
-const HAS_NEWER_CHANGE: Record<HarnessStageRow["type"], string> = {
-  skill: "This skill has a newer change that isn't merged.",
-  prompt: "This prompt has a newer change that isn't merged.",
-  categories: "The categories have a newer change that isn't merged.",
+const HAS_OTHER_CHANGE: Record<HarnessStageRow["type"], string> = {
+  skill: "This skill has another change that isn't merged.",
+  prompt: "This prompt has another change that isn't merged.",
+  categories: "The categories have another change that isn't merged.",
 };
 
-export const olderVersionProblem = (
+export const unmergedChangeProblem = (
   type: HarnessStageRow["type"],
 ): Problem => ({
   tone: "attention",
-  label: "Release uses an older version",
-  message: HAS_NEWER_CHANGE[type],
+  label: "Change not in this release",
+  message: HAS_OTHER_CHANGE[type],
 });
 
 export const PENDING_RELEASE_COLUMNS = {

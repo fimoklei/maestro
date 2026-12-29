@@ -64,7 +64,6 @@ The Harness already contains a prompt with this name.
 
 - Heading: Not UTF-8 text
 - Body: Save the file as UTF-8, then select it again.
-- Detail: Maestro reads only UTF-8 text.
 
 ## Prompt file refused · empty-name
 

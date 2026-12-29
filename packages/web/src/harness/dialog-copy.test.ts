@@ -23,7 +23,6 @@ import {
   listReleaseWithdrawalChanges,
   listWithdrawBody,
   NO_CHANGE_SINCE_RELEASE,
-  olderVersionProblem,
   PENDING_RELEASE_COLUMNS,
   PULL_REQUEST_FACT,
   RELEASE_WITHDRAWAL_CHECKING,
@@ -40,6 +39,7 @@ import {
   rootSkillFileNotice,
   skillCheckProblem,
   skillChecksNotice,
+  unmergedChangeProblem,
   unproposedNotice,
   WITHDRAW_CHECK_FAILED_NOTICE,
   WITHDRAW_CHECKING,
@@ -176,17 +176,17 @@ const CATALOGUE: readonly CopyExample[] = [
     skillCheckProblem("tdd has an empty description."),
   ],
   [
-    "Release uses older versions · one item",
+    "Changes not in this release · one item",
     inFlightNotice(["research"]) ?? "",
   ],
   [
-    "Release uses older versions · three items",
+    "Changes not in this release · three items",
     inFlightNotice(["research", "standup", "tdd"]) ?? "",
   ],
   ...(["skill", "prompt", "categories"] as const).map(
     (type): CopyExample => [
-      `Release uses an older version · Pending release row · ${type}`,
-      olderVersionProblem(type),
+      `Change not in this release · Pending release row · ${type}`,
+      unmergedChangeProblem(type),
     ],
   ),
   ["Root SKILL.md notice", rootSkillFileNotice("main")],
