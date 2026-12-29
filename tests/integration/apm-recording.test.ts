@@ -19,9 +19,9 @@ import {
   caseNames,
 } from "../../scripts/apm-record.mjs";
 import {
+  cacheKey,
   obtainRecording,
   RECORDING_CODE,
-  recordingKey,
 } from "../../scripts/apm-recording.mjs";
 import { captureAll, judge } from "../../scripts/capture-apm-fixtures.mjs";
 import { fakeApm } from "../helpers/fake-apm";
@@ -207,10 +207,21 @@ describe("the recording key", () => {
     ).toEqual([]);
   });
 
-  it("is a valid cache key that names the apm version", () => {
-    expect(recordingKey({ version: VERSION, repoRoot: "." })).toMatch(
-      /^[\w.-]*0\.40\.3[\w.-]*$/,
+  const keyOf = (pull: string) =>
+    cacheKey({ version: VERSION, repoRoot: ".", pull });
+
+  it("is a valid cache key that names the pull request and the apm version", () => {
+    expect(keyOf("2340")).toMatch(
+      /^apm-recording-pr-2340-[\w.-]*0\.40\.3[\w.-]*$/,
     );
+  });
+
+  it("differs per pull request, also on one branch", () => {
+    expect(keyOf("2218")).not.toBe(keyOf("2222"));
+  });
+
+  it("names a pull request from a fork, which has no number here", () => {
+    expect(keyOf("")).toMatch(/^apm-recording-pr-fork-/);
   });
 });
 

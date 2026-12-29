@@ -346,6 +346,9 @@ describe("the CI workflow", () => {
 
     it("is restored before the gate and saved after it, under the key the script names", () => {
       expect(named).toBeGreaterThan(at("name: Check the apm version"));
+      expect(steps[named]).toContain(
+        "PR_NUMBER: $" + "{{ needs.apm-scope.outputs.pr }}",
+      );
       expect(restored).toBeGreaterThan(named);
       expect(gate).toBeGreaterThan(restored);
       expect(saved).toBeGreaterThan(gate);

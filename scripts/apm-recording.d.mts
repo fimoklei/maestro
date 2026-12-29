@@ -3,7 +3,11 @@ import type { QuotaCheck } from "./github-quota.mjs";
 
 export const RECORDING_CODE: readonly string[];
 
-export function recordingKey(of: { version: string; repoRoot: string }): string;
+export function cacheKey(of: {
+  version: string;
+  repoRoot: string;
+  pull: string;
+}): string;
 
 export function obtainRecording(options: {
   version: string;

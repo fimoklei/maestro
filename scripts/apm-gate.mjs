@@ -137,20 +137,25 @@ const mainFixturesOf = (repoRoot) => {
   };
 };
 
+const refuseUsage = () => {
+  console.error(
+    "usage: apm-gate.mjs --role floor|ceiling [--recording <file>]",
+  );
+  process.exit(2);
+};
+
 const roleOf = (argv) => {
   const role = argv[argv.indexOf("--role") + 1];
   if (!argv.includes("--role") || !["floor", "ceiling"].includes(role)) {
-    console.error(
-      "usage: apm-gate.mjs --role floor|ceiling [--recording <file>]",
-    );
-    process.exit(2);
+    refuseUsage();
   }
   return role;
 };
 
 const recordingOf = (argv) => {
   const at = argv.indexOf("--recording");
-  return at === -1 ? null : argv[at + 1];
+  if (at === -1) return null;
+  return argv[at + 1] || refuseUsage();
 };
 
 const GATE_LANES = {

@@ -3,6 +3,7 @@ import {
   appendFileSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -20,13 +21,16 @@ export const RECORDING_CODE = [
 
 const RECORDING_FILE = ".logs/apm-recording/recording.json";
 
-export function recordingKey({ version, repoRoot }) {
+function recordingKey({ version, repoRoot }) {
   const hash = createHash("sha256").update(version);
   for (const path of RECORDING_CODE)
     hash.update(`\0${path}\0`).update(readFileSync(join(repoRoot, path)));
   const readable = version.replace(/[^\w.]+/g, "-");
-  return `apm-recording-${readable}-${hash.digest("hex")}`;
+  return `${readable}-${hash.digest("hex")}`;
 }
+
+export const cacheKey = ({ version, repoRoot, pull }) =>
+  `apm-recording-pr-${pull || "fork"}-${recordingKey({ version, repoRoot })}`;
 
 const THROTTLE_LINE = "GitHub API rate limit hit";
 
@@ -59,7 +63,9 @@ function keep(file, key, recording) {
   rmSync(file, { force: true });
   if (!CompleteRecording.safeParse(recording).success) return false;
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify({ key, recording }));
+  const unfinished = `${file}.tmp`;
+  writeFileSync(unfinished, JSON.stringify({ key, recording }));
+  renameSync(unfinished, file);
   return true;
 }
 
@@ -110,9 +116,13 @@ function main() {
     console.error("apm-recording: GITHUB_OUTPUT is not set");
     process.exit(2);
   }
-  const key = recordingKey({ version: apmVersion(), repoRoot });
+  const key = cacheKey({
+    version: apmVersion(),
+    repoRoot,
+    pull: process.env.PR_NUMBER,
+  });
   appendFileSync(output, `key=${key}\nfile=${RECORDING_FILE}\n`);
-  console.log(`recording key: ${key}`);
+  console.log(`cache key: ${key}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -249,6 +249,8 @@ jobs:
 
       - name: Name the recording
         id: recording
+        env:
+          PR_NUMBER: ${{ needs.apm-scope.outputs.pr }}
         run: node scripts/apm-recording.mjs
 
       - name: Restore the recording

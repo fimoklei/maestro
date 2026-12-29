@@ -53,10 +53,10 @@ The gate's log says `apm captures: reused …` or
 `apm captures: recorded in this run, …`.
 
 To force a fresh recording, delete the pull request's entries, then re-run the
-`apm` jobs. For a dispatched run, use `refs/heads/<branch>` as the ref:
+`apm` jobs:
 
 ```sh
-gh cache list --ref refs/pull/<number>/merge --key apm-recording-
+gh cache list --key apm-recording-pr-<number>-
 gh cache delete <id>
 ```
 
