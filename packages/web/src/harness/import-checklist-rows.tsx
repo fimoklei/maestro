@@ -1,12 +1,10 @@
-import type { ReactNode } from "react";
+import { CATEGORY_NOT_ADDED } from "../categories/categories-copy";
 import { RowCategoryControl } from "../categories/row-category-control";
 import { AnchoredFloat } from "../ui/anchored-float";
 import type { GroupedListGroup } from "../ui/grouped-list";
+import type { Problem } from "../ui/notice";
 import { importChecklistGroups } from "./import-checklist-groups";
-import {
-  ImportRowCategoryMenu,
-  ImportRowCategoryRefusal,
-} from "./import-row-category-choice";
+import { ImportRowCategoryMenu } from "./import-row-category-choice";
 import type { ImportChecklist } from "./use-import-checklist";
 
 /**
@@ -16,14 +14,14 @@ import type { ImportChecklist } from "./use-import-checklist";
  */
 export function importChecklistRows<Refusal>(
   { rows, rowCategory }: Pick<ImportChecklist<Refusal>, "rows" | "rowCategory">,
-  refusalSentence: (refusal: Refusal) => ReactNode,
+  problemOf: (refusal: Refusal) => Problem,
   isRunning: boolean,
 ): GroupedListGroup[] {
-  return importChecklistGroups(rows ?? [], refusalSentence, (row) => {
+  return importChecklistGroups(rows ?? [], problemOf, (row) => {
     const category = rowCategory(row);
     if (category === null) return {};
     return {
-      control: (
+      control: (describedBy) => (
         <AnchoredFloat
           open={category.open}
           width="menu"
@@ -32,6 +30,7 @@ export function importChecklistRows<Refusal>(
               name={category.name}
               value={category.value}
               open={category.open}
+              describedBy={describedBy}
               disabled={isRunning}
               onToggle={category.toggleMenu}
             />
@@ -41,7 +40,7 @@ export function importChecklistRows<Refusal>(
         </AnchoredFloat>
       ),
       ...(!category.open && category.addFailed
-        ? { choice: <ImportRowCategoryRefusal /> }
+        ? { problem: { tone: "failed" as const, ...CATEGORY_NOT_ADDED } }
         : {}),
     };
   });

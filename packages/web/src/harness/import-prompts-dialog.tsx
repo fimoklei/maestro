@@ -20,11 +20,11 @@ import {
   importPromptsReportHeading,
   NO_PROMPT_QUALIFIES,
   NOTHING_CHECKED,
-  PROMPT_FILE_REFUSALS,
   PROMPT_FILES_HINT,
   PROMPT_FILES_LABEL,
   PROMPT_SOURCE_LABEL,
   PROMPT_SOURCES,
+  promptFileProblem,
   REPLACE_OR_RENAME,
 } from "./import-prompts-copy";
 import { PastedPromptFields } from "./pasted-prompt-fields";
@@ -99,7 +99,7 @@ export function ImportPromptsDialog({
             <GroupedList
               groups={importChecklistRows(
                 checklist,
-                (refusal) => PROMPT_FILE_REFUSALS[refusal],
+                promptFileProblem,
                 running,
               )}
               checklist={{
@@ -128,7 +128,7 @@ export function ImportPromptsDialog({
                     : [
                         {
                           name: outcome.name,
-                          detail: PROMPT_FILE_REFUSALS[outcome.refusal],
+                          problem: promptFileProblem(outcome.refusal),
                         },
                       ],
                 ),

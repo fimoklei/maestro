@@ -126,7 +126,11 @@ describe("GroupedList as a checklist", () => {
               key: "review",
               name: "review",
               sentence: "Replaces the one in the Harness",
-              control: <button type="button">Set category for review</button>,
+              control: (describedBy) => (
+                <button type="button" aria-describedby={describedBy}>
+                  Set category for review
+                </button>
+              ),
               problem: {
                 tone: "failed",
                 label: "Category not added",
@@ -145,6 +149,9 @@ describe("GroupedList as a checklist", () => {
     expect(box).toHaveAccessibleDescription(
       "Replaces the one in the Harness Category not added Add it again.",
     );
+    expect(
+      screen.getByRole("button", { name: "Set category for review" }),
+    ).toHaveAccessibleDescription("Category not added Add it again.");
     await userEvent.click(box);
     expect(onToggle).toHaveBeenCalledWith("review");
   });
@@ -186,7 +193,9 @@ describe("GroupedList as a checklist", () => {
               key: "review",
               name: "review",
               sentence: "Replaces the one in the Harness",
-              control: <button type="button">Set category for review</button>,
+              control: () => (
+                <button type="button">Set category for review</button>
+              ),
             },
           ],
         },
@@ -214,7 +223,9 @@ describe("GroupedList as a checklist", () => {
               key: "brief",
               name: "brief",
               sentence: "Copies differ.",
-              control: <button type="button">Set category for brief</button>,
+              control: () => (
+                <button type="button">Set category for brief</button>
+              ),
             },
           ],
         },

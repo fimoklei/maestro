@@ -9,9 +9,15 @@ import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { HARNESS_BUSY } from "../ui/busy-copy";
 import { IMPORT_PROMPTS } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeContent, NoticeCopy, Problem } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { harnessHeadings } from "./notice-copy";
+import { ITEM_WORDS } from "./item-words";
+import {
+  harnessHeadings,
+  invalidNameHeading,
+  LINK_IN_HARNESS,
+} from "./notice-copy";
+import { PROMPT_OVER_LIMIT } from "./prompt-copy";
 
 export const IMPORT_PROMPTS_DESCRIPTION =
   "Adds the prompts to your clone, under Pending proposal.";
@@ -56,32 +62,71 @@ export type PromptFileRefusal =
   | "same-name";
 
 const RENAME = "Rename the file, then select it again.";
-const LONG_DESCRIPTION =
-  "Keep the description to one line of 1,024 characters or less. Then select the file again.";
-const NOT_WRITTEN = `Make the prompts folder writable, then select ${IMPORT_PROMPTS} again.`;
+const UNUSABLE_NAME = invalidNameHeading(ITEM_WORDS.prompt).label;
+const INVALID_DESCRIPTION: NoticeCopy = {
+  label: "Description not valid",
+  message:
+    "Keep the description to one line of 1,024 characters or less. Then select the file again.",
+};
+const NOT_WRITTEN: NoticeCopy = {
+  label: "Couldn't write to the prompts folder",
+  message: `Make the prompts folder writable, then select ${IMPORT_PROMPTS} again.`,
+};
 
-export const PROMPT_FILE_REFUSALS: Record<PromptFileRefusal, string> = {
-  "not-text":
-    "Maestro reads only UTF-8 text. Save the file as UTF-8, then select it again.",
-  "empty-name": `The file name has no letters or digits. ${RENAME}`,
-  "invalid-name":
-    "The file name can't become a prompt name. Use letters, digits and hyphens, up to 64 characters. Then select the file again.",
-  "same-name": `Another file has the same name. ${RENAME}`,
-  "empty-description":
-    "The file has no description in its front matter. Add one, then select the file again.",
-  "multiline-description": LONG_DESCRIPTION,
-  "long-description": LONG_DESCRIPTION,
-  "empty-text":
-    "The file has no prompt text below its front matter. Add the text, then select the file again.",
-  "long-text": "The file is over 100 KB. Shorten it, then select it again.",
+const REFUSALS: Record<PromptFileRefusal, NoticeCopy> = {
+  "not-text": {
+    label: "Not UTF-8 text",
+    message:
+      "Maestro reads only UTF-8 text. Save the file as UTF-8, then select it again.",
+  },
+  "empty-name": {
+    label: UNUSABLE_NAME,
+    message: `The file name has no letters or digits. ${RENAME}`,
+  },
+  "invalid-name": {
+    label: UNUSABLE_NAME,
+    message:
+      "The file name can't become a prompt name. Use letters, digits and hyphens, up to 64 characters. Then select the file again.",
+  },
+  "same-name": {
+    label: "Duplicate prompt name",
+    message: `Another file has the same name. ${RENAME}`,
+  },
+  "empty-description": {
+    label: "No description",
+    message:
+      "The file has no description in its front matter. Add one, then select the file again.",
+  },
+  "multiline-description": INVALID_DESCRIPTION,
+  "long-description": INVALID_DESCRIPTION,
+  "empty-text": {
+    label: "No prompt text",
+    message:
+      "The file has no prompt text below its front matter. Add the text, then select the file again.",
+  },
+  "long-text": {
+    label: PROMPT_OVER_LIMIT,
+    message: "The file is over 100 KB. Shorten it, then select it again.",
+  },
   // A held prompt is listed apart, so this reaches only the Report: the name
   // was taken after the check.
-  "prompt-taken": `The Harness already contains a prompt with this name. To replace it, select ${IMPORT_PROMPTS} again. Choose the file, then check it under ${ALREADY_IN_HARNESS}.`,
-  "destination-unsafe":
-    "The prompt file in the Harness is a link. Replace the link with a real file, then import the prompt again.",
+  "prompt-taken": {
+    label: "Prompt name already taken",
+    message: `The Harness already contains a prompt with this name. To replace it, select ${IMPORT_PROMPTS} again. Choose the file, then check it under ${ALREADY_IN_HARNESS}.`,
+  },
+  "destination-unsafe": {
+    label: LINK_IN_HARNESS,
+    message:
+      "The prompt file in the Harness is a link. Replace the link with a real file, then import the prompt again.",
+  },
   "destination-unreadable": NOT_WRITTEN,
   "write-failed": NOT_WRITTEN,
 };
+
+export const promptFileProblem = (refusal: PromptFileRefusal): Problem => ({
+  tone: "failed",
+  ...REFUSALS[refusal],
+});
 
 export const importPromptsReportHeading = (
   landed: number,
@@ -98,7 +143,7 @@ const IMPORT_PROMPTS_ERRORS: NoticeTable<ImportPromptsError> = {
   },
   "destination-unsafe": {
     level: "error",
-    label: "Link in the Harness",
+    label: LINK_IN_HARNESS,
     message: `${NOTHING} Replace the link with a real folder, then select ${IMPORT_PROMPTS} again.`,
     detail: "The .maestro/prompts folder is a link.",
   },

@@ -18,9 +18,11 @@ import {
 import {
   chooseFilesSource,
   findBandImport,
+  problemWords,
   RELEASED,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
+import { promptFileProblem } from "./import-prompts-copy";
 
 const HARNESS: HarnessState = {
   ...RELEASED,
@@ -277,13 +279,13 @@ describe("Harness import prompts flow", () => {
       return box;
     };
     expect(reason("onboarding")).toHaveAccessibleDescription(
-      "The file has no description in its front matter. Add one, then select the file again.",
+      problemWords(promptFileProblem("empty-description")),
     );
     expect(reason("_.md")).toHaveAccessibleDescription(
-      "The file name has no letters or digits. Rename the file, then select it again.",
+      problemWords(promptFileProblem("empty-name")),
     );
     expect(reason("pairing")).toHaveAccessibleDescription(
-      "Maestro reads only UTF-8 text. Save the file as UTF-8, then select it again.",
+      problemWords(promptFileProblem("not-text")),
     );
     expect(group(dialog, /Can be imported · 1/)).toBeVisible();
 
@@ -439,6 +441,73 @@ describe("Harness import prompts flow", () => {
         "The Harness already contains a prompt with this name. To replace it, select Import prompts again. Choose the file, then check it under Already in the Harness.",
       ),
     ).toBeVisible();
+  });
+
+  it("states a refused file the same way in the list and in the Report", async () => {
+    stubServer({
+      answer: (prompts) =>
+        ({
+          outcomes: prompts.map(({ name }) =>
+            name === "standup-notes"
+              ? { name, imported: false, refusal: "empty-description" }
+              : { name, imported: true, mode: "add" },
+          ),
+        }) satisfies ImportPromptsAnswer,
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportPrompts(user);
+    await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP, NO_DESCRIPTION]);
+    const { label, message } = promptFileProblem("empty-description");
+
+    expect(
+      within(group(dialog, /Can't be imported · 1/)).getByRole("listitem"),
+    ).toHaveTextContent(`onboarding✕${label}${message}`);
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import 2 prompts" }),
+    );
+
+    const failed = await within(dialog).findByRole("region", {
+      name: "Not imported · 1",
+    });
+    expect(within(failed).getByRole("listitem")).toHaveTextContent(
+      `standup-notes✕${label}${message}`,
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("states one cause that stopped every file in one bar, with names only below it", async () => {
+    stubServer({
+      answer: (prompts) =>
+        ({
+          outcomes: prompts.map(({ name }) => ({
+            name,
+            imported: false,
+            refusal: "write-failed",
+          })),
+        }) satisfies ImportPromptsAnswer,
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportPrompts(user);
+    await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP]);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import 2 prompts" }),
+    );
+
+    const failed = await within(dialog).findByRole("region", {
+      name: "Not imported · 2",
+    });
+    const { label, message } = promptFileProblem("write-failed");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      `${label}${message}`,
+    );
+    expect(
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["release-notes", "standup-notes"]);
   });
 
   it("keeps the files when the whole batch is refused", async () => {

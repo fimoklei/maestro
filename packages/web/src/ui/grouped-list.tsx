@@ -28,7 +28,7 @@ type GroupedListRow = {
   sentence?: ReactNode;
   problem?: Problem;
   /** One 24px control that sets a value of this row only, at the row's end; never drawn in a refused group. */
-  control?: ReactNode;
+  control?: (describedBy: string | undefined) => ReactNode;
   /** A choice the row asks the reader to make, such as a radio group, under the row. */
   choice?: ReactNode;
   /** The row's next step; consecutive rows with the same step show it once, under the last. */
@@ -246,7 +246,7 @@ function Group({
     const control =
       row.control === undefined || refused ? null : (
         <span className="ml-auto flex h-6 flex-none items-center">
-          {row.control}
+          {row.control(row.problem === undefined ? undefined : problemId)}
         </span>
       );
     const trailing =

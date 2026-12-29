@@ -16,7 +16,7 @@ import {
   NO_SKILL_FOLDERS,
   READING_FOLDER,
   SKILLS_FOLDER_MISSING,
-  skillFolderRefusal,
+  skillFolderProblem,
 } from "./import-skills-copy";
 import { codes, refusalExamples } from "./server-codes-fixture";
 
@@ -68,7 +68,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ...REFUSALS.map(
     (refusal): CopyExample => [
       `Skill folder refused · ${refusal}`,
-      skillFolderRefusal(refusal),
+      skillFolderProblem(refusal),
     ],
   ),
   ...BLOCKERS.map(
