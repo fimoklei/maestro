@@ -525,7 +525,10 @@ function statusReason(row: TargetRow): Copy | null {
   const skipped = row.skipped.find(skippedNeedsAttention);
   if (skipped) return skippedEntryReason(skipped);
   if (row.status?.family === "unknown") {
-    return row.drift.timedOut ? TIMED_OUT_HINT : UNREACHED_HINT;
+    if (row.drift.timedOut) return TIMED_OUT_HINT;
+    return row.drift.checkRan && row.head?.latestRelease === null
+      ? LATEST_RELEASE_UNKNOWN
+      : UNREACHED_HINT;
   }
   if (!row.head) return null;
   if (row.head.latestRelease === null) return LATEST_RELEASE_UNKNOWN;

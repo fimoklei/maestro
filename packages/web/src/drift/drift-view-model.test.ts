@@ -504,6 +504,35 @@ describe("driftViewModel — a target that follows a release", () => {
     ).toBe("behind");
   });
 
+  describe("where the latest release could not be read", () => {
+    const unread: ReleaseHead = { ...uncompared, latestRelease: null };
+    const deployed = readyView(["tdd"], { followsRelease: true });
+
+    it("reads the target as unknown when the check finds nothing", () => {
+      const drift = driftViewModel(query({ data: { behind: [] } }), unread);
+
+      expect(drift.targetIndicator(deployed)).toBe("unknown");
+      expect(drift.driftCount(deployed)).toBe(0);
+    });
+
+    it("keeps the target behind when the check finds a changed skill", () => {
+      const drift = driftViewModel(
+        query({ data: { behind: [pair("tdd")] } }),
+        unread,
+      );
+
+      expect(drift.targetIndicator(deployed)).toBe("drift");
+    });
+
+    it("keeps a target with no skills empty", () => {
+      const drift = driftViewModel(query({ data: { behind: [] } }), unread);
+
+      expect(
+        drift.targetIndicator(readyView([], { followsRelease: true })),
+      ).toBe("empty");
+    });
+  });
+
   it("counts the target's behind skills by the head", () => {
     const deployed = readyView(["tdd", "gone", "grill", "jobs"], {
       followsRelease: true,

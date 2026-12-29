@@ -53,6 +53,7 @@ export interface DriftViewModel {
   skillStatus(name: string): DriftStatus;
   /** The whole check hung and was stopped. */
   timedOut: boolean;
+  checkRan: boolean;
   latest(name: string): string | undefined;
   targetIndicator(deployed: DeployedView): TargetDriftIndicator;
   driftCount(deployed: DeployedView): number;
@@ -186,8 +187,12 @@ function fromDriftView(
             const behindCount = statuses.filter(
               (status) => status === "behind",
             ).length;
+            if (behindCount > 0) {
+              return { state: "drift", behindCount };
+            }
+            const latestReleaseUnread = releaseHead?.latestRelease === null;
             return {
-              state: behindCount > 0 ? "drift" : "ok",
+              state: latestReleaseUnread ? "unknown" : "ok",
               behindCount,
             };
           }
@@ -239,6 +244,7 @@ function fromDriftView(
   return {
     skillStatus,
     timedOut: view.status === "timed-out",
+    checkRan: view.status === "ready",
     latest,
     targetIndicator,
     driftCount,

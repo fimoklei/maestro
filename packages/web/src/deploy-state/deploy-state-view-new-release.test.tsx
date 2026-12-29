@@ -10,16 +10,19 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DriftResponse } from "../drift/use-drift";
 import { usePublishRelease } from "../harness/use-harness";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import { hoverOpen, jsonResponse, renderWithQuery } from "../test-utils";
+import { UNREACHED_HINT } from "./deploy-state-copy";
 import {
   cellsOf,
   globalAnswer,
   openPane,
   RECENT,
   renderDeployState,
+  rowOf,
   stubServer,
 } from "./deploy-state-test-helpers";
 import { DeployStateView } from "./deploy-state-view";
+import { LATEST_RELEASE_UNKNOWN } from "./release-head-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -309,6 +312,35 @@ describe("Deploy-state — a release the update check finds", () => {
     await settled();
     expect(server.reads()).toBe(1);
   });
+
+  it.each([
+    ["ran", { behind: [] }, LATEST_RELEASE_UNKNOWN],
+    ["could not run", { ok: false }, UNREACHED_HINT],
+  ] satisfies [string, DriftResponse, string][])(
+    "reads the target and its skills as Unknown without a latest release where the check %s",
+    async (_, check, reason) => {
+      const unread: ReleaseHead = {
+        release: "v1.0.0",
+        latestRelease: null,
+        changed: null,
+        selection: SKILLS,
+        selected: SKILLS.length,
+        comparedAt: null,
+      };
+      stubServer(() => ({
+        repos: [REPO],
+        repo: { [REPO]: { primitives, skipped: [], releaseHead: unread } },
+        drift: { [REPO]: check },
+      }));
+      renderDeployState();
+      const pane = await openPane(REPO);
+
+      await waitFor(() => expect(cellsOf(REPO)).toContain("Unknown"));
+      expect(markOf(pane, "tdd")).toHaveAccessibleName("Unknown");
+      await hoverOpen(within(rowOf(REPO)).getByText("Unknown"));
+      expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
+    },
+  );
 
   it("reads the target once where the check could not run", async () => {
     const fetchMock = stubServer(() => ({
