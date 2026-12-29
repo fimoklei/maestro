@@ -3,6 +3,7 @@ import { repoTargetName } from "../shell/target-name";
 // list for the roll-up (#272), from queries the cockpit already runs.
 
 import { useQueries } from "@tanstack/react-query";
+import { currentHead } from "../deploy-state/deployed-view";
 import { deployStateQueryOptions } from "../deploy-state/use-deploy-state";
 import { useGlobalDeployState } from "../deploy-state/use-global-deploy-state";
 import { driftViewModel } from "../drift/drift-view-model";
@@ -20,7 +21,10 @@ export function useDeploymentTargets(
 ): { targets: DeploymentTarget[]; reads: Reading[] } {
   const globalDeploy = useGlobalDeployState();
   const globalDriftRead = useGlobalDrift();
-  const globalDrift = driftViewModel(globalDriftRead);
+  const globalDrift = driftViewModel(
+    globalDriftRead,
+    currentHead(globalDeploy),
+  );
   const repoDeploy = useQueries({
     queries: repoPaths.map(deployStateQueryOptions),
   });
@@ -96,7 +100,7 @@ export function useDeploymentTargets(
         label: repoTargetName(repoPath, repoPaths),
         target: { kind: "repo", repoPath },
         read: deploy,
-        drift: driftViewModel(repoDrift[index] ?? pending),
+        drift: driftViewModel(repoDrift[index] ?? pending, currentHead(deploy)),
       }),
     );
   });

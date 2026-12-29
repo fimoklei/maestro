@@ -36,6 +36,7 @@ import {
   TARGET_LABEL,
   TARGETS_FACT,
 } from "./deploy-state-copy";
+import { currentHead } from "./deployed-view";
 import { folderSubRows } from "./folder-sub-rows";
 import { ImportLocalEditsAction } from "./import-local-edits-action";
 import { editedCopyMark } from "./removal-reading";
@@ -166,18 +167,20 @@ export function DeployStateView({
     ...(globalDeploy.data
       ? globalRows(
           globalDeploy.data,
-          driftViewModel(globalDrift),
+          driftViewModel(globalDrift, currentHead(globalDeploy)),
           globalDeploy.isError,
         )
       : []),
-    ...repoEntries.map((entry, index) =>
-      repoRow(
+    ...repoEntries.map((entry, index) => {
+      const read = repoDeploy[index] ?? { data: undefined, isError: false };
+      const check = repoDrift[index] ?? { data: undefined, isError: false };
+      return repoRow(
         entry,
         repoPaths,
-        repoDeploy[index] ?? { data: undefined, isError: false },
-        driftViewModel(repoDrift[index] ?? { data: undefined, isError: false }),
-      ),
-    ),
+        read,
+        driftViewModel(check, currentHead(read)),
+      );
+    }),
   ];
   const reading: Freshness = {
     readAt: [

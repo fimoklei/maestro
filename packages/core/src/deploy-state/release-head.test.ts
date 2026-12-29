@@ -53,6 +53,7 @@ describe("ReleaseHeadReader", () => {
       latestRelease: "v0.3.4",
       changed: 2,
       changedSkills: ["tdd", "jobs"],
+      absentSkills: [],
       selection: SELECTION,
       selected: 5,
       comparedAt: AT.toISOString(),
@@ -110,6 +111,7 @@ describe("ReleaseHeadReader", () => {
       latestRelease: "v0.3.4",
       changed: 0,
       changedSkills: [],
+      absentSkills: [],
       selection: SELECTION,
       selected: 5,
       comparedAt: AT.toISOString(),
@@ -123,6 +125,18 @@ describe("ReleaseHeadReader", () => {
     }).read({ key: "/repo", release: "v0.3.2", selection: ["tdd", "gone"] });
 
     expect(head.changed).toBe(1);
+  });
+
+  it("names a selected skill the latest release lacks apart from one it changed", async () => {
+    const head = await reader({
+      readSkillTreesAtTag: async (_root, tag) =>
+        tag === "v0.3.4"
+          ? trees({ tdd: "a2" })
+          : trees({ tdd: "a", gone: "z" }),
+    }).read({ key: "/repo", release: "v0.3.2", selection: ["tdd", "gone"] });
+
+    expect(head.changedSkills).toEqual(["tdd", "gone"]);
+    expect(head.absentSkills).toEqual(["gone"]);
   });
 
   it("reports no count when the Harness content cannot be read", async () => {

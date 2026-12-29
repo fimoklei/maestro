@@ -1630,18 +1630,8 @@ const onRepo = (
   repoPath: string,
   names: string[],
   changed: string[] = [],
-): DeploymentTarget => ({
-  pending: undefined,
-  label: repoPath.split("/").at(-1) ?? repoPath,
-  target: { kind: "repo", repoPath },
-  deployed: readyView(names),
-  primitives: names.map((name) => ({
-    type: "skill" as const,
-    name,
-    version: "v0.3.2",
-  })),
-  drift: ranDrift([]),
-  releaseHead: {
+): DeploymentTarget => {
+  const releaseHead: ReleaseHead = {
     release: "v0.3.2",
     latestRelease: "v0.3.4",
     changed: changed.length,
@@ -1649,8 +1639,24 @@ const onRepo = (
     selection: names,
     selected: names.length,
     comparedAt: "2026-09-12T10:00:00.000Z",
-  },
-});
+  };
+  return {
+    pending: undefined,
+    label: repoPath.split("/").at(-1) ?? repoPath,
+    target: { kind: "repo", repoPath },
+    deployed: readyView(names),
+    primitives: names.map((name) => ({
+      type: "skill" as const,
+      name,
+      version: "v0.3.2",
+    })),
+    drift: driftViewModel(
+      { data: { behind: [] }, isError: false },
+      releaseHead,
+    ),
+    releaseHead,
+  };
+};
 
 const repos = [{ path: "/projects/alpha" }, { path: "/projects/beta" }];
 
@@ -2248,12 +2254,17 @@ describe("SkillsView — paging the pane", () => {
 
 const unread = (repoPath: string): DeploymentTarget => {
   const target = onRepo(repoPath, ["tdd"]);
+  const releaseHead: ReleaseHead = {
+    ...(target.releaseHead as ReleaseHead),
+    changedSkills: undefined,
+  };
   return {
     ...target,
-    releaseHead: {
-      ...(target.releaseHead as ReleaseHead),
-      changedSkills: undefined,
-    },
+    drift: driftViewModel(
+      { data: { behind: [] }, isError: false },
+      releaseHead,
+    ),
+    releaseHead,
   };
 };
 

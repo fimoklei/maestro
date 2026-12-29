@@ -15,9 +15,9 @@ import { unfinishedReading } from "../deploy-state/target-status";
 import type { DriftStatus } from "../drift/drift-view-model";
 import {
   type DeploymentTarget,
-  skillReading,
   type TargetBucket,
   targetBucket,
+  updateWouldChange,
 } from "./deployed-rollup";
 import type { DeployTarget } from "./use-deploy-skill";
 
@@ -91,7 +91,7 @@ export function skillDeployments(
 
   for (const { target, deployed } of deployedTargets(skillName, targets)) {
     const wire = target.target;
-    const status = skillReading(target, skillName);
+    const status = target.drift.skillStatus(skillName);
     rows.push({
       label: target.label,
       release: target.releaseHead?.release ?? deployed.version,
@@ -113,7 +113,9 @@ export function skillDeployments(
           : { kind: "global", folders: target.folders ?? [] },
       updateName: wire.kind === "repo" ? target.label : GLOBAL,
       rowId: wire.kind === "repo" ? repoRowId(wire.repoPath) : GLOBAL_ROW_ID,
-      updatable: target.releaseHead !== undefined && status === "behind",
+      updatable:
+        target.releaseHead !== undefined &&
+        updateWouldChange(target, skillName),
     });
   }
 

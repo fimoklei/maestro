@@ -10,6 +10,7 @@ const releaseHeadSchema = z.object({
   latestRelease: z.string().regex(RELEASE_TAG_PATTERN).nullable(),
   changed: z.number().int().nonnegative().nullable(),
   changedSkills: z.array(z.string().max(200)).optional(),
+  absentSkills: z.array(z.string().max(200)).optional(),
   selection: z.array(z.string().max(200)).optional(),
   selected: z.number().int().nonnegative(),
   comparedAt: z.iso.datetime().nullable(),

@@ -1,4 +1,4 @@
-import type { DeployedPrimitive } from "@maestro/core";
+import type { DeployedPrimitive, ReleaseHead } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { readyView } from "../test-utils";
 import { driftViewModel } from "./drift-view-model";
@@ -400,5 +400,127 @@ describe("driftViewModel — forTool (per-tool slice of the global check)", () =
   it("passes a check that could not run through unchanged", () => {
     const global = driftViewModel(query({ data: { ok: false } }));
     expect(global.forTool(["tdd"]).skillStatus("tdd")).toBe("unknown");
+  });
+});
+
+describe("driftViewModel — a target that follows a release", () => {
+  const head: ReleaseHead = {
+    release: "v1.0.0",
+    latestRelease: "v1.1.0",
+    changed: 2,
+    changedSkills: ["tdd", "gone"],
+    absentSkills: ["gone"],
+    selected: 3,
+    comparedAt: "2026-12-29T10:00:00.000Z",
+  };
+  const { changedSkills: _changed, absentSkills: _absent, ...shared } = head;
+  const uncompared: ReleaseHead = {
+    ...shared,
+    changed: null,
+    comparedAt: null,
+  };
+
+  const checks = [
+    { check: "ran", state: { data: { behind: [] } }, unchanged: "up-to-date" },
+    { check: "is running", state: {}, unchanged: "pending" },
+    { check: "request failed", state: { isError: true }, unchanged: "unknown" },
+    {
+      check: "could not run",
+      state: { data: { ok: false } },
+      unchanged: "unknown",
+    },
+    {
+      check: "timed out",
+      state: { data: { ok: false, reason: "timed-out" } },
+      unchanged: "timed-out",
+    },
+    {
+      check: "could not verify",
+      state: { data: { ok: false, reason: "unverified" } },
+      unchanged: "unverified",
+    },
+  ] satisfies {
+    check: string;
+    state: { data?: DriftResponse; isError?: boolean };
+    unchanged: string;
+  }[];
+
+  it.each(checks)(
+    "reads each skill by the head when the check $check",
+    ({ state, unchanged }) => {
+      const drift = driftViewModel(query(state), head);
+
+      expect(drift.skillStatus("tdd")).toBe("behind");
+      expect(drift.latest("tdd")).toBe("v1.1.0");
+      expect(drift.skillStatus("gone")).toBe("no-longer-released");
+      expect(drift.skillStatus("grill")).toBe(unchanged);
+      expect(drift.latest("grill")).toBeUndefined();
+    },
+  );
+
+  it("reads a skill the head calls unchanged as up to date over an older check", () => {
+    const drift = driftViewModel(
+      query({ data: { behind: [pair("grill"), laggingPin("jobs")] } }),
+      head,
+    );
+
+    expect(drift.skillStatus("grill")).toBe("up-to-date");
+    expect(drift.latest("grill")).toBeUndefined();
+    expect(drift.skillStatus("jobs")).toBe("up-to-date");
+  });
+
+  it.each(checks)(
+    "never reads up to date without a comparison when the check $check",
+    ({ state, unchanged }) => {
+      expect(driftViewModel(query(state), uncompared).skillStatus("tdd")).toBe(
+        unchanged === "up-to-date" ? "unknown" : unchanged,
+      );
+    },
+  );
+
+  it("keeps what the check found where the head has no comparison", () => {
+    const drift = driftViewModel(
+      query({
+        data: {
+          behind: [pair("tdd"), noLongerReleased("gone"), laggingPin("jobs")],
+        },
+      }),
+      uncompared,
+    );
+
+    expect(drift.skillStatus("tdd")).toBe("behind");
+    expect(drift.latest("tdd")).toBe("v1.1.0");
+    expect(drift.skillStatus("gone")).toBe("no-longer-released");
+    expect(drift.skillStatus("jobs")).toBe("unknown");
+  });
+
+  it("reads a changed skill as behind where the head names no absent skills", () => {
+    const { absentSkills: _, ...older } = head;
+
+    expect(
+      driftViewModel(query({ data: { behind: [] } }), older).skillStatus(
+        "gone",
+      ),
+    ).toBe("behind");
+  });
+
+  it("counts the target's behind skills by the head", () => {
+    const deployed = readyView(["tdd", "gone", "grill", "jobs"], {
+      followsRelease: true,
+    });
+    const drift = driftViewModel(
+      query({ data: { behind: [pair("grill"), pair("jobs")] } }),
+      head,
+    );
+
+    expect(drift.driftCount(deployed)).toBe(1);
+    expect(drift.targetIndicator(deployed)).toBe("drift");
+  });
+
+  it("keeps the head when narrowed to one tool", () => {
+    const drift = driftViewModel(query({ data: { behind: [] } }), head);
+
+    expect(drift.forTool(["tdd"]).skillStatus("tdd")).toBe("behind");
+    expect(drift.forTool(["tdd"]).latest("tdd")).toBe("v1.1.0");
   });
 });

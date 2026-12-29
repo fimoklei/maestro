@@ -1,7 +1,10 @@
 import type { BulkDeployReport } from "@maestro/core";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
-import type { DeployStateRead } from "../deploy-state/deployed-view";
+import {
+  currentHead,
+  type DeployStateRead,
+} from "../deploy-state/deployed-view";
 import type { DeployStateNotice } from "../deploy-state/notice-copy";
 import {
   deployAttentionNotice,
@@ -168,13 +171,13 @@ export function BulkDeployRun({
   const globalDrift = useGlobalDrift(registryReady && isGlobal);
   const deployState = isGlobal ? globalDeployState : repoDeployState;
   const rawDrift = isGlobal ? globalDrift : repoDrift;
-  const drift = driftViewModel(rawDrift);
+  const drift = driftViewModel(rawDrift, currentHead(deployState));
   // The plan waits rather than guessing, or every skill reads "not deployed" and
   // gets a pointless reinstall.
   const targetLoading =
     chosenRun !== null &&
     registryReady &&
-    (deployState.data === undefined || rawDrift.data === undefined);
+    (deployState.data === undefined || rawDrift.isPending);
 
   const globalTools = globalDeployState.data?.detectedTools;
   const globalDisabled = globalTools !== undefined && globalTools.length === 0;

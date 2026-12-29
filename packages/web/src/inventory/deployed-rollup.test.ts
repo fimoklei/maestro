@@ -1,4 +1,4 @@
-import type { ReadDriftEntry } from "@maestro/core";
+import type { ReadDriftEntry, ReleaseHead } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DriftResponse } from "../drift/use-drift";
@@ -44,19 +44,26 @@ const onRelease = (
   names: string[],
   changedSkills: string[] | undefined,
   selected = names.length,
-): DeploymentTarget => ({
-  ...paneFields,
-  deployed: readyView(names),
-  drift: ranDrift([]),
-  releaseHead: {
+  absentSkills: string[] = [],
+): DeploymentTarget => {
+  const releaseHead: ReleaseHead = {
     release: "v0.3.2",
     latestRelease: "v0.3.4",
     changed: changedSkills?.length ?? null,
-    ...(changedSkills ? { changedSkills } : {}),
+    ...(changedSkills ? { changedSkills, absentSkills } : {}),
     selected,
     comparedAt: "2026-09-12T10:00:00.000Z",
-  },
-});
+  };
+  return {
+    ...paneFields,
+    deployed: readyView(names),
+    drift: driftViewModel(
+      { data: { behind: [] }, isError: false },
+      releaseHead,
+    ),
+    releaseHead,
+  };
+};
 
 describe("rollUpDeployment — target count", () => {
   it("counts every target the skill is deployed to", () => {
@@ -206,6 +213,15 @@ describe("rollUpDeployment — behind count under one release", () => {
     expect(rollup.behindCount).toBe(0);
     expect(rollup.unknownCount).toBe(0);
     expect(rollup.targetCount).toBe(1);
+  });
+
+  it("counts a target whose newest release lacks this skill", () => {
+    const rollup = rollUpDeployment("tdd", [
+      onRelease(["tdd"], ["tdd"], 1, ["tdd"]),
+    ]);
+
+    expect(rollup.behindCount).toBe(1);
+    expect(rollup.newerReleaseCount).toBe(1);
   });
 
   it("counts a target whose comparison could not be read as unknown, never behind", () => {

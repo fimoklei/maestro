@@ -589,14 +589,15 @@ describe("BulkDeployAction", () => {
     // This target's deploy-state read never resolves: the registry is ready, its
     // clean/behind data is not.
     let resolveDeployState: (() => void) | undefined;
+    const stateLoaded = new Promise<void>((resolve) => {
+      resolveDeployState = resolve;
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.startsWith("/api/deploy-state?repo=")) {
-          await new Promise<void>((resolve) => {
-            resolveDeployState = resolve;
-          });
+          await stateLoaded;
           return jsonResponse({ primitives: [], skipped: [] });
         }
         if (url.startsWith("/api/drift?repo=")) {
@@ -1260,6 +1261,7 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
       repoStateFails?: boolean;
       repoStateHangs?: boolean;
       unverifiedDrift?: boolean;
+      driftFails?: boolean;
     } = {},
   ) {
     const {
@@ -1306,6 +1308,9 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
         );
       }
       if (url.startsWith("/api/drift")) {
+        if (world.driftFails) {
+          throw new Error("check failed");
+        }
         return jsonResponse(
           world.unverifiedDrift ? { ok: false, reason: "unverified" } : lagging,
         );
@@ -1638,6 +1643,23 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
       }),
     ).toBeVisible();
   });
+
+  it.each([
+    ["could not verify", { unverifiedDrift: true }],
+    ["request failed", { driftFails: true }],
+  ])(
+    "deploys a skill the newest release left alone where the check %s",
+    async (_, check) => {
+      stubWorld({ tools: { claude: ["tdd"] }, changedInRelease: [], ...check });
+      const dialog = await open([], ["tdd"]);
+
+      await chooseDeployTarget(dialog, /^Global/);
+
+      expect(
+        await within(dialog).findByRole("group", { name: "To deploy · 1" }),
+      ).toBeVisible();
+    },
+  );
 
   // Attention colours a target's reading; it never decides what a run deploys (#792).
   it("plans the same when the target holds an entry needing attention", async () => {

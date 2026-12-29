@@ -47,6 +47,7 @@ const HEAD: ReleaseHead = {
   latestRelease: "v0.3.4",
   changed: 1,
   changedSkills: ["tdd"],
+  absentSkills: [],
   selection: ["tdd", "grill"],
   selected: 2,
   comparedAt: NOW,

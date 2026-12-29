@@ -14,6 +14,7 @@ export type ReleaseHead = {
   latestRelease: string | null;
   changed: number | null;
   changedSkills?: readonly string[];
+  absentSkills?: readonly string[];
   selection?: readonly string[];
   selected: number;
   comparedAt: string | null;

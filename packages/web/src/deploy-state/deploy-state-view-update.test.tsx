@@ -81,9 +81,6 @@ function stubUpdate(
   preview: UpdatePreview = PREVIEW,
 ) {
   let phase: "before" | "during" | "after" = "before";
-  void answer.then(() => {
-    phase = "after";
-  });
   return stubServer(() => ({
     ...(states[phase] ?? states.before),
     other: (url) => {
@@ -92,6 +89,9 @@ function stubUpdate(
       }
       if (url === "/api/deploy/update") {
         phase = "during";
+        void answer.then(() => {
+          phase = "after";
+        });
         return answer;
       }
       if (url === "/api/deploy/retry" && retry) {
