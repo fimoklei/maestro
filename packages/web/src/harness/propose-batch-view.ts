@@ -11,21 +11,20 @@ import type {
   PullRequestRef,
 } from "@maestro/core";
 import { TYPE_WORD } from "../inventory/type-filter";
-import type { NoticeCopy } from "../ui/notice";
-import { plainText } from "../ui/phrase";
+import type { Problem } from "../ui/notice";
 import type { ReportGroup } from "../ui/report";
 import { CHANGE_WORD } from "./change-words";
 import { ITEM_WORDS } from "./item-words";
-import { deletionHeadings, promoteHeadings } from "./notice-copy";
+import { deletionRefusals, promoteRefusals } from "./notice-copy";
 import {
   CREATE_PULL_REQUEST_ON_GITHUB,
   NOT_PROPOSED,
   PROPOSED,
   PROPOSED_NOTE,
   PULL_REQUEST_MISSING,
-  PULL_REQUEST_MISSING_DETAIL,
-  RESTARTED_PULL_REQUEST_MISSING_DETAIL,
-  restartedNote,
+  PULL_REQUEST_MISSING_REASON,
+  restartedMissingReason,
+  restartedReason,
 } from "./propose-batch-copy";
 import type { ProposeRunEnd } from "./use-propose-run";
 
@@ -138,41 +137,27 @@ export function runningGroups(
 
 // A refusal reads in its own kind's words: a deletion's from the deletion
 // table. Core returns only that kind's codes for an item, so each lookup holds.
-const noticeFor = (
+const problemFor = (
   error: BatchItemError,
   ref: PrimitiveRef,
   item: BatchItem | undefined,
-): NoticeCopy => {
+): Problem => {
   const words = ITEM_WORDS[ref.type];
-  return item?.change === "deletion"
-    ? // The server sends a deletion's codes for a deletion and a promotion's otherwise.
-      deletionHeadings(words)[error as PromoteDeletionError]
-    : promoteHeadings(words)[error as PromoteError];
+  const { level: _level, ...copy } =
+    item?.change === "deletion"
+      ? // The server sends a deletion's codes for a deletion and a promotion's otherwise.
+        deletionRefusals(words)[error as PromoteDeletionError]
+      : promoteRefusals(words)[error as PromoteError];
+  return { tone: "failed", ...copy };
 };
 
-const sameNotice = (a: NoticeCopy, b: NoticeCopy) =>
-  a.label === b.label &&
-  plainText(a.message) === plainText(b.message) &&
-  (a.detail === undefined ? "" : plainText(a.detail)) ===
-    (b.detail === undefined ? "" : plainText(b.detail));
+const lacksGh = ({ pullRequest }: BatchProposal) =>
+  pullRequest.state === "missing" && pullRequest.gh === "absent";
 
-// A line covering a skill and a prompt splits where their words differ.
-function byNotice(
-  error: BatchItemError,
-  refs: readonly PrimitiveRef[],
-  itemOf: (ref: PrimitiveRef) => BatchItem | undefined,
-) {
-  const lines: { notice: NoticeCopy; items: PrimitiveRef[] }[] = [];
-  for (const ref of refs) {
-    const notice = noticeFor(error, ref, itemOf(ref));
-    const same = lines.find((line) => sameNotice(line.notice, notice));
-    if (same === undefined) lines.push({ notice, items: [ref] });
-    else same.items.push(ref);
-  }
-  return lines;
-}
+export const noGhCount = (report: BatchReport) =>
+  report.proposed.filter(lacksGh).length;
 
-/** The report: failures collapsed by reason, then each proposed item. */
+/** The report: each failed item with its problem, then each proposed item. */
 export function reportGroups(
   report: BatchReport,
   items: readonly BatchItem[],
@@ -197,24 +182,17 @@ export function reportGroups(
       });
     }
   }
-  const noGh = report.gh === "absent";
   return [
     {
       tone: "failed",
       label: NOT_PROPOSED,
       landed: false,
       rows: report.failed.flatMap(({ error, items: failed }) =>
-        byNotice(error, failed, itemOf).map((line) => {
-          const [only] = line.items;
-          return {
-            name: line.items.map((each) => each.name).join(", "),
-            count: line.items.length,
-            notice: line.notice,
-            ...(line.items.length === 1 && only !== undefined
-              ? { change: changeOf(only) }
-              : {}),
-          };
-        }),
+        failed.map((ref) => ({
+          name: ref.name,
+          change: changeOf(ref),
+          problem: problemFor(error, ref, itemOf(ref)),
+        })),
       ),
     },
     {
@@ -226,7 +204,14 @@ export function reportGroups(
         name: each.name,
         change: changeOf(each),
         compare: { label: CREATE_PULL_REQUEST_ON_GITHUB, url: each.compareUrl },
-        ...(noGh ? {} : { detail: PULL_REQUEST_MISSING_DETAIL }),
+        ...(lacksGh(each)
+          ? {}
+          : {
+              problem: {
+                tone: "attention" as const,
+                ...PULL_REQUEST_MISSING_REASON,
+              },
+            }),
       })),
     },
     {
@@ -257,10 +242,13 @@ export function restartedReportGroups(
       tone: "failed",
       label: NOT_PROPOSED,
       landed: false,
-      note: restartedNote(report.notProposed.length),
       rows: report.notProposed.map((ref) => ({
         name: ref.name,
         change: changeOf(ref),
+        problem: {
+          tone: "failed" as const,
+          ...restartedReason(report.notProposed.length),
+        },
       })),
     },
     {
@@ -271,7 +259,10 @@ export function restartedReportGroups(
       rows: report.missing.map((ref) => ({
         name: ref.name,
         change: changeOf(ref),
-        detail: RESTARTED_PULL_REQUEST_MISSING_DETAIL,
+        problem: {
+          tone: "attention" as const,
+          ...restartedMissingReason(report.missing.length),
+        },
       })),
     },
     {
