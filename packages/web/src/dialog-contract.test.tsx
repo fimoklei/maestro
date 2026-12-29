@@ -33,6 +33,7 @@ import {
   ImportSkillsDialog,
   skillFolderRow,
 } from "./harness/import-skills-dialog";
+import { noGhNotice } from "./harness/propose-batch-copy";
 import { ProposeBatchDialog } from "./harness/propose-batch-dialog";
 import { ReleaseDialog, type ReleasePlanLoad } from "./harness/release-dialog";
 import {
@@ -82,7 +83,11 @@ type Row = {
   /** Shows its read failed; null where it reads nothing that can fail. */
   loadFailed: null | (() => ReactElement);
   /** Each notice the body can show, by its heading. */
-  notices: { label: string; render: () => ReactElement }[];
+  notices: {
+    label: string;
+    place?: "report-top";
+    render: () => ReactElement;
+  }[];
 };
 
 const NO_CHOOSER: FolderChooser = {
@@ -813,7 +818,46 @@ const ON_DIALOG: Row[] = [
     emptyForm: null,
     loading: null,
     loadFailed: null,
-    notices: [],
+    notices: [
+      {
+        label: noGhNotice(1).label,
+        place: "report-top",
+        render: () => (
+          <ProposeBatchDialog
+            items={[
+              {
+                type: "skill",
+                name: "tdd",
+                change: "edit",
+                seenRemoteTree: null,
+              },
+            ]}
+            origin="acme/harness"
+            step={{
+              phase: "report",
+              end: {
+                kind: "ran",
+                report: {
+                  proposed: [
+                    {
+                      type: "skill",
+                      name: "tdd",
+                      branch: "maestro/tdd",
+                      compareUrl:
+                        "https://github.com/acme/harness/compare/main...maestro/tdd?expand=1",
+                      pullRequest: { state: "missing", gh: "absent" },
+                    },
+                  ],
+                  failed: [],
+                  gh: "absent",
+                },
+              },
+            }}
+            onClose={vi.fn()}
+          />
+        ),
+      },
+    ],
   },
   {
     file: "skills/bulk-deploy-dialog.tsx",
@@ -1627,7 +1671,25 @@ describe("every dialog", () => {
       },
     );
 
-    it.each(row.notices)(
+    it.each(row.notices.filter(({ place }) => place === "report-top"))(
+      "states the $label notice above the rows of the Report",
+      ({ label, render: renderNotice }) => {
+        render(renderNotice());
+
+        const notice = htmlElement(
+          screen.getByText(label).closest('[role="alert"], [role="status"]'),
+        );
+        const rows = screen.getAllByRole("listitem");
+        for (const listed of rows) {
+          expect(
+            notice.compareDocumentPosition(listed) &
+              Node.DOCUMENT_POSITION_FOLLOWING,
+          ).not.toBe(0);
+        }
+      },
+    );
+
+    it.each(row.notices.filter(({ place }) => place === undefined))(
       "states the $label notice above the footer",
       ({ label, render: renderNotice }) => {
         render(renderNotice());
