@@ -174,7 +174,7 @@ describe("Global deploy Report: held by local edits", () => {
     expect(block).toHaveTextContent(
       "Local edits" +
         "Nothing was deployed, because commit-message has local edits." +
-        "Select Deploy again to replace those edits with the latest release and deploy both skills." +
+        "Select Deploy again to replace those edits with the latest release and deploy these 2 skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
     const heldSkills = within(dialog).getByRole("region", {
