@@ -314,6 +314,15 @@ export const machineValues = (copy: Copy): string[] =>
         typeof part !== "string" && part.kind === "machine" ? [part.text] : [],
       );
 
+const problemWords = ({ label, message, detail }: NoticeCopy): string[] =>
+  [label, message, ...(detail === undefined ? [] : [detail])].map(plainText);
+
+export const shownWords = (problem: NoticeCopy): string =>
+  problemWords(problem).join("");
+
+export const describedWords = (problem: NoticeCopy): string =>
+  problemWords(problem).join(" ");
+
 export function rowNamed(grid: HTMLElement, name: string): HTMLElement {
   const row = within(grid)
     .getAllByRole("row")
