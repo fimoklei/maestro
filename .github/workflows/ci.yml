@@ -247,10 +247,33 @@ jobs:
           ln -s "$RUNNER_TEMP/real-tmp" "$RUNNER_TEMP/linked-tmp"
           echo "TMPDIR=$RUNNER_TEMP/linked-tmp" >> "$GITHUB_ENV"
 
+      - name: Name the recording
+        id: recording
+        run: node scripts/apm-recording.mjs
+
+      - name: Restore the recording
+        id: restored
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.recording.outputs.file }}
+          key: ${{ steps.recording.outputs.key }}
+
       - name: Gate
         env:
           APM_ROLE: ${{ matrix.role }}
-        run: pnpm apm:gate --role "$APM_ROLE"
+          RECORDING_FILE: ${{ steps.recording.outputs.file }}
+        run: pnpm apm:gate --role "$APM_ROLE" --recording "$RECORDING_FILE"
+
+      # The gate leaves a file only for a complete recording. A held bump is red
+      # with a valid one, so this step also runs after a red gate.
+      - name: Save the recording
+        if: always() && steps.restored.outputs.cache-hit != 'true' && hashFiles(steps.recording.outputs.file) != ''
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.recording.outputs.file }}
+          key: ${{ steps.recording.outputs.key }}
 
       - name: Upload the captures
         if: always()

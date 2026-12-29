@@ -38,6 +38,30 @@ hypotheses, not facts.
   Discard any capture that holds a `GitHub API rate limit hit` line. The
   canaries pass on a spent quota; only captures need it.
 
+## When CI records and when it reuses
+
+Each leg of the `apm` job records apm's output once per pull request and keeps
+it in the GitHub Actions cache. A later run of that pull request reuses the
+recording when apm's version and the recording code (`RECORDING_CODE` in
+`scripts/apm-recording.mjs`) are unchanged. It then spends no quota on the
+captures. Every run judges the recording against its own fixtures and `main`,
+and runs the canaries and tests.
+
+CI records again when the cache holds no valid recording. It never keeps a
+recording with a missing or failed case or a `GitHub API rate limit hit` line.
+The gate's log says `apm captures: reused …` or
+`apm captures: recorded in this run, …`.
+
+To force a fresh recording, delete the pull request's entries, then re-run the
+`apm` jobs. For a dispatched run, use `refs/heads/<branch>` as the ref:
+
+```sh
+gh cache list --ref refs/pull/<number>/merge --key apm-recording-
+gh cache delete <id>
+```
+
+A local `node scripts/capture-apm-fixtures.mjs` always records.
+
 ## Steps
 
 1. **Record the new version.** `apm --version`, and note it for step 4.

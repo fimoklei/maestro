@@ -1,4 +1,5 @@
-export function normalizeHome(text: string, home: string): string;
+import type { Capture } from "./apm-record.mjs";
+import type { QuotaCheck } from "./github-quota.mjs";
 
 export function markRows(
   readme: string,
@@ -13,39 +14,27 @@ export function verdict(capture: {
   committed: string | null;
 }): "new" | "throttled" | "exit-mismatch" | "same" | "differs";
 
-export const caseNames: readonly string[];
-
-export interface Sandbox {
-  home: string;
-  repo: string;
-  neutral: string;
-  cwd: string;
-  env(columns?: number): Record<string, string | undefined>;
-  apm(args: string[], extraEnv?: Record<string, string>): Promise<void>;
-}
-
-export function sandbox(root: string): Sandbox;
-
-export function capture(
-  box: Sandbox,
-  row: {
-    capture: string[];
-    columns?: number;
-    streams?: "out" | "err";
-    env?: (box: Sandbox) => Record<string, string>;
+export function judge(
+  recording: readonly Capture[],
+  against: {
+    committed: (name: string) => string | null;
+    exits: ReadonlyMap<string, number>;
   },
-  file: string,
-): Promise<{ text: string; exit: number | null }>;
+): { name: string; result: string; exit: number | null }[];
 
-export function sandboxChains<Row extends { sameSandbox?: boolean }>(
-  rows: readonly Row[],
-): Row[][];
-
-export function inParallel<Item, Result>(
-  items: readonly Item[],
-  limit: number,
-  work: (item: Item) => Promise<Result>,
-): Promise<Result[]>;
+export function captureAll(
+  repoRoot: string,
+  names: readonly string[],
+  recordingFile: string | null,
+): Promise<
+  | {
+      status: "captured";
+      verdicts: Map<string, string>;
+      exits: Map<string, number | null>;
+      outDir: string;
+    }
+  | { status: "quota-short"; quota: QuotaCheck }
+>;
 
 export function recordedExits(readme: string): Map<string, number>;
 

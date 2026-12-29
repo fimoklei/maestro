@@ -3,7 +3,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
-import { caseNames, markRows } from "./capture-apm-fixtures.mjs";
+import { caseNames } from "./apm-record.mjs";
+import { markRows } from "./capture-apm-fixtures.mjs";
 
 const refreshes = (result) =>
   result.role === "ceiling" && result.verdict === "merge";

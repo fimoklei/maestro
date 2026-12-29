@@ -56,6 +56,8 @@ describe("the apm lane's paths", () => {
     "packages/core/src/deploy/apm-cli-driver.ts",
     "scripts/apm-gate.mjs",
     "scripts/capture-apm-fixtures.mjs",
+    "scripts/apm-record.mjs",
+    "scripts/apm-recording.mjs",
     ...readdirSync("tests/integration")
       .filter((name) => /^apm-.*canary\.test\.ts$/.test(name))
       .map((name) => `tests/integration/${name}`),
@@ -332,6 +334,41 @@ describe("the CI workflow", () => {
     expect(apmJob).toContain(
       'curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/apm-install.sh"',
     );
+  });
+
+  describe("its apm recording", () => {
+    const steps = (apmJob ?? "").split(/\n {6}- /);
+    const at = (text: string) => steps.findIndex((step) => step.includes(text));
+    const named = at("run: node scripts/apm-recording.mjs\n");
+    const restored = at("uses: actions/cache/restore@");
+    const gate = at("pnpm apm:gate");
+    const saved = at("uses: actions/cache/save@");
+
+    it("is restored before the gate and saved after it, under the key the script names", () => {
+      expect(named).toBeGreaterThan(at("name: Check the apm version"));
+      expect(restored).toBeGreaterThan(named);
+      expect(gate).toBeGreaterThan(restored);
+      expect(saved).toBeGreaterThan(gate);
+      for (const step of [steps[restored], steps[saved]]) {
+        expect(step).toContain(
+          "path: $" + "{{ steps.recording.outputs.file }}",
+        );
+        expect(step).toContain("key: $" + "{{ steps.recording.outputs.key }}");
+        expect(step).not.toContain("restore-keys");
+      }
+      expect(steps[gate]).toContain('--recording "$RECORDING_FILE"');
+    });
+
+    it("is saved after a red gate too, only when it is new and the gate kept it", () => {
+      expect(steps[saved]).toMatch(
+        /if: always\(\) && steps\.restored\.outputs\.cache-hit != 'true' && hashFiles\(steps\.recording\.outputs\.file\) != ''/,
+      );
+    });
+
+    it("never fails the job when the cache does", () => {
+      expect(steps[restored]).toContain("continue-on-error: true");
+      expect(steps[saved]).toContain("continue-on-error: true");
+    });
   });
 
   it("fetches main, which the gate compares each capture against", () => {

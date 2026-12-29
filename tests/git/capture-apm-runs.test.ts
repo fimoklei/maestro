@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { capture, sandbox } from "../../scripts/capture-apm-fixtures.mjs";
+import { capture, sandbox } from "../../scripts/apm-record.mjs";
 import { type FakeApmRun, fakeApm } from "../helpers/fake-apm";
 
 const modeOf = ({ command, env }: FakeApmRun) =>
