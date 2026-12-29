@@ -63,8 +63,7 @@ export const REPOS_NOT_READ = {
 // One line under the field, so each sentence names its own subject.
 const registerSentences: Record<RegisterError, string> = {
   missing: "Enter the repository's absolute path.",
-  relative:
-    "Enter the repository's absolute path, for example /Users/name/code/my-repo.",
+  relative: "Enter the repository's absolute path.",
   "not-found": "No folder at this path. Choose another folder.",
   "not-a-directory": "No folder at this path. Choose another folder.",
   "central-inventory":

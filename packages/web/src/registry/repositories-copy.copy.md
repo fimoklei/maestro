@@ -67,7 +67,7 @@ Enter the repository's absolute path.
 
 ## Register refusal · relative
 
-Enter the repository's absolute path, for example /Users/name/code/my-repo.
+Enter the repository's absolute path.
 
 ## Register refusal · not-found
 
