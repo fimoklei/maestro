@@ -145,7 +145,7 @@
   "packages/web/src/deploy-state/target-status.ts": 13,
   "packages/web/src/deploy-state/tool-presentation.ts": 3,
   "packages/web/src/deploy-state/update-outcome-report.test.ts": 1,
-  "packages/web/src/deploy-state/update-outcome-report.ts": 5,
+  "packages/web/src/deploy-state/update-outcome-report.ts": 4,
   "packages/web/src/deploy-state/update-target-action.tsx": 5,
   "packages/web/src/deploy-state/update-target-copy.ts": 3,
   "packages/web/src/deploy-state/update-target-dialog.test.tsx": 2,

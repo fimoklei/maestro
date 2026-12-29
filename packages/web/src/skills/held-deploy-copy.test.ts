@@ -8,21 +8,47 @@ const CATALOGUE: readonly CopyExample[] = [
     heldDeployNotice({
       edited: ["commit-message"],
       held: ["code-review", "commit-message"],
+      nothingDeployed: true,
     }),
   ],
   [
     "Local edits · a deployed skill's edits held a run it was not part of",
-    heldDeployNotice({ edited: ["commit-message"], held: ["code-review"] }),
+    heldDeployNotice({
+      edited: ["commit-message"],
+      held: ["code-review"],
+      nothingDeployed: true,
+    }),
   ],
   [
     "Local edits · every held skill has edits",
-    heldDeployNotice({ edited: ["commit-message"], held: ["commit-message"] }),
+    heldDeployNotice({
+      edited: ["commit-message"],
+      held: ["commit-message"],
+      nothingDeployed: true,
+    }),
   ],
   [
     "Local edits · several edited and held-back skills",
     heldDeployNotice({
       edited: ["code-review", "commit-message"],
       held: ["code-review", "commit-message", "docs", "tdd"],
+      nothingDeployed: true,
+    }),
+  ],
+  [
+    "Local edits · one edited skill, beside a failure that may have written files",
+    heldDeployNotice({
+      edited: ["commit-message"],
+      held: ["code-review", "commit-message"],
+      nothingDeployed: false,
+    }),
+  ],
+  [
+    "Local edits · several edited skills, beside a failure that may have written files",
+    heldDeployNotice({
+      edited: ["code-review", "commit-message"],
+      held: ["code-review", "commit-message"],
+      nothingDeployed: false,
     }),
   ],
 ];

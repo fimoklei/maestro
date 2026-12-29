@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_NOT_ADDED,
-  CATEGORY_NOT_SET,
+  categoryNotSetAfterImport,
 } from "../categories/categories-copy";
 import { REPLACES_LINE } from "../deploy-state/import-local-edits-copy";
 import {
@@ -18,7 +18,7 @@ import {
   jsonResponse,
   noRunningProposeRun,
   renderAtUrl,
-  sentence,
+  shownWords,
 } from "../test-utils";
 import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
@@ -240,7 +240,7 @@ describe("Import skills' Category per row", () => {
   it("states a category not saved in the Report, and still lists the imported skill", async () => {
     stubServer({
       folders: [folder("code-review", { category: "Docs" })],
-      assign: () => jsonResponse({ error: "other" }, 500),
+      assign: () => new Response(null, { status: 500 }),
     });
     const user = userEvent.setup();
     const dialog = await openImportSkills(user);
@@ -252,15 +252,40 @@ describe("Import skills' Category per row", () => {
       name: "Category not set · 1",
     });
     expect(
-      within(failed).getByText(
-        sentence(
-          "code-review was imported. Select Close, then select Set category on Skills.",
-        ),
-      ),
-    ).toBeInTheDocument();
-    expect(within(failed).getByText(CATEGORY_NOT_SET)).toBeInTheDocument();
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `code-review✕${shownWords(categoryNotSetAfterImport("skill", 1))}`,
+    ]);
     const landed = dialog.getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("code-review")).toBeInTheDocument();
+  });
+
+  it("states one reason once for every skill whose category was not saved", async () => {
+    stubServer({
+      folders: [
+        folder("code-review", { category: "Docs" }),
+        folder("tdd", { category: "Docs" }),
+      ],
+      assign: () => new Response(null, { status: 500 }),
+    });
+    const user = userEvent.setup();
+    const dialog = await openImportSkills(user);
+    await dialog.findAllByText("Docs");
+
+    await user.click(dialog.getByRole("button", { name: "Import 2 skills" }));
+
+    const failed = await dialog.findByRole("region", {
+      name: "Category not set · 2",
+    });
+    expect(
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `code-review, tdd✕${shownWords(categoryNotSetAfterImport("skill", 2))}`,
+    ]);
   });
 
   it("states a refused category add under a costly row without an alert, and describes the row's category control and checkbox with it", async () => {

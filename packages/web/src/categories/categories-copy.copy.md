@@ -336,15 +336,29 @@ Category not set
 - Heading: Category not set
 - Body: Choose the category again.
 
-## Category not set after import · skill imported
+## Category not set after import · one skill
 
 - Heading: Category not set
-- Body: code-review was imported. Select Close, then select Set category on Skills.
+- Body: Select Close, then select Set category on Skills.
+- Detail: The skill was imported.
 
-## Category not set after import · prompt updated
+## Category not set after import · several skills
 
 - Heading: Category not set
-- Body: review-pr was updated. Select Close, then select Set category on Prompts.
+- Body: Select Close, then select Set category on Skills.
+- Detail: The skills were imported.
+
+## Category not set after import · one prompt
+
+- Heading: Category not set
+- Body: Select Close, then select Set category on Prompts.
+- Detail: The prompt was imported.
+
+## Category not set after import · several prompts
+
+- Heading: Category not set
+- Body: Select Close, then select Set category on Prompts.
+- Detail: The prompts were imported.
 
 ## Rename category
 

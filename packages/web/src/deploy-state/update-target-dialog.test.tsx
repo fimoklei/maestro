@@ -11,7 +11,11 @@ import { describe, expect, it, vi } from "vitest";
 import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeCopy } from "../ui/notice";
 import { plainText } from "../ui/phrase";
-import { outcomeProblem } from "./update-target-copy";
+import {
+  outcomeDescription,
+  outcomeProblem,
+  UPDATE_INCOMPLETE_SENTENCE,
+} from "./update-target-copy";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
@@ -493,7 +497,11 @@ describe("UpdateTargetDialog outcome", () => {
       />,
     );
 
-  const showFolders = (claude: ReportSkill[], codex: ReportSkill[] = claude) =>
+  const showFolders = (
+    claude: ReportSkill[],
+    codex: ReportSkill[] = claude,
+    { incomplete = false }: { incomplete?: boolean } = {},
+  ) =>
     render(
       <UpdateTargetDialog
         targetName="Global"
@@ -512,6 +520,7 @@ describe("UpdateTargetDialog outcome", () => {
             ],
           },
         }}
+        incomplete={incomplete}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
       />,
@@ -557,7 +566,7 @@ describe("UpdateTargetDialog outcome", () => {
       within(reportGroup("Removed by this release")).getByText("review"),
     ).toBeVisible();
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-      "Updated to v0.3.4.",
+      outcomeDescription("v0.3.4", "landed"),
     );
     expect(screen.queryByText("Updated")).toBeNull();
     expect(screen.queryByText(/New in this release/)).toBeNull();
@@ -646,7 +655,9 @@ describe("UpdateTargetDialog outcome", () => {
     );
 
     expect(
-      within(reportGroup("Failed")).getByText("tdd in ~/.agents/skills"),
+      within(reportGroup("Failed")).getByText(
+        sentence("tdd in ~/.agents/skills"),
+      ),
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -682,6 +693,102 @@ describe("UpdateTargetDialog outcome", () => {
       within(reportGroup("Failed")).getByText("Not updated"),
     ).toBeVisible();
     expect(screen.queryByText(/Nothing was/)).toBeNull();
+  });
+
+  it("claims no removal on Global after an update that did not finish", () => {
+    showFolders(
+      [
+        { name: "tdd", state: "not-updated", stillAt: "v0.3.2" },
+        { name: "jobs", state: "written" },
+      ],
+      undefined,
+      { incomplete: true },
+    );
+
+    expect(within(reportGroup("Attention")).getByText("review")).toBeVisible();
+    expect(
+      within(reportGroup("Attention")).getByText("Not confirmed"),
+    ).toBeVisible();
+    expect(screen.queryByText(/Removed by this release/)).toBeNull();
+  });
+
+  it("lists the removals on Global once the update finished", () => {
+    showFolders([
+      { name: "tdd", state: "written" },
+      { name: "jobs", state: "written" },
+    ]);
+
+    expect(
+      within(reportGroup("Removed by this release")).getByText("review"),
+    ).toBeVisible();
+    expect(screen.queryByText("Not confirmed")).toBeNull();
+  });
+
+  it("shares one bar between the skills Global couldn't confirm and the removals", () => {
+    showFolders(
+      [
+        { name: "tdd", state: "not-confirmed" },
+        { name: "jobs", state: "not-confirmed" },
+      ],
+      undefined,
+      { incomplete: true },
+    );
+
+    expect(
+      within(screen.getByRole("alert")).getByText("Not confirmed"),
+    ).toBeVisible();
+    expect(
+      within(reportGroup("Attention"))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["tdd", "jobs", "review"]);
+  });
+
+  it.each([
+    [
+      "a repository",
+      () =>
+        showOutcome(
+          [
+            { name: "tdd", tool: null, state: "written" },
+            { name: "review", tool: null, state: "removed" },
+          ],
+          { incomplete: true },
+        ),
+    ],
+    [
+      "Global",
+      () =>
+        showFolders([{ name: "tdd", state: "written" }], undefined, {
+          incomplete: true,
+        }),
+    ],
+  ])(
+    "states the next step on %s where every skill reads at the release but the update is unfinished",
+    (_, show) => {
+      show();
+
+      expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+        UPDATE_INCOMPLETE_SENTENCE,
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("sets a folder in a failed row's name as a machine value", () => {
+    showFolders(
+      [{ name: "tdd", state: "written" }],
+      [{ name: "tdd", state: "missing" }],
+    );
+
+    expect(
+      within(reportGroup("Failed")).getByText("~/.agents/skills"),
+    ).toHaveAttribute("translate", "no");
+    expect(
+      within(reportGroup("Failed")).getByText(
+        sentence("tdd in ~/.agents/skills"),
+      ),
+    ).toBeVisible();
   });
 
   it("offers Retry update in the footer on a partial landing", async () => {

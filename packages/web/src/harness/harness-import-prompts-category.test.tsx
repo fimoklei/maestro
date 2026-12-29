@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_NOT_ADDED,
-  CATEGORY_NOT_SET,
+  categoryNotSetAfterImport,
 } from "../categories/categories-copy";
 import {
   describedWords,
@@ -17,7 +17,7 @@ import {
   jsonResponse,
   noRunningProposeRun,
   renderAtUrl,
-  sentence,
+  shownWords,
 } from "../test-utils";
 import {
   chooseFilesSource,
@@ -242,7 +242,7 @@ describe("Import prompts' Category per row", () => {
   });
 
   it("states a category not saved in the Report, and still lists the imported prompt", async () => {
-    stubServer({ assign: () => jsonResponse({ error: "other" }, 500) });
+    stubServer({ assign: () => new Response(null, { status: 500 }) });
     const user = userEvent.setup();
     const dialog = await openWithFiles(user, [
       promptFile("release-notes.md", "Docs"),
@@ -255,15 +255,37 @@ describe("Import prompts' Category per row", () => {
       name: "Category not set · 1",
     });
     expect(
-      within(failed).getByText(
-        sentence(
-          "release-notes was imported. Select Close, then select Set category on Prompts.",
-        ),
-      ),
-    ).toBeInTheDocument();
-    expect(within(failed).getByText(CATEGORY_NOT_SET)).toBeInTheDocument();
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `release-notes✕${shownWords(categoryNotSetAfterImport("prompt", 1))}`,
+    ]);
     const landed = dialog.getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("release-notes")).toBeInTheDocument();
+  });
+
+  it("states one reason once for every prompt whose category was not saved", async () => {
+    stubServer({ assign: () => new Response(null, { status: 500 }) });
+    const user = userEvent.setup();
+    const dialog = await openWithFiles(user, [
+      promptFile("release-notes.md", "Docs"),
+      promptFile("standup.md", "Docs"),
+    ]);
+    await dialog.findAllByText("Docs");
+
+    await user.click(dialog.getByRole("button", { name: "Import 2 prompts" }));
+
+    const failed = await dialog.findByRole("region", {
+      name: "Category not set · 2",
+    });
+    expect(
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `release-notes, standup✕${shownWords(categoryNotSetAfterImport("prompt", 2))}`,
+    ]);
   });
 
   it("states a refused category add under its row without an alert, and describes the row's category control and checkbox with it", async () => {

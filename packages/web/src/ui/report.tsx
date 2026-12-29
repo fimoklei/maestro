@@ -1,17 +1,19 @@
 import type { PullRequestRef } from "@maestro/core";
 import { ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
 import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { Icon } from "./icon";
+import { MachineValue } from "./machine-value";
 import {
   Notice,
   type NoticeContent,
   type Problem,
   problemNotice,
 } from "./notice";
-import { plainText } from "./phrase";
+import { type Copy, plainText } from "./phrase";
+import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
 
@@ -19,7 +21,8 @@ type ProblemTone = Problem["tone"];
 type CalmTone = Exclude<StatusFamily, "unknown" | ProblemTone>;
 
 type ReportItem = {
-  name: string;
+  name: Copy;
+  machineName?: boolean;
   /** What the change does, as the Harness's Change column states it, such as `Addition`. */
   change?: string;
   /** A GitHub page this row's reader opens next, such as a compare page. */
@@ -71,8 +74,10 @@ export type ReportGroup = ProblemGroup | CalmGroup;
 // Worst first: the reader meets what needs them before what went well.
 const ORDER: ReportGroup["tone"][] = ["failed", "attention", "neutral", "good"];
 
-type DrawnRow = Omit<CalmRow, "name" | "problem"> & {
-  names: readonly string[];
+type RowName = Pick<ReportItem, "name" | "machineName">;
+
+type DrawnRow = Omit<CalmRow, "name" | "machineName" | "problem"> & {
+  names: readonly RowName[];
   problem: Problem | null;
 };
 
@@ -96,14 +101,17 @@ function reportForm(input: {
     groups: groups.map((group) => ({
       group,
       rows: !isProblemGroup(group)
-        ? group.rows.map(({ name, ...row }) => ({
+        ? group.rows.map(({ name, machineName, ...row }) => ({
             ...row,
-            names: [name],
+            names: [{ name, machineName }],
             problem: null,
           }))
         : cause === null
           ? mergedRows(group.rows)
-          : group.rows.map(({ name }) => ({ names: [name], problem: null })),
+          : group.rows.map(({ name, machineName }) => ({
+              names: [{ name, machineName }],
+              problem: null,
+            })),
     })),
   };
 }
@@ -139,7 +147,8 @@ const sameProblem = (one: ProblemRow["problem"], other: Problem): boolean =>
 function mergedRows(rows: readonly ProblemRow[]): DrawnRow[] {
   const merged = new Map<string, DrawnRow>();
   rows.forEach((row, index) => {
-    const { name, ...parts } = row;
+    const { name, machineName, ...parts } = row;
+    const named = { name, machineName };
     const problem = row.problem === "in-bar" ? null : row.problem;
     const key =
       problem === null || hasOwnWayOut(row) ? String(index) : wordsOf(problem);
@@ -147,8 +156,8 @@ function mergedRows(rows: readonly ProblemRow[]): DrawnRow[] {
     merged.set(
       key,
       same === undefined
-        ? { ...parts, names: [name], problem }
-        : { names: [...same.names, name], problem },
+        ? { ...parts, names: [named], problem }
+        : { names: [...same.names, named], problem },
     );
   });
   return [...merged.values()];
@@ -211,9 +220,9 @@ function Group({
       <ul className={DIALOG_LIST}>
         {rows.map((row) => (
           <DialogRow
-            key={row.names.join()}
+            key={row.names.map(({ name }) => plainText(name)).join()}
             lead={null}
-            name={row.names.join(", ")}
+            name={<Names of={row.names} />}
             trailing={
               <>
                 {row.version === undefined ? null : (
@@ -246,6 +255,19 @@ function Group({
       )}
     </section>
   );
+}
+
+function Names({ of }: { of: readonly RowName[] }) {
+  return of.map(({ name, machineName }, index) => (
+    <Fragment key={plainText(name)}>
+      {index === 0 ? null : ", "}
+      {machineName ? (
+        <MachineValue>{plainText(name)}</MachineValue>
+      ) : (
+        <PhraseText copy={name} />
+      )}
+    </Fragment>
+  ));
 }
 
 function Change({ change }: { change?: string }) {

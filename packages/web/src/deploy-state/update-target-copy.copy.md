@@ -144,17 +144,17 @@ Check every box.
 
 Loading the update preview…
 
-## Outcome heading · landed
+## Outcome description · landed
 
-Updated to v0.3.4
+Updated to v0.3.4.
 
-## Outcome heading · failed
+## Outcome description · failed
 
-Not every skill reached v0.3.4
+Not every skill reached v0.3.4.
 
-## Outcome heading · unconfirmed
+## Outcome description · unconfirmed
 
-Maestro couldn't confirm every skill reached v0.3.4
+Maestro couldn't confirm every skill reached v0.3.4.
 
 ## Outcome · not-updated · one skill · retry offered
 

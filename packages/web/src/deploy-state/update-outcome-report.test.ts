@@ -1,11 +1,16 @@
 import type { ReportSkill, WriteReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { plainText } from "../ui/phrase";
 import {
   type UpdateRow,
   updateOutcomeReport,
   updateRows,
 } from "./update-outcome-report";
-import { outcomeProblem } from "./update-target-copy";
+import {
+  outcomeDescription,
+  outcomeProblem,
+  UPDATE_INCOMPLETE_SENTENCE,
+} from "./update-target-copy";
 
 const RELEASES = { from: "v0.3.2", to: "v0.3.4" };
 
@@ -13,6 +18,7 @@ const report = (rows: UpdateRow[], retry = true) =>
   updateOutcomeReport({
     outcome: { kind: "skills", rows },
     releases: RELEASES,
+    removed: ["review"],
     retry,
   });
 
@@ -43,6 +49,7 @@ const onGlobal = (
       } satisfies WriteReport,
     },
     releases: RELEASES,
+    removed: ["review"],
     retry,
   });
 
@@ -58,7 +65,7 @@ const problem = (over: Partial<Parameters<typeof outcomeProblem>[0]>) =>
 
 describe("update outcome report", () => {
   // #1776: the dialog lists the release's own groups; no row claims Updated.
-  it("states a clean update in its heading, with no row", () => {
+  it("states a clean update in its description, with no row", () => {
     expect(
       report(
         [
@@ -68,7 +75,7 @@ describe("update outcome report", () => {
         false,
       ),
     ).toStrictEqual({
-      heading: "Updated to v0.3.4",
+      description: outcomeDescription("v0.3.4", "landed"),
       groups: [
         { tone: "failed", label: "Failed", landed: false, rows: [] },
         { tone: "attention", label: "Attention", landed: false, rows: [] },
@@ -80,14 +87,14 @@ describe("update outcome report", () => {
   });
 
   it("states the cause and the next step of each failure", () => {
-    const { heading, groups } = report([
+    const { description, groups } = report([
       { name: "grill", tool: null, state: "not-updated" },
       { name: "tdd", tool: null, state: "missing" },
       { name: "review", tool: null, state: "not-removed" },
       { name: "spec", tool: null, state: "not-confirmed" },
     ]);
 
-    expect(heading).toBe("Not every skill reached v0.3.4");
+    expect(description).toBe(outcomeDescription("v0.3.4", "failed"));
     expect(groups[0]?.rows).toStrictEqual([
       { name: "grill", problem: problem({ state: "not-updated" }) },
       { name: "tdd", problem: problem({ state: "missing" }) },
@@ -116,8 +123,8 @@ describe("update outcome report", () => {
       report([
         { name: "tdd", tool: null, state: "written" },
         { name: "spec", tool: null, state: "not-confirmed" },
-      ]).heading,
-    ).toBe("Maestro couldn't confirm every skill reached v0.3.4");
+      ]).description,
+    ).toBe(outcomeDescription("v0.3.4", "unconfirmed"));
   });
 
   it("sends the reader to the Deploy-state screen where no retry is offered", () => {
@@ -137,7 +144,9 @@ describe("update outcome report", () => {
       { name: "tdd", tool: "codex", state: "missing" },
     ]);
 
-    expect(groups[0]?.rows.map((row) => row.name)).toStrictEqual(["tdd"]);
+    expect(groups[0]?.rows.map((row) => plainText(row.name))).toStrictEqual([
+      "tdd",
+    ]);
     expect(stoppedHalfway).toBe(false);
   });
 
@@ -147,7 +156,7 @@ describe("update outcome report", () => {
       { name: "grill", tool: "codex", state: "not-updated" },
     ]);
 
-    expect(groups[0]?.rows.map((row) => row.name)).toStrictEqual([
+    expect(groups[0]?.rows.map((row) => plainText(row.name))).toStrictEqual([
       "grill in Codex",
     ]);
     expect(stoppedHalfway).toBe(true);
@@ -157,12 +166,27 @@ describe("update outcome report", () => {
 describe("Global update outcome report", () => {
   const WRITTEN: ReportSkill[] = [{ name: "tdd", state: "written" }];
 
-  it("states a finished update in its heading", () => {
-    expect(onGlobal(WRITTEN, WRITTEN, false).heading).toBe("Updated to v0.3.4");
+  it("states a finished update in its description", () => {
+    expect(onGlobal(WRITTEN, WRITTEN, false).description).toBe(
+      outcomeDescription("v0.3.4", "landed"),
+    );
   });
 
   it("claims no success while the update is incomplete, though every folder reads at the release", () => {
-    expect(onGlobal(WRITTEN).heading).toBe("Update incomplete");
+    expect(onGlobal(WRITTEN).description).toBe(UPDATE_INCOMPLETE_SENTENCE);
+  });
+
+  it("names the skills the release drops as not confirmed while the update is incomplete", () => {
+    const { groups, unlanded } = onGlobal(WRITTEN);
+
+    expect(groups[1]?.rows).toStrictEqual([
+      {
+        name: "review",
+        problem: problem({ state: "not-confirmed", stillAt: null }),
+      },
+    ]);
+    expect(unlanded).toStrictEqual(new Set(["review"]));
+    expect(onGlobal(WRITTEN, WRITTEN, false).groups[1]?.rows).toStrictEqual([]);
   });
 
   it("states a skill in the same words as a repository", () => {
@@ -180,8 +204,8 @@ describe("Global update outcome report", () => {
       }),
     );
 
-    expect(onGlobal([skill]).heading).toBe(onRepository.heading);
-    expect(onGlobal([skill]).groups).toStrictEqual(onRepository.groups);
+    expect(onGlobal([skill]).description).toBe(onRepository.description);
+    expect(onGlobal([skill]).groups[0]).toStrictEqual(onRepository.groups[0]);
   });
 
   it("names the folder where the folders disagree", () => {
@@ -189,10 +213,10 @@ describe("Global update outcome report", () => {
       { name: "tdd", state: "missing" },
     ]);
 
-    expect(groups[0]?.rows.map((row) => row.name)).toStrictEqual([
+    expect(groups[0]?.rows.map((row) => plainText(row.name))).toStrictEqual([
       "tdd in ~/.agents/skills",
     ]);
-    expect(unlanded).toStrictEqual(new Set(["tdd"]));
+    expect(unlanded).toStrictEqual(new Set(["tdd", "review"]));
     expect(stoppedHalfway).toBe(true);
   });
 

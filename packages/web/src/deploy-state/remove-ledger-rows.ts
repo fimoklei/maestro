@@ -112,7 +112,10 @@ export function removeOutcomeReport(
   const named = (state: RemoveTargetState) =>
     ordered
       .filter((entry) => entry.state === state)
-      .map((entry) => ({ name: entry.name }));
+      .map((entry) => ({
+        name: entry.name,
+        ...(global ? { machineName: true } : {}),
+      }));
   const inBar = (state: RemoveTargetState) =>
     named(state).map((row) => ({ ...row, problem: "in-bar" as const }));
   const removed = named("removed").length;

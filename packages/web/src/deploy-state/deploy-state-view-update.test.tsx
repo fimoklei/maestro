@@ -19,7 +19,7 @@ import {
   type ServerState,
   stubServer,
 } from "./deploy-state-test-helpers";
-import { outcomeHeading } from "./update-target-copy";
+import { outcomeDescription } from "./update-target-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -121,8 +121,8 @@ async function confirmUpdate(target: string) {
 const skillSection = (dialog: HTMLElement, label: string) =>
   within(dialog).getByRole("region", { name: new RegExp(`^${label} · `) });
 
-const outcomeSentence = (verdict: Parameters<typeof outcomeHeading>[1]) =>
-  `${outcomeHeading("v0.3.5", verdict)}.`;
+const outcomeSentence = (verdict: Parameters<typeof outcomeDescription>[1]) =>
+  outcomeDescription("v0.3.5", verdict);
 
 // Global's per-folder outcome: Claude Code's folder, and Codex's when written.
 const foldersAt = (
@@ -748,7 +748,7 @@ describe("Deploy-state — Update target on the global target", () => {
     ]);
     expect(
       within(skillSection(dialog, "Failed")).getByText(
-        "tdd in ~/.claude/skills",
+        sentence("tdd in ~/.claude/skills"),
       ),
     ).toBeInTheDocument();
     expect(

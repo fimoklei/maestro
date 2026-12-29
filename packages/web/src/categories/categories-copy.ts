@@ -1,9 +1,4 @@
-import type {
-  CopyFacts,
-  CopyMode,
-  HarnessPrimitiveType,
-  ImportMode,
-} from "@maestro/core";
+import type { CopyFacts, CopyMode, HarnessPrimitiveType } from "@maestro/core";
 import type { CategoryNameProblem } from "@maestro/core/category-name";
 import { harnessHeadings } from "../harness/notice-copy";
 import { ADD_CATEGORY, NO_CATEGORY } from "../ui/category-menu-copy";
@@ -317,12 +312,14 @@ const SCREEN_OF: Record<HarnessPrimitiveType, string> = {
 /** The import landed; the category chosen for it did not. */
 export const categoryNotSetAfterImport = (
   type: HarnessPrimitiveType,
-  name: string,
-  mode: ImportMode,
-): NoticeContent => ({
-  level: "error",
+  count: number,
+): NoticeCopy => ({
   label: CATEGORY_NOT_SET,
-  message: phrase`${named(name)} was ${mode === "update" ? "updated" : "imported"}. Select ${CLOSE}, then select ${SET_CATEGORY} on ${SCREEN_OF[type]}.`,
+  message: `Select ${CLOSE}, then select ${SET_CATEGORY} on ${SCREEN_OF[type]}.`,
+  detail:
+    count === 1
+      ? `The ${ITEM_WORDS[type].one} was imported.`
+      : `The ${ITEM_WORDS[type].many} were imported.`,
 });
 
 export const RENAME_CATEGORY = "Rename category";

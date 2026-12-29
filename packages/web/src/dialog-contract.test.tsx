@@ -70,6 +70,7 @@ import { RenameCategoryDialog } from "./settings/rename-category-dialog";
 import { SetLocationDialog } from "./settings/set-location-dialog";
 import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
 import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
+import { heldDeployNotice } from "./skills/held-deploy-copy";
 import { bulkDeployDescription } from "./skills/skills-copy";
 import { sourceFileNames } from "./source-file-names";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
@@ -1150,9 +1151,11 @@ const ON_DIALOG: Row[] = [
               heading: "Deployed 0 of 2 skills to Global",
               notice: {
                 level: "warning",
-                label: "Local edits",
-                message:
-                  "Nothing was deployed, because commit-message has local edits.",
+                ...heldDeployNotice({
+                  edited: ["commit-message"],
+                  held: ["commit-message"],
+                  nothingDeployed: true,
+                }),
               },
               writtenTo: null,
               stoppedHalfway: false,

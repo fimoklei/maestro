@@ -3,15 +3,16 @@ import type {
   SupportedTool,
   WriteReport,
 } from "@maestro/core";
+import { type Copy, machine, phrase } from "../ui/phrase";
 import type { ReportGroup } from "../ui/report";
 import { toolDisplayName } from "./tool-presentation";
 import {
-  outcomeHeading,
+  outcomeDescription,
   outcomeProblem,
   outcomeRowName,
   UNLANDED_LABELS,
   type UnlandedState,
-  UPDATE_INCOMPLETE,
+  UPDATE_INCOMPLETE_SENTENCE,
 } from "./update-target-copy";
 import {
   folderReports,
@@ -40,7 +41,7 @@ export type UpdateRunView =
 
 type SkillReading<State extends ReportSkillState = ReportSkillState> = {
   name: string;
-  place: string | null;
+  place: Copy | null;
   state: State;
   stillAt: string | null;
 };
@@ -57,14 +58,16 @@ export const updateRows = (report: WriteReport): UpdateRow[] =>
 export function updateOutcomeReport({
   outcome,
   releases,
+  removed,
   retry,
 }: {
   outcome: ReadBack;
   releases: { from: string; to: string };
+  removed: readonly string[];
   /** Retry update is on screen, so a failure names it as the next step. */
   retry: boolean;
 }): {
-  heading: string;
+  description: string;
   groups: ReportGroup[];
   writtenTo: WrittenToRow[] | null;
   unlanded: ReadonlySet<string>;
@@ -74,11 +77,15 @@ export function updateOutcomeReport({
     outcome.kind === "folders"
       ? (outcome.report.release ?? releases.to)
       : releases.to;
-  const skills = foldAgreeingPlaces(
+  const read = foldAgreeingPlaces(
     outcome.kind === "folders"
       ? folderSkills(outcome.report)
       : repositorySkills(outcome.rows, releases.from),
   );
+  const skills =
+    outcome.kind === "folders" && retry
+      ? [...read, ...unreadRemovals(removed, read)]
+      : read;
   const unlanded = skills.filter(isUnlanded);
   const rows = unlanded.map((skill) => ({
     name: outcomeRowName(skill.name, skill.place),
@@ -96,15 +103,14 @@ export function updateOutcomeReport({
   const verdict =
     failed.length > 0
       ? "failed"
-      : unconfirmed.length > 0
+      : read.some(isUnlanded)
         ? "unconfirmed"
         : "landed";
   return {
-    // Every skill can read at the release while the record still disagrees.
-    heading:
+    description:
       retry && verdict === "landed"
-        ? UPDATE_INCOMPLETE
-        : outcomeHeading(release, verdict),
+        ? UPDATE_INCOMPLETE_SENTENCE
+        : outcomeDescription(release, verdict),
     groups: [
       { tone: "failed", label: "Failed", landed: false, rows: failed },
       {
@@ -143,11 +149,24 @@ const repositorySkills = (
     stillAt,
   }));
 
+const unreadRemovals = (
+  removed: readonly string[],
+  read: readonly SkillReading[],
+): SkillReading[] =>
+  removed
+    .filter((name) => !read.some((skill) => skill.name === name))
+    .map((name) => ({
+      name,
+      place: null,
+      state: "not-confirmed",
+      stillAt: null,
+    }));
+
 const folderSkills = (report: WriteReport): SkillReading[] =>
   folderReports(report.places).flatMap((folder) =>
     folder.skills.map((skill) => ({
       name: skill.name,
-      place: folder.path,
+      place: phrase`${machine(folder.path)}`,
       state: skill.state,
       stillAt: skill.state === "not-updated" ? skill.stillAt : null,
     })),

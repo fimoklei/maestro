@@ -205,7 +205,11 @@ describe("the Deploy skills Report: a bar or rows", () => {
       report: inFolders(both, both),
     });
 
-    const held = heldDeployNotice({ edited: ["tdd"], held: ["tdd"] });
+    const held = heldDeployNotice({
+      edited: ["tdd"],
+      held: ["tdd"],
+      nothingDeployed: true,
+    });
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
       plainText(held.message),
     );

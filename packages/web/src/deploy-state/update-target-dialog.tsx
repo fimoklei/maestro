@@ -125,7 +125,7 @@ function SkillBand({
 
 type UpdateReportView = {
   /** Null where nothing read the outcome back: the notice says so. */
-  heading: string | null;
+  description: string | null;
   groups: ReportGroup[];
   /** Null on a repository. */
   writtenTo: WrittenToRow[] | null;
@@ -168,7 +168,7 @@ function reportOf(
 ): UpdateReportView {
   if (outcome.kind === "unknown") {
     return {
-      heading: null,
+      description: null,
       groups: [],
       writtenTo: unconfirmedRows(folders ?? []),
       stoppedHalfway: false,
@@ -177,6 +177,7 @@ function reportOf(
   const { unlanded, groups, ...report } = updateOutcomeReport({
     outcome,
     releases: { from: preview.release, to: preview.chosenRelease },
+    removed: preview.removed,
     retry,
   });
   return {
@@ -323,8 +324,8 @@ export function UpdateTargetDialog({
   const writtenTo =
     report?.writtenTo == null ? null : <WrittenTo rows={report.writtenTo} />;
   const reported =
-    report !== null && preview !== null && report.heading !== null
-      ? { ...report, heading: report.heading, preview }
+    report !== null && preview !== null && report.description !== null
+      ? { ...report, description: report.description, preview }
       : null;
 
   return (
@@ -332,7 +333,7 @@ export function UpdateTargetDialog({
       title={heading}
       version={null}
       announce={reported !== null}
-      description={reported === null ? description : `${reported.heading}.`}
+      description={reported === null ? description : reported.description}
       {...run}
       failure={failure}
       fieldsChanged={consented.length > 0}

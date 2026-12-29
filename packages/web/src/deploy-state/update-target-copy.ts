@@ -115,20 +115,23 @@ export const consentSentence = (kind: ConsentKind, release: string): Copy =>
     ? phrase`Replaces the edits with release ${machine(release)}.`
     : "Maestro couldn't verify this copy.";
 
-export const outcomeRowName = (name: string, place: string | null): string =>
-  place === null ? name : `${name} in ${place}`;
+export const outcomeRowName = (name: string, place: Copy | null): Copy =>
+  place === null ? name : phrase`${name} in ${place}`;
 
 export const LOADING_PREVIEW = "Loading the update preview…";
 
 type OutcomeVerdict = "landed" | "failed" | "unconfirmed";
 
-export function outcomeHeading(to: string, verdict: OutcomeVerdict): string {
+export function outcomeDescription(
+  to: string,
+  verdict: OutcomeVerdict,
+): string {
   if (verdict === "landed") {
-    return `Updated to ${to}`;
+    return `Updated to ${to}.`;
   }
   return verdict === "failed"
-    ? `Not every skill reached ${to}`
-    : `Maestro couldn't confirm every skill reached ${to}`;
+    ? `Not every skill reached ${to}.`
+    : `Maestro couldn't confirm every skill reached ${to}.`;
 }
 
 export const RETRY_UPDATE = "Retry update";

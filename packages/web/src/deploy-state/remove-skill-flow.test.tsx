@@ -461,6 +461,15 @@ describe("RemoveSkillFlow", () => {
       ).toEqual([AGENTS_PATH, CLAUDE_PATH]);
     });
 
+    it("sets each folder as a machine value", async () => {
+      renderPartialFailure();
+      await fail();
+
+      for (const path of [AGENTS_PATH, CLAUDE_PATH]) {
+        expect(screen.getByText(path)).toHaveAttribute("translate", "no");
+      }
+    });
+
     it("states the reason once, in a bar above the targets", async () => {
       renderPartialFailure();
       const alert = await fail();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
-import { plainText } from "../ui/phrase";
+import { machine, phrase, plainText } from "../ui/phrase";
 import * as updateTargetCopy from "./update-target-copy";
 import {
   ADDED_BY_THIS_DEPLOY,
@@ -17,7 +17,7 @@ import {
   NEW_IN_THIS_RELEASE,
   NO_CONTENT_CHANGES,
   NOT_ADDED,
-  outcomeHeading,
+  outcomeDescription,
   outcomeProblem,
   outcomeRowName,
   REMOVED_BY_THIS_RELEASE,
@@ -138,12 +138,18 @@ const CATALOGUE: readonly CopyExample[] = [
   ]),
   ["Outcome row · no place", outcomeRowName("tdd", null)],
   ["Outcome row · in a tool", outcomeRowName("tdd", "Codex")],
-  ["Outcome row · in a folder", outcomeRowName("tdd", "~/.agents/skills")],
+  [
+    "Outcome row · in a folder",
+    outcomeRowName("tdd", phrase`${machine("~/.agents/skills")}`),
+  ],
   ["Check every box", CHECK_EVERY_BOX],
   ["Loading the preview", LOADING_PREVIEW],
-  ["Outcome heading · landed", outcomeHeading("v0.3.4", "landed")],
-  ["Outcome heading · failed", outcomeHeading("v0.3.4", "failed")],
-  ["Outcome heading · unconfirmed", outcomeHeading("v0.3.4", "unconfirmed")],
+  ["Outcome description · landed", outcomeDescription("v0.3.4", "landed")],
+  ["Outcome description · failed", outcomeDescription("v0.3.4", "failed")],
+  [
+    "Outcome description · unconfirmed",
+    outcomeDescription("v0.3.4", "unconfirmed"),
+  ],
   ...UNLANDED.flatMap((state) =>
     [1, 3].flatMap((count) =>
       [true, false].map(

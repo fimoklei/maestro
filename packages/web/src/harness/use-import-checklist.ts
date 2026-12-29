@@ -226,19 +226,16 @@ export function useImportChecklist<Source, Refusal>(
         }
       }
       if (unsaved.length === 0) return [];
+      const problem = {
+        tone: "failed" as const,
+        ...categoryNotSetAfterImport(type, unsaved.length),
+      };
       return [
         {
           tone: "failed",
           label: CATEGORY_NOT_SET,
           landed: false,
-          rows: unsaved.map((name) => {
-            const { label, message } = categoryNotSetAfterImport(
-              type,
-              name,
-              "add",
-            );
-            return { name, problem: { tone: "failed", label, message } };
-          }),
+          rows: unsaved.map((name) => ({ name, problem })),
         },
       ];
     },

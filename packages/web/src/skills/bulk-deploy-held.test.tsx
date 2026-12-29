@@ -13,7 +13,9 @@ import {
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { BulkDeployAction } from "./bulk-deploy-action";
+import { heldDeployNotice } from "./held-deploy-copy";
 
 // A Global deploy held by local edits on an already-deployed skill (#1806).
 
@@ -173,7 +175,13 @@ describe("Global deploy Report: held by local edits", () => {
     const block = within(dialog).getByRole("alert");
     expect(block).toHaveTextContent(
       "Local edits" +
-        "Nothing was deployed, because commit-message has local edits." +
+        plainText(
+          heldDeployNotice({
+            edited: ["commit-message"],
+            held: ["code-review", "commit-message"],
+            nothingDeployed: true,
+          }).message,
+        ) +
         "Select Deploy again to replace those edits with the latest release and deploy these 2 skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
