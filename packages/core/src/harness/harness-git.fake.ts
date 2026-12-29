@@ -3,6 +3,7 @@ import { HARNESS_CATEGORIES_FILE } from "../inventory/harness-layout";
 import type { SkillTree } from "../skill-content/skill-content";
 import { fileAtRef } from "./file-at-ref.fake";
 import {
+  type Commit,
   type Content,
   hashesOf,
   listedPrompts,
@@ -62,12 +63,6 @@ export {
   treeHash,
 } from "./harness-content.fake";
 
-type Commit = Content & {
-  parent: string | null;
-  author: string;
-  rootFiles: string[];
-};
-
 export const skillRef = (name: string): PrimitiveRef => ({
   type: "skill",
   name,
@@ -95,6 +90,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   fetchHold: Promise<void> | null = null;
   readonly arrivals: (() => void)[] = [];
   fetches = 0;
+  fetched = false;
 
   publishOutcome: PublishTagOutcome | null = null;
   pushOutcome: SkillPushOutcome | null = null;
@@ -212,10 +208,13 @@ export class InMemoryHarnessGit implements HarnessGitPort {
     this.fetches += 1;
     await this.fetchHold;
     if (outcome === "fetched") {
+      this.fetched = true;
       this.arrivals.shift()?.();
     }
     return outcome ?? "fetched";
   }
+
+  wasFetched = async (_root: string) => this.fetched;
 
   async readFacts(root: string): Promise<HarnessFacts> {
     this.at(root);

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { releaseAmong } from "../harness/latest-release.fake";
 import type { HarnessTag } from "../harness/read-harness-state";
 import type { HarnessSkillTree } from "../index";
 import type { DeployedContentState, DeployTarget } from "./deploy-skill";
@@ -168,16 +169,18 @@ function subject(options: Options = {}) {
     locks,
     registry: { isRegistered: async () => options.registered ?? true },
     git: {
-      readTags: async () => {
-        if (options.tagsThrow) {
-          throw new Error("git exited 128: token ghp_secret");
-        }
-        return options.tagNames === null
-          ? null
-          : tags(...(options.tagNames ?? ["v0.3.2", "v0.3.4"]));
-      },
       readSkillTreesAtTag: async (_root, tag) =>
         options.treesAt ? options.treesAt(tag) : (TREES[tag] ?? null),
+    },
+    latestRelease: async () => {
+      if (options.tagsThrow) {
+        throw new Error("git exited 128: token ghp_secret");
+      }
+      return releaseAmong(
+        options.tagNames === null
+          ? null
+          : tags(...(options.tagNames ?? ["v0.3.2", "v0.3.4"])),
+      );
     },
     resolveRoot: async () => ("root" in options ? options.root : "/harness"),
     harnessOrigin: async () =>

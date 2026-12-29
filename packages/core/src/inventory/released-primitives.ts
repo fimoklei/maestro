@@ -1,6 +1,5 @@
 import type { HarnessObject } from "../harness/harness-primitive";
-import type { HarnessTag } from "../harness/read-harness-state";
-import { highestReleaseTag } from "../harness/release-tag";
+import type { ReadLatestRelease } from "../harness/latest-release";
 
 export type ReleasedSkill = { name: string; manifest: string | null };
 
@@ -16,7 +15,6 @@ export type ReadReleasedPrimitives = (
 ) => Promise<ReleasedPrimitives | null>;
 
 type ReleasedPrimitivesGitPort = {
-  readTags(root: string): Promise<HarnessTag[] | null>;
   readPrimitivesAtTag(
     root: string,
     tag: string,
@@ -49,13 +47,16 @@ const promptsOf = (
 };
 
 export const releasedPrimitivesFromGit =
-  (git: ReleasedPrimitivesGitPort): ReadReleasedPrimitives =>
+  (
+    git: ReleasedPrimitivesGitPort,
+    latestRelease: ReadLatestRelease,
+  ): ReadReleasedPrimitives =>
   async (root) => {
-    const tags = await git.readTags(root);
-    if (tags === null) {
+    const latest = await latestRelease(root);
+    if (!latest.known) {
       return null;
     }
-    const tag = highestReleaseTag(tags);
+    const { tag } = latest;
     if (tag === null) {
       return { skills: [], prompts: [] };
     }

@@ -86,8 +86,6 @@ describe("joining a Harness by its GitHub url", () => {
     const res = await postConnect(makeApp(), { path: GITHUB_URL });
 
     expect(res.status).toBe(200);
-    // A fresh clone has no `refs/maestro/tags` until the Harness view
-    // fetches (#841).
     expect(await res.json()).toEqual({
       outcome: "joined",
       inventoryPath: `${home}/harness`,

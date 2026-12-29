@@ -130,6 +130,8 @@ export type ListProposalRefs = {
 
 export interface HarnessGitPort {
   fetch(root: string): Promise<HarnessFetchOutcome>;
+  wasFetched(root: string): Promise<boolean>;
+  readTags(root: string): Promise<HarnessTag[] | null>;
   readFacts(root: string): Promise<HarnessFacts>;
   readCloneSync(root: string): Promise<CloneSync>;
   readSkillTrees(root: string, ref: string): Promise<HarnessSkillTree[] | null>;

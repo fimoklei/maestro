@@ -1,6 +1,5 @@
-import type { HarnessTag } from "../harness/read-harness-state";
+import type { ReadLatestRelease } from "../harness/latest-release";
 import {
-  highestReleaseTag,
   RELEASE_TAG_PATTERN,
   releaseTagsNewestFirst,
 } from "../harness/release-tag";
@@ -8,7 +7,6 @@ import type { HarnessSkillTree } from "../harness/released-content";
 import type { ReleaseHead } from "./deploy-state-types";
 
 export type ReleaseHeadGitPort = {
-  readTags(root: string): Promise<HarnessTag[] | null>;
   readSkillTreesAtTag(
     root: string,
     tag: string,
@@ -20,6 +18,7 @@ type LastRead = { latestRelease: string; comparedAt: string };
 export class ReleaseHeadReader {
   private readonly deps: {
     git: ReleaseHeadGitPort;
+    latestRelease: ReadLatestRelease;
     resolveRoot: () => Promise<string | undefined>;
     now: () => Date;
   };
@@ -52,9 +51,8 @@ export class ReleaseHeadReader {
     if (root === undefined) {
       return unread(null);
     }
-    // No fetch: the drift read already catches the clone up.
-    const tags = await this.deps.git.readTags(root).catch(() => null);
-    const latest = tags === null ? null : highestReleaseTag(tags);
+    const read = await this.deps.latestRelease(root).catch(() => null);
+    const latest = read?.known ? read.tag : null;
     const latestRelease = latest?.name ?? remembered?.latestRelease ?? null;
     if (latestRelease === null) {
       return unread(null);
@@ -101,10 +99,10 @@ export class ReleaseHeadReader {
     if (root === undefined) {
       return null;
     }
-    const tags = await this.deps.git.readTags(root).catch(() => null);
-    return tags === null
-      ? null
-      : releaseTagsNewestFirst(tags.map((tag) => tag.name));
+    const read = await this.deps.latestRelease(root).catch(() => null);
+    return read?.known
+      ? releaseTagsNewestFirst(read.tags.map((tag) => tag.name))
+      : null;
   }
 
   private remember(key: string, head: ReleaseHead): ReleaseHead {

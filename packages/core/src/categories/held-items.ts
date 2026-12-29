@@ -9,8 +9,7 @@ import {
   inspectPrimitiveEntry,
   type PrimitiveEntryFs,
 } from "../harness/harness-primitive-dir";
-import type { HarnessTag } from "../harness/read-harness-state";
-import { highestReleaseTag } from "../harness/release-tag";
+import type { ReadLatestRelease } from "../harness/latest-release";
 
 export type HeldItems = { holds: (ref: PrimitiveRef) => boolean };
 
@@ -20,7 +19,6 @@ export type ReadHeldItems = (
 ) => Promise<HeldItems | null>;
 
 type HeldItemsGitPort = {
-  readTags(root: string): Promise<HarnessTag[] | null>;
   readPrimitivesAtTag(
     root: string,
     tag: string,
@@ -29,11 +27,12 @@ type HeldItemsGitPort = {
 
 const releasedKeys = async (
   git: HeldItemsGitPort,
+  latestRelease: ReadLatestRelease,
   root: string,
 ): Promise<Set<string> | null> => {
-  const tags = await git.readTags(root);
-  if (tags === null) return null;
-  const tag = highestReleaseTag(tags);
+  const latest = await latestRelease(root);
+  if (!latest.known) return null;
+  const { tag } = latest;
   if (tag === null) return new Set();
   const objects = await git.readPrimitivesAtTag(root, tag.name);
   return objects === null ? null : new Set(objects.map(primitiveKey));
@@ -79,9 +78,17 @@ export const heldBeside = async (
 };
 
 export const heldItemsFrom =
-  (deps: { git: HeldItemsGitPort; fs: PrimitiveEntryFs }): ReadHeldItems =>
+  (deps: {
+    git: HeldItemsGitPort;
+    latestRelease: ReadLatestRelease;
+    fs: PrimitiveEntryFs;
+  }): ReadHeldItems =>
   async (root, refs) => {
-    const released = await releasedKeys(deps.git, root).catch(() => null);
+    const released = await releasedKeys(
+      deps.git,
+      deps.latestRelease,
+      root,
+    ).catch(() => null);
     return released === null
       ? null
       : await heldBeside(deps.fs, root, refs, released);
