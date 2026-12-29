@@ -68,10 +68,10 @@ export function nodeUseCasePorts(
       inventory: (resolveRoot) =>
         new InventoryGitAdapter({ resolveRoot, released, platform }),
       clone: new GitCloneAdapter(),
-      scaffold: new GitHarnessScaffoldAdapter({ platform }),
+      scaffold: new GitHarnessScaffoldAdapter(),
       originUrl: readConfiguredGitOriginUrl,
       defaultBranch: resolveDefaultBranch,
-      isRepositoryRoot: (path) => isRepositoryRoot(path, platform),
+      isRepositoryRoot,
       probeHead,
       githubPage: readGitHubPage,
     },

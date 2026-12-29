@@ -32,8 +32,8 @@ core lane for this one reason. Real Windows defects hid among them.
       of a short name such as `RUNNER~1`;
    2. the home folder, the temp folder and environment variables that name a
       folder;
-   3. every path git prints that may be absolute: the repository root, and the
-      location of a file in the git folder;
+   3. every path git prints that may be absolute: the location of a file in the
+      git folder;
    4. a path the operator types or picks in the **Folder chooser**;
    5. the stored config, in every field that contains a path, the key of an
       unfinished operation included;
