@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   alreadyInHarnessLegend,
   canBeImportedLegend,
@@ -8,6 +7,7 @@ import {
   REPLACES_LINE,
 } from "../deploy-state/import-local-edits-copy";
 import type { GroupedListGroup } from "../ui/grouped-list";
+import type { Problem } from "../ui/notice";
 
 /** One row an import source lists. */
 export type ImportRow<Refusal> = {
@@ -27,10 +27,10 @@ export type ImportRow<Refusal> = {
  */
 export function importChecklistGroups<Refusal>(
   rows: readonly ImportRow<Refusal>[],
-  refusalSentence: (refusal: Refusal) => ReactNode,
+  problemOf: (refusal: Refusal) => Problem,
   rowParts: (
     row: ImportRow<Refusal>,
-  ) => Pick<GroupedListGroup["rows"][number], "control" | "choice">,
+  ) => Pick<GroupedListGroup["rows"][number], "control" | "problem">,
 ): GroupedListGroup[] {
   const fresh = rows.filter((row) => row.refusal === null && !row.held);
   const held = rows.filter(
@@ -76,7 +76,7 @@ export function importChecklistGroups<Refusal>(
       rows: refused.map(({ key, name, refusal }) => ({
         key,
         name,
-        sentence: refusalSentence(refusal),
+        problem: problemOf(refusal),
       })),
     },
   ];

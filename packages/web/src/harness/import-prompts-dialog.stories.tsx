@@ -108,6 +108,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Checklist: Story = {};
 
+export const CategoryRefused: Story = {
+  args: {
+    checklist: {
+      ...meta.args.checklist,
+      rowCategory: (row) => {
+        const category = meta.args.checklist.rowCategory(row);
+        return category && { ...category, addFailed: row.key !== "0" };
+      },
+    },
+  },
+};
+
 export const PasteText: Story = {
   args: {
     source: "paste",
@@ -153,6 +165,19 @@ export const Report: Story = {
         { name: "commit-tips", imported: true, mode: "update" },
         { name: "standup-notes", imported: false, refusal: "prompt-taken" },
       ],
+      unsavedCategories: [],
+    },
+  },
+};
+
+export const OneCauseStoppedEveryPrompt: Story = {
+  args: {
+    report: {
+      outcomes: ["release-notes", "standup-notes"].map((name) => ({
+        name,
+        imported: false,
+        refusal: "write-failed",
+      })),
       unsavedCategories: [],
     },
   },

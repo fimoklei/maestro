@@ -11,6 +11,7 @@ export function RowCategoryControl({
   name,
   value,
   open,
+  describedBy,
   disabled,
   onToggle,
 }: {
@@ -19,6 +20,7 @@ export function RowCategoryControl({
   /** Null for No category. */
   value: string | null;
   open: boolean;
+  describedBy: string | undefined;
   disabled: boolean;
   onToggle: () => void;
 }) {
@@ -27,6 +29,7 @@ export function RowCategoryControl({
       type="button"
       aria-label={setCategoryFor(name)}
       aria-expanded={open}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={onToggle}
       className={cn(

@@ -56,6 +56,7 @@ const IDLE_ADD = {
 const listed = (
   rows: readonly ImportRow<Refusal>[] | null,
   checked: readonly string[],
+  categoryRefused: readonly string[],
 ): ImportChecklist<Refusal> => ({
   rows,
   checked: new Set(checked),
@@ -72,7 +73,7 @@ const listed = (
           value: row.fileCategory,
           suggested: null,
           open: false,
-          addFailed: false,
+          addFailed: categoryRefused.includes(row.key),
           add: IDLE_ADD,
           toggleMenu: () => {},
           pick: () => {},
@@ -94,7 +95,11 @@ const meta = {
     onSourceCommit: () => {},
     chooser: { available: true, busy: false, notice: null, browse: () => {} },
     load: { kind: "ready", scan: SCAN },
-    checklist: listed(SCAN.folders.map(skillFolderRow), ["code-review", "tdd"]),
+    checklist: listed(
+      SCAN.folders.map(skillFolderRow),
+      ["code-review", "tdd"],
+      [],
+    ),
     isRunning: false,
     report: null,
     failure: null,
@@ -109,19 +114,29 @@ type Story = StoryObj<typeof meta>;
 
 export const Listed: Story = {};
 
+export const CategoryRefused: Story = {
+  args: {
+    checklist: listed(
+      SCAN.folders.map(skillFolderRow),
+      ["code-review", "review", "tdd"],
+      ["review", "tdd"],
+    ),
+  },
+};
+
 export const NoFolderChosen: Story = {
   args: {
     source: null,
     sourceText: "",
     load: { kind: "idle" },
-    checklist: listed(null, []),
+    checklist: listed(null, [], []),
   },
 };
 
 export const Reading: Story = {
   args: {
     load: { kind: "loading" },
-    checklist: listed(null, []),
+    checklist: listed(null, [], []),
   },
 };
 
@@ -146,6 +161,20 @@ export const Report: Story = {
         },
         { entry: "lint", name: "lint", refusal: "name-taken", replaces: false },
       ],
+      unsavedCategories: [],
+    },
+  },
+};
+
+export const OneCauseStoppedEverySkill: Story = {
+  args: {
+    report: {
+      outcomes: ["code-review", "tdd"].map((name) => ({
+        entry: name,
+        name,
+        refusal: "copy-failed",
+        replaces: false,
+      })),
       unsavedCategories: [],
     },
   },

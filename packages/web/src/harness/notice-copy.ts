@@ -121,13 +121,15 @@ export const invalidNameHeading = (
   message: `A ${w.noun} name uses lowercase letters, digits and single hyphens, like ${w.example}.`,
 });
 
+export const LINK_IN_HARNESS = "Link in the Harness";
+
 /** A link where Maestro needs a real folder or file, or a linked type folder. */
 export const linkInHarness = (
   w: ItemWords,
   message: string,
 ): NoticeTable<"destination-unsafe">["destination-unsafe"] => ({
   level: "error",
-  label: "Link in the Harness",
+  label: LINK_IN_HARNESS,
   message,
   detail: `The ${w.noun} ${w.holder} or the Harness ${w.home} is a link.`,
 });
