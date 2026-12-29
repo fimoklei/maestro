@@ -28,9 +28,13 @@ export const latestReleaseInClone = (deps: {
 }): ReadLatestRelease => {
   const inClone = async (root: string) => {
     const tags = await deps.git.readTags(root);
-    const read =
-      tags !== null && (tags.length > 0 || (await deps.git.wasFetched(root)));
-    return { readable: tags !== null, latest: latestReleaseOf(tags, read) };
+    const refsConfirmed =
+      tags !== null &&
+      (highestReleaseTag(tags) !== null || (await deps.git.wasFetched(root)));
+    return {
+      readable: tags !== null,
+      latest: latestReleaseOf(tags, refsConfirmed),
+    };
   };
   return async (root) => {
     const { readable, latest } = await inClone(root);

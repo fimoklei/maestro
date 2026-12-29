@@ -111,6 +111,14 @@ describe("latestReleaseInClone", () => {
     await expect(read(git.root)).resolves.toMatchObject({ known: true });
   });
 
+  it("knows no release when a broken-off fetch left only another tag", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    git.tags = [{ name: "nightly", commit: "settled" }];
+    git.fetchOutcomes = ["fetch-failed"];
+
+    await expect(reading(git)(git.root)).resolves.toEqual({ known: false });
+  });
+
   it("knows no release when the fetch rejects", async () => {
     const git = new InMemoryHarnessGit().settled({ tdd: "same" });
     const read = latestReleaseInClone({
