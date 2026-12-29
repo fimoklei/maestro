@@ -84,9 +84,8 @@ describe("what a Harness released, right after connecting", () => {
   type App = ReturnType<typeof makeApp>;
 
   const cloneByHand = async () => {
-    const clone = `${home}/mine`;
-    await run("git", ["clone", "-q", GITHUB_URL, clone]);
-    return clone;
+    await run("git", ["clone", "-q", GITHUB_URL, "mine"], { cwd: home });
+    return `${home}/mine`;
   };
 
   const connect = async (app: App, path: string) => {
