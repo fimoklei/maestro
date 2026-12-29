@@ -6,6 +6,7 @@ import type {
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
+import { localEditsProblem } from "./import-notice-copy";
 import {
   folderBlockerNotice,
   IMPORT_SKILLS_DESCRIPTION,
@@ -109,6 +110,20 @@ describe("Import skills copy", () => {
 
     expect(broke).toEqual(importSkillsNotice(new TypeError("offline")));
     expect(refused?.label).not.toEqual(broke?.label);
+  });
+
+  it("heads each refusal as Import local edits does, a chosen folder's own three and a matching skill excepted", () => {
+    const own = REFUSALS.filter(
+      (refusal) =>
+        skillFolderProblem(refusal).label !== localEditsProblem(refusal).label,
+    );
+
+    expect(own).toEqual([
+      "source-unreadable",
+      "not-found",
+      "not-a-directory",
+      "nothing-to-carry-back",
+    ]);
   });
 
   it("names no blocker for a folder it can read", () => {

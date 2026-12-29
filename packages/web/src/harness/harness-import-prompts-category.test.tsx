@@ -12,6 +12,7 @@ import {
   CATEGORY_NOT_SET,
 } from "../categories/categories-copy";
 import {
+  describedWords,
   expectDescription,
   jsonResponse,
   noRunningProposeRun,
@@ -21,7 +22,6 @@ import {
 import {
   chooseFilesSource,
   findBandImport,
-  problemWords,
   RELEASED,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
@@ -294,10 +294,10 @@ describe("Import prompts' Category per row", () => {
 
     await dialog.findByText(CATEGORY_NOT_ADDED.label);
     const control = categoryOf(dialog, "standup");
-    expectDescription(control, problemWords(CATEGORY_NOT_ADDED));
+    expectDescription(control, describedWords(CATEGORY_NOT_ADDED));
     expectDescription(
       dialog.getByRole("checkbox", { name: "standup" }),
-      problemWords(CATEGORY_NOT_ADDED),
+      describedWords(CATEGORY_NOT_ADDED),
     );
     expect(
       categoryOf(dialog, "release-notes"),

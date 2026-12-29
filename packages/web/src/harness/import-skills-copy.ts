@@ -3,6 +3,7 @@
 import type {
   ImportSkillError,
   ImportSkillsError,
+  LocalEditsRefusal,
   SkillsFolderBlocker,
 } from "@maestro/core";
 import { HttpError } from "../api/http";
@@ -15,12 +16,8 @@ import { HARNESS_BUSY } from "../ui/busy-copy";
 import { IMPORT_SKILLS } from "../ui/control-labels";
 import type { NoticeContent, NoticeCopy, Problem } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { ITEM_WORDS } from "./item-words";
-import {
-  harnessHeadings,
-  invalidNameHeading,
-  LINK_IN_HARNESS,
-} from "./notice-copy";
+import { localEditsProblem } from "./import-notice-copy";
+import { harnessHeadings } from "./notice-copy";
 
 export const IMPORT_SKILLS_DESCRIPTION =
   "Copies the skills into your clone, under Pending proposal.";
@@ -66,104 +63,108 @@ const FOLDER_BLOCKERS: Record<SkillsFolderBlocker, NoticeContent> = {
   },
 };
 
+const sharedHeading = (refusal: LocalEditsRefusal): string =>
+  localEditsProblem(refusal).label;
+
 // A row's reason and its next step, under its name. "The folder" is the row's
 // own; "select the folder again" means the one in Folder path, which lists the
 // rows anew.
 const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
   "source-unreadable": {
     label: FOLDER_BLOCKERS["source-unreadable"].label,
-    message:
-      "Maestro can't read this folder. Make it readable, then select the folder again.",
+    message: "Make the folder readable, then select the folder again.",
   },
   "outside-root": {
-    label: FOLDER_BLOCKERS["outside-root"].label,
+    label: sharedHeading("outside-root"),
     message:
-      "This folder links outside your home folder, so Maestro can't read it. Move the skill into your home folder, then select the folder again.",
+      "Move the skill into your home folder, then select the folder again.",
+    detail: "The folder links outside your home folder.",
   },
   "deployed-copy": {
-    label: FOLDER_BLOCKERS["deployed-copy"].label,
-    message:
-      "Another Harness deployed this copy. Import the skill from that Harness's clone instead.",
+    label: sharedHeading("deployed-copy"),
+    message: "Import the skill from that Harness's clone instead.",
   },
   "origin-unproven": {
-    label: FOLDER_BLOCKERS["origin-unproven"].label,
-    message:
-      "The deployment record doesn't name this copy's Harness. Copy the skill's files into your clone yourself.",
+    label: sharedHeading("origin-unproven"),
+    message: "Copy the skill's files into your clone yourself.",
+    detail: FOLDER_BLOCKERS["origin-unproven"].detail,
   },
   "missing-manifest": {
-    label: "No SKILL.md",
+    label: sharedHeading("missing-manifest"),
     message: "This folder has no SKILL.md, so it isn't a skill.",
   },
   "invalid-frontmatter": {
-    label: "Couldn't read SKILL.md",
-    message:
-      "Maestro can't read the SKILL.md frontmatter. Fix it, then select the folder again.",
+    label: sharedHeading("invalid-frontmatter"),
+    message: "Fix the SKILL.md frontmatter, then select the folder again.",
   },
   "empty-description": {
-    label: "No description",
+    label: sharedHeading("empty-description"),
     message:
-      "SKILL.md has an empty description. Add one, then select the folder again.",
+      "Fill in the description in SKILL.md, then select the folder again.",
   },
   "invalid-name": {
-    label: invalidNameHeading(ITEM_WORDS.skill).label,
+    label: sharedHeading("invalid-name"),
     message:
-      "Maestro can't make a skill name from this folder name. Give the folder a name like code-review, then select the folder again.",
+      "Give the folder a name like code-review, then select the folder again.",
+    detail: "Maestro can't make a skill name from this folder name.",
   },
   // A held skill is listed apart, so this reaches only the Report: the name
   // was taken after the scan.
   "name-taken": {
-    label: "Skill name already taken",
-    message: `The Harness already contains a skill with this name. To replace it, select ${IMPORT_SKILLS} again. Choose the folder, then check it under ${ALREADY_IN_HARNESS}.`,
+    label: sharedHeading("name-taken"),
+    message: `To replace the skill, select ${IMPORT_SKILLS} again. Choose the folder, then check it under ${ALREADY_IN_HARNESS}.`,
+    detail: "The Harness already contains a skill with the same name.",
   },
   "destination-exists": {
-    label: "Folder already there",
-    message:
-      "The Harness already contains a folder with the same name. Rename this folder, then select the folder again.",
+    label: sharedHeading("destination-exists"),
+    message: "Rename this folder, then select the folder again.",
+    detail: "The Harness already contains a folder with the same name.",
   },
   "not-found": {
     label: "Folder not found",
     message: "The folder was moved or deleted before Maestro could copy it.",
   },
   "not-a-directory": {
-    label: "Not a folder",
-    message: "This is no longer a folder, so Maestro didn't copy it.",
+    label: "No longer a folder",
+    message: "Maestro didn't copy it.",
   },
   "source-changed": {
-    label: "Folder changed",
-    message: `The folder changed during the import. Wait for the change to finish, ${AGAIN}`,
+    label: sharedHeading("source-changed"),
+    message: `Wait for the change to finish, ${AGAIN}`,
   },
   "unsafe-link": {
-    label: "Symbolic link in the folder",
-    message: `The folder contains a symbolic link. Replace the link with a real file, ${AGAIN}`,
+    label: sharedHeading("unsafe-link"),
+    message: `Replace the symbolic link in the skill folder with a real file, ${AGAIN}`,
   },
   "hard-linked-file": {
-    label: "Hard-linked file in the folder",
-    message: `The folder contains a hard-linked file. Replace that file with a plain copy, ${AGAIN}`,
+    label: sharedHeading("hard-linked-file"),
+    message: `Replace the hard-linked file in the skill folder with a plain copy, ${AGAIN}`,
   },
   "special-file": {
-    label: "Special file in the folder",
-    message: `The folder contains a special file. Take it out, ${AGAIN}`,
+    label: sharedHeading("special-file"),
+    message: `Take the special file out of the skill folder, ${AGAIN}`,
   },
   "too-many-files": {
-    label: "Too many files",
-    message: `The folder contains over 1,000 files. Remove the files the skill doesn't need, ${AGAIN}`,
+    label: sharedHeading("too-many-files"),
+    message: `Remove the files the skill doesn't need, ${AGAIN}`,
   },
   "too-large": {
-    label: "Folder over 50 MiB",
-    message: `The folder is over 50 MiB. Remove the files the skill doesn't need, ${AGAIN}`,
+    label: sharedHeading("too-large"),
+    message: `Remove the files the skill doesn't need, ${AGAIN}`,
   },
   "copy-failed": {
-    label: "Skill not copied",
-    message: `The copy failed. Free up disk space, ${AGAIN}`,
+    label: sharedHeading("copy-failed"),
+    message: `Free up disk space, ${AGAIN}`,
   },
   "destination-unsafe": {
-    label: LINK_IN_HARNESS,
-    message: `The skills folder in your clone links outside the clone. Make it a real folder, ${AGAIN}`,
+    label: sharedHeading("destination-unsafe"),
+    message: `Make the skills folder in your clone a real folder, ${AGAIN}`,
+    detail: "The skills folder links outside the clone.",
   },
   // The guards a replace of a held skill passes; they show in the checklist
   // and in the Report alike.
   "replaces-own-change": {
-    label: "Change not yet proposed",
+    label: sharedHeading("replaces-own-change"),
     message: `Importing would replace your change under Pending proposal. To replace it, select ${IMPORT_SKILLS} again.`,
   },
   "nothing-to-carry-back": {
@@ -171,7 +172,7 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
     message: "This folder already matches the skill in the Harness.",
   },
   "not-configured": {
-    label: harnessHeadings["not-configured"].label,
+    label: sharedHeading("not-configured"),
     message: `${CHANGE_LOCATION_STEP}, ${AGAIN}`,
   },
 };

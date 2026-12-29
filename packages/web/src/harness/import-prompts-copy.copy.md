@@ -63,27 +63,31 @@ The Harness already contains a prompt with this name.
 ## Prompt file refused · not-text
 
 - Heading: Not UTF-8 text
-- Body: Maestro reads only UTF-8 text. Save the file as UTF-8, then select it again.
+- Body: Save the file as UTF-8, then select it again.
+- Detail: Maestro reads only UTF-8 text.
 
 ## Prompt file refused · empty-name
 
 - Heading: Unusable prompt name
-- Body: The file name has no letters or digits. Rename the file, then select it again.
+- Body: Rename the file, then select it again.
+- Detail: The file name has no letters or digits.
 
 ## Prompt file refused · invalid-name
 
 - Heading: Unusable prompt name
-- Body: The file name can't become a prompt name. Use letters, digits and hyphens, up to 64 characters. Then select the file again.
+- Body: Use letters, digits and hyphens in the file name, up to 64 characters. Then select the file again.
+- Detail: The file name can't become a prompt name.
 
 ## Prompt file refused · same-name
 
 - Heading: Duplicate prompt name
-- Body: Another file has the same name. Rename the file, then select it again.
+- Body: Rename the file, then select it again.
+- Detail: Another file has the same name.
 
 ## Prompt file refused · empty-description
 
 - Heading: No description
-- Body: The file has no description in its front matter. Add one, then select the file again.
+- Body: Add a description to the front matter, then select the file again.
 
 ## Prompt file refused · multiline-description
 
@@ -98,22 +102,24 @@ The Harness already contains a prompt with this name.
 ## Prompt file refused · empty-text
 
 - Heading: No prompt text
-- Body: The file has no prompt text below its front matter. Add the text, then select the file again.
+- Body: Add the text below the front matter, then select the file again.
 
 ## Prompt file refused · long-text
 
 - Heading: Prompt over 100 KB
-- Body: The file is over 100 KB. Shorten it, then select it again.
+- Body: Shorten the file, then select it again.
 
 ## Prompt file refused · prompt-taken
 
-- Heading: Prompt name already taken
-- Body: The Harness already contains a prompt with this name. To replace it, select Import prompts again. Choose the file, then check it under Already in the Harness.
+- Heading: Prompt name taken
+- Body: To replace the prompt, select Import prompts again. Choose the file, then check it under Already in the Harness.
+- Detail: The Harness already contains a prompt with the same name.
 
 ## Prompt file refused · destination-unsafe
 
 - Heading: Link in the Harness
-- Body: The prompt file in the Harness is a link. Replace the link with a real file, then import the prompt again.
+- Body: Replace the link with a real file, then import the prompt again.
+- Detail: The prompt file in the Harness is a link.
 
 ## Prompt file refused · destination-unreadable
 

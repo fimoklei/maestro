@@ -5,6 +5,7 @@ import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { IMPORT_LOCAL_EDITS } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeCopy, Problem } from "../ui/notice";
+import { LINK_IN_HARNESS } from "./notice-copy";
 
 const AGAIN = `then select ${IMPORT_LOCAL_EDITS} again.`;
 const COPY_YOURSELF = "Copy the changed files into your clone yourself.";
@@ -17,7 +18,7 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
     message: `${CHANGE_LOCATION_STEP}, ${AGAIN}`,
   },
   "destination-unsafe": {
-    label: "Link in the Harness",
+    label: LINK_IN_HARNESS,
     wholeRun: NOTHING_COPIED,
     message: `Make the clone's skills folder a real folder inside it, ${AGAIN}`,
   },

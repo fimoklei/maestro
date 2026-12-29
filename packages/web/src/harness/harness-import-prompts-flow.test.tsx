@@ -8,17 +8,18 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  describedWords,
   expectTooltipCause,
   htmlElement,
   jsonResponse,
   noCategories,
   noRunningProposeRun,
   renderAtUrl,
+  shownWords,
 } from "../test-utils";
 import {
   chooseFilesSource,
   findBandImport,
-  problemWords,
   RELEASED,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
@@ -279,13 +280,13 @@ describe("Harness import prompts flow", () => {
       return box;
     };
     expect(reason("onboarding")).toHaveAccessibleDescription(
-      problemWords(promptFileProblem("empty-description")),
+      describedWords(promptFileProblem("empty-description")),
     );
     expect(reason("_.md")).toHaveAccessibleDescription(
-      problemWords(promptFileProblem("empty-name")),
+      describedWords(promptFileProblem("empty-name")),
     );
     expect(reason("pairing")).toHaveAccessibleDescription(
-      problemWords(promptFileProblem("not-text")),
+      describedWords(promptFileProblem("not-text")),
     );
     expect(group(dialog, /Can be imported · 1/)).toBeVisible();
 
@@ -436,11 +437,9 @@ describe("Harness import prompts flow", () => {
       name: "Not imported · 1",
     });
     expect(within(failed).getByText("standup-notes")).toBeVisible();
-    expect(
-      within(failed).getByText(
-        "The Harness already contains a prompt with this name. To replace it, select Import prompts again. Choose the file, then check it under Already in the Harness.",
-      ),
-    ).toBeVisible();
+    expect(within(failed).getByRole("listitem")).toHaveTextContent(
+      `standup-notes✕${shownWords(promptFileProblem("prompt-taken"))}`,
+    );
   });
 
   it("states a refused file the same way in the list and in the Report", async () => {
@@ -458,11 +457,11 @@ describe("Harness import prompts flow", () => {
     renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportPrompts(user);
     await chooseFiles(user, dialog, [RELEASE_NOTES, STANDUP, NO_DESCRIPTION]);
-    const { label, message } = promptFileProblem("empty-description");
+    const problem = shownWords(promptFileProblem("empty-description"));
 
     expect(
       within(group(dialog, /Can't be imported · 1/)).getByRole("listitem"),
-    ).toHaveTextContent(`onboarding✕${label}${message}`);
+    ).toHaveTextContent(`onboarding✕${problem}`);
     expect(within(dialog).queryByRole("alert")).toBeNull();
     await user.click(
       within(dialog).getByRole("button", { name: "Import 2 prompts" }),
@@ -472,7 +471,7 @@ describe("Harness import prompts flow", () => {
       name: "Not imported · 1",
     });
     expect(within(failed).getByRole("listitem")).toHaveTextContent(
-      `standup-notes✕${label}${message}`,
+      `standup-notes✕${problem}`,
     );
     expect(within(dialog).queryByRole("alert")).toBeNull();
   });
@@ -499,10 +498,8 @@ describe("Harness import prompts flow", () => {
     const failed = await within(dialog).findByRole("region", {
       name: "Not imported · 2",
     });
-    const { label, message } = promptFileProblem("write-failed");
-    expect(within(dialog).getByRole("alert")).toHaveTextContent(
-      `${label}${message}`,
-    );
+    const problem = shownWords(promptFileProblem("write-failed"));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(problem);
     expect(
       within(failed)
         .getAllByRole("listitem")

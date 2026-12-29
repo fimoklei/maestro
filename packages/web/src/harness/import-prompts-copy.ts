@@ -76,48 +76,51 @@ const NOT_WRITTEN: NoticeCopy = {
 const REFUSALS: Record<PromptFileRefusal, NoticeCopy> = {
   "not-text": {
     label: "Not UTF-8 text",
-    message:
-      "Maestro reads only UTF-8 text. Save the file as UTF-8, then select it again.",
+    message: "Save the file as UTF-8, then select it again.",
+    detail: "Maestro reads only UTF-8 text.",
   },
   "empty-name": {
     label: UNUSABLE_NAME,
-    message: `The file name has no letters or digits. ${RENAME}`,
+    message: RENAME,
+    detail: "The file name has no letters or digits.",
   },
   "invalid-name": {
     label: UNUSABLE_NAME,
     message:
-      "The file name can't become a prompt name. Use letters, digits and hyphens, up to 64 characters. Then select the file again.",
+      "Use letters, digits and hyphens in the file name, up to 64 characters. Then select the file again.",
+    detail: "The file name can't become a prompt name.",
   },
   "same-name": {
     label: "Duplicate prompt name",
-    message: `Another file has the same name. ${RENAME}`,
+    message: RENAME,
+    detail: "Another file has the same name.",
   },
   "empty-description": {
     label: "No description",
     message:
-      "The file has no description in its front matter. Add one, then select the file again.",
+      "Add a description to the front matter, then select the file again.",
   },
   "multiline-description": INVALID_DESCRIPTION,
   "long-description": INVALID_DESCRIPTION,
   "empty-text": {
     label: "No prompt text",
-    message:
-      "The file has no prompt text below its front matter. Add the text, then select the file again.",
+    message: "Add the text below the front matter, then select the file again.",
   },
   "long-text": {
     label: PROMPT_OVER_LIMIT,
-    message: "The file is over 100 KB. Shorten it, then select it again.",
+    message: "Shorten the file, then select it again.",
   },
   // A held prompt is listed apart, so this reaches only the Report: the name
   // was taken after the check.
   "prompt-taken": {
-    label: "Prompt name already taken",
-    message: `The Harness already contains a prompt with this name. To replace it, select ${IMPORT_PROMPTS} again. Choose the file, then check it under ${ALREADY_IN_HARNESS}.`,
+    label: "Prompt name taken",
+    message: `To replace the prompt, select ${IMPORT_PROMPTS} again. Choose the file, then check it under ${ALREADY_IN_HARNESS}.`,
+    detail: "The Harness already contains a prompt with the same name.",
   },
   "destination-unsafe": {
     label: LINK_IN_HARNESS,
-    message:
-      "The prompt file in the Harness is a link. Replace the link with a real file, then import the prompt again.",
+    message: "Replace the link with a real file, then import the prompt again.",
+    detail: "The prompt file in the Harness is a link.",
   },
   "destination-unreadable": NOT_WRITTEN,
   "write-failed": NOT_WRITTEN,

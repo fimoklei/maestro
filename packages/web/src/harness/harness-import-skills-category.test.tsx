@@ -13,13 +13,14 @@ import {
 } from "../categories/categories-copy";
 import { REPLACES_LINE } from "../deploy-state/import-local-edits-copy";
 import {
+  describedWords,
   expectDescription,
   jsonResponse,
   noRunningProposeRun,
   renderAtUrl,
   sentence,
 } from "../test-utils";
-import { findBandImport, problemWords, RELEASED } from "./harness-flow-fixture";
+import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 
 // Each row's Category in Import skills, over a server that keeps its own
@@ -290,10 +291,10 @@ describe("Import skills' Category per row", () => {
 
     await dialog.findByText(CATEGORY_NOT_ADDED.label);
     const control = categoryOf(dialog, "review");
-    expectDescription(control, problemWords(CATEGORY_NOT_ADDED));
+    expectDescription(control, describedWords(CATEGORY_NOT_ADDED));
     expectDescription(
       dialog.getByRole("checkbox", { name: "review" }),
-      `${REPLACES_LINE} ${problemWords(CATEGORY_NOT_ADDED)}`,
+      `${REPLACES_LINE} ${describedWords(CATEGORY_NOT_ADDED)}`,
     );
     expect(categoryOf(dialog, "code-review")).not.toHaveAccessibleDescription();
     expect(dialog.queryByRole("alert")).toBeNull();

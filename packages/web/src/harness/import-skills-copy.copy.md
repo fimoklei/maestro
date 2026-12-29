@@ -28,22 +28,24 @@ Reading the folder…
 ## Skill folder refused · source-unreadable
 
 - Heading: Couldn't read the folder
-- Body: Maestro can't read this folder. Make it readable, then select the folder again.
+- Body: Make the folder readable, then select the folder again.
 
 ## Skill folder refused · outside-root
 
 - Heading: Folder out of reach
-- Body: This folder links outside your home folder, so Maestro can't read it. Move the skill into your home folder, then select the folder again.
+- Body: Move the skill into your home folder, then select the folder again.
+- Detail: The folder links outside your home folder.
 
 ## Skill folder refused · deployed-copy
 
 - Heading: Copy from another Harness
-- Body: Another Harness deployed this copy. Import the skill from that Harness's clone instead.
+- Body: Import the skill from that Harness's clone instead.
 
 ## Skill folder refused · origin-unproven
 
 - Heading: Origin not recorded
-- Body: The deployment record doesn't name this copy's Harness. Copy the skill's files into your clone yourself.
+- Body: Copy the skill's files into your clone yourself.
+- Detail: The deployment record doesn't name this copy's Harness.
 
 ## Skill folder refused · missing-manifest
 
@@ -52,28 +54,31 @@ Reading the folder…
 
 ## Skill folder refused · invalid-frontmatter
 
-- Heading: Couldn't read SKILL.md
-- Body: Maestro can't read the SKILL.md frontmatter. Fix it, then select the folder again.
+- Heading: Couldn't read the SKILL.md frontmatter
+- Body: Fix the SKILL.md frontmatter, then select the folder again.
 
 ## Skill folder refused · empty-description
 
-- Heading: No description
-- Body: SKILL.md has an empty description. Add one, then select the folder again.
+- Heading: No description in SKILL.md
+- Body: Fill in the description in SKILL.md, then select the folder again.
 
 ## Skill folder refused · invalid-name
 
 - Heading: Unusable skill name
-- Body: Maestro can't make a skill name from this folder name. Give the folder a name like code-review, then select the folder again.
+- Body: Give the folder a name like code-review, then select the folder again.
+- Detail: Maestro can't make a skill name from this folder name.
 
 ## Skill folder refused · name-taken
 
-- Heading: Skill name already taken
-- Body: The Harness already contains a skill with this name. To replace it, select Import skills again. Choose the folder, then check it under Already in the Harness.
+- Heading: Skill name taken
+- Body: To replace the skill, select Import skills again. Choose the folder, then check it under Already in the Harness.
+- Detail: The Harness already contains a skill with the same name.
 
 ## Skill folder refused · destination-exists
 
 - Heading: Folder already there
-- Body: The Harness already contains a folder with the same name. Rename this folder, then select the folder again.
+- Body: Rename this folder, then select the folder again.
+- Detail: The Harness already contains a folder with the same name.
 
 ## Skill folder refused · not-found
 
@@ -82,52 +87,53 @@ Reading the folder…
 
 ## Skill folder refused · not-a-directory
 
-- Heading: Not a folder
-- Body: This is no longer a folder, so Maestro didn't copy it.
+- Heading: No longer a folder
+- Body: Maestro didn't copy it.
 
 ## Skill folder refused · source-changed
 
-- Heading: Folder changed
-- Body: The folder changed during the import. Wait for the change to finish, then select Import skills again.
+- Heading: Folder changed during the import
+- Body: Wait for the change to finish, then select Import skills again.
 
 ## Skill folder refused · unsafe-link
 
-- Heading: Symbolic link in the folder
-- Body: The folder contains a symbolic link. Replace the link with a real file, then select Import skills again.
+- Heading: Symbolic link in the skill folder
+- Body: Replace the symbolic link in the skill folder with a real file, then select Import skills again.
 
 ## Skill folder refused · hard-linked-file
 
-- Heading: Hard-linked file in the folder
-- Body: The folder contains a hard-linked file. Replace that file with a plain copy, then select Import skills again.
+- Heading: Hard-linked file in the skill folder
+- Body: Replace the hard-linked file in the skill folder with a plain copy, then select Import skills again.
 
 ## Skill folder refused · special-file
 
-- Heading: Special file in the folder
-- Body: The folder contains a special file. Take it out, then select Import skills again.
+- Heading: Special file in the skill folder
+- Body: Take the special file out of the skill folder, then select Import skills again.
 
 ## Skill folder refused · too-many-files
 
-- Heading: Too many files
-- Body: The folder contains over 1,000 files. Remove the files the skill doesn't need, then select Import skills again.
+- Heading: Over 1,000 files
+- Body: Remove the files the skill doesn't need, then select Import skills again.
 
 ## Skill folder refused · too-large
 
-- Heading: Folder over 50 MiB
-- Body: The folder is over 50 MiB. Remove the files the skill doesn't need, then select Import skills again.
+- Heading: Over 50 MiB
+- Body: Remove the files the skill doesn't need, then select Import skills again.
 
 ## Skill folder refused · copy-failed
 
-- Heading: Skill not copied
-- Body: The copy failed. Free up disk space, then select Import skills again.
+- Heading: Copy failed
+- Body: Free up disk space, then select Import skills again.
 
 ## Skill folder refused · destination-unsafe
 
 - Heading: Link in the Harness
-- Body: The skills folder in your clone links outside the clone. Make it a real folder, then select Import skills again.
+- Body: Make the skills folder in your clone a real folder, then select Import skills again.
+- Detail: The skills folder links outside the clone.
 
 ## Skill folder refused · replaces-own-change
 
-- Heading: Change not yet proposed
+- Heading: Replaces a change not yet proposed
 - Body: Importing would replace your change under Pending proposal. To replace it, select Import skills again.
 
 ## Skill folder refused · nothing-to-carry-back

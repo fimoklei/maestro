@@ -7,13 +7,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  describedWords,
   expectDescription,
   jsonResponse,
   noCategories,
   noRunningProposeRun,
   renderAtUrl,
+  shownWords,
 } from "../test-utils";
-import { findBandImport, problemWords, RELEASED } from "./harness-flow-fixture";
+import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
 import { skillFolderProblem } from "./import-skills-copy";
 
@@ -153,7 +155,7 @@ describe("Harness import of several skills", () => {
     expect(broken).toHaveAttribute("aria-disabled", "true");
     expectDescription(
       broken,
-      problemWords(skillFolderProblem("empty-description")),
+      describedWords(skillFolderProblem("empty-description")),
     );
     expect(
       within(dialog).getByRole("button", { name: "Import 2 skills" }),
@@ -312,11 +314,9 @@ describe("Harness import of several skills", () => {
       name: "Not imported · 1",
     });
     expect(within(failed).getByText("tdd")).toBeInTheDocument();
-    expect(
-      within(failed).getByText(
-        "The folder changed during the import. Wait for the change to finish, then select Import skills again.",
-      ),
-    ).toBeInTheDocument();
+    expect(within(failed).getByRole("listitem")).toHaveTextContent(
+      `tdd✕${shownWords(skillFolderProblem("source-changed"))}`,
+    );
     const landed = within(dialog).getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("code-review")).toBeInTheDocument();
     // The footer's Close, after the header's.
@@ -350,13 +350,13 @@ describe("Harness import of several skills", () => {
     const user = userEvent.setup();
     renderAtUrl(<HarnessView written={null} />, "/harness");
     const dialog = await openImportSkills(user);
-    const { label, message } = skillFolderProblem("empty-description");
+    const problem = shownWords(skillFolderProblem("empty-description"));
 
     const refused = within(dialog).getByRole("group", {
       name: "✕ Can't be imported · 1",
     });
     expect(within(refused).getByRole("listitem")).toHaveTextContent(
-      `notes-helper✕${label}${message}`,
+      `notes-helper✕${problem}`,
     );
     expect(within(dialog).queryByRole("alert")).toBeNull();
     await user.click(
@@ -367,7 +367,7 @@ describe("Harness import of several skills", () => {
       name: "Not imported · 1",
     });
     expect(within(failed).getByRole("listitem")).toHaveTextContent(
-      `tdd✕${label}${message}`,
+      `tdd✕${problem}`,
     );
     expect(within(dialog).queryByRole("alert")).toBeNull();
   });
@@ -391,10 +391,8 @@ describe("Harness import of several skills", () => {
     const failed = await within(dialog).findByRole("region", {
       name: "Not imported · 2",
     });
-    const { label, message } = skillFolderProblem("copy-failed");
-    expect(within(dialog).getByRole("alert")).toHaveTextContent(
-      `${label}${message}`,
-    );
+    const problem = shownWords(skillFolderProblem("copy-failed"));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(problem);
     expect(
       within(failed)
         .getAllByRole("listitem")
@@ -575,7 +573,7 @@ describe("Harness import of several skills", () => {
     expect(review).toHaveAttribute("aria-disabled", "true");
     expectDescription(
       review,
-      problemWords(skillFolderProblem("replaces-own-change")),
+      describedWords(skillFolderProblem("replaces-own-change")),
     );
   });
 

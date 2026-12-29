@@ -15,8 +15,6 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, vi } from "vitest";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
 import { htmlElement, jsonResponse, renderWithQuery } from "../test-utils";
-import type { NoticeCopy } from "../ui/notice";
-import { plainText } from "../ui/phrase";
 import { ToastHost } from "../ui/toast";
 import { HarnessView } from "./harness-view";
 import { rowWords } from "./item-words";
@@ -599,6 +597,3 @@ export async function findBandImport() {
     { name: "Import" },
   );
 }
-
-export const problemWords = ({ label, message }: NoticeCopy): string =>
-  `${label} ${plainText(message)}`;
