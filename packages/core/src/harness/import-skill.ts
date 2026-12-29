@@ -24,6 +24,7 @@ import {
   readSkillFolder,
   type SameTreeFs,
   sameExecutableBits,
+  sameTree,
 } from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
 import {
@@ -31,11 +32,20 @@ import {
   type LockfileEntry,
   parseLockfile,
 } from "../lockfile/lockfile";
+import { once } from "../once";
 import type { FileSystemPort } from "../registry/file-system";
 import {
+  heldSkillLanding,
+  type Landing,
+  newSkillLanding,
+  unreadableSkillLanding,
+} from "../skill-content/landing";
+import {
   equalsWorkingSkill,
+  type FileContent,
   fileContent,
   type SkillFiles,
+  type SkillTree,
   skillFiles,
 } from "../skill-content/skill-content";
 import { readFrontmatter } from "./frontmatter";
@@ -124,7 +134,8 @@ export class ImportSkill {
     homeRoot: () => string;
     platform: NodeJS.Platform;
     copy: { copy(input: CopyRequest): Promise<CopySkillFolderResult> };
-    git: OwnChangeGit & Pick<HarnessGitPort, "readSkillTreeFiles">;
+    git: OwnChangeGit &
+      Pick<HarnessGitPort, "readWorkingSkillTrees" | "readSkillTreeFiles">;
     deployedTargets: () => Promise<DeployedTarget[]>;
   };
 
@@ -143,6 +154,26 @@ export class ImportSkill {
       return { ok: false, error: "not-configured" };
     }
     return { ok: true, check: (await this.inspect(root, input)).check };
+  }
+
+  async landAlike(name: string, folders: readonly string[]): Promise<boolean> {
+    const [first, ...others] = folders;
+    if (first === undefined) {
+      return true;
+    }
+    const root = await this.deps.resolveRoot();
+    if (root === undefined) {
+      return false;
+    }
+    const place = this.heldSkill(root, name);
+    const landed = (folder: string, files: SkillFiles) =>
+      this.landed(folder, files, name, place);
+    for (const other of others) {
+      if (!(await sameTree(this.tree, first, other, landed))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   async execute(
@@ -204,7 +235,7 @@ export class ImportSkill {
       return { ok: false, error: "not-configured" };
     }
     const inspected = await this.inspect(root, input);
-    const { check, source } = inspected;
+    const { check, source, place } = inspected;
     const blocker = await this.blocker(root, inspected, policy);
     if (blocker !== null) {
       return { ok: false, error: blocker };
@@ -229,6 +260,7 @@ export class ImportSkill {
       // harness's own skill (#732).
       replaceExisting:
         policy === "replace" ? replacesHeld(check) : check.mode === "update",
+      toLanded: (await place.landing()).bytes,
       finalize: (payload) => this.stampName(payload, check.name),
     });
     if (!copied.ok) {
@@ -245,7 +277,7 @@ export class ImportSkill {
 
   private async blocker(
     root: string,
-    { check, source, workingTree }: Inspected,
+    { check, source, place }: Inspected,
     policy: LandPolicy,
   ): Promise<ImportSkillError | null> {
     if (policy === "add") {
@@ -257,7 +289,7 @@ export class ImportSkill {
     if (policy === "replace" && check.nameBlocker === "name-taken") {
       return source === null
         ? "source-unreadable"
-        : await this.judgeUpdate(root, source, check.name, workingTree);
+        : await this.judgeUpdate(root, source, check.name, place);
     }
     return check.nameBlocker;
   }
@@ -296,7 +328,7 @@ export class ImportSkill {
     const clone = replacesHeld({ mode, nameBlocker })
       ? await readOwnChanges(this.deps.git, root)
       : null;
-    const workingTree = clone?.trees?.skill.working[name] ?? null;
+    const place = clone === null ? NEW_SKILL : this.heldSkill(root, name);
     const check: ImportCheck = {
       mode,
       name,
@@ -305,7 +337,7 @@ export class ImportSkill {
         within,
         raw,
         provenance,
-        workingTree,
+        place,
       }),
       nameBlocker,
       advisories: raw === null ? [] : manifestAdvisories(raw),
@@ -313,7 +345,7 @@ export class ImportSkill {
         raw === null ? null : (readFrontmatter(raw)?.fields.category ?? null),
       ownChange: clone?.isOwnChange({ type: "skill", name }) ?? false,
     };
-    return { check, source, workingTree };
+    return { check, source, place };
   }
 
   private async realSource(source: string): Promise<string | null> {
@@ -341,10 +373,10 @@ export class ImportSkill {
       within: boolean;
       raw: string | null;
       provenance: Provenance;
-      workingTree: string | null;
+      place: LandingPlace;
     },
   ): Promise<ImportSourceBlocker | null> {
-    const { source, within, raw, provenance, workingTree } = what;
+    const { source, within, raw, provenance, place } = what;
     if (source === null) {
       return "source-unreadable";
     }
@@ -363,7 +395,7 @@ export class ImportSkill {
       return structure;
     }
     return provenance.kind === "own"
-      ? await this.judgeUpdate(root, source, provenance.name, workingTree)
+      ? await this.judgeUpdate(root, source, provenance.name, place)
       : null;
   }
 
@@ -371,9 +403,9 @@ export class ImportSkill {
     root: string,
     source: string,
     name: string,
-    workingTree: string | null,
+    place: LandingPlace,
   ): Promise<ImportSourceBlocker | null> {
-    return (await this.carriesNoChange(root, source, name, workingTree))
+    return (await this.carriesNoChange(root, source, name, place))
       ? "nothing-to-carry-back"
       : null;
   }
@@ -383,41 +415,89 @@ export class ImportSkill {
     root: string,
     source: string,
     name: string,
-    workingTree: string | null,
+    place: LandingPlace,
   ): Promise<boolean> {
-    const held = join(root, HARNESS_SKILLS_DIR, name);
-    const [bytes, heldManifest] = await Promise.all([
-      readBytes(this.tree, join(source, "SKILL.md")),
-      readBytes(this.tree, join(held, "SKILL.md")),
-    ]);
-    if (bytes === null || heldManifest === null) {
-      return false;
-    }
-    const raw = bytes.toString("utf8");
-    const stamped = rewriteFrontmatterName(raw, name);
-    if (stamped === null) {
-      return false;
-    }
-    const landed = stamped === raw ? bytes : Buffer.from(stamped);
-    const [copy, working] = await Promise.all([
+    const heldFolder = join(root, HARNESS_SKILLS_DIR, name);
+    const [copy, working, heldManifest] = await Promise.all([
       readSkillFolder(this.tree, source, MANIFEST_ONLY),
-      readSkillFolder(this.tree, held, MANIFEST_ONLY),
+      readSkillFolder(this.tree, heldFolder, MANIFEST_ONLY),
+      readBytes(this.tree, join(heldFolder, "SKILL.md")),
     ]);
     if (
       copy === null ||
       working === null ||
+      heldManifest === null ||
       !sameExecutableBits(copy, working)
     ) {
       return false;
     }
-    return await equalsWorkingSkill(
-      withManifest(copy.files, landed),
-      withManifest(working.files, heldManifest),
-      async () =>
-        workingTree === null
-          ? null
-          : await this.deps.git.readSkillTreeFiles(root, workingTree),
+    const landed = await this.landed(source, copy.files, name, place);
+    return (
+      landed !== null &&
+      (await equalsWorkingSkill(
+        landed,
+        withManifest(working.files, heldManifest),
+        place.stored,
+      ))
     );
+  }
+
+  private async landed(
+    source: string,
+    files: SkillFiles,
+    name: string,
+    place: LandingPlace,
+  ): Promise<SkillFiles | null> {
+    const manifest = await readBytes(this.tree, join(source, "SKILL.md"));
+    if (manifest === null) {
+      return null;
+    }
+    const landing = await place.landing();
+    const bytes = landing.bytes("SKILL.md", manifest);
+    const raw = bytes.toString("utf8");
+    const stamped = rewriteFrontmatterName(raw, name);
+    return stamped === null
+      ? null
+      : withManifest(
+          landing.files(files),
+          stamped === raw ? bytes : Buffer.from(stamped),
+        );
+  }
+
+  private heldSkill(root: string, name: string): LandingPlace {
+    const { git } = this.deps;
+    const stored = once(async () => {
+      const trees = await git.readWorkingSkillTrees(root).catch(() => null);
+      const tree = trees?.find((skill) => skill.name === name);
+      return tree === undefined
+        ? null
+        : await git.readSkillTreeFiles(root, tree.treeHash).catch(() => null);
+    });
+    const landing = once(async () => {
+      const inGit = await stored();
+      return inGit === null
+        ? unreadableSkillLanding
+        : heldSkillLanding(await this.workingFiles(root, name, inGit), inGit);
+    });
+    return { stored, landing };
+  }
+
+  private async workingFiles(
+    root: string,
+    name: string,
+    inGit: SkillTree,
+  ): Promise<SkillFiles> {
+    const contents = new Map<string, FileContent>();
+    for (const path of inGit.files.keys()) {
+      const bytes = await readBytes(
+        this.tree,
+        join(root, HARNESS_SKILLS_DIR, name, path),
+      );
+      if (bytes !== null) {
+        contents.set(path, fileContent(bytes));
+      }
+    }
+    return skillFiles(contents);
   }
 
   private async readProvenance(
@@ -537,7 +617,17 @@ const addBlocker = (
 type Inspected = {
   check: ImportCheck;
   source: string | null;
-  workingTree: string | null;
+  place: LandingPlace;
+};
+
+type LandingPlace = {
+  stored: () => Promise<SkillTree | null>;
+  landing: () => Promise<Landing>;
+};
+
+const NEW_SKILL: LandingPlace = {
+  stored: async () => null,
+  landing: async () => newSkillLanding,
 };
 
 type LandPolicy = "single" | "add" | "replace";
@@ -548,7 +638,12 @@ const replacesHeld = (
 
 type CopyRequest = Pick<
   CopySkillFolderInput,
-  "source" | "destinationParent" | "name" | "replaceExisting" | "finalize"
+  | "source"
+  | "destinationParent"
+  | "name"
+  | "replaceExisting"
+  | "toLanded"
+  | "finalize"
 >;
 
 function withinTarget(file: string, roots: ToolRoots): boolean {

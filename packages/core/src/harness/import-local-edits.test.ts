@@ -280,7 +280,6 @@ function target(
       readGlobal: (root: string) => reader.readGlobal(root),
     },
     content,
-    tree: { ...fs, ...facts },
     globalRoot: () => APM_GLOBAL,
     home: () => HOME,
     importSkill,

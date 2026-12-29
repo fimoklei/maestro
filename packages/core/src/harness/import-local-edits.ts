@@ -18,7 +18,6 @@ import {
 import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
 import { inComparableCase } from "../filesystem/letter-case";
 import { relativeInside, resolveIn, segmentsOf } from "../filesystem/path-form";
-import { type SameTreeFs, sameTree } from "../filesystem/same-tree";
 import type { Registry } from "../registry/registry";
 import type { ImportSkill, ImportSkillError } from "./import-skill";
 import type { HarnessGitPort } from "./read-harness-state";
@@ -96,11 +95,10 @@ export class ImportLocalEdits {
     registry: Pick<Registry, "resolveRegistered">;
     deployState: Pick<GlobalDeployStateReader, "read" | "readGlobal">;
     content: Pick<DeployedContentPort, "readLockfile" | "classify">;
-    tree: SameTreeFs;
     globalRoot: () => string;
     home: () => string;
     globalLayout: () => GlobalLayout;
-    importSkill: Pick<ImportSkill, "check" | "execute">;
+    importSkill: Pick<ImportSkill, "check" | "execute" | "landAlike">;
     git: Pick<ReleaseHeadGitPort, "readSkillTreesAtTag"> &
       Pick<HarnessGitPort, "readMovementTrees">;
     resolveRoot: () => Promise<string | undefined>;
@@ -273,20 +271,13 @@ export class ImportLocalEdits {
       return { refusal: "unverified" };
     }
     const edited = await this.editedFolders(reading, name, copy);
-    const [first, ...others] = edited;
+    const [first] = edited;
     if (first === undefined) {
       return { refusal: "no-local-edits" };
     }
-    let differ = false;
-    for (const other of others) {
-      if (!(await sameTree(this.deps.tree, first, other))) {
-        differ = true;
-        break;
-      }
-    }
-    const offered = differ
-      ? edited.map((folder) => this.shown(reading, folder))
-      : undefined;
+    const offered = (await this.deps.importSkill.landAlike(name, edited))
+      ? undefined
+      : edited.map((folder) => this.shown(reading, folder));
     let candidates = offered === undefined ? [first] : edited;
     if (choice.run) {
       if (offered === undefined) {

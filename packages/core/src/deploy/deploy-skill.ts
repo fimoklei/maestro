@@ -1,4 +1,5 @@
 import type { InventoryResult } from "../inventory/inventory-reader";
+import { once } from "../once";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import type { SelectionResult, SelectionWriter } from "./apply-selection";
 import {
@@ -787,12 +788,4 @@ export class DeploySkill {
               : await this.failureAt(lockKey),
     };
   }
-}
-
-function once<T>(read: () => Promise<T>): () => Promise<T> {
-  let value: Promise<T> | undefined;
-  return () => {
-    value ??= read();
-    return value;
-  };
 }

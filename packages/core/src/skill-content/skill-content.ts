@@ -114,10 +114,15 @@ export async function equalsWorkingSkill(
   if (stored === null) {
     return false;
   }
-  const withWorkingBytes = [...exactTree(copy).files].filter(
-    ([path, exact]) => working.files.get(path)?.exact === exact,
-  );
-  return storedAs(skillTree([...stored.files, ...withWorkingBytes]), copy);
+  const asWorking = [...copy.files]
+    .filter(([path, { exact, inLf }]) => {
+      const held = working.files.get(path);
+      return stored.files.has(path)
+        ? held?.exact === exact
+        : held?.inLf === inLf;
+    })
+    .map(([path, { exact }]) => [path, exact] as const);
+  return storedAs(skillTree([...stored.files, ...asWorking]), copy);
 }
 
 export const fileCount = (content: SkillTree | SkillFiles): number =>
