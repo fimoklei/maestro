@@ -46,7 +46,7 @@ const reasonOf = (code: ReasonCode): string =>
   readingOf(code, null, REASON).word;
 
 const [NOTHING_DEPLOYED] = WRITE_REFUSAL_STEPS.deploy;
-const NOTHING_CHANGED = "Nothing was changed.";
+const [NOTHING_CHANGED] = WRITE_REFUSAL_STEPS.update;
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 

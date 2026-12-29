@@ -67,7 +67,8 @@ width. A sentence about the choice sits under the cards in `meta`, gray 11.
   before it.
 - Use colour only for status. Use blue only for focus, selection and links.
   Keep the primary action neutral (slate 12).
-- Put at most one coloured mark in a row.
+- Put at most one coloured mark in a row. Exception: a `DialogTable` row draws
+  one inline Notice, each with its own mark, per problem.
 
 **Search match.** While the search box holds text, set the matched part of a
 Name, Description or Category cell apart with `MarkedText`: medium weight and

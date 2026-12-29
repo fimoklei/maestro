@@ -12,7 +12,6 @@ import type {
   ReleasePlanError,
   RestoreError,
 } from "@maestro/core";
-import { wholeRunInMessage } from "../deploy-state/whole-run-in-message";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { HARNESS_BUSY } from "../ui/busy-copy";
 import {
@@ -28,6 +27,7 @@ import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { machine, named, phrase } from "../ui/phrase";
 import { NO_CHANGE_SINCE_RELEASE, ROOT_SKILL_FILE } from "./dialog-copy";
 import { ITEM_WORDS, type ItemWords } from "./item-words";
+import { wholeRunInMessage } from "./whole-run-in-message";
 
 // A new code in core fails typecheck here until it has a row.
 

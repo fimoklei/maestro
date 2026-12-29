@@ -58,12 +58,13 @@ export const WithProblem: Story = {
           {
             tone: "attention",
             label: "Skill checks found issues",
-            message: "tdd has an empty description.",
+            message: "This skill has an empty description.",
           },
           {
             tone: "attention",
-            label: "Change not in this release",
-            message: "This skill has another change that isn't merged.",
+            label: "Another change isn't merged",
+            message:
+              "The other change to this skill isn't part of this release.",
           },
         ],
       },

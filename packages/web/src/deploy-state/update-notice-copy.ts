@@ -9,12 +9,7 @@ import {
   handMadeOf,
   WRITE_REFUSAL_STEPS,
 } from "./hand-made-notice-copy";
-import {
-  linkedNotice,
-  linkedOf,
-  NOTHING_WRITTEN,
-  unnamedLink,
-} from "./linked-notice-copy";
+import { linkedNotice, linkedOf, unnamedLink } from "./linked-notice-copy";
 import {
   type Body,
   COPIES_PREDATE_TRACKING,
@@ -98,11 +93,11 @@ const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {
   },
   "skill-not-in-release": {
     wholeRun: NOTHING_CHANGED,
-    message: `The latest release doesn't hold this skill. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
+    message: `The latest release doesn't contain this skill. ${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
     detail: "The target keeps its own release.",
   },
   "destination-symlinked": {
-    wholeRun: NOTHING_WRITTEN,
+    wholeRun: NOTHING_CHANGED,
     message: unnamedLink(UPDATE_AGAIN),
   },
   "hand-made-skill-folder": handMadeFallback(

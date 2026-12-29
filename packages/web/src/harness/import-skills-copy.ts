@@ -16,7 +16,7 @@ import { HARNESS_BUSY } from "../ui/busy-copy";
 import { IMPORT_SKILLS } from "../ui/control-labels";
 import type { NoticeContent, NoticeCopy, Problem } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { localEditsProblem } from "./import-notice-copy";
+import { localEditsProblem, NOTHING_TO_IMPORT } from "./import-notice-copy";
 import { harnessHeadings } from "./notice-copy";
 
 export const IMPORT_SKILLS_DESCRIPTION =
@@ -169,7 +169,7 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
     message: `Importing would replace your change under Pending proposal. To replace it, select ${IMPORT_SKILLS} again.`,
   },
   "nothing-to-carry-back": {
-    label: "Nothing to import",
+    label: NOTHING_TO_IMPORT,
     message: "This folder already matches the skill in the Harness.",
   },
   "not-configured": {
@@ -178,7 +178,6 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
   },
 };
 
-/** Why Import skills cannot import a folder, on its row. */
 export const skillFolderProblem = (refusal: ImportSkillError): Problem => ({
   tone: "failed",
   ...REFUSAL[refusal],

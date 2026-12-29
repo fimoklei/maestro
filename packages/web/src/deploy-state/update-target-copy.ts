@@ -136,7 +136,7 @@ export function outcomeDescription(
 
 export const RETRY_UPDATE = "Retry update";
 
-const RETRY_UPDATE_STEP = "Retry the update to run it again.";
+const RETRY_UPDATE_STEP = `Select ${RETRY_UPDATE} to run the update again.`;
 
 export const CHECK_THE_TARGET = "Check the target on the Deploy-state screen";
 export const CHECK_ITS_STATE = "Check its state on the Deploy-state screen.";
@@ -156,6 +156,11 @@ export const UNLANDED_LABELS: Record<UnlandedState, string> = {
   "not-removed": "Not removed",
   "not-confirmed": "Not confirmed",
 };
+
+export const isUnlanded = <Skill extends { state: ReportSkillState }>(
+  skill: Skill,
+): skill is Skill & { state: UnlandedState } =>
+  Object.hasOwn(UNLANDED_LABELS, skill.state);
 
 export function outcomeProblem({
   state,
@@ -187,7 +192,7 @@ export function outcomeProblem({
     detail: {
       "not-updated":
         stillAt === null ? undefined : phrase`Still at ${machine(stillAt)}.`,
-      missing: "Not deployed.",
+      missing: undefined,
       "not-removed": phrase`Still deployed, though ${machine(release)} drops ${one ? "it" : "them"}.`,
     }[state],
   };

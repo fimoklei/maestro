@@ -27,6 +27,7 @@ const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
         name="tdd"
         trailing={null}
         problem={null}
+        problemId={undefined}
         under={null}
         consent={[]}
         tone="neutral"

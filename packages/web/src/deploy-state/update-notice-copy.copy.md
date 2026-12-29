@@ -48,7 +48,7 @@
 
 - Heading: Not in the latest release
 - Whole run: Nothing was changed.
-- Body: The latest release doesn't hold this skill. Select Create a release on the Harness screen, then deploy again.
+- Body: The latest release doesn't contain this skill. Select Create a release on the Harness screen, then deploy again.
 - Detail: The target keeps its own release.
 
 ## Update preview · inventory-origin-unavailable
@@ -73,7 +73,7 @@
 ## Update preview · destination-symlinked
 
 - Heading: Linked folder
-- Whole run: Nothing was written.
+- Whole run: Nothing was changed.
 - Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Update target again.
 
 ## Update preview · hand-made-skill-folder
@@ -138,7 +138,7 @@
 
 - Heading: Not in the latest release
 - Whole run: Nothing was changed.
-- Body: The latest release doesn't hold this skill. Select Create a release on the Harness screen, then deploy again.
+- Body: The latest release doesn't contain this skill. Select Create a release on the Harness screen, then deploy again.
 - Detail: The target keeps its own release.
 
 ## Update target · inventory-origin-unavailable
@@ -163,7 +163,7 @@
 ## Update target · destination-symlinked
 
 - Heading: Linked folder
-- Whole run: Nothing was written.
+- Whole run: Nothing was changed.
 - Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Update target again.
 
 ## Update target · hand-made-skill-folder

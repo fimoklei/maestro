@@ -2,14 +2,13 @@ import type { ReportSkill } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { plainText } from "../ui/phrase";
+import type { WrittenToRow } from "../ui/written-to";
 import {
   type FolderReport,
   folderRows,
   heldLine,
   unconfirmedLine,
   updatedToLine,
-  WRITTEN_TO,
-  type WrittenToLine,
   writtenToLine,
 } from "./written-to-copy";
 
@@ -56,13 +55,12 @@ const skipped = folderRows([folder([], { detected: false })], () =>
 const LONG_NAME =
   "generate-integration-tests-for-the-payments-service-webhook-flow";
 
-const problemOf = ({ problem }: WrittenToLine) => {
+const problemOf = ({ problem }: Pick<WrittenToRow, "problem">) => {
   if (problem === null) throw new Error("The folder names no skill");
   return problem;
 };
 
 const CATALOGUE: readonly CopyExample[] = [
-  ["Written to", WRITTEN_TO],
   [
     "Deploy · all skills deployed",
     deployed([written("code-review"), written("tdd")]).fact,

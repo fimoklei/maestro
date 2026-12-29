@@ -382,7 +382,7 @@ describe("ReleaseDialog", () => {
       name: "tdd Edit Ada",
     }).nextElementSibling;
     expect(under?.textContent).toBe(
-      `⚠Skill checks found issuestdd ${FINDING_TEXT["empty-description"]}`,
+      `⚠Skill checks found issuesThis skill ${FINDING_TEXT["empty-description"]}`,
     );
     const advisory = screen.getByRole("status");
     expect(advisory).toHaveTextContent(
@@ -526,7 +526,7 @@ describe("ReleaseDialog", () => {
     );
 
     expect(under("tdd Edit Ada")?.textContent).toBe(
-      `⚠Skill checks found issuestdd ${FINDING_TEXT["empty-description"]}${olderVersionWords("skill")}`,
+      `⚠Skill checks found issuesThis skill ${FINDING_TEXT["empty-description"]}${olderVersionWords("skill")}`,
     );
   });
 

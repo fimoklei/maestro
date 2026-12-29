@@ -1,9 +1,5 @@
 # deploy-state/written-to-copy.ts
 
-## Written to
-
-Written to
-
 ## Deploy · all skills deployed
 
 2 skills deployed
@@ -27,13 +23,13 @@ Written to
 ## Deploy · one missing · retry offered
 
 - Heading: Missing
-- Body: Retry the deploy to run it again.
+- Body: Select Retry deploy to run the deploy again.
 - Detail: commit-message isn't in this folder.
 
 ## Deploy · two missing · retry offered
 
 - Heading: Missing
-- Body: Retry the deploy to run it again.
+- Body: Select Retry deploy to run the deploy again.
 - Detail: tdd and generate-integration-tests-for-the-payments-service-webhook-flow aren't in this folder.
 
 ## Deploy · one missing · no retry
@@ -75,7 +71,7 @@ Written to
 ## Deploy · mixed outcomes · retry offered
 
 - Heading: Deploy incomplete
-- Body: Retry the deploy to run it again.
+- Body: Select Retry deploy to run the deploy again.
 - Detail: tdd isn't in this folder. code-review is still at v1.1.0. Maestro couldn't read review back.
 
 ## Update · all at the release

@@ -23,7 +23,7 @@ export function DialogRow({
   name: ReactNode;
   trailing: ReactNode;
   problem: Problem | null;
-  problemId?: string;
+  problemId: string | undefined;
   under: ReactNode;
   consent: readonly ConsentOffer[];
   tone: Exclude<StatusFamily, "failed">;

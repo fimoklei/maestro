@@ -159,7 +159,7 @@ Maestro couldn't confirm every skill reached v0.3.4.
 ## Outcome · not-updated · one skill · retry offered
 
 - Heading: Not updated
-- Body: Retry the update to run it again.
+- Body: Select Retry update to run the update again.
 - Detail: Still at v0.3.2.
 
 ## Outcome · not-updated · one skill · no retry
@@ -171,7 +171,7 @@ Maestro couldn't confirm every skill reached v0.3.4.
 ## Outcome · not-updated · several skills · retry offered
 
 - Heading: Not updated
-- Body: Retry the update to run it again.
+- Body: Select Retry update to run the update again.
 - Detail: Still at v0.3.2.
 
 ## Outcome · not-updated · several skills · no retry
@@ -183,31 +183,27 @@ Maestro couldn't confirm every skill reached v0.3.4.
 ## Outcome · missing · one skill · retry offered
 
 - Heading: Missing
-- Body: Retry the update to run it again.
-- Detail: Not deployed.
+- Body: Select Retry update to run the update again.
 
 ## Outcome · missing · one skill · no retry
 
 - Heading: Missing
 - Body: Check the target on the Deploy-state screen, then select Update target again.
-- Detail: Not deployed.
 
 ## Outcome · missing · several skills · retry offered
 
 - Heading: Missing
-- Body: Retry the update to run it again.
-- Detail: Not deployed.
+- Body: Select Retry update to run the update again.
 
 ## Outcome · missing · several skills · no retry
 
 - Heading: Missing
 - Body: Check the target on the Deploy-state screen, then select Update target again.
-- Detail: Not deployed.
 
 ## Outcome · not-removed · one skill · retry offered
 
 - Heading: Not removed
-- Body: Retry the update to run it again.
+- Body: Select Retry update to run the update again.
 - Detail: Still deployed, though v0.3.4 drops it.
 
 ## Outcome · not-removed · one skill · no retry
@@ -219,7 +215,7 @@ Maestro couldn't confirm every skill reached v0.3.4.
 ## Outcome · not-removed · several skills · retry offered
 
 - Heading: Not removed
-- Body: Retry the update to run it again.
+- Body: Select Retry update to run the update again.
 - Detail: Still deployed, though v0.3.4 drops them.
 
 ## Outcome · not-removed · several skills · no retry
@@ -255,7 +251,7 @@ Maestro couldn't confirm every skill reached v0.3.4.
 ## Outcome · not-updated · earlier release unknown
 
 - Heading: Not updated
-- Body: Retry the update to run it again.
+- Body: Select Retry update to run the update again.
 
 ## Retry update
 

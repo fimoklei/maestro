@@ -5,13 +5,13 @@ import type {
 } from "@maestro/core";
 import { type Copy, machine, phrase } from "../ui/phrase";
 import type { ReportGroup } from "../ui/report";
+import type { WrittenToRow } from "../ui/written-to";
 import { toolDisplayName } from "./tool-presentation";
 import {
+  isUnlanded,
   outcomeDescription,
   outcomeProblem,
   outcomeRowName,
-  UNLANDED_LABELS,
-  type UnlandedState,
   UPDATE_INCOMPLETE_SENTENCE,
 } from "./update-target-copy";
 import {
@@ -20,7 +20,6 @@ import {
   type GlobalFolderRef,
   unconfirmedLine,
   updatedToLine,
-  type WrittenToRow,
 } from "./written-to-copy";
 
 export type UpdateRow = {
@@ -39,10 +38,10 @@ export type UpdateRunView =
   // Global, where nothing read the folders back.
   | { kind: "unknown" };
 
-type SkillReading<State extends ReportSkillState = ReportSkillState> = {
+type SkillReading = {
   name: string;
   place: Copy | null;
-  state: State;
+  state: ReportSkillState;
   stillAt: string | null;
 };
 
@@ -171,11 +170,6 @@ const folderSkills = (report: WriteReport): SkillReading[] =>
       stillAt: skill.state === "not-updated" ? skill.stillAt : null,
     })),
   );
-
-const isUnlanded = (
-  skill: SkillReading,
-): skill is SkillReading<UnlandedState> =>
-  Object.hasOwn(UNLANDED_LABELS, skill.state);
 
 const sameReading = (one: SkillReading, other: SkillReading): boolean =>
   one.state === other.state && one.stillAt === other.stillAt;

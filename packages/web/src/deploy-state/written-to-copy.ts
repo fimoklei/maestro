@@ -1,5 +1,3 @@
-// A Global Report's `Written to` list: how many skills each Global folder got,
-// and the skills no other part of the Report names.
 import type {
   GlobalFolderState,
   ReportPlace,
@@ -14,30 +12,23 @@ import {
   type Phrase,
   phrase,
 } from "../ui/phrase";
+import type { WrittenToRow } from "../ui/written-to";
 import { notWrittenNote } from "./deploy-state-copy";
 import { DEPLOY_AGAIN } from "./notice-copy";
-import { UNFINISHED_HEADINGS } from "./release-head-copy";
+import { RETRY_DEPLOY, UNFINISHED_HEADINGS } from "./release-head-copy";
 import { toolDisplayName } from "./tool-presentation";
 import {
   CHECK_ITS_STATE,
   CHECK_THE_TARGET,
   CHECK_THEIR_STATE,
+  isUnlanded,
   UNLANDED_LABELS,
   type UnlandedState,
 } from "./update-target-copy";
 
-export const WRITTEN_TO = "Written to";
-const RETRY_DEPLOY_STEP = "Retry the deploy to run it again.";
+const RETRY_DEPLOY_STEP = `Select ${RETRY_DEPLOY} to run the deploy again.`;
 
-export type WrittenToLine = {
-  fact: Copy;
-  problem: Problem | null;
-};
-
-export type WrittenToRow = WrittenToLine & {
-  path: string;
-  muted: boolean;
-};
+type WrittenToLine = Pick<WrittenToRow, "fact" | "problem">;
 
 const skills = (n: number) => `${n} ${n === 1 ? "skill" : "skills"}`;
 
@@ -54,10 +45,6 @@ export type GlobalFolderRef = Pick<
   "path" | "tool" | "detected" | "former"
 >;
 
-/**
- * One row per Global folder. `line` states a folder the write reached; a
- * folder it skipped reads muted, naming its undetected tool.
- */
 export function folderRows<F extends GlobalFolderRef>(
   folders: readonly F[],
   line: (folder: F) => WrittenToLine,
@@ -137,9 +124,6 @@ function folderFact(
 }
 
 type UnlandedSkill = ReportSkill & { state: UnlandedState };
-
-const isUnlanded = (skill: ReportSkill): skill is UnlandedSkill =>
-  Object.hasOwn(UNLANDED_LABELS, skill.state);
 
 function folderProblem(
   short: readonly UnlandedSkill[],

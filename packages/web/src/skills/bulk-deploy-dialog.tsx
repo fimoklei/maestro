@@ -1,6 +1,4 @@
 import { useId } from "react";
-import { WrittenTo } from "../deploy-state/written-to";
-import type { WrittenToRow } from "../deploy-state/written-to-copy";
 import { ACTIONS } from "../ui/busy-copy";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
@@ -10,6 +8,7 @@ import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { Select, type SelectOption } from "../ui/select";
+import { WrittenTo, type WrittenToRow } from "../ui/written-to";
 import {
   BULK_DEPLOY_TARGET,
   bulkDeployTitle,

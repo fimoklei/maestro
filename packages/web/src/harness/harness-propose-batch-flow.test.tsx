@@ -519,7 +519,6 @@ describe("proposing several changes from the selection bar", () => {
       "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
       "https://github.com/acme/harness/compare/main...maestro/release-notes?expand=1",
     ]);
-    // gh answered: each row keeps its own next step, and no bar states it.
     for (const words of [
       PULL_REQUEST_MISSING_REASON.message,
       PULL_REQUEST_MISSING_REASON.detail ?? "",
@@ -590,7 +589,7 @@ describe("proposing several changes from the selection bar", () => {
       name: "Propose 3 changes",
     });
     await findSummary(dialog, "Pushed 3 of 3 changes");
-    expect(within(dialog).getByText("Pull requests not opened")).toBeVisible();
+    expect(within(dialog).getByText("Pull requests missing")).toBeVisible();
     expect(
       within(dialog).getByText(
         "Select Create pull request on GitHub on each row.",

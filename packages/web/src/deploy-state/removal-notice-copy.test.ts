@@ -130,6 +130,10 @@ const CATALOGUE: readonly CopyExample[] = [
     [`${code}, copy still there`, removalNoticeFor(code, null, "not-removed")],
     [`${code}, copy gone`, removalNoticeFor(code, null, "removed")],
   ]),
+  [
+    "manifest-not-recognised, copy still there",
+    removalNoticeFor("manifest-not-recognised", null, "not-removed"),
+  ],
 ];
 
 describe("removal notice copy", () => {
@@ -167,6 +171,30 @@ describe("a removal from several targets", () => {
         removeNotice(refusal(code), EDITS_IN_CLONE),
       );
     }
+  });
+
+  it("adds what the probe found to the cause, once", () => {
+    for (const code of CODES) {
+      const cause = plainText(removeNotice(refusal(code), null).detail ?? "");
+      const found = (state: "removed" | "not-removed") =>
+        plainText(removalNoticeFor(code, null, state).detail ?? "");
+      expect(found("removed"), code).toMatch(/The skill is gone\.$/);
+      if (code === "remove-incomplete") {
+        expect(found("not-removed")).toBe(cause);
+      } else {
+        expect(found("not-removed"), code).toMatch(
+          /The skill is still there\.$/,
+        );
+      }
+    }
+    expect(
+      plainText(
+        removalNoticeFor("manifest-not-recognised", null, "not-removed")
+          .detail ?? "",
+      ),
+    ).toBe(
+      `${plainText(removeNotice(refusal("manifest-not-recognised"), null).detail ?? "")} The skill is still there.`,
+    );
   });
 
   it("never doubts a copy the probe found or proved gone", () => {

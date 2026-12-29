@@ -5,6 +5,7 @@ import type {
 import { HttpError } from "../api/http";
 import { REMOVE_SKILL, rereadLabel } from "../ui/control-labels";
 import type { NoticeCopy } from "../ui/notice";
+import { phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
   handMadeFallback,
@@ -23,6 +24,7 @@ import {
   STOPPED_AFTER,
   UNKNOWN_DETAIL,
 } from "./notice-copy";
+import { REASON } from "./reason-copy";
 import { RETRY_REMOVAL } from "./release-head-copy";
 import {
   isLocalEditsCode,
@@ -151,20 +153,30 @@ const UNKNOWN_REMOVE: DeployStateNotice = {
   detail: UNKNOWN_DETAIL,
 };
 
+const isRemoveCode = (code: string): code is RemoveCode =>
+  isLocalEditsCode(code) || Object.hasOwn(REMOVE, code);
+
+function noticeForCode(
+  code: RemoveCode,
+  mark: SkillMark | null,
+): DeployStateNotice {
+  if (isLocalEditsCode(code)) {
+    const { word, step } = removalReading(code, mark);
+    return { label: word, wholeRun: NOT_REMOVED[code], message: step };
+  }
+  return { label: REASON[code], ...REMOVE[code] };
+}
+
 export function removeNotice(
   error: unknown,
   mark: SkillMark | null,
 ): DeployStateNotice {
   const code = error instanceof HttpError ? (error.code ?? "") : "";
   if (isLocalEditsCode(code)) {
-    const { word, step } = removalReading(code, mark);
     const elsewhere = unwrittenFoldersStep(error);
-    return {
-      label: word,
-      ...(elsewhere === null
-        ? { wholeRun: NOT_REMOVED[code], message: step }
-        : { message: elsewhere }),
-    };
+    if (elsewhere !== null) {
+      return { label: removalReading(code, mark).word, message: elsewhere };
+    }
   }
   const linked = linkedOf(error);
   if (code === "destination-symlinked" && linked !== undefined) {
@@ -179,8 +191,15 @@ export function removeNotice(
       REMOVE_AGAIN,
     );
   }
-  return noticeFor(REMOVE, error, UNKNOWN_REMOVE);
+  return isRemoveCode(code)
+    ? noticeForCode(code, mark)
+    : noticeFor(REMOVE, error, UNKNOWN_REMOVE);
 }
+
+const FOUND: Record<Exclude<RemoveTargetState, "unknown">, string> = {
+  removed: "The skill is gone.",
+  "not-removed": "The skill is still there.",
+};
 
 type ProvenBody = Pick<NoticeCopy, "message" | "detail">;
 
@@ -212,10 +231,21 @@ export function removalNoticeFor(
   mark: SkillMark | null,
   found: RemoveTargetState,
 ): DeployStateNotice {
-  if (!isLocalEditsCode(code) && !Object.hasOwn(REMOVE, code)) {
+  if (!isRemoveCode(code)) {
     return { ...UNKNOWN_REMOVE, label: code };
   }
-  const notice = removeNotice(new HttpError(409, code, code), mark);
-  const proven = found === "unknown" ? undefined : PROVEN[found][code];
-  return proven === undefined ? notice : { label: notice.label, ...proven };
+  const notice = noticeForCode(code, mark);
+  if (found === "unknown") return notice;
+  const proven = PROVEN[found][code];
+  const stated =
+    proven === undefined ? notice : { label: notice.label, ...proven };
+  return code === "remove-incomplete" && found === "not-removed"
+    ? stated
+    : {
+        ...stated,
+        detail:
+          stated.detail === undefined
+            ? FOUND[found]
+            : phrase`${stated.detail} ${FOUND[found]}`,
+      };
 }

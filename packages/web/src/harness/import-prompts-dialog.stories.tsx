@@ -1,4 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  CATEGORY_NOT_SET,
+  categoryNotSetAfterImport,
+} from "../categories/categories-copy";
 import { ImportPromptsDialog } from "./import-prompts-dialog";
 
 const IDLE_ADD = {
@@ -166,6 +170,34 @@ export const Report: Story = {
         { name: "standup-notes", imported: false, refusal: "prompt-taken" },
       ],
       unsavedCategories: [],
+    },
+  },
+};
+
+const UNSAVED = ["release-notes", "commit-tips"];
+
+export const ReportedCategoriesNotSet: Story = {
+  args: {
+    report: {
+      outcomes: UNSAVED.map((name) => ({
+        name,
+        imported: true as const,
+        mode: "add" as const,
+      })),
+      unsavedCategories: [
+        {
+          tone: "failed",
+          label: CATEGORY_NOT_SET,
+          landed: false,
+          rows: UNSAVED.map((name) => ({
+            name,
+            problem: {
+              tone: "failed" as const,
+              ...categoryNotSetAfterImport("prompt", UNSAVED.length),
+            },
+          })),
+        },
+      ],
     },
   },
 };

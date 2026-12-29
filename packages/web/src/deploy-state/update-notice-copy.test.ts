@@ -87,11 +87,7 @@ describe("an update's sentence about the whole run", () => {
     "manifest-legacy-entry",
   ];
   const wholeRunOf = (code: UpdateRunError) =>
-    !WITH.includes(code)
-      ? undefined
-      : code === "destination-symlinked"
-        ? "Nothing was written."
-        : "Nothing was changed.";
+    WITH.includes(code) ? "Nothing was changed." : undefined;
 
   it("stands apart from the step and the cause, in a preview and in a run", () => {
     for (const { read, codes } of SURFACES) {

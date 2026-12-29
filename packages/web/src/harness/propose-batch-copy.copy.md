@@ -62,7 +62,7 @@ Pull request missing
 
 ## Pull request missing reason
 
-- Heading: Pull request not opened
+- Heading: Pull request missing
 - Body: Create one on GitHub, or create it from its row on the Harness screen.
 - Detail: The proposal branch is on GitHub without a pull request.
 
@@ -72,13 +72,13 @@ Create pull request on GitHub
 
 ## Pull request missing after a restart · one change
 
-- Heading: Pull request not opened
+- Heading: Pull request missing
 - Body: On the Harness screen, select Create pull request in the menu.
 - Detail: The proposal branch is on GitHub without a pull request.
 
 ## Pull request missing after a restart · several changes
 
-- Heading: Pull requests not opened
+- Heading: Pull requests missing
 - Body: On the Harness screen, select Create pull request in the menu.
 - Detail: The proposal branches are on GitHub without a pull request.
 
@@ -94,13 +94,13 @@ Create pull request on GitHub
 
 ## No gh · one row
 
-- Heading: Pull request not opened
+- Heading: Pull request missing
 - Body: Select Create pull request on GitHub.
 - Detail: Maestro opens pull requests through gh, and gh isn't available.
 
 ## No gh · several rows
 
-- Heading: Pull requests not opened
+- Heading: Pull requests missing
 - Body: Select Create pull request on GitHub on each row.
 - Detail: Maestro opens pull requests through gh, and gh isn't available.
 

@@ -297,35 +297,45 @@ Checking what GitHub holds…
 - Items:
   - SKILL.md is over 500 lines.
 
-## Skill check · Pending release row
+## Skill check · Pending release row · missing-manifest
 
 - Heading: Skill checks found issues
-- Body: tdd has an empty description.
+- Body: This skill has no SKILL.md.
 
-## Changes not in this release · one item
+## Skill check · Pending release row · invalid-frontmatter
 
-- Heading: Changes not in this release
-- Body: These skills and prompts have other changes that aren't merged: research.
+- Heading: Skill checks found issues
+- Body: This skill has frontmatter Maestro can't read.
 
-## Changes not in this release · three items
+## Skill check · Pending release row · empty-description
 
-- Heading: Changes not in this release
-- Body: These skills and prompts have other changes that aren't merged: research, standup and tdd.
+- Heading: Skill checks found issues
+- Body: This skill has an empty description.
 
-## Change not in this release · Pending release row · skill
+## Other changes not merged · one item
 
-- Heading: Change not in this release
-- Body: This skill has another change that isn't merged.
+- Heading: Other changes aren't merged
+- Body: These skills and prompts have changes that aren't part of this release: research.
 
-## Change not in this release · Pending release row · prompt
+## Other changes not merged · three items
 
-- Heading: Change not in this release
-- Body: This prompt has another change that isn't merged.
+- Heading: Other changes aren't merged
+- Body: These skills and prompts have changes that aren't part of this release: research, standup and tdd.
 
-## Change not in this release · Pending release row · categories
+## Another change not merged · Pending release row · skill
 
-- Heading: Change not in this release
-- Body: The categories have another change that isn't merged.
+- Heading: Another change isn't merged
+- Body: The other change to this skill isn't part of this release.
+
+## Another change not merged · Pending release row · prompt
+
+- Heading: Another change isn't merged
+- Body: The other change to this prompt isn't part of this release.
+
+## Another change not merged · Pending release row · categories
+
+- Heading: Another change isn't merged
+- Body: The other change to the categories isn't part of this release.
 
 ## Root SKILL.md notice
 

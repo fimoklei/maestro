@@ -30,10 +30,8 @@ export type GroupedListRow = ListedRow & {
   /** A row the action leaves alone, such as a folder it does not write. */
   muted?: boolean;
   value?: string;
-  /** Its cost or fact, after the name. */
   sentence?: ReactNode;
   problem?: Problem;
-  /** One 24px control that sets a value of this row only, at the row's end. */
   control?: (describedBy: string | undefined) => ReactNode;
   /** A choice the row asks the reader to make, such as a radio group, under the row. */
   choice?: ReactNode;
@@ -184,6 +182,7 @@ function FoldingGroup({
                 </span>
               ))}
               problem={null}
+              problemId={undefined}
               under={null}
               consent={[]}
               tone={group.tone}

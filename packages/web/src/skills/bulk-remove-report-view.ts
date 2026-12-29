@@ -6,10 +6,7 @@ import type { BulkRemoveReport } from "@maestro/core";
 import { HttpError } from "../api/http";
 import type { DeployStateNotice } from "../deploy-state/notice-copy";
 import { removalNoticeFor } from "../deploy-state/removal-notice-copy";
-import {
-  type RemoveTargetState,
-  targetRemoveState,
-} from "../deploy-state/remove-ledger-rows";
+import { targetRemoveState } from "../deploy-state/remove-ledger-rows";
 import { targetQueryKey } from "../inventory/use-deploy-skill";
 import type { Problem } from "../ui/notice";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
@@ -93,12 +90,6 @@ export function bulkRemoveReportView(input: {
   };
 }
 
-const FOUND: Record<RemoveTargetState, string> = {
-  "not-removed": " — still there",
-  removed: " — gone anyway",
-  unknown: "",
-};
-
 // In the confirmation's order; a target the caller did not list still gets a
 // row under its own key.
 function orderedLeftAlone(
@@ -134,15 +125,11 @@ function orderedLeftAlone(
     const key = targetQueryKey(row.target);
     const found =
       row.report === undefined ? "unknown" : targetRemoveState(row.report);
-    const notice = removalNoticeFor(
-      row.reason,
-      candidates.get(key)?.mark ?? null,
-      found,
+    leftAlone(
+      key,
+      "failed",
+      removalNoticeFor(row.reason, candidates.get(key)?.mark ?? null, found),
     );
-    leftAlone(key, "failed", {
-      ...notice,
-      label: `${notice.label}${FOUND[found]}`,
-    });
   }
 
   const listed = [...candidates.keys()].filter((key) => rows.has(key));

@@ -1,5 +1,4 @@
 import type { LocalEditsRefusal } from "@maestro/core";
-import { NO_LOCAL_EDITS } from "../deploy-state/import-local-edits-copy";
 import { REASON } from "../deploy-state/reason-copy";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { IMPORT_LOCAL_EDITS } from "../ui/control-labels";
@@ -10,6 +9,7 @@ import { LINK_IN_HARNESS } from "./notice-copy";
 const AGAIN = `then select ${IMPORT_LOCAL_EDITS} again.`;
 const COPY_YOURSELF = "Copy the changed files into your clone yourself.";
 const NOTHING_COPIED = "Nothing was copied.";
+export const NOTHING_TO_IMPORT = "Nothing to import";
 const NOTHING_IMPORTED = "Nothing was imported.";
 
 const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
@@ -137,9 +137,9 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
     message: `Select ${IMPORT_LOCAL_EDITS} again to check them.`,
   },
   "no-local-edits": {
-    label: NO_LOCAL_EDITS,
+    label: NOTHING_TO_IMPORT,
     wholeRun: NOTHING_IMPORTED,
-    message: "The copy has no edits left to import.",
+    message: "The copy has no local edits left.",
   },
   "undoes-newer-changes": {
     label: "Undoes newer Harness changes",

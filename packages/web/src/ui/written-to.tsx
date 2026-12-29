@@ -1,6 +1,15 @@
-import { GroupedList } from "../ui/grouped-list";
-import { PhraseText } from "../ui/phrase-text";
-import { WRITTEN_TO, type WrittenToRow } from "./written-to-copy";
+import { WRITTEN_TO } from "./dialog-copy";
+import { GroupedList } from "./grouped-list";
+import type { Problem } from "./notice";
+import type { Copy } from "./phrase";
+import { PhraseText } from "./phrase-text";
+
+export type WrittenToRow = {
+  path: string;
+  muted: boolean;
+  fact: Copy;
+  problem: Problem | null;
+};
 
 export function WrittenTo({ rows }: { rows: readonly WrittenToRow[] }) {
   return (

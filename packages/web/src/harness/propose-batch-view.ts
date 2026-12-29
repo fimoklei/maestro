@@ -157,7 +157,6 @@ const lacksGh = ({ pullRequest }: BatchProposal) =>
 export const noGhCount = (report: BatchReport) =>
   report.proposed.filter(lacksGh).length;
 
-/** The report: each failed item with its problem, then each proposed item. */
 export function reportGroups(
   report: BatchReport,
   items: readonly BatchItem[],

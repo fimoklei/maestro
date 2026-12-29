@@ -7,9 +7,9 @@ import {
   folderRows,
   type GlobalFolderRef,
   heldLine,
-  type WrittenToRow,
 } from "../deploy-state/written-to-copy";
 import type { NoticeContent } from "../ui/notice";
+import type { WrittenToRow } from "../ui/written-to";
 import { heldDeployNotice } from "./held-deploy-copy";
 
 export type HeldDeployView = {

@@ -45,11 +45,10 @@ export const proposeReportDescription = (summary: string, opened: boolean) =>
 export const PULL_REQUEST_MISSING = "Pull request missing";
 const BRANCH_WITHOUT_PULL_REQUEST =
   "The proposal branch is on GitHub without a pull request.";
-const PULL_REQUEST_NOT_OPENED = "Pull request not opened";
-const PULL_REQUESTS_NOT_OPENED = "Pull requests not opened";
+const PULL_REQUESTS_MISSING = "Pull requests missing";
 
 export const PULL_REQUEST_MISSING_REASON: NoticeCopy = {
-  label: PULL_REQUEST_NOT_OPENED,
+  label: PULL_REQUEST_MISSING,
   message:
     "Create one on GitHub, or create it from its row on the Harness screen.",
   detail: BRANCH_WITHOUT_PULL_REQUEST,
@@ -57,7 +56,7 @@ export const PULL_REQUEST_MISSING_REASON: NoticeCopy = {
 export const CREATE_PULL_REQUEST_ON_GITHUB = "Create pull request on GitHub";
 
 export const restartedMissingReason = (count: number): NoticeCopy => ({
-  label: count === 1 ? PULL_REQUEST_NOT_OPENED : PULL_REQUESTS_NOT_OPENED,
+  label: count === 1 ? PULL_REQUEST_MISSING : PULL_REQUESTS_MISSING,
   message: `On the Harness screen, select ${CREATE_PULL_REQUEST} in the menu.`,
   detail:
     count === 1
@@ -79,16 +78,15 @@ export const restartedReason = (count: number): NoticeCopy =>
 const NO_GH_CAUSE =
   "Maestro opens pull requests through gh, and gh isn't available.";
 
-/** The Report's one bar without gh: every pushed row's next step at once. */
 export const noGhNotice = (missing: number): NoticeCopy =>
   missing === 1
     ? {
-        label: PULL_REQUEST_NOT_OPENED,
+        label: PULL_REQUEST_MISSING,
         message: `Select ${CREATE_PULL_REQUEST_ON_GITHUB}.`,
         detail: NO_GH_CAUSE,
       }
     : {
-        label: PULL_REQUESTS_NOT_OPENED,
+        label: PULL_REQUESTS_MISSING,
         message: `Select ${CREATE_PULL_REQUEST_ON_GITHUB} on each row.`,
         detail: NO_GH_CAUSE,
       };

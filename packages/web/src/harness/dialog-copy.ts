@@ -42,10 +42,10 @@ export const skillChecksNotice = (
   items,
 });
 
-export const skillCheckProblem = (finding: Copy): Problem => ({
+export const skillCheckProblem = (problem: StructuralProblem): Problem => ({
   tone: "attention",
   label: SKILL_CHECKS_FOUND_ISSUES,
-  message: finding,
+  message: `This skill ${FINDING_TEXT[problem]}`,
 });
 
 // Reported, never blocking: the release ships what is merged.
@@ -56,22 +56,22 @@ export const inFlightNotice = (
     ? null
     : {
         level: "warning",
-        label: "Changes not in this release",
-        message: phrase`These skills and prompts have other changes that aren't merged: ${namedList(names)}.`,
+        label: "Other changes aren't merged",
+        message: phrase`These skills and prompts have changes that aren't part of this release: ${namedList(names)}.`,
       };
 
-const HAS_OTHER_CHANGE: Record<HarnessStageRow["type"], string> = {
-  skill: "This skill has another change that isn't merged.",
-  prompt: "This prompt has another change that isn't merged.",
-  categories: "The categories have another change that isn't merged.",
+const CHANGED_ITEM: Record<HarnessStageRow["type"], string> = {
+  skill: "this skill",
+  prompt: "this prompt",
+  categories: "the categories",
 };
 
 export const unmergedChangeProblem = (
   type: HarnessStageRow["type"],
 ): Problem => ({
   tone: "attention",
-  label: "Change not in this release",
-  message: HAS_OTHER_CHANGE[type],
+  label: "Another change isn't merged",
+  message: `The other change to ${CHANGED_ITEM[type]} isn't part of this release.`,
 });
 
 export const PENDING_RELEASE_COLUMNS = {

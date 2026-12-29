@@ -2,9 +2,9 @@ import type { BulkDeployReport, WriteReport } from "@maestro/core";
 import {
   folderReports,
   folderRows,
-  type WrittenToRow,
   writtenToLine,
 } from "../deploy-state/written-to-copy";
+import type { WrittenToRow } from "../ui/written-to";
 
 export function writtenToRows(input: {
   ran: BulkDeployReport;

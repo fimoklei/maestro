@@ -242,6 +242,7 @@ function Group({
               </>
             }
             problem={row.problem}
+            problemId={undefined}
             under={null}
             consent={[]}
             tone="neutral"

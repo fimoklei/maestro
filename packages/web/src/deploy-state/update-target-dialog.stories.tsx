@@ -298,6 +298,24 @@ export const GlobalOneFolderBehind: Story = {
   },
 };
 
+export const GlobalIncompleteAtTheRelease: Story = {
+  args: {
+    targetName: "Global",
+    folders: GLOBAL_FOLDERS,
+    incomplete: true,
+    outcome: {
+      kind: "folders",
+      report: {
+        release: "v0.3.4",
+        places: GLOBAL_FOLDERS.map((folder) => ({
+          ...folder,
+          skills: written(SELECTED),
+        })),
+      },
+    },
+  },
+};
+
 export const GlobalOneCauseStoppedEverySkill: Story = {
   args: {
     ...OneCauseStoppedEverySkill.args,

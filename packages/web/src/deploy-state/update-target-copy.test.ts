@@ -221,11 +221,15 @@ describe("a release in these sentences", () => {
 
 describe("a skill that did not land", () => {
   it.each([
-    ["not-updated", "Retry the update to run it again.", "Still at v0.3.2."],
-    ["missing", "Retry the update to run it again.", "Not deployed."],
+    [
+      "not-updated",
+      "Select Retry update to run the update again.",
+      "Still at v0.3.2.",
+    ],
+    ["missing", "Select Retry update to run the update again.", ""],
     [
       "not-removed",
-      "Retry the update to run it again.",
+      "Select Retry update to run the update again.",
       "Still deployed, though v0.3.4 drops it.",
     ],
   ] as const)("states the step, then the cause (%s)", (state, step, cause) => {

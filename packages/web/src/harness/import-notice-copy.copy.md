@@ -156,9 +156,9 @@
 
 ## Import local edits refused · no-local-edits
 
-- Heading: No local edits
+- Heading: Nothing to import
 - Whole run: Nothing was imported.
-- Body: The copy has no edits left to import.
+- Body: The copy has no local edits left.
 
 ## Import local edits refused · undoes-newer-changes
 

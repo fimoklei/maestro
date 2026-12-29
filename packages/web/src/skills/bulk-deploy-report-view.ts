@@ -3,7 +3,7 @@ import type {
   GlobalFolderState,
   WriteReport,
 } from "@maestro/core";
-import type { WrittenToRow } from "../deploy-state/written-to-copy";
+import type { WrittenToRow } from "../ui/written-to";
 import type { SkillRelease } from "./bulk-deploy-run-state";
 import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { BULK_DEPLOY_NO_ANSWER, bulkDeployReportHeading } from "./skills-copy";

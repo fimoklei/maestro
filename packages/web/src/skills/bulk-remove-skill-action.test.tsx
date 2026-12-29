@@ -649,16 +649,18 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(
-      "global, /dev/acme-api✕Removal outcome unknown — still there",
+    const failedRows = within(dialog)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(failedRows[0]).toMatch(
+      /^global, \/dev\/acme-api✕Removal outcome unknown(?! —).*The skill is still there\.$/,
     );
-    expect(dialog).toHaveTextContent(
-      "/dev/acme-web✕Removal outcome unknown — gone anyway",
+    expect(failedRows[1]).toMatch(
+      /^\/dev\/acme-web✕Removal outcome unknown(?! —).*The skill is gone\.$/,
     );
     // A probe that could not answer proves nothing, so it says nothing.
-    expect(dialog.textContent).toMatch(
-      /\/dev\/legacy-etl✕Removal outcome unknown(?! —)/,
-    );
+    expect(failedRows[2]).toMatch(/^\/dev\/legacy-etl✕Removal outcome unknown/);
+    expect(failedRows[2]).not.toMatch(/still there|is gone/);
   });
 
   it("names a reason or a target it does not know by the server's own words", async () => {

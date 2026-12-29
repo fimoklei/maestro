@@ -164,7 +164,7 @@ describe("Harness release", () => {
   });
 
   const IN_FLIGHT_NOTICE = sentence(
-    /^These skills and prompts have other changes that aren't merged: /,
+    /^These skills and prompts have changes that aren't part of this release: /,
   );
   const openReleaseDialog = async (state: HarnessState) => {
     stubHarnessServer({ read: { body: state }, plan: { body: PLAN } });

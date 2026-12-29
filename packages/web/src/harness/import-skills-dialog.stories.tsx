@@ -1,5 +1,9 @@
 import type { SkillFolderScan } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  CATEGORY_NOT_SET,
+  categoryNotSetAfterImport,
+} from "../categories/categories-copy";
 import type { ImportRow } from "./import-checklist-groups";
 import { ImportSkillsDialog, skillFolderRow } from "./import-skills-dialog";
 import type { ImportChecklist } from "./use-import-checklist";
@@ -162,6 +166,35 @@ export const Report: Story = {
         { entry: "lint", name: "lint", refusal: "name-taken", replaces: false },
       ],
       unsavedCategories: [],
+    },
+  },
+};
+
+const UNSAVED = ["code-review", "review"];
+
+export const ReportedCategoriesNotSet: Story = {
+  args: {
+    report: {
+      outcomes: UNSAVED.map((name) => ({
+        entry: name,
+        name,
+        refusal: null,
+        replaces: false,
+      })),
+      unsavedCategories: [
+        {
+          tone: "failed",
+          label: CATEGORY_NOT_SET,
+          landed: false,
+          rows: UNSAVED.map((name) => ({
+            name,
+            problem: {
+              tone: "failed" as const,
+              ...categoryNotSetAfterImport("skill", UNSAVED.length),
+            },
+          })),
+        },
+      ],
     },
   },
 };

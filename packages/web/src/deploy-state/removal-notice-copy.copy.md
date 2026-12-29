@@ -200,11 +200,13 @@
 
 - Heading: Removal outcome unknown
 - Body: Select Remove skill on the Deploy-state screen to start the removal again.
+- Detail: The skill is still there.
 
 ## remove-failed, copy gone
 
 - Heading: Removal outcome unknown
 - Body: Select Re-read Deploy-state on the Deploy-state screen to read the list again.
+- Detail: The skill is gone.
 
 ## remove-incomplete, copy still there
 
@@ -216,23 +218,35 @@
 
 - Heading: Removal incomplete
 - Body: On the Deploy-state screen, select Retry removal.
+- Detail: The skill is gone.
 
 ## remove-timed-out, copy still there
 
 - Heading: Removal timed out
 - Body: The removal stopped after 5 minutes. On the Deploy-state screen, select Retry removal.
+- Detail: The skill is still there.
 
 ## remove-timed-out, copy gone
 
 - Heading: Removal timed out
 - Body: The removal stopped after 5 minutes. On the Deploy-state screen, select Retry removal.
+- Detail: The skill is gone.
 
 ## remove-timed-out-unrecorded, copy still there
 
 - Heading: Removal timed out
 - Body: The removal stopped after 5 minutes. Select Remove skill to start it again.
+- Detail: The skill is still there.
 
 ## remove-timed-out-unrecorded, copy gone
 
 - Heading: Removal timed out
 - Body: The removal stopped after 5 minutes. Select Remove skill to start it again.
+- Detail: The skill is gone.
+
+## manifest-not-recognised, copy still there
+
+- Heading: Manifest not recognised
+- Whole run: Nothing was removed.
+- Body: Leave one dependency on the Harness with a skills list in apm.yml, then remove the skill again.
+- Detail: Maestro edits that list only, and it found another shape. The skill is still there.

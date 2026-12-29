@@ -12,6 +12,7 @@ import {
   writtenToLine,
 } from "../deploy-state/written-to-copy";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
+import { heldDeployNotice } from "./held-deploy-copy";
 import { bulkDeployDescription } from "./skills-copy";
 
 const meta = {
@@ -434,6 +435,54 @@ export const GlobalReportHeldByLocalEdits: Story = {
             { name: "code-review", problem: "in-bar" },
             { name: "commit-message", problem: "in-bar" },
           ],
+        },
+      ],
+    },
+  },
+};
+
+export const GlobalReportHeldBesideATimeout: Story = {
+  args: {
+    ...GlobalReportHeldByLocalEdits.args,
+    report: {
+      heading: "Deployed 0 of 2 skills to Global",
+      notice: {
+        level: "warning",
+        ...heldDeployNotice({
+          edited: ["commit-message"],
+          held: ["commit-message"],
+          nothingDeployed: false,
+        }),
+      },
+      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () => heldLine(2)),
+      stoppedHalfway: false,
+      action: { label: "Deploy again", onRun: () => {} },
+      groups: [
+        {
+          tone: "failed",
+          label: "Failed",
+          landed: false,
+          rows: [
+            {
+              name: "code-review",
+              problem: {
+                tone: "failed",
+                ...deployNoticeFor(
+                  {
+                    names: ["code-review"],
+                    error: "deploy-timed-out",
+                  },
+                  null,
+                ),
+              },
+            },
+          ],
+        },
+        {
+          tone: "attention",
+          label: "Attention",
+          landed: false,
+          rows: [{ name: "commit-message", problem: "in-bar" }],
         },
       ],
     },

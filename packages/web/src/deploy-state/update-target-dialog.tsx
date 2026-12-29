@@ -13,6 +13,7 @@ import { Report, type ReportGroup } from "../ui/report";
 import { StatusBadge } from "../ui/status-badge";
 import { StatusLine } from "../ui/status-line";
 import { reading } from "../ui/status-reading";
+import { WrittenTo, type WrittenToRow } from "../ui/written-to";
 import type { DeployStateNotice } from "./notice-copy";
 import { toolDisplayName } from "./tool-presentation";
 import {
@@ -39,8 +40,7 @@ import {
   updateDescription,
   updateDialogTitle,
 } from "./update-target-copy";
-import { WrittenTo } from "./written-to";
-import type { GlobalFolderRef, WrittenToRow } from "./written-to-copy";
+import type { GlobalFolderRef } from "./written-to-copy";
 
 type WritesToFolder = GlobalFolderRef;
 
@@ -113,6 +113,7 @@ function SkillBand({
               busy={false}
             />
           }
+          problemId={undefined}
           problem={null}
           under={null}
           consent={consentsOf(row.name)}
@@ -127,7 +128,6 @@ type UpdateReportView = {
   /** Null where nothing read the outcome back: the notice says so. */
   description: string | null;
   groups: ReportGroup[];
-  /** Null on a repository. */
   writtenTo: WrittenToRow[] | null;
   stoppedHalfway: boolean;
 };

@@ -65,7 +65,6 @@ type Story = StoryObj<typeof meta>;
 
 export const MajorProposed: Story = {};
 
-// Two items with another change still in review or proposal: warned, not blocked.
 export const ChangesInFlight: Story = {
   args: {
     inFlight: [

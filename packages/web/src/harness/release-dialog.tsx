@@ -49,7 +49,6 @@ export function ReleaseDialog({
 }: {
   origin: string;
   load: ReleasePlanLoad;
-  /** Pending release items with another change still in review or proposal. */
   inFlight: readonly InFlightItem[];
   onClose: () => void;
   onPublish: (step: SemverStep, plan: ReleasePlan) => void;
@@ -175,7 +174,7 @@ function PlanBelow({
   const problemsOf = (movement: PendingMovement): Problem[] => [
     ...plan.findings
       .filter(({ skill }) => sameItem({ type: "skill", name: skill }, movement))
-      .map((finding) => skillCheckProblem(findingSentence(finding))),
+      .map(({ problem }) => skillCheckProblem(problem)),
     ...inFlight
       .filter((item) => sameItem(item, movement))
       .map(({ type }) => unmergedChangeProblem(type)),
