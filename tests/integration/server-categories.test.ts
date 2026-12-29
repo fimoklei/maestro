@@ -41,6 +41,7 @@ describe("categories on a real filesystem", () => {
               host: "github.com",
               ownerRepo: "acme/harness",
             }),
+            wasFetched: async () => true,
             readTags: async () =>
               released === null ? [] : [{ name: "v1.0.0", commit: "c1" }],
             readFileAt: async () =>

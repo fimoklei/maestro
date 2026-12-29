@@ -72,6 +72,7 @@ const REMOTE_HEAD = "refs/remotes/origin/HEAD";
 
 export const MAESTRO_TAGS = "refs/maestro/tags";
 const TAG_REFSPEC = `+refs/tags/*:${MAESTRO_TAGS}/*`;
+const FETCHED_KEY = "maestro.harnessFetched";
 const BRANCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*";
 
 const TAG_FORMAT = `%(refname:lstrip=${MAESTRO_TAGS.split("/").length})\t%(objectname)\t%(*objectname)`;
@@ -101,6 +102,9 @@ export class HarnessGitAdapter implements HarnessGitPort {
     if (!fetched.ok) {
       return classifyGitError(fetched, classifyFetchFailure);
     }
+    if (!(await this.wasFetched(root))) {
+      await runGitProcess(root, ["config", "--local", FETCHED_KEY, "true"]);
+    }
     const headSet = await runGitProcess(root, [
       "remote",
       "set-head",
@@ -110,6 +114,16 @@ export class HarnessGitAdapter implements HarnessGitPort {
     return headSet.ok
       ? "fetched"
       : classifyGitError(headSet, classifyFetchFailure);
+  }
+
+  async wasFetched(root: string): Promise<boolean> {
+    const value = await runGitText(root, [
+      "config",
+      "--local",
+      "--get",
+      FETCHED_KEY,
+    ]);
+    return value === "true";
   }
 
   async publishTag(

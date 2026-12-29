@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { releaseAmong } from "../harness/latest-release.fake";
 import { releasedPrimitivesFromGit } from "./released-primitives";
 
 const ROOT = "/inv";
 
 type ReleasedGit = Parameters<typeof releasedPrimitivesFromGit>[0];
-type HarnessTag = NonNullable<
-  Awaited<ReturnType<ReleasedGit["readTags"]>>
->[number];
 type HarnessObject = NonNullable<
   Awaited<ReturnType<ReleasedGit["readPrimitivesAtTag"]>>
 >[number];
 
 type GitStub = {
-  tags?: HarnessTag[] | null;
+  tags?: Parameters<typeof releaseAmong>[0];
   objects?: HarnessObject[] | null;
   manifests?: Record<string, string | null>;
   texts?: Record<string, string> | null;
@@ -20,7 +18,6 @@ type GitStub = {
 };
 
 const gitOver = (stub: GitStub) => ({
-  readTags: async () => (stub.tags === undefined ? [] : stub.tags),
   readPrimitivesAtTag: async (_root: string, tag: string) => {
     if (stub.seen) stub.seen.tag = tag;
     return stub.objects === undefined ? [] : stub.objects;
@@ -43,6 +40,11 @@ const gitOver = (stub: GitStub) => ({
   },
 });
 
+const readerOver = (stub: GitStub) =>
+  releasedPrimitivesFromGit(gitOver(stub), async () =>
+    releaseAmong(stub.tags ?? null),
+  );
+
 const skill = (name: string): HarnessObject => ({
   type: "skill",
   name,
@@ -59,19 +61,17 @@ const RELEASED = [{ name: "v1.0.0", commit: "a" }];
 describe("releasedPrimitivesFromGit", () => {
   it("reads the highest release tag's skills and prompts with their files", async () => {
     const seen: GitStub["seen"] = {};
-    const read = releasedPrimitivesFromGit(
-      gitOver({
-        tags: [
-          { name: "v0.9.0", commit: "a" },
-          { name: "v0.10.0", commit: "b" },
-          { name: "not-a-release", commit: "c" },
-        ],
-        objects: [skill("tdd"), skill("diagnose"), prompt("pr-review")],
-        manifests: { tdd: "tdd manifest", diagnose: "diagnose manifest" },
-        texts: { "pr-review": "review text" },
-        seen,
-      }),
-    );
+    const read = readerOver({
+      tags: [
+        { name: "v0.9.0", commit: "a" },
+        { name: "v0.10.0", commit: "b" },
+        { name: "not-a-release", commit: "c" },
+      ],
+      objects: [skill("tdd"), skill("diagnose"), prompt("pr-review")],
+      manifests: { tdd: "tdd manifest", diagnose: "diagnose manifest" },
+      texts: { "pr-review": "review text" },
+      seen,
+    });
 
     await expect(read(ROOT)).resolves.toEqual({
       skills: [
@@ -88,9 +88,11 @@ describe("releasedPrimitivesFromGit", () => {
   });
 
   it("reads a released skill with no manifest as a skill without one", async () => {
-    const read = releasedPrimitivesFromGit(
-      gitOver({ tags: RELEASED, objects: [skill("tdd")], manifests: {} }),
-    );
+    const read = readerOver({
+      tags: RELEASED,
+      objects: [skill("tdd")],
+      manifests: {},
+    });
 
     await expect(read(ROOT)).resolves.toEqual({
       skills: [{ name: "tdd", manifest: null }],
@@ -99,34 +101,30 @@ describe("releasedPrimitivesFromGit", () => {
   });
 
   it("reads a harness with no release tag as nothing released", async () => {
-    const read = releasedPrimitivesFromGit(gitOver({ tags: [] }));
+    const read = readerOver({ tags: [] });
 
     await expect(read(ROOT)).resolves.toEqual({ skills: [], prompts: [] });
   });
 
-  it("reports unreadable when the tag namespace cannot be read", async () => {
-    const read = releasedPrimitivesFromGit(gitOver({ tags: null }));
+  it("reports unreadable when the latest release is not known", async () => {
+    const read = readerOver({ tags: null });
 
     await expect(read(ROOT)).resolves.toBeNull();
   });
 
   it("reports unreadable when the release's listing cannot be read", async () => {
-    const read = releasedPrimitivesFromGit(
-      gitOver({ tags: RELEASED, objects: null }),
-    );
+    const read = readerOver({ tags: RELEASED, objects: null });
 
     await expect(read(ROOT)).resolves.toBeNull();
   });
 
   it("keeps the skills and marks the prompts unread when the prompt files cannot be read", async () => {
-    const read = releasedPrimitivesFromGit(
-      gitOver({
-        tags: RELEASED,
-        objects: [skill("tdd"), prompt("pr-review")],
-        manifests: { tdd: "tdd manifest" },
-        texts: null,
-      }),
-    );
+    const read = readerOver({
+      tags: RELEASED,
+      objects: [skill("tdd"), prompt("pr-review")],
+      manifests: { tdd: "tdd manifest" },
+      texts: null,
+    });
 
     await expect(read(ROOT)).resolves.toEqual({
       skills: [{ name: "tdd", manifest: "tdd manifest" }],
@@ -135,14 +133,12 @@ describe("releasedPrimitivesFromGit", () => {
   });
 
   it("keeps the skills and marks the prompts unread when a listed prompt has no text", async () => {
-    const read = releasedPrimitivesFromGit(
-      gitOver({
-        tags: RELEASED,
-        objects: [skill("tdd"), prompt("pr-review"), prompt("triage")],
-        manifests: { tdd: "tdd manifest" },
-        texts: { "pr-review": "review text" },
-      }),
-    );
+    const read = readerOver({
+      tags: RELEASED,
+      objects: [skill("tdd"), prompt("pr-review"), prompt("triage")],
+      manifests: { tdd: "tdd manifest" },
+      texts: { "pr-review": "review text" },
+    });
 
     await expect(read(ROOT)).resolves.toEqual({
       skills: [{ name: "tdd", manifest: "tdd manifest" }],

@@ -1,5 +1,6 @@
 import type {
   HarnessFacts,
+  HarnessFetchOutcome,
   HarnessFreshness,
   HarnessFreshnessPort,
   HarnessGitPort,
@@ -18,6 +19,28 @@ export const latestReleaseOf = (
   !refsConfirmed || tags === null
     ? { known: false }
     : { known: true, tags, tag: highestReleaseTag(tags) };
+
+export type ReadLatestRelease = (root: string) => Promise<LatestRelease>;
+
+export const latestReleaseInClone = (deps: {
+  git: Pick<HarnessGitPort, "readTags" | "wasFetched">;
+  fetchHarness: (root: string) => Promise<HarnessFetchOutcome>;
+}): ReadLatestRelease => {
+  const inClone = async (root: string) => {
+    const tags = await deps.git.readTags(root);
+    const read =
+      tags !== null && (tags.length > 0 || (await deps.git.wasFetched(root)));
+    return { readable: tags !== null, latest: latestReleaseOf(tags, read) };
+  };
+  return async (root) => {
+    const { readable, latest } = await inClone(root);
+    if (latest.known || !readable) {
+      return latest;
+    }
+    await deps.fetchHarness(root).catch(() => null);
+    return (await inClone(root)).latest;
+  };
+};
 
 export const readLatestRelease = async (
   git: Pick<HarnessGitPort, "readFacts">,

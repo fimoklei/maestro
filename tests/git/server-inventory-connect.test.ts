@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type GitCloneOptions, initGitClone } from "../helpers/git-fixture";
+import {
+  type GitCloneOptions,
+  initGitClone,
+  stubGitConfig,
+} from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
 import { realForm } from "../helpers/real-form";
 
@@ -282,6 +286,18 @@ describe("inventory connect HTTP route", () => {
   // A confirmed zero is a valid connection, not a refusal (#841).
   it("connects a clone whose skills are not released yet and counts none", async () => {
     const clone = await makeClone({ release: undefined });
+    const remote = join(dir, "remote.git");
+    await run("git", ["init", "--bare", "-b", "main", remote]);
+    await run("git", [
+      "-C",
+      clone,
+      "push",
+      remote,
+      "refs/remotes/origin/main:refs/heads/main",
+    ]);
+    stubGitConfig([
+      [`url.${remote}.insteadOf`, "git@github.com:acme/harness.git"],
+    ]);
     const app = makeApp();
 
     const res = await postConnect(app, { path: clone });

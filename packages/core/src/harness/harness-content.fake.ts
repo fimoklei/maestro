@@ -25,6 +25,12 @@ export type Content = {
   files: Record<string, string>;
 };
 
+export type Commit = Content & {
+  parent: string | null;
+  author: string;
+  rootFiles: string[];
+};
+
 export const treeHash = (content: string | null): string =>
   createHash("sha1")
     .update(content ?? "\0no-manifest")

@@ -1,5 +1,5 @@
 import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
-import { highestReleaseTag } from "../harness/release-tag";
+import type { ReadLatestRelease } from "../harness/latest-release";
 import type { HarnessSkillTree } from "../harness/released-content";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import type { SelectionWriter } from "./apply-selection";
@@ -157,6 +157,7 @@ export class UpdateTarget {
     platform: NodeJS.Platform;
     registry: { isRegistered(path: string): Promise<boolean> };
     git: ReleaseHeadGitPort;
+    latestRelease: ReadLatestRelease;
     resolveRoot: () => Promise<string | undefined>;
     harnessOrigin: () => Promise<GitOrigin | null>;
     toolPresence: ToolPresencePort;
@@ -412,11 +413,11 @@ export class UpdateTarget {
     if (!state.ok) {
       return { ok: false, error: state.error };
     }
-    const tags = await this.deps.git.readTags(root);
-    if (tags === null) {
+    const release = await this.deps.latestRelease(root);
+    if (!release.known) {
       return { ok: false, error: "inventory-unreadable" };
     }
-    const latest = highestReleaseTag(tags);
+    const latest = release.tag;
     if (latest === null) {
       return { ok: false, error: "no-published-tag" };
     }

@@ -42,6 +42,7 @@ import { ImportLocalEdits } from "./harness/import-local-edits";
 import { ImportPrompt } from "./harness/import-prompt";
 import { ImportSkill } from "./harness/import-skill";
 import { ImportSkills } from "./harness/import-skills";
+import { latestReleaseInClone } from "./harness/latest-release";
 import { Promote } from "./harness/promote";
 import { PromoteDeletion } from "./harness/promote-deletion";
 import { ProposalActions } from "./harness/proposal-actions";
@@ -89,7 +90,6 @@ export type UseCasePorts = {
       Pick<
         HarnessGitAdapter,
         | "readOrigin"
-        | "readTags"
         | "readSkillTreesAtTag"
         | "readPrimitivesAtTag"
         | "readSkillManifestsAtTag"
@@ -134,12 +134,17 @@ export function composeUseCases(ports: UseCasePorts) {
   });
   const inventoryPath = async () =>
     resolveInventoryPath(await store.read(), env, platform);
+  const latestRelease = latestReleaseInClone({
+    git: harnessGit,
+    fetchHarness: async (root) =>
+      harnessFetchGate.fetchFresh(await fs.realpath(root)),
+  });
   const inventory = new InventoryReader({
     fs,
     resolvePath: inventoryPath,
     originUrl: git.originUrl,
-    readReleased: releasedPrimitivesFromGit(harnessGit),
-    readPendingRelease: pendingReleaseFromGit(harnessGit),
+    readReleased: releasedPrimitivesFromGit(harnessGit, latestRelease),
+    readPendingRelease: pendingReleaseFromGit(harnessGit, latestRelease),
   });
   const harnessRoot = async () => {
     const path = await inventoryPath();
@@ -191,6 +196,7 @@ export function composeUseCases(ports: UseCasePorts) {
   };
   const releaseHead = new ReleaseHeadReader({
     git: harnessGit,
+    latestRelease,
     resolveRoot: harnessRoot,
     now: () => new Date(),
   });
@@ -377,8 +383,9 @@ export function composeUseCases(ports: UseCasePorts) {
       store,
       harness: categoryHarness,
       configPath: () => resolveMaestroConfigPath(env, platform),
-      held: heldItemsFrom({ git: harnessGit, fs }),
+      held: heldItemsFrom({ git: harnessGit, latestRelease, fs }),
       git: harnessGit,
+      latestRelease,
     }),
     // Shares the promotion's lock: it pushes from the same clone.
     categoriesProposal: new CategoriesProposal({
@@ -538,6 +545,7 @@ export function composeUseCases(ports: UseCasePorts) {
       platform,
       registry,
       git: harnessGit,
+      latestRelease,
       resolveRoot: harnessRoot,
       harnessOrigin,
       toolPresence,

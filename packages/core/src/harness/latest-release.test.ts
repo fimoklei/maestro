@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryHarnessGit } from "./harness-git.fake";
-import { readLatestRelease } from "./latest-release";
+import { latestReleaseInClone, readLatestRelease } from "./latest-release";
 import type { HarnessFreshness } from "./read-harness-state";
 
 const freshnessOf = (freshness: HarnessFreshness) => ({
@@ -60,5 +60,74 @@ describe("readLatestRelease", () => {
     const { latest } = await readLatestRelease(git, FETCHED, git.root);
 
     expect(latest).toEqual({ known: true, tag: null, tags: git.tags });
+  });
+});
+
+describe("latestReleaseInClone", () => {
+  const reading = (git: InMemoryHarnessGit) =>
+    latestReleaseInClone({ git, fetchHarness: (root) => git.fetch(root) });
+
+  it("answers from the tags in the clone without fetching", async () => {
+    const git = taggedWorld();
+
+    const latest = await reading(git)(git.root);
+
+    expect(latest).toMatchObject({ known: true, tag: { name: "v0.10.0" } });
+    expect(git.fetches).toBe(0);
+  });
+
+  it("fetches a clone that was never read before it answers", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" }, "bbb");
+    git.arrivals.push(() => {
+      git.tags = [{ name: "v1.0.0", commit: "bbb" }];
+    });
+
+    await expect(reading(git)(git.root)).resolves.toMatchObject({
+      known: true,
+      tag: { name: "v1.0.0" },
+    });
+  });
+
+  it("answers that nothing is released once a fetch has shown it, and asks GitHub no more", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    const read = reading(git);
+
+    await read(git.root);
+    await expect(read(git.root)).resolves.toEqual({
+      known: true,
+      tag: null,
+      tags: [],
+    });
+
+    expect(git.fetches).toBe(1);
+  });
+
+  it("knows no release while the fetch fails, and fetches again on the next read", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    git.fetchOutcomes = ["offline", "fetched"];
+    const read = reading(git);
+
+    await expect(read(git.root)).resolves.toEqual({ known: false });
+    await expect(read(git.root)).resolves.toMatchObject({ known: true });
+  });
+
+  it("knows no release when the fetch rejects", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    const read = latestReleaseInClone({
+      git,
+      fetchHarness: async () => {
+        throw new Error("config not writable");
+      },
+    });
+
+    await expect(read(git.root)).resolves.toEqual({ known: false });
+  });
+
+  it("knows no release and does not fetch when the tags cannot be read", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    git.tags = null;
+
+    await expect(reading(git)(git.root)).resolves.toEqual({ known: false });
+    expect(git.fetches).toBe(0);
   });
 });

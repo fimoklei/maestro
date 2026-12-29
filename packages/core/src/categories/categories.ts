@@ -2,6 +2,7 @@ import type {
   HarnessPrimitiveType,
   PrimitiveRef,
 } from "../harness/harness-primitive";
+import type { ReadLatestRelease } from "../harness/latest-release";
 import type { ConfigStore } from "../registry/config-store";
 import { applyChange, type CategoryChange, withoutStale } from "./apply-change";
 import { compareCategoryNames, sameCategoryName } from "./category-name";
@@ -102,6 +103,7 @@ export class Categories {
   private readonly configPath: () => string;
   private readonly held: ReadHeldItems;
   private readonly git: ReleasedCategoriesGitPort;
+  private readonly latestRelease: ReadLatestRelease;
 
   constructor(deps: {
     store: ConfigStore;
@@ -109,12 +111,14 @@ export class Categories {
     configPath: () => string;
     held: ReadHeldItems;
     git: ReleasedCategoriesGitPort;
+    latestRelease: ReadLatestRelease;
   }) {
     this.store = deps.store;
     this.harness = deps.harness;
     this.configPath = deps.configPath;
     this.held = deps.held;
     this.git = deps.git;
+    this.latestRelease = deps.latestRelease;
   }
 
   async readHarness(): Promise<HarnessCategoriesResult> {
@@ -172,6 +176,7 @@ export class Categories {
     }
     const released = await readReleasedHarnessCategories(
       this.git,
+      this.latestRelease,
       harness.root,
     );
     return released.kind === "listed"
@@ -329,6 +334,7 @@ export class Categories {
     }
     const released = await readReleasedHarnessCategories(
       this.git,
+      this.latestRelease,
       harness.root,
     );
     if (released.kind === "unread") {

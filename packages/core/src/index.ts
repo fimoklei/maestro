@@ -308,10 +308,7 @@ export {
   type InventorySkill,
 } from "./inventory/inventory-reader";
 export type { PendingRelease } from "./inventory/pending-release";
-export {
-  type ReleasedSkill,
-  releasedPrimitivesFromGit,
-} from "./inventory/released-primitives";
+export type { ReleasedSkill } from "./inventory/released-primitives";
 export { isRepositoryRoot } from "./inventory/repository-root";
 export { resolveInventoryPath } from "./inventory/resolve-inventory-path";
 export {
