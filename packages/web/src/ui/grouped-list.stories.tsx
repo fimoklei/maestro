@@ -63,6 +63,17 @@ export const Checklist: Story = {
   },
 };
 
+const rowControl = (name: string) => (describedBy: string | undefined) => (
+  <button
+    type="button"
+    aria-describedby={describedBy}
+    aria-label={`Set category for ${name}`}
+    className="h-6 rounded-control border border-gray-7 px-tight text-gray-11 text-meta"
+  >
+    No category
+  </button>
+);
+
 export const ChecklistWithProblems: Story = {
   args: {
     live: null,
@@ -75,6 +86,7 @@ export const ChecklistWithProblems: Story = {
             key: "review",
             name: "review",
             sentence: "Replaces the one in the Harness",
+            control: rowControl("review"),
             problem: {
               tone: "failed",
               label: "Category not added",
@@ -107,16 +119,6 @@ export const ChecklistWithProblems: Story = {
     },
   },
 };
-
-const rowControl = (name: string) => (
-  <button
-    type="button"
-    aria-label={`Set category for ${name}`}
-    className="h-6 rounded-control border border-gray-7 px-tight text-gray-11 text-meta"
-  >
-    No category
-  </button>
-);
 
 // Each row ends in its own control; a refused row has none, its reason wraps.
 export const ChecklistWithControls: Story = {

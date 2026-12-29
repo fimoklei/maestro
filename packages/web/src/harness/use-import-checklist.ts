@@ -231,10 +231,14 @@ export function useImportChecklist<Source, Refusal>(
           tone: "failed",
           label: CATEGORY_NOT_SET,
           landed: false,
-          rows: unsaved.map((name) => ({
-            name,
-            detail: categoryNotSetAfterImport(type, name, "add").message,
-          })),
+          rows: unsaved.map((name) => {
+            const { label, message } = categoryNotSetAfterImport(
+              type,
+              name,
+              "add",
+            );
+            return { name, problem: { tone: "failed", label, message } };
+          }),
         },
       ];
     },

@@ -4,10 +4,17 @@ import type {
   SkillFolderOutcome,
   SkillFolderScan,
 } from "@maestro/core";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CATEGORY_NOT_ADDED,
+  CATEGORY_NOT_SET,
+} from "../categories/categories-copy";
+import { REPLACES_LINE } from "../deploy-state/import-local-edits-copy";
+import {
+  describedWords,
+  expectDescription,
   jsonResponse,
   noRunningProposeRun,
   renderAtUrl,
@@ -50,11 +57,13 @@ function stubServer({
   names = ["Code review", "Docs"],
   assignments = [],
   assign,
+  add,
 }: {
   folders: SkillFolder[];
   names?: string[];
   assignments?: Assignment[];
   assign?: () => Response;
+  add?: () => Promise<Response>;
 }) {
   const assigned: unknown[] = [];
   vi.stubGlobal(
@@ -93,6 +102,7 @@ function stubServer({
         return assign ? assign() : jsonResponse(listOf(names, assignments));
       }
       if (url === "/api/categories") {
+        if (add !== undefined && init?.method === "POST") return add();
         return jsonResponse(listOf(names, assignments));
       }
       return jsonResponse(RELEASED);
@@ -248,8 +258,47 @@ describe("Import skills' Category per row", () => {
         ),
       ),
     ).toBeInTheDocument();
+    expect(within(failed).getByText(CATEGORY_NOT_SET)).toBeInTheDocument();
     const landed = dialog.getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("code-review")).toBeInTheDocument();
+  });
+
+  it("states a refused category add under a costly row without an alert, and describes the row's category control and checkbox with it", async () => {
+    let refuse = (_: Response) => {};
+    const refused = new Promise<Response>((resolve) => {
+      refuse = resolve;
+    });
+    stubServer({
+      folders: [folder("code-review"), folder("review", { replaces: true })],
+      add: () => refused,
+    });
+    const user = userEvent.setup();
+    const dialog = await openImportSkills(user);
+
+    await user.click(categoryOf(dialog, "review"));
+    await user.type(
+      screen.getByRole("combobox", { name: "Search categories" }),
+      "Rituals",
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Add category Rituals" }),
+    );
+    await user.pointer({
+      keys: "[MouseLeft]",
+      target: document.documentElement,
+    });
+    await act(async () => refuse(new Response(null, { status: 500 })));
+
+    await dialog.findByText(CATEGORY_NOT_ADDED.label);
+    const control = categoryOf(dialog, "review");
+    expectDescription(control, describedWords(CATEGORY_NOT_ADDED));
+    expectDescription(
+      dialog.getByRole("checkbox", { name: "review" }),
+      `${REPLACES_LINE} ${describedWords(CATEGORY_NOT_ADDED)}`,
+    );
+    expect(categoryOf(dialog, "code-review")).not.toHaveAccessibleDescription();
+    expect(dialog.queryByRole("alert")).toBeNull();
+    expect(control).toHaveFocus();
   });
 
   it("shows no category menu on a row that cannot be imported", async () => {

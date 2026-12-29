@@ -217,7 +217,7 @@
   "packages/web/src/harness/import-prompts-copy.ts": 9,
   "packages/web/src/harness/import-prompts-dialog.stories.tsx": 1,
   "packages/web/src/harness/import-prompts-dialog.tsx": 5,
-  "packages/web/src/harness/import-row-category-choice.tsx": 2,
+  "packages/web/src/harness/import-row-category-choice.tsx": 1,
   "packages/web/src/harness/import-skills-action.tsx": 10,
   "packages/web/src/harness/import-skills-copy.ts": 12,
   "packages/web/src/harness/import-skills-dialog.stories.tsx": 1,

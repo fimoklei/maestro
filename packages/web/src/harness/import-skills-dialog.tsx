@@ -30,7 +30,7 @@ import {
   IMPORT_SKILLS_PLACEHOLDER,
   NO_SKILL_FOLDERS,
   READING_FOLDER,
-  skillFolderRefusal,
+  skillFolderProblem,
 } from "./import-skills-copy";
 import type { ImportChecklist } from "./use-import-checklist";
 
@@ -163,7 +163,7 @@ export function ImportSkillsDialog({
             <GroupedList
               groups={importChecklistRows(
                 checklist,
-                skillFolderRefusal,
+                skillFolderProblem,
                 isRunning,
               )}
               checklist={{
@@ -192,7 +192,7 @@ export function ImportSkillsDialog({
                     : [
                         {
                           name: shownName(row),
-                          detail: skillFolderRefusal(row.refusal),
+                          problem: skillFolderProblem(row.refusal),
                         },
                       ],
                 ),

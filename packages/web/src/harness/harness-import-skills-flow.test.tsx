@@ -7,14 +7,17 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  describedWords,
   expectDescription,
   jsonResponse,
   noCategories,
   noRunningProposeRun,
   renderAtUrl,
+  shownWords,
 } from "../test-utils";
 import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
+import { skillFolderProblem } from "./import-skills-copy";
 
 const FOLDER = "/home/me/.claude/skills";
 
@@ -152,7 +155,7 @@ describe("Harness import of several skills", () => {
     expect(broken).toHaveAttribute("aria-disabled", "true");
     expectDescription(
       broken,
-      "SKILL.md has an empty description. Add one, then select the folder again.",
+      describedWords(skillFolderProblem("empty-description")),
     );
     expect(
       within(dialog).getByRole("button", { name: "Import 2 skills" }),
@@ -311,11 +314,9 @@ describe("Harness import of several skills", () => {
       name: "Not imported · 1",
     });
     expect(within(failed).getByText("tdd")).toBeInTheDocument();
-    expect(
-      within(failed).getByText(
-        "The folder changed during the import. Wait for the change to finish, then select Import skills again.",
-      ),
-    ).toBeInTheDocument();
+    expect(within(failed).getByRole("listitem")).toHaveTextContent(
+      `tdd✕${shownWords(skillFolderProblem("source-changed"))}`,
+    );
     const landed = within(dialog).getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("code-review")).toBeInTheDocument();
     // The footer's Close, after the header's.
@@ -327,6 +328,76 @@ describe("Harness import of several skills", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("states a refused folder the same way in the list and in the Report", async () => {
+    stubServer({
+      outcomes: [
+        {
+          entry: "code-review",
+          name: "code-review",
+          refusal: null,
+          replaces: false,
+        },
+        {
+          entry: "tdd",
+          name: "tdd",
+          refusal: "empty-description",
+          replaces: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportSkills(user);
+    const problem = shownWords(skillFolderProblem("empty-description"));
+
+    const refused = within(dialog).getByRole("group", {
+      name: "✕ Can't be imported · 1",
+    });
+    expect(within(refused).getByRole("listitem")).toHaveTextContent(
+      `notes-helper✕${problem}`,
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import 2 skills" }),
+    );
+
+    const failed = await within(dialog).findByRole("region", {
+      name: "Not imported · 1",
+    });
+    expect(within(failed).getByRole("listitem")).toHaveTextContent(
+      `tdd✕${problem}`,
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("states one cause that stopped every folder in one bar, with names only below it", async () => {
+    stubServer({
+      outcomes: ["code-review", "tdd"].map((name) => ({
+        entry: name,
+        name,
+        refusal: "copy-failed",
+        replaces: false,
+      })),
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportSkills(user);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import 2 skills" }),
+    );
+
+    const failed = await within(dialog).findByRole("region", {
+      name: "Not imported · 2",
+    });
+    const problem = shownWords(skillFolderProblem("copy-failed"));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(problem);
+    expect(
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["code-review", "tdd"]);
   });
 
   it("states the empty Folder path on submit, and lists a typed folder on the next", async () => {
@@ -502,7 +573,7 @@ describe("Harness import of several skills", () => {
     expect(review).toHaveAttribute("aria-disabled", "true");
     expectDescription(
       review,
-      "Importing would replace your change under Pending proposal. To replace it, select Import skills again.",
+      describedWords(skillFolderProblem("replaces-own-change")),
     );
   });
 
