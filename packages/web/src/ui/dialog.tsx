@@ -211,7 +211,7 @@ export function Dialog({
               }}
               className={cn(
                 "mx-auto mt-24 mb-panel flex max-h-[calc(100vh-7rem)] w-[calc(100%-2rem)] max-w-dialog-frame flex-col overflow-hidden rounded-float border border-gray-7 bg-gray-1 shadow-float outline-none",
-                "short-window:mt-panel short-window:max-h-none short-window:overflow-visible",
+                "short-window:mt-panel short-window:max-h-none",
               )}
             >
               <div
