@@ -21,10 +21,9 @@ import {
   resolveIn,
 } from "../filesystem/path-form";
 import {
-  filesOnlyHeldInLf,
-  hashContent,
-  matchContent,
+  readSkillFolder,
   type SameTreeFs,
+  sameExecutableBits,
 } from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
 import {
@@ -33,7 +32,12 @@ import {
   parseLockfile,
 } from "../lockfile/lockfile";
 import type { FileSystemPort } from "../registry/file-system";
-import { containsFiles } from "../skill-content/skill-content";
+import {
+  equalsWorkingSkill,
+  fileContent,
+  type SkillFiles,
+  skillFiles,
+} from "../skill-content/skill-content";
 import { readFrontmatter } from "./frontmatter";
 import { ensureHarnessPrimitiveDir } from "./harness-primitive-dir";
 import type { ImportMode } from "./import-mode";
@@ -107,6 +111,9 @@ type ImportFs = Pick<
 >;
 
 const MANIFEST_ONLY = new Set(["SKILL.md"]);
+
+const withManifest = (beside: SkillFiles, manifest: Buffer): SkillFiles =>
+  skillFiles([...beside.files, ["SKILL.md", fileContent(manifest)]]);
 
 export class ImportSkill {
   private readonly tree: SameTreeFs;
@@ -392,33 +399,25 @@ export class ImportSkill {
       return false;
     }
     const landed = stamped === raw ? bytes : Buffer.from(stamped);
-    const manifest = matchContent(landed, heldManifest);
-    if (manifest === "differs") {
+    const [copy, working] = await Promise.all([
+      readSkillFolder(this.tree, source, MANIFEST_ONLY),
+      readSkillFolder(this.tree, held, MANIFEST_ONLY),
+    ]);
+    if (
+      copy === null ||
+      working === null ||
+      !sameExecutableBits(copy, working)
+    ) {
       return false;
     }
-    const files = await filesOnlyHeldInLf(
-      this.tree,
-      source,
-      held,
-      MANIFEST_ONLY,
+    return await equalsWorkingSkill(
+      withManifest(copy.files, landed),
+      withManifest(working.files, heldManifest),
+      async () =>
+        workingTree === null
+          ? null
+          : await this.deps.git.readSkillTreeFiles(root, workingTree),
     );
-    if (files === null) {
-      return false;
-    }
-    const onlyInLf = new Map(files);
-    if (manifest === "only-in-lf") {
-      onlyInLf.set("SKILL.md", hashContent(landed));
-    }
-    if (onlyInLf.size === 0) {
-      return true;
-    }
-    const stored =
-      workingTree === null
-        ? null
-        : await this.deps.git
-            .readSkillTreeFiles(root, workingTree)
-            .catch(() => null);
-    return stored !== null && containsFiles(stored, onlyInLf);
   }
 
   private async readProvenance(

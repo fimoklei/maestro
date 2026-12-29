@@ -21,6 +21,22 @@ const IMAGE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 13, 10]);
 
 type Files = Record<string, string | Buffer>;
 
+const mapText = (files: Files, change: (text: string) => string): Files =>
+  Object.fromEntries(
+    Object.entries(files).map(([path, content]) => [
+      path,
+      typeof content === "string" ? change(content) : content,
+    ]),
+  );
+
+const inCrlf = (files: Files) =>
+  mapText(files, (text) => text.replaceAll("\n", "\r\n"));
+
+const inCrlfButTheLastLine = (files: Files) =>
+  mapText(files, (text) =>
+    text.replaceAll("\n", "\r\n").replace(/\r\n$/, "\n"),
+  );
+
 const sha = (content: string | Buffer) =>
   `sha256:${createHash("sha256").update(content).digest("hex")}`;
 
@@ -46,12 +62,15 @@ const writeFiles = async (folder: string, files: Files) => {
   }
 };
 
-describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
+describe("a Harness clone and copies in CRLF or LF", {
+  timeout: 60_000,
+}, () => {
   let base: string;
   let source: string;
   let clone: string;
   let repo: string;
   let app: ReturnType<typeof nodeApp> | undefined;
+  let autocrlf: "true" | "false";
 
   const skillIn = (root: string, name = "tdd") =>
     join(root, ".apm", "skills", name);
@@ -64,6 +83,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
     clone = join(base, "harness");
     repo = join(base, "app");
     app = undefined;
+    autocrlf = "true";
     await prepare(base, async () => {
       await mkdir(source);
       await mkdir(repo);
@@ -83,7 +103,15 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   };
 
   const cloneHarness = async () => {
-    await git(base, "clone", "-q", "-c", "core.autocrlf=true", source, clone);
+    await git(
+      base,
+      "clone",
+      "-q",
+      "-c",
+      `core.autocrlf=${autocrlf}`,
+      source,
+      clone,
+    );
     await git(
       clone,
       "remote",
@@ -206,7 +234,7 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
   const RELEASE = { "SKILL.md": RELEASED, "steps.md": "One.\n" };
   const MAIN = { "SKILL.md": EDITED, "steps.md": STEPS, "logo.png": IMAGE };
 
-  it("contains CRLF text and an unchanged binary file", async () => {
+  it("contains CRLF text and an unchanged binary file with core.autocrlf=true", async () => {
     await releaseThenEditToMain();
 
     expect(await readFile(join(skillIn(clone), "steps.md"), "utf8")).toBe(
@@ -288,12 +316,89 @@ describe("a Harness clone with core.autocrlf=true", { timeout: 60_000 }, () => {
     },
   );
 
+  describe.each<[string, "true" | "false", (files: Files) => Files]>([
+    ["a copy in CRLF beside a clone in LF", "false", inCrlf],
+    [
+      "a copy in CRLF with one line in LF beside a clone in CRLF",
+      "true",
+      inCrlfButTheLastLine,
+    ],
+  ])("%s", (_, cloned, written) => {
+    beforeEach(async () => {
+      autocrlf = cloned;
+      await releaseThenEdit(RELEASE, MAIN);
+    });
+
+    it("reads as edits in the Harness in a Repository", async () => {
+      await deployToRepo(RELEASE, written(MAIN));
+
+      expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
+    });
+
+    it("reads as edits in the Harness on Global", async () => {
+      await deployToGlobal(RELEASE, written(MAIN));
+
+      expect(await readCopy("/api/deploy-state/global")).toEqual([
+        ["tdd", "edits-in-harness"],
+      ]);
+    });
+
+    it("is not offered by Import local edits", async () => {
+      await deployToRepo(RELEASE, written(MAIN));
+
+      expect(await offeredForImport()).toEqual([]);
+    });
+
+    it("has nothing to carry back in Import skills", async () => {
+      expect(await importVerdict(written(MAIN))).toEqual([
+        "nothing-to-carry-back",
+      ]);
+    });
+
+    it.each<[string, Files]>([
+      ["text", { "steps.md": "One.\nThree.\n" }],
+      [
+        "bytes in a file with a NUL byte",
+        {
+          "logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 10, 26, 10, 0, 10]),
+        },
+      ],
+    ])("is offered with changed %s", async (_, change) => {
+      const edited = written({ ...MAIN, ...change });
+      await deployToRepo(RELEASE, edited);
+
+      expect(await repoState()).toEqual([["tdd", "local-edits"]]);
+      expect(await offeredForImport()).toMatchObject([
+        { name: "tdd", refusal: null },
+      ]);
+      expect(await importVerdict(edited)).toEqual([null]);
+    });
+  });
+
+  it.each<[string, Files]>([
+    ["with the same ignored file", { "notes.log": "Mine.\n" }],
+    ["without the ignored file", {}],
+  ])("finds no edit in a copy equal to main %s", async (_, beside) => {
+    await writeFiles(source, { ".gitignore": "*.log\n" });
+    await releaseThenEdit(RELEASE, MAIN);
+    await writeFiles(skillIn(clone), { "notes.log": "Mine.\n" });
+    const copy = { ...MAIN, ...beside };
+    await deployToRepo(RELEASE, copy);
+
+    expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
+    expect(await offeredForImport()).toEqual([]);
+    expect(await importVerdict(copy)).toEqual(["nothing-to-carry-back"]);
+  });
+
   it("offers a copy with LF where git stores CRLF", async () => {
     const stored = { ...MAIN, "steps.md": "One.\r\nTwo.\r\n" };
     await releaseThenEdit(RELEASE, stored);
     await deployToRepo(RELEASE, MAIN);
 
     expect(await repoState()).toEqual([["tdd", "local-edits"]]);
+    expect(await offeredForImport()).toMatchObject([
+      { name: "tdd", refusal: null },
+    ]);
     expect(await importVerdict(MAIN)).toEqual([null]);
   });
 

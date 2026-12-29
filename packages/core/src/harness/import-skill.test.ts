@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sha } from "../deploy/fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import type { CopySkillFolderResult } from "../filesystem/copy-skill-folder";
 import { openBytes } from "../filesystem/copy-tree-fs.fake";
+import { skillTree } from "../index";
 import { InMemoryHarnessGit, type Skills } from "./harness-git.fake";
 import { ImportSkill } from "./import-skill";
 
@@ -696,10 +698,13 @@ describe("ImportSkill.check", () => {
   });
 
   it("carries an update through where the Harness holds a file the copy does not", async () => {
-    const { importSkill, deployed } = update(
+    const held = { "SKILL.md": HELD_MANIFEST, "steps.md": "One.\n" };
+    const { importSkill, deployed, git } = update(
       { "SKILL.md": HELD_MANIFEST },
-      { "SKILL.md": HELD_MANIFEST, "steps.md": "One.\n" },
+      held,
     );
+    git.readSkillTreeFiles = async () =>
+      skillTree(Object.entries(held).map(([path, text]) => [path, sha(text)]));
 
     await expect(
       importSkill.check({ source: deployed }),
