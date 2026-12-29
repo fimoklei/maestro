@@ -71,6 +71,12 @@ export function fileContent(bytes: Buffer): FileContent {
 const hashOf = (bytes: Buffer): string =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
+export const hasCrlfText = (copy: SkillFiles): boolean =>
+  [...copy.files.values()].some(({ exact, inLf }) => exact !== inLf);
+
+export const sameBytes = (one: SkillFiles, other: SkillFiles): boolean =>
+  compareSkillTrees(exactTree(one), exactTree(other)) === "same";
+
 export const exactTree = (copy: SkillFiles): SkillTree =>
   skillTree([...copy.files].map(([path, { exact }]) => [path, exact]));
 
@@ -101,11 +107,17 @@ export async function equalsWorkingSkill(
   working: SkillFiles,
   readStored: () => Promise<SkillTree | null>,
 ): Promise<boolean> {
-  if (compareSkillTrees(exactTree(copy), exactTree(working)) === "same") {
+  if (sameBytes(copy, working)) {
     return true;
   }
   const stored = await readStored().catch(() => null);
-  return stored !== null && storedAs(stored, copy);
+  if (stored === null) {
+    return false;
+  }
+  const withWorkingBytes = [...exactTree(copy).files].filter(
+    ([path, exact]) => working.files.get(path)?.exact === exact,
+  );
+  return storedAs(skillTree([...stored.files, ...withWorkingBytes]), copy);
 }
 
 export const fileCount = (content: SkillTree | SkillFiles): number =>

@@ -1,11 +1,10 @@
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
 import {
-  compareSkillTrees,
-  exactTree,
   type FileContent,
   fileContent,
   isSkillContent,
   type SkillFiles,
+  sameBytes,
   skillFiles,
 } from "../skill-content/skill-content";
 import { type CopyTreeFsPort, readBytes } from "./copy-tree-fs";
@@ -22,76 +21,79 @@ export async function sameTree(
   right: string,
   exclude: ReadonlySet<string> = NOTHING,
 ): Promise<boolean> {
-  const pair = await readTwinTrees(fs, left, right, exclude);
+  const [one, other] = await Promise.all([
+    readSkillFolder(fs, left, exclude),
+    readSkillFolder(fs, right, exclude),
+  ]);
   return (
-    pair !== null &&
-    compareSkillTrees(exactTree(pair.left), exactTree(pair.right)) === "same"
+    one !== null &&
+    other !== null &&
+    sameBytes(one.files, other.files) &&
+    sameExecutableBits(one, other) &&
+    one.folders.size === other.folders.size &&
+    [...one.folders].every((folder) => other.folders.has(folder))
   );
 }
 
-export async function readTwinTrees(
-  fs: SameTreeFs,
-  left: string,
-  right: string,
-  exclude: ReadonlySet<string> = NOTHING,
-): Promise<{ left: SkillFiles; right: SkillFiles } | null> {
-  const twins = await twinFiles(fs, left, right, exclude);
-  return twins === null
-    ? null
-    : {
-        left: skillFiles(twins.map((twin) => [twin.path, twin.left])),
-        right: skillFiles(twins.map((twin) => [twin.path, twin.right])),
-      };
-}
+type SkillFolder = {
+  files: SkillFiles;
+  executables: ReadonlySet<string>;
+  folders: ReadonlySet<string>;
+};
 
-type TwinFile = { path: string; left: FileContent; right: FileContent };
+export const sameExecutableBits = (
+  one: SkillFolder,
+  other: SkillFolder,
+): boolean =>
+  [...one.files.files.keys()].every(
+    (path) =>
+      !other.files.files.has(path) ||
+      one.executables.has(path) === other.executables.has(path),
+  );
 
-async function twinFiles(
+export async function readSkillFolder(
   fs: SameTreeFs,
-  left: string,
-  right: string,
+  root: string,
   exclude: ReadonlySet<string>,
-): Promise<TwinFile[] | null> {
-  const [here, there] = await Promise.all([
-    listing(fs, left, exclude),
-    listing(fs, right, exclude),
-  ]);
-  if (here === null || there === null || here.length !== there.length) {
-    return null;
-  }
-  const twins: TwinFile[] = [];
-  for (const [index, entry] of here.entries()) {
-    const twin = there[index];
-    if (
-      twin === undefined ||
-      twin.name !== entry.name ||
-      twin.isDirectory !== entry.isDirectory ||
-      entry.isSymlink ||
-      twin.isSymlink
-    ) {
-      return null;
+): Promise<SkillFolder | null> {
+  const contents = new Map<string, FileContent>();
+  const executables = new Set<string>();
+  const folders = new Set<string>();
+  const walk = async (
+    below: string,
+    skipped: ReadonlySet<string>,
+  ): Promise<boolean> => {
+    const entries = await listing(fs, join(root, below), skipped);
+    if (entries === null) {
+      return false;
     }
-    const [inLeft, inRight] = [join(left, entry.name), join(right, entry.name)];
-    if (entry.isDirectory) {
-      const below = await twinFiles(fs, inLeft, inRight, NOTHING);
-      if (below === null) {
-        return null;
+    for (const entry of entries) {
+      const path = join(below, entry.name);
+      if (entry.isSymlink) {
+        return false;
       }
-      twins.push(
-        ...below.map((file) => ({
-          ...file,
-          path: join(entry.name, file.path),
-        })),
-      );
-      continue;
+      if (entry.isDirectory) {
+        folders.add(path);
+        if (!(await walk(path, NOTHING))) {
+          return false;
+        }
+        continue;
+      }
+      const facts = await fs.describe(join(root, path));
+      const bytes = await readBytes(fs, join(root, path));
+      if (facts?.kind !== "file" || bytes === null) {
+        return false;
+      }
+      contents.set(path, fileContent(bytes));
+      if (facts.executable) {
+        executables.add(path);
+      }
     }
-    const contents = await contentsOf(fs, inLeft, inRight);
-    if (contents === null) {
-      return null;
-    }
-    twins.push({ path: entry.name, ...contents });
-  }
-  return twins;
+    return true;
+  };
+  return (await walk("", exclude))
+    ? { files: skillFiles(contents), executables, folders }
+    : null;
 }
 
 async function listing(
@@ -102,36 +104,7 @@ async function listing(
   const entries = await fs.listRawEntries(path).catch(() => null);
   return entries === null
     ? null
-    : entries
-        .filter(
-          (entry) => isSkillContent(entry.name) && !exclude.has(entry.name),
-        )
-        .sort((one, other) => one.name.localeCompare(other.name));
-}
-
-async function contentsOf(
-  fs: SameTreeFs,
-  left: string,
-  right: string,
-): Promise<Pick<TwinFile, "left" | "right"> | null> {
-  const [here, there] = await Promise.all([
-    fs.describe(left),
-    fs.describe(right),
-  ]);
-  if (
-    here === null ||
-    there === null ||
-    here.kind !== "file" ||
-    there.kind !== "file" ||
-    here.executable !== there.executable
-  ) {
-    return null;
-  }
-  const [bytes, twin] = await Promise.all([
-    readBytes(fs, left),
-    readBytes(fs, right),
-  ]);
-  return bytes === null || twin === null
-    ? null
-    : { left: fileContent(bytes), right: fileContent(twin) };
+    : entries.filter(
+        (entry) => isSkillContent(entry.name) && !exclude.has(entry.name),
+      );
 }

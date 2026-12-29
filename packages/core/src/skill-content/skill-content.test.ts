@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { sha } from "../deploy/fixture-harness.fake";
 import {
   compareSkillTrees,
   equalsWorkingSkill,
@@ -122,9 +122,6 @@ describe("fileCount", () => {
   });
 });
 
-const sha = (text: string) =>
-  `sha256:${createHash("sha256").update(text).digest("hex")}`;
-
 const stored = (files: Record<string, string>) =>
   tree(
     Object.fromEntries(
@@ -199,6 +196,36 @@ describe("equalsWorkingSkill", () => {
     await expect(
       equalsWorkingSkill(onDisk(inLf), onDisk(inCrlf), async () =>
         stored(inCrlf),
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it("takes a file with the clone's own bytes as equal, however git stores it", async () => {
+    await expect(
+      equalsWorkingSkill(
+        onDisk({ ...inCrlf, "logo.png": "\0image" }),
+        onDisk({ ...inLf, "logo.png": "\0image" }),
+        async () => stored({ ...inLf, "logo.png": "pointer" }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("counts a file git stores and the copy lacks as a difference", async () => {
+    await expect(
+      equalsWorkingSkill(
+        onDisk(inLf),
+        onDisk({ ...inLf, "steps.md": "Two.\n" }),
+        async () => stored({ ...inLf, "steps.md": "Two.\n" }),
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it("counts a file only the copy has as a difference", async () => {
+    await expect(
+      equalsWorkingSkill(
+        onDisk({ ...inLf, "steps.md": "Two.\n" }),
+        onDisk(inLf),
+        async () => stored(inLf),
       ),
     ).resolves.toBe(false);
   });

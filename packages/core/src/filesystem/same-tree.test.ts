@@ -72,6 +72,24 @@ describe("sameTree", () => {
     await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
   });
 
+  it("reads an empty folder only one side holds as a difference", async () => {
+    const files = disk({
+      "/left/SKILL.md": text("One.\n"),
+      "/right/SKILL.md": text("One.\n"),
+    });
+    const fs: SameTreeFs = {
+      ...files,
+      listRawEntries: async (path: string) => [
+        ...(await files.listRawEntries(path)),
+        ...(path === "/left"
+          ? [{ name: "steps", isDirectory: true, isSymlink: false }]
+          : []),
+      ],
+    };
+
+    await expect(sameTree(fs, "/left", "/right")).resolves.toBe(false);
+  });
+
   it("reads changed text as a difference", async () => {
     const fs = disk({
       "/left/SKILL.md": text("One.\n"),

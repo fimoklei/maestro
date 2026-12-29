@@ -21,6 +21,7 @@ import {
   type FileContent,
   fileContent,
   fileCount,
+  hasCrlfText,
   isSkillContent,
   type SkillFiles,
   type SkillTree,
@@ -607,9 +608,6 @@ export class DeployedContentAdapter
     return { contents, fileCount };
   }
 }
-
-const hasCrlfText = (copy: SkillFiles): boolean =>
-  [...copy.files.values()].some(({ exact, inLf }) => exact !== inLf);
 
 function recordsFolder(
   entry: LockfileEntry,

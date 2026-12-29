@@ -62,7 +62,9 @@ const writeFiles = async (folder: string, files: Files) => {
   }
 };
 
-describe("a copy beside a Harness clone", { timeout: 60_000 }, () => {
+describe("a Harness clone and copies in CRLF or LF", {
+  timeout: 60_000,
+}, () => {
   let base: string;
   let source: string;
   let clone: string;
@@ -232,7 +234,7 @@ describe("a copy beside a Harness clone", { timeout: 60_000 }, () => {
   const RELEASE = { "SKILL.md": RELEASED, "steps.md": "One.\n" };
   const MAIN = { "SKILL.md": EDITED, "steps.md": STEPS, "logo.png": IMAGE };
 
-  it("contains CRLF text and an unchanged binary file", async () => {
+  it("contains CRLF text and an unchanged binary file with core.autocrlf=true", async () => {
     await releaseThenEditToMain();
 
     expect(await readFile(join(skillIn(clone), "steps.md"), "utf8")).toBe(
@@ -373,12 +375,30 @@ describe("a copy beside a Harness clone", { timeout: 60_000 }, () => {
     });
   });
 
+  it.each<[string, Files]>([
+    ["with the same ignored file", { "notes.log": "Mine.\n" }],
+    ["without the ignored file", {}],
+  ])("finds no edit in a copy equal to main %s", async (_, beside) => {
+    await writeFiles(source, { ".gitignore": "*.log\n" });
+    await releaseThenEdit(RELEASE, MAIN);
+    await writeFiles(skillIn(clone), { "notes.log": "Mine.\n" });
+    const copy = { ...MAIN, ...beside };
+    await deployToRepo(RELEASE, copy);
+
+    expect(await repoState()).toEqual([["tdd", "edits-in-harness"]]);
+    expect(await offeredForImport()).toEqual([]);
+    expect(await importVerdict(copy)).toEqual(["nothing-to-carry-back"]);
+  });
+
   it("offers a copy with LF where git stores CRLF", async () => {
     const stored = { ...MAIN, "steps.md": "One.\r\nTwo.\r\n" };
     await releaseThenEdit(RELEASE, stored);
     await deployToRepo(RELEASE, MAIN);
 
     expect(await repoState()).toEqual([["tdd", "local-edits"]]);
+    expect(await offeredForImport()).toMatchObject([
+      { name: "tdd", refusal: null },
+    ]);
     expect(await importVerdict(MAIN)).toEqual([null]);
   });
 

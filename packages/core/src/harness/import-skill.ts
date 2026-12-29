@@ -20,7 +20,11 @@ import {
   relativeInside,
   resolveIn,
 } from "../filesystem/path-form";
-import { readTwinTrees, type SameTreeFs } from "../filesystem/same-tree";
+import {
+  readSkillFolder,
+  type SameTreeFs,
+  sameExecutableBits,
+} from "../filesystem/same-tree";
 import { HARNESS_SKILLS_DIR } from "../inventory/harness-layout";
 import {
   claudeSkillName,
@@ -395,13 +399,20 @@ export class ImportSkill {
       return false;
     }
     const landed = stamped === raw ? bytes : Buffer.from(stamped);
-    const beside = await readTwinTrees(this.tree, source, held, MANIFEST_ONLY);
-    if (beside === null) {
+    const [copy, working] = await Promise.all([
+      readSkillFolder(this.tree, source, MANIFEST_ONLY),
+      readSkillFolder(this.tree, held, MANIFEST_ONLY),
+    ]);
+    if (
+      copy === null ||
+      working === null ||
+      !sameExecutableBits(copy, working)
+    ) {
       return false;
     }
     return await equalsWorkingSkill(
-      withManifest(beside.left, landed),
-      withManifest(beside.right, heldManifest),
+      withManifest(copy.files, landed),
+      withManifest(working.files, heldManifest),
       async () =>
         workingTree === null
           ? null
