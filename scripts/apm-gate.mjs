@@ -10,9 +10,9 @@ import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 
+import { caseNames } from "./apm-record.mjs";
 import {
   captureAll,
-  caseNames,
   sameOutput,
   writeChanged,
 } from "./capture-apm-fixtures.mjs";
@@ -137,13 +137,25 @@ const mainFixturesOf = (repoRoot) => {
   };
 };
 
+const refuseUsage = () => {
+  console.error(
+    "usage: apm-gate.mjs --role floor|ceiling [--recording <file>]",
+  );
+  process.exit(2);
+};
+
 const roleOf = (argv) => {
   const role = argv[argv.indexOf("--role") + 1];
   if (!argv.includes("--role") || !["floor", "ceiling"].includes(role)) {
-    console.error("usage: apm-gate.mjs --role floor|ceiling");
-    process.exit(2);
+    refuseUsage();
   }
   return role;
+};
+
+const recordingOf = (argv) => {
+  const at = argv.indexOf("--recording");
+  if (at === -1) return null;
+  return argv[at + 1] || refuseUsage();
 };
 
 const GATE_LANES = {
@@ -191,7 +203,7 @@ async function main() {
   mkdirSync(reports, { recursive: true });
 
   const canaryReport = join(reports, "canaries.json");
-  const run = await captureAll(repoRoot, caseNames);
+  const run = await captureAll(repoRoot, caseNames, recordingOf(process.argv));
   await vitestRun(
     repoRoot,
     ["bash", "scripts/run-apm-canary.sh"],

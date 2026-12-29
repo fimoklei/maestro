@@ -11,8 +11,8 @@ import { z } from "zod";
 
 import { committedOid } from "./apm-fixture-commit.mjs";
 import { readApmRange, withReadmeRange } from "./apm-range.mjs";
+import { caseNames } from "./apm-record.mjs";
 import {
-  caseNames,
   exitChanges,
   markRows,
   refreshedExits,

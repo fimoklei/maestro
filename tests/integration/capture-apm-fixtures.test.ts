@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  exitChanges,
   inParallel,
-  markRows,
   normalizeHome,
-  recordedExits,
   sandboxChains,
+} from "../../scripts/apm-record.mjs";
+import {
+  exitChanges,
+  markRows,
+  recordedExits,
   verdict,
   withExits,
 } from "../../scripts/capture-apm-fixtures.mjs";
