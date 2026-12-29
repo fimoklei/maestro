@@ -559,7 +559,8 @@ describe("categories over HTTP", () => {
     });
 
     it("fails the read and every write, and leaves the file as it was", async () => {
-      const { app, fs } = world();
+      const { app, fs, harness } = world();
+      harness.fetched = true;
       await fs.writeFile(CONFIG, broken);
 
       const reading = await read(app);

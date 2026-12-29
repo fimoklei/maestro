@@ -1,5 +1,5 @@
-import type { HarnessGitPort, HarnessTag } from "../harness/read-harness-state";
-import { highestReleaseTag } from "../harness/release-tag";
+import type { ReadLatestRelease } from "../harness/latest-release";
+import type { HarnessGitPort } from "../harness/read-harness-state";
 import { HARNESS_CATEGORIES_FILE } from "../inventory/harness-layout";
 import type { CategoryRecord } from "./category-section";
 import {
@@ -8,9 +8,7 @@ import {
   readHarnessCategoriesFile,
 } from "./harness-categories-file";
 
-export type ReleasedCategoriesGitPort = Pick<HarnessGitPort, "readFileAt"> & {
-  readTags(root: string): Promise<HarnessTag[] | null>;
-};
+export type ReleasedCategoriesGitPort = Pick<HarnessGitPort, "readFileAt">;
 
 export type ReleasedHarnessCategories =
   | { kind: "none" }
@@ -34,11 +32,12 @@ export const readHarnessCategoriesAt = async (
 
 export const readReleasedHarnessCategories = async (
   git: ReleasedCategoriesGitPort,
+  latestRelease: ReadLatestRelease,
   root: string,
 ): Promise<ReleasedHarnessCategories> => {
-  const tags = await git.readTags(root);
-  if (tags === null) return { kind: "unread" };
-  const tag = highestReleaseTag(tags);
+  const latest = await latestRelease(root);
+  if (!latest.known) return { kind: "unread" };
+  const { tag } = latest;
   if (tag === null) return { kind: "none" };
   const file = await readHarnessCategoriesAt(git, root, tag.commit);
   if (file === null) return { kind: "unread" };

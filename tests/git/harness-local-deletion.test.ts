@@ -10,13 +10,14 @@ import {
   type HarnessFreshness,
   HarnessGitAdapter,
   InFlightLocks,
+  type InventoryPrimitive,
   NodeFileSystem,
   PromoteDeletion,
   ReleasedContentReader,
-  releasedPrimitivesFromGit,
 } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
+import { nodeApp } from "../helpers/node-app";
 import { preparedTree } from "../helpers/prepared-tree";
 import { unavailableHarnessReview } from "../helpers/stub-review";
 
@@ -206,13 +207,15 @@ describe("deleting a Harness skill from the clone", () => {
 
     await expect(confirm("jobs")).resolves.toEqual({ ok: true, name: "jobs" });
 
-    const released = await releasedPrimitivesFromGit(
-      new HarnessGitAdapter({
-        released: new ReleasedContentReader(),
-        platform: process.platform,
-      }),
-    )(root);
-    expect(released?.skills.map((skill) => skill.name)).toEqual(["jobs"]);
+    const response = await nodeApp({
+      HOME: base,
+      MAESTRO_HOME: base,
+      MAESTRO_INVENTORY_PATH: root,
+    }).request("/api/inventory/primitives");
+    const { primitives } = (await response.json()) as {
+      primitives: InventoryPrimitive[];
+    };
+    expect(primitives.map(({ name }) => name)).toEqual(["jobs"]);
   });
 
   // Whichever guard catches it, nothing outside the Harness is removed.

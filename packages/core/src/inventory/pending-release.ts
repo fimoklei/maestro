@@ -1,9 +1,12 @@
 import type { SubjectMovement } from "../harness/harness-movements";
 import type { PrimitiveRef } from "../harness/harness-primitive";
 import type { HarnessChange } from "../harness/harness-stages";
-import type { HarnessGitPort } from "../harness/read-harness-state";
+import type { ReadLatestRelease } from "../harness/latest-release";
+import type {
+  HarnessFacts,
+  HarnessGitPort,
+} from "../harness/read-harness-state";
 import { readReleaseDelta } from "../harness/release-delta";
-import { highestReleaseTag } from "../harness/release-tag";
 
 export type PendingRelease = {
   change: Exclude<HarnessChange, "addition">;
@@ -24,21 +27,18 @@ export const pendingReleaseFromGit =
   (
     git: Pick<
       HarnessGitPort,
-      "readFacts" | "readPrimitives" | "readListHash" | "readAuthors"
-    >,
+      "readPrimitives" | "readListHash" | "readAuthors"
+    > & { readFacts(root: string): Promise<Omit<HarnessFacts, "tags">> },
+    latestRelease: ReadLatestRelease,
   ): ReadPendingRelease =>
   async (root) => {
+    const latest = await latestRelease(root);
     const facts = await git.readFacts(root);
     const head = facts.defaultBranchCommit;
-    if (facts.tags === null || head === null || facts.defaultBranch === null) {
+    if (!latest.known || head === null || facts.defaultBranch === null) {
       return null;
     }
-    const delta = await readReleaseDelta(
-      git,
-      root,
-      highestReleaseTag(facts.tags),
-      head,
-    );
+    const delta = await readReleaseDelta(git, root, latest.tag, head);
     return delta === null
       ? null
       : { movements: delta.movements, defaultBranch: facts.defaultBranch };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { releaseAmong } from "../harness/latest-release.fake";
 import type { HarnessTag } from "../harness/read-harness-state";
 import type { HarnessSkillTree } from "../index";
 import { ReleaseHeadReader } from "./release-head";
@@ -21,9 +22,12 @@ function reader(git: {
 }) {
   return new ReleaseHeadReader({
     git: {
-      readTags: git.readTags ?? (async () => tags("v0.3.2", "v0.3.4")),
       readSkillTreesAtTag: git.readSkillTreesAtTag ?? (async () => []),
     },
+    latestRelease: async () =>
+      releaseAmong(
+        git.readTags ? await git.readTags() : tags("v0.3.2", "v0.3.4"),
+      ),
     resolveRoot: async () => ("root" in git ? git.root : "/harness"),
     now: () => AT,
   });
