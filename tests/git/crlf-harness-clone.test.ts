@@ -564,8 +564,8 @@ describe("a Harness clone and copies in CRLF or LF", {
   });
 
   describe("two tools with a copy each", () => {
-    const CLAUDE = "~/app/.claude/skills/tdd";
-    const AGENTS = "~/app/.agents/skills/tdd";
+    const CLAUDE = expect.stringMatching(/(^|\/)\.claude\/skills\/tdd$/);
+    const AGENTS = expect.stringMatching(/(^|\/)\.agents\/skills\/tdd$/);
 
     const deployTwo = async (claude: Files, agents: Files) => {
       await writeFiles(join(repo, ".claude", "skills", "tdd"), claude);
