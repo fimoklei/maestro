@@ -252,7 +252,7 @@ describe("a skill that did not land", () => {
     });
     expect(tone).toBe("attention");
     expect(message).toBe("Check its state on the Deploy-state screen.");
-    expect(detail).toBe("Maestro couldn't read this skill back.");
+    expect(detail).toBe("Maestro couldn't confirm the state of this skill.");
   });
 
   it("names no earlier release where none was read", () => {

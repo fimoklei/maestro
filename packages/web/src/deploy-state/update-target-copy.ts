@@ -182,7 +182,7 @@ export function outcomeProblem({
       tone: "attention",
       label,
       message: one ? CHECK_ITS_STATE : CHECK_THEIR_STATE,
-      detail: `Maestro couldn't read ${one ? "this skill" : "these skills"} back.`,
+      detail: `Maestro couldn't confirm the state of ${one ? "this skill" : "these skills"}.`,
     };
   }
   return {
