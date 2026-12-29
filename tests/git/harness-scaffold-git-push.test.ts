@@ -46,9 +46,7 @@ describe("GitHarnessScaffoldAdapter push", () => {
   });
 
   it("sets upstream tracking on the branch it pushes", async () => {
-    const outcome = await new GitHarnessScaffoldAdapter({
-      platform: process.platform,
-    }).push(root, "main");
+    const outcome = await new GitHarnessScaffoldAdapter().push(root, "main");
 
     expect(outcome).toBe("pushed");
     expect(
@@ -59,9 +57,7 @@ describe("GitHarnessScaffoldAdapter push", () => {
   it("pushes the branch, and no tag, where a tag shares the branch's name", async () => {
     await git(root, "tag", "main");
 
-    const outcome = await new GitHarnessScaffoldAdapter({
-      platform: process.platform,
-    }).push(root, "main");
+    const outcome = await new GitHarnessScaffoldAdapter().push(root, "main");
 
     expect(outcome).toBe("pushed");
     expect(await read(remote, "tag", "--list")).toBe("");

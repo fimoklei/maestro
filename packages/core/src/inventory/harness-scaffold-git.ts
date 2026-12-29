@@ -35,14 +35,8 @@ export interface HarnessScaffoldGitPort {
 }
 
 export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
-  private readonly platform: NodeJS.Platform;
-
-  constructor(deps: { platform: NodeJS.Platform }) {
-    this.platform = deps.platform;
-  }
-
   isRepositoryRoot(root: string): Promise<boolean> {
-    return isRepositoryRoot(root, this.platform);
+    return isRepositoryRoot(root);
   }
 
   defaultBranch(root: string): Promise<string | null> {
