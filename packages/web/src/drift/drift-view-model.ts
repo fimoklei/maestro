@@ -1,6 +1,10 @@
 // The one owner of drift status in `web`; forTool narrows per tool.
 
-import type { DeployedPrimitive, ReadDriftEntry } from "@maestro/core";
+import type {
+  DeployedPrimitive,
+  ReadDriftEntry,
+  ReleaseHead,
+} from "@maestro/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DeployedView } from "../deploy-state/deployed-view";
 import type { DriftResponse } from "./use-drift";
@@ -49,6 +53,7 @@ export interface DriftViewModel {
   skillStatus(name: string): DriftStatus;
   /** The whole check hung and was stopped. */
   timedOut: boolean;
+  checkRan: boolean;
   latest(name: string): string | undefined;
   targetIndicator(deployed: DeployedView): TargetDriftIndicator;
   driftCount(deployed: DeployedView): number;
@@ -63,8 +68,9 @@ export interface DriftViewModel {
 
 export function driftViewModel(
   query: Pick<UseQueryResult<DriftResponse>, "data" | "isError">,
+  releaseHead?: ReleaseHead,
 ): DriftViewModel {
-  return fromDriftView(mapDriftQuery(query));
+  return fromDriftView(mapDriftQuery(query), releaseHead);
 }
 
 function mapDriftQuery(
@@ -89,29 +95,57 @@ function mapDriftQuery(
   return { status: "unknown" };
 }
 
-function fromDriftView(view: DriftView): DriftViewModel {
-  const skillStatus = (name: string): DriftStatus => {
-    switch (view.status) {
-      case "pending":
-        return "pending";
-      case "unknown":
-        return "unknown";
-      case "unverified":
-        return "unverified";
-      case "timed-out":
-        return "timed-out";
-      case "ready":
-        return (
-          view.behind.find((entry) => entry.name === name)?.reading ??
-          "up-to-date"
-        );
-    }
-  };
+type SkillReading = { status: DriftStatus; latest?: string };
 
-  const latest = (name: string): string | undefined =>
-    view.status === "ready"
-      ? view.behind.find((entry) => entry.name === name)?.latest
-      : undefined;
+function readingFromCheck(view: DriftView, name: string): SkillReading {
+  if (view.status !== "ready") {
+    return { status: view.status };
+  }
+  const entry = view.behind.find((each) => each.name === name);
+  return entry === undefined
+    ? { status: "up-to-date" }
+    : { status: entry.reading, latest: entry.latest };
+}
+
+function readingFromHead(
+  view: DriftView,
+  head: ReleaseHead,
+  name: string,
+): SkillReading {
+  const moved = (status: DriftStatus): SkillReading => ({
+    status,
+    ...(head.latestRelease === null ? {} : { latest: head.latestRelease }),
+  });
+  if (head.absentSkills?.includes(name)) {
+    return moved("no-longer-released");
+  }
+  if (head.changedSkills?.includes(name)) {
+    return moved("behind");
+  }
+  if (view.status !== "ready") {
+    return { status: view.status };
+  }
+  if (head.changedSkills !== undefined) {
+    return { status: "up-to-date" };
+  }
+  const checked = readingFromCheck(view, name);
+  return checked.status === "up-to-date" || checked.status === "older-tag"
+    ? { status: "unknown" }
+    : checked;
+}
+
+function fromDriftView(
+  view: DriftView,
+  releaseHead: ReleaseHead | undefined,
+): DriftViewModel {
+  const readingOf = (name: string): SkillReading =>
+    releaseHead === undefined
+      ? readingFromCheck(view, name)
+      : readingFromHead(view, releaseHead, name);
+
+  const skillStatus = (name: string): DriftStatus => readingOf(name).status;
+
+  const latest = (name: string): string | undefined => readingOf(name).latest;
 
   // Confirmed-empty wins over any drift reading; skipped-only entries aren't empty.
   const rollUp = (
@@ -142,23 +176,23 @@ function fromDriftView(view: DriftView): DriftViewModel {
           case "unknown":
             return { state: "unknown", behindCount: 0 };
           case "ready": {
-            const names = new Set(deployed.names);
+            const statuses = [...new Set(deployed.names)].map(skillStatus);
             const hasNoLongerReleased =
               !deployed.followsRelease &&
-              view.behind.some(
-                (entry) =>
-                  entry.reading === "no-longer-released" &&
-                  names.has(entry.name),
-              );
+              statuses.includes("no-longer-released");
             if (hasNoLongerReleased) {
               return { state: "attention", behindCount: 0 };
             }
             // Moved skills only: orphan-behind and a lagging pin never flip "drift".
-            const behindCount = view.behind.filter(
-              (entry) => entry.reading === "behind" && names.has(entry.name),
+            const behindCount = statuses.filter(
+              (status) => status === "behind",
             ).length;
+            if (behindCount > 0) {
+              return { state: "drift", behindCount };
+            }
+            const latestReleaseUnread = releaseHead?.latestRelease === null;
             return {
-              state: behindCount > 0 ? "drift" : "ok",
+              state: latestReleaseUnread ? "unknown" : "ok",
               behindCount,
             };
           }
@@ -195,18 +229,22 @@ function fromDriftView(view: DriftView): DriftViewModel {
 
   const forTool = (names: string[]): DriftViewModel => {
     if (view.status !== "ready") {
-      return fromDriftView(view);
+      return fromDriftView(view, releaseHead);
     }
     const wanted = new Set(names);
-    return fromDriftView({
-      status: "ready",
-      behind: view.behind.filter((entry) => wanted.has(entry.name)),
-    });
+    return fromDriftView(
+      {
+        status: "ready",
+        behind: view.behind.filter((entry) => wanted.has(entry.name)),
+      },
+      releaseHead,
+    );
   };
 
   return {
     skillStatus,
     timedOut: view.status === "timed-out",
+    checkRan: view.status === "ready",
     latest,
     targetIndicator,
     driftCount,

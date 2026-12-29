@@ -8,7 +8,7 @@ import type {
 } from "@maestro/core";
 import { type EditedKind, holdsEdits } from "@maestro/core/reading-order";
 import type { DeployedView } from "../deploy-state/deployed-view";
-import type { DriftStatus, DriftViewModel } from "../drift/drift-view-model";
+import type { DriftViewModel } from "../drift/drift-view-model";
 import type { DeployTarget } from "./use-deploy-skill";
 
 // The count reads `deployed` + `drift`; the detail pane reads `label` +
@@ -35,35 +35,16 @@ const selects = (target: DeploymentTarget, skillName: string): boolean =>
   target.deployed.status === "ready" &&
   (target.releaseHead?.selection ?? target.deployed.names).includes(skillName);
 
-// One per-skill reading from the target's Release heads: behind means this
-// skill's own files differ at the newest release (#956). Undefined where no
-// head is known.
-function headsReading(
-  heads: readonly (ReleaseHead | undefined)[],
-  skillName: string,
-): DriftStatus | undefined {
-  const known = heads.filter((head) => head !== undefined);
-  if (known.length === 0) {
-    return undefined;
-  }
-  // One behind copy makes the skill behind; an unread comparison beats a clean
-  // one, so a partial answer never reads as up to date.
-  if (known.some((head) => head.changedSkills?.includes(skillName))) {
-    return "behind";
-  }
-  return known.some((head) => head.changedSkills === undefined)
-    ? "unknown"
-    : "up-to-date";
-}
-
-// The Skills screen's two lenses share this, so the count and the detail pane can
-// never disagree.
-export const skillReading = (
+export const updateWouldChange = (
   target: DeploymentTarget,
   skillName: string,
-): DriftStatus =>
-  headsReading([target.releaseHead], skillName) ??
-  target.drift.skillStatus(skillName);
+): boolean => {
+  const status = target.drift.skillStatus(skillName);
+  return (
+    status === "behind" ||
+    (status === "no-longer-released" && target.releaseHead !== undefined)
+  );
+};
 
 export type TargetBucket =
   EditedKind | "behind" | "unknown" | "checking" | "up-to-date";
@@ -78,10 +59,10 @@ export function targetBucket(
   if (copy !== undefined && holdsEdits(copy)) {
     return copy;
   }
-  const status = skillReading(target, skillName);
-  if (status === "behind") {
+  if (updateWouldChange(target, skillName)) {
     return "behind";
   }
+  const status = target.drift.skillStatus(skillName);
   if (
     status === "unknown" ||
     status === "unverified" ||
@@ -143,7 +124,7 @@ export function rollUpDeployment(
       continue;
     }
     targetCount++;
-    if (skillReading(target, skillName) === "behind") {
+    if (updateWouldChange(target, skillName)) {
       newerReleaseCount++;
     }
     counts[targetBucket(target, skillName)]++;

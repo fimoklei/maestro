@@ -3,10 +3,7 @@
 // moves a target's release, so it plans no update (#956).
 
 import type { DeployedView } from "../deploy-state/deployed-view";
-import {
-  type DeploymentTarget,
-  skillReading,
-} from "../inventory/deployed-rollup";
+import type { DeploymentTarget } from "../inventory/deployed-rollup";
 
 export type BulkDeployPlan = {
   // Names to send to the target, in the caller's order.
@@ -18,10 +15,9 @@ function deployedOn(deployed: DeployedView, name: string): boolean {
   return deployed.status === "ready" && deployed.names.includes(name);
 }
 
-// Deployed here and proven current, the Release head answering first (#956).
 const isClean = (target: DeploymentTarget, name: string): boolean =>
   deployedOn(target.deployed, name) &&
-  skillReading(target, name) === "up-to-date";
+  target.drift.skillStatus(name) === "up-to-date";
 
 export function planBulkDeploy(
   names: string[],

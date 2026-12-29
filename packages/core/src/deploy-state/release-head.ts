@@ -65,6 +65,7 @@ export class ReleaseHeadReader {
         latestRelease,
         changed: 0,
         changedSkills: [],
+        absentSkills: [],
         comparedAt,
       });
     }
@@ -90,6 +91,7 @@ export class ReleaseHeadReader {
       latestRelease,
       changed: changedSkills.length,
       changedSkills,
+      absentSkills: input.selection.filter((name) => !next.has(name)),
       comparedAt,
     });
   }

@@ -17,6 +17,14 @@ describe("card readings at the HTTP edge", () => {
     });
   });
 
+  it("passes the selected skills the latest release lacks", () => {
+    const head = { ...HEAD, changedSkills: ["gone"], absentSkills: ["gone"] };
+
+    expect(cardReadingFields({ releaseHead: head })).toEqual({
+      releaseHead: head,
+    });
+  });
+
   it("drops a Release head whose release is not a release tag", () => {
     expect(
       cardReadingFields({ releaseHead: { ...HEAD, release: "main" } }),

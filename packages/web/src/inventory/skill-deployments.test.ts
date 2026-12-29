@@ -1,4 +1,4 @@
-import type { ReadDriftEntry } from "@maestro/core";
+import type { ReadDriftEntry, ReleaseHead } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "./deployed-rollup";
@@ -38,20 +38,28 @@ const onRelease = (
   label: string,
   names: string[],
   changedSkills: string[] | undefined,
-): DeploymentTarget => ({
-  ...target(
-    label,
-    names.map((name) => ({ name, version: "v0.3.2" })),
-  ),
-  releaseHead: {
+  absentSkills: string[] = [],
+): DeploymentTarget => {
+  const releaseHead: ReleaseHead = {
     release: "v0.3.2",
     latestRelease: "v0.3.4",
     changed: changedSkills?.length ?? null,
-    ...(changedSkills ? { changedSkills } : {}),
+    ...(changedSkills ? { changedSkills, absentSkills } : {}),
     selected: names.length,
     comparedAt: "2026-09-12T10:00:00.000Z",
-  },
-});
+  };
+  return {
+    ...target(
+      label,
+      names.map((name) => ({ name, version: "v0.3.2" })),
+    ),
+    drift: driftViewModel(
+      { data: { behind: [] }, isError: false },
+      releaseHead,
+    ),
+    releaseHead,
+  };
+};
 
 describe("skillDeployments", () => {
   it("lists the label and deployed release for each target holding the skill", () => {
@@ -99,6 +107,15 @@ describe("skillDeployments", () => {
       [{ name: "tdd", current: "v1.0.0", latest: "v1.2.0", reading: "behind" }],
     );
     expect(skillDeployments("tdd", [behindByDrift])[0]?.updatable).toBe(false);
+  });
+
+  it("reads a skill the newest release lacks as No longer released, with the update that removes it", () => {
+    const [row] = skillDeployments("tdd", [
+      onRelease("Claude Code", ["tdd"], ["tdd"], ["tdd"]),
+    ]);
+
+    expect(row?.mark?.word).toBe("No longer released");
+    expect(row?.updatable).toBe(true);
   });
 
   it("reads a skill the release left alone as up to date on a behind target", () => {

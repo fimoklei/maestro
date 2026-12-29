@@ -58,6 +58,12 @@ export type DeployStateRead = Pick<
   "data" | "isError"
 >;
 
+export const currentHead = (read: {
+  data?: { releaseHead?: ReleaseHead } | undefined;
+  isError: boolean;
+}): ReleaseHead | undefined =>
+  read.isError ? undefined : read.data?.releaseHead;
+
 export function toDeployedView(deployState: DeployStateRead): DeployedView {
   if (deployState.isError) {
     return { status: "unknown" };

@@ -29,8 +29,6 @@ export function globalTargets(
       deployed: globalToolView(names, state.skipped, releaseHead),
       primitives: state.primitives,
       drift: drift.forTool(names),
-      // Global's one Release head answers the per-skill reading; the drift
-      // model is the fallback where there is none (#956).
       ...(releaseHead ? { releaseHead } : {}),
       pending: state.pendingOperation?.kind,
     },
