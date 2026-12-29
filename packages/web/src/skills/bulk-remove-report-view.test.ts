@@ -9,7 +9,7 @@ const repo = (name: string): DeployTarget => ({
 });
 
 describe("bulkRemoveReportView", () => {
-  it("groups the rows that share a step and keeps every other row in the confirmation's order", () => {
+  it("keeps the targets left alone in the confirmation's order", () => {
     const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
     const refused: BulkRemoveReport["refused"] = [
       { target: repo("alpha"), reason: "repo-not-registered" },
@@ -25,12 +25,18 @@ describe("bulkRemoveReportView", () => {
         label: name,
         version: "v1.0.0",
         mark: SKILL_MARKS["local-edits"],
+        refusal: null,
       })),
-      report: { name: "tdd", removed: [], refused, failed: [] },
+      report: {
+        name: "tdd",
+        removed: [],
+        refused: [...refused].reverse(),
+        failed: [],
+      },
     });
 
     expect(
       view?.kind === "report" ? view.leftAlone.map((row) => row.label) : [],
-    ).toEqual(["alpha", "beta", "delta", "gamma", "epsilon"]);
+    ).toEqual(names);
   });
 });

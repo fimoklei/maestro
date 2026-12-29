@@ -2,7 +2,13 @@ import type { DeployedPrimitive, LocalEditsSkill } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, jsonResponse, sentence } from "../test-utils";
+import { localEditsProblem } from "../harness/import-notice-copy";
+import {
+  expectTooltipCause,
+  jsonResponse,
+  sentence,
+  shownWords,
+} from "../test-utils";
 import {
   globalAnswer,
   importRoutes,
@@ -151,10 +157,12 @@ describe("Deploy-state — Import local edits where Global copies differ", () =>
       name: "Not imported · 1",
     });
     expect(
-      within(refused).getByText(
-        "The copies changed after the check, so this skill wasn't imported. Select Import local edits again to check them.",
-      ),
-    ).toBeInTheDocument();
+      within(refused)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `code-review✕${shownWords(localEditsProblem("copy-not-offered"))}`,
+    ]);
   });
 
   it("leaves the differing folders out of the Global pane's one paragraph", async () => {

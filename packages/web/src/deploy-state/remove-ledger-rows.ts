@@ -58,7 +58,7 @@ export const removeTargetsHeading = (count: number): string =>
 
 export const REMOVE_ONLY_FROM_TARGETS = `The skill is only removed from these targets. To add it back, select ${DEPLOY_SKILL}.`;
 
-type RemoveTargetState = "removed" | "not-removed" | "unknown";
+export type RemoveTargetState = "removed" | "not-removed" | "unknown";
 
 const REMOVE_STATES: Partial<Record<ReportSkillState, RemoveTargetState>> = {
   removed: "removed",

@@ -4,7 +4,6 @@ import type { NoticeCopy } from "../ui/notice";
 import { machine, machineList, phrase } from "../ui/phrase";
 import { REASON } from "./reason-copy";
 import { UPDATE_AGAIN } from "./update-target-copy";
-import { wholeRunInMessage } from "./whole-run-in-message";
 
 export type HandMadeWrite = "deploy" | "update" | "remove";
 
@@ -112,21 +111,4 @@ export function handMadeOf(error: unknown): readonly string[] | undefined {
     handMade.every((path) => typeof path === "string")
     ? handMade
     : undefined;
-}
-
-export function withHandMade(
-  notice: NoticeCopy,
-  error: unknown,
-  write: InstalledWrite,
-): NoticeCopy {
-  return error instanceof HttpError && error.code === "hand-made-skill-folder"
-    ? wholeRunInMessage(
-        handMadeNotice(
-          write,
-          handMadeOf(error),
-          [],
-          ...WRITE_REFUSAL_STEPS[write],
-        ),
-      )
-    : notice;
 }

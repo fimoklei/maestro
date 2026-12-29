@@ -127,8 +127,7 @@ export function BulkRemoveDialog({
                 rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
-                  sentence: row.reason,
-                  ...(row.step === null ? {} : { step: row.step }),
+                  problem: row.problem,
                 })),
               },
             ]}
@@ -163,11 +162,7 @@ function reportGroups(
   const leftAlone = (outcome: "failed" | "refused") =>
     report.leftAlone
       .filter((row) => row.outcome === outcome)
-      .map((row) => ({
-        name: row.label,
-        detail: row.reason,
-        ...(row.step === null ? {} : { step: row.step }),
-      }));
+      .map((row) => ({ name: row.label, problem: row.problem }));
   return [
     {
       tone: "failed",

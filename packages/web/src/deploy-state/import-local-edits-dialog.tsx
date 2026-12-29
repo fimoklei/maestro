@@ -1,6 +1,6 @@
 import type { LocalEditsSkill } from "@maestro/core";
 import { useEffect, useRef } from "react";
-import { localEditsRefusal } from "../harness/import-notice-copy";
+import { localEditsProblem } from "../harness/import-notice-copy";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { EmptyState } from "../ui/empty-state";
 import { placeFocus } from "../ui/focus-origin";
@@ -206,7 +206,7 @@ export function ImportLocalEditsDialog({
                     : [
                         {
                           name: row.name,
-                          detail: localEditsRefusal({ refusal: row.refusal }),
+                          problem: localEditsProblem(row.refusal),
                         },
                       ],
                 ),
@@ -294,7 +294,7 @@ export function ImportLocalEditsDialog({
                   rows: refused.map(({ name, refusal }) => ({
                     key: name,
                     name,
-                    sentence: localEditsRefusal({ refusal }),
+                    problem: localEditsProblem(refusal),
                   })),
                 },
               ]}
