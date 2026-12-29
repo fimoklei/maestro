@@ -106,7 +106,13 @@ export function BulkRemoveRun({
       view={view}
       isRemoving={removeWrite.phase === "running"}
       report={bulkRemoveReportView({
-        targets,
+        targets: targets.map((candidate, index) => {
+          const checked = checks[index]?.view;
+          return {
+            ...candidate,
+            refusal: checked?.kind === "refused" ? checked.notice : null,
+          };
+        }),
         report: run.data,
         error: run.error,
       })}

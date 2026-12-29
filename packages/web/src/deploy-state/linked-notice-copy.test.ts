@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
-import { readNotice } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import {
   linkedNotice,
   linkedOf,
   NOTHING_WRITTEN,
   unnamedLink,
-  withLinked,
 } from "./linked-notice-copy";
 
 const AGAIN = "then deploy again.";
@@ -33,8 +31,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Link not named", unnamedLink(AGAIN)],
 ];
 
-const NOTICE = { label: "Deploy outcome unknown", message: "unused" };
-
 const symlinked = (linked: unknown) =>
   new HttpError(409, "unused", "destination-symlinked", { linked });
 
@@ -50,23 +46,6 @@ describe("Linked folder copy", () => {
 
   it("renders every variant as its catalogue lists it", async () => {
     await expectCopyCatalogue(CATALOGUE);
-  });
-
-  it("replaces a notice only where the refusal names the link", () => {
-    const linked = {
-      kind: "skill-folder",
-      path: "~/.claude/skills/tdd",
-    } as const;
-    expect(
-      readNotice(withLinked(NOTICE, symlinked(linked), NOTHING_WRITTEN, AGAIN)),
-    ).toEqual({
-      label: "Linked skill folder",
-      message: `${NOTHING_WRITTEN} Run rm ~/.claude/skills/tdd and then deploy again.`,
-      detail: "Deleting the link doesn't delete the folder it points to.",
-    });
-    expect(
-      withLinked(NOTICE, symlinked(undefined), NOTHING_WRITTEN, AGAIN),
-    ).toBe(NOTICE);
   });
 
   it("reads only a known kind of link with a path", () => {

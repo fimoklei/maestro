@@ -1,12 +1,9 @@
 import type { UpdatePreview } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpError } from "../api/http";
-import {
-  globalUpdateNotice,
-  retryNotice,
-  updatePreviewNotice,
-} from "./notice-copy";
+import { retryNotice } from "./notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
+import { globalUpdateNotice, updatePreviewNotice } from "./update-notice-copy";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
@@ -194,6 +191,49 @@ export const IncompleteOutcome: Story = {
   },
 };
 
+export const OneCauseStoppedEverySkill: Story = {
+  args: {
+    incomplete: true,
+    preview: {
+      ...PREVIEW,
+      counts: { changed: 2, removed: 0, unchanged: 3 },
+      removed: [],
+    },
+    outcome: {
+      kind: "skills",
+      rows: ["tdd", "jobs"].map((name) => ({
+        name,
+        tool: null,
+        state: "not-updated" as const,
+      })),
+    },
+  },
+};
+
+export const OutcomeNotConfirmed: Story = {
+  args: {
+    outcome: {
+      kind: "skills",
+      rows: [
+        { name: "tdd", tool: null, state: "written" },
+        { name: "jobs", tool: null, state: "not-confirmed" },
+        { name: "review", tool: null, state: "removed" },
+      ],
+    },
+  },
+};
+
+export const RetryFailed: Story = {
+  args: {
+    ...IncompleteOutcome.args,
+    error: retryNotice(
+      new HttpError(502, "unused", "retry-timed-out"),
+      { kind: "update", release: "v0.3.4" },
+      null,
+    ),
+  },
+};
+
 const SELECTED = ["tdd", "jobs", "grill", "brief", "worktree"];
 const written = (names: readonly string[]) =>
   names.map((name) => ({ name, state: "written" as const }));
@@ -253,6 +293,31 @@ export const GlobalOneFolderBehind: Story = {
             ],
           },
         ],
+      },
+    },
+  },
+};
+
+export const GlobalOneCauseStoppedEverySkill: Story = {
+  args: {
+    ...OneCauseStoppedEverySkill.args,
+    targetName: "Global",
+    folders: GLOBAL_FOLDERS,
+    outcome: {
+      kind: "folders",
+      report: {
+        release: "v0.3.4",
+        places: GLOBAL_FOLDERS.map((folder) => ({
+          ...folder,
+          skills: [
+            ...["tdd", "jobs"].map((name) => ({
+              name,
+              state: "not-updated" as const,
+              stillAt: "v0.3.2",
+            })),
+            ...written(["grill", "brief", "worktree"]),
+          ],
+        })),
       },
     },
   },

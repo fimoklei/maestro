@@ -1,7 +1,7 @@
 import type { RemoveToolCheck, RemoveWarning } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
-import { removeNotice } from "./notice-copy";
+import { removeNotice } from "./removal-notice-copy";
 import { removePreflightView } from "./remove-preflight-view";
 import type { RemovePreflight } from "./use-remove-preflight";
 

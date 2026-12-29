@@ -1,8 +1,4 @@
-import type {
-  CopyConsentRow,
-  ReportSkillState,
-  UpdatePreview,
-} from "@maestro/core";
+import type { CopyConsentRow, UpdatePreview } from "@maestro/core";
 import { useState } from "react";
 import { ACTIONS } from "../ui/busy-copy";
 import type { ConsentOffer } from "../ui/consent";
@@ -23,7 +19,6 @@ import { toolDisplayName } from "./tool-presentation";
 import {
   type UpdateRunView,
   unconfirmedLines,
-  updateFoldersReport,
   updateOutcomeReport,
 } from "./update-outcome-report";
 import {
@@ -42,8 +37,6 @@ import {
   REMOVED_BY_THIS_RELEASE,
   RETRY_UPDATE,
   UNCHANGED,
-  UPDATE_INCOMPLETE,
-  UPDATE_INCOMPLETE_SENTENCE,
   updateDescription,
   updateDialogTitle,
 } from "./update-target-copy";
@@ -136,14 +129,8 @@ type UpdateReportView = {
   groups: ReportGroup[];
   /** Global's `Written to` lines; null on a repository. */
   lines: FoldLine[] | null;
+  stoppedHalfway: boolean;
 };
-
-const UNLANDED: readonly ReportSkillState[] = [
-  "not-updated",
-  "missing",
-  "not-removed",
-  "not-confirmed",
-];
 
 function landedGroups(
   preview: UpdatePreview,
@@ -179,36 +166,23 @@ function reportOf(
   folders: readonly WritesToFolder[] | null,
   retry: boolean,
 ): UpdateReportView {
-  switch (outcome.kind) {
-    case "skills": {
-      const report = updateOutcomeReport({
-        rows: outcome.rows,
-        releases: { from: preview.release, to: preview.chosenRelease },
-        retry,
-      });
-      const unlanded = new Set(
-        outcome.rows
-          .filter((row) => UNLANDED.includes(row.state))
-          .map((row) => row.name),
-      );
-      return {
-        heading: report.heading,
-        groups: [...report.groups, ...landedGroups(preview, unlanded)],
-        lines: null,
-      };
-    }
-    case "folders":
-      return {
-        ...updateFoldersReport({ report: outcome.report, retry }),
-        groups: landedGroups(preview, new Set()),
-      };
-    case "unknown":
-      return {
-        heading: null,
-        groups: [],
-        lines: unconfirmedLines(folders ?? []),
-      };
+  if (outcome.kind === "unknown") {
+    return {
+      heading: null,
+      groups: [],
+      lines: unconfirmedLines(folders ?? []),
+      stoppedHalfway: false,
+    };
   }
+  const { unlanded, groups, ...report } = updateOutcomeReport({
+    outcome,
+    releases: { from: preview.release, to: preview.chosenRelease },
+    retry,
+  });
+  return {
+    ...report,
+    groups: [...groups, ...landedGroups(preview, unlanded)],
+  };
 }
 
 // Prices an Update, asks for consent, and states what landed. The host owns the request.
@@ -249,8 +223,6 @@ export function UpdateTargetDialog({
   const heading = updateDialogTitle(targetName);
   const report =
     preview && outcome ? reportOf(outcome, preview, folders, incomplete) : null;
-  // Global's folders state an unfinished update, and Retry update sits in the footer.
-  const byFolder = outcome != null && outcome.kind !== "skills";
   const atRisk: { kind: ConsentKind; row: CopyConsentRow }[] =
     preview === null
       ? []
@@ -276,25 +248,7 @@ export function UpdateTargetDialog({
       keys.includes(key) ? keys.filter((held) => held !== key) : [...keys, key],
     );
 
-  // On an incomplete update, `error` is the failed retry: it takes the place
-  // of Update incomplete and keeps Retry update.
-  const failure: NoticeContent | null =
-    incomplete && !byFolder
-      ? {
-          ...(error
-            ? { ...error, level: "error" }
-            : {
-                level: "warning",
-                label: UPDATE_INCOMPLETE,
-                message: UPDATE_INCOMPLETE_SENTENCE,
-              }),
-          action: {
-            label: RETRY_UPDATE,
-            onClick: onRetry,
-            busy: isRunning ? "update" : undefined,
-          },
-        }
-      : error && { ...error, level: "error" };
+  const failure: NoticeContent | null = error && { ...error, level: "error" };
   // The caller states why in `error`; without it the action still stays blocked.
   const unavailable = blocked
     ? (failure?.label ?? "")
@@ -311,7 +265,7 @@ export function UpdateTargetDialog({
             unavailable,
             onRun: onConfirm,
           }
-        : byFolder && incomplete
+        : report !== null && incomplete
           ? {
               label: RETRY_UPDATE,
               verb: "update",
@@ -319,8 +273,7 @@ export function UpdateTargetDialog({
               unavailable: null,
               onRun: onRetry,
             }
-          : // Without the footer action, only Retry update can run.
-            { bodyBusyLabel: ACTIONS.update.busy },
+          : null,
     running: isRunning,
     outcome: report !== null,
   });
@@ -373,7 +326,7 @@ export function UpdateTargetDialog({
     );
   const reported =
     report !== null && preview !== null && report.heading !== null
-      ? { heading: report.heading, groups: report.groups, preview }
+      ? { ...report, heading: report.heading, preview }
       : null;
 
   return (
@@ -390,7 +343,7 @@ export function UpdateTargetDialog({
           <Report
             bar={null}
             lead={writtenTo}
-            stoppedHalfway={false}
+            stoppedHalfway={reported.stoppedHalfway}
             groups={reported.groups}
           />
         ) : band === null || band.rows.length === 0 ? null : (

@@ -688,6 +688,41 @@ const ON_DIALOG: Row[] = [
           />
         ),
       },
+      {
+        label: "Removal stopped",
+        place: "report-top",
+        render: () => (
+          <RemoveSkillDialog
+            skillName="tdd"
+            version="v0.5.0"
+            target={{
+              kind: "repo",
+              repoPath: "/Users/me/project",
+              name: "…/me/project",
+            }}
+            isRemoving={false}
+            preflight={{
+              kind: "offered",
+              check: { kind: "repo", warning: "none" },
+            }}
+            error={{ label: "Removal stopped", message: "Remove it again." }}
+            restated={null}
+            outcome={{
+              release: "v1.0.0",
+              places: [
+                {
+                  tool: "claude",
+                  path: null,
+                  detected: true,
+                  skills: [{ name: "tdd", state: "not-removed" }],
+                },
+              ],
+            }}
+            onCancel={vi.fn()}
+            onConfirm={vi.fn()}
+          />
+        ),
+      },
     ],
   },
   {
@@ -1214,8 +1249,11 @@ const ON_DIALOG: Row[] = [
               refused: [
                 {
                   label: "/dev/legacy-etl",
-                  reason: "Repository not registered",
-                  step: null,
+                  problem: {
+                    tone: "failed",
+                    label: "Repository not registered",
+                    message: "Register it.",
+                  },
                 },
               ],
               removableCount: 4,
@@ -1963,8 +2001,11 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
             {
               label: "/dev/legacy-etl",
               outcome: "refused",
-              reason: "Repository not registered",
-              step: null,
+              problem: {
+                tone: "failed",
+                label: "Repository not registered",
+                message: "Register it.",
+              },
             },
           ],
         }}

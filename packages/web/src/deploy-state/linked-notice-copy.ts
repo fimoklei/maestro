@@ -3,7 +3,6 @@ import { HttpError } from "../api/http";
 import type { NoticeCopy } from "../ui/notice";
 import { machine, phrase } from "../ui/phrase";
 import { LINKED_REASON } from "./reason-copy";
-import { wholeRunInMessage } from "./whole-run-in-message";
 
 export const NOTHING_WRITTEN = "Nothing was written.";
 
@@ -21,20 +20,6 @@ const TOOL_FOLDER_KEEPS_SKILLS =
 
 const LINK_TARGET_SURVIVES =
   "Deleting the link doesn't delete the folder it points to.";
-
-export function withLinked(
-  notice: NoticeCopy,
-  error: unknown,
-  outcome: string,
-  again: string,
-): NoticeCopy {
-  const linked = linkedOf(error);
-  return error instanceof HttpError &&
-    error.code === "destination-symlinked" &&
-    linked !== undefined
-    ? wholeRunInMessage(linkedNotice(linked, outcome, again))
-    : notice;
-}
 
 export function linkedOf(error: unknown): LinkedDestination | undefined {
   if (

@@ -4,37 +4,34 @@ import type {
   RemoveDeployedSkillError,
   RemovePreflightError,
   RetryTargetOperationError,
-  UpdatePreviewError,
-  UpdateRunError,
 } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
-import { machineValues, readNotice, unselectedControls } from "../test-utils";
+import { machineValues, readNotice } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { localEditsCheckNotice } from "./import-local-edits-copy";
 import {
-  type DeployStateNotice,
   deployAttentionNotice,
   deployNotice,
   deployNoticeFor,
   deployRecoveryFor,
-  globalUpdateNotice,
-  removeNotice,
   retryNotice,
-  updateNotice,
-  updatePreviewNotice,
 } from "./notice-copy";
+import {
+  codes,
+  describeNoticeSurfaces,
+  malformedRequest,
+  type NoticeSurface,
+  refusal,
+  surfaceExamples,
+} from "./notice-surface-test-helpers";
+import { removeNotice } from "./removal-notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
+import { updateNotice, updatePreviewNotice } from "./update-notice-copy";
 
 // Contract tests: the words live once, in the copy module and the flow test
 // that renders them. These prove the rules every row keeps.
-
-// A Record so a code the server can send, or one it no longer sends, fails the
-// typecheck until the list matches the core union.
-const codes = <Code extends string>(all: Record<Code, true>) =>
-  // Object.keys widens each key to string; the Record holds only Codes.
-  Object.keys(all) as Code[];
 
 const DEPLOY = codes<DeploySkillError>({
   "unsupported-primitive-type": true,
@@ -69,39 +66,6 @@ const DEPLOY = codes<DeploySkillError>({
   "deploy-not-started": true,
 });
 
-const UPDATE_PREVIEW = codes<UpdatePreviewError>({
-  "repo-not-registered": true,
-  "no-supported-tool": true,
-  "not-deployed": true,
-  "lockfile-malformed": true,
-  "deployed-unreadable": true,
-  "inventory-not-configured": true,
-  "inventory-unreadable": true,
-  "no-published-tag": true,
-  "skill-not-in-release": true,
-  "inventory-origin-unavailable": true,
-  "ref-unresolvable": true,
-  "preview-failed": true,
-  "destination-symlinked": true,
-  "hand-made-skill-folder": true,
-});
-
-const UPDATE_RUN: UpdateRunError[] = [
-  ...UPDATE_PREVIEW,
-  ...codes<Exclude<UpdateRunError, UpdatePreviewError>>({
-    "status-out-of-date": true,
-    "update-in-progress": true,
-    "operation-unfinished": true,
-    "deployed-diverged-from-lock": true,
-    "deployed-unverifiable": true,
-    "manifest-not-recognised": true,
-    "manifest-legacy-entry": true,
-    "update-incomplete": true,
-    "update-timed-out": true,
-    "update-failed": true,
-  }),
-];
-
 const RETRY = codes<RetryTargetOperationError>({
   "repo-not-registered": true,
   "destination-symlinked": true,
@@ -123,18 +87,7 @@ const KINDS: PendingOperation["kind"][] = ["deploy", "remove", "update"];
 const pending = (kind: PendingOperation["kind"]) =>
   ({ kind, release: "v0.3.4" }) as const;
 
-const refusal = (code: string) => new HttpError(422, "unused", code);
-
-type Surface = {
-  name: string;
-  read: (error: unknown) => DeployStateNotice;
-  codes: readonly string[];
-  // A code whose own notice is the surface's fallback: the outcome is as
-  // unknown as a failure with no code.
-  fallbackCode?: string;
-};
-
-const SURFACES: Surface[] = [
+const SURFACES: NoticeSurface[] = [
   {
     name: "deployNotice",
     read: (error) => deployNotice(error, null, ["tdd"]),
@@ -171,16 +124,6 @@ const SURFACES: Surface[] = [
     // "Removal outcome unknown" is both the fallback and remove-failed's label.
     fallbackCode: "remove-failed",
   },
-  {
-    name: "updatePreviewNotice",
-    read: (error) => updatePreviewNotice(error),
-    codes: UPDATE_PREVIEW,
-  },
-  {
-    name: "updateNotice",
-    read: (error) => updateNotice(error),
-    codes: UPDATE_RUN,
-  },
   ...KINDS.map((kind) => ({
     name: `retryNotice for a ${kind}`,
     read: (error: unknown) => retryNotice(error, pending(kind), null),
@@ -190,66 +133,10 @@ const SURFACES: Surface[] = [
   })),
 ];
 
-const UNKNOWN_CODE = "a-code-this-build-predates";
-
-// Every notice a surface can show: one per code, then its fallback.
-const noticesOf = ({ read, codes }: Surface) =>
-  [...codes, UNKNOWN_CODE].map(
-    (code) => [code, readNotice(read(refusal(code)))] as const,
-  );
-
-describe.each(SURFACES)("$name", (each) => {
-  const fallback = readNotice(each.read(refusal(UNKNOWN_CODE)));
-
-  it("has its own notice for every server code", () => {
-    for (const code of each.codes) {
-      if (code === each.fallbackCode) continue;
-      expect(readNotice(each.read(refusal(code))), code).not.toEqual(fallback);
-    }
-  });
-
-  it("gives every server code a label", () => {
-    for (const [code, notice] of noticesOf(each)) {
-      expect(notice?.label, code).toMatch(/^[A-Z]/);
-    }
-  });
-
-  it("states a failure no row covers as an unknown outcome", () => {
-    expect(fallback).toEqual(readNotice(each.read(new Error("offline"))));
-    expect(fallback?.label).toMatch(/outcome unknown$/);
-  });
-
-  it("names every control it points to as select {Control}", () => {
-    for (const [code, notice] of noticesOf(each)) {
-      expect(unselectedControls(notice?.message ?? ""), code).toEqual([]);
-      expect(unselectedControls(notice?.detail ?? ""), code).toEqual([]);
-    }
-  });
-
-  // Required return, never the thrown message: an uncovered code would
-  // otherwise render the wrapper's own "Request failed with status 422.".
-  it("never renders the thrown message", () => {
-    const error = new HttpError(
-      422,
-      "Request failed with status 422.",
-      "sunspots",
-    );
-    expect(JSON.stringify(readNotice(each.read(error)))).not.toContain("422");
-  });
-
-  it("keeps the server's request-shape sentence for a malformed request", () => {
-    const notice = each.read(malformedRequest);
-    expect(notice.label).toBe(deployNotice(malformedRequest, null, []).label);
-    expect(notice.message).toBe(malformedRequest.message);
-    expect(notice.detail).toBeUndefined();
-  });
-});
+describeNoticeSurfaces(SURFACES);
 
 const SURFACE_LABELS: Record<string, string> = {
   deployNotice: "Deploy",
-  removeNotice: "Remove skill",
-  updatePreviewNotice: "Update preview",
-  updateNotice: "Update target",
   "retryNotice for a deploy": "Retry deploy",
   "retryNotice for a remove": "Retry removal",
   "retryNotice for a update": "Retry update",
@@ -258,40 +145,6 @@ const SURFACE_LABELS: Record<string, string> = {
 const surfaceLabel = (name: string) => SURFACE_LABELS[name] ?? name;
 
 const EDITS_IN_CLONE = SKILL_MARKS["edits-in-harness"];
-
-const LINKED = [
-  { kind: "tool-folder", path: "~/.claude/skills" },
-  { kind: "skill-folder", path: "~/.claude/skills/tdd" },
-] as const;
-
-const linkedRefusal = (linked: (typeof LINKED)[number]) =>
-  new HttpError(409, "unused", "destination-symlinked", { linked });
-
-const HAND_MADE = ["~/.claude/skills/tdd", "~/.agents/skills/caveman"];
-
-const handMadeRefusal = new HttpError(409, "unused", "hand-made-skill-folder", {
-  handMade: HAND_MADE.slice(0, 1),
-});
-
-const handMadeTwoRefusal = new HttpError(
-  409,
-  "unused",
-  "hand-made-skill-folder",
-  { handMade: HAND_MADE },
-);
-
-const malformedRequest = new HttpError(
-  400,
-  "Maestro couldn't start this change. Reload the page, then try again.",
-  "invalid-body",
-  { detail: "The request carries a type, a name and a target." },
-);
-
-const formerFolderRemoval = (body: Record<string, string[]>) =>
-  removeNotice(
-    new HttpError(409, "unused", "deployed-diverged-from-lock", body),
-    null,
-  );
 
 const attention = (
   blockingCopies: {
@@ -312,69 +165,17 @@ const attention = (
     null,
   );
 
+const LISTED = SURFACES.filter(({ name }) => name !== "removeNotice");
+
 const CATALOGUE: readonly CopyExample[] = [
-  ...SURFACES.flatMap(({ name, read, codes }) =>
-    [...codes, UNKNOWN_CODE].map(
-      (code): CopyExample => [
-        `${surfaceLabel(name)} · ${code === UNKNOWN_CODE ? "no known code" : code}`,
-        read(refusal(code)),
-      ],
-    ),
+  ...surfaceExamples(
+    LISTED.map((each) => ({ ...each, name: surfaceLabel(each.name) })),
   ),
-  ...SURFACES.flatMap(({ name, read }): CopyExample[] => [
-    ...LINKED.map(
-      (linked): CopyExample => [
-        `${surfaceLabel(name)} · linked ${linked.kind}`,
-        read(linkedRefusal(linked)),
-      ],
-    ),
-    [
-      `${surfaceLabel(name)} · hand-made skill folder named`,
-      read(handMadeRefusal),
-    ],
-    [
-      `${surfaceLabel(name)} · hand-made skill folders named`,
-      read(handMadeTwoRefusal),
-    ],
-  ]),
   ["Any surface · malformed request", deployNotice(malformedRequest, null, [])],
-  [
-    "Remove skill · local edits in a former Claude Code folder",
-    formerFolderRemoval({
-      folders: ["~/.claude-work/skills"],
-      former: ["~/.claude-work/skills"],
-    }),
-  ],
-  [
-    "Remove skill · local edits in two former Claude Code folders",
-    formerFolderRemoval({
-      folders: ["~/.claude-old/skills", "~/.claude-work/skills"],
-      former: ["~/.claude-old/skills", "~/.claude-work/skills"],
-    }),
-  ],
-  [
-    "Remove skill · local edits in a former folder and an undetected tool's folder",
-    formerFolderRemoval({
-      folders: ["~/.agents/skills", "~/.claude-work/skills"],
-      notWritten: ["~/.agents/skills"],
-      former: ["~/.claude-work/skills"],
-    }),
-  ],
   [
     "Deploy · deployed-diverged-from-lock · Edits in your clone",
     deployNotice(refusal("deployed-diverged-from-lock"), EDITS_IN_CLONE, []),
   ],
-  ...(
-    [
-      "deployed-diverged-from-lock",
-      "deployed-diverged-pinned-per-skill",
-    ] as const
-  ).map(
-    (code): CopyExample => [
-      `Remove skill · ${code} · Edits in your clone`,
-      removeNotice(refusal(code), EDITS_IN_CLONE),
-    ],
-  ),
   ...KINDS.map(
     (kind): CopyExample => [
       `${surfaceLabel(`retryNotice for a ${kind}`)} · deployed-diverged-from-lock · Edits in your clone`,
@@ -385,10 +186,6 @@ const CATALOGUE: readonly CopyExample[] = [
       ),
     ],
   ),
-  [
-    "Global update · no known code",
-    globalUpdateNotice(refusal(UNKNOWN_CODE)).notice,
-  ],
   [
     "Bulk deploy held · one edited skill",
     attention(
@@ -582,54 +379,7 @@ describe("a code deploy and removal share", () => {
   });
 });
 
-describe("an update on any target, Global included", () => {
-  // One action has one name (#1802).
-  it.each([
-    ["preview, unknown", updatePreviewNotice(new Error("offline"))],
-    ["run, out of date", updateNotice(refusal("status-out-of-date"))],
-    ["run, linked folder", updateNotice(refusal("destination-symlinked"))],
-  ])("names the control Update target (%s)", (_, notice) => {
-    const message = plainText(notice.message);
-
-    expect(message).toMatch(/[Ss]elect Update target again\.$/);
-  });
-});
-
-describe("a Global update nothing read back", () => {
-  it.each([
-    ["failed", refusal("update-failed")],
-    ["offline", new Error("offline")],
-  ])("reads as an unknown outcome (%s)", (_, error) => {
-    const { notice, unknown } = globalUpdateNotice(error);
-
-    expect(unknown).toBe(true);
-    expect(notice).toEqual(globalUpdateNotice(refusal(UNKNOWN_CODE)).notice);
-  });
-
-  it("keeps a named refusal's own notice", () => {
-    const { notice, unknown } = globalUpdateNotice(
-      refusal("status-out-of-date"),
-    );
-
-    expect(unknown).toBe(false);
-    expect(notice).toEqual(updateNotice(refusal("status-out-of-date")));
-  });
-});
-
 describe("a linked folder", () => {
-  it.each(SURFACES.map(({ name, read }) => [name, read] as const))(
-    "sets apart the path the server read (%s)",
-    (_, read) => {
-      const [tool, skill] = LINKED;
-      expect(machineValues(read(linkedRefusal(tool)).message)).toEqual([
-        tool.path,
-      ]);
-      expect(machineValues(read(linkedRefusal(skill)).message)).toEqual([
-        `rm ${skill.path}`,
-      ]);
-    },
-  );
-
   it("sets apart the rm for the path a bulk run carries", () => {
     const LINKED_SKILL = "/Users/dev/.claude/skills/tdd";
     expect(
@@ -648,18 +398,6 @@ describe("a linked folder", () => {
 });
 
 describe("a hand-made skill folder", () => {
-  it.each(SURFACES.map(({ name, read }) => [name, read] as const))(
-    "sets apart every folder the server named (%s)",
-    (_, read) => {
-      expect(machineValues(read(handMadeRefusal).message)).toEqual(
-        HAND_MADE.slice(0, 1),
-      );
-      expect(machineValues(read(handMadeTwoRefusal).message)).toEqual(
-        HAND_MADE,
-      );
-    },
-  );
-
   it("never offers a recovery button in a bulk run", () => {
     expect(deployRecoveryFor("hand-made-skill-folder")).toBeNull();
   });
@@ -668,9 +406,6 @@ describe("a hand-made skill folder", () => {
 describe("notices that send the reader to the target", () => {
   it.each([
     ["remove, unfinished", removeNotice(refusal("operation-unfinished"), null)],
-    ["update, unfinished", updateNotice(refusal("operation-unfinished"))],
-    ["update, failed", updateNotice(refusal("update-failed"))],
-    ["update, unknown", updateNotice(new Error("offline"))],
   ])("names the Deploy-state screen (%s)", (_, notice) => {
     expect(notice.message).toContain("on the Deploy-state screen");
     expect(notice.message).not.toContain("target card");
@@ -761,12 +496,6 @@ describe("a deploy, Update target or retry refused over local edits", () => {
         kind,
       ).not.toEqual(retryNotice(edited, pending(kind), null));
     }
-  });
-
-  it("keeps the Local edits label on Update target, whose preview offers Discard local edits", () => {
-    expect(updateNotice(edited).label).toBe(
-      deployNotice(edited, null, []).label,
-    );
   });
 });
 

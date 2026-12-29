@@ -11,7 +11,7 @@ type DialogTableColumn = {
 type DialogTableRow = {
   key: string;
   cells: readonly ReactNode[];
-  problem: Problem | null;
+  problems: readonly Problem[];
 };
 
 const EDGE = "first:pl-dialog last:pr-dialog";
@@ -85,7 +85,7 @@ export function DialogTable({
                 <tr
                   className={cn(
                     "h-dialog-row",
-                    row.problem === null && divider,
+                    row.problems.length === 0 && divider,
                   )}
                 >
                   {row.cells.map((cell, column) => (
@@ -105,14 +105,19 @@ export function DialogTable({
                     </td>
                   ))}
                 </tr>
-                {row.problem === null ? null : (
+                {row.problems.length === 0 ? null : (
                   <tr className={cn(divider)}>
                     <td colSpan={columns.length} className="px-dialog pb-cell">
-                      <Notice
-                        trigger="silent"
-                        variant="inline"
-                        notice={problemNotice(row.problem)}
-                      />
+                      <div className="flex flex-col gap-cell">
+                        {row.problems.map((problem) => (
+                          <Notice
+                            key={problem.label}
+                            trigger="silent"
+                            variant="inline"
+                            notice={problemNotice(problem)}
+                          />
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 )}

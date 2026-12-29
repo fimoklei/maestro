@@ -9,10 +9,9 @@ import type { FoldLine } from "../ui/fold-list";
 import type { StatusFamily } from "../ui/status-family";
 import { notWrittenNote } from "./deploy-state-copy";
 import { toolDisplayName } from "./tool-presentation";
-import { RETRY_UPDATE_STEP } from "./update-target-copy";
+import { RETRY_UPDATE_STEP, UNLANDED_LABELS } from "./update-target-copy";
 
 export const WRITTEN_TO = "Written to";
-const NOT_CONFIRMED = "Not confirmed";
 const NOT_WRITTEN = "Not written";
 
 type Detail = { label: string; value: string };
@@ -48,14 +47,12 @@ function detail(skill: ReportSkill): Detail | null {
     case "refused":
       return { label: NOT_WRITTEN, value: skill.name };
     case "not-removed":
-      return { label: "Not removed", value: skill.name };
     case "missing":
-      return { label: "Missing", value: skill.name };
     case "not-confirmed":
-      return { label: NOT_CONFIRMED, value: skill.name };
+      return { label: UNLANDED_LABELS[skill.state], value: skill.name };
     case "not-updated":
       return {
-        label: "Not updated",
+        label: UNLANDED_LABELS[skill.state],
         value:
           skill.stillAt === null
             ? skill.name
@@ -107,7 +104,7 @@ export const heldLine = (held: number): WrittenToLine => ({
 /** Every folder Global writes reads Not confirmed: nothing read them back. */
 export const unconfirmedLine: WrittenToLine = {
   tone: "unknown",
-  fact: NOT_CONFIRMED,
+  fact: UNLANDED_LABELS["not-confirmed"],
   details: [],
   step: null,
 };

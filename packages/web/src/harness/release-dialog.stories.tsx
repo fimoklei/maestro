@@ -67,7 +67,12 @@ export const MajorProposed: Story = {};
 
 // Two items with a newer change still in review or proposal: warned, not blocked.
 export const ChangesInFlight: Story = {
-  args: { inFlight: ["research", "standup"] },
+  args: {
+    inFlight: [
+      { type: "skill", name: "research" },
+      { type: "prompt", name: "standup" },
+    ],
+  },
 };
 
 // The first release: no previous tag, proposed at v0.1.0, everything added.
@@ -106,6 +111,7 @@ export const FirstRelease: Story = {
 // Advisory structural findings ride alongside the plan without disabling it.
 export const WithFindings: Story = {
   args: {
+    inFlight: [{ type: "skill", name: "tdd" }],
     load: {
       kind: "ready",
       plan: {

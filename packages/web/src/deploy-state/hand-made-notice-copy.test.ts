@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
-import { readNotice } from "../test-utils";
 import {
   type HandMadeWrite,
   handMadeNotice,
   handMadeOf,
   WRITE_REFUSAL_STEPS,
-  withHandMade,
 } from "./hand-made-notice-copy";
 
 const WRITES: readonly HandMadeWrite[] = ["deploy", "update", "remove"];
@@ -47,8 +45,6 @@ const WHOLE_DEPLOY =
 const WINDOWS = "C:\\Users\\dev\\.claude\\skills\\tdd";
 const POSIX = "/Users/dev/.claude/skills/tdd";
 
-const NOTICE = { label: "Deploy outcome unknown", message: "unused" };
-
 describe("The cause of a deploy refused over a hand-made skill folder", () => {
   it.each([
     ["Windows", [WINDOWS], ["tdd"], ONLY_THIS_SKILL],
@@ -87,26 +83,6 @@ describe("The cause of a deploy refused over a hand-made skill folder", () => {
 describe("Hand-made skill folder copy", () => {
   it("renders every variant as its catalogue lists it", async () => {
     await expectCopyCatalogue(CATALOGUE);
-  });
-
-  it("replaces an update's or a removal's notice, whole run included, only for a hand-made skill folder refusal", () => {
-    const handMade = new HttpError(409, "unused", "hand-made-skill-folder", {
-      handMade: ["~/.claude/skills/tdd"],
-    });
-    const [outcome, again] = WRITE_REFUSAL_STEPS.update;
-    expect(readNotice(withHandMade(NOTICE, handMade, "update"))).toEqual({
-      label: "Hand-made skill folder",
-      message: `${outcome} Rename or move the folder ~/.claude/skills/tdd, ${again}`,
-      detail:
-        "Maestro didn't create this folder, and it has the same name as a deployed skill.",
-    });
-    expect(
-      withHandMade(
-        NOTICE,
-        new HttpError(409, "unused", "update-failed"),
-        "update",
-      ),
-    ).toBe(NOTICE);
   });
 
   it("reads the folders only from a list of paths", () => {

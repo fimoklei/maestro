@@ -312,6 +312,21 @@ Checking what GitHub holds…
 - Heading: Release uses older versions
 - Body: These skills and prompts have newer changes that aren't merged: research, standup and tdd.
 
+## Release uses an older version · Pending release row · skill
+
+- Heading: Release uses an older version
+- Body: This skill has a newer change that isn't merged.
+
+## Release uses an older version · Pending release row · prompt
+
+- Heading: Release uses an older version
+- Body: This prompt has a newer change that isn't merged.
+
+## Release uses an older version · Pending release row · categories
+
+- Heading: Release uses an older version
+- Body: The categories have a newer change that isn't merged.
+
 ## Root SKILL.md notice
 
 - Heading: SKILL.md at the Harness root

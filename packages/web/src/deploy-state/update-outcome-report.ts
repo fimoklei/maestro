@@ -1,6 +1,3 @@
-// What an Update did, as a Report. A repository states its failures per skill,
-// per tool only where the tools disagree; Global states one fact per Global
-// folder.
 import type {
   ReportSkillState,
   SupportedTool,
@@ -8,10 +5,12 @@ import type {
 } from "@maestro/core";
 import type { FoldLine } from "../ui/fold-list";
 import type { ReportGroup } from "../ui/report";
+import { toolDisplayName } from "./tool-presentation";
 import {
-  consentRowName,
-  outcomeDetail,
   outcomeHeading,
+  outcomeProblem,
+  outcomeRowName,
+  UNLANDED_LABELS,
   type UnlandedState,
   UPDATE_INCOMPLETE,
 } from "./update-target-copy";
@@ -29,12 +28,22 @@ export type UpdateRow = {
   state: ReportSkillState;
 };
 
+type ReadBack =
+  | { kind: "skills"; rows: readonly UpdateRow[] }
+  | { kind: "folders"; report: WriteReport };
+
 /** What the dialog shows once an update ran. */
 export type UpdateRunView =
-  | { kind: "skills"; rows: readonly UpdateRow[] }
-  | { kind: "folders"; report: WriteReport }
+  | ReadBack
   // Global, where nothing read the folders back.
   | { kind: "unknown" };
+
+type SkillReading<State extends ReportSkillState = ReportSkillState> = {
+  name: string;
+  place: string | null;
+  state: State;
+  stillAt: string | null;
+};
 
 export const updateRows = (report: WriteReport): UpdateRow[] =>
   report.places.flatMap((place) =>
@@ -45,69 +54,75 @@ export const updateRows = (report: WriteReport): UpdateRow[] =>
     })),
   );
 
-export function updateOutcomeReport(input: {
-  rows: readonly UpdateRow[];
+export function updateOutcomeReport({
+  outcome,
+  releases,
+  retry,
+}: {
+  outcome: ReadBack;
   releases: { from: string; to: string };
   /** Retry update is on screen, so a failure names it as the next step. */
   retry: boolean;
-}): { heading: string; groups: ReportGroup[] } {
-  const { releases, retry } = input;
-  const rows = foldAgreeingTools(input.rows);
-  const inState = <S extends UnlandedState>(...states: S[]) =>
-    rows.filter((row): row is UpdateRow & { state: S } =>
-      // Widened only to ask includes() about any state.
-      (states as ReportSkillState[]).includes(row.state),
-    );
-  const detailed = (row: UpdateRow & { state: UnlandedState }) => ({
-    name: consentRowName(row),
-    detail: outcomeDetail(row.state, releases, retry),
-  });
-
-  const failed = inState("not-updated", "missing", "not-removed").map(detailed);
-  const unknown = inState("not-confirmed").map(detailed);
-  return {
-    heading: outcomeHeading(
-      releases.to,
-      failed.length > 0
-        ? "failed"
-        : unknown.length > 0
-          ? "unconfirmed"
-          : "landed",
-    ),
-    groups: [
-      { tone: "failed", label: "Failed", landed: false, rows: failed },
-      { tone: "attention", label: "Attention", landed: false, rows: unknown },
-    ],
-  };
-}
-
-/** Global's Report frame: one `Written to` line per Global folder. */
-export function updateFoldersReport(input: {
-  report: WriteReport;
-  /** The update did not finish: Retry update is in the footer, and a deviating folder names it. */
-  retry: boolean;
-}): { heading: string; lines: FoldLine[] } {
-  const { report, retry } = input;
-  const release = report.release ?? "";
-  const folders = folderReports(report.places);
-  const states = folders.flatMap((folder) =>
-    folder.skills.map((skill) => skill.state),
+}): {
+  heading: string;
+  groups: ReportGroup[];
+  lines: FoldLine[] | null;
+  unlanded: ReadonlySet<string>;
+  stoppedHalfway: boolean;
+} {
+  const release =
+    outcome.kind === "folders"
+      ? (outcome.report.release ?? releases.to)
+      : releases.to;
+  const skills = foldAgreeingPlaces(
+    outcome.kind === "folders"
+      ? folderSkills(outcome.report)
+      : repositorySkills(outcome.rows, releases.from),
   );
-  const verdict = states.some(
-    (state) => state === "missing" || state === "not-updated",
-  )
-    ? "failed"
-    : states.includes("not-confirmed")
-      ? "unconfirmed"
-      : "landed";
+  const unlanded = skills.filter(isUnlanded);
+  const rows = unlanded.map((skill) => ({
+    name: outcomeRowName(skill.name, skill.place),
+    problem: outcomeProblem({
+      state: skill.state,
+      stillAt: skill.stillAt,
+      release,
+      retry,
+      count: unlanded.filter((other) => sameReading(other, skill)).length,
+    }),
+  }));
+  const failed = rows.filter((row) => row.problem.tone === "failed");
+  const unconfirmed = rows.filter((row) => row.problem.tone === "attention");
+  const names = new Set(unlanded.map((skill) => skill.name));
+  const verdict =
+    failed.length > 0
+      ? "failed"
+      : unconfirmed.length > 0
+        ? "unconfirmed"
+        : "landed";
   return {
-    // Every folder can read at the release while the record still disagrees.
+    // Every skill can read at the release while the record still disagrees.
     heading:
       retry && verdict === "landed"
         ? UPDATE_INCOMPLETE
         : outcomeHeading(release, verdict),
-    lines: folderLines(folders, (folder) =>
-      updatedToLine(folder, { release, retry }),
+    groups: [
+      { tone: "failed", label: "Failed", landed: false, rows: failed },
+      {
+        tone: "attention",
+        label: "Attention",
+        landed: false,
+        rows: unconfirmed,
+      },
+    ],
+    lines:
+      outcome.kind === "folders"
+        ? folderLines(folderReports(outcome.report.places), (folder) =>
+            updatedToLine(folder, { release, retry }),
+          )
+        : null,
+    unlanded: names,
+    stoppedHalfway: skills.some(
+      (skill) => !isUnlanded(skill) && names.has(skill.name),
     ),
   };
 }
@@ -117,18 +132,45 @@ export const unconfirmedLines = (
   folders: readonly GlobalFolderRef[],
 ): FoldLine[] => folderLines(folders, () => unconfirmedLine);
 
-function foldAgreeingTools(rows: readonly UpdateRow[]): UpdateRow[] {
-  const byName = new Map<string, UpdateRow[]>();
-  for (const row of rows) {
-    byName.set(row.name, [...(byName.get(row.name) ?? []), row]);
+const repositorySkills = (
+  rows: readonly UpdateRow[],
+  stillAt: string,
+): SkillReading[] =>
+  rows.map(({ name, tool, state }) => ({
+    name,
+    place: tool === null ? null : toolDisplayName(tool),
+    state,
+    stillAt,
+  }));
+
+const folderSkills = (report: WriteReport): SkillReading[] =>
+  folderReports(report.places).flatMap((folder) =>
+    folder.skills.map((skill) => ({
+      name: skill.name,
+      place: folder.path,
+      state: skill.state,
+      stillAt: skill.state === "not-updated" ? skill.stillAt : null,
+    })),
+  );
+
+const isUnlanded = (
+  skill: SkillReading,
+): skill is SkillReading<UnlandedState> =>
+  Object.hasOwn(UNLANDED_LABELS, skill.state);
+
+const sameReading = (one: SkillReading, other: SkillReading): boolean =>
+  one.state === other.state && one.stillAt === other.stillAt;
+
+function foldAgreeingPlaces(skills: readonly SkillReading[]): SkillReading[] {
+  const byName = new Map<string, SkillReading[]>();
+  for (const skill of skills) {
+    byName.set(skill.name, [...(byName.get(skill.name) ?? []), skill]);
   }
   return [...byName.values()].flatMap((group) => {
-    const first = group[0];
-    if (first === undefined) {
-      return [];
-    }
-    return group.every((row) => row.state === first.state)
-      ? [{ ...first, tool: null }]
+    const [first] = group;
+    if (first === undefined) return [];
+    return group.every((skill) => sameReading(skill, first))
+      ? [{ ...first, place: null }]
       : group;
   });
 }
