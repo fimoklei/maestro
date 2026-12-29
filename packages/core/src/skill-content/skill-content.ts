@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { textToLf } from "../filesystem/line-endings";
 import { segmentsOf } from "../filesystem/path-form";
 
 const OPERATING_SYSTEM_FILE_PATTERNS = [
@@ -29,22 +31,48 @@ export const isSkillContent = (path: string): boolean =>
 
 const builtByTheRule: unique symbol = Symbol("SkillTree");
 
-export type SkillTree = {
+type SkillContent<T> = {
   readonly [builtByTheRule]: true;
-  readonly files: ReadonlyMap<string, string>;
+  readonly files: ReadonlyMap<string, T>;
 };
 
-export function skillTree(
+export type SkillTree = SkillContent<string>;
+
+export type FileContent = { readonly exact: string; readonly inLf: string };
+
+export type SkillFiles = SkillContent<FileContent>;
+
+export const skillTree = (
   entries: Iterable<readonly [path: string, hash: string]>,
-): SkillTree {
-  const files = new Map<string, string>();
-  for (const [path, hash] of entries) {
+): SkillTree => skillContent(entries);
+
+export const skillFiles = (
+  entries: Iterable<readonly [path: string, content: FileContent]>,
+): SkillFiles => skillContent(entries);
+
+function skillContent<T>(
+  entries: Iterable<readonly [path: string, value: T]>,
+): SkillContent<T> {
+  const files = new Map<string, T>();
+  for (const [path, value] of entries) {
     if (isSkillContent(path)) {
-      files.set(path, hash);
+      files.set(path, value);
     }
   }
   return { [builtByTheRule]: true, files };
 }
+
+export function fileContent(bytes: Buffer): FileContent {
+  const exact = hashOf(bytes);
+  const inLf = textToLf(bytes);
+  return { exact, inLf: inLf.equals(bytes) ? exact : hashOf(inLf) };
+}
+
+const hashOf = (bytes: Buffer): string =>
+  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+
+export const exactTree = (copy: SkillFiles): SkillTree =>
+  skillTree([...copy.files].map(([path, { exact }]) => [path, exact]));
 
 export function compareSkillTrees(
   one: SkillTree,
@@ -61,39 +89,27 @@ export function compareSkillTrees(
   return "same";
 }
 
-export function filesEqualOnlyInLf(
-  copy: SkillTree,
-  held: SkillTree,
-  heldInLf: SkillTree,
-): ReadonlyMap<string, string> | null {
-  if (copy.files.size !== held.files.size) {
-    return null;
+export const storedAs = (stored: SkillTree, copy: SkillFiles): boolean =>
+  stored.files.size === copy.files.size &&
+  [...copy.files].every(([path, { exact, inLf }]) => {
+    const hash = stored.files.get(path);
+    return hash === exact || hash === inLf;
+  });
+
+export async function equalsWorkingSkill(
+  copy: SkillFiles,
+  working: SkillFiles,
+  readStored: () => Promise<SkillTree | null>,
+): Promise<boolean> {
+  if (compareSkillTrees(exactTree(copy), exactTree(working)) === "same") {
+    return true;
   }
-  const onlyInLf = new Map<string, string>();
-  for (const [path, hash] of copy.files) {
-    if (held.files.get(path) === hash) {
-      continue;
-    }
-    if (heldInLf.files.get(path) !== hash) {
-      return null;
-    }
-    onlyInLf.set(path, hash);
-  }
-  return onlyInLf;
+  const stored = await readStored().catch(() => null);
+  return stored !== null && storedAs(stored, copy);
 }
 
-export const sameApartFromCrlf = (
-  held: SkillTree,
-  copy: SkillTree,
-  copyInLf: SkillTree,
-): boolean => filesEqualOnlyInLf(held, copy, copyInLf) !== null;
-
-export const containsFiles = (
-  tree: SkillTree,
-  files: ReadonlyMap<string, string>,
-): boolean => [...files].every(([path, hash]) => tree.files.get(path) === hash);
-
-export const fileCount = (tree: SkillTree): number => tree.files.size;
+export const fileCount = (content: SkillTree | SkillFiles): number =>
+  content.files.size;
 
 export const operatingSystemGitignore = (): string =>
   `${OPERATING_SYSTEM_FILE_PATTERNS.join("\n")}\n`;

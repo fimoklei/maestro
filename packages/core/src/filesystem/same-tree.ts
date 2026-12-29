@@ -1,8 +1,14 @@
-import { createHash } from "node:crypto";
 import type { FileSystemPort, RawDirEntry } from "../registry/file-system";
-import { isSkillContent } from "../skill-content/skill-content";
+import {
+  compareSkillTrees,
+  exactTree,
+  type FileContent,
+  fileContent,
+  isSkillContent,
+  type SkillFiles,
+  skillFiles,
+} from "../skill-content/skill-content";
 import { type CopyTreeFsPort, readBytes } from "./copy-tree-fs";
-import { bytesToLf } from "./line-endings";
 import { join } from "./path-form";
 
 export type SameTreeFs = Pick<FileSystemPort, "listRawEntries"> &
@@ -16,23 +22,44 @@ export async function sameTree(
   right: string,
   exclude: ReadonlySet<string> = NOTHING,
 ): Promise<boolean> {
-  return (await filesOnlyHeldInLf(fs, left, right, exclude))?.size === 0;
+  const pair = await readTwinTrees(fs, left, right, exclude);
+  return (
+    pair !== null &&
+    compareSkillTrees(exactTree(pair.left), exactTree(pair.right)) === "same"
+  );
 }
 
-export async function filesOnlyHeldInLf(
+export async function readTwinTrees(
   fs: SameTreeFs,
-  copy: string,
-  held: string,
+  left: string,
+  right: string,
   exclude: ReadonlySet<string> = NOTHING,
-): Promise<ReadonlyMap<string, string> | null> {
+): Promise<{ left: SkillFiles; right: SkillFiles } | null> {
+  const twins = await twinFiles(fs, left, right, exclude);
+  return twins === null
+    ? null
+    : {
+        left: skillFiles(twins.map((twin) => [twin.path, twin.left])),
+        right: skillFiles(twins.map((twin) => [twin.path, twin.right])),
+      };
+}
+
+type TwinFile = { path: string; left: FileContent; right: FileContent };
+
+async function twinFiles(
+  fs: SameTreeFs,
+  left: string,
+  right: string,
+  exclude: ReadonlySet<string>,
+): Promise<TwinFile[] | null> {
   const [here, there] = await Promise.all([
-    listing(fs, copy, exclude),
-    listing(fs, held, exclude),
+    listing(fs, left, exclude),
+    listing(fs, right, exclude),
   ]);
   if (here === null || there === null || here.length !== there.length) {
     return null;
   }
-  const onlyInLf = new Map<string, string>();
+  const twins: TwinFile[] = [];
   for (const [index, entry] of here.entries()) {
     const twin = there[index];
     if (
@@ -44,44 +71,28 @@ export async function filesOnlyHeldInLf(
     ) {
       return null;
     }
-    const [inCopy, inHeld] = [join(copy, entry.name), join(held, entry.name)];
+    const [inLeft, inRight] = [join(left, entry.name), join(right, entry.name)];
     if (entry.isDirectory) {
-      const below = await filesOnlyHeldInLf(fs, inCopy, inHeld);
+      const below = await twinFiles(fs, inLeft, inRight, NOTHING);
       if (below === null) {
         return null;
       }
-      for (const [path, hash] of below) {
-        onlyInLf.set(join(entry.name, path), hash);
-      }
+      twins.push(
+        ...below.map((file) => ({
+          ...file,
+          path: join(entry.name, file.path),
+        })),
+      );
       continue;
     }
-    const contents = await contentsOf(fs, inCopy, inHeld);
+    const contents = await contentsOf(fs, inLeft, inRight);
     if (contents === null) {
       return null;
     }
-    const match = matchContent(contents.copy, contents.held);
-    if (match === "differs") {
-      return null;
-    }
-    if (match === "only-in-lf") {
-      onlyInLf.set(entry.name, hashContent(contents.copy));
-    }
+    twins.push({ path: entry.name, ...contents });
   }
-  return onlyInLf;
+  return twins;
 }
-
-export function matchContent(
-  copy: Buffer,
-  held: Buffer,
-): "same" | "only-in-lf" | "differs" {
-  if (copy.equals(held)) {
-    return "same";
-  }
-  return copy.equals(bytesToLf(held)) ? "only-in-lf" : "differs";
-}
-
-export const hashContent = (content: string | Buffer): string =>
-  `sha256:${createHash("sha256").update(content).digest("hex")}`;
 
 async function listing(
   fs: SameTreeFs,
@@ -100,12 +111,12 @@ async function listing(
 
 async function contentsOf(
   fs: SameTreeFs,
-  copy: string,
-  held: string,
-): Promise<{ copy: Buffer; held: Buffer } | null> {
+  left: string,
+  right: string,
+): Promise<Pick<TwinFile, "left" | "right"> | null> {
   const [here, there] = await Promise.all([
-    fs.describe(copy),
-    fs.describe(held),
+    fs.describe(left),
+    fs.describe(right),
   ]);
   if (
     here === null ||
@@ -117,8 +128,10 @@ async function contentsOf(
     return null;
   }
   const [bytes, twin] = await Promise.all([
-    readBytes(fs, copy),
-    readBytes(fs, held),
+    readBytes(fs, left),
+    readBytes(fs, right),
   ]);
-  return bytes === null || twin === null ? null : { copy: bytes, held: twin };
+  return bytes === null || twin === null
+    ? null
+    : { left: fileContent(bytes), right: fileContent(twin) };
 }

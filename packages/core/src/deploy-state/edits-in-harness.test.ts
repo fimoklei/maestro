@@ -11,7 +11,7 @@ import {
 } from "../deploy/fixture-harness.fake";
 import { DEFAULT_GLOBAL_LAYOUT } from "../deploy/global-layout.fake";
 import { InMemoryCopyTree } from "../filesystem/copy-tree-fs.fake";
-import { DeployedContentAdapter, skillTree } from "../index";
+import { DeployedContentAdapter, type SkillTree, skillTree } from "../index";
 import {
   DeployStateReader,
   GlobalDeployStateReader,
@@ -35,6 +35,7 @@ function globalWith(options: {
   agents?: string;
   harness?: string | null;
   tags?: readonly string[];
+  readStored?: () => Promise<SkillTree | null>;
 }) {
   const tree = new InMemoryCopyTree();
   tree.write(LOCKFILE, BOTH_AT_V1_THEN_CLAUDE_AT_V2);
@@ -84,9 +85,19 @@ function globalWith(options: {
             ? skillTree([["SKILL.md", sha(options.harness)]])
             : releasedTree(tag, name),
       },
-      workingHarness: workingHarnessAt(
-        options.harness === null ? undefined : HARNESS,
-      ),
+      workingHarness: {
+        ...workingHarnessAt(options.harness === null ? undefined : HARNESS),
+        ...(options.readStored === undefined
+          ? {}
+          : {
+              git: {
+                readWorkingSkillTrees: async () => [
+                  { name: "code-review", treeHash: "stored" },
+                ],
+                readSkillTreeFiles: options.readStored,
+              },
+            }),
+      },
     }),
     releaseTags: async () => tags,
   });
@@ -140,6 +151,25 @@ describe("Edits in your clone on Global", () => {
       ["~/.claude/skills", undefined],
       ["~/.agents/skills", "local-edits"],
     ]);
+  });
+
+  it("asks git once for a skill two folders hold in other line endings", async () => {
+    let reads = 0;
+    const { reader } = globalWith({
+      claude: "imported edit\r\n",
+      agents: "imported edit\r\n",
+      harness: EDIT,
+      readStored: async () => {
+        reads += 1;
+        return skillTree([["SKILL.md", sha(EDIT)]]);
+      },
+    });
+
+    expect(await folderCopies(reader)).toStrictEqual([
+      ["~/.claude/skills", "edits-in-harness"],
+      ["~/.agents/skills", "edits-in-harness"],
+    ]);
+    expect(reads).toBe(1);
   });
 
   it("raises no copy reading once a release holds the imported work", async () => {
