@@ -1,6 +1,6 @@
 ---
 name: design-principles
-description: "Decide like Maestro's operator. Call this first, before any other tool, when a task in Maestro needs a design, architecture or trade-off decision, and again when one comes up halfway: choosing between approaches, adding an abstraction, dependency, flag or check, picking the cause to fix, or judging whether to go on or ask the operator. Skip for small mechanical edits (rename, typo)."
+description: "Decide like Maestro's operator. Call this first, before any other tool, when a task in Maestro needs a design, architecture or trade-off decision, and again when one comes up halfway: choosing between approaches, adding an abstraction, dependency, flag or check, picking the cause to fix, judging whether to go on or ask the operator, or when work conflicts with a principle or a repeated exception questions one. Skip for small mechanical edits (rename, typo)."
 ---
 
 # Design principles
@@ -24,15 +24,18 @@ owner it names, the owner wins: follow the owner and tell the operator.
 Reject a change that breaks one of these.
 
 - **APM does the work.** Reject code that installs, syncs or pins by itself
-  (ADR-0001).
+  (ADR-0001; accepted departures: ADR-0019).
 - **No work disappears unasked.** Reject a write that removes anything the
-  operator was not shown first (for Remove: ADR-0020).
+  operator was not shown first (Deploy and Update: ADR-0006; Remove: ADR-0020).
 - **Unknown stays unknown.** Reject a screen that says `Up to date` when the
-  check gave no answer (`.claude/rules/design.md` → Status).
+  check gave no answer (ADR-0005; `.claude/rules/design.md` → Status).
 - **No secrets in code or logs.** Reject a token, key or password in either
-  (`.claude/rules/security.md`).
+  (`.claude/rules/security.md`; ADR-0018 for apm output).
 - **Local only, for now.** Reject a cloud server or remote access (ADR-0002).
   This one may change, only through a new ADR the operator approves.
+
+The named owner holds an invariant's rationale, its scope and when to revisit it.
+Where the owner does not say when to revisit, say so in a review; never invent it.
 
 ## 3. Anti-patterns
 
@@ -56,9 +59,30 @@ Reject a change that breaks one of these.
   deleting something you did not create, weakening a test or security check, or
   building outside the spec.
 
-## 5. Calibration
+## 5. Principle evolution and calibration
 
-- On every review, ask: "Did a missing principle cause this edit?" Propose one
-  sharp rule, and add it after the operator's yes.
+Principles are durable, evidence-informed decisions with an explicit scope and
+rationale. An existing principle does not automatically block a new idea: question
+whether it still holds. **Until the operator decides, it stays in force.**
+
+**Run a principle review** ([PRINCIPLE-REVIEW.md](PRINCIPLE-REVIEW.md)) when:
+
+- A recurring decision lacks guidance.
+- Two existing principles conflict.
+- Empirical evidence challenges an assumption underlying a principle.
+- A new product direction challenges an existing constraint.
+- The operator repeatedly overrides a principle, or the same exception occurs
+  repeatedly.
+- A principle produces undesirable outcomes.
+
+The review ends in one recommendation to the operator. Never modify a governing
+principle on your own, and never silently override one while its replacement is
+pending.
+
+**Calibration**
+
+- On every review of a change, ask: "Did a missing principle cause this edit?"
+  Propose one sharp rule, and add it after the operator's yes.
 - Propose to prune an anti-pattern that no `Principle:` line on the issues named
-  for **30 days**. Invariants stay.
+  for **30 days**. Silence never prunes an invariant; only a principle review
+  changes one.

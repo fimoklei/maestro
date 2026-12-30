@@ -114,7 +114,10 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 ## 3. Use the three standing skills
 
-- **`/design-principles`** decides each choice inside a step.
+- **`/design-principles`** decides each choice inside a step. When the work meets a
+  trigger of its principle review, hold the work that depends on that principle,
+  run the review, and bring the recommendation to the operator. After the
+  decision, judge again only what depended on it, then resume.
 - **`/empirical-research`** tests an idea before the spec, and an assumption that
   meets its trigger. Its skip list holds for both. Adopt and Adapt continue,
   Reject stops with the reason, Escalate asks the operator its one question.
@@ -126,9 +129,9 @@ stop, or at the start for a separate issue. No screen change: no question.
   A bug or ticket with settled behaviour skips this stop.
 - **Design:** which UI steps run, asked together with the direction, then the
   design itself until it is approved.
-- **Reserved confirmations:** an approval that was invalidated, or a confirmation
-  in a followed skill that is not delegated. Ask it together with the next stop
-  when it can wait.
+- **Reserved confirmations:** an approval that was invalidated, a proposed change to
+  a principle, or a confirmation in a followed skill that is not delegated. Ask it
+  together with the next stop when it can wait.
 - **Irreversible actions:** as `/design-principles` lists them.
 - **Merge:** once, with one numbered list of all choices, changed texts, proof and
   improvements.
