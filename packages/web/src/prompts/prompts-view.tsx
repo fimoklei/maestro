@@ -52,6 +52,7 @@ import {
 import { type Reading, readFreshness, useFreshnessLine } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
+import { answering } from "../ui/notice";
 import { named, phrase } from "../ui/phrase";
 import { searchRows, shownRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
@@ -73,6 +74,7 @@ import {
   NO_FILTER_MATCH,
   NO_RELEASED_PROMPTS,
   NO_SEARCH_MATCH,
+  NOT_COPIED,
   PROMPTS_FACT,
   promptsFactValue,
   SEARCH_LABEL,
@@ -186,11 +188,13 @@ export function PromptsView({
       name: phrase`${named(prompt.name)}`,
       rows: [],
     }),
-    // The refusal is the pane's notice.
-    failure: () => null,
+    failure: () =>
+      copying.variables === undefined
+        ? null
+        : { level: "error" as const, ...NOT_COPIED[copying.variables.part] },
   });
   // The last copy the browser refused; its prompt's pane says so.
-  const copyRefused = copying.isError ? (copying.variables ?? null) : null;
+  const copyRefusedOn = copying.variables?.prompt.name;
   const [opened, setOpened] = useState<OpenedPrompt | null>(null);
   const editing = useEditPromptOpening(setOpened);
   // A read that found nothing opens no dialog; the row's pane says why.
@@ -199,11 +203,14 @@ export function PromptsView({
   const readNotice = (name: string) =>
     readRefusal === null || readRefusal.name !== name
       ? null
-      : promptReadNotice(readRefusal.error, {
-          name,
-          origin: harness?.origin ?? null,
-          localDeletion: localDeletions.has(name),
-        });
+      : answering(
+          promptReadNotice(readRefusal.error, {
+            name,
+            origin: harness?.origin ?? null,
+            localDeletion: localDeletions.has(name),
+          }),
+          readRefusal.error,
+        );
   const copy = (prompt: InventoryPrompt, part: PromptPart) =>
     copyWrite.run({ prompt, part }, { opensOnRefusal: prompt.name });
   const run: Record<RowAction, (prompt: InventoryPrompt) => void> = {
@@ -422,7 +429,7 @@ export function PromptsView({
               waiting={waiting.get(row.name) ?? null}
               latestRelease={harness?.latestRelease}
               copyRefused={
-                copyRefused?.prompt.name === row.name ? copyRefused.part : null
+                copyRefusedOn === row.name ? copyWrite.failure : null
               }
               readRefusal={readNotice(row.name)}
               onCopy={(part) => copy(row, part)}

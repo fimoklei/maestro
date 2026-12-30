@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { Icon } from "./icon";
@@ -33,6 +33,7 @@ export type NoticeCopy = {
   /** Why this happened, or the alternative recovery; never a second problem. */
   detail?: Copy;
   wholeRun?: string;
+  answer?: object;
 };
 
 export type Problem = NoticeCopy & {
@@ -51,6 +52,22 @@ export type NoticeContent = NoticeBase & {
   level: NoticeLevel;
   action?: NoticeAction;
 };
+
+const shownAnswers = new WeakSet<object>();
+
+const EARLIER_ANSWER = {};
+shownAnswers.add(EARLIER_ANSWER);
+
+export const answering = <T extends NoticeCopy | null>(
+  notice: T,
+  answer: unknown,
+): T =>
+  notice !== null && typeof answer === "object" && answer !== null
+    ? { ...notice, answer }
+    : notice;
+
+export const answeredEarlier = <T extends NoticeCopy>(notice: T): T =>
+  answering(notice, EARLIER_ANSWER);
 
 const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
   failed: "error",
@@ -121,14 +138,25 @@ const glyphs: Record<NoticeLevel, string | null> = {
   error: STATUS_TOKENS.failed.glyph,
 };
 
-function useNoticeIn(label: string | null, answers: boolean): boolean {
+function useNoticeIn(
+  label: string | null,
+  answers: boolean,
+  answer: object | undefined,
+): boolean {
   const [standing, setStanding] = useState<string | null>(null);
   const [cue, setCue] = useState<number | null>(null);
+  const [moving, setMoving] = useState(false);
   if (label !== standing) {
     setStanding(label);
-    if (label !== null && answers) setCue((cue ?? 0) + 1);
+    const seen = answer !== undefined && shownAnswers.has(answer);
+    const moves = label !== null && answers && !seen;
+    setMoving(moves);
+    if (moves) setCue((cue ?? 0) + 1);
   }
-  return useMotionCue("notice-in", cue) && answers;
+  useEffect(() => {
+    if (answers && answer !== undefined) shownAnswers.add(answer);
+  }, [answers, answer]);
+  return useMotionCue("notice-in", cue) && moving && answers;
 }
 
 export function Notice({
@@ -142,6 +170,7 @@ export function Notice({
   const entering = useNoticeIn(
     notice?.label ?? null,
     refusal && ANSWERS[trigger],
+    notice?.answer,
   );
   if (notice === null) {
     // The region outlives its content: one that appears together with its own

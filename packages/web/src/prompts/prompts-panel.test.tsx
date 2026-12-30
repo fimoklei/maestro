@@ -14,6 +14,7 @@ import {
   rowNamed,
   searchMarks,
   sentence,
+  watchNoticeIn,
 } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { PromptsPanel } from "./prompts-panel";
@@ -376,6 +377,43 @@ describe("PromptsPanel — Copy prompt", () => {
         "The browser blocked the clipboard. Highlight the prompt text. Then copy it yourself.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("moves a refused copy in on the press, stands still when its pane reopens, and moves again on a new press", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async () => {
+      throw new Error("denied");
+    });
+    stubApi([PR_REVIEW]);
+    renderPanel();
+    const copyFromMenu = async () => {
+      await user.click(
+        await screen.findByRole("button", { name: "Actions for pr-review" }),
+      );
+      await user.click(screen.getByRole("menuitem", { name: "Copy prompt" }));
+    };
+    const closePane = async () => {
+      const pane = screen.getByRole("complementary");
+      await user.click(
+        screen.getByRole("button", { name: "Close pr-review detail" }),
+      );
+      await waitFor(() => expect(pane).not.toBeInTheDocument());
+    };
+
+    const { movedIn } = watchNoticeIn();
+    await copyFromMenu();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(1);
+    await closePane();
+
+    await user.click(screen.getByRole("gridcell", { name: "pr-review" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(0);
+    await closePane();
+
+    await copyFromMenu();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(1);
   });
 });
 

@@ -10,6 +10,7 @@ import {
   SET_CATEGORY,
 } from "../ui/control-labels";
 import { PromptDetailPane } from "./prompt-detail-pane";
+import { NOT_COPIED } from "./prompts-copy";
 
 const meta = {
   title: "Prompts/PromptDetailPane",
@@ -83,13 +84,15 @@ export const NameNotValid: Story = {
   },
 };
 
-export const CopyRefused: Story = { args: { copyRefused: "text" } };
+export const CopyRefused: Story = {
+  args: { copyRefused: { level: "error", ...NOT_COPIED.text } },
+};
 
 // Copy example sits behind the foot's ⋯; only the example's refusal shows.
 export const ExampleCopyRefused: Story = {
   args: {
     ...WithExample.args,
-    copyRefused: "example",
+    copyRefused: { level: "error", ...NOT_COPIED.example },
     footItems: [
       { label: COPY_PROMPT, onSelect: () => {} },
       { label: COPY_EXAMPLE, onSelect: () => {} },

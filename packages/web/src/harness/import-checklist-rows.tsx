@@ -1,4 +1,3 @@
-import { CATEGORY_NOT_ADDED } from "../categories/categories-copy";
 import { RowCategoryControl } from "../categories/row-category-control";
 import { AnchoredFloat } from "../ui/anchored-float";
 import type { GroupedListGroup } from "../ui/grouped-list";
@@ -39,8 +38,8 @@ export function importChecklistRows<Refusal>(
           <ImportRowCategoryMenu category={category} />
         </AnchoredFloat>
       ),
-      ...(!category.open && category.addFailed
-        ? { problem: { tone: "failed" as const, ...CATEGORY_NOT_ADDED } }
+      ...(!category.open && category.addRefusal !== null
+        ? { problem: { tone: "failed" as const, ...category.addRefusal } }
         : {}),
     };
   });

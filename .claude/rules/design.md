@@ -221,6 +221,8 @@ Pick the form from this table. Add no other form, and no banner.
     motion on a screen. A failed read passes the screen's `readTrigger`. In a
     dialog, the bar and the inline Notices of a Report move in, and so does one
     under a listed row; one in a group of items that can't run stays still.
+    A refusal that can mount again without a new press carries its error
+    through `answering` (`useWriteAction` does so), so it moves in once.
   - connect-land: the connect gate reaching its connected state, once, for
     found, joined and scaffolded: the success notice rises 8px, and the path,
     the categories checkbox and the continue button rise 4px as one block. The

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CategoryMenu, type MenuClosedBy } from "../ui/category-menu";
 import type { NoticeContent } from "../ui/notice";
-import { CATEGORY_NOT_ADDED } from "./categories-copy";
 import { useCategories } from "./use-categories";
 import type { HeldCategoryAdd } from "./use-held-category-add";
 
@@ -48,7 +47,7 @@ export function CategoryPicker({
       current={current}
       exclude={exclude}
       initialQuery={initialQuery}
-      failure={add.failed ? { level: "error", ...CATEGORY_NOT_ADDED } : failure}
+      failure={add.refusal ? { level: "error", ...add.refusal } : failure}
       onPick={onPick}
       onAdd={(typed) => {
         void add.run(typed).then((added) => {

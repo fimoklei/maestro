@@ -299,7 +299,7 @@
   "packages/web/src/prompts/prompts-panel.test.tsx": 5,
   "packages/web/src/prompts/prompts-panel.tsx": 8,
   "packages/web/src/prompts/prompts-set-category.test.tsx": 3,
-  "packages/web/src/prompts/prompts-view.tsx": 32,
+  "packages/web/src/prompts/prompts-view.tsx": 31,
   "packages/web/src/reason-contract.test.ts": 6,
   "packages/web/src/registry/register-repository-dialog.stories.tsx": 2,
   "packages/web/src/registry/register-repository-dialog.tsx": 5,

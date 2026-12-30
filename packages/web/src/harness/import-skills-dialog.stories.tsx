@@ -1,6 +1,7 @@
 import type { SkillFolderScan } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  CATEGORY_NOT_ADDED,
   CATEGORY_NOT_SET,
   categoryNotSetAfterImport,
 } from "../categories/categories-copy";
@@ -52,7 +53,7 @@ type Refusal = NonNullable<SkillFolderScan["folders"][number]["refusal"]>;
 const IDLE_ADD = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 
@@ -77,7 +78,9 @@ const listed = (
           value: row.fileCategory,
           suggested: null,
           open: false,
-          addFailed: categoryRefused.includes(row.key),
+          addRefusal: categoryRefused.includes(row.key)
+            ? CATEGORY_NOT_ADDED
+            : null,
           add: IDLE_ADD,
           toggleMenu: () => {},
           pick: () => {},

@@ -85,7 +85,11 @@ and `ease-in` for every exit.
 
    `reread` is its own value because a failed read is announced politely
    whoever asked for it. A notice that already stands when the operator
-   presses stays still; another heading in its place moves in. The Report
+   presses stays still; another heading in its place moves in. An
+   answer moves in once: a remembered refusal that mounts again, as in a
+   reopened detail pane, stays still but is announced as before. The notice
+   carries the error or result it answers, and `Notice` remembers which it has
+   shown, so the same words after a new press move in again. The Report
    still does not move (ADR-0040 point 4): only the notices in it do.
 8. **connect-land is the eleventh named motion.** When the connect gate
    reaches its connected state, for found, joined and scaffolded, two parts

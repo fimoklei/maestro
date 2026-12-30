@@ -10,7 +10,7 @@ import { DetailPane, type PaneNotice } from "../ui/detail-pane";
 import type { FootItem } from "../ui/foot-actions";
 import type { NoticeContent } from "../ui/notice";
 import { PromptText } from "./prompt-text";
-import { NOT_COPIED, nameNotValidNotice, PATH_FACT } from "./prompts-copy";
+import { nameNotValidNotice, PATH_FACT } from "./prompts-copy";
 
 // Facts, the description, the findings, then the text to copy. Copy prompt
 // leads the ⋮ order, so it is the pane's primary.
@@ -35,7 +35,7 @@ export function PromptDetailPane({
   /** The Harness's latest release: null where none exists, undefined until read. */
   latestRelease: string | null | undefined;
   /** The part the browser refused on this prompt's last copy; null for none. */
-  copyRefused: PromptPart | null;
+  copyRefused: NoticeContent | null;
   /** Why the last Edit prompt of this prompt opened no dialog. */
   readRefusal: NoticeContent | null;
   onCopy: (part: PromptPart) => void;
@@ -61,12 +61,7 @@ export function PromptDetailPane({
           } satisfies PaneNotice,
         ]),
     ...(copyRefused !== null
-      ? [
-          {
-            content: { level: "error", ...NOT_COPIED[copyRefused] },
-            trigger: "user-action",
-          } satisfies PaneNotice,
-        ]
+      ? [{ content: copyRefused, trigger: "user-action" } satisfies PaneNotice]
       : []),
     ...(readRefusal === null
       ? []
