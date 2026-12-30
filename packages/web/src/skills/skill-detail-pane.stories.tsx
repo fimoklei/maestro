@@ -60,7 +60,7 @@ const meta = {
     },
     category: "Planning",
     footMenu: null,
-    selectionActive: false,
+    barHoldsPrimary: false,
     listHeadingRef: null,
     targetItems: (deployment) => [
       ...(deployment.updatable

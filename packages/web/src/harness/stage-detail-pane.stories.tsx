@@ -38,7 +38,7 @@ const meta = {
       origin: "github.com/acme/harness",
     },
     failure: null,
-    selectionActive: false,
+    barHoldsPrimary: false,
     position: { index: 1, count: 16 },
     onPage: () => {},
     onClose: () => {},
@@ -58,7 +58,7 @@ type Story = StoryObj<typeof meta>;
 
 export const UpdateProposal: Story = {};
 
-export const RowsSelected: Story = { args: { selectionActive: true } };
+export const RowsSelected: Story = { args: { barHoldsPrimary: true } };
 
 // A teammate's newer change stands on the default branch.
 export const ConcurrentChange: Story = {

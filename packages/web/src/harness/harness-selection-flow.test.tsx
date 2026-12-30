@@ -1,10 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
   expectTooltipCause,
   focusByKeyboard,
   openFootMenu,
+  stubResizeObserver,
 } from "../test-utils";
 import {
   harnessGrid,
@@ -139,6 +140,24 @@ describe("selecting rows under Pending proposal", () => {
     await userEvent.click(box("code-review"));
 
     expect(footPrimary()).toHaveClass("bg-gray-12");
+  });
+
+  it("keeps the pane's primary on a narrow panel, where the pane covers the selection bar", async () => {
+    const reportWidth = stubResizeObserver();
+    await openMixed();
+    await userEvent.click(await screen.findByText("tdd", { selector: "td *" }));
+    await userEvent.click(box("code-review"));
+    const pane = await screen.findByRole("complementary", {
+      name: "tdd detail",
+    });
+    const footPrimary = () =>
+      within(pane).queryByRole("button", { name: "Update proposal" });
+
+    act(() => reportWidth(44 * 16));
+    expect(footPrimary()).toHaveClass("bg-gray-12");
+
+    act(() => reportWidth(45 * 16));
+    expect(footPrimary()).toBeNull();
   });
 
   it("keeps the pane's next step behind its ⋯ while rows are selected", async () => {

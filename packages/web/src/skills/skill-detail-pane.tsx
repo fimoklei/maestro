@@ -45,7 +45,7 @@ export function SkillDetailPane({
   footItems,
   footMenu,
   category,
-  selectionActive,
+  barHoldsPrimary,
   listHeadingRef,
   position,
   onPage,
@@ -69,8 +69,7 @@ export function SkillDetailPane({
   footMenu: ReactNode;
   /** The skill's category, null for none; undefined while the categories are unread. */
   category: string | null | undefined;
-  /** A bulk selection is active: its bar holds the screen's one primary. */
-  selectionActive: boolean;
+  barHoldsPrimary: boolean;
   /** Where the owner sends focus once a removed target row is gone. */
   listHeadingRef: Ref<HTMLHeadingElement>;
   position?: { index: number; count: number } | null;
@@ -134,7 +133,7 @@ export function SkillDetailPane({
       clampParagraph
       foot={footItems}
       footMenu={footMenu}
-      leadsWithNextStep={!selectionActive && !deletionWaits(waiting)}
+      leadsWithNextStep={!barHoldsPrimary && !deletionWaits(waiting)}
       subList={
         <section>
           <SubListHeading

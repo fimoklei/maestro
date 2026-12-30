@@ -42,7 +42,8 @@ element that passes it, or the fix you made.
 - Give a column, badge, glyph and word one meaning on every screen.
 - Show at most one primary button in band 1 and one in the work area below it
   (table, selection bar and detail pane together). While the selection bar
-  shows a primary, the detail pane has none.
+  shows a primary beside the detail pane, the pane has none. On a narrow panel
+  the pane covers the bar and keeps its own.
 - Use colour only for status. Use blue only for focus, selection and links.
   Keep the primary action neutral (gray 12).
 - Put at most one coloured mark in a row. Two exceptions: the row-settle glow,
