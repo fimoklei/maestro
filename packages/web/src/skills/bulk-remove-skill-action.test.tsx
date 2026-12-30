@@ -1,5 +1,6 @@
 import type {
   BulkRemoveReport,
+  RemoveCheck,
   RemovePreflightError,
   WriteReport,
 } from "@maestro/core";
@@ -56,7 +57,12 @@ const answerFor = (target: DeployTarget) => ({
 // The clean answer for the target every override leaves alone.
 const preflightAnswer = answerFor(GLOBAL.target);
 
-const emptyReport = { name: "tdd", removed: [], refused: [], failed: [] };
+const emptyReport = {
+  name: "tdd",
+  removed: [],
+  refused: [],
+  failed: [],
+} satisfies BulkRemoveReport;
 
 const ACME_API: BulkRemoveCandidate = {
   target: { kind: "repo", repoPath: "/dev/acme-api" },
@@ -74,7 +80,7 @@ const LEGACY: BulkRemoveCandidate = {
 // A copy with nothing recorded to check it against.
 const costly = {
   check: { scope: "repo", warning: "cannot-verify-local-edits" },
-};
+} satisfies { check: RemoveCheck };
 
 const never = () => new Promise<Response>(() => {});
 

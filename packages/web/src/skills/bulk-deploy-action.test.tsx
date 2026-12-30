@@ -1,6 +1,7 @@
 import type {
   BulkDeployReport,
   DeployedPrimitive,
+  DeploySkillError,
   SkippedEntry,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -502,9 +503,9 @@ describe("BulkDeployAction", () => {
     });
     const reads = fetch;
     const refusal = {
-      error: "hand-made-skill-folder" as const,
+      error: "hand-made-skill-folder",
       handMade: ["/Users/dev/.claude/skills/review"],
-    };
+    } satisfies { error: DeploySkillError; handMade: string[] };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
