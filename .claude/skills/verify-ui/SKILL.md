@@ -75,7 +75,13 @@ and zoom the change touches, and each state you could not reach.
 ## Drive the browser
 
 Repeat the session through a function, never a variable:
-`ab(){ agent-browser --session maestro-<worktree folder> "$@"; }`.
+`ab(){ MSYS_NO_PATHCONV=1 agent-browser --session maestro-<worktree folder> "$@"; }`.
+The prefix stops Git Bash from rewriting a `/` in an `eval` into a Windows
+path; give file paths as `C:/…`.
+
+Before the first press on a screen, wait until its rows stand:
+`ready(){ ab wait --fn "document.querySelector('main [aria-busy=true]')===null && document.querySelector('[aria-label=\"$1\"]')!==null"; }`.
+Chain the steps with `&&`, so a step that finds nothing stops the run.
 
 | To | Run |
 | --- | --- |
@@ -85,6 +91,8 @@ Repeat the session through a function, never a variable:
 | Measure alignment | `pnpm cockpit:boxes "<selector>" ["<selector>" …]`: one call prints, per selector, every match's box and whether their left edges line up, on the page the session has open (smoke or Storybook) |
 | Paste a file into a field | `pnpm cockpit:paste "<selector>" <file>`; it prints the field's value |
 | Check a write's done sentence | `pnpm cockpit:announcements start` before the press and `pnpm cockpit:announcements` after it: each change of the status region, with its time |
+| Tick a row and open its bulk dialog | `ready "Select code-review" && ab find label "Select code-review" click && ab find role button click --name "Deploy skills" && ab wait '[role=dialog]'`; on the Harness screen the label ends in the type, `Select test-plan skill` |
+| Pick a dialog's target | `ab find role combobox click --name "Target" && ab wait '[role=option]' && ab find role option click --name "Global" && ab wait --text "Writes to"` |
 | Find a screen's path | `packages/web/src/shell/screens.tsx` |
 | Sort a column | The button inside its `th`; a click on the header cell itself sorts nothing: `ab eval '[...document.querySelectorAll("th")].find((e) => e.textContent.trim() === "<header>").querySelector("button").click()'` |
 | Scroll a region (a table, a dialog, the detail pane) | Only once its content outgrows it: `ab eval` reads its `scrollHeight` above its `clientHeight`; at 200% zoom pick the tallest dialog. Scroll with the wheel over the region, `ab mouse move <x> <y>` then `ab mouse wheel <px>` (`ab scroll` moves the window only), read `scrollTop` back, then screenshot for the new pixel positions. |
