@@ -5,6 +5,7 @@ import { runProcess } from "../process/run-process";
 import {
   type CommittedManifest,
   committedManifest,
+  lastKnownGitHubManifest,
 } from "./committed-manifest";
 import { resolveDefaultBranch, setRemoteDefaultBranch } from "./default-branch";
 import { isRepositoryRoot } from "./repository-root";
@@ -23,6 +24,8 @@ export interface HarnessScaffoldGitPort {
   hasCommits(root: string): Promise<boolean>;
 
   committedManifest(root: string): Promise<CommittedManifest>;
+
+  lastKnownGitHubManifest(root: string): Promise<CommittedManifest>;
 
   commit(
     root: string,
@@ -59,6 +62,10 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
 
   committedManifest(root: string): Promise<CommittedManifest> {
     return committedManifest(root, "HEAD");
+  }
+
+  lastKnownGitHubManifest(root: string): Promise<CommittedManifest> {
+    return lastKnownGitHubManifest(root);
   }
 
   async commit(

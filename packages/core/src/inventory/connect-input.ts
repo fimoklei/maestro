@@ -14,6 +14,11 @@ const scpLike = /^[^/\s@]+@[^/\s:]+:/;
 const plainOwner = /^[a-z\d][a-z\d_-]*$/i;
 const plainRepository = /^(?!\.+$)[a-z\d._-]+$/i;
 
+const reservedOnWindows = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+
+const isFolderNameOn = (platform: NodeJS.Platform, name: string): boolean =>
+  platform !== "win32" || !(name.endsWith(".") || reservedOnWindows.test(name));
+
 const looksRemote = (input: string): boolean =>
   input.includes("://") || scpLike.test(input);
 
@@ -26,7 +31,10 @@ const carriesCredentials = (url: string): boolean => {
   }
 };
 
-export const classifyConnectInput = (input: string): ConnectInputRoute => {
+export const classifyConnectInput = (
+  input: string,
+  platform: NodeJS.Platform,
+): ConnectInputRoute => {
   const trimmed = input.trim();
   if (!looksRemote(trimmed)) {
     return { ok: true, kind: "path" };
@@ -40,7 +48,9 @@ export const classifyConnectInput = (input: string): ConnectInputRoute => {
     trimmed.includes("\\") ||
     !plainOwner.test(owner) ||
     !plainRepository.test(repository) ||
-    repository.toLowerCase() === ".git"
+    repository.toLowerCase() === ".git" ||
+    !isFolderNameOn(platform, owner) ||
+    !isFolderNameOn(platform, repository)
   ) {
     return { ok: false, error: "not-a-github-url" };
   }

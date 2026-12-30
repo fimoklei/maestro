@@ -507,6 +507,39 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
         expect(await read(remote, "rev-parse", `${DEFAULT_BRANCH}^`)).toBe(tip);
       });
 
+      it("offers a set-up that never reached GitHub again and pushes the commit that is there", async () => {
+        await setUpWithoutPush();
+        const setUp = await read(clone, "rev-parse", "HEAD");
+
+        const app = makeApp();
+        const res = await post(app, "/api/harness/scaffold", {
+          path: await offerFor(app),
+        });
+
+        expect(await res.json()).toMatchObject({
+          outcome: "scaffolded",
+          inventoryPath: clone,
+        });
+        expect(await read(remote, "rev-parse", DEFAULT_BRANCH)).toBe(setUp);
+        expect(await read(remote, "rev-list", "--count", DEFAULT_BRANCH)).toBe(
+          "2",
+        );
+        expect(await connect(makeApp())).toMatchObject(found());
+      });
+
+      it("refuses an unpushed set-up once GitHub has a Harness of its own", async () => {
+        await setUpWithoutPush();
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+
+        await expectRefusedUnchanged();
+      });
+
+      it("connects an unpushed set-up by its folder without an offer", async () => {
+        await setUpWithoutPush();
+
+        expect(await connect(makeApp(), clone)).toMatchObject(found());
+      });
+
       it("connects the Harness that has landed since", async () => {
         await writeFile(join(clone, "draft.md"), "mine\n", "utf8");
         await colleagueContinues({ "apm.yml": "dependencies: []\n" });
@@ -604,6 +637,26 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
         path: "apm.yml",
       });
       expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe("mine\n");
+    });
+
+    it("names an uncommitted apm.yml that blocks the set-up after a colleague pushed other files", async () => {
+      await offerFor(makeApp());
+      await writeFile(join(clone, "apm.yml"), "mine\n", "utf8");
+      await colleaguePushes({ "README.md": "theirs\n" });
+
+      const app = makeApp();
+      const res = await post(app, "/api/harness/scaffold", {
+        path: await offerFor(app),
+      });
+
+      expect(await res.json()).toEqual({
+        error: "path-occupied",
+        path: "apm.yml",
+      });
+      expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe("mine\n");
+      expect(await read(remote, "rev-list", "--count", DEFAULT_BRANCH)).toBe(
+        "1",
+      );
     });
 
     it("answers a connect by folder from the clone alone", async () => {

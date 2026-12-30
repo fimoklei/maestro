@@ -62,6 +62,7 @@ import {
   resolveMaestroHome,
 } from "./home-directory";
 import type { CloneRepositoryPort } from "./inventory/clone-repository";
+import type { CommittedManifest } from "./inventory/committed-manifest";
 import { ConnectInventory } from "./inventory/connect-inventory";
 import type { HarnessScaffoldGitPort } from "./inventory/harness-scaffold-git";
 import type { HeadProbe } from "./inventory/head-commit";
@@ -102,6 +103,7 @@ export type UseCasePorts = {
     ) => InventoryGitPort;
     clone: CloneRepositoryPort;
     updateClone: (path: string) => Promise<CloneUpdate>;
+    lastKnownGitHubManifest: (path: string) => Promise<CommittedManifest>;
     scaffold: HarnessScaffoldGitPort;
     originUrl: (path: string) => Promise<string | null>;
     defaultBranch: (path: string) => Promise<string | null>;
@@ -346,6 +348,7 @@ export function composeUseCases(ports: UseCasePorts) {
     maestroHome: () => resolveMaestroHome(env, platform),
     clone: git.clone,
     updateClone: git.updateClone,
+    lastKnownGitHubManifest: git.lastKnownGitHubManifest,
   });
 
   const importSkill = new ImportSkill({

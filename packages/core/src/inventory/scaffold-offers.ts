@@ -1,4 +1,4 @@
-export type ScaffoldOffer = { emptyOnGitHub: boolean };
+export type ScaffoldOffer = "github-unread" | "no-commits" | "no-harness";
 
 export class ScaffoldOffers {
   private readonly offered = new Map<string, ScaffoldOffer>();
@@ -7,11 +7,7 @@ export class ScaffoldOffers {
     this.offered.set(canonicalPath, offer);
   }
 
-  holds(canonicalPath: string): boolean {
-    return this.offered.has(canonicalPath);
-  }
-
-  isEmptyOnGitHub(canonicalPath: string): boolean {
-    return this.offered.get(canonicalPath)?.emptyOnGitHub ?? false;
+  standing(canonicalPath: string): ScaffoldOffer | null {
+    return this.offered.get(canonicalPath) ?? null;
   }
 }

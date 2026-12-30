@@ -1,7 +1,7 @@
 // The GitHub URL is redirected to a local bare repo with `url.<path>.insteadOf`
 // through git's env config channel, so the journey stays offline.
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -179,6 +179,18 @@ describe("joining a Harness by its GitHub url", () => {
         primitiveCount: 0,
       });
       expect(await readFile(join(clone, "MARKER"), "utf8")).toBe("mine\n");
+    });
+
+    it("connects an existing clone of a Harness without reaching GitHub", async () => {
+      await postConnect(makeApp(), { path: GITHUB_URL });
+      await rename(remote, join(base, "unreachable.git"));
+
+      const res = await postConnect(makeApp(), { path: GITHUB_URL });
+
+      expect(await res.json()).toMatchObject({
+        outcome: "found",
+        inventoryPath: location,
+      });
     });
 
     it("refuses a destination occupied by something else and leaves it alone", async () => {

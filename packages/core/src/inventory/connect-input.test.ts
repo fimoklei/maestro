@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { classifyConnectInput } from "./connect-input";
+import { classifyConnectInput as classifyOn } from "./connect-input";
+
+const classifyConnectInput = (input: string) => classifyOn(input, "linux");
 
 describe("classifyConnectInput", () => {
   it("routes an https GitHub url to the clone route, named by its repository", () => {
@@ -130,6 +132,36 @@ describe("classifyConnectInput", () => {
       owner,
       repository,
     });
+  });
+
+  describe.each([
+    "https://github.com/acme/harness.",
+    "https://github.com/acme/con",
+    "https://github.com/acme/NUL.git",
+    "https://github.com/acme/aux.harness",
+    "git@github.com:acme/com1",
+    "git@github.com:acme/LPT9.git",
+    "https://github.com/prn/harness",
+  ])("%s, a name Windows keeps for itself", (url) => {
+    it("is refused on Windows", () => {
+      expect(classifyOn(url, "win32")).toEqual({
+        ok: false,
+        error: "not-a-github-url",
+      });
+    });
+
+    it.each(["darwin", "linux"] as const)("is accepted on %s", (platform) => {
+      expect(classifyOn(url, platform)).toMatchObject({ ok: true, url });
+    });
+  });
+
+  it.each([
+    "https://github.com/acme/console",
+    "https://github.com/acme/com10",
+    "https://github.com/acme/harness.con",
+    "https://github.com/acme/.github",
+  ])("accepts %s on Windows", (url) => {
+    expect(classifyOn(url, "win32")).toMatchObject({ ok: true, url });
   });
 
   it("classifies a long run of repeated '!@' in linear time", () => {

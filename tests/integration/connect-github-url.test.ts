@@ -78,6 +78,7 @@ describe("connecting a Harness by its GitHub URL", () => {
           originUrl: async () => origin,
           defaultBranch: async () => defaultBranch,
           updateClone,
+          lastKnownGitHubManifest: async () => "present",
           isRepositoryRoot: async () => true,
           probeHead: async () => head,
         },

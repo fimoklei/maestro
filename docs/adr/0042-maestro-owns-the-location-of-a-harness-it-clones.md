@@ -25,6 +25,8 @@ choose a folder.
    every casing of one URL reaches one clone.
 2. **The address may not leave that folder.** An owner or repository that is not
    a plain GitHub name, or a URL with a backslash, is refused before git runs.
+   So is, on Windows only, a name Windows cannot use for a folder: one that ends
+   in a dot, or a device name such as `con`.
    A link at the location, or at a folder above it inside Maestro's folder, is
    refused and never followed.
 3. **A finished clone of the same repository is used again**, also when the
@@ -45,7 +47,8 @@ choose a folder.
    and connect that folder, anywhere on the computer.
 7. **The full path is shown** once connected, and in Settings.
 8. **GitHub is read before a set-up offer.** When the clone at the location has
-   no Harness, or no default branch, connecting by URL reads the repository
+   no Harness, no default branch, or a Harness that the clone's last known state
+   of GitHub's default branch lacks, connecting by URL reads the repository
    first. Maestro fast-forwards the clone, on the branch it is on, and connects
    the Harness GitHub has. Without one it offers the set-up, and a set-up commit
    that never reached GitHub is pushed as it is. A clone that cannot

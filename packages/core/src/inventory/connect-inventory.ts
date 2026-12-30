@@ -5,6 +5,7 @@ import type { FileSystemPort } from "../registry/file-system";
 import { type RepoPathError, validateRepoPath } from "../registry/repo-path";
 import type { CloneFailure } from "./classify-clone-failure";
 import type { CloneRepositoryPort } from "./clone-repository";
+import type { CommittedManifest } from "./committed-manifest";
 import {
   type ConnectInputError,
   classifyConnectInput,
@@ -72,6 +73,9 @@ export class ConnectInventory {
   private readonly maestroHome: () => string;
   private readonly cloneRepository: CloneRepositoryPort;
   private readonly updateClone: (path: string) => Promise<CloneUpdate>;
+  private readonly lastKnownGitHubManifest: (
+    path: string,
+  ) => Promise<CommittedManifest>;
   private readonly offers: ScaffoldOffers;
   private readonly cloning = new Set<string>();
 
@@ -86,6 +90,7 @@ export class ConnectInventory {
     maestroHome: () => string;
     clone: CloneRepositoryPort;
     updateClone: (path: string) => Promise<CloneUpdate>;
+    lastKnownGitHubManifest: (path: string) => Promise<CommittedManifest>;
     offers: ScaffoldOffers;
   }) {
     this.fs = deps.fs;
@@ -98,6 +103,7 @@ export class ConnectInventory {
     this.maestroHome = deps.maestroHome;
     this.cloneRepository = deps.clone;
     this.updateClone = deps.updateClone;
+    this.lastKnownGitHubManifest = deps.lastKnownGitHubManifest;
     this.offers = deps.offers;
   }
 
@@ -105,7 +111,7 @@ export class ConnectInventory {
     input: string,
     options: { localOnly?: boolean } = {},
   ): Promise<ConnectInventoryResult> {
-    const route = classifyConnectInput(input);
+    const route = classifyConnectInput(input, this.platform);
     if (options.localOnly && !(route.ok && route.kind === "path")) {
       return { ok: false, error: "not-a-folder-path" };
     }
@@ -213,7 +219,11 @@ export class ConnectInventory {
     destination: string,
   ): Promise<ConnectInventoryResult> {
     const local = await this.readFolder(destination);
-    if (local.kind !== "scaffoldable" && local.kind !== "no-default-branch") {
+    if (
+      local.kind === "refused" ||
+      (local.kind === "harness" &&
+        (await this.lastKnownGitHubManifest(local.path)) !== "absent")
+    ) {
       return this.connectReading(local, "found");
     }
 
@@ -221,9 +231,9 @@ export class ConnectInventory {
     const update = await this.updateClone(path);
     switch (update) {
       case "no-commits":
-        return this.offerScaffold(path, { emptyOnGitHub: true });
+        return this.offerScaffold(path, "no-commits");
       case "no-harness":
-        return this.offerScaffold(path, { emptyOnGitHub: false });
+        return this.offerScaffold(path, "no-harness");
       case "harness": {
         const updated = await this.readFolder(path);
         return updated.kind === "harness"
@@ -279,7 +289,7 @@ export class ConnectInventory {
       case "no-default-branch":
         return { ok: false, error: "no-default-branch" };
       case "scaffoldable":
-        return this.offerScaffold(reading.path, { emptyOnGitHub: false });
+        return this.offerScaffold(reading.path, "github-unread");
       case "harness":
         await this.store.update((config) => ({
           config: { ...config, inventoryPath: reading.path },

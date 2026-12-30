@@ -79,6 +79,7 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
           currentBranch: async () => "main",
           hasCommits: async () => false,
           committedManifest: async () => "absent",
+          lastKnownGitHubManifest: async () => "absent",
           commit: async (root, paths) => {
             scaffolded.push({ root, paths });
             return "committed";
@@ -137,6 +138,19 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
     });
     expect(cloned).toEqual([LOCATION]);
     expect((await connected()).inventoryPath).toBe(LOCATION);
+  });
+
+  it("clones a repository named like a Windows device only where that name works", async () => {
+    const { cloned, connect } = world();
+
+    const { body } = await connect("https://github.com/acme/con");
+
+    if (platform === "win32") {
+      expect(body).toEqual({ error: "not-a-github-url" });
+      expect(cloned).toEqual([]);
+    } else {
+      expect(cloned).toEqual([`${home}/.maestro/harnesses/acme/con`]);
+    }
   });
 
   it("connects the clone that is already there", async () => {

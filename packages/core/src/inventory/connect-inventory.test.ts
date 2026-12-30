@@ -44,6 +44,7 @@ function makeConnect(
     offers,
     clone,
     updateClone: unreadGitHub,
+    lastKnownGitHubManifest: unreadGitHub,
   });
 }
 
@@ -118,7 +119,7 @@ describe("ConnectInventory", () => {
       new FakeClone(),
       offers,
     ).connect("/Users/me/empty");
-    expect(offers.holds("/Users/me/empty")).toBe(true);
+    expect(offers.standing("/Users/me/empty")).toBe("github-unread");
 
     const refused = new InMemoryFileSystem({
       directories: { "/Users/me/plain": "/Users/me/plain" },
@@ -126,7 +127,7 @@ describe("ConnectInventory", () => {
     await makeConnect(refused, null, "main", new FakeClone(), offers).connect(
       "/Users/me/plain",
     );
-    expect(offers.holds("/Users/me/plain")).toBe(false);
+    expect(offers.standing("/Users/me/plain")).toBeNull();
   });
 
   it("rejects the retired root skills/ shape, which is no longer a fallback", async () => {
@@ -185,6 +186,7 @@ describe("ConnectInventory", () => {
       maestroHome: () => MAESTRO_HOME,
       clone: new FakeClone(),
       updateClone: unreadGitHub,
+      lastKnownGitHubManifest: unreadGitHub,
       offers: new ScaffoldOffers(),
     });
 
