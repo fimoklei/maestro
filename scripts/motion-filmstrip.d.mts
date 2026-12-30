@@ -15,6 +15,7 @@ export function parseArgs(argv: string[]): {
   reduced: boolean;
   video: boolean;
 };
+export const captureScript: string;
 export const readScript: string;
 export function seekScript(fraction: number): string;
 export function summaryLines(readings: Reading[]): string[];

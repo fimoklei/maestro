@@ -53,6 +53,51 @@ describe("typed response ratchet", () => {
     ],
     ["a named fixture", "jsonResponse(RELEASED);", 0],
     ["an array", "jsonResponse([]);", 0],
+    [
+      "a variable that holds a literal",
+      "const body = { repos: [] };\njsonResponse(body);",
+      1,
+    ],
+    [
+      "a variable typed with satisfies",
+      "const body = { repos: [] } satisfies Registry;\njsonResponse(body);",
+      0,
+    ],
+    [
+      "a variable with a type annotation",
+      "const body: Registry = { repos: [] };\njsonResponse(body);",
+      0,
+    ],
+    [
+      "a variable frozen with as const",
+      "const body = { repos: [] } as const;\njsonResponse(body);",
+      1,
+    ],
+    [
+      "the nearest variable of that name",
+      "const body = { a: 1 };\nconst stub = () => {\n  const body = { a: 1 } satisfies A;\n  return jsonResponse(body);\n};",
+      0,
+    ],
+    [
+      "a column of a test table",
+      'it.each([\n  { failure: { error: "a" }, status: 422 },\n  { failure: { error: "b" }, status: 409 },\n])("x", async ({ failure, status }) => {\n  stub(() => jsonResponse(failure, status));\n});',
+      1,
+    ],
+    [
+      "a renamed column of a test table",
+      'it.each([{ failure: { error: "a" } }])("x", ({ failure: body }) => {\n  jsonResponse(body);\n});',
+      1,
+    ],
+    [
+      "a typed column of a test table",
+      'it.each([{ failure: { error: "a" } satisfies Refusal }])("x", ({ failure }) => {\n  jsonResponse(failure);\n});',
+      0,
+    ],
+    [
+      "a column of a typed test table",
+      'it.each([{ failure: { error: "a" } }] satisfies Row[])("x", ({ failure }) => {\n  jsonResponse(failure);\n});',
+      0,
+    ],
   ])("counts the untyped responses in %s", (_kind, call, expected) => {
     expect(untypedResponses(FILE, call)).toBe(expected);
   });

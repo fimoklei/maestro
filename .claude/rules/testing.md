@@ -30,8 +30,9 @@ paths:
   Anything that drives APM or reads real lockfiles lands here.
 - Git (`tests/git/`): the test creates a real repository. CI runs this lane; run
   a matching file by name after a change to code that runs git. After adding a git
-  test file or making one much slower or faster, write its seconds from a
-  `test-windows-git` job log in `tests/git/file-times.json`.
+  test file or making one much slower or faster, run `pnpm git-test-times <run>`
+  with the number of the pull request's green CI run: it writes the measured
+  seconds to `tests/git/file-times.json`.
 - Storybook stories are documentation, not coverage.
 
 ## Running tests

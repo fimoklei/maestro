@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,10 +64,14 @@ export function parseArgs(argv) {
 
 const ANIMATIONS = `[...new Set([...(window.__filmstrip ?? []), ...document.getAnimations()])]`;
 
-const captureScript = `(() => {
+export const captureScript = `(() => {
   const seen = new Set(document.getAnimations());
   const held = new Set();
   window.__filmstrip = held;
+  const isMotionHeld = () => [...held].some((animation) => animation.animationName !== undefined);
+  const schedule = window.setTimeout.bind(window);
+  window.setTimeout = (run, delay, ...given) =>
+    schedule(() => { if (!isMotionHeld()) run(...given); }, delay);
   const hold = () => {
     for (const animation of document.getAnimations()) {
       if (seen.has(animation)) continue;
@@ -207,6 +212,13 @@ function main(argv) {
       } catch (error) {
         fail(error.message);
       }
+      if (
+        options.video &&
+        spawnSync("ffmpeg", ["-version"]).error !== undefined
+      )
+        fail(
+          "--video needs ffmpeg, and it is not on the PATH: install it (Windows: `winget install Gyan.FFmpeg`, macOS: `brew install ffmpeg`), then open a new shell",
+        );
       filmstrip(browse, options);
     },
   );

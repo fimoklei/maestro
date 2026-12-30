@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  captureScript,
   parseArgs,
   readScript,
   seekScript,
@@ -121,6 +122,53 @@ describe("parseArgs", () => {
     [["--url", "http://x", "--steps", "[]", "--out", "o", "--wat"], /--wat/],
   ])("refuses %j", (argv, message) => {
     expect(() => parseArgs(argv)).toThrow(message);
+  });
+});
+
+describe("captureScript", () => {
+  function capture(started: FakeAnimation[]) {
+    const timers: (() => void)[] = [];
+    const window = {
+      setTimeout: (run: () => void) => timers.push(run),
+    } as {
+      setTimeout: (run: (word: string) => void, ...rest: unknown[]) => number;
+    };
+    let nextFrame = () => {};
+    const running: FakeAnimation[] = [];
+    const document = {
+      getAnimations: () => running,
+      addEventListener: () => {},
+    };
+    new Function(
+      "window",
+      "document",
+      "requestAnimationFrame",
+      captureScript.replace(/^/, "return "),
+    )(window, document, (tick: () => void) => {
+      nextFrame = tick;
+    });
+    const said: string[] = [];
+    window.setTimeout((word) => said.push(word), 240, "ended");
+    running.push(...started);
+    nextFrame();
+    for (const run of timers) run();
+    return said;
+  }
+
+  it("keeps the page from ending a motion that is held for its frames", () => {
+    const motion = animation();
+
+    expect(capture([motion])).toEqual([]);
+    expect(motion.playState).toBe("paused");
+  });
+
+  it("lets the page's timers run while no motion or only a transition is held", () => {
+    expect(capture([])).toEqual(["ended"]);
+    expect(
+      capture([
+        animation({ animationName: undefined, transitionProperty: "color" }),
+      ]),
+    ).toEqual(["ended"]);
   });
 });
 
