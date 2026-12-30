@@ -37,6 +37,7 @@ export type RetryOperation = {
   isRetrying: (target: DeployTarget) => boolean;
   /** The last retry's failure on this target, until the next retry starts. */
   failure: (target: DeployTarget) => DeployStateNotice | null;
+  error: (target: DeployTarget) => unknown;
   /** The last retry that completed on this target, until the next one starts. */
   landed: (target: DeployTarget) => RetryResponse | null;
   reset: () => void;
@@ -80,6 +81,7 @@ export function useRetryOperation(
     },
     isRetrying: (target) => mutation.isPending && isFor(target),
     failure: (target) => (isFor(target) ? write.failure : null),
+    error: (target) => (isFor(target) ? mutation.error : null),
     landed: (target) => (isFor(target) ? (mutation.data ?? null) : null),
     reset: mutation.reset,
   };

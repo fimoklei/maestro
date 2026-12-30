@@ -16,6 +16,7 @@ import {
   globalUpdateNotice,
   updateNotice,
   updatePreviewNotice,
+  updateStoppedByFolder,
 } from "./update-notice-copy";
 
 const UPDATE_PREVIEW = codes<UpdatePreviewError>({
@@ -58,7 +59,43 @@ const SURFACES: NoticeSurface[] = [
 
 describeNoticeSurfaces(SURFACES);
 
+const FOLDER_REFUSALS: readonly [string, HttpError][] = [
+  [
+    "linked tool folder",
+    new HttpError(409, "unused", "destination-symlinked", {
+      linked: { kind: "tool-folder", path: "~/.claude/skills" },
+    }),
+  ],
+  [
+    "linked skill folder",
+    new HttpError(409, "unused", "destination-symlinked", {
+      linked: { kind: "skill-folder", path: "~/.claude/skills/tdd" },
+    }),
+  ],
+  ["linked folder, no path", refusal("destination-symlinked")],
+  [
+    "one hand-made folder",
+    new HttpError(409, "unused", "hand-made-skill-folder", {
+      handMade: ["~/.claude/skills/tdd"],
+    }),
+  ],
+  [
+    "two hand-made folders",
+    new HttpError(409, "unused", "hand-made-skill-folder", {
+      handMade: ["~/.claude/skills/tdd", "~/.agents/skills/tdd"],
+    }),
+  ],
+  ["hand-made folder, no path", refusal("hand-made-skill-folder")],
+];
+
+const stoppedByFolder = FOLDER_REFUSALS.map(([label, error]): CopyExample => {
+  const notice = updateStoppedByFolder(error);
+  if (notice === null) throw new Error(`No folder stopped it: ${label}`);
+  return [`Update stopped, beside its report · ${label}`, notice];
+});
+
 const CATALOGUE: readonly CopyExample[] = [
+  ...stoppedByFolder,
   ...surfaceExamples(SURFACES),
   [
     "Global update · no known code",

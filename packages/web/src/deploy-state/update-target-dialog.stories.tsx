@@ -3,7 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpError } from "../api/http";
 import { retryNotice } from "./notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
-import { globalUpdateNotice, updatePreviewNotice } from "./update-notice-copy";
+import {
+  globalUpdateNotice,
+  updatePreviewNotice,
+  updateStoppedByFolder,
+} from "./update-notice-copy";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
 const row = (name: string) => ({
@@ -167,6 +171,7 @@ export const Outcome: Story = {
   args: {
     outcome: {
       kind: "skills",
+      cause: null,
       rows: [
         { name: "tdd", tool: null, state: "written" },
         { name: "jobs", tool: null, state: "written" },
@@ -181,6 +186,7 @@ export const IncompleteOutcome: Story = {
     incomplete: true,
     outcome: {
       kind: "skills",
+      cause: null,
       rows: [
         { name: "tdd", tool: null, state: "written" },
         { name: "jobs", tool: "claude", state: "written" },
@@ -201,6 +207,7 @@ export const OneCauseStoppedEverySkill: Story = {
     },
     outcome: {
       kind: "skills",
+      cause: null,
       rows: ["tdd", "jobs"].map((name) => ({
         name,
         tool: null,
@@ -210,10 +217,69 @@ export const OneCauseStoppedEverySkill: Story = {
   },
 };
 
+const linkedFolder = updateStoppedByFolder(
+  new HttpError(409, "unused", "destination-symlinked", {
+    linked: { kind: "skill-folder", path: "~/.claude/skills/tdd" },
+  }),
+);
+
+export const LinkedFolderStoppedTheUpdate: Story = {
+  args: {
+    ...OneCauseStoppedEverySkill.args,
+    outcome: {
+      kind: "skills",
+      cause: linkedFolder,
+      rows: ["tdd", "jobs"].map((name) => ({
+        name,
+        tool: null,
+        state: "not-updated" as const,
+      })),
+    },
+  },
+};
+
+export const LinkedFolderBesideARemoval: Story = {
+  args: {
+    incomplete: true,
+    outcome: {
+      kind: "skills",
+      cause: linkedFolder,
+      rows: [
+        { name: "tdd", tool: null, state: "not-updated" },
+        { name: "jobs", tool: null, state: "not-updated" },
+        { name: "review", tool: null, state: "removed" },
+      ],
+    },
+  },
+};
+
+export const RetryMetTheFolder: Story = {
+  args: {
+    ...LinkedFolderBesideARemoval.args,
+    outcome: {
+      kind: "skills",
+      cause: "in-failure",
+      rows: [
+        { name: "tdd", tool: null, state: "not-updated" },
+        { name: "jobs", tool: null, state: "not-updated" },
+        { name: "review", tool: null, state: "removed" },
+      ],
+    },
+    error: retryNotice(
+      new HttpError(409, "unused", "destination-symlinked", {
+        linked: { kind: "skill-folder", path: "~/.claude/skills/tdd" },
+      }),
+      { kind: "update", release: "v0.3.4" },
+      null,
+    ),
+  },
+};
+
 export const OutcomeNotConfirmed: Story = {
   args: {
     outcome: {
       kind: "skills",
+      cause: null,
       rows: [
         { name: "tdd", tool: null, state: "written" },
         { name: "jobs", tool: null, state: "not-confirmed" },
@@ -244,6 +310,7 @@ export const GlobalUpdated: Story = {
     folders: GLOBAL_FOLDERS,
     outcome: {
       kind: "folders",
+      cause: null,
       report: {
         release: "v0.3.4",
         places: [
@@ -272,6 +339,7 @@ export const GlobalOneFolderBehind: Story = {
     incomplete: true,
     outcome: {
       kind: "folders",
+      cause: null,
       report: {
         release: "v0.3.4",
         places: [
@@ -305,6 +373,7 @@ export const GlobalIncompleteAtTheRelease: Story = {
     incomplete: true,
     outcome: {
       kind: "folders",
+      cause: null,
       report: {
         release: "v0.3.4",
         places: GLOBAL_FOLDERS.map((folder) => ({
@@ -323,6 +392,7 @@ export const GlobalOneCauseStoppedEverySkill: Story = {
     folders: GLOBAL_FOLDERS,
     outcome: {
       kind: "folders",
+      cause: null,
       report: {
         release: "v0.3.4",
         places: GLOBAL_FOLDERS.map((folder) => ({

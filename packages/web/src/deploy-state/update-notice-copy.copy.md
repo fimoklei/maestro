@@ -1,5 +1,40 @@
 # deploy-state/update-notice-copy.ts
 
+## Update stopped, beside its report · linked tool folder
+
+- Heading: Linked tool folder
+- Body: Replace the link ~/.claude/skills with a real folder, then select Retry update.
+- Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
+
+## Update stopped, beside its report · linked skill folder
+
+- Heading: Linked skill folder
+- Body: Run rm ~/.claude/skills/tdd and then select Retry update.
+- Detail: Deleting the link doesn't delete the folder it points to.
+
+## Update stopped, beside its report · linked folder, no path
+
+- Heading: Linked folder
+- Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry update.
+
+## Update stopped, beside its report · one hand-made folder
+
+- Heading: Hand-made skill folder
+- Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry update.
+- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
+
+## Update stopped, beside its report · two hand-made folders
+
+- Heading: Hand-made skill folder
+- Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/tdd, then select Retry update.
+- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
+
+## Update stopped, beside its report · hand-made folder, no path
+
+- Heading: Hand-made skill folder
+- Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update.
+- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
+
 ## Update preview · repo-not-registered
 
 - Heading: Repository not registered

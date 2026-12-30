@@ -134,6 +134,19 @@ export async function handMadeMet(
   return handMadeIn(guard.admits(input, await guard.check(input)));
 }
 
+export async function linkedMet(
+  guard: Pick<LocalCopyGuard, "check" | "admits">,
+  input: LocalCopyScope & {
+    names: readonly string[];
+    tools?: readonly SupportedTool[];
+  },
+): Promise<{ linked?: LinkedDestination }> {
+  return await guard
+    .check(input)
+    .then((check) => linkedField(guard.admits(input, check)))
+    .catch(() => ({}));
+}
+
 export function copiesOf(
   check: LocalCopyCheck,
   names: readonly string[],

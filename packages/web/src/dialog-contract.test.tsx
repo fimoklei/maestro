@@ -1255,7 +1255,25 @@ const ON_DIALOG: Row[] = [
       render: () => updateDialog({ isLoading: true }),
     },
     loadFailed: () => updateDialog({ error: FAILED }),
-    notices: [],
+    notices: [
+      {
+        label: "Linked skill folder",
+        place: "report-top",
+        render: () =>
+          updateDialog({
+            preview: PREVIEW,
+            incomplete: true,
+            outcome: {
+              kind: "skills",
+              cause: {
+                label: "Linked skill folder",
+                message: "Remove the link.",
+              },
+              rows: [{ name: "tdd", tool: null, state: "written" }],
+            },
+          }),
+      },
+    ],
     failedRows: [
       {
         state: "Report on a repository",
@@ -1275,6 +1293,7 @@ const ON_DIALOG: Row[] = [
             },
             outcome: {
               kind: "skills",
+              cause: null,
               rows: [
                 { name: "tdd", tool: null, state: "missing" },
                 { name: "lint", tool: null, state: "written" },
@@ -2537,6 +2556,7 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
         preview: PREVIEW,
         outcome: {
           kind: "skills",
+          cause: null,
           rows: [{ name: "tdd", tool: null, state: "written" }],
         },
       }),

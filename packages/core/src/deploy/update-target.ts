@@ -22,6 +22,7 @@ import {
   type LocalCopyCheck,
   type LocalCopyGuard,
   linkedField,
+  linkedMet,
 } from "./local-copy-guard";
 import type { PlaceReader } from "./place-reading";
 import {
@@ -254,7 +255,6 @@ export class UpdateTarget {
       if (origin === null) {
         return { ok: false, error: "inventory-origin-unavailable" };
       }
-      const guarded = { write: "update", target: input.target } as const;
       const admitted = this.plan.decide(
         changeOf(scope),
         scope.copies,
@@ -312,26 +312,30 @@ export class UpdateTarget {
       if (applied.ok) {
         return { ok: true, release: scope.chosenRelease, report };
       }
+      const written = {
+        write: "update",
+        target: input.target,
+        names: scope.desired,
+        ...(scope.tools.length === 0 ? {} : { tools: scope.tools }),
+      } as const;
       if (applied.error === "hand-made-skill-folder") {
-        const handMade = await handMadeMet(this.deps.copyGuard, {
-          ...guarded,
-          names: scope.desired,
-          tools: scope.tools,
-        });
+        const handMade = await handMadeMet(this.deps.copyGuard, written);
         return handMade === undefined
           ? { ok: false, error: "update-failed", report }
           : { ok: false, error: applied.error, handMade, report };
       }
+      if (applied.error === "destination-symlinked") {
+        const met = await linkedMet(this.deps.copyGuard, written);
+        return { ok: false, error: applied.error, ...met, report };
+      }
       return {
         ok: false,
         error:
-          applied.error === "destination-symlinked"
-            ? applied.error
-            : applied.error === "apply-incomplete"
-              ? "update-incomplete"
-              : applied.error === "apply-timed-out"
-                ? "update-timed-out"
-                : "update-failed",
+          applied.error === "apply-incomplete"
+            ? "update-incomplete"
+            : applied.error === "apply-timed-out"
+              ? "update-timed-out"
+              : "update-failed",
         report,
       };
     } catch {

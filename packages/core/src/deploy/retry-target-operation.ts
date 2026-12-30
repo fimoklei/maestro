@@ -14,6 +14,7 @@ import {
   handMadeMet,
   LocalCopyGuard,
   linkedField,
+  linkedMet,
 } from "./local-copy-guard";
 import type { PlaceReader } from "./place-reading";
 import { SelectionWritePlan } from "./selection-write-plan";
@@ -238,6 +239,14 @@ export class RetryTargetOperation {
         return handMade === undefined
           ? { ok: false, error: "retry-failed" }
           : { ok: false, error: applied.error, handMade };
+      }
+      if (applied.error === "destination-symlinked") {
+        const met = await linkedMet(this.copyGuard, {
+          ...scope,
+          names: record.desired,
+          ...(tools === undefined ? {} : { tools }),
+        });
+        return { ok: false, error: applied.error, ...met };
       }
       return {
         ok: false,
