@@ -182,7 +182,6 @@ function FoldingGroup({
                 </span>
               ))}
               problem={null}
-              problemId={undefined}
               under={null}
               consent={[]}
               tone={group.tone}
@@ -311,8 +310,15 @@ function Group({
           )
         }
         trailing={trailing}
-        problem={row.problem ?? null}
-        problemId={problemId}
+        problem={
+          row.problem === undefined
+            ? null
+            : {
+                notice: row.problem,
+                trigger: refused ? "silent" : "silent-answer",
+                id: problemId,
+              }
+        }
         under={row.choice ?? null}
         consent={[]}
         tone={tone}

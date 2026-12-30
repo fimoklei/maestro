@@ -1,12 +1,17 @@
-import { Notice } from "../ui/notice";
+import { Notice, type ReadTrigger } from "../ui/notice";
 
 // Shown when the config query errors on a first-run surface, which would
 // otherwise wait on "Loading…" forever (#103).
-export function ConfigUnreachableNotice({ onRetry }: { onRetry: () => void }) {
+export function ConfigUnreachableNotice({
+  trigger,
+  onRetry,
+}: {
+  trigger: ReadTrigger;
+  onRetry: () => void;
+}) {
   return (
-    // The surface failed to load; nothing here followed a click (#465).
     <Notice
-      trigger="load"
+      trigger={trigger}
       notice={{
         level: "error",
         label: "Maestro server unreachable",

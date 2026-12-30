@@ -1,11 +1,13 @@
-export class ScaffoldOffers {
-  private readonly offered = new Set<string>();
+export type ScaffoldOffer = "github-unread" | "no-commits" | "no-harness";
 
-  offer(canonicalPath: string): void {
-    this.offered.add(canonicalPath);
+export class ScaffoldOffers {
+  private readonly offered = new Map<string, ScaffoldOffer>();
+
+  offer(canonicalPath: string, offer: ScaffoldOffer): void {
+    this.offered.set(canonicalPath, offer);
   }
 
-  holds(canonicalPath: string): boolean {
-    return this.offered.has(canonicalPath);
+  standing(canonicalPath: string): ScaffoldOffer | null {
+    return this.offered.get(canonicalPath) ?? null;
   }
 }

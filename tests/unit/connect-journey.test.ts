@@ -27,6 +27,7 @@ const HOMES = homesWith({
 describe.each(HOMES)("connecting a Harness with $system", (system) => {
   const { platform, env, home, native, typed } = system;
   const HARNESS = `${home}/harness`;
+  const LOCATION = `${home}/.maestro/harnesses/acme/harness`;
   const WORK = `${home}/Work`;
   const OUTSIDE = `${home}-too`;
 
@@ -77,6 +78,8 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
           defaultBranch: async () => "main",
           currentBranch: async () => "main",
           hasCommits: async () => false,
+          committedManifest: async () => "absent",
+          lastKnownGitHubManifest: async () => "absent",
           commit: async (root, paths) => {
             scaffolded.push({ root, paths });
             return "committed";
@@ -104,8 +107,8 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
       spelling,
       cloneAt,
       send,
-      connect: (path: string, parent?: string) =>
-        send("POST", "/api/inventory/connect", { path, parent }),
+      connect: (path: string) =>
+        send("POST", "/api/inventory/connect", { path }),
       connected: async () =>
         (await app.request("/api/inventory/config")).json() as Promise<{
           inventoryPath: string;
@@ -126,44 +129,63 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
     expect((await connected()).inventoryPath).toBe(HARNESS);
   });
 
-  it("clones a GitHub repository below the home folder and connects it", async () => {
+  it("clones a GitHub repository into Maestro's folder and connects it", async () => {
     const { cloned, connect, connected } = world();
 
     expect(await connect(GITHUB_URL)).toMatchObject({
       status: 200,
-      body: { outcome: "joined", inventoryPath: HARNESS },
+      body: { outcome: "joined", inventoryPath: LOCATION },
     });
-    expect(cloned).toEqual([HARNESS]);
-    expect((await connected()).inventoryPath).toBe(HARNESS);
+    expect(cloned).toEqual([LOCATION]);
+    expect((await connected()).inventoryPath).toBe(LOCATION);
+  });
+
+  it("clones a repository named like a Windows device only where that name works", async () => {
+    const { cloned, connect } = world();
+
+    const { body } = await connect("https://github.com/acme/con");
+
+    if (platform === "win32") {
+      expect(body).toEqual({ error: "not-a-github-url" });
+      expect(cloned).toEqual([]);
+    } else {
+      expect(cloned).toEqual([`${home}/.maestro/harnesses/acme/con`]);
+    }
   });
 
   it("connects the clone that is already there", async () => {
     const { disk, cloneAt, cloned, connect } = world();
-    cloneAt(HARNESS);
-    disk.write(`${HARNESS}/apm.yml`, "dependencies: []\n");
+    cloneAt(LOCATION);
+    disk.write(`${LOCATION}/apm.yml`, "dependencies: []\n");
 
     expect(await connect(GITHUB_URL)).toMatchObject({
       status: 200,
-      body: { outcome: "found", inventoryPath: HARNESS },
+      body: { outcome: "found", inventoryPath: LOCATION },
     });
     expect(cloned).toEqual([]);
   });
 
-  it.each(typed(WORK))("clones into the folder typed as %j", async (parent) => {
-    const { cloned, spelling, connect } = world();
-    spelling(WORK);
+  it("connects a folder outside the home folder", async () => {
+    const { disk, cloneAt, connect } = world();
+    cloneAt(OUTSIDE);
+    disk.write(`${OUTSIDE}/apm.yml`, "dependencies: []\n");
 
-    expect((await connect(GITHUB_URL, parent)).status).toBe(200);
-    expect(cloned).toEqual([`${WORK}/harness`]);
+    expect(await connect(native(OUTSIDE))).toMatchObject({
+      status: 200,
+      body: { outcome: "found", inventoryPath: OUTSIDE },
+    });
   });
 
-  it("refuses to clone outside the home folder", async () => {
-    const { cloned, connect } = world();
+  it("names the folder in the way of a clone and leaves it", async () => {
+    const { disk, cloned, connect } = world();
+    disk.write(`${LOCATION}/notes.txt`, "mine");
 
-    expect((await connect(GITHUB_URL, native(OUTSIDE))).body).toMatchObject({
-      error: "invalid-parent",
+    expect(await connect(GITHUB_URL)).toEqual({
+      status: 409,
+      body: { error: "destination-occupied", path: LOCATION },
     });
     expect(cloned).toEqual([]);
+    expect(disk.read(`${LOCATION}/notes.txt`)?.toString()).toBe("mine");
   });
 
   it("scaffolds an empty repository and connects it", async () => {
@@ -172,22 +194,22 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
 
     expect(await w.connect(GITHUB_URL)).toEqual({
       status: 422,
-      body: { error: "scaffoldable", path: HARNESS },
+      body: { error: "scaffoldable", path: LOCATION },
     });
     expect(
-      await w.send("POST", "/api/harness/scaffold", { path: HARNESS }),
+      await w.send("POST", "/api/harness/scaffold", { path: LOCATION }),
     ).toMatchObject({
       status: 200,
-      body: { outcome: "scaffolded", inventoryPath: HARNESS },
+      body: { outcome: "scaffolded", inventoryPath: LOCATION },
     });
 
     expect(w.scaffolded).toEqual([
-      { root: HARNESS, paths: expect.arrayContaining(["apm.yml"]) },
+      { root: LOCATION, paths: expect.arrayContaining(["apm.yml"]) },
     ]);
-    expect(w.disk.read(`${HARNESS}/apm.yml`)?.toString()).toContain(
+    expect(w.disk.read(`${LOCATION}/apm.yml`)?.toString()).toContain(
       "name: harness",
     );
-    expect((await w.connected()).inventoryPath).toBe(HARNESS);
+    expect((await w.connected()).inventoryPath).toBe(LOCATION);
   });
 
   it("neither offers nor scaffolds a subfolder of a repository", async () => {

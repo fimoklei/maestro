@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { answering, type NoticeCopy } from "../ui/notice";
+import { CATEGORY_NOT_ADDED } from "./categories-copy";
 import { useAddCategory } from "./use-categories";
 
 /** An add owned by the form, not the menu: its name lands even once the menu is gone. */
@@ -6,7 +8,7 @@ export type HeldCategoryAdd = {
   /** Adds the typed name: the name as stored once the form holds it, else null. */
   run: (typed: string) => Promise<string | null>;
   pending: boolean;
-  failed: boolean;
+  refusal: NoticeCopy | null;
   reset: () => void;
 };
 
@@ -28,7 +30,7 @@ export function useHeldCategoryAdd(
         () => null,
       ),
     pending: add.isPending,
-    failed: add.isError,
+    refusal: add.isError ? answering(CATEGORY_NOT_ADDED, add.error) : null,
     reset: add.reset,
   };
 }
@@ -47,8 +49,8 @@ export function useSubmitAfterAdd(add: HeldCategoryAdd, submit: () => void) {
   useEffect(() => {
     if (!queued || add.pending) return;
     setQueued(false);
-    if (!add.failed) latest.current();
-  }, [queued, add.pending, add.failed]);
+    if (add.refusal === null) latest.current();
+  }, [queued, add.pending, add.refusal]);
   return {
     /** A submit waits for the add: the action shows its spinner meanwhile. */
     waiting: queued,

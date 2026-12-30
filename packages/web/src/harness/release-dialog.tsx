@@ -137,7 +137,12 @@ export function ReleaseDialog({
       }
       below={
         plan === null ? null : (
-          <PlanBelow origin={origin} plan={plan} inFlight={inFlight} />
+          <PlanBelow
+            origin={origin}
+            plan={plan}
+            inFlight={inFlight}
+            publishAnswered={publishing || publishError !== null}
+          />
         )
       }
       onClose={onClose}
@@ -160,10 +165,12 @@ function PlanBelow({
   origin,
   plan,
   inFlight,
+  publishAnswered,
 }: {
   origin: string;
   plan: ReleasePlan;
   inFlight: readonly InFlightItem[];
+  publishAnswered: boolean;
 }) {
   const isShown = (item: InFlightItem) =>
     plan.delta.some((movement) => sameItem(item, movement));
@@ -196,7 +203,7 @@ function PlanBelow({
       </dl>
       {plan.blocked === "root-skill-file" ? (
         <Notice
-          trigger="load"
+          trigger={publishAnswered ? "reread" : "load"}
           notice={rootSkillFileNotice(plan.defaultBranch)}
         />
       ) : null}

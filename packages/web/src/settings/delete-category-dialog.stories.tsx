@@ -4,7 +4,7 @@ import { DeleteCategoryDialog } from "./delete-category-dialog";
 const idleAdd = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 

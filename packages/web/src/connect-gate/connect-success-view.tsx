@@ -1,10 +1,12 @@
 import type { ConnectOutcome } from "@maestro/core";
+import { useEffect, useRef } from "react";
 import { COPY_HARNESS_CATEGORIES } from "../categories/categories-copy";
-import { harnessName } from "../shell/target-name";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { CheckboxField } from "../ui/checkbox-field";
 import { Fact } from "../ui/fact";
+import { placeFocus } from "../ui/focus-origin";
+import { motionMark, useMotionCue } from "../ui/motion";
 import { Notice } from "../ui/notice";
 import {
   CONNECTED_TITLE,
@@ -79,40 +81,51 @@ export function ConnectSuccessView({
   onContinue,
 }: ConnectSuccessViewProps) {
   const copy = completionCopy(outcome, primitiveCount);
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const landing = useMotionCue("connect-land", 1);
+
+  useEffect(() => placeFocus(continueRef.current), []);
 
   return (
     // No auto-navigate: the outcome has its own continue button.
-    <div className="flex flex-col gap-cell">
-      <Notice
-        trigger="user-action"
-        notice={{
-          level: "success",
-          label: copy.title,
-          message: copy.message,
-          detail: copy.detail,
-        }}
-      />
-      {/* The distinguishing tail, with the whole path on hover (#211). */}
-      <dl className="m-0">
-        <Fact
-          label="Local folder"
-          value={harnessName(inventoryPath)}
-          title={inventoryPath}
+    <div
+      {...(landing ? motionMark("connect-land") : {})}
+      className="flex flex-col gap-cell"
+    >
+      <div data-land-notice="">
+        <Notice
+          trigger="user-action"
+          notice={{
+            level: "success",
+            label: copy.title,
+            message: copy.message,
+            detail: copy.detail,
+          }}
         />
-      </dl>
-      {copyOffer === null ? null : (
-        <CheckboxField
-          label={COPY_HARNESS_CATEGORIES}
-          hint={COPY_LATER_HINT}
-          checked={copyOffer.checked}
-          onChange={copyOffer.onCheckedChange}
-          disabled={copying}
-        />
-      )}
-      <div>
-        <Button variant="primary" busy={copying} onClick={onContinue}>
-          {copying ? ACTIONS.copy.busy : copy.continueLabel}
-        </Button>
+      </div>
+      <div data-land-block="" className="flex flex-col gap-cell">
+        <dl className="m-0">
+          <Fact label="Local folder" value={inventoryPath} wrap />
+        </dl>
+        {copyOffer === null ? null : (
+          <CheckboxField
+            label={COPY_HARNESS_CATEGORIES}
+            hint={COPY_LATER_HINT}
+            checked={copyOffer.checked}
+            onChange={copyOffer.onCheckedChange}
+            disabled={copying}
+          />
+        )}
+        <div>
+          <Button
+            ref={continueRef}
+            variant="primary"
+            busy={copying}
+            onClick={onContinue}
+          >
+            {copying ? ACTIONS.copy.busy : copy.continueLabel}
+          </Button>
+        </div>
       </div>
     </div>
   );

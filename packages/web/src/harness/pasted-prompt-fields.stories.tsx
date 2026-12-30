@@ -5,7 +5,7 @@ import { promptFieldErrors } from "./prompt-field-errors";
 const idleAdd = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 

@@ -632,7 +632,7 @@ describe("named motions", () => {
     expect(missing).toEqual([]);
   });
 
-  it("the module lists all nine motions", () => {
+  it("the module lists all eleven motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",
       "write-pulse",
@@ -643,7 +643,26 @@ describe("named motions", () => {
       "toast-in",
       "press",
       "dialog-enter",
+      "notice-in",
+      "connect-land",
     ]);
+  });
+
+  it("connect-land's two parts end together, in theme.css and design.json", () => {
+    const parts = (
+      token("connect-land") as
+        | { parts?: { notice: string; block: string; blockDelay: string } }
+        | undefined
+    )?.parts;
+
+    expect(parts).toEqual({
+      notice: "240ms",
+      block: "180ms",
+      blockDelay: "60ms",
+    });
+    expect(themeCss).toContain("--motion-connect-land: 240ms;");
+    expect(themeCss).toContain("--motion-connect-land-block: 180ms;");
+    expect(themeCss).toContain("--motion-connect-land-block-delay: 60ms;");
   });
 
   it("press keeps the hover colour fade beside its scale", () => {

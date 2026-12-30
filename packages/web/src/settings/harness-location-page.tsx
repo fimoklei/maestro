@@ -96,7 +96,7 @@ export function HarnessLocationPage() {
     <SettingsPanel title={SCREEN}>
       <ScreenStatusRegion status={status} />
       {/* Mounted before a failure is, so it is announced (#465). */}
-      <Notice trigger="load" notice={readNotice} />
+      <Notice trigger={status.readTrigger} notice={readNotice} />
       <SettingsSection
         title={CONNECTED_HARNESS}
         busy={reading}

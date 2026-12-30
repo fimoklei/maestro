@@ -5,11 +5,13 @@
   #1013; macOS measured on 26.6.2; Windows measured 2026-09-26 on Windows
   Server 2025 with Windows PowerShell 5.1, #1071, and 2026-12-24 on Windows 11
   with a browser in front, #2277)
+- **Amended:** 2026-12-25 by ADR-0042 — the clone folder is no longer asked for,
+  so three places open the chooser.
 
 ## Context
 
-Four places ask the reader for one folder: Register repository, the connect
-gate, the clone folder and Import skill. Each is a `Folder path` field with a
+Three places ask the reader for one folder: Register repository, the connect
+gate and Import skill. Each is a `Folder path` field with a
 **Browse** button (#1009, #1013). A browser never gives a page the absolute
 path of a picked folder — `<input webkitdirectory>` and `showDirectoryPicker()`
 both hide where the folder sits — and that path is the one thing Maestro needs.

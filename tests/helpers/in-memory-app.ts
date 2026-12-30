@@ -47,6 +47,10 @@ export const inMemoryPorts = ({
     harness: new InMemoryHarnessGit(),
     inventory: () => unreachable("inventoryGit"),
     clone: unreachable("clone"),
+    updateClone: async () => {
+      throw new Error("updateClone was reached");
+    },
+    mayHaveUnpushedSetUp: async () => false,
     scaffold: unreachable("scaffoldGit"),
     originUrl: async () => null,
     defaultBranch: async () => null,

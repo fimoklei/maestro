@@ -1,7 +1,14 @@
 // Offline: an empty bare repo with an unborn `trunk`, reached by its GitHub
 // URL through `url.<path>.insteadOf`.
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -42,7 +49,7 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
     base = await realForm(await mkdtemp(join(tmpdir(), "maestro-scaffold-")));
     home = `${base}/home`;
     remote = join(base, "remote.git");
-    clone = `${home}/team-harness`;
+    clone = `${base}/harnesses/fimoklei/team-harness`;
     await mkdir(home);
     await run("git", [
       "init",
@@ -321,5 +328,355 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
 
     expect(res.status).toBe(409);
     expect(((await res.json()) as { error: string }).error).toBe("not-offered");
+  });
+
+  describe("connecting the same URL again", () => {
+    const connect = async (
+      app: ReturnType<typeof makeApp>,
+      path = GITHUB_URL,
+    ) => {
+      const res = await post(app, "/api/inventory/connect", { path });
+      return { status: res.status, body: (await res.json()) as unknown };
+    };
+
+    const commit = async (
+      cwd: string,
+      files: Record<string, string>,
+      message: string,
+    ) => {
+      for (const [path, contents] of Object.entries(files)) {
+        await writeFile(join(cwd, path), contents, "utf8");
+        await git(cwd, "add", "--", path);
+      }
+      await git(cwd, "commit", "-m", message);
+    };
+
+    const colleaguePushes = async (
+      files: Record<string, string>,
+      branch = DEFAULT_BRANCH,
+    ) => {
+      const colleague = join(base, "colleague");
+      await run("git", ["init", "-b", branch, colleague]);
+      await commit(colleague, files, "From a colleague");
+      await git(colleague, "push", remote, branch);
+      await git(remote, "symbolic-ref", "HEAD", `refs/heads/${branch}`);
+    };
+
+    const setUpWithoutPush = async () => {
+      const app = makeApp();
+      const offered = await offerFor(app);
+      const hook = join(remote, "hooks", "pre-receive");
+      await writeFile(hook, "#!/bin/sh\nexit 1\n", {
+        encoding: "utf8",
+        mode: 0o755,
+      });
+      const res = await post(app, "/api/harness/scaffold", { path: offered });
+      expect(await res.json()).toMatchObject({ error: "push-rejected" });
+      await rm(hook);
+    };
+
+    const stateOfClone = async () => ({
+      head: await git(clone, "rev-parse", "HEAD").then(
+        ({ stdout }) => stdout,
+        () => null,
+      ),
+      branch: await read(clone, "symbolic-ref", "HEAD"),
+      refs: await read(clone, "for-each-ref"),
+      status: await read(clone, "status", "--porcelain", "--ignored"),
+      stashes: await read(clone, "stash", "list"),
+    });
+
+    const expectRefusedUnchanged = async () => {
+      const before = await stateOfClone();
+      for (const app of [makeApp(), makeApp()]) {
+        expect(await connect(app)).toEqual({
+          status: 409,
+          body: { error: "clone-differs-from-github", path: clone },
+        });
+      }
+      expect(await stateOfClone()).toEqual(before);
+    };
+
+    const found = () => ({
+      status: 200,
+      body: { outcome: "found", inventoryPath: clone },
+    });
+
+    it("offers a set-up that never reached GitHub again and pushes the commit that is there", async () => {
+      await setUpWithoutPush();
+      const setUp = await read(clone, "rev-parse", "HEAD");
+
+      const app = makeApp();
+      const res = await post(app, "/api/harness/scaffold", {
+        path: await offerFor(app),
+      });
+
+      expect(await res.json()).toMatchObject({
+        outcome: "scaffolded",
+        inventoryPath: clone,
+      });
+      expect(await read(remote, "rev-parse", DEFAULT_BRANCH)).toBe(setUp);
+      expect(await read(remote, "rev-list", "--count", DEFAULT_BRANCH)).toBe(
+        "1",
+      );
+      expect(await connect(makeApp())).toMatchObject(found());
+    });
+
+    it.each([DEFAULT_BRANCH, "main"])(
+      "connects the Harness a colleague set up on %s after the empty clone was made",
+      async (branch) => {
+        await offerFor(makeApp());
+        await writeFile(join(clone, "draft.md"), "mine\n", "utf8");
+        await writeFile(join(clone, "staged.md"), "mine\n", "utf8");
+        await git(clone, "add", "--", "staged.md");
+        await colleaguePushes({ "apm.yml": "dependencies: []\n" }, branch);
+
+        expect(await connect(makeApp())).toMatchObject(found());
+
+        expect(await read(clone, "rev-parse", "HEAD")).toBe(
+          await read(remote, "rev-parse", branch),
+        );
+        expect(
+          await read(clone, "rev-parse", "--abbrev-ref", "@{upstream}"),
+        ).toBe(`origin/${branch}`);
+        expect(await read(clone, "status", "--porcelain")).toBe(
+          "A  staged.md\n?? draft.md",
+        );
+      },
+    );
+
+    it("refuses a clone whose set-up commit GitHub does not have, and connects once it is moved", async () => {
+      await setUpWithoutPush();
+      await colleaguePushes({ "apm.yml": "dependencies: []\n" });
+
+      await expectRefusedUnchanged();
+
+      await rename(clone, join(base, "moved"));
+      expect(await connect(makeApp())).toMatchObject({
+        status: 200,
+        body: { outcome: "joined", inventoryPath: clone },
+      });
+    });
+
+    it.each(["untracked", "staged", "ignored"])(
+      "keeps the %s file in an empty clone that the Harness would replace",
+      async (kind) => {
+        await offerFor(makeApp());
+        await writeFile(join(clone, "notes.md"), "mine\n", "utf8");
+        if (kind === "staged") await git(clone, "add", "--", "notes.md");
+        if (kind === "ignored") {
+          await writeFile(
+            join(clone, ".git", "info", "exclude"),
+            "notes.md\n",
+            "utf8",
+          );
+        }
+        await colleaguePushes({
+          "apm.yml": "dependencies: []\n",
+          "notes.md": "theirs\n",
+        });
+
+        await expectRefusedUnchanged();
+
+        expect(await readFile(join(clone, "notes.md"), "utf8")).toBe("mine\n");
+      },
+    );
+
+    describe("when GitHub had a commit but no Harness", () => {
+      beforeEach(async () => {
+        await colleaguePushes({ "notes.md": "first\n" });
+        await offerFor(makeApp());
+      });
+
+      const colleagueContinues = async (files: Record<string, string>) => {
+        const colleague = join(base, "colleague");
+        await commit(colleague, files, "More from a colleague");
+        await git(colleague, "push", remote, DEFAULT_BRANCH);
+      };
+
+      it("brings the clone up to date before the offer, so the set-up lands", async () => {
+        await colleagueContinues({ "notes.md": "second\n" });
+
+        const app = makeApp();
+        const offered = await offerFor(app);
+
+        const tip = await read(remote, "rev-parse", DEFAULT_BRANCH);
+        expect(await read(clone, "rev-parse", "HEAD")).toBe(tip);
+        const res = await post(app, "/api/harness/scaffold", { path: offered });
+        expect(res.status).toBe(200);
+        expect(await read(remote, "rev-parse", `${DEFAULT_BRANCH}^`)).toBe(tip);
+      });
+
+      it("offers a set-up that never reached GitHub again and pushes the commit that is there", async () => {
+        await setUpWithoutPush();
+        const setUp = await read(clone, "rev-parse", "HEAD");
+
+        const app = makeApp();
+        const res = await post(app, "/api/harness/scaffold", {
+          path: await offerFor(app),
+        });
+
+        expect(await res.json()).toMatchObject({
+          outcome: "scaffolded",
+          inventoryPath: clone,
+        });
+        expect(await read(remote, "rev-parse", DEFAULT_BRANCH)).toBe(setUp);
+        expect(await read(remote, "rev-list", "--count", DEFAULT_BRANCH)).toBe(
+          "2",
+        );
+        expect(await connect(makeApp())).toMatchObject(found());
+      });
+
+      it("refuses an unpushed set-up once GitHub has a Harness of its own", async () => {
+        await setUpWithoutPush();
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+
+        await expectRefusedUnchanged();
+      });
+
+      it("connects a Harness on another branch without reaching GitHub", async () => {
+        await git(clone, "checkout", "-b", "feature");
+        await commit(clone, { "apm.yml": "dependencies: []\n" }, "Mine");
+        const before = await stateOfClone();
+        await rename(remote, join(base, "unreachable.git"));
+
+        expect(await connect(makeApp())).toMatchObject(found());
+        expect(await stateOfClone()).toEqual(before);
+      });
+
+      it("connects an unpushed set-up by its folder without an offer", async () => {
+        await setUpWithoutPush();
+
+        expect(await connect(makeApp(), clone)).toMatchObject(found());
+      });
+
+      it("connects the Harness that has landed since", async () => {
+        await writeFile(join(clone, "draft.md"), "mine\n", "utf8");
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+
+        expect(await connect(makeApp())).toMatchObject(found());
+        expect(await readFile(join(clone, "draft.md"), "utf8")).toBe("mine\n");
+      });
+
+      it.each(["apm.yml", "other.md"])(
+        "refuses instead of stashing an edit that a commit with %s would replace",
+        async (alsoPushed) => {
+          stubGitConfig([["merge.autoStash", "true"]]);
+          await writeFile(join(clone, "notes.md"), "mine\n", "utf8");
+          await colleagueContinues({
+            "notes.md": "second\n",
+            [alsoPushed]: "dependencies: []\n",
+          });
+
+          await expectRefusedUnchanged();
+
+          expect(await readFile(join(clone, "notes.md"), "utf8")).toBe(
+            "mine\n",
+          );
+        },
+      );
+
+      it("keeps an ignored file that a later commit would replace", async () => {
+        await writeFile(
+          join(clone, ".git", "info", "exclude"),
+          "draft.md\n",
+          "utf8",
+        );
+        await writeFile(join(clone, "draft.md"), "mine\n", "utf8");
+        await colleagueContinues({
+          "apm.yml": "dependencies: []\n",
+          "draft.md": "theirs\n",
+        });
+
+        await expectRefusedUnchanged();
+
+        expect(await readFile(join(clone, "draft.md"), "utf8")).toBe("mine\n");
+      });
+
+      it("connects a clone on another branch without own commits", async () => {
+        await git(clone, "checkout", "-b", "feature");
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+
+        expect(await connect(makeApp())).toMatchObject(found());
+        expect(await read(clone, "symbolic-ref", "--short", "HEAD")).toBe(
+          "feature",
+        );
+      });
+
+      it("refuses a clone on another branch with its own commit", async () => {
+        await git(clone, "checkout", "-b", "feature");
+        await commit(clone, { "mine.md": "mine\n" }, "Mine");
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+
+        await expectRefusedUnchanged();
+      });
+
+      it("leaves a clone alone whose apm.yml was deleted by hand", async () => {
+        await colleagueContinues({ "apm.yml": "dependencies: []\n" });
+        await connect(makeApp());
+        await rm(join(clone, "apm.yml"));
+        await colleagueContinues({ "notes.md": "second\n" });
+
+        await expectRefusedUnchanged();
+      });
+    });
+
+    it("reports a repository it cannot read and keeps the clone as it is", async () => {
+      await offerFor(makeApp());
+      const before = await stateOfClone();
+      await rename(remote, join(base, "gone.git"));
+
+      expect(await connect(makeApp())).toEqual({
+        status: 422,
+        body: { error: "clone-unavailable" },
+      });
+      expect(await stateOfClone()).toEqual(before);
+    });
+
+    it("names an uncommitted apm.yml that blocks the set-up", async () => {
+      await offerFor(makeApp());
+      await writeFile(join(clone, "apm.yml"), "mine\n", "utf8");
+
+      const app = makeApp();
+      const res = await post(app, "/api/harness/scaffold", {
+        path: await offerFor(app),
+      });
+
+      expect(await res.json()).toEqual({
+        error: "path-occupied",
+        path: "apm.yml",
+      });
+      expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe("mine\n");
+    });
+
+    it("names an uncommitted apm.yml that blocks the set-up after a colleague pushed other files", async () => {
+      await offerFor(makeApp());
+      await writeFile(join(clone, "apm.yml"), "mine\n", "utf8");
+      await colleaguePushes({ "README.md": "theirs\n" });
+
+      const app = makeApp();
+      const res = await post(app, "/api/harness/scaffold", {
+        path: await offerFor(app),
+      });
+
+      expect(await res.json()).toEqual({
+        error: "path-occupied",
+        path: "apm.yml",
+      });
+      expect(await readFile(join(clone, "apm.yml"), "utf8")).toBe("mine\n");
+      expect(await read(remote, "rev-list", "--count", DEFAULT_BRANCH)).toBe(
+        "1",
+      );
+    });
+
+    it("answers a connect by folder from the clone alone", async () => {
+      await setUpWithoutPush();
+      await colleaguePushes({ "apm.yml": "dependencies: []\n" });
+
+      expect(await connect(makeApp(), clone)).toEqual({
+        status: 422,
+        body: { error: "no-default-branch" },
+      });
+    });
   });
 });

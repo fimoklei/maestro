@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CATEGORY_NOT_ADDED } from "./categories-copy";
 import { CategoryField } from "./category-field";
 
 const idleAdd = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 
@@ -46,5 +47,5 @@ export const Importing: Story = { args: { disabled: true } };
 
 /** An add refused after a press closed the menu. */
 export const AddRefused: Story = {
-  args: { add: { ...idleAdd, failed: true } },
+  args: { add: { ...idleAdd, refusal: CATEGORY_NOT_ADDED } },
 };

@@ -9,7 +9,11 @@ export function connectErrorCode(error: unknown): string | null {
 // The repository the refusal offers to scaffold, or null. The server supplies
 // the path: a cloned repository sits somewhere the user never typed (#556).
 export function scaffoldOfferPath(error: unknown): string | null {
-  if (!(error instanceof HttpError) || error.code !== "scaffoldable") {
+  return connectErrorCode(error) === "scaffoldable" ? refusedPath(error) : null;
+}
+
+export function refusedPath(error: unknown): string | null {
+  if (!(error instanceof HttpError)) {
     return null;
   }
   // An HttpError body; `path` stays unknown and is checked below.

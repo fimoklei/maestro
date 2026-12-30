@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { HttpError } from "../api/http";
+import { connectNotice } from "../inventory/connect-notice";
 import { Card } from "../ui/card";
 import type { FolderChooser } from "../ui/use-folder-chooser";
 import { ConnectForm } from "./connect-form";
@@ -17,11 +19,6 @@ const meta = {
     path: "https://github.com/acme/harness",
     onPathChange: () => {},
     pathChooser: chooser,
-    cloneParent: "",
-    onCloneParentChange: () => {},
-    cloneChooser: chooser,
-    cloneOpen: false,
-    onOpenClone: () => {},
     onSubmit: () => {},
   },
   decorators: [
@@ -41,21 +38,28 @@ type Story = StoryObj<typeof meta>;
 
 export const GitHubUrl: Story = {};
 
-export const CloneFolderOpen: Story = {
-  args: { cloneOpen: true, cloneParent: "/Users/me/Work" },
+export const FolderInTheWay: Story = {
+  args: {
+    notice: connectNotice(
+      new HttpError(409, "", "destination-occupied", {
+        path: "/Users/me/.maestro/harnesses/acme/harness",
+      }),
+    ),
+  },
 };
 
-export const CloneFolderRefused: Story = {
+export const CloneDiffersFromGitHub: Story = {
   args: {
-    cloneOpen: true,
-    cloneParent: "/Users/me/Work",
-    cloneNotice: {
-      level: "error",
-      label: "Destination folder taken",
-      message: "Choose another folder to clone into.",
-      detail: "Maestro never renames or deletes what it finds.",
-    },
+    notice: connectNotice(
+      new HttpError(409, "", "clone-differs-from-github", {
+        path: "/Users/me/.maestro/harnesses/acme/harness",
+      }),
+    ),
   },
+};
+
+export const CloneFailed: Story = {
+  args: { notice: connectNotice(new HttpError(422, "", "clone-failed")) },
 };
 
 export const PathRefused: Story = {

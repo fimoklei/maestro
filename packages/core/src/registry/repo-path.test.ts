@@ -1,40 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { normalizeRepoPathInput } from "./repo-path";
+import { InMemoryFileSystem } from "./file-system.fake";
+import { validateRepoPath } from "./repo-path";
 
-describe("normalizeRepoPathInput", () => {
-  it("trims surrounding whitespace and keeps an absolute path", () => {
-    expect(normalizeRepoPathInput("  /Users/me/project  ", "linux")).toEqual({
-      ok: true,
-      path: "/Users/me/project",
-    });
+const validate = (input: string, folder: string, platform: NodeJS.Platform) =>
+  validateRepoPath(
+    input,
+    new InMemoryFileSystem({ directories: { [folder]: folder } }),
+    platform,
+  );
+
+describe("validateRepoPath on typed input", () => {
+  it.each<[string, string, NodeJS.Platform]>([
+    ["  /Users/me/project  ", "/Users/me/project", "linux"],
+    ["C:\\Users\\me\\project", "C:/Users/me/project", "win32"],
+    ["  c:/Users/me/project/  ", "C:/Users/me/project", "win32"],
+    ["\\\\server\\share\\project", "//server/share/project", "win32"],
+  ])("reads %j as %s", async (input, path, platform) => {
+    expect(await validate(input, path, platform)).toEqual({ ok: true, path });
   });
 
-  it("rejects an empty or whitespace-only path as missing", () => {
-    expect(normalizeRepoPathInput("   ", "linux")).toEqual({
+  it.each<[string, "missing" | "relative", NodeJS.Platform]>([
+    ["   ", "missing", "linux"],
+    ["./project", "relative", "linux"],
+    ["C:project", "relative", "win32"],
+  ])("rejects %j as %s", async (input, error, platform) => {
+    expect(await validate(input, "/Users/me/project", platform)).toEqual({
       ok: false,
-      error: "missing",
-    });
-  });
-
-  it("rejects a relative path", () => {
-    expect(normalizeRepoPathInput("./project", "linux")).toEqual({
-      ok: false,
-      error: "relative",
-    });
-  });
-
-  it.each([
-    ["C:\\Users\\me\\project", "C:/Users/me/project"],
-    ["  c:/Users/me/project/  ", "C:/Users/me/project"],
-    ["\\\\server\\share\\project", "//server/share/project"],
-  ])("reads the Windows path %s as %s", (input, path) => {
-    expect(normalizeRepoPathInput(input, "win32")).toEqual({ ok: true, path });
-  });
-
-  it("rejects a path relative to a drive's current folder", () => {
-    expect(normalizeRepoPathInput("C:project", "win32")).toEqual({
-      ok: false,
-      error: "relative",
+      error,
     });
   });
 });

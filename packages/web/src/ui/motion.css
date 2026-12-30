@@ -267,6 +267,43 @@
   }
 }
 
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="notice-in"] {
+    animation: notice-in var(--motion-notice-in) var(--motion-ease-enter);
+  }
+}
+
+@keyframes connect-land-notice {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes connect-land-block {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="connect-land"] > [data-land-notice] {
+    animation: connect-land-notice var(--motion-connect-land)
+      var(--motion-ease-enter);
+  }
+  [data-motion="connect-land"] > [data-land-block] {
+    animation: connect-land-block var(--motion-connect-land-block)
+      var(--motion-ease-enter) var(--motion-connect-land-block-delay) backwards;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="press"] {
     transition-property: color, background-color, border-color, transform;

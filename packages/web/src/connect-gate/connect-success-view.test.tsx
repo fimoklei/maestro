@@ -1,7 +1,7 @@
 import type { ConnectOutcome } from "@maestro/core";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectSuccessView } from "./connect-success-view";
 
 const PRIVATE_ACCESS =
@@ -68,14 +68,32 @@ describe("ConnectSuccessView", () => {
     expect(screen.queryByText(/items/i)).not.toBeInTheDocument();
   });
 
-  it("shows the source and exposes a keyboard-accessible continue action", async () => {
+  it.each(["found", "joined", "scaffolded"] as const)(
+    "shows the whole path of the clone as wrapping text for %s",
+    (outcome) => {
+      renderSuccess(outcome);
+
+      const path = screen.getByText("/home/me/harness");
+      expect(path).toHaveClass("break-all");
+      expect(path).toHaveAttribute("translate", "no");
+      expect(screen.getByText("Local folder")).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["found", "Continue to Skills"],
+    ["joined", "Continue to Skills"],
+    ["scaffolded", "Continue to Harness"],
+  ] as const)("opens with focus on continue for %s", (outcome, label) => {
+    renderSuccess(outcome);
+
+    expect(screen.getByRole("button", { name: label })).toHaveFocus();
+  });
+
+  it("exposes a keyboard-accessible continue action", async () => {
     const onContinue = vi.fn();
     renderSuccess("joined", onContinue);
 
-    expect(screen.getByText("…/me/harness")).toHaveAttribute(
-      "title",
-      "/home/me/harness",
-    );
     const continueButton = screen.getByRole("button", {
       name: /continue to skills/i,
     });
@@ -84,7 +102,50 @@ describe("ConnectSuccessView", () => {
 
     expect(onContinue).toHaveBeenCalledOnce();
   });
+
+  describe("connect-land", () => {
+    const landing = () =>
+      document.querySelector('[data-motion="connect-land"]');
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it.each(["found", "joined", "scaffolded"] as const)(
+      "marks the arrival for %s, for 240 ms",
+      (outcome) => {
+        renderSuccess(outcome);
+
+        expect(landing()).toContainElement(screen.getByRole("status"));
+        expect(landing()).toContainElement(screen.getByRole("button"));
+        act(() => vi.advanceTimersByTime(239));
+        expect(landing()).not.toBeNull();
+        act(() => vi.advanceTimersByTime(1));
+        expect(landing()).toBeNull();
+      },
+    );
+
+    it("runs once: a new render after it stays still", () => {
+      const { rerender } = render(success({ copying: false }));
+      act(() => vi.advanceTimersByTime(240));
+
+      rerender(success({ copying: true }));
+      expect(landing()).toBeNull();
+    });
+  });
 });
+
+function success({ copying }: { copying: boolean }) {
+  return (
+    <ConnectSuccessView
+      outcome="found"
+      primitiveCount={7}
+      inventoryPath="/home/me/harness"
+      copyOffer={{ checked: true, onCheckedChange: vi.fn() }}
+      copying={copying}
+      onContinue={vi.fn()}
+    />
+  );
+}
 
 function renderSuccess(outcome: ConnectOutcome, onContinue = vi.fn()) {
   return render(

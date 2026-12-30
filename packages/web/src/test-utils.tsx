@@ -17,7 +17,7 @@ import {
   useLocation,
   useNavigationType,
 } from "react-router";
-import { expect, vi } from "vitest";
+import { expect, onTestFinished, vi } from "vitest";
 import { createQueryClient } from "./api/query-client";
 import type { HeldCategoryAdd } from "./categories/use-held-category-add";
 import type { DeployedView } from "./deploy-state/deployed-view";
@@ -57,7 +57,7 @@ export const noRunningProposeRun = (
 export const idleCategoryAdd: HeldCategoryAdd = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 
@@ -432,4 +432,41 @@ export async function shownTooltip(): Promise<HTMLElement> {
   const copy = await screen.findByRole("tooltip", { hidden: true });
   // Radix renders its screen-reader copy as a child of the drawn content.
   return copy.parentElement as HTMLElement;
+}
+
+const movesIn = (element: Element) =>
+  element.getAttribute("data-motion") === "notice-in";
+
+export function watchNoticeIn(): { movedIn: () => number } {
+  const moved = new Set<Element>();
+  const tally = (records: MutationRecord[]) => {
+    for (const { type, target, addedNodes } of records) {
+      const changed = type === "attributes" ? [target] : [...addedNodes];
+      for (const node of changed) {
+        if (!(node instanceof Element)) continue;
+        if (movesIn(node)) moved.add(node);
+        if (type === "childList") {
+          for (const each of node.querySelectorAll("[data-motion]")) {
+            if (movesIn(each)) moved.add(each);
+          }
+        }
+      }
+    }
+  };
+  const observer = new MutationObserver(tally);
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["data-motion"],
+    childList: true,
+    subtree: true,
+  });
+  onTestFinished(() => observer.disconnect());
+  return {
+    movedIn: () => {
+      tally(observer.takeRecords());
+      const { size } = moved;
+      moved.clear();
+      return size;
+    },
+  };
 }

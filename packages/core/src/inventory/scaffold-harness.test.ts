@@ -46,6 +46,12 @@ class FakeGit implements HarnessScaffoldGitPort {
   async hasCommits() {
     return this.branches.hasCommits;
   }
+  async committedManifest() {
+    return "absent" as const;
+  }
+  async lastKnownGitHubManifest() {
+    return "absent" as const;
+  }
   async commit(_root: string, paths: string[], message: string) {
     this.commits.push({ paths, message });
     return this.outcomes.commit ?? ("committed" as const);
@@ -75,7 +81,7 @@ function make(
   }),
 ) {
   const offers = new ScaffoldOffers();
-  offers.offer(REPO);
+  offers.offer(REPO, "github-unread");
   return new ScaffoldHarness({
     platform: "linux",
     fs,

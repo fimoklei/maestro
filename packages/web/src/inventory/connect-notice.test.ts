@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
+import {
+  CLONE_FAILED,
+  cloneDiffersFromGitHub,
+  destinationOccupied,
+} from "../connect-gate/connect-gate-copy";
 import { machineValues } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import {
@@ -65,24 +70,6 @@ describe("connectNotice", () => {
         "Paste the plain repository URL. Maestro uses the local git credentials.",
       detail: "git would write the credentials from the URL into the clone.",
     });
-    expect(connectFor("invalid-parent")).toEqual({
-      level: "error",
-      label: "Unusable clone folder",
-      message: "Choose an existing folder inside your home folder.",
-      detail: "The Harness lands in it under its own name.",
-    });
-    expect(connectFor("destination-occupied")).toEqual({
-      level: "error",
-      label: "Destination folder taken",
-      message: "Choose another folder to clone into.",
-      detail: "Maestro never renames or deletes what it finds.",
-    });
-    expect(connectFor("destination-partial-clone")).toEqual({
-      level: "error",
-      label: "Half-finished clone in the way",
-      message: "Delete that folder, or choose another folder to clone into.",
-      detail: "An interrupted attempt left the folder behind.",
-    });
     expect(connectFor("clone-in-progress")).toEqual({
       level: "error",
       label: "Clone already running",
@@ -102,13 +89,7 @@ describe("connectNotice", () => {
       detail:
         "GitHub answers a missing, a private and a mistyped repository the same way.",
     });
-    expect(connectFor("clone-failed")).toEqual({
-      level: "error",
-      label: "Clone didn't finish",
-      message:
-        "Check disk space and write access to the destination folder, then connect again.",
-      detail: "A dropped connection causes this too.",
-    });
+    expect(connectFor("clone-failed")).toEqual(CLONE_FAILED);
     expect(connectFor("not-an-inventory")).toEqual({
       level: "error",
       label: "Not a Harness",
@@ -129,6 +110,26 @@ describe("connectNotice", () => {
       message: "Set a default branch on the origin, or choose another clone.",
       detail: "The origin doesn't say which branch is the default.",
     });
+  });
+
+  it("names the folder in the way of a clone, set apart", () => {
+    const path = "/home/me/.maestro/harnesses/acme/harness";
+    const notice = connectNotice(
+      new HttpError(409, "", "destination-occupied", { path }),
+    );
+
+    expect(notice).toEqual(destinationOccupied(path));
+    expect(machineValues(notice?.message ?? "")).toEqual([path]);
+  });
+
+  it("names the clone that differs from GitHub, set apart", () => {
+    const path = "/home/me/.maestro/harnesses/acme/harness";
+    const notice = connectNotice(
+      new HttpError(409, "", "clone-differs-from-github", { path }),
+    );
+
+    expect(notice).toEqual(cloneDiffersFromGitHub(path));
+    expect(machineValues(notice?.message ?? "")).toEqual([path]);
   });
 
   it("states the scaffold offer as an offer, not a fault", () => {

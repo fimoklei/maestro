@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-19 (spec [#2255](https://github.com/fimoklei/maestro/issues/2255))
 - **Amends** ADR-0037 (the named list and point 5) and ADR-0039 (point 2).
+- **Amended 2026-12-30** by ADR-0037 point 7: a tenth motion, notice-in, moves
+  the notices in a Report; the Report itself still does not move.
 
 ## Context
 
