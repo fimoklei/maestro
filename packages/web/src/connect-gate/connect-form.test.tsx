@@ -30,6 +30,12 @@ function renderForm(props: Partial<ComponentProps<typeof ConnectForm>> = {}) {
 }
 
 describe("ConnectForm", () => {
+  it("opens with focus in its field", () => {
+    renderForm();
+
+    expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveFocus();
+  });
+
   it("opens the system folder chooser on the typed path from Browse", async () => {
     const pathChooser = chooser();
     renderForm({ path: "/home/me", pathChooser });
@@ -171,6 +177,7 @@ describe("ConnectForm", () => {
   it("returns focus to the refused field when a submit fails (#214)", () => {
     const { rerender } = renderForm({ path: "/home/me/not-an-inventory" });
     const input = screen.getByLabelText("Harness folder or GitHub URL");
+    screen.getByRole("button", { name: "Connect Harness" }).focus();
     expect(input).not.toHaveFocus();
 
     rerender(

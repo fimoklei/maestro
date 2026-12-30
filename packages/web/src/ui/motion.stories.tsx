@@ -2,10 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FolderGit2 } from "lucide-react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
+import { ConnectSuccessView } from "../connect-gate/connect-success-view";
 import { HarnessMenuButton } from "../shell/harness-menu-button";
 import { ActionsMenu } from "./actions-menu";
 import { BandRow } from "./band";
 import { Button } from "./button";
+import { Card } from "./card";
 import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
 import { Dialog } from "./dialog";
@@ -714,6 +716,45 @@ export const NoticeIn: Story = {
       description: {
         story:
           "150 ms with the enter easing. Press Refuse the action or Warn about the action: the lower notice fades in and moves 4px down into place, once. End a run with a failed item: the failed row's notice moves in, its name and group stay still. The upper notice shows on load and stays still, a success notice shows at once, and Clear takes a notice away at once.",
+      },
+    },
+  },
+};
+
+function ConnectLandReference() {
+  const [arrivals, setArrivals] = useState(0);
+  const [checked, setChecked] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div>
+        <Button variant="quiet" onClick={() => setArrivals(arrivals + 1)}>
+          Reach the connected state
+        </Button>
+      </div>
+      <Card padded>
+        {arrivals === 0 ? null : (
+          <ConnectSuccessView
+            key={arrivals}
+            outcome="joined"
+            primitiveCount={7}
+            inventoryPath="/Users/me/.maestro/harnesses/acme/harness"
+            copyOffer={{ checked, onCheckedChange: setChecked }}
+            copying={false}
+            onContinue={() => {}}
+          />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export const ConnectLand: Story = {
+  render: () => <ConnectLandReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "240 ms with the enter easing. Press Reach the connected state: the success notice fades in and rises 8px in 240 ms; the path, the checkbox and the continue button follow as one block, 4px in 180 ms, starting at 60 ms. Both end together, the card stays still, and the continue button holds focus at once.",
       },
     },
   },

@@ -2,6 +2,7 @@
   "affected-run.test.ts": 5.1,
   "capture-apm-runs.test.ts": 0.8,
   "changed-files.test.ts": 2.3,
+  "clone-repository.test.ts": 11.0,
   "connect-clone-journey.test.ts": 5.6,
   "crlf-harness-clone.test.ts": 49.5,
   "crlf-repository-clone.test.ts": 11.5,

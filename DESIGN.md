@@ -369,6 +369,11 @@ cubic-bezier(0.23, 1, 0.32, 1).
   included, fades in and moves 4px down into place, once. Never a notice that
   shows on load, an info notice or a success notice. A notice that leaves goes
   at once.
+- **connect-land** (240ms; the block 180ms, starting at 60ms): the connect
+  gate reaching its connected state, once. The success notice fades in and
+  rises 8px; the path, the categories checkbox and the continue button fade in
+  and rise 4px as one block, and both end together. The title and the card
+  stay still, and focus lands on the continue button at once.
 
 A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on
 a 1400ms linear loop; the busy spinner turns on 800ms linear. A hover card

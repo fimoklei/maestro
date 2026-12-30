@@ -27,12 +27,23 @@ choose a folder.
    a plain GitHub name, or a URL with a backslash, is refused before git runs.
    A link at the location, or at a folder above it inside Maestro's folder, is
    refused and never followed.
-3. **A finished clone of the same repository is used again.** Anything else at
-   the location, or a folder that cannot be read, is refused and left as it is;
-   the refusal names its full path.
-4. **A place of the reader's own goes through the folder.** They clone it there
+3. **A finished clone of the same repository is used again**, also when the
+   repository has no commit yet. Anything else at the location, or a folder that
+   cannot be read, is refused and left as it is; the refusal names its full
+   path. Only an empty folder that was there before the clone counts as free:
+   the clone takes its place.
+4. **The location exists only once the clone is complete.** Maestro clones into
+   a temporary folder beside the location, `<repo>~clone-<process>-<random>`,
+   and moves it into place. A GitHub name contains no `~`, so the name never
+   matches a finished clone. Something that lands at the location meanwhile is
+   refused and left as it is.
+5. **Only temporary clone folders are deleted:** its own after an attempt, and
+   leftovers of the same repository when the next attempt starts. A leftover
+   whose process still runs stays, since another Maestro may be cloning in it.
+   A link is never followed.
+6. **A place of the reader's own goes through the folder.** They clone it there
    and connect that folder, anywhere on the computer.
-5. **The full path is shown** once connected, and in Settings.
+7. **The full path is shown** once connected, and in Settings.
 
 What this changes in #555:
 

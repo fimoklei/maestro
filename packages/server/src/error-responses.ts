@@ -182,7 +182,6 @@ export const connectErrorResponses: ErrorTable<ConnectInventoryError> = {
   "not-a-folder-path": { status: 400 },
   "url-carries-credentials": { status: 400 },
   "destination-occupied": { status: 409 },
-  "destination-partial-clone": { status: 409 },
   "clone-in-progress": { status: 409 },
   "clone-auth-failed": { status: 422 },
   "clone-unavailable": { status: 422 },

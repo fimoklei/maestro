@@ -35,6 +35,8 @@ export function ConnectForm({
   const noticeId = useId();
   const pathRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => placeFocus(pathRef.current), []);
+
   // A refused submit hands focus back to the field to fix (#214). Keyed on
   // the sentence: the host rebuilds the notice each render.
   const refusal = notice?.level === "error" ? plainText(notice.message) : null;

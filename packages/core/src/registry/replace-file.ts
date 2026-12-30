@@ -1,9 +1,8 @@
 import { rename } from "node:fs/promises";
 import { setTimeout as pause } from "node:timers/promises";
-import { hasErrnoCode } from "../filesystem/errno";
+import { isBusy } from "../filesystem/errno";
 import { inComparableCase } from "../filesystem/letter-case";
 
-const BUSY_CODES = ["EPERM", "EACCES", "EBUSY"];
 const RETRIES = 20;
 const RETRY_PAUSE_MS = 15;
 
@@ -40,7 +39,7 @@ async function renameWhenFree(from: string, to: string): Promise<void> {
       await rename(from, to);
       return;
     } catch (error) {
-      if (!BUSY_CODES.some((code) => hasErrnoCode(error, code))) {
+      if (!isBusy(error)) {
         throw error;
       }
     }
