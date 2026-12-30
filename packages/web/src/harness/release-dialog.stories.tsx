@@ -188,7 +188,7 @@ export const RootSkillFileWithFindings: Story = {
       plan: {
         ...PLAN,
         findings: [
-          { skill: "grilling", problem: "missing-manifest" },
+          { skill: "triage", problem: "missing-manifest" },
           { skill: "research", problem: "invalid-frontmatter" },
         ],
         blocked: "root-skill-file",
