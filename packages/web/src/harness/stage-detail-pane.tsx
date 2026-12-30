@@ -23,6 +23,7 @@ export function StageDetailPane({
   row,
   context,
   failure,
+  selectionActive,
   position,
   onPage,
   onClose,
@@ -32,6 +33,7 @@ export function StageDetailPane({
   context: StageContext;
   /** A press made from this row that was refused: it changed nothing. */
   failure: NoticeContent | null;
+  selectionActive: boolean;
   position?: { index: number; count: number } | null;
   onPage?: (step: -1 | 1) => void;
   onClose: () => void;
@@ -78,7 +80,7 @@ export function StageDetailPane({
           : []),
       ]}
       foot={row.items}
-      leadsWithNextStep
+      leadsWithNextStep={!selectionActive}
     />
   );
 }

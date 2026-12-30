@@ -471,6 +471,7 @@ export function HarnessView({
           row={row}
           context={context}
           failure={failure?.id === row.id ? failure.notice : readNotice(row)}
+          selectionActive={chosen.size > 0}
           {...frame}
         />
       )}
