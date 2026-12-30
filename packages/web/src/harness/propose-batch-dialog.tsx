@@ -160,6 +160,7 @@ export function ProposeBatchDialog({
                   type,
                   <BatchOutcomeCell key={row.key} standing={standing} />,
                 ],
+                problem: standing.state === "failed" ? standing.problem : null,
               })),
             }))}
             checklist={null}

@@ -1070,6 +1070,42 @@ const ON_DIALOG: Row[] = [
     ],
     failedRows: [
       {
+        state: "running, not proposed",
+        name: "tdd",
+        problem: NOT_PROPOSED_PROBLEM,
+        render: () => (
+          <ProposeBatchDialog
+            items={[
+              {
+                type: "skill",
+                name: "tdd",
+                change: "edit",
+                seenRemoteTree: null,
+              },
+              {
+                type: "skill",
+                name: "lint",
+                change: "edit",
+                seenRemoteTree: null,
+              },
+            ]}
+            origin="acme/harness"
+            step={{
+              phase: "running",
+              outcomes: [
+                {
+                  type: "skill",
+                  name: "tdd",
+                  ok: false,
+                  error: "invalid-skill",
+                },
+              ],
+            }}
+            onClose={vi.fn()}
+          />
+        ),
+      },
+      {
         state: "Report, not proposed",
         name: "tdd",
         problem: NOT_PROPOSED_PROBLEM,
