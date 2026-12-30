@@ -31,7 +31,9 @@ Judge from evidence, not claims.
   changed architecture or another issue in the same user flow can break them.
 - Invalidate only the affected decisions and the steps that depend on them.
   Preserve every other approval and its evidence. A decision the operator made
-  goes back to the operator, with what changed.
+  goes back to the operator, with what changed. Finish that judgement before the
+  next step of the route: a gap in a design is settled before the tickets, never
+  inside one.
 - Resuming: find the branch and its last pushed commit, compare it with the main
   branch, and recheck only what changed since. When a claimed step is missing from
   the branch, look for its commits in other branches and worktrees first; rebuild
@@ -48,6 +50,7 @@ Judge from evidence, not claims.
 | **Bug or separate issue** (issue route) | `/triage` > design steps > `/implement`; too big for one ticket: `/to-spec` > spec route |
 | **Ticket of a spec** | `/implement`: the spec already holds its design |
 
+- A rough idea that fits an existing job continues as that job, on the job route.
 - A new capability needs a job issue above its spec (`AGENTS.md` → Hard Rules),
   whichever row it entered by.
 - `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage`,
