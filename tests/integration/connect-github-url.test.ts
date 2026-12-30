@@ -259,14 +259,24 @@ describe("connecting a Harness by its GitHub URL", () => {
     expect(calls).toEqual([]);
   });
 
-  it("reports a clone without a commit as half-finished and leaves it", async () => {
-    await writeHarness(location);
+  it("offers the set-up for the empty clone that is already there", async () => {
+    await mkdir(join(location, ".git"), { recursive: true });
 
     expect(
       await connect(makeApp({ head: "no-head" }), { path: GITHUB_URL }),
-    ).toEqual({ status: 409, body: { error: "destination-partial-clone" } });
+    ).toEqual({ status: 422, body: { error: "scaffoldable", path: location } });
     expect(calls).toEqual([]);
-    expect((await readdir(location)).sort()).toEqual([".git", "apm.yml"]);
+    expect(await readdir(location)).toEqual([".git"]);
+  });
+
+  it("names the location when something landed there during the clone", async () => {
+    const app = makeApp({ clone: async () => "occupied" });
+
+    expect(await connect(app, { path: GITHUB_URL })).toEqual({
+      status: 409,
+      body: { error: "destination-occupied", path: location },
+    });
+    expect(await connectedPath(app)).toBeNull();
   });
 
   describe("when something else is in the way", () => {

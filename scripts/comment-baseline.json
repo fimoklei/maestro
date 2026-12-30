@@ -631,7 +631,7 @@
   "scripts/table-fit.mjs": 17,
   "scripts/verify-reuse.mjs": 12,
   "scripts/verify.mjs": 4,
-  "tests/git/connect-clone-journey.test.ts": 9,
+  "tests/git/connect-clone-journey.test.ts": 8,
   "tests/git/direct-git.test.ts": 2,
   "tests/git/drift-content-reading.test.ts": 3,
   "tests/git/github-page.test.ts": 1,

@@ -72,12 +72,6 @@ const connectHeadings: NoticeTable<
       "Paste the plain repository URL. Maestro uses the local git credentials.",
     detail: "git would write the credentials from the URL into the clone.",
   },
-  "destination-partial-clone": {
-    level: "error",
-    label: "Half-finished clone in the way",
-    message: "Delete that folder, or choose another folder to clone into.",
-    detail: "An interrupted attempt left the folder behind.",
-  },
   "clone-in-progress": {
     level: "error",
     label: "Clone already running",
