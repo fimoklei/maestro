@@ -65,6 +65,9 @@ Valid jobs, deliberately not being done.
   a short verb phrase from the user's side. Body: a **job story** — *When
   [situation], I want to [motivation], so I can [outcome].* Under it, a
   **brief**: the facts and open questions a grill starts from.
+- Before a job's first spec, its brief states the **expected outcome** (what the
+  operator can do afterwards) and its **validation** (the real session that
+  shows it). A job without them gets them when its grill starts.
 - **Lanes:** LATER is an open job with no lane label. `job:next` marks the job
   picked to go next; it may stay empty. `job:now` marks exactly one job, the
   one in the loop. DONE is a closed job.
@@ -74,3 +77,4 @@ Valid jobs, deliberately not being done.
   several specs; one grill designs one spec.
 - When every spec under a job is closed, the `jobs` skill asks the operator
   whether the need is met, and closes the job only on yes, with one comment.
+  The operator judges the expected outcome by its validation.

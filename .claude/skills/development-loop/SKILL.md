@@ -1,0 +1,173 @@
+---
+name: development-loop
+description: Take a job, spec, ticket, bug, rough idea or interrupted work from its current state to a pull request that is ready to merge.
+disable-model-invocation: true
+---
+
+# Development loop
+
+This loop supports the operator's judgement and never replaces it: it brings the
+facts and an advice, the operator chooses direction and design. It ends at a pull
+request ready to merge, or at a stop of section 4. It never merges or releases.
+
+## 1. Find the entry point
+
+Judge from evidence, not claims.
+
+- Read the input, its issue, parent, sub-issues, branch and pull request, and the
+  open `learning` issues. Say in one line where the work stands and which step
+  comes next.
+- Give each earlier step one of three states, on its evidence: a spec issue, an
+  approved design, tickets with blockers, a green check, a merged pull request.
+
+  | State | Action |
+  | --- | --- |
+  | **Proven and valid** | Skip it |
+  | **Evidence missing** | Do it |
+  | **Proven but invalidated** | Judge again what changed, and only that |
+
+- Before reusing a completed step, verify that the requirements, assumptions and
+  dependencies its result relied on still hold. A changed acceptance criterion, a
+  changed architecture or another issue in the same user flow can break them.
+- Invalidate only the affected decisions and the steps that depend on them.
+  Preserve every other approval and its evidence. A decision the operator made
+  goes back to the operator, with what changed.
+- Resuming: find the branch and its last pushed commit, compare it with the main
+  branch, and recheck only what changed since. Work without a branch gets one
+  before anything else.
+
+### Routes
+
+| Input | Route |
+| --- | --- |
+| **Rough idea** | `/empirical-research` > small: issue route; larger: `/to-spec` > spec route |
+| **Job** | `/jobs` brief > `/empirical-research` > `/grilling` > `/to-spec` > spec route |
+| **Large or foggy work** | `/wayfinder` map, its design questions answered with `/design` > `/to-spec` with the approved design linked > spec route |
+| **Spec issue** (spec route) | design steps > `/to-tickets` on the spec > `/implement-spec` |
+| **Bug or separate issue** (issue route) | `/triage` > design steps > `/implement`; too big for one ticket: `/to-spec` > spec route |
+| **Ticket of a spec** | `/implement`: the spec already holds its design |
+
+- A new capability needs a job issue above its spec (`AGENTS.md` → Hard Rules),
+  whichever row it entered by.
+- `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage`,
+  `/wayfinder` and `/grilling` are skills of the `mattpocock-skills` plugin.
+
+### Design steps
+
+Run them in this order, on a spec or on a separate issue. Write each result into
+the issue body before the next step. Skip a step whose approved result is still
+valid.
+
+1. **`/emil:ui-research`**, when the issue asks for a flow or pattern the product
+   does not have yet: how do the best products solve this?
+2. **`/design`**, when the look or flow changes: a design from the issue, the
+   research and the project's own design rules (`.claude/rules/design.md`,
+   `.claude/rules/copy.md`), with every state it touches. Improve it in rounds
+   until the operator approves it. Link the approved version, and state in words
+   everything it settles, texts included.
+3. **`/mattpocock-skills:codebase-design`**, always: the technical design, on the
+   approved screen design.
+4. **`/statechart`**, when the behaviour has several states.
+
+The operator chooses whether steps 1 and 2 run. Propose each with an advice and
+its evidence: what the product already has, which earlier issue or design comes
+close, what stays unknown without the step. Ask it together with the direction
+stop, or at the start for a separate issue. No screen change: no question.
+
+## 2. Run the steps
+
+**Authority**
+
+- Starting this loop authorises routine work within the approved scope. It grants
+  no extra permission and overrides no decision boundary. When instructions
+  conflict, the most restrictive approval rule applies, unless a delegation below
+  covers it.
+- An action with consequences outside the branch, its draft pull request and its
+  issues keeps its own approval, also when the skill that contains it was started
+  by this loop.
+- **Delegated to the loop, and nothing else:** the choice of test seams, the split
+  of a spec into tickets, and skipping the direction stop for a bug or ticket with
+  settled behaviour. Decide these with `/design-principles` and log them on the
+  issue. Every other confirmation in a skill stays with the operator.
+
+**Following a skill**
+
+- Where a skill can only be started by the operator, read its `SKILL.md` and
+  follow it, its confirmations included. Never copy a skill's content here.
+- `/design` has no `SKILL.md`: create a private Design artifact with the artifact
+  tools.
+- Before proposing any solution, ask: what higher-level abstraction would make
+  this entire problem disappear?
+
+**The main session only conducts**
+
+- Each large step gets its own agent with a fresh context, which writes its result
+  on the issue and reports back in a few lines.
+- Steps that talk with the operator (`/grilling`, design rounds) or hand out work
+  themselves (`/implement-spec`) run in the main session. So does writing product
+  copy, as `AGENTS.md` says.
+- Tell every agent to load the standing skills its step needs. It asks the
+  operator nothing: its question goes through the main session.
+- When the main session runs full, a new session continues from the issue.
+- Start fewer agents at once when other agents or test runs already load the
+  computer.
+
+## 3. Use the three standing skills
+
+- **`/design-principles`** decides each choice inside a step.
+- **`/empirical-research`** tests an idea before the spec, and an assumption that
+  meets its trigger. Its skip list holds for both. Adopt and Adapt continue,
+  Reject stops with the reason, Escalate asks the operator its one question.
+- **`/project-goals`** grades the result before a step is called done.
+
+## 4. Stop only here
+
+- **Direction:** once, on the spec: scope, visible behaviour, and what stays out.
+  A bug or ticket with settled behaviour skips this stop.
+- **Design:** which UI steps run, asked together with the direction, then the
+  design itself until it is approved.
+- **Reserved confirmations:** an approval that was invalidated, or a confirmation
+  in a followed skill that is not delegated. Ask it together with the next stop
+  when it can wait.
+- **Irreversible actions:** as `/design-principles` lists them.
+- **Merge:** once, with one numbered list of all choices, changed texts, proof and
+  improvements.
+- **Stuck:** after three failed attempts on the same problem, each testing a
+  different cause, or when the work outgrows the spec. Write on the issue what was
+  tried, what is known now, and an advice.
+
+At every stop, put the question in the session and on the issue, do the work that
+does not depend on the answer, then wait. Silence is never an answer.
+
+Everything else: decide, log it on the issue, keep building.
+
+## 5. Pause and learn
+
+On a pause, push the branch and write on the issue what is done, what is next and
+what is undecided.
+
+At the merge stop, in the same list:
+
+- **Improvements:** at most three to the way of working, each with its root cause
+  and the place that owns it. Build none before the operator's yes.
+
+  | Finding | Goes to |
+  | --- | --- |
+  | Unexpected technical behaviour | `LEARNINGS.md` |
+  | Missing architecture decision | an ADR |
+  | Repeated implementation mistake | a test or lint rule |
+  | Wrong decision by an agent | a rule in `/design-principles` |
+  | Proof that fell short | a bar in `/project-goals` |
+  | Slow or clumsy way of working | this skill |
+  | Problem that returns over several sessions | an analysis with `/skill-doctor` where it is installed, else a proposal to run it |
+
+  Each approved improvement gets one issue with the label `learning`: the problem
+  and its cause, the change, the behaviour expected afterwards, and when to judge
+  it.
+- **Open `learning` issues:** say per issue this run could have affected what it
+  showed, and propose **keep**, **adjust** or **revert**. Too little evidence is an
+  answer: say so, and claim no success. After three runs it could have affected
+  without a visible effect, propose to revert it. A check that prevents a real
+  fault stays.
+
+What goes wrong after the merge is input for the next run.
