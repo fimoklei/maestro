@@ -25,10 +25,10 @@ above it (ADR-0001).
 
 ## Rules and their checks
 
-When the operator corrects the same mistake twice, add its rule here with what
-enforces it; a code rule goes to `CODING_STANDARDS.md` → Checks. When a mistake
-comes back under a rule that nothing enforces, propose a check and add it in the
-same change once the operator approves.
+When the operator corrects the same mistake twice, propose its rule here with
+what enforces it; a code rule goes to `CODING_STANDARDS.md` → Checks. When a
+mistake comes back under a rule that nothing enforces, propose a check. Add
+either in the same change once the operator approves.
 
 | Rule | Enforced by |
 | --- | --- |

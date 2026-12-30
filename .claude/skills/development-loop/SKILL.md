@@ -105,10 +105,10 @@ stop, or at the start for a separate issue. No screen change: no question.
 - Before proposing any solution, ask: what higher-level abstraction would make
   this entire problem disappear? Write the answer on the issue; "none" needs its
   reason.
-- A step of this loop is done by the rule of section 1: its evidence is on the
-  issue. That is its result, the skills it loaded, and the outcome of every check
-  it ran, a failed one with its cause. Without it the step is **Evidence
-  missing**.
+- A step this run carries out is done when its evidence is on the issue: its
+  result, the skills it loaded, and the outcome of every check it ran, a failed
+  one with its cause. Without it the step is **Evidence missing**. Work from
+  before this run is judged by section 1 alone.
 
 **The main session only conducts**
 
@@ -119,8 +119,9 @@ stop, or at the start for a separate issue. No screen change: no question.
 - Steps that talk with the operator (`/grilling`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
   session. So does writing product copy, as `AGENTS.md` says.
-- Tell every agent to load the standing skills its step needs. It asks the
-  operator nothing: its question goes through the main session.
+- Tell every agent to load the standing skills its step needs, and give one that
+  works in its own worktree the block of `docs/agents/worktree-brief.md`. It asks
+  the operator nothing: its question goes through the main session.
 - When the main session runs full, a new session continues from the issue.
 - Start fewer agents at once when other agents or test runs already load the
   computer.
