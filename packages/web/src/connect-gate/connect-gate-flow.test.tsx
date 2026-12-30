@@ -251,6 +251,9 @@ describe("connect gate", () => {
     expect(await screen.findByText("Harness created")).toBeInTheDocument();
     expect(screen.getByText("It has no skills yet.")).toBeInTheDocument();
     expect(
+      screen.getByRole("button", { name: "Continue to Harness" }),
+    ).toHaveFocus();
+    expect(
       screen.queryByText(/skill checks do not block releases/i),
     ).not.toBeInTheDocument();
     await userEvent.click(

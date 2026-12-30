@@ -221,6 +221,10 @@ Pick the form from this table. Add no other form, and no banner.
     motion on a screen. A failed read passes the screen's `readTrigger`. In a
     dialog, the bar and the inline Notices of a Report move in, and so does one
     under a listed row; one in a group of items that can't run stays still.
+  - connect-land: the connect gate reaching its connected state, once, for
+    found, joined and scaffolded: the success notice rises 8px, and the path,
+    the categories checkbox and the continue button rise 4px as one block. The
+    title and the card stay still, and focus never waits on it.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

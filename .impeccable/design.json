@@ -579,6 +579,18 @@
         "reducedMotion": "Instant: the notice shows at once."
       },
       {
+        "name": "connect-land",
+        "value": "240ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "parts": {
+          "notice": "240ms",
+          "block": "180ms",
+          "blockDelay": "60ms"
+        },
+        "purpose": "The connect gate reaching its connected state, once, whether the Harness was found, joined or scaffolded: the success notice by opacity and translateY 8px to 0; the path, the categories checkbox and the continue button as one block by opacity and translateY 4px to 0, starting at 60ms, so both end at 240ms. The title and the card stay still, and focus lands on the continue button at once.",
+        "reducedMotion": "Instant: the connected state shows at once."
+      },
+      {
         "name": "loop",
         "value": "1400ms",
         "easing": "linear",

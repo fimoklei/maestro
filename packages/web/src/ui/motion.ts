@@ -19,6 +19,7 @@ const MOTION_DURATIONS = {
   press: { enter: 160 },
   "dialog-enter": { enter: 200 },
   "notice-in": { enter: 150 },
+  "connect-land": { enter: 240 },
 } as const satisfies Record<
   string,
   { enter: number; exit?: number; sequence?: number }

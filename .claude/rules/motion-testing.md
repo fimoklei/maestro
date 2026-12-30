@@ -22,6 +22,7 @@ paths:
   - "packages/web/src/ui/button.test.tsx"
   - "packages/web/src/ui/nav-item.test.tsx"
   - "packages/web/src/ui/notice.test.tsx"
+  - "packages/web/src/connect-gate/connect-success-view.test.tsx"
   - "packages/web/src/ui/select.test.tsx"
 ---
 

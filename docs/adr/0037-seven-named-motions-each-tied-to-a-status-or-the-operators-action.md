@@ -8,7 +8,8 @@
 - **Amended 2026-12-19** by ADR-0040: a ninth motion, dialog-enter, replaces
   point 5; press, float-in and row-arrive reach more places.
 - **Amended 2026-12-25** (spec [#2278](https://github.com/fimoklei/maestro/issues/2278)):
-  point 7 adds a tenth motion, notice-in.
+  point 7 adds a tenth motion, notice-in, and point 8 an eleventh,
+  connect-land.
 
 ## Context
 
@@ -86,6 +87,17 @@ and `ease-in` for every exit.
    whoever asked for it. A notice that already stands when the operator
    presses stays still; another heading in its place moves in. The Report
    still does not move (ADR-0040 point 4): only the notices in it do.
+8. **connect-land is the eleventh named motion.** When the connect gate
+   reaches its connected state, for found, joined and scaffolded, two parts
+   arrive on `ease-enter`, once:
+
+   | Part | Moves | Duration | Starts at |
+   | --- | --- | --- | --- |
+   | The success notice | Opacity, and 8px up | 240 ms | 0 ms |
+   | The path, the categories checkbox and the continue button, as one block | Opacity, and 4px up | 180 ms | 60 ms |
+
+   Both end at 240 ms. The title and the card stay still. Focus lands on the
+   continue button at once and never waits on the motion.
 
 ## Consequences
 
