@@ -28,7 +28,6 @@ import {
   answering,
   Notice,
   type NoticeContent,
-  type NoticeTrigger,
   type ReadTrigger,
 } from "../ui/notice";
 import { plainText } from "../ui/phrase";
@@ -634,11 +633,10 @@ function Notices({
 }) {
   // One notice, the one that blocks most; the next shows once it clears.
   // A full success is a toast, so only a partial one reaches the band.
-  const candidates: {
-    notice: NoticeContent | null;
-    trigger: NoticeTrigger;
-    clear?: () => void;
-  }[] = [
+  const candidates: ({ notice: NoticeContent | null } & (
+    | { trigger: ReadTrigger; clear?: never }
+    | { trigger: "user-action"; clear: () => void }
+  ))[] = [
     { notice: harnessStateNotice(readError), trigger: readTrigger },
     // A failed re-read is not a failed read: the state below stands. A stale
     // status is what a refused press left behind (#848).
@@ -682,7 +680,6 @@ function Notices({
     },
   ];
   const shown = candidates.find((each) => each.notice !== null);
-  const clear = shown?.clear;
   // The next closable notice draws in this one's place, so focus stays on
   // its ✕; with none to follow, focus goes to Re-read.
   const dismiss = () => {
@@ -690,21 +687,21 @@ function Notices({
       (each) => each !== shown && each.notice !== null,
     );
     if (next?.clear === undefined) placeFocus(rereadRef.current);
-    clear?.();
+    shown?.clear?.();
   };
   // The region outlives its content, so a read that failed on open is
   // announced (#465).
   return (
     <div className={shown === undefined ? "flex flex-col" : "p-panel"}>
-      {clear === undefined ? (
+      {shown?.clear === undefined ? (
         <Notice
           trigger={shown?.trigger ?? "load"}
           notice={shown?.notice ?? null}
         />
       ) : (
         <Notice
-          trigger="user-action"
-          notice={shown?.notice ?? null}
+          trigger={shown.trigger}
+          notice={shown.notice}
           onDismiss={dismiss}
         />
       )}

@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, rename, rm, rmdir } from "node:fs/promises";
-import { setTimeout as pause } from "node:timers/promises";
-import { hasErrnoCode, isBusy } from "../filesystem/errno";
+import { hasErrnoCode } from "../filesystem/errno";
 import { join, nameOf, parentOf } from "../filesystem/path-form";
+import { retryWhileBusy } from "../filesystem/retry-while-busy";
 import { NON_INTERACTIVE } from "../git/non-interactive";
 import { runProcess } from "../process/run-process";
 import {
@@ -119,24 +119,20 @@ async function claim(location: string): Promise<boolean> {
   }
 }
 
-async function moveWhenUnblocked(
+function moveWhenUnblocked(
   from: string,
   to: string,
 ): Promise<"cloned" | "occupied"> {
-  for (let retry = 0; ; retry++) {
-    if ((await stateOf(to)) !== "absent") {
-      return "occupied";
-    }
-    try {
+  return retryWhileBusy(
+    async () => {
+      if ((await stateOf(to)) !== "absent") {
+        return "occupied";
+      }
       await rename(from, to);
       return "cloned";
-    } catch (error) {
-      if (!isBusy(error) || retry === BLOCKED_MOVE_RETRIES) {
-        throw error;
-      }
-    }
-    await pause(BLOCKED_MOVE_PAUSE_MS);
-  }
+    },
+    { retries: BLOCKED_MOVE_RETRIES, pauseMs: BLOCKED_MOVE_PAUSE_MS },
+  );
 }
 
 async function stateOf(location: string): Promise<LocationState> {

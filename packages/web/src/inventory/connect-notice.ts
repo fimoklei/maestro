@@ -3,9 +3,9 @@ import type {
   ScaffoldHarnessError,
 } from "@maestro/core";
 import {
-  CONNECT_HARNESS,
+  CLONE_FAILED,
   cloneDiffersFromGitHub,
-  moveFolderAway,
+  destinationOccupied,
 } from "../connect-gate/connect-gate-copy";
 import type { NoticeContent } from "../ui/notice";
 import {
@@ -50,12 +50,7 @@ const repoPathHeadings: NoticeTable<
 type PathNamingError = "destination-occupied" | "clone-differs-from-github";
 
 const pathNamingHeadings = (path: string): NoticeTable<PathNamingError> => ({
-  "destination-occupied": {
-    level: "error",
-    label: "Folder already in use",
-    message: moveFolderAway(path),
-    detail: "Maestro needs this folder for the Harness.",
-  },
+  "destination-occupied": destinationOccupied(path),
   "clone-differs-from-github": cloneDiffersFromGitHub(path),
 });
 
@@ -96,11 +91,7 @@ const connectHeadings: NoticeTable<
     detail:
       "GitHub answers a missing, a private and a mistyped repository the same way.",
   },
-  "clone-failed": {
-    level: "error",
-    label: "Clone didn't finish",
-    message: `Check your connection and disk space, then select ${CONNECT_HARNESS} again.`,
-  },
+  "clone-failed": CLONE_FAILED,
   // Setting the Harness location never clones (#995).
   "not-a-folder-path": {
     level: "error",

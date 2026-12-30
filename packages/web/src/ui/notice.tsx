@@ -81,7 +81,7 @@ export const problemNotice = ({ tone, ...copy }: Problem): NoticeContent => ({
 
 export type ReadTrigger = "load" | "reread";
 
-export type NoticeTrigger = ReadTrigger | "user-action";
+type NoticeTrigger = ReadTrigger | "user-action";
 
 export type RowTrigger = "silent" | "silent-answer";
 

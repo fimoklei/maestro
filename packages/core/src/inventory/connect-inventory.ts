@@ -31,24 +31,19 @@ export type ConnectInventoryError =
 
 export type ConnectOutcome = "found" | "joined" | "scaffolded";
 
+type PathNamingError =
+  "scaffoldable" | "destination-occupied" | "clone-differs-from-github";
+
 export type ConnectInventoryResult =
   | { ok: true; outcome: ConnectOutcome; inventoryPath: string }
-  | { ok: false; error: "scaffoldable"; scaffoldPath: string }
-  | { ok: false; error: "destination-occupied"; occupiedPath: string }
-  | { ok: false; error: "clone-differs-from-github"; clonePath: string }
-  | {
-      ok: false;
-      error: Exclude<
-        ConnectInventoryError,
-        "scaffoldable" | "destination-occupied" | "clone-differs-from-github"
-      >;
-    };
+  | { ok: false; error: PathNamingError; path: string }
+  | { ok: false; error: Exclude<ConnectInventoryError, PathNamingError> };
 
-const occupied = (occupiedPath: string) =>
-  ({ ok: false, error: "destination-occupied", occupiedPath }) as const;
+const occupied = (path: string) =>
+  ({ ok: false, error: "destination-occupied", path }) as const;
 
-const differsFromGitHub = (clonePath: string) =>
-  ({ ok: false, error: "clone-differs-from-github", clonePath }) as const;
+const differsFromGitHub = (path: string) =>
+  ({ ok: false, error: "clone-differs-from-github", path }) as const;
 
 const ownerRepoKey = ({ owner, repository }: GitHubAddress): string =>
   `${owner}/${repository}`.toLowerCase();
@@ -303,6 +298,6 @@ export class ConnectInventory {
     offer: ScaffoldOffer,
   ): ConnectInventoryResult {
     this.offers.offer(path, offer);
-    return { ok: false, error: "scaffoldable", scaffoldPath: path };
+    return { ok: false, error: "scaffoldable", path };
   }
 }

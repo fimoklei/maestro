@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import {
+  CLONE_FAILED,
   cloneDiffersFromGitHub,
-  moveFolderAway,
+  destinationOccupied,
 } from "../connect-gate/connect-gate-copy";
 import { machineValues } from "../test-utils";
 import { plainText } from "../ui/phrase";
@@ -88,12 +89,7 @@ describe("connectNotice", () => {
       detail:
         "GitHub answers a missing, a private and a mistyped repository the same way.",
     });
-    expect(connectFor("clone-failed")).toEqual({
-      level: "error",
-      label: "Clone didn't finish",
-      message:
-        "Check your connection and disk space, then select Connect Harness again.",
-    });
+    expect(connectFor("clone-failed")).toEqual(CLONE_FAILED);
     expect(connectFor("not-an-inventory")).toEqual({
       level: "error",
       label: "Not a Harness",
@@ -117,26 +113,13 @@ describe("connectNotice", () => {
   });
 
   it("names the folder in the way of a clone, set apart", () => {
+    const path = "/home/me/.maestro/harnesses/acme/harness";
     const notice = connectNotice(
-      new HttpError(409, "", "destination-occupied", {
-        path: "/home/me/.maestro/harnesses/acme/harness",
-      }),
+      new HttpError(409, "", "destination-occupied", { path }),
     );
 
-    expect({
-      ...notice,
-      message: plainText(notice?.message ?? ""),
-    }).toEqual({
-      level: "error",
-      label: "Folder already in use",
-      message: plainText(
-        moveFolderAway("/home/me/.maestro/harnesses/acme/harness"),
-      ),
-      detail: "Maestro needs this folder for the Harness.",
-    });
-    expect(machineValues(notice?.message ?? "")).toEqual([
-      "/home/me/.maestro/harnesses/acme/harness",
-    ]);
+    expect(notice).toEqual(destinationOccupied(path));
+    expect(machineValues(notice?.message ?? "")).toEqual([path]);
   });
 
   it("names the clone that differs from GitHub, set apart", () => {

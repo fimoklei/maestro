@@ -16,8 +16,22 @@ export const CONNECT_TITLE = "Connect a Harness";
 export const PATH_LABEL = "Harness folder or GitHub URL";
 export const CLONE_WAIT = "Cloning can take a minute.";
 
-export const moveFolderAway = (path: string) =>
+const moveFolderAway = (path: string) =>
   phrase`Move or rename ${machine(path)}, then select ${CONNECT_HARNESS} again.`;
+
+export const CLONE_FAILED = {
+  level: "error",
+  label: "Clone didn't finish",
+  message: `Check your connection and disk space, then select ${CONNECT_HARNESS} again.`,
+} satisfies NoticeContent;
+
+export const destinationOccupied = (path: string) =>
+  ({
+    level: "error",
+    label: "Folder already in use",
+    message: moveFolderAway(path),
+    detail: "Maestro needs this folder for the Harness.",
+  }) satisfies NoticeContent;
 
 export const cloneDiffersFromGitHub = (path: string) =>
   ({

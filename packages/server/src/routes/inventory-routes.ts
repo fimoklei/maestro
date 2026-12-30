@@ -38,20 +38,8 @@ export function registerInventoryRoutes(app: Hono, deps: Deps) {
     });
     if (!result.ok) {
       const { status } = connectErrorResponses[result.error];
-      if (result.error === "scaffoldable") {
-        return c.json(
-          { error: result.error, path: result.scaffoldPath },
-          status,
-        );
-      }
-      if (result.error === "destination-occupied") {
-        return c.json(
-          { error: result.error, path: result.occupiedPath },
-          status,
-        );
-      }
-      if (result.error === "clone-differs-from-github") {
-        return c.json({ error: result.error, path: result.clonePath }, status);
+      if ("path" in result) {
+        return c.json({ error: result.error, path: result.path }, status);
       }
       return c.json({ error: result.error }, status);
     }

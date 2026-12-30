@@ -7,14 +7,18 @@ import { LIST_TOKENS, type StatusFamily } from "./status-family";
 export const DIALOG_LIST =
   "m-0 flex min-w-0 list-none flex-col divide-y divide-divider p-0";
 
+export type RowProblem = {
+  notice: Problem;
+  trigger: RowTrigger;
+  id: string | undefined;
+};
+
 export function DialogRow({
   id,
   lead,
   name,
   trailing,
   problem,
-  problemTrigger,
-  problemId,
   under,
   consent,
   tone,
@@ -23,9 +27,7 @@ export function DialogRow({
   lead: ReactNode;
   name: ReactNode;
   trailing: ReactNode;
-  problem: Problem | null;
-  problemTrigger: RowTrigger;
-  problemId: string | undefined;
+  problem: RowProblem | null;
   under: ReactNode;
   consent: readonly ConsentOffer[];
   tone: Exclude<StatusFamily, "failed">;
@@ -36,7 +38,7 @@ export function DialogRow({
       id={id}
       className={cn(
         "flex min-w-0 flex-col",
-        problem?.tone !== tone && LIST_TOKENS[tone].fill,
+        problem?.notice.tone !== tone && LIST_TOKENS[tone].fill,
       )}
     >
       <div className="flex min-h-dialog-row min-w-0 flex-col justify-center gap-y-tight px-dialog py-tight">
@@ -50,10 +52,10 @@ export function DialogRow({
         {problem === null ? null : (
           <div className={cn(indent)}>
             <Notice
-              id={problemId}
-              trigger={problemTrigger}
+              id={problem.id}
+              trigger={problem.trigger}
               variant="inline"
-              notice={problemNotice(problem)}
+              notice={problemNotice(problem.notice)}
             />
           </div>
         )}

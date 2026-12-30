@@ -103,7 +103,7 @@ describe("ConnectInventory", () => {
     await expect(makeConnect(fs).connect("/Users/me/odd")).resolves.toEqual({
       ok: false,
       error: "scaffoldable",
-      scaffoldPath: "/Users/me/odd",
+      path: "/Users/me/odd",
     });
   });
 
@@ -143,7 +143,7 @@ describe("ConnectInventory", () => {
     ).resolves.toEqual({
       ok: false,
       error: "scaffoldable",
-      scaffoldPath: "/Users/me/old-harness",
+      path: "/Users/me/old-harness",
     });
   });
 
@@ -157,7 +157,7 @@ describe("ConnectInventory", () => {
     expect(result).toEqual({
       ok: false,
       error: "scaffoldable",
-      scaffoldPath: "/Users/me/empty-repo",
+      path: "/Users/me/empty-repo",
     });
     const stored = await new ConfigStore({
       platform: "linux",

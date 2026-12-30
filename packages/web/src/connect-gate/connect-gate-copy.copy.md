@@ -24,6 +24,17 @@ Harness folder or GitHub URL
 
 Cloning can take a minute.
 
+## Clone failed
+
+- Heading: Clone didn't finish
+- Body: Check your connection and disk space, then select Connect Harness again.
+
+## Destination occupied
+
+- Heading: Folder already in use
+- Body: Move or rename /home/me/.maestro/harnesses/acme/harness, then select Connect Harness again.
+- Detail: Maestro needs this folder for the Harness.
+
 ## Clone differs from GitHub
 
 - Heading: Clone doesn't match GitHub

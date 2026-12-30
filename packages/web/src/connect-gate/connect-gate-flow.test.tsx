@@ -1,4 +1,4 @@
-import type { HarnessState } from "@maestro/core";
+import type { ConnectInventoryResult, HarnessState } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -12,7 +12,14 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
-import { cloneDiffersFromGitHub } from "./connect-gate-copy";
+import {
+  CLONE_FAILED,
+  cloneDiffersFromGitHub,
+  destinationOccupied,
+} from "./connect-gate-copy";
+
+type Refusal = Extract<ConnectInventoryResult, { ok: false }>;
+type RefusalBody = Pick<Refusal, "error"> & { path?: string };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -267,23 +274,23 @@ describe("connect gate", () => {
 
   it.each([
     {
-      failure: { error: "clone-failed" },
+      failure: { error: "clone-failed" } satisfies RefusalBody,
       status: 422,
-      heading: "Clone didn't finish",
+      heading: CLONE_FAILED.label,
     },
     {
       failure: {
         error: "destination-occupied",
         path: "/home/me/.maestro/harnesses/acme/harness",
-      },
+      } satisfies RefusalBody,
       status: 409,
-      heading: "Folder already in use",
+      heading: destinationOccupied("").label,
     },
     {
       failure: {
         error: "clone-differs-from-github",
         path: "/home/me/.maestro/harnesses/acme/harness",
-      },
+      } satisfies RefusalBody,
       status: 409,
       heading: cloneDiffersFromGitHub("").label,
     },

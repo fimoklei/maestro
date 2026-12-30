@@ -295,6 +295,7 @@ export { GitCloneAdapter } from "./inventory/clone-repository";
 export {
   ConnectInventory,
   type ConnectInventoryError,
+  type ConnectInventoryResult,
   type ConnectOutcome,
 } from "./inventory/connect-inventory";
 export { resolveDefaultBranch } from "./inventory/default-branch";

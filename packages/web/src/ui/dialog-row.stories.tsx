@@ -23,8 +23,6 @@ const meta = {
     name: "tdd",
     trailing: null,
     problem: null,
-    problemTrigger: "silent",
-    problemId: undefined,
     under: null,
     consent: [],
     tone: "neutral",
@@ -68,10 +66,14 @@ export const FailedProblem: Story = {
   args: {
     name: "workflow-commit",
     problem: {
-      tone: "failed",
-      label: "Skill folder in the way",
-      message: phrase`Rename or move ${LONG_FOLDER}, then deploy again.`,
-      detail: "A hand-made skill folder already uses this name.",
+      notice: {
+        tone: "failed",
+        label: "Skill folder in the way",
+        message: phrase`Rename or move ${LONG_FOLDER}, then deploy again.`,
+        detail: "A hand-made skill folder already uses this name.",
+      },
+      trigger: "silent",
+      id: undefined,
     },
   },
 };
@@ -80,10 +82,14 @@ export const AttentionProblem: Story = {
   args: {
     name: "workflow-commit",
     problem: {
-      tone: "attention",
-      label: "Local edits",
-      message: phrase`Import the edits in ${LONG_FOLDER} first.`,
-      detail: "Deploying would overwrite them.",
+      notice: {
+        tone: "attention",
+        label: "Local edits",
+        message: phrase`Import the edits in ${LONG_FOLDER} first.`,
+        detail: "Deploying would overwrite them.",
+      },
+      trigger: "silent",
+      id: undefined,
     },
   },
 };
@@ -119,8 +125,6 @@ export const Groups: Story = {
               name={name}
               trailing={null}
               problem={null}
-              problemTrigger="silent"
-              problemId={undefined}
               under={null}
               consent={[]}
               tone="neutral"
@@ -143,8 +147,6 @@ export const Groups: Story = {
             name="wayfinder"
             trailing={null}
             problem={null}
-            problemTrigger="silent"
-            problemId={undefined}
             under={null}
             consent={[]}
             tone="neutral"
@@ -173,8 +175,6 @@ export const ReportGroups: Story = {
             name="commit-message"
             trailing={null}
             problem={null}
-            problemTrigger="silent"
-            problemId={undefined}
             under={null}
             consent={[]}
             tone="neutral"
@@ -205,8 +205,6 @@ export const ReportGroups: Story = {
                 </span>
               }
               problem={null}
-              problemTrigger="silent"
-              problemId={undefined}
               under={null}
               consent={[]}
               tone="neutral"
