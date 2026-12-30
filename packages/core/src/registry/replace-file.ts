@@ -4,7 +4,7 @@ import { hasErrnoCode } from "../filesystem/errno";
 import { inComparableCase } from "../filesystem/letter-case";
 
 const BUSY_CODES = ["EPERM", "EACCES", "EBUSY"];
-const RETRIES = 20;
+const RETRY_FOR_MS = 500;
 const RETRY_PAUSE_MS = 15;
 
 const lastReplacement = new Map<string, Promise<void>>();
@@ -35,7 +35,8 @@ async function inTurn(key: string, work: () => Promise<void>): Promise<void> {
 }
 
 async function renameWhenFree(from: string, to: string): Promise<void> {
-  for (let retry = 0; retry < RETRIES; retry++) {
+  const giveUpAt = performance.now() + RETRY_FOR_MS;
+  while (performance.now() < giveUpAt) {
     try {
       await rename(from, to);
       return;
