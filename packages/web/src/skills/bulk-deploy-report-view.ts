@@ -34,9 +34,8 @@ export function bulkDeployReportView(input: {
   globalFolders: readonly GlobalFolderState[];
   skippedClean: string[];
   redeployed: SkillRelease[];
-  retried: WriteReport | null;
+  latest: WriteReport | null;
   landedByRetry: { release: string; landed: readonly string[] } | null;
-  reread: WriteReport | null;
   targetLabel: string;
   requestFailed: boolean;
   heldRun: BulkDeployReport | null;
@@ -60,11 +59,11 @@ export function bulkDeployReportView(input: {
     (row) => !redeployed.some((done) => done.name === row.name),
   );
   const global = report.target.kind === "global";
-  const places = global
-    ? (input.retried ?? input.reread ?? report.report ?? null)
-    : null;
+  const places = global ? (input.latest ?? report.report ?? null) : null;
   const retry =
-    places !== null && input.retried === null && report.unfinished === true;
+    places !== null &&
+    input.landedByRetry === null &&
+    report.unfinished === true;
   const hold = heldDeployView(report, input.globalFolders, skippedClean);
   const writtenByAgain = writtenHeldSkills(
     report,

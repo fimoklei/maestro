@@ -1,4 +1,4 @@
-import type { BulkDeployReport } from "@maestro/core";
+import type { BulkDeployReport, WriteReport } from "@maestro/core";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
 import {
@@ -49,6 +49,7 @@ import {
 import {
   type BulkDeployRunState,
   ranWith,
+  readBackIn,
   redeployedIn,
 } from "./bulk-deploy-run-state";
 import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
@@ -135,6 +136,8 @@ export function BulkDeployRun({
     retry.reset();
     setRun(next);
   };
+  const readBack = ({ report }: { report?: WriteReport }) =>
+    setRun((current) => readBackIn(current, report));
   // The Report states the run, its request failure included.
   const bulkWrite = useWriteAction(bulk, {
     screen,
@@ -254,9 +257,8 @@ export function BulkDeployRun({
             : [],
           skippedClean: run.plan.skippedClean,
           redeployed: run.redeployed,
-          retried: retry.landed(chosenRun.target)?.report ?? null,
+          latest: run.latest,
           landedByRetry: retryLanded(retry.landed(chosenRun.target)),
-          reread: run.reread,
           targetLabel: chosenRun.label,
           requestFailed: bulk.isError,
           heldRun: again.data === undefined ? null : (bulk.data ?? null),
@@ -345,15 +347,18 @@ export function BulkDeployRun({
                   ? {
                       label: DEPLOY_AGAIN,
                       onRun: () =>
-                        againWrite.run({
-                          target: chosenRun.target,
-                          held: view.hold?.held ?? [],
-                        }),
+                        againWrite.run(
+                          {
+                            target: chosenRun.target,
+                            held: view.hold?.held ?? [],
+                          },
+                          { onSuccess: readBack },
+                        ),
                     }
                   : view.retry
                     ? {
                         label: RETRY_DEPLOY,
-                        onRun: () => retry.run(chosenRun.target),
+                        onRun: () => retry.run(chosenRun.target, readBack),
                       }
                     : null,
               groups: bulkDeployReportGroups({
