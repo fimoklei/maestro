@@ -24,6 +24,7 @@ describe("Fact", () => {
     );
 
     expect(screen.getByText("9f1c2b")).toHaveClass("break-all");
+    expect(screen.getByText("9f1c2b")).not.toHaveClass("truncate");
   });
 
   it("sets its label in the sans face, as written", () => {

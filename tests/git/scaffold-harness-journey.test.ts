@@ -42,7 +42,7 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
     base = await realForm(await mkdtemp(join(tmpdir(), "maestro-scaffold-")));
     home = `${base}/home`;
     remote = join(base, "remote.git");
-    clone = `${home}/team-harness`;
+    clone = `${base}/harnesses/fimoklei/team-harness`;
     await mkdir(home);
     await run("git", [
       "init",

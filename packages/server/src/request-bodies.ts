@@ -25,7 +25,6 @@ export const registerBodySchema = z.object({ path: z.string() });
 
 export const connectBodySchema = z.object({
   path: z.string(),
-  parent: z.string().optional(),
   localOnly: z.boolean().optional(),
 });
 

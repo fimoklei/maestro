@@ -30,9 +30,9 @@ export function Fact({
       <dt className="mb-1.5 font-ui text-gray-11 text-meta">{label}</dt>
       <dd
         className={cn(
-          "m-0 truncate text-gray-12 text-row",
+          "m-0 text-gray-12 text-row",
           machine ? "font-mono" : "font-ui",
-          wrap && "break-all",
+          wrap ? "break-all" : "truncate",
         )}
         title={title}
         translate={machine ? "no" : undefined}

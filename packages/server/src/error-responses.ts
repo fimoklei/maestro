@@ -181,7 +181,6 @@ export const connectErrorResponses: ErrorTable<ConnectInventoryError> = {
   "not-a-github-url": { status: 400 },
   "not-a-folder-path": { status: 400 },
   "url-carries-credentials": { status: 400 },
-  "invalid-parent": { status: 400 },
   "destination-occupied": { status: 409 },
   "destination-partial-clone": { status: 409 },
   "clone-in-progress": { status: 409 },

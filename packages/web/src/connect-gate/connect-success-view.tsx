@@ -1,6 +1,5 @@
 import type { ConnectOutcome } from "@maestro/core";
 import { COPY_HARNESS_CATEGORIES } from "../categories/categories-copy";
-import { harnessName } from "../shell/target-name";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { CheckboxField } from "../ui/checkbox-field";
@@ -92,13 +91,8 @@ export function ConnectSuccessView({
           detail: copy.detail,
         }}
       />
-      {/* The distinguishing tail, with the whole path on hover (#211). */}
       <dl className="m-0">
-        <Fact
-          label="Local folder"
-          value={harnessName(inventoryPath)}
-          title={inventoryPath}
-        />
+        <Fact label="Local folder" value={inventoryPath} wrap />
       </dl>
       {copyOffer === null ? null : (
         <CheckboxField

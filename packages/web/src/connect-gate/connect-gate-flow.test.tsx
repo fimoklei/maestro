@@ -1,9 +1,10 @@
 import type { HarnessState } from "@maestro/core";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED } from "../harness/harness-flow-fixture";
+import type { ConnectResponse } from "../inventory/use-connect-inventory";
 import { AppRoutes } from "../shell/app-router";
 import {
   jsonResponse,
@@ -260,70 +261,89 @@ describe("connect gate", () => {
     ).toBeInTheDocument();
   });
 
-  // #555: the retry carries the parent folder the user chose.
-  it("recovers from an occupied destination by cloning into another folder", async () => {
-    const connectBodies: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const running = noRunningProposeRun(input);
-        if (running !== null) return running;
-        const none = noCategories(input);
-        if (none) return none;
-        if (url.startsWith("/api/inventory/config")) {
-          return jsonResponse({ inventoryPath: null }, 200);
-        }
-        if (url.startsWith("/api/folder-chooser")) {
-          return init?.method === "POST"
-            ? jsonResponse({ path: "/home/me" }, 200)
-            : jsonResponse({ available: true }, 200);
-        }
-        if (
-          url.startsWith("/api/inventory/connect") &&
-          init?.method === "POST"
-        ) {
-          connectBodies.push(String(init.body));
-          return jsonResponse(
-            {
-              error: "destination-occupied",
-              message: "Something else already sits where that Harness lands.",
-            },
-            409,
-          );
-        }
-        return fallback(url);
-      }),
-    );
-    renderApp("/welcome/connect");
+  it.each([
+    {
+      failure: { error: "clone-failed" },
+      status: 422,
+      heading: "Clone didn't finish",
+    },
+    {
+      failure: {
+        error: "destination-occupied",
+        path: "/home/me/.maestro/harnesses/acme/harness",
+      },
+      status: 409,
+      heading: "Folder already in use",
+    },
+  ])(
+    "keeps the url after $failure.error, and Connect Harness retries it",
+    async ({ failure, status, heading }) => {
+      let inventoryPath: string | null = null;
+      const connectBodies: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          const running = noRunningProposeRun(input);
+          if (running !== null) return running;
+          const none = noCategories(input);
+          if (none) return none;
+          if (url.startsWith("/api/inventory/config")) {
+            return jsonResponse({ inventoryPath }, 200);
+          }
+          if (
+            url.startsWith("/api/inventory/connect") &&
+            init?.method === "POST"
+          ) {
+            connectBodies.push(String(init.body));
+            if (connectBodies.length === 1) {
+              return jsonResponse(failure, status);
+            }
+            inventoryPath = "/home/me/.maestro/harnesses/acme/harness";
+            return jsonResponse(
+              {
+                outcome: "joined",
+                inventoryPath,
+                primitiveCount: 3,
+              } satisfies ConnectResponse,
+              200,
+            );
+          }
+          return fallback(url);
+        }),
+      );
+      renderApp("/welcome/connect");
 
-    await userEvent.type(
-      await screen.findByLabelText("Harness folder or GitHub URL"),
-      "https://github.com/acme/harness",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Connect Harness" }),
-    );
+      const field = await screen.findByLabelText(
+        "Harness folder or GitHub URL",
+      );
+      await userEvent.type(field, "https://github.com/acme/harness");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Connect Harness" }),
+      );
 
-    // The refusal opens the clone folder field and moves under it (#1013).
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Choose another folder" }),
-    );
-    const cloneField = await screen.findByLabelText("Folder for the Harness");
-    expect(cloneField).toHaveAttribute("aria-invalid", "true");
-    expect(cloneField).toHaveAccessibleDescription(/destination folder taken/i);
-    const [, cloneBrowse] = screen.getAllByRole("button", { name: "Browse" });
-    await userEvent.click(cloneBrowse as HTMLElement);
+      const refusal = await screen.findByRole("alert");
+      expect(refusal).toHaveTextContent(heading);
+      if (failure.path !== undefined) {
+        expect(refusal).toHaveTextContent(failure.path);
+      }
+      expect(field).toHaveAccessibleDescription(new RegExp(heading));
+      expect(field).toHaveValue("https://github.com/acme/harness");
+      expect(within(refusal).queryByRole("button")).not.toBeInTheDocument();
 
-    expect(await screen.findByText("/home/me/harness")).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Connect Harness" }),
-    );
-    expect(JSON.parse(connectBodies[1] ?? "{}")).toEqual({
-      path: "https://github.com/acme/harness",
-      parent: "/home/me",
-    });
-  });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Connect Harness" }),
+      );
+
+      expect(
+        await screen.findByText("/home/me/.maestro/harnesses/acme/harness"),
+      ).toBeInTheDocument();
+      expect(connectBodies.map((body) => JSON.parse(body))).toEqual([
+        { path: "https://github.com/acme/harness" },
+        { path: "https://github.com/acme/harness" },
+      ]);
+    },
+  );
 
   it("advertises no register-repos step and no progress strip", async () => {
     stubServer();

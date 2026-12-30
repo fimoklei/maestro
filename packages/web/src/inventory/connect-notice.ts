@@ -2,6 +2,7 @@ import type {
   ConnectInventoryError,
   ScaffoldHarnessError,
 } from "@maestro/core";
+import { CONNECT_HARNESS } from "../connect-gate/connect-gate-copy";
 import type { NoticeContent } from "../ui/notice";
 import {
   type NoticeExtras,
@@ -9,6 +10,7 @@ import {
   noticeFromTable,
 } from "../ui/notice-table";
 import { machine, phrase } from "../ui/phrase";
+import { refusedPath } from "./connect-error-message";
 
 // The four path-shape failures both surfaces share. The heading names the
 // subject, so each sentence starts at the recovery (#465).
@@ -41,7 +43,20 @@ const repoPathHeadings: NoticeTable<
   },
 };
 
-const connectHeadings: NoticeTable<ConnectInventoryError> = {
+type PathNamingError = "destination-occupied";
+
+const pathNamingHeadings = (path: string): NoticeTable<PathNamingError> => ({
+  "destination-occupied": {
+    level: "error",
+    label: "Folder already in use",
+    message: phrase`Move or rename ${machine(path)}, then select ${CONNECT_HARNESS} again.`,
+    detail: "Maestro needs this folder for the Harness.",
+  },
+});
+
+const connectHeadings: NoticeTable<
+  Exclude<ConnectInventoryError, PathNamingError>
+> = {
   ...repoPathHeadings,
   "not-a-github-url": {
     level: "error",
@@ -56,18 +71,6 @@ const connectHeadings: NoticeTable<ConnectInventoryError> = {
     message:
       "Paste the plain repository URL. Maestro uses the local git credentials.",
     detail: "git would write the credentials from the URL into the clone.",
-  },
-  "invalid-parent": {
-    level: "error",
-    label: "Unusable clone folder",
-    message: "Choose an existing folder inside your home folder.",
-    detail: "The Harness lands in it under its own name.",
-  },
-  "destination-occupied": {
-    level: "error",
-    label: "Destination folder taken",
-    message: "Choose another folder to clone into.",
-    detail: "Maestro never renames or deletes what it finds.",
   },
   "destination-partial-clone": {
     level: "error",
@@ -97,9 +100,7 @@ const connectHeadings: NoticeTable<ConnectInventoryError> = {
   "clone-failed": {
     level: "error",
     label: "Clone didn't finish",
-    message:
-      "Check disk space and write access to the destination folder, then connect again.",
-    detail: "A dropped connection causes this too.",
+    message: `Check your connection and disk space, then select ${CONNECT_HARNESS} again.`,
   },
   // Setting the Harness location never clones (#995).
   "not-a-folder-path": {
@@ -223,8 +224,11 @@ export function connectNotice(
   error: unknown,
   extras: NoticeExtras = {},
 ): NoticeContent | null {
+  const path = refusedPath(error);
   return noticeFromTable(
-    connectHeadings,
+    path === null
+      ? connectHeadings
+      : { ...connectHeadings, ...pathNamingHeadings(path) },
     error,
     {
       label: "Harness not connected",

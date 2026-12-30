@@ -3,7 +3,7 @@
   "packages/web/src/categories/category-server-test-helpers.tsx": 5,
   "packages/web/src/categories/category-view.test.tsx": 3,
   "packages/web/src/connect-gate/connect-gate-categories.test.tsx": 4,
-  "packages/web/src/connect-gate/connect-gate-flow.test.tsx": 17,
+  "packages/web/src/connect-gate/connect-gate-flow.test.tsx": 14,
   "packages/web/src/connect-gate/connect-view.test.tsx": 6,
   "packages/web/src/deploy-state/deploy-state-test-helpers.tsx": 2,
   "packages/web/src/deploy-state/deploy-state-view-import-copies.test.tsx": 2,

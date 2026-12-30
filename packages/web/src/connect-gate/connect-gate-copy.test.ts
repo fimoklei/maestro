@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
-  CLONE_HINT,
-  CLONE_LABEL,
   CLONE_WAIT,
   CONNECT_HARNESS,
   CONNECT_TITLE,
@@ -13,7 +11,6 @@ import {
   CREATED_TITLE,
   connectCopyFailed,
   connectedMessage,
-  HOME_FOLDER,
   NO_SKILLS_YET,
   PATH_LABEL,
   PRIVATE_HARNESS_ACCESS,
@@ -33,10 +30,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Connect Harness button", CONNECT_HARNESS],
   ["Connect title", CONNECT_TITLE],
   ["Path field label", PATH_LABEL],
-  ["Clone hint", CLONE_HINT],
   ["Clone wait", CLONE_WAIT],
-  ["Clone folder label", CLONE_LABEL],
-  ["Home folder", HOME_FOLDER],
   ["Connected title", CONNECTED_TITLE],
   ["Continue to the first view", CONTINUE_TO_FIRST_VIEW],
   ["Created title", CREATED_TITLE],

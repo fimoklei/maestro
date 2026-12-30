@@ -20,21 +20,9 @@ Connect a Harness
 
 Harness folder or GitHub URL
 
-## Clone hint
-
-Maestro adds one new folder here and changes nothing else.
-
 ## Clone wait
 
 Cloning can take a minute.
-
-## Clone folder label
-
-Folder for the Harness
-
-## Home folder
-
-your home folder
 
 ## Connected title
 
