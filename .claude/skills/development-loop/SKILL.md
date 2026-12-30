@@ -103,8 +103,9 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 - Each large step gets its own agent with a fresh context, which writes its result
   on the issue and reports back in a few lines.
-- Steps that talk with the operator (`/grilling`, design rounds) or hand out work
-  themselves (`/implement-spec`) run in the main session. So does writing product
+- Steps that talk with the operator (`/grilling`, design rounds), build on that
+  talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
+  session. So does writing product
   copy, as `AGENTS.md` says.
 - Tell every agent to load the standing skills its step needs. It asks the
   operator nothing: its question goes through the main session.
@@ -168,7 +169,8 @@ At the merge stop, in the same list:
   and its cause, the change, the behaviour expected afterwards, and when to judge
   it.
 - **Open `learning` issues:** say per issue this run could have affected what it
-  showed, and propose **keep**, **adjust** or **revert**. Too little evidence is an
+  showed, propose **keep**, **adjust** or **revert**, and write that on the issue
+  itself, so the runs can be counted. Too little evidence is an
   answer: say so, and claim no success. After three runs it could have affected
   without a visible effect, propose to revert it. A check that prevents a real
   fault stays.
