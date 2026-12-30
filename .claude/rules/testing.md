@@ -40,11 +40,12 @@ paths:
   without `--root` (it breaks the root config's project globs).
 - All worktrees on a computer share the test slots, one on Windows and two on a
   Mac: a full run, a lane, `pnpm test:affected` and the commit gate queue for
-  one. A run whose every filter is an existing test file starts at once, so name
+  one. An affected run first runs the tests that scan the source, outside the
+  queue. A run whose every filter is an existing test file starts at once, so name
   each file by its path.
 - `[test queue] Waiting for a test slot` means other runs use the memory: let
-  the run wait, and never start a second one. A commit gate that times out during
-  the wait has found no failure: retry the commit.
+  the run wait, and never start a second one. `The queue stayed full` in a
+  blocked commit means no test failed: retry the commit.
 - Types: `pnpm typecheck`.
 - `pnpm verify` fails on an export only tests use. Test through the real entry
   point, or remove the `export`.

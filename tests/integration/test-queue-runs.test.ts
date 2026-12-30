@@ -81,10 +81,18 @@ afterEach(async () => {
 });
 
 function start(name: string, ...args: string[]) {
+  return startWith({}, name, ...args);
+}
+
+function startWith(
+  extraEnv: Record<string, string>,
+  name: string,
+  ...args: string[]
+) {
   const { CI: _ci, MAESTRO_TEST_SLOT: _held, ...env } = process.env;
   const run = spawn(process.execPath, [vitestCli, "run", ...args], {
     cwd: root,
-    env: { ...env, RUN_NAME: name },
+    env: { ...env, ...extraEnv, RUN_NAME: name },
     stdio: ["ignore", "pipe", "pipe"],
   });
   runs.push(run);
@@ -122,6 +130,19 @@ describe("test runs that share one computer", { timeout: 90_000 }, () => {
     const [code] = await once(second.run, "close");
     expect(code, second.said()).toBe(0);
     expect(second.hasStarted()).toBe(true);
+  });
+
+  it("ends a waiting run that has no time left for its tests", async () => {
+    const first = start("first");
+    await first.started();
+
+    const deadline = { VERIFY_DEADLINE_MS: String(Date.now() + 60_000) };
+    const second = startWith(deadline, "second");
+    const [code] = await once(second.run, "close");
+
+    expect(second.said()).toContain("no test ran and none failed");
+    expect(code).toBe(1);
+    expect(second.hasStarted()).toBe(false);
   });
 
   it("starts the waiting run once the first is aborted", async () => {

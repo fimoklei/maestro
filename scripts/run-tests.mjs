@@ -3,7 +3,7 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { changedFiles } from "./lib/changed-files.mjs";
@@ -75,12 +75,9 @@ const loopLaneTests = () =>
 const DOCUMENTATION = /^(?!packages\/|tests\/|scripts\/).*\.(?:md|png|svg)$/;
 const WORKSPACE_MANIFEST = /^(?:packages\/[^/]+\/)?package\.json$/;
 const manifests = changed.filter((path) => WORKSPACE_MANIFEST.test(path));
-const selected = affected
-  ? new Set([
-      ...changed.filter((path) => !manifests.includes(path)),
-      ...sourceScanTests(changed, loopLaneTests()),
-    ])
-  : new Set();
+const related = changed.filter((path) => !manifests.includes(path));
+const scans = affected ? sourceScanTests(changed, loopLaneTests()) : [];
+const selected = new Set([...related, ...scans]);
 if (manifests.length > 0) {
   process.stdout.write(
     `CI runs the full suite for ${manifests.join(", ")}; this run leaves it out.\n`,
@@ -94,15 +91,32 @@ if (affected && [...selected].every((path) => DOCUMENTATION.test(path))) {
   process.exit(0);
 }
 
-const args = affected
-  ? ["related", "--run", "--passWithNoTests", ...rest, ...selected]
-  : ["run", ...rest];
+const rootGlob = repoRoot.replaceAll("\\", "/");
+const RELATED = ["related", "--run", "--passWithNoTests"];
+const writesReport = rest.some((flag) => flag.startsWith("--outputFile"));
+const scansFirst = scans.length > 0 && !writesReport;
+const relatedAfterScans = related.every((path) => DOCUMENTATION.test(path))
+  ? []
+  : [
+      [
+        ...RELATED,
+        ...rest,
+        ...scans.flatMap((path) => ["--exclude", posix.join(rootGlob, path)]),
+        ...related,
+      ],
+    ];
+const vitestRuns = !affected
+  ? [["run", ...rest]]
+  : scansFirst
+    ? [["run", ...rest, ...scans], ...relatedAfterScans]
+    : [[...RELATED, ...rest, ...selected]];
 
 mkdirSync(dirname(logPath), { recursive: true });
 const log = createWriteStream(logPath, { flags: "w" });
 
-const command = `vitest ${args.join(" ")}`;
-log.write(`command: pnpm exec ${command}\n`);
+for (const args of vitestRuns) {
+  log.write(`command: pnpm exec vitest ${args.join(" ")}\n`);
+}
 log.write(`started: ${new Date().toISOString()}\n`);
 log.write("---\n");
 
@@ -113,48 +127,58 @@ if (versionNotice !== null) {
   log.write(line);
 }
 
-// Colour stays on screen; the file gets plain text so it greps cleanly.
 const vitest = resolve(repoRoot, "node_modules/vitest/vitest.mjs");
-const child = spawn(process.execPath, [vitest, ...args], {
-  cwd: repoRoot,
-  env: { ...process.env, FORCE_COLOR: "1" },
-  stdio: ["inherit", "pipe", "pipe"],
-});
-
 const STALL_MS = 180_000;
-const watch = idleWatch({ limitMs: STALL_MS, startedAt: Date.now() });
-const stallTimer = setInterval(() => {
-  const idle = watch.check(Date.now());
-  if (idle === null) return;
-  const notice = `\n[run-tests] no output for ${Math.round(idle / 60_000)} min. Check for workers: pgrep -P ${child.pid}\n`;
-  process.stderr.write(notice);
-  log.write(notice);
-}, 30_000);
 
-const tee = (source, sink) => {
-  source.on("data", (chunk) => {
-    watch.output(Date.now());
-    sink.write(chunk);
-    log.write(stripVTControlCharacters(chunk.toString()));
+// Colour stays on screen; the file gets plain text so it greps cleanly.
+const runVitest = (args) =>
+  new Promise((done) => {
+    const child = spawn(process.execPath, [vitest, ...args], {
+      cwd: repoRoot,
+      env: { ...process.env, FORCE_COLOR: "1" },
+      stdio: ["inherit", "pipe", "pipe"],
+    });
+
+    const watch = idleWatch({ limitMs: STALL_MS, startedAt: Date.now() });
+    const stallTimer = setInterval(() => {
+      const idle = watch.check(Date.now());
+      if (idle === null) return;
+      const notice = `\n[run-tests] no output for ${Math.round(idle / 60_000)} min. Check for workers: pgrep -P ${child.pid}\n`;
+      process.stderr.write(notice);
+      log.write(notice);
+    }, 30_000);
+
+    const tee = (source, sink) => {
+      source.on("data", (chunk) => {
+        watch.output(Date.now());
+        sink.write(chunk);
+        log.write(stripVTControlCharacters(chunk.toString()));
+      });
+    };
+
+    tee(child.stdout, process.stdout);
+    tee(child.stderr, process.stderr);
+
+    child.on("error", (error) => {
+      clearInterval(stallTimer);
+      const notice = `failed to start vitest: ${error.message}\n`;
+      process.stderr.write(notice);
+      log.write(notice);
+      done({ exitCode: 1, signal: null });
+    });
+
+    child.on("close", (code, signal) => {
+      clearInterval(stallTimer);
+      done({ exitCode: code ?? 1, signal });
+    });
   });
-};
 
-tee(child.stdout, process.stdout);
-tee(child.stderr, process.stderr);
-
-child.on("error", (error) => {
-  clearInterval(stallTimer);
-  process.stderr.write(`failed to start vitest: ${error.message}\n`);
-  log.end(`\n---\nfailed to start vitest: ${error.message}\n`, () =>
-    process.exit(1),
-  );
-});
-
-child.on("close", (code, signal) => {
-  clearInterval(stallTimer);
-  const exitCode = code ?? 1;
-  log.end(
-    `---\nfinished: ${new Date().toISOString()}\nexit code: ${exitCode}${signal ? ` (signal ${signal})` : ""}\n`,
-    () => process.exit(exitCode),
-  );
-});
+let result = { exitCode: 0, signal: null };
+for (const args of vitestRuns) {
+  result = await runVitest(args);
+  if (result.exitCode !== 0) break;
+}
+log.end(
+  `---\nfinished: ${new Date().toISOString()}\nexit code: ${result.exitCode}${result.signal ? ` (signal ${result.signal})` : ""}\n`,
+  () => process.exit(result.exitCode),
+);
