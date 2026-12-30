@@ -49,7 +49,7 @@ const updated = (skills: ReportSkill[]) =>
   updatedToLine(folder(skills), "v2.0.0");
 
 const skipped = folderRows([folder([], { detected: false })], () =>
-  heldLine(2),
+  heldLine(2, 0),
 );
 
 const LONG_NAME =
@@ -72,6 +72,10 @@ const CATALOGUE: readonly CopyExample[] = [
   ],
   ["Deploy · none deployed", deployed([missing("tdd")]).fact],
   ["Deploy · nothing confirmed", deployed([notConfirmed("tdd")]).fact],
+  [
+    "Deploy · one of two confirmed",
+    deployed([written("tdd"), notConfirmed("review")]).fact,
+  ],
   [
     "Deploy · one missing · retry offered",
     problemOf(deployed([missing("commit-message")], { retry: true })),
@@ -142,8 +146,9 @@ const CATALOGUE: readonly CopyExample[] = [
   ],
   ["Update · outcome unknown", unconfirmedLine.fact],
   ["Tool not detected", skipped.map((row) => row.fact)],
-  ["Held deploy · several skills", heldLine(2).fact],
-  ["Held deploy · one skill", heldLine(1).fact],
+  ["Held deploy · several skills", heldLine(2, 0).fact],
+  ["Held deploy · one skill", heldLine(1, 0).fact],
+  ["Held deploy · beside a skill not confirmed", heldLine(1, 1).fact],
 ];
 
 describe("Written to copy", () => {
@@ -171,6 +176,18 @@ describe("Written to line of a deploy", () => {
     );
   });
 
+  it("counts what is confirmed once one skill's outcome is unknown", () => {
+    expect(deployed([written("tdd"), notConfirmed("review")]).fact).toBe(
+      "1 of 2 skills confirmed",
+    );
+    expect(deployed([refused("tdd"), notConfirmed("review")]).fact).toBe(
+      "0 of 2 skills confirmed",
+    );
+    expect(deployed([refused("tdd"), refused("review")]).fact).toBe(
+      "0 of 2 skills deployed",
+    );
+  });
+
   it("names only the skill no other part of the Report states", () => {
     const { detail } = problemOf(
       deployed([missing("tdd"), missing("review")], { stated: ["tdd"] }),
@@ -193,6 +210,12 @@ describe("Written to line after Update target", () => {
     expect(
       updated([missing("tdd"), notUpdated("review", null)]).problem,
     ).toBeNull();
+  });
+
+  it("counts what is confirmed once one skill's outcome is unknown", () => {
+    expect(updated([written("tdd"), notConfirmed("review")]).fact).toBe(
+      "1 of 2 skills confirmed",
+    );
   });
 
   it("leaves a skill the release drops out of the count", () => {
@@ -219,7 +242,7 @@ describe("Written to rows", () => {
             former: true,
           },
         ],
-        () => heldLine(2),
+        () => heldLine(2, 0),
       ).map((row) => row.path),
     ).toEqual(["~/.claude-work/skills"]);
   });

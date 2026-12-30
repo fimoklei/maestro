@@ -66,9 +66,12 @@ export function folderRows<F extends GlobalFolderRef>(
 const deployedFact = (got: number, asked: number): string =>
   `${got === asked ? "" : `${got} of `}${skills(asked)} deployed`;
 
+const confirmedFact = (got: number, asked: number): string =>
+  `${got} of ${skills(asked)} confirmed`;
+
 /** A folder a deploy held by local edits wrote nothing to. */
-export const heldLine = (held: number): WrittenToLine => ({
-  fact: deployedFact(0, held),
+export const heldLine = (held: number, unread: number): WrittenToLine => ({
+  fact: unread > 0 ? confirmedFact(0, held + unread) : deployedFact(0, held),
   problem: null,
 });
 
@@ -118,9 +121,10 @@ function folderFact(
   );
   const count = (...states: ReportSkill["state"][]) =>
     asked.filter((skill) => states.includes(skill.state)).length;
-  return asked.length > 0 && count("not-confirmed") === asked.length
-    ? `0 of ${skills(asked.length)} confirmed`
-    : fact(count("written", "already-at-release"), asked.length);
+  const got = count("written", "already-at-release");
+  return count("not-confirmed") > 0
+    ? confirmedFact(got, asked.length)
+    : fact(got, asked.length);
 }
 
 type UnlandedSkill = ReportSkill & { state: UnlandedState };

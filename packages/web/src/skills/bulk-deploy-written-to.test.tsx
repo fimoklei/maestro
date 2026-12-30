@@ -242,6 +242,32 @@ describe("Global deploy Report: Written to", () => {
     expect(within(dialog).getAllByText(/code-review/)).toHaveLength(1);
   });
 
+  it("counts what is confirmed after a deploy that timed out, and names its skills only under Failed", async () => {
+    const unknown: ReportSkill[] = ["code-review", "commit-message"].map(
+      (name) => ({ name, state: "not-confirmed" }),
+    );
+    stub({
+      target: { kind: "global" },
+      deployed: [],
+      attention: [],
+      failed: [
+        {
+          error: "deploy-timed-out",
+          names: ["code-review", "commit-message"],
+        },
+      ],
+      report: outcome(unknown, unknown),
+    });
+
+    const dialog = await deployToGlobal();
+
+    expect(lines(dialog)).toEqual([
+      "~/.claude/skills0 of 2 skills confirmed",
+      "~/.agents/skills0 of 2 skills confirmed",
+    ]);
+    expect(within(dialog).getAllByText(/code-review/)).toHaveLength(1);
+  });
+
   it("names the undetected tool of a folder the deploy skipped", async () => {
     stub({
       target: { kind: "global" },

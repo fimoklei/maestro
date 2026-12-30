@@ -2362,6 +2362,39 @@ describe("DeploySkill's Report of every place", () => {
     ]);
   });
 
+  it.each([
+    ["timed-out", "deploy-timed-out"],
+    ["failed", "deploy-failed"],
+  ] as const)(
+    "reports a skill whose install %s as not confirmed, beside one it refused",
+    async (reason, error) => {
+      const { deps, world } = buildDeps(harnessOf(["code-review"]));
+      world.refuseWith({ ok: false, reason });
+
+      const report = await new DeploySkill(deps).executeBatch({
+        names: ["tdd", "code-review"],
+        target: globalTarget,
+      });
+
+      expect(report.failed).toContainEqual({ error, names: ["tdd"] });
+      expect(stateIn(report, "tdd")).toEqual([
+        {
+          path: "~/.claude/skills",
+          skill: { name: "tdd", state: "not-confirmed" },
+        },
+        {
+          path: "~/.agents/skills",
+          skill: { name: "tdd", state: "not-confirmed" },
+        },
+      ]);
+      expect(stateIn(report, "code-review")?.[0]?.skill).toEqual({
+        name: "code-review",
+        state: "refused",
+        reason: "local-diverged-from-tag",
+      });
+    },
+  );
+
   it("states each skill in every Global folder when the deploy refuses every skill", async () => {
     const { deps } = buildDeps(harnessOf(["code-review", "release-notes"]));
 
@@ -2404,8 +2437,8 @@ describe("DeploySkill's Report of every place", () => {
     });
 
     expect(stateIn(report, "tdd")?.map((place) => place.skill?.state)).toEqual([
-      "refused",
-      "refused",
+      "not-confirmed",
+      "not-confirmed",
     ]);
   });
 
