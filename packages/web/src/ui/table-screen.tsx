@@ -325,7 +325,7 @@ export function TableScreen<T extends RowData>({
                 // Mounted before a failure is, so it is announced (#465); the
                 // padding comes only with the notice.
                 <div className={state.notice === null ? undefined : "p-panel"}>
-                  <Notice trigger="load" notice={state.notice} />
+                  <Notice trigger={state.readTrigger} notice={state.notice} />
                 </div>
               )}
               {showTable ? (

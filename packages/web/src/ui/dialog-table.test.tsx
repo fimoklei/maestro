@@ -97,6 +97,7 @@ describe("DialogTable", () => {
     expect(next).toHaveTextContent(/^zoomEdit$/);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelector("[data-motion]")).toBeNull();
   });
 
   it("keeps a text cell on one line with its full text on hover", () => {

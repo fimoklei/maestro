@@ -4,7 +4,7 @@ import { ConfigUnreachableNotice } from "./config-unreachable-notice";
 const meta = {
   title: "Shell/ConfigUnreachableNotice",
   component: ConfigUnreachableNotice,
-  args: { onRetry: () => {} },
+  args: { trigger: "load", onRetry: () => {} },
 } satisfies Meta<typeof ConfigUnreachableNotice>;
 
 export default meta;

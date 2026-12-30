@@ -726,6 +726,29 @@ describe("TableScreen", () => {
       expect(onReread).toHaveBeenCalledOnce();
     });
 
+    const failedRead = () =>
+      screen.getByText("Fruit not read").closest('[role="status"]');
+
+    it("moves a failed read's notice in after a pressed Re-read", () => {
+      vi.useFakeTimers();
+      const { rerender } = renderAtUrl(<FruitScreen />, "/");
+
+      act(() => reread().click());
+      rerender(<FruitScreen reading />);
+      rerender(<FruitScreen failed />);
+
+      expect(failedRead()).toHaveAttribute("data-motion", "notice-in");
+    });
+
+    it("shows a failed read's notice at once after a read nobody pressed", () => {
+      vi.useFakeTimers();
+      const { rerender } = renderAtUrl(<FruitScreen reading />, "/");
+
+      rerender(<FruitScreen failed />);
+
+      expect(failedRead()).not.toHaveAttribute("data-motion");
+    });
+
     it("puts a screen-specific notice in place of the screen-wide one", () => {
       renderAtUrl(<FruitScreen failed notice={<p>Harness notices</p>} />, "/");
 

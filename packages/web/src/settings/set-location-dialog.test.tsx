@@ -1,7 +1,8 @@
+import type { ConnectInventoryError } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, sentence } from "../test-utils";
+import { jsonResponse, sentence, watchNoticeIn } from "../test-utils";
 import { renderPage, stubServer } from "./harness-location-test-helpers";
 
 afterEach(() => {
@@ -159,6 +160,32 @@ describe("Set Harness location", () => {
     await userEvent.type(within(dialog).getByLabelText("Folder path"), "x");
 
     expect(within(dialog).queryByText("Not a Harness")).not.toBeInTheDocument();
+  });
+
+  it("shows the refusal at once when the refused path is typed back, without a new press", async () => {
+    stubServer({
+      connect: () =>
+        jsonResponse(
+          { error: "not-an-inventory" } satisfies {
+            error: ConnectInventoryError;
+          },
+          400,
+        ),
+    });
+    renderPage();
+    const dialog = await openDialog();
+    const { movedIn } = watchNoticeIn();
+    const field = await typePath("/home/me/Projects/maestro");
+    await userEvent.click(setButton());
+    await within(dialog).findByRole("alert");
+    expect(movedIn()).toBe(1);
+
+    await userEvent.type(field, "x{Backspace}");
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Not a Harness",
+    );
+    expect(movedIn()).toBe(0);
   });
 
   it("never clones: it asks for a local clone only and states the refusal of a URL", async () => {

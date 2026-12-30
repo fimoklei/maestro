@@ -241,8 +241,15 @@ function Group({
                 <RowAction action={row.action} />
               </>
             }
-            problem={row.problem}
-            problemId={undefined}
+            problem={
+              row.problem === null
+                ? null
+                : {
+                    notice: row.problem,
+                    trigger: "silent-answer",
+                    id: undefined,
+                  }
+            }
             under={null}
             consent={[]}
             tone="neutral"

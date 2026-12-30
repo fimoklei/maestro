@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { classifyConnectInput } from "./connect-input";
+import { classifyConnectInput as classifyOn } from "./connect-input";
+
+const classifyConnectInput = (input: string) => classifyOn(input, "linux");
 
 describe("classifyConnectInput", () => {
   it("routes an https GitHub url to the clone route, named by its repository", () => {
@@ -8,8 +10,8 @@ describe("classifyConnectInput", () => {
         ok: true,
         kind: "url",
         url: "https://github.com/acme/harness.git",
-        repoName: "harness",
-        ownerRepo: "acme/harness",
+        owner: "acme",
+        repository: "harness",
       },
     );
   });
@@ -19,8 +21,8 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "git@github.com:acme/harness.git",
-      repoName: "harness",
-      ownerRepo: "acme/harness",
+      owner: "acme",
+      repository: "harness",
     });
   });
 
@@ -29,8 +31,8 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "https://github.com/o/r",
-      repoName: "r",
-      ownerRepo: "o/r",
+      owner: "o",
+      repository: "r",
     });
   });
 
@@ -94,16 +96,72 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "git@github.com:o/r.git",
-      repoName: "r",
-      ownerRepo: "o/r",
+      owner: "o",
+      repository: "r",
     });
   });
 
-  it("refuses a repository name that would escape the destination parent", () => {
-    expect(classifyConnectInput("https://github.com/owner/..")).toEqual({
+  it.each([
+    "https://github.com/owner/..",
+    "git@github.com:../repo",
+    "git@github.com:./repo",
+    "git@github.com:owner/..",
+    "git@github.com:owner/...",
+    "git@github.com:owner/.git.git",
+    "git@github.com:owner\\..\\../repo",
+    "git@github.com:owner/repo\\..\\..",
+    "https://github.com/owner\\repo",
+    "https://github.com/owner/repo%5c..",
+    "git@github.com:C:/repo",
+    "git@github.com:owner/repo name",
+  ])("refuses %s, whose owner or repository is not a plain name", (url) => {
+    expect(classifyConnectInput(url)).toEqual({
       ok: false,
       error: "not-a-github-url",
     });
+  });
+
+  it.each([
+    ["https://github.com/octo-org_corp/.github", "octo-org_corp", ".github"],
+    ["git@github.com:o/team.harness_2.git", "o", "team.harness_2"],
+  ])("accepts the plain names in %s", (url, owner, repository) => {
+    expect(classifyConnectInput(url)).toEqual({
+      ok: true,
+      kind: "url",
+      url,
+      owner,
+      repository,
+    });
+  });
+
+  describe.each([
+    "https://github.com/acme/harness.",
+    "https://github.com/acme/con",
+    "https://github.com/acme/NUL.git",
+    "https://github.com/acme/aux.harness",
+    "git@github.com:acme/com1",
+    "git@github.com:acme/LPT9.git",
+    "https://github.com/prn/harness",
+  ])("%s, a name Windows keeps for itself", (url) => {
+    it("is refused on Windows", () => {
+      expect(classifyOn(url, "win32")).toEqual({
+        ok: false,
+        error: "not-a-github-url",
+      });
+    });
+
+    it.each(["darwin", "linux"] as const)("is accepted on %s", (platform) => {
+      expect(classifyOn(url, platform)).toMatchObject({ ok: true, url });
+    });
+  });
+
+  it.each([
+    "https://github.com/acme/console",
+    "https://github.com/acme/com10",
+    "https://github.com/acme/harness.con",
+    "https://github.com/acme/.github",
+  ])("accepts %s on Windows", (url) => {
+    expect(classifyOn(url, "win32")).toMatchObject({ ok: true, url });
   });
 
   it("classifies a long run of repeated '!@' in linear time", () => {

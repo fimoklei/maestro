@@ -31,6 +31,7 @@ export type ScreenStatusState = {
   reading: boolean;
   skeleton: boolean;
   asked: boolean;
+  pressed: boolean;
   notice: boolean;
   rowsRead: boolean;
   summaryKey: string | null;
@@ -60,6 +61,7 @@ export function initialStatus({
     reading,
     skeleton: false,
     asked: reading,
+    pressed: false,
     notice: false,
     rowsRead: true,
     summaryKey,
@@ -81,7 +83,11 @@ export function nextStatus(
   const state = { ...previous, toasts: [], opened: null };
   switch (event.type) {
     case "read-started":
-      return { ...state, reading: true };
+      return {
+        ...state,
+        reading: true,
+        pressed: state.pressed && state.asked,
+      };
     case "read-landed": {
       const landed = {
         ...state,
@@ -118,7 +124,7 @@ export function nextStatus(
         : hidden;
     }
     case "reread-pressed":
-      return { ...showSkeleton(state), asked: true };
+      return { ...showSkeleton(state), asked: true, pressed: true };
     case "reported":
       return { ...state, writeText: event.text };
     case "write-landed":

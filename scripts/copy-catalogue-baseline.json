@@ -3,7 +3,7 @@
   "packages/web/src/connect-gate/connect-gate-categories.test.tsx": 4,
   "packages/web/src/connect-gate/connect-gate-flow.test.tsx": 3,
   "packages/web/src/connect-gate/connect-success-view.test.tsx": 5,
-  "packages/web/src/connect-gate/connect-view.test.tsx": 2,
+  "packages/web/src/connect-gate/connect-view.test.tsx": 1,
   "packages/web/src/connect-gate/welcome-view.test.tsx": 1,
   "packages/web/src/copy-catalogue.test.ts": 2,
   "packages/web/src/deploy-state/deploy-state-github.test.tsx": 2,

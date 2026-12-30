@@ -15,7 +15,6 @@ const IMPORTS_THE_SHORTENING = /from "[^"]*\/target-label"/;
 
 // harnessName skips the registered repositories, so only Harness paths may use it (#1500).
 const HARNESS_CALLERS = [
-  "connect-gate/connect-success-view.tsx",
   "settings/harness-location-page.tsx",
   "shell/use-harness-summary.ts",
 ];

@@ -1,7 +1,7 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import { ACTIONS, type ActionKey, doneSentence } from "./busy-copy";
-import type { NoticeContent } from "./notice";
+import { answering, type NoticeContent, type NoticeCopy } from "./notice";
 import { type Copy, type Phrase, plainText } from "./phrase";
 import { showSuccess } from "./toast";
 
@@ -127,7 +127,11 @@ function delivered<TData>(delivery: Delivery<TData>): {
 // subject goes to the table screen, which picks region or toast once the read
 // after the write lands, or is handed over to the screen the write ends on.
 // A failure is its notice alone.
-export function useWriteAction<TData, TVariables, TFailure = NoticeContent>(
+export function useWriteAction<
+  TData,
+  TVariables,
+  TFailure extends NoticeCopy | null = NoticeContent,
+>(
   mutation: UseMutationResult<TData, unknown, TVariables>,
   options: Feedback<TData, TVariables> & {
     /** Picks the busy label and done word from `busy-copy`. */
@@ -150,7 +154,9 @@ export function useWriteAction<TData, TVariables, TFailure = NoticeContent>(
   };
   return {
     phase: mutation.isPending ? "running" : "idle",
-    failure: mutation.isError ? options.failure(mutation.error) : null,
+    failure: mutation.isError
+      ? answering(options.failure(mutation.error), mutation.error)
+      : null,
     run(variables, then) {
       const { action } = options;
       const key = typeof action === "function" ? action(variables) : action;

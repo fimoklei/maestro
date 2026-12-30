@@ -18,6 +18,8 @@ const MOTION_DURATIONS = {
   "toast-in": { enter: 240, exit: 170 },
   press: { enter: 160 },
   "dialog-enter": { enter: 200 },
+  "notice-in": { enter: 150 },
+  "connect-land": { enter: 240 },
 } as const satisfies Record<
   string,
   { enter: number; exit?: number; sequence?: number }

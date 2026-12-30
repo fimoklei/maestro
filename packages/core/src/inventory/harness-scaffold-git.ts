@@ -2,11 +2,17 @@ import { gitOptions } from "../git/non-interactive";
 import { runGitText } from "../git/run-git-text";
 import { classifyFetchFailure } from "../harness/classify-fetch-failure";
 import { runProcess } from "../process/run-process";
-import { resolveDefaultBranch } from "./default-branch";
+import {
+  type CommittedManifest,
+  committedManifest,
+  lastKnownGitHubManifest,
+} from "./committed-manifest";
+import {
+  currentBranch,
+  resolveDefaultBranch,
+  setRemoteDefaultBranch,
+} from "./default-branch";
 import { isRepositoryRoot } from "./repository-root";
-
-const REMOTE_HEAD = "refs/remotes/origin/HEAD";
-const REMOTE_BRANCHES = "refs/remotes/origin";
 
 export type ScaffoldPushOutcome = "pushed" | "rejected" | "offline";
 
@@ -20,6 +26,10 @@ export interface HarnessScaffoldGitPort {
   currentBranch(root: string): Promise<string | null>;
 
   hasCommits(root: string): Promise<boolean>;
+
+  committedManifest(root: string): Promise<CommittedManifest>;
+
+  lastKnownGitHubManifest(root: string): Promise<CommittedManifest>;
 
   commit(
     root: string,
@@ -44,7 +54,7 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
   }
 
   currentBranch(root: string): Promise<string | null> {
-    return runGitText(root, ["symbolic-ref", "--short", "HEAD"]);
+    return currentBranch(root);
   }
 
   async hasCommits(root: string): Promise<boolean> {
@@ -52,6 +62,14 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
       (await runGitText(root, ["rev-parse", "--verify", "--quiet", "HEAD"])) !==
       null
     );
+  }
+
+  committedManifest(root: string): Promise<CommittedManifest> {
+    return committedManifest(root, "HEAD");
+  }
+
+  lastKnownGitHubManifest(root: string): Promise<CommittedManifest> {
+    return lastKnownGitHubManifest(root);
   }
 
   async commit(
@@ -104,12 +122,8 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
 
   // Local refs only: `set-head --auto` blocks for a minute on an unreachable
   // remote.
-  async setOriginHead(root: string, branch: string): Promise<void> {
-    await this.git(root, [
-      "symbolic-ref",
-      REMOTE_HEAD,
-      `${REMOTE_BRANCHES}/${branch}`,
-    ]);
+  setOriginHead(root: string, branch: string): Promise<void> {
+    return setRemoteDefaultBranch(root, branch);
   }
 
   private git(root: string, args: string[]) {

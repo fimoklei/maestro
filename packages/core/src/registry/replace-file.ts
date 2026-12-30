@@ -1,9 +1,7 @@
 import { rename } from "node:fs/promises";
-import { setTimeout as pause } from "node:timers/promises";
-import { hasErrnoCode } from "../filesystem/errno";
 import { inComparableCase } from "../filesystem/letter-case";
+import { retryWhileBusy } from "../filesystem/retry-while-busy";
 
-const BUSY_CODES = ["EPERM", "EACCES", "EBUSY"];
 const RETRY_FOR_MS = 500;
 const RETRY_PAUSE_MS = 15;
 
@@ -18,7 +16,12 @@ export async function replaceFile(
     await rename(from, to);
     return;
   }
-  await inTurn(inComparableCase(to, platform), () => renameWhenFree(from, to));
+  await inTurn(inComparableCase(to, platform), () =>
+    retryWhileBusy(() => rename(from, to), {
+      retryForMs: RETRY_FOR_MS,
+      pauseMs: RETRY_PAUSE_MS,
+    }),
+  );
 }
 
 async function inTurn(key: string, work: () => Promise<void>): Promise<void> {
@@ -32,20 +35,4 @@ async function inTurn(key: string, work: () => Promise<void>): Promise<void> {
       lastReplacement.delete(key);
     }
   }
-}
-
-async function renameWhenFree(from: string, to: string): Promise<void> {
-  const giveUpAt = performance.now() + RETRY_FOR_MS;
-  while (performance.now() < giveUpAt) {
-    try {
-      await rename(from, to);
-      return;
-    } catch (error) {
-      if (!BUSY_CODES.some((code) => hasErrnoCode(error, code))) {
-        throw error;
-      }
-    }
-    await pause(RETRY_PAUSE_MS);
-  }
-  await rename(from, to);
 }

@@ -1,8 +1,10 @@
 import { X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
+import { motionMark, useMotionCue } from "./motion";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import {
@@ -31,6 +33,7 @@ export type NoticeCopy = {
   /** Why this happened, or the alternative recovery; never a second problem. */
   detail?: Copy;
   wholeRun?: string;
+  answer?: object;
 };
 
 export type Problem = NoticeCopy & {
@@ -50,6 +53,22 @@ export type NoticeContent = NoticeBase & {
   action?: NoticeAction;
 };
 
+const shownAnswers = new WeakSet<object>();
+
+const EARLIER_ANSWER = {};
+shownAnswers.add(EARLIER_ANSWER);
+
+export const answering = <T extends NoticeCopy | null>(
+  notice: T,
+  answer: unknown,
+): T =>
+  notice !== null && typeof answer === "object" && answer !== null
+    ? { ...notice, answer }
+    : notice;
+
+export const answeredEarlier = <T extends NoticeCopy>(notice: T): T =>
+  answering(notice, EARLIER_ANSWER);
+
 const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
   failed: "error",
   attention: "warning",
@@ -59,6 +78,20 @@ export const problemNotice = ({ tone, ...copy }: Problem): NoticeContent => ({
   level: PROBLEM_LEVELS[tone],
   ...copy,
 });
+
+export type ReadTrigger = "load" | "reread";
+
+type NoticeTrigger = ReadTrigger | "user-action";
+
+export type RowTrigger = "silent" | "silent-answer";
+
+const ANSWERS: Record<NoticeTrigger | RowTrigger, boolean> = {
+  load: false,
+  reread: true,
+  "user-action": true,
+  silent: false,
+  "silent-answer": true,
+};
 
 type NoticeBaseProps = {
   notice: NoticeContent | null;
@@ -71,8 +104,7 @@ type NoticeBaseProps = {
 export type NoticeProps = NoticeBaseProps &
   (
     | {
-        /** Did the user just act, or did this appear on load? Always a literal. */
-        trigger: "load" | "user-action";
+        trigger: NoticeTrigger;
         /** `inline` inside a table row: no panel; a rule on its left carries the level. */
         variant?: "block" | "inline";
         onDismiss?: never;
@@ -84,7 +116,7 @@ export type NoticeProps = NoticeBaseProps &
         onDismiss: () => void;
       }
     | {
-        trigger: "silent";
+        trigger: RowTrigger;
         notice: NoticeContent;
         variant: "inline";
         onDismiss?: never;
@@ -106,6 +138,27 @@ const glyphs: Record<NoticeLevel, string | null> = {
   error: STATUS_TOKENS.failed.glyph,
 };
 
+function useNoticeIn(
+  label: string | null,
+  answers: boolean,
+  answer: object | undefined,
+): boolean {
+  const [standing, setStanding] = useState<string | null>(null);
+  const [cue, setCue] = useState<number | null>(null);
+  const [moving, setMoving] = useState(false);
+  if (label !== standing) {
+    setStanding(label);
+    const seen = answer !== undefined && shownAnswers.has(answer);
+    const moves = label !== null && answers && !seen;
+    setMoving(moves);
+    if (moves) setCue((cue ?? 0) + 1);
+  }
+  useEffect(() => {
+    if (answers && answer !== undefined) shownAnswers.add(answer);
+  }, [answers, answer]);
+  return useMotionCue("notice-in", cue) && moving && answers;
+}
+
 export function Notice({
   trigger,
   notice,
@@ -113,6 +166,12 @@ export function Notice({
   id,
   onDismiss,
 }: NoticeProps) {
+  const refusal = notice?.level === "warning" || notice?.level === "error";
+  const entering = useNoticeIn(
+    notice?.label ?? null,
+    refusal && ANSWERS[trigger],
+    notice?.answer,
+  );
   if (notice === null) {
     // The region outlives its content: one that appears together with its own
     // text is announced unreliably. sr-only takes it out of flow, so an empty
@@ -121,8 +180,8 @@ export function Notice({
   }
 
   const { level, label, message, detail, wholeRun, items, action } = notice;
-  const assertive =
-    (level === "warning" || level === "error") && trigger === "user-action";
+  const silent = trigger === "silent" || trigger === "silent-answer";
+  const assertive = refusal && trigger === "user-action";
   const glyph = glyphs[level];
   const tokens = STATUS_TOKENS[FAMILIES[level]];
 
@@ -130,7 +189,8 @@ export function Notice({
     <div
       id={id}
       // The only place the "alert" role may be written (#465).
-      role={trigger === "silent" ? undefined : assertive ? "alert" : "status"}
+      role={silent ? undefined : assertive ? "alert" : "status"}
+      {...(entering ? motionMark("notice-in") : {})}
       className={
         variant === "inline"
           ? `flex gap-inline border-l pl-cell ${tokens.edge}`

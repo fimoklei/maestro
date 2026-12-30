@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -147,6 +147,28 @@ describe("first-run gate", () => {
     expect(
       screen.getByRole("button", { name: /load the screen again/i }),
     ).toBeInTheDocument();
+  });
+
+  it("moves the error in when a pressed retry fails too, never on open", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("offline"))),
+    );
+    renderAt("/welcome");
+
+    expect(await screen.findByRole("status")).not.toHaveAttribute(
+      "data-motion",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /load the screen again/i }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveAttribute(
+        "data-motion",
+        "notice-in",
+      ),
+    );
   });
 
   it("resumes the gate's welcome behavior once a retried config fetch succeeds", async () => {

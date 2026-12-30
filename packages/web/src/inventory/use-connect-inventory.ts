@@ -20,13 +20,7 @@ export type ConnectResponse = {
 export function useConnectInventory() {
   const queryClient = useQueryClient();
   return useMutation({
-    // `parent` is the folder a cloned Harness lands in; omitted, the server
-    // uses the home ceiling (#555). `localOnly` refuses any URL (#995).
-    mutationFn: (variables: {
-      path: string;
-      parent?: string;
-      localOnly?: boolean;
-    }) =>
+    mutationFn: (variables: { path: string; localOnly?: boolean }) =>
       requestJson<ConnectResponse>("/api/inventory/connect", {
         method: "POST",
         body: JSON.stringify(variables),

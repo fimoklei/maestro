@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DIALOG_LIST, DialogRow } from "./dialog-row";
+import { DIALOG_LIST, DialogRow, type RowProblem } from "./dialog-row";
+import type { Problem } from "./notice";
 
 const consent = (overrides = {}) => ({
   label: "Discard local edits in ~/.claude/skills",
@@ -19,6 +20,12 @@ const PROBLEM = {
   detail: "A hand-made skill folder uses this name.",
 };
 
+const silent = (notice: Problem): RowProblem => ({
+  notice,
+  trigger: "silent",
+  id: undefined,
+});
+
 const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
   render(
     <ul className={DIALOG_LIST}>
@@ -27,7 +34,6 @@ const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
         name="tdd"
         trailing={null}
         problem={null}
-        problemId={undefined}
         under={null}
         consent={[]}
         tone="neutral"
@@ -100,7 +106,7 @@ describe("DialogRow", () => {
   ] as const)(
     "states a %s problem under the name: heading, message, cause",
     (tone, glyph) => {
-      row({ problem: { ...PROBLEM, tone } });
+      row({ problem: silent({ ...PROBLEM, tone }) });
 
       expect(screen.getByRole("listitem").textContent).toBe(
         `tdd${glyph}Skill folder in the wayRename the folder, then deploy again.A hand-made skill folder uses this name.`,
@@ -109,7 +115,7 @@ describe("DialogRow", () => {
   );
 
   it("announces no problem and leaves out the whole-run sentence", () => {
-    row({ problem: { ...PROBLEM, wholeRun: "No item landed." } });
+    row({ problem: silent({ ...PROBLEM, wholeRun: "No item landed." }) });
 
     expect(screen.getByText(PROBLEM.message)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -121,7 +127,7 @@ describe("DialogRow", () => {
 
   it("keeps the row's action on the name's line, outside the problem", () => {
     row({
-      problem: PROBLEM,
+      problem: silent(PROBLEM),
       trailing: <button type="button">Deploy tdd again</button>,
     });
 
@@ -134,7 +140,7 @@ describe("DialogRow", () => {
 
   it("states the problem before the choice it asks for", () => {
     row({
-      problem: { ...PROBLEM, tone: "attention" },
+      problem: silent({ ...PROBLEM, tone: "attention" }),
       under: <input type="radio" aria-label="Claude Code" />,
     });
 

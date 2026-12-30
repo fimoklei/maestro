@@ -388,7 +388,7 @@ const listedChecklist = <Refusal,>(
             value: null,
             suggested: null,
             open: false,
-            addFailed,
+            addRefusal: CATEGORY_NOT_ADDED,
             add: idleCategoryAdd,
             toggleMenu: vi.fn(),
             pick: vi.fn(),

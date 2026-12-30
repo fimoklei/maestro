@@ -1,6 +1,6 @@
 {
-  "packages/web/src/connect-gate/connect-flow.tsx": 2,
-  "packages/web/src/connect-gate/connect-form.tsx": 3,
+  "packages/web/src/connect-gate/connect-flow.tsx": 1,
+  "packages/web/src/connect-gate/connect-form.tsx": 1,
   "packages/web/src/connect-gate/connect-success-view.tsx": 1,
   "packages/web/src/deploy-state/deploy-state-columns.tsx": 1,
   "packages/web/src/deploy-state/remove-ledger-rows.ts": 3,
@@ -14,7 +14,7 @@
   "packages/web/src/harness/release-dialog.tsx": 6,
   "packages/web/src/harness/stage-detail-pane.tsx": 6,
   "packages/web/src/inventory/config-unreachable-notice.tsx": 3,
-  "packages/web/src/inventory/connect-notice.ts": 89,
+  "packages/web/src/inventory/connect-notice.ts": 77,
   "packages/web/src/prompts/prompt-detail-pane.tsx": 1,
   "packages/web/src/prompts/prompts-columns.tsx": 3,
   "packages/web/src/settings/settings-narrow-bar.tsx": 1,

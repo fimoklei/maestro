@@ -9,6 +9,7 @@ import {
   openFootMenu,
   renderAtUrl,
   sentence,
+  watchNoticeIn,
 } from "../test-utils";
 import {
   findBandImport,
@@ -430,12 +431,14 @@ describe("Harness — Edit prompt", () => {
     });
     stubServer(proposal, proposal, ["import-in-progress", 409]);
     await render();
+    const { movedIn } = watchNoticeIn();
     const element = await openPane();
     const pane = within(element);
 
     await userEvent.click(pane.getByRole("button", { name: "Edit prompt" }));
 
     expect(await pane.findByText("Harness busy")).toBeInTheDocument();
+    expect(movedIn()).toBe(1);
     expect(
       pane.getByText(
         sentence(
@@ -443,6 +446,14 @@ describe("Harness — Edit prompt", () => {
         ),
       ),
     ).toBeInTheDocument();
+
+    await userEvent.click(
+      pane.getByRole("button", { name: "Close pr-review detail" }),
+    );
+    await waitFor(() => expect(element).not.toBeInTheDocument());
+    const reopened = within(await openPane());
+    expect(reopened.getByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(0);
   });
 
   it.each(["offline", "fetch-failed"] as const)(

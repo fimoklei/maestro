@@ -30,7 +30,7 @@ const meta = {
     categoryAdd: {
       run: async () => null,
       pending: false,
-      failed: false,
+      refusal: null,
       reset: () => {},
     },
   },

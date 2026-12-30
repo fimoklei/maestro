@@ -24,7 +24,12 @@ import { useFreshnessLine } from "../ui/freshness";
 import { GatedButton } from "../ui/gated-button";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
-import { Notice, type NoticeContent } from "../ui/notice";
+import {
+  answering,
+  Notice,
+  type NoticeContent,
+  type ReadTrigger,
+} from "../ui/notice";
 import { plainText } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { SelectionBar } from "../ui/selection-bar";
@@ -187,7 +192,10 @@ export function HarnessView({
     row.type !== "prompt" ||
     readRefusal.name !== row.name
       ? null
-      : harnessPromptReadNotice(readRefusal.error);
+      : answering(
+          harnessPromptReadNotice(readRefusal.error),
+          readRefusal.error,
+        );
 
   const failure = presses.failure();
 
@@ -471,6 +479,7 @@ export function HarnessView({
           state={state}
           readError={harness.error}
           refreshError={refresh.error}
+          readTrigger={table.readTrigger}
           checkedOnce={checkedOnce}
           reread={reread}
           published={publish.data}
@@ -597,6 +606,7 @@ function Notices({
   state,
   readError,
   refreshError,
+  readTrigger,
   checkedOnce,
   reread,
   published,
@@ -609,6 +619,7 @@ function Notices({
   state: ReturnType<typeof useHarness>["data"];
   readError: unknown;
   refreshError: unknown;
+  readTrigger: ReadTrigger;
   checkedOnce: boolean;
   reread: () => void;
   published: { tag: string; inventoryRefreshed: boolean } | undefined;
@@ -622,11 +633,11 @@ function Notices({
 }) {
   // One notice, the one that blocks most; the next shows once it clears.
   // A full success is a toast, so only a partial one reaches the band.
-  const candidates: {
-    notice: NoticeContent | null;
-    clear?: () => void;
-  }[] = [
-    { notice: harnessStateNotice(readError) },
+  const candidates: ({ notice: NoticeContent | null } & (
+    | { trigger: ReadTrigger; clear?: never }
+    | { trigger: "user-action"; clear: () => void }
+  ))[] = [
+    { notice: harnessStateNotice(readError), trigger: readTrigger },
     // A failed re-read is not a failed read: the state below stands. A stale
     // status is what a refused press left behind (#848).
     {
@@ -635,12 +646,17 @@ function Notices({
           ? null
           : staleStatusNotice(state.freshness, reread)) ??
         refreshNotice(refreshError),
+      trigger: readTrigger,
     },
     {
       notice:
         published === undefined || published.inventoryRefreshed
           ? null
-          : releasePublishedNotice(published.tag, rereadInventory),
+          : answering(
+              releasePublishedNotice(published.tag, rereadInventory),
+              published,
+            ),
+      trigger: "user-action",
       clear: dismissPublished,
     },
     // Above the table, so it outlives the row it was pressed from (#915).
@@ -648,7 +664,11 @@ function Notices({
       notice:
         restored === undefined || restored.statusRead
           ? null
-          : restoredNotice(restored.type, restored.hasRequest, reread),
+          : answering(
+              restoredNotice(restored.type, restored.hasRequest, reread),
+              restored,
+            ),
+      trigger: "user-action",
       clear: dismissRestored,
     },
     {
@@ -656,10 +676,10 @@ function Notices({
         state === undefined || !checkedOnce
           ? null
           : cloneSyncNotice(state.cloneSync, reread),
+      trigger: "load",
     },
   ];
   const shown = candidates.find((each) => each.notice !== null);
-  const clear = shown?.clear;
   // The next closable notice draws in this one's place, so focus stays on
   // its ✕; with none to follow, focus goes to Re-read.
   const dismiss = () => {
@@ -667,18 +687,21 @@ function Notices({
       (each) => each !== shown && each.notice !== null,
     );
     if (next?.clear === undefined) placeFocus(rereadRef.current);
-    clear?.();
+    shown?.clear?.();
   };
   // The region outlives its content, so a read that failed on open is
   // announced (#465).
   return (
     <div className={shown === undefined ? "flex flex-col" : "p-panel"}>
-      {clear === undefined ? (
-        <Notice trigger="load" notice={shown?.notice ?? null} />
+      {shown?.clear === undefined ? (
+        <Notice
+          trigger={shown?.trigger ?? "load"}
+          notice={shown?.notice ?? null}
+        />
       ) : (
         <Notice
-          trigger="user-action"
-          notice={shown?.notice ?? null}
+          trigger={shown.trigger}
+          notice={shown.notice}
           onDismiss={dismiss}
         />
       )}

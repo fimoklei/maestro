@@ -8,7 +8,7 @@ import { FOCUS_RING } from "../ui/focus-ring";
 import { HOVER_TRANSITION } from "../ui/hover-transition";
 import { Icon } from "../ui/icon";
 import { Notice } from "../ui/notice";
-import { CATEGORY_FIELD, CATEGORY_NOT_ADDED } from "./categories-copy";
+import { CATEGORY_FIELD } from "./categories-copy";
 import { CategoryPicker } from "./category-picker";
 import type { HeldCategoryAdd } from "./use-held-category-add";
 
@@ -94,9 +94,7 @@ export function CategoryField({
             // An add refused after a press closed the menu.
             <Notice
               trigger="user-action"
-              notice={
-                add.failed ? { level: "error", ...CATEGORY_NOT_ADDED } : null
-              }
+              notice={add.refusal && { level: "error", ...add.refusal }}
             />
           )}
         </div>

@@ -14,7 +14,7 @@ import {
 } from "../inventory/use-connect-inventory";
 import { useScaffoldHarness } from "../inventory/use-scaffold-harness";
 import { ACTIONS } from "../ui/busy-copy";
-import type { NoticeContent } from "../ui/notice";
+import { answering, type NoticeContent } from "../ui/notice";
 import { useFolderChooser } from "../ui/use-folder-chooser";
 import { setLocationMessage } from "./settings-copy";
 
@@ -49,18 +49,20 @@ export function useSetLocationFlow({
   const refused =
     connect.isError && connect.variables?.path === path ? connect.error : null;
   const offerPath = scaffold.error ? null : scaffoldOfferPath(refused);
-  const notice =
+  const notice = answering(
     scaffoldNotice(scaffold.error) ??
-    withMessage(
-      connectNotice(
-        refused,
-        scaffoldOfferExtras(offerPath, {
-          pending: scaffold.isPending,
-          onAccept: () => offerPath && runScaffold(offerPath),
-        }),
+      withMessage(
+        connectNotice(
+          refused,
+          scaffoldOfferExtras(offerPath, {
+            pending: scaffold.isPending,
+            onAccept: () => offerPath && runScaffold(offerPath),
+          }),
+        ),
+        setLocationMessage(connectErrorCode(refused)),
       ),
-      setLocationMessage(connectErrorCode(refused)),
-    );
+    scaffold.error ?? refused,
+  );
 
   return {
     path,

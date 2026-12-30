@@ -9,7 +9,7 @@ export function resolveHomeDirectory(
   return fromSystem(named ?? homedir(), platform);
 }
 
-function resolveMaestroHome(
+export function resolveMaestroHome(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
 ): string {

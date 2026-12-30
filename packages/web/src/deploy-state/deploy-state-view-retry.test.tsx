@@ -2,7 +2,7 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, sentence } from "../test-utils";
+import { jsonResponse, sentence, watchNoticeIn } from "../test-utils";
 import {
   findRow,
   openPane,
@@ -220,6 +220,7 @@ describe("Deploy-state pane — a failed retry", () => {
   });
 
   it("states a failed retry in the target's pane, in place of the unfinished notice", async () => {
+    const { movedIn } = watchNoticeIn();
     stubRetries("deploy", [failed("retry-incomplete")]);
     renderDeployState();
 
@@ -243,6 +244,15 @@ describe("Deploy-state pane — a failed retry", () => {
     expect(
       within(pane).getAllByRole("button", { name: "Retry deploy" }),
     ).toHaveLength(1);
+    expect(movedIn()).toBe(1);
+
+    await userEvent.click(
+      within(pane).getByRole("button", { name: `Close ${LABEL} detail` }),
+    );
+    await waitFor(() => expect(pane).not.toBeInTheDocument());
+    const reopened = await openPane(LABEL);
+    expect(within(reopened).getByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(0);
   });
 
   it("announces the failure through its notice alone", async () => {

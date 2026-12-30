@@ -5,6 +5,7 @@ import {
 import { FIRST_INVENTORY_VIEW } from "../inventory/inventory-views";
 import { primitiveCountLabel } from "../shell/primitive-count-label";
 import type { NoticeContent } from "../ui/notice";
+import { machine, phrase } from "../ui/phrase";
 
 export const WELCOME_TITLE = "No Harness connected";
 export const WELCOME_BODY =
@@ -13,11 +14,32 @@ export const CONNECT_HARNESS = "Connect Harness";
 
 export const CONNECT_TITLE = "Connect a Harness";
 export const PATH_LABEL = "Harness folder or GitHub URL";
-export const CLONE_HINT =
-  "Maestro adds one new folder here and changes nothing else.";
 export const CLONE_WAIT = "Cloning can take a minute.";
-export const CLONE_LABEL = "Folder for the Harness";
-export const HOME_FOLDER = "your home folder";
+
+const moveFolderAway = (path: string) =>
+  phrase`Move or rename ${machine(path)}, then select ${CONNECT_HARNESS} again.`;
+
+export const CLONE_FAILED = {
+  level: "error",
+  label: "Clone didn't finish",
+  message: `Check your connection and disk space, then select ${CONNECT_HARNESS} again.`,
+} satisfies NoticeContent;
+
+export const destinationOccupied = (path: string) =>
+  ({
+    level: "error",
+    label: "Folder already in use",
+    message: moveFolderAway(path),
+    detail: "Maestro needs this folder for the Harness.",
+  }) satisfies NoticeContent;
+
+export const cloneDiffersFromGitHub = (path: string) =>
+  ({
+    level: "error",
+    label: "Clone doesn't match GitHub",
+    message: moveFolderAway(path),
+    detail: "Your clone contains changes that aren't on GitHub.",
+  }) satisfies NoticeContent;
 
 export const CONNECTED_TITLE = "Harness connected";
 export const CONTINUE_TO_FIRST_VIEW = `Continue to ${FIRST_INVENTORY_VIEW.name}`;

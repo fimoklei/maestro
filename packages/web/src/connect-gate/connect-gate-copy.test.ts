@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
-  CLONE_HINT,
-  CLONE_LABEL,
+  CLONE_FAILED,
   CLONE_WAIT,
   CONNECT_HARNESS,
   CONNECT_TITLE,
@@ -11,9 +10,10 @@ import {
   CONTINUE_TO_HARNESS,
   COPY_LATER_HINT,
   CREATED_TITLE,
+  cloneDiffersFromGitHub,
   connectCopyFailed,
   connectedMessage,
-  HOME_FOLDER,
+  destinationOccupied,
   NO_SKILLS_YET,
   PATH_LABEL,
   PRIVATE_HARNESS_ACCESS,
@@ -27,16 +27,18 @@ const COPY_FAILURES = [
   null,
 ] as const;
 
+const LOCATION = "/home/me/.maestro/harnesses/acme/harness";
+
 const CATALOGUE: readonly CopyExample[] = [
   ["Welcome title", WELCOME_TITLE],
   ["Welcome body", WELCOME_BODY],
   ["Connect Harness button", CONNECT_HARNESS],
   ["Connect title", CONNECT_TITLE],
   ["Path field label", PATH_LABEL],
-  ["Clone hint", CLONE_HINT],
   ["Clone wait", CLONE_WAIT],
-  ["Clone folder label", CLONE_LABEL],
-  ["Home folder", HOME_FOLDER],
+  ["Clone failed", CLONE_FAILED],
+  ["Destination occupied", destinationOccupied(LOCATION)],
+  ["Clone differs from GitHub", cloneDiffersFromGitHub(LOCATION)],
   ["Connected title", CONNECTED_TITLE],
   ["Continue to the first view", CONTINUE_TO_FIRST_VIEW],
   ["Created title", CREATED_TITLE],

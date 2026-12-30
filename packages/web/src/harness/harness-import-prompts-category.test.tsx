@@ -18,6 +18,7 @@ import {
   noRunningProposeRun,
   renderAtUrl,
   shownWords,
+  watchNoticeIn,
 } from "../test-utils";
 import {
   chooseFilesSource,
@@ -312,9 +313,11 @@ describe("Import prompts' Category per row", () => {
       keys: "[MouseLeft]",
       target: document.documentElement,
     });
+    const { movedIn } = watchNoticeIn();
     await act(async () => refuse(new Response(null, { status: 500 })));
 
     await dialog.findByText(CATEGORY_NOT_ADDED.label);
+    expect(movedIn()).toBe(1);
     const control = categoryOf(dialog, "standup");
     expectDescription(control, describedWords(CATEGORY_NOT_ADDED));
     expectDescription(
@@ -326,6 +329,12 @@ describe("Import prompts' Category per row", () => {
     ).not.toHaveAccessibleDescription();
     expect(dialog.queryByRole("alert")).toBeNull();
     expect(control).toHaveFocus();
+
+    await user.click(categoryOf(dialog, "standup"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await dialog.findByText(CATEGORY_NOT_ADDED.label);
+    expect(movedIn()).toBe(0);
   });
 
   it("shows no category menu on a row that cannot be imported", async () => {

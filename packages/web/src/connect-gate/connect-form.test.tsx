@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { sentence } from "../test-utils";
+import { machine, phrase } from "../ui/phrase";
 import type { FolderChooser } from "../ui/use-folder-chooser";
 import { ConnectForm } from "./connect-form";
 
@@ -23,11 +23,6 @@ function renderForm(props: Partial<ComponentProps<typeof ConnectForm>> = {}) {
       path=""
       onPathChange={vi.fn()}
       pathChooser={chooser()}
-      cloneParent=""
-      onCloneParentChange={vi.fn()}
-      cloneChooser={chooser()}
-      cloneOpen={false}
-      onOpenClone={vi.fn()}
       onSubmit={vi.fn()}
       {...props}
     />,
@@ -35,6 +30,12 @@ function renderForm(props: Partial<ComponentProps<typeof ConnectForm>> = {}) {
 }
 
 describe("ConnectForm", () => {
+  it("opens with focus in its field", () => {
+    renderForm();
+
+    expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveFocus();
+  });
+
   it("opens the system folder chooser on the typed path from Browse", async () => {
     const pathChooser = chooser();
     renderForm({ path: "/home/me", pathChooser });
@@ -71,6 +72,39 @@ describe("ConnectForm", () => {
     );
   });
 
+  it("states the clone wait under the button, which stays in place", () => {
+    renderForm({ path: URL, isPending: true });
+
+    const busy = screen.getByRole("button", { name: "Connecting…" });
+    expect(
+      busy.compareDocumentPosition(screen.getByRole("status")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each([
+    "git@github.com:acme/harness.git",
+    "ssh://github.com:22/acme/harness",
+    "  https://GitHub.com/acme/harness  ",
+  ])("states the clone wait for %s", (path) => {
+    renderForm({ path, isPending: true });
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("asks nothing about where a GitHub url is cloned", () => {
+    renderForm({ path: URL });
+
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveValue(
+      URL,
+    );
+    expect(screen.getAllByRole("button", { name: "Browse" })).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: /folder/i }),
+    ).not.toBeInTheDocument();
+  });
+
   // Only a URL is cloned; the busy button carries a local connect alone.
   it("shows no clone wait while a local path is connecting", () => {
     renderForm({ path: "/home/me/harness", isPending: true });
@@ -86,15 +120,6 @@ describe("ConnectForm", () => {
     renderForm();
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  });
-
-  it("accepts a GitHub url in the same field, without a second input", () => {
-    renderForm({ path: URL });
-
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
-    expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveValue(
-      URL,
-    );
   });
 
   it("reports edits to the path via onPathChange instead of owning the value", () => {
@@ -152,6 +177,7 @@ describe("ConnectForm", () => {
   it("returns focus to the refused field when a submit fails (#214)", () => {
     const { rerender } = renderForm({ path: "/home/me/not-an-inventory" });
     const input = screen.getByLabelText("Harness folder or GitHub URL");
+    screen.getByRole("button", { name: "Connect Harness" }).focus();
     expect(input).not.toHaveFocus();
 
     rerender(
@@ -159,11 +185,6 @@ describe("ConnectForm", () => {
         path="/home/me/not-an-inventory"
         onPathChange={vi.fn()}
         pathChooser={chooser()}
-        cloneParent=""
-        onCloneParentChange={vi.fn()}
-        cloneChooser={chooser()}
-        cloneOpen={false}
-        onOpenClone={vi.fn()}
         onSubmit={vi.fn()}
         notice={{
           level: "error",
@@ -176,100 +197,27 @@ describe("ConnectForm", () => {
     expect(input).toHaveFocus();
   });
 
-  describe("the clone destination", () => {
-    it("names the home folder while no folder has been chosen", () => {
-      renderForm({ path: URL });
+  it("leaves focus where the reader moved it while a refusal naming a folder stands", () => {
+    const refusal = () =>
+      ({
+        level: "error",
+        label: "Folder already in use",
+        message: phrase`Move ${machine("/home/me/harness")}.`,
+      }) as const;
+    const props = {
+      onPathChange: vi.fn(),
+      pathChooser: chooser(),
+      onSubmit: vi.fn(),
+    };
+    const { rerender } = render(
+      <ConnectForm {...props} path={URL} notice={refusal()} />,
+    );
+    const submit = screen.getByRole("button", { name: "Connect Harness" });
+    submit.focus();
 
-      expect(
-        screen.getByText(sentence("your home folder/harness")),
-      ).toBeInTheDocument();
-      expect(screen.getByText("harness")).toHaveAttribute("translate", "no");
-    });
+    rerender(<ConnectForm {...props} path={URL} notice={refusal()} />);
 
-    it("keeps a browser's page translation off the clone path", () => {
-      renderForm({ path: URL, cloneParent: "/Users/me/Work" });
-
-      expect(screen.getByText("/Users/me/Work/harness")).toHaveAttribute(
-        "translate",
-        "no",
-      );
-    });
-
-    it("shows no destination for a local path, which is not cloned", () => {
-      renderForm({ path: "/Users/me/harness" });
-
-      expect(screen.queryByText(/clone into/i)).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: /change folder/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("opens the clone folder field from Change folder…", async () => {
-      const onOpenClone = vi.fn();
-      renderForm({ path: URL, onOpenClone });
-
-      await userEvent.click(
-        screen.getByRole("button", { name: "Change folder…" }),
-      );
-
-      expect(onOpenClone).toHaveBeenCalledOnce();
-    });
-
-    it("shows the clone folder as a second field in place, with its hint", () => {
-      renderForm({ path: URL, cloneOpen: true, cloneParent: "/Users/me/Work" });
-
-      const field = screen.getByLabelText("Folder for the Harness");
-      expect(field).toHaveValue("/Users/me/Work");
-      expect(field).toHaveAccessibleDescription(
-        /^Maestro adds one new folder here and changes nothing else\./,
-      );
-      expect(screen.getByText("/Users/me/Work/harness")).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Change folder…" }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("opens the chooser for the clone folder from its own Browse", async () => {
-      const cloneChooser = chooser();
-      const onCloneParentChange = vi.fn();
-      renderForm({
-        path: URL,
-        cloneOpen: true,
-        cloneParent: "/Users/me",
-        cloneChooser,
-        onCloneParentChange,
-      });
-
-      const [, cloneBrowse] = screen.getAllByRole("button", { name: "Browse" });
-      await userEvent.click(cloneBrowse as HTMLElement);
-
-      expect(cloneChooser.browse).toHaveBeenCalledWith(
-        "/Users/me",
-        expect.any(Function),
-      );
-    });
-
-    it("states a clone folder refusal under the clone field, not the path field", () => {
-      renderForm({
-        path: URL,
-        cloneOpen: true,
-        cloneParent: "/Users/me/Work",
-        cloneNotice: {
-          level: "error",
-          label: "Destination folder taken",
-          message: "Choose another folder to clone into.",
-        },
-      });
-
-      expect(screen.getByLabelText("Folder for the Harness")).toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
-      expect(
-        screen.getByLabelText("Harness folder or GitHub URL"),
-      ).not.toHaveAttribute("aria-invalid");
-      expect(screen.getByLabelText("Folder for the Harness")).toHaveFocus();
-    });
+    expect(submit).toHaveFocus();
   });
 
   // One offer on the same gate: no second screen, no mode button (#556).
