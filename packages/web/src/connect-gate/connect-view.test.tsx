@@ -89,8 +89,7 @@ describe("ConnectView", () => {
     ).toBeInTheDocument();
   });
 
-  it("names the connected source on the confirmation, beyond its basename", async () => {
-    // The path tail is visible, the whole path on hover (#211).
+  it("shows the whole path of the connected clone on the confirmation", async () => {
     stubApi();
     renderView();
 
@@ -102,8 +101,7 @@ describe("ConnectView", () => {
       screen.getByRole("button", { name: "Connect Harness" }),
     );
 
-    const source = await screen.findByText("…/me/harness");
-    expect(source).toHaveAttribute("title", "/home/me/harness");
+    expect(await screen.findByText("/home/me/harness")).toBeInTheDocument();
   });
 
   it("lands on Skills once the user continues past the confirmation", async () => {
@@ -217,36 +215,6 @@ describe("ConnectView", () => {
     expect(screen.getByLabelText("Harness folder or GitHub URL")).toHaveValue(
       "/home/me/typed",
     );
-  });
-
-  // A clone folder set for a URL does not ride along once the path is local:
-  // the reader can no longer see it, so its refusal would have no field.
-  it("sends no clone folder for a local path", async () => {
-    const fetchMock = stubApi({ picked: "/home/me/Work" });
-    renderView();
-
-    const path = await screen.findByLabelText("Harness folder or GitHub URL");
-    await userEvent.type(path, "https://github.com/acme/harness");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Change folder…" }),
-    );
-    await userEvent.type(
-      screen.getByLabelText("Folder for the Harness"),
-      "/home/me/Work",
-    );
-    await userEvent.clear(path);
-    await userEvent.type(path, "/home/me/harness");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Connect Harness" }),
-    );
-
-    await screen.findByText("7 items are ready in the Inventory.");
-    const connectCall = fetchMock.mock.calls.find((call) =>
-      String(call[0]).startsWith("/api/inventory/connect"),
-    );
-    expect(JSON.parse(String(connectCall?.[1]?.body))).toEqual({
-      path: "/home/me/harness",
-    });
   });
 
   it("redirects an already-configured user away instead of showing the connect form", async () => {

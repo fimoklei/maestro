@@ -68,14 +68,22 @@ describe("ConnectSuccessView", () => {
     expect(screen.queryByText(/items/i)).not.toBeInTheDocument();
   });
 
-  it("shows the source and exposes a keyboard-accessible continue action", async () => {
+  it.each(["found", "joined", "scaffolded"] as const)(
+    "shows the whole path of the clone as wrapping text for %s",
+    (outcome) => {
+      renderSuccess(outcome);
+
+      const path = screen.getByText("/home/me/harness");
+      expect(path).toHaveClass("break-all");
+      expect(path).toHaveAttribute("translate", "no");
+      expect(screen.getByText("Local folder")).toBeInTheDocument();
+    },
+  );
+
+  it("exposes a keyboard-accessible continue action", async () => {
     const onContinue = vi.fn();
     renderSuccess("joined", onContinue);
 
-    expect(screen.getByText("…/me/harness")).toHaveAttribute(
-      "title",
-      "/home/me/harness",
-    );
     const continueButton = screen.getByRole("button", {
       name: /continue to skills/i,
     });

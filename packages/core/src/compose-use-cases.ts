@@ -59,6 +59,7 @@ import { WithdrawFromRelease } from "./harness/withdraw-from-release";
 import {
   resolveApmGlobalRoot,
   resolveMaestroConfigPath,
+  resolveMaestroHome,
 } from "./home-directory";
 import type { CloneRepositoryPort } from "./inventory/clone-repository";
 import { ConnectInventory } from "./inventory/connect-inventory";
@@ -340,7 +341,7 @@ export function composeUseCases(ports: UseCasePorts) {
     defaultBranch: git.defaultBranch,
     isRepositoryRoot: git.isRepositoryRoot,
     probeHead: git.probeHead,
-    homeRoot,
+    maestroHome: () => resolveMaestroHome(env, platform),
     clone: git.clone,
   });
 

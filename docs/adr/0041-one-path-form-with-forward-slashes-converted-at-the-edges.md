@@ -59,8 +59,8 @@ core lane for this one reason. Real Windows defects hid among them.
   is not absolute.
 - Text comparison is exact. Two spellings of one folder become equal only after
   the real path is read. Two places ignore letter case on Windows, through
-  `packages/core/src/filesystem/letter-case.ts`: the check before a typed clone
-  folder's real path is read, and a folder label in Import local edits.
+  `packages/core/src/filesystem/letter-case.ts`: the queue that replaces one
+  file at a time, and a folder label in Import local edits.
 
 ## Rejected alternatives
 

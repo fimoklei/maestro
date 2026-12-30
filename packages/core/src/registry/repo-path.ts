@@ -10,7 +10,7 @@ export type RepoPathError =
 type ValidatedRepoPath =
   { ok: true; path: string } | { ok: false; error: RepoPathError };
 
-export function normalizeRepoPathInput(
+function normalizeRepoPathInput(
   input: string,
   platform: NodeJS.Platform,
 ): NormalizedRepoPath {

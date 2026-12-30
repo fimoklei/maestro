@@ -13,11 +13,7 @@ export const CONNECT_HARNESS = "Connect Harness";
 
 export const CONNECT_TITLE = "Connect a Harness";
 export const PATH_LABEL = "Harness folder or GitHub URL";
-export const CLONE_HINT =
-  "Maestro adds one new folder here and changes nothing else.";
 export const CLONE_WAIT = "Cloning can take a minute.";
-export const CLONE_LABEL = "Folder for the Harness";
-export const HOME_FOLDER = "your home folder";
 
 export const CONNECTED_TITLE = "Harness connected";
 export const CONTINUE_TO_FIRST_VIEW = `Continue to ${FIRST_INVENTORY_VIEW.name}`;

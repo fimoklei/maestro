@@ -1,16 +1,15 @@
 import { parseGitOrigin } from "../deploy/git-origin";
-import { inComparableCase } from "../filesystem/letter-case";
-import { join, relativeInside } from "../filesystem/path-form";
+import { join } from "../filesystem/path-form";
 import type { ConfigStore } from "../registry/config-store";
 import type { FileSystemPort } from "../registry/file-system";
-import {
-  normalizeRepoPathInput,
-  type RepoPathError,
-  validateRepoPath,
-} from "../registry/repo-path";
+import { type RepoPathError, validateRepoPath } from "../registry/repo-path";
 import type { CloneFailure } from "./classify-clone-failure";
 import type { CloneRepositoryPort } from "./clone-repository";
-import { type ConnectInputError, classifyConnectInput } from "./connect-input";
+import {
+  type ConnectInputError,
+  classifyConnectInput,
+  type GitHubAddress,
+} from "./connect-input";
 import { HARNESS_MANIFEST } from "./harness-layout";
 import type { HeadProbe } from "./head-commit";
 import type { ScaffoldOffers } from "./scaffold-offers";
@@ -19,7 +18,6 @@ export type ConnectInventoryError =
   | RepoPathError
   | ConnectInputError
   | CloneFailure
-  | "invalid-parent"
   | "destination-occupied"
   | "destination-partial-clone"
   | "clone-in-progress"
@@ -34,7 +32,22 @@ export type ConnectOutcome = "found" | "joined" | "scaffolded";
 export type ConnectInventoryResult =
   | { ok: true; outcome: ConnectOutcome; inventoryPath: string }
   | { ok: false; error: "scaffoldable"; scaffoldPath: string }
-  | { ok: false; error: Exclude<ConnectInventoryError, "scaffoldable"> };
+  | { ok: false; error: "destination-occupied"; occupiedPath: string }
+  | {
+      ok: false;
+      error: Exclude<
+        ConnectInventoryError,
+        "scaffoldable" | "destination-occupied"
+      >;
+    };
+
+const occupied = (occupiedPath: string) =>
+  ({ ok: false, error: "destination-occupied", occupiedPath }) as const;
+
+const ownerRepoKey = ({ owner, repository }: GitHubAddress): string =>
+  `${owner}/${repository}`.toLowerCase();
+
+type CloneLocation = { parents: string[]; destination: string };
 
 export class ConnectInventory {
   private readonly fs: FileSystemPort;
@@ -44,7 +57,7 @@ export class ConnectInventory {
   private readonly defaultBranch: (path: string) => Promise<string | null>;
   private readonly isRepositoryRoot: (path: string) => Promise<boolean>;
   private readonly probeHead: (path: string) => Promise<HeadProbe>;
-  private readonly homeRoot: () => string;
+  private readonly maestroHome: () => string;
   private readonly cloneRepository: CloneRepositoryPort;
   private readonly offers: ScaffoldOffers;
   private readonly cloning = new Set<string>();
@@ -57,7 +70,7 @@ export class ConnectInventory {
     defaultBranch: (path: string) => Promise<string | null>;
     isRepositoryRoot: (path: string) => Promise<boolean>;
     probeHead: (path: string) => Promise<HeadProbe>;
-    homeRoot: () => string;
+    maestroHome: () => string;
     clone: CloneRepositoryPort;
     offers: ScaffoldOffers;
   }) {
@@ -68,14 +81,14 @@ export class ConnectInventory {
     this.defaultBranch = deps.defaultBranch;
     this.isRepositoryRoot = deps.isRepositoryRoot;
     this.probeHead = deps.probeHead;
-    this.homeRoot = deps.homeRoot;
+    this.maestroHome = deps.maestroHome;
     this.cloneRepository = deps.clone;
     this.offers = deps.offers;
   }
 
   async connect(
     input: string,
-    options: { parent?: string; localOnly?: boolean } = {},
+    options: { localOnly?: boolean } = {},
   ): Promise<ConnectInventoryResult> {
     const route = classifyConnectInput(input);
     if (options.localOnly && !(route.ok && route.kind === "path")) {
@@ -88,30 +101,29 @@ export class ConnectInventory {
       return this.connectDirectory(input, "found");
     }
 
-    const parent = await this.resolveParent(options.parent);
-    if (parent === null) {
-      return { ok: false, error: "invalid-parent" };
-    }
-
-    const destination = join(parent, route.repoName);
-    if (this.cloning.has(destination)) {
+    const repository = ownerRepoKey(route);
+    if (this.cloning.has(repository)) {
       return { ok: false, error: "clone-in-progress" };
     }
-    this.cloning.add(destination);
+    this.cloning.add(repository);
     try {
-      return await this.cloneInto(destination, route);
+      return await this.cloneInto(await this.cloneLocation(route), route);
     } finally {
-      this.cloning.delete(destination);
+      this.cloning.delete(repository);
     }
   }
 
   private async cloneInto(
-    destination: string,
-    route: { url: string; ownerRepo: string },
+    { parents, destination }: CloneLocation,
+    route: GitHubAddress,
   ): Promise<ConnectInventoryResult> {
-    const state = await this.classifyDestination(destination, route.ownerRepo);
+    const blockedParent = await this.blockedParent(parents);
+    if (blockedParent !== null) {
+      return occupied(blockedParent);
+    }
+    const state = await this.classifyDestination(destination, route);
     if (state === "occupied") {
-      return { ok: false, error: "destination-occupied" };
+      return occupied(destination);
     }
     if (state === "partial-clone") {
       return { ok: false, error: "destination-partial-clone" };
@@ -129,12 +141,11 @@ export class ConnectInventory {
 
   private async classifyDestination(
     destination: string,
-    ownerRepo: string,
+    address: GitHubAddress,
   ): Promise<"free" | "same-origin" | "partial-clone" | "occupied"> {
     if (!(await this.fs.exists(destination))) {
       return "free";
     }
-    // Entry, not target: cloning through a symlink would write outside the parent.
     if (!(await this.fs.isDirectoryEntry(destination))) {
       return "occupied";
     }
@@ -153,46 +164,36 @@ export class ConnectInventory {
 
     const origin = await this.originUrl(destination);
     const parsed = origin === null ? null : parseGitOrigin(origin);
-    if (parsed?.ownerRepo.toLowerCase() !== ownerRepo.toLowerCase()) {
+    if (parsed?.ownerRepo.toLowerCase() !== ownerRepoKey(address)) {
       return "occupied";
     }
     return head === "commit" ? "same-origin" : "partial-clone";
   }
 
-  private async resolveParent(chosen?: string): Promise<string | null> {
-    const rawHome = this.homeRoot();
-    const home = await this.fs.realpath(rawHome).catch(() => rawHome);
-    if (chosen === undefined) {
-      return home;
-    }
-    const normalized = normalizeRepoPathInput(chosen, this.platform);
-    if (
-      !normalized.ok ||
-      (!this.mayBeInside(home, normalized.path) &&
-        !this.mayBeInside(rawHome, normalized.path))
-    ) {
-      return null;
-    }
-    const validated = await validateRepoPath(
-      normalized.path,
-      this.fs,
-      this.platform,
-    );
-    if (!validated.ok) {
-      return null;
-    }
-    return relativeInside(home, validated.path) === null
-      ? null
-      : validated.path;
+  private async cloneLocation({
+    owner,
+    repository,
+  }: GitHubAddress): Promise<CloneLocation> {
+    const configured = this.maestroHome();
+    const root = await this.fs.realpath(configured).catch(() => configured);
+    const harnesses = join(root, "harnesses");
+    const ownerFolder = join(harnesses, owner.toLowerCase());
+    return {
+      parents: [harnesses, ownerFolder],
+      destination: join(ownerFolder, repository.toLowerCase()),
+    };
   }
 
-  private mayBeInside(folder: string, typed: string): boolean {
-    return (
-      relativeInside(
-        inComparableCase(folder, this.platform),
-        inComparableCase(typed, this.platform),
-      ) !== null
-    );
+  private async blockedParent(parents: string[]): Promise<string | null> {
+    for (const parent of parents) {
+      if (
+        (await this.fs.exists(parent)) &&
+        !(await this.fs.isDirectoryEntry(parent))
+      ) {
+        return parent;
+      }
+    }
+    return null;
   }
 
   private async connectDirectory(

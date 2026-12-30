@@ -65,18 +65,6 @@ describe("connectNotice", () => {
         "Paste the plain repository URL. Maestro uses the local git credentials.",
       detail: "git would write the credentials from the URL into the clone.",
     });
-    expect(connectFor("invalid-parent")).toEqual({
-      level: "error",
-      label: "Unusable clone folder",
-      message: "Choose an existing folder inside your home folder.",
-      detail: "The Harness lands in it under its own name.",
-    });
-    expect(connectFor("destination-occupied")).toEqual({
-      level: "error",
-      label: "Destination folder taken",
-      message: "Choose another folder to clone into.",
-      detail: "Maestro never renames or deletes what it finds.",
-    });
     expect(connectFor("destination-partial-clone")).toEqual({
       level: "error",
       label: "Half-finished clone in the way",
@@ -106,8 +94,7 @@ describe("connectNotice", () => {
       level: "error",
       label: "Clone didn't finish",
       message:
-        "Check disk space and write access to the destination folder, then connect again.",
-      detail: "A dropped connection causes this too.",
+        "Check your connection and disk space, then select Connect Harness again.",
     });
     expect(connectFor("not-an-inventory")).toEqual({
       level: "error",
@@ -129,6 +116,28 @@ describe("connectNotice", () => {
       message: "Set a default branch on the origin, or choose another clone.",
       detail: "The origin doesn't say which branch is the default.",
     });
+  });
+
+  it("names the folder in the way of a clone, set apart", () => {
+    const notice = connectNotice(
+      new HttpError(409, "", "destination-occupied", {
+        path: "/home/me/.maestro/harnesses/acme/harness",
+      }),
+    );
+
+    expect({
+      ...notice,
+      message: plainText(notice?.message ?? ""),
+    }).toEqual({
+      level: "error",
+      label: "Folder already in use",
+      message:
+        "Move or rename /home/me/.maestro/harnesses/acme/harness, then select Connect Harness again.",
+      detail: "Maestro needs this folder for the Harness.",
+    });
+    expect(machineValues(notice?.message ?? "")).toEqual([
+      "/home/me/.maestro/harnesses/acme/harness",
+    ]);
   });
 
   it("states the scaffold offer as an offer, not a fault", () => {

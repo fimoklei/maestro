@@ -8,8 +8,8 @@ describe("classifyConnectInput", () => {
         ok: true,
         kind: "url",
         url: "https://github.com/acme/harness.git",
-        repoName: "harness",
-        ownerRepo: "acme/harness",
+        owner: "acme",
+        repository: "harness",
       },
     );
   });
@@ -19,8 +19,8 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "git@github.com:acme/harness.git",
-      repoName: "harness",
-      ownerRepo: "acme/harness",
+      owner: "acme",
+      repository: "harness",
     });
   });
 
@@ -29,8 +29,8 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "https://github.com/o/r",
-      repoName: "r",
-      ownerRepo: "o/r",
+      owner: "o",
+      repository: "r",
     });
   });
 
@@ -94,15 +94,41 @@ describe("classifyConnectInput", () => {
       ok: true,
       kind: "url",
       url: "git@github.com:o/r.git",
-      repoName: "r",
-      ownerRepo: "o/r",
+      owner: "o",
+      repository: "r",
     });
   });
 
-  it("refuses a repository name that would escape the destination parent", () => {
-    expect(classifyConnectInput("https://github.com/owner/..")).toEqual({
+  it.each([
+    "https://github.com/owner/..",
+    "git@github.com:../repo",
+    "git@github.com:./repo",
+    "git@github.com:owner/..",
+    "git@github.com:owner/...",
+    "git@github.com:owner/.git.git",
+    "git@github.com:owner\\..\\../repo",
+    "git@github.com:owner/repo\\..\\..",
+    "https://github.com/owner\\repo",
+    "https://github.com/owner/repo%5c..",
+    "git@github.com:C:/repo",
+    "git@github.com:owner/repo name",
+  ])("refuses %s, whose owner or repository is not a plain name", (url) => {
+    expect(classifyConnectInput(url)).toEqual({
       ok: false,
       error: "not-a-github-url",
+    });
+  });
+
+  it.each([
+    ["https://github.com/octo-org_corp/.github", "octo-org_corp", ".github"],
+    ["git@github.com:o/team.harness_2.git", "o", "team.harness_2"],
+  ])("accepts the plain names in %s", (url, owner, repository) => {
+    expect(classifyConnectInput(url)).toEqual({
+      ok: true,
+      kind: "url",
+      url,
+      owner,
+      repository,
     });
   });
 

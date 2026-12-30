@@ -27,6 +27,14 @@ export const Joined: Story = {
   args: { outcome: "joined" },
 };
 
+export const LongPath: Story = {
+  args: {
+    outcome: "joined",
+    inventoryPath:
+      "/Users/me/.maestro/harnesses/an-organisation-with-a-long-name/a-harness-repository-with-a-long-name",
+  },
+};
+
 export const Scaffolded: Story = {
   args: { outcome: "scaffolded", primitiveCount: 0 },
 };

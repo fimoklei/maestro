@@ -34,7 +34,6 @@ export function registerInventoryRoutes(app: Hono, deps: Deps) {
     }
 
     const result = await deps.connect.connect(body.data.path, {
-      parent: body.data.parent,
       localOnly: body.data.localOnly,
     });
     if (!result.ok) {
@@ -42,6 +41,12 @@ export function registerInventoryRoutes(app: Hono, deps: Deps) {
       if (result.error === "scaffoldable") {
         return c.json(
           { error: result.error, path: result.scaffoldPath },
+          status,
+        );
+      }
+      if (result.error === "destination-occupied") {
+        return c.json(
+          { error: result.error, path: result.occupiedPath },
           status,
         );
       }
