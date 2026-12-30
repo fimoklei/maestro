@@ -33,7 +33,10 @@ type RetryResponse = Omit<
 >;
 
 export type RetryOperation = {
-  run: (target: DeployTarget, landed?: (answer: RetryResponse) => void) => void;
+  run: (
+    target: DeployTarget,
+    landed: ((answer: RetryResponse) => void) | null,
+  ) => void;
   isRetrying: (target: DeployTarget) => boolean;
   /** The last retry's failure on this target, until the next retry starts. */
   failure: (target: DeployTarget) => DeployStateNotice | null;
@@ -77,7 +80,8 @@ export function useRetryOperation(
   return {
     run: (target, landed) => {
       const run = retried(target);
-      if (run !== null) write.run({ ...run, target }, { onSuccess: landed });
+      if (run !== null)
+        write.run({ ...run, target }, { onSuccess: landed ?? undefined });
     },
     isRetrying: (target) => mutation.isPending && isFor(target),
     failure: (target) => (isFor(target) ? write.failure : null),

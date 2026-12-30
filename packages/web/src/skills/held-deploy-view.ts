@@ -1,6 +1,3 @@
-// A Global deploy that local edits on a deployed skill held whole: nothing
-// reached any folder, and one footer Deploy again carries every held row's
-// receipt (#952).
 import type { BulkDeployReport, HeldSkill } from "@maestro/core";
 import { deployNoticeFor } from "../deploy-state/notice-copy";
 import {

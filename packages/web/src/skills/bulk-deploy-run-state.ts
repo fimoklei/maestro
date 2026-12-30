@@ -12,7 +12,7 @@ export type BulkDeployRunState =
       plan: BulkDeployPlan;
       /** The Attention rows Deploy again has since deployed: they read as Deployed. */
       redeployed: SkillRelease[];
-      /** The Global folders as the last write after the run read them back. */
+      /** The Global folders, each skill as the last write that covers it read it. */
       latest: WriteReport | null;
     }
   | {
@@ -33,8 +33,23 @@ export function readBackIn<Run extends BulkDeployRunState>(
   report: WriteReport | undefined,
 ): Run {
   return run.phase === "ran" && report !== undefined
-    ? { ...run, latest: report }
+    ? { ...run, latest: readOver(run.latest, report) }
     : run;
+}
+
+function readOver(before: WriteReport | null, report: WriteReport) {
+  if (before === null) return report;
+  return {
+    ...report,
+    places: report.places.map((place) => {
+      const read = new Set(place.skills.map((skill) => skill.name));
+      const unread = before.places
+        .filter(({ tool, path }) => tool === place.tool && path === place.path)
+        .flatMap(({ skills }) => skills)
+        .filter((skill) => !read.has(skill.name));
+      return { ...place, skills: [...place.skills, ...unread] };
+    }),
+  };
 }
 
 // A row's Deploy again that lands once the run is left changes nothing.

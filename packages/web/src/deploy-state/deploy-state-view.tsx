@@ -233,7 +233,7 @@ export function DeployStateView({
         row.id,
         action === "update" || action === "import" ? action : null,
       );
-      if (action === "retry") retry.run(row.wire);
+      if (action === "retry") retry.run(row.wire, null);
     },
     [navigate, openFromMenu, retry],
   );
@@ -336,7 +336,7 @@ export function DeployStateView({
           row={row}
           {...frame}
           initialFocus={intent?.dialog ? null : undefined}
-          onRetry={() => retry.run(row.wire)}
+          onRetry={() => retry.run(row.wire, null)}
           isRetrying={retry.isRetrying(row.wire)}
           retryFailure={retry.failure(row.wire)}
           compared={freshness}

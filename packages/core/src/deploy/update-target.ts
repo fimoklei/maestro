@@ -319,7 +319,9 @@ export class UpdateTarget {
         ...(scope.tools.length === 0 ? {} : { tools: scope.tools }),
       } as const;
       if (applied.error === "hand-made-skill-folder") {
-        const handMade = await handMadeMet(this.deps.copyGuard, written);
+        const handMade = await handMadeMet(this.deps.copyGuard, written).catch(
+          () => undefined,
+        );
         return handMade === undefined
           ? { ok: false, error: "update-failed", report }
           : { ok: false, error: applied.error, handMade, report };

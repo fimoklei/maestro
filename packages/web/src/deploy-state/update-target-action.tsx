@@ -105,7 +105,7 @@ export function UpdateTargetAction({
         update.isError &&
         retried === null
       }
-      onRetry={() => retry.run(target)}
+      onRetry={() => retry.run(target, null)}
       // An origin-less Harness cannot attribute the target's release, so
       // no update can be priced (#960).
       blocked={

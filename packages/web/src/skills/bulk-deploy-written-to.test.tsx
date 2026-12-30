@@ -1,5 +1,6 @@
 import type {
   BulkDeployReport,
+  DeploySkillResult,
   ReportSkill,
   RetryTargetOperationResult,
   WriteReport,
@@ -91,10 +92,7 @@ const HELD_BESIDE_DEPLOYED: BulkDeployReport = {
   ),
 };
 
-type DeployAnswer = {
-  deployed: { type: "skill"; name: string; version: string };
-  report?: WriteReport;
-};
+type DeployAnswer = Omit<Extract<DeploySkillResult, { ok: true }>, "ok">;
 
 const retryAnswer = (report: WriteReport, landed: string[]) =>
   jsonResponse({
@@ -424,6 +422,21 @@ describe("Global deploy Report: Written to", () => {
       await press(dialog, AGAIN);
 
       expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
+    });
+
+    it("counts a skill the last reading shows written as deployed", async () => {
+      stub(UNFINISHED_BESIDE_HELD, () => retryAnswer(CODEX_SHORT, []));
+      const dialog = await deployToGlobal();
+
+      await press(dialog, RETRY);
+      await press(dialog, AGAIN);
+
+      expect(await findReportSummary(dialog)).toHaveTextContent(
+        "Deployed 2 of 2 skills to Global",
+      );
+      expect(
+        within(dialog).getByRole("region", { name: "Deployed · 2" }),
+      ).toHaveTextContent("code-review");
     });
 
     it("shows the folders as the retry read them, when it came last", async () => {

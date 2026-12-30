@@ -69,7 +69,6 @@ const deployedFact = (got: number, asked: number): string =>
 const confirmedFact = (got: number, asked: number): string =>
   `${got} of ${skills(asked)} confirmed`;
 
-/** A folder a deploy held by local edits wrote nothing to. */
 export const heldLine = (held: number, unread: number): WrittenToLine => ({
   fact: unread > 0 ? confirmedFact(0, held + unread) : deployedFact(0, held),
   problem: null,

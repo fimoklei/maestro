@@ -1,8 +1,7 @@
 import type {
-  LinkedDestination,
   ReportSkill,
   UpdatePreview,
-  UpdateRunError,
+  UpdateRunResult,
   WriteReport,
 } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
@@ -17,12 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Refusal = {
-  error: UpdateRunError;
-  linked?: LinkedDestination;
-  handMade?: readonly string[];
-  report?: WriteReport;
-};
+type Refusal = Omit<Extract<UpdateRunResult, { ok: false }>, "ok">;
 
 const PREVIEW: UpdatePreview = {
   release: "v0.3.4",

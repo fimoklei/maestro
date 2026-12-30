@@ -21,10 +21,7 @@ import {
   type GlobalDeployStateView,
   useGlobalDeployState,
 } from "../deploy-state/use-global-deploy-state";
-import {
-  type RetryOperation,
-  useRetryOperation,
-} from "../deploy-state/use-retry-operation";
+import { useRetryOperation } from "../deploy-state/use-retry-operation";
 import { writesToGroup } from "../deploy-state/writes-to-group";
 import { type DriftViewModel, driftViewModel } from "../drift/drift-view-model";
 import { useDrift, useGlobalDrift } from "../drift/use-drift";
@@ -236,7 +233,10 @@ export function BulkDeployRun({
     if (chosenRun === null || preview === null) return;
     startOver(ranWith(preview));
     if (preview.toDeploy.length > 0) {
-      bulkWrite.run({ names: preview.toDeploy, target: chosenRun.target });
+      bulkWrite.run(
+        { names: preview.toDeploy, target: chosenRun.target },
+        { onSuccess: readBack },
+      );
     }
   };
 
@@ -258,7 +258,7 @@ export function BulkDeployRun({
           skippedClean: run.plan.skippedClean,
           redeployed: run.redeployed,
           latest: run.latest,
-          landedByRetry: retryLanded(retry.landed(chosenRun.target)),
+          retryLanded: retry.landed(chosenRun.target) !== null,
           targetLabel: chosenRun.label,
           requestFailed: bulk.isError,
           heldRun: again.data === undefined ? null : (bulk.data ?? null),
@@ -407,13 +407,6 @@ export function BulkDeployRun({
     />
   );
 }
-
-const retryLanded = (
-  answer: ReturnType<RetryOperation["landed"]>,
-): { release: string; landed: readonly string[] } | null =>
-  answer === null
-    ? null
-    : { release: answer.completed.release, landed: answer.landed };
 
 const retryFailure = (
   notice: DeployStateNotice | null,
