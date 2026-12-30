@@ -215,6 +215,7 @@ describe("Harness location page", () => {
       /^✕Couldn't read the InventorySelect Re-read Inventory to try again\.$/,
     );
     expect(block).toHaveClass("border-red-7", "bg-red-3");
+    expect(block).not.toHaveAttribute("data-motion");
     expect(reread()).toBeInTheDocument();
     expect(screen.queryByText(/loading the count/i)).not.toBeInTheDocument();
   });
@@ -228,9 +229,11 @@ describe("Harness location page", () => {
     await screen.findByText("v1.4.0");
     await userEvent.click(reread());
 
-    expect(
-      await screen.findByText("Couldn't read the Inventory"),
-    ).toBeInTheDocument();
+    const notice = await screen.findByText("Couldn't read the Inventory");
+    expect(notice.closest('[role="status"]')).toHaveAttribute(
+      "data-motion",
+      "notice-in",
+    );
     expect(await screen.findByText("v1.4.0")).toBeInTheDocument();
   });
 

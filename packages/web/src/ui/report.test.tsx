@@ -635,6 +635,18 @@ describe("the rows a Report takes", () => {
     },
   );
 
+  it("moves in each row's problem, since the run the reader started ended in it", () => {
+    render(
+      <Report bar={null} lead={null} stoppedHalfway={false} groups={GROUPS} />,
+    );
+
+    const moving = document.querySelectorAll('[data-motion="notice-in"]');
+    expect([...moving].map((each) => each.textContent)).toEqual([
+      `✕${NO_RESPONSE.label}${NO_RESPONSE.message}`,
+      `⚠${LOCAL_EDITS.label}${LOCAL_EDITS.message}`,
+    ]);
+  });
+
   it("takes no problem on a row in a calm group", () => {
     expectTypeOf<
       Group<"neutral", { name: string; problem: Problem }>

@@ -244,4 +244,13 @@ describe("the screen status", () => {
     );
     expect(pressed.arrival).toBe(2);
   });
+
+  it("says a read answers a press only from the press until the next read nobody pressed", () => {
+    const press: StatusEvent = { type: "reread-pressed" };
+
+    expect(run([started, failed]).state.pressed).toBe(false);
+    const pressed = [press, started, failed, hidden];
+    expect(run(pressed).state.pressed).toBe(true);
+    expect(run([...pressed, started]).state.pressed).toBe(false);
+  });
 });

@@ -568,8 +568,15 @@
         "name": "dialog-enter",
         "value": "200ms",
         "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
-        "purpose": "Every dialog entering, once on mount, also one that reopens on load: the backdrop fades in, and the panel fades in and scales from 0.97 to 1 from its centre. Closing stays instant. The Report inside a dialog does not move, and focus lands at once.",
+        "purpose": "Every dialog entering, once on mount, also one that reopens on load: the backdrop fades in, and the panel fades in and scales from 0.97 to 1 from its centre. Closing stays instant. The Report inside a dialog does not move, its notices aside (notice-in), and focus lands at once.",
         "reducedMotion": "Instant: the dialog shows at once."
+      },
+      {
+        "name": "notice-in",
+        "value": "150ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "A warning or error notice that answers the operator's own action appearing, a pressed Re-read that failed and a failed item in a Report included, once: opacity, and 4px down into place. Never a notice that shows on load, an info notice or a success notice. A notice that leaves goes at once.",
+        "reducedMotion": "Instant: the notice shows at once."
       },
       {
         "name": "loop",

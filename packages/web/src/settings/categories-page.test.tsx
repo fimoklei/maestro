@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CATEGORIES_READ_FAILED } from "../categories/categories-copy";
 import {
   expectTooltipCause,
   jsonResponse,
@@ -409,6 +410,30 @@ describe("Settings › Categories", () => {
 
     expect(await screen.findByText("Docs")).toBeInTheDocument();
     expect(rows()).toHaveLength(2);
+  });
+
+  it("moves a failed read's notice in after a pressed Re-read Categories", async () => {
+    let fail = false;
+    stubServer({
+      categories: [category("Planning")],
+      read: () =>
+        fail
+          ? Promise.reject(new TypeError("offline"))
+          : jsonResponse(list([category("Planning")])),
+    });
+    renderPage();
+
+    await screen.findByText("Planning");
+    fail = true;
+    await userEvent.click(
+      screen.getByRole("button", { name: "Re-read Categories" }),
+    );
+
+    const notice = await screen.findByText(CATEGORIES_READ_FAILED.label);
+    expect(notice.closest('[role="status"]')).toHaveAttribute(
+      "data-motion",
+      "notice-in",
+    );
   });
 
   it("re-reads the categories with Re-read Categories after a failed read", async () => {

@@ -23,6 +23,7 @@ const meta = {
     name: "tdd",
     trailing: null,
     problem: null,
+    problemTrigger: "silent",
     problemId: undefined,
     under: null,
     consent: [],
@@ -118,6 +119,7 @@ export const Groups: Story = {
               name={name}
               trailing={null}
               problem={null}
+              problemTrigger="silent"
               problemId={undefined}
               under={null}
               consent={[]}
@@ -141,6 +143,7 @@ export const Groups: Story = {
             name="wayfinder"
             trailing={null}
             problem={null}
+            problemTrigger="silent"
             problemId={undefined}
             under={null}
             consent={[]}
@@ -170,6 +173,7 @@ export const ReportGroups: Story = {
             name="commit-message"
             trailing={null}
             problem={null}
+            problemTrigger="silent"
             problemId={undefined}
             under={null}
             consent={[]}
@@ -201,6 +205,7 @@ export const ReportGroups: Story = {
                 </span>
               }
               problem={null}
+              problemTrigger="silent"
               problemId={undefined}
               under={null}
               consent={[]}

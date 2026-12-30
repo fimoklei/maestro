@@ -214,6 +214,13 @@ Pick the form from this table. Add no other form, and no banner.
   - dialog-enter: every dialog opening, once on mount, also one that reopens
     on load: the backdrop fades in, the panel fades in and scales from 0.97.
     Closing stays instant; the Report and focus never wait on it.
+  - notice-in: a warning or error `Notice` that answers the operator's own
+    action appearing, once, on every screen and in every dialog. Never a
+    notice that shows on load, an info notice or a success notice; a notice
+    that leaves goes at once. `Notice` owns it: pass its `trigger`, and add no
+    motion on a screen. A failed read passes the screen's `readTrigger`. In a
+    dialog, the bar and the inline Notices of a Report move in, and so does one
+    under a listed row; one in a group of items that can't run stays still.
 - Under reduced motion keep only the spinner moving.
 
 **Keyboard and screen reader.**

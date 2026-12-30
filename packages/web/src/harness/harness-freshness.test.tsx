@@ -169,6 +169,55 @@ describe("Harness freshness and failed reads", () => {
     expect(screen.getByText("tdd")).toBeInTheDocument();
   });
 
+  const noticeOf = (label: string) =>
+    screen.getByText(label).closest('[role="status"]');
+  const pressReread = async () => {
+    const control = await screen.findByRole("button", {
+      name: "Re-read Harness",
+    });
+    await waitFor(() => expect(control).not.toHaveAttribute("aria-busy"));
+    await userEvent.click(control);
+  };
+
+  it("moves Status out of date in after a pressed Re-read, never on open", async () => {
+    stubHarnessServer({
+      read: { body: RELEASED },
+      refresh: { body: RELEASED, retry: { body: STALE } },
+    });
+    renderHarness();
+    await pressReread();
+
+    await screen.findByText("Status out of date");
+    expect(noticeOf("Status out of date")).toHaveAttribute(
+      "data-motion",
+      "notice-in",
+    );
+  });
+
+  it("shows Status out of date at once when the open-time read is stale", async () => {
+    stubHarnessServer({ read: { body: STALE } });
+    renderHarness();
+
+    await screen.findByText("Status out of date");
+    expect(noticeOf("Status out of date")).not.toHaveAttribute("data-motion");
+  });
+
+  it("shows where the clone stands at once, though a pressed Re-read found it", async () => {
+    stubHarnessServer({
+      read: { body: RELEASED },
+      refresh: {
+        body: RELEASED,
+        retry: { body: { ...RELEASED, cloneSync: "unreadable" } },
+      },
+    });
+    renderHarness();
+    await pressReread();
+
+    const label = "Couldn't read your clone's last commit";
+    await screen.findByText(label);
+    expect(noticeOf(label)).not.toHaveAttribute("data-motion");
+  });
+
   it("says GitHub was out of reach when the read went offline", async () => {
     const offline: HarnessState = {
       ...STALE,

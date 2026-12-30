@@ -98,7 +98,7 @@ export function CategoriesPage() {
         <div ref={pageRef} className="contents">
           <ScreenStatusRegion status={status} />
           {/* Mounted before a failure is, so it is announced (#465). */}
-          <Notice trigger="load" notice={readNotice} />
+          <Notice trigger={status.readTrigger} notice={readNotice} />
           <SettingsSection
             title={SCREEN}
             description={CATEGORIES_SENTENCE}

@@ -7,6 +7,8 @@
   float-in and press; exits ease out on `cubic-bezier(0.23, 1, 0.32, 1)`.
 - **Amended 2026-12-19** by ADR-0040: a ninth motion, dialog-enter, replaces
   point 5; press, float-in and row-arrive reach more places.
+- **Amended 2026-12-25** (spec [#2278](https://github.com/fimoklei/maestro/issues/2278)):
+  point 7 adds a tenth motion, notice-in.
 
 ## Context
 
@@ -65,6 +67,25 @@ and `ease-in` for every exit.
    `design.json`, its line in the design rules and its Storybook story. One
    shared motion module in the ui layer declares every motion, and a contract
    test fails motion declared anywhere else.
+7. **notice-in is the tenth named motion.** A warning or error notice that
+   answers the operator's own action fades in and moves 4px down into place,
+   in 150 ms on `ease-enter`, once. An info notice, a success notice and a
+   notice that shows on load do not move, and a notice that leaves goes at
+   once. The `Notice` component owns the motion and decides from its level and
+   its `trigger`, so no screen marks it:
+
+   | `trigger` | The notice answers | Announced | notice-in |
+   | --- | --- | --- | --- |
+   | `user-action` | A press that was refused or failed | Assertive | Yes |
+   | `reread` | A read the operator's press caused: a failed Re-read, or the release plan a refused publish read again | Polite | Yes |
+   | `load` | Nothing: a read nobody pressed, or a standing condition | Polite | No |
+   | `silent-answer` | A dialog row's item that failed in the run or press the operator just made | Not at all | Yes |
+   | `silent` | Nothing: a dialog row's item that can't run, listed before the press | Not at all | No |
+
+   `reread` is its own value because a failed read is announced politely
+   whoever asked for it. A notice that already stands when the operator
+   presses stays still; another heading in its place moves in. The Report
+   still does not move (ADR-0040 point 4): only the notices in it do.
 
 ## Consequences
 

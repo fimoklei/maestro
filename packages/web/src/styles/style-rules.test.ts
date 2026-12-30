@@ -632,7 +632,7 @@ describe("named motions", () => {
     expect(missing).toEqual([]);
   });
 
-  it("the module lists all nine motions", () => {
+  it("the module lists all ten motions", () => {
     expect(moduleDurations.map(([name]) => name)).toEqual([
       "row-settle",
       "write-pulse",
@@ -643,6 +643,7 @@ describe("named motions", () => {
       "toast-in",
       "press",
       "dialog-enter",
+      "notice-in",
     ]);
   });
 

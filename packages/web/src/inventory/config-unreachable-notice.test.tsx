@@ -5,7 +5,7 @@ import { ConfigUnreachableNotice } from "./config-unreachable-notice";
 describe("ConfigUnreachableNotice", () => {
   // Nothing here followed a click, so the region is polite (#465).
   it("states the unreachable server politely, not as an assertive alert", () => {
-    render(<ConfigUnreachableNotice onRetry={() => {}} />);
+    render(<ConfigUnreachableNotice trigger="load" onRetry={() => {}} />);
 
     const notice = screen.getByRole("status");
     expect(notice).toHaveTextContent(/unreachable/i);
@@ -15,7 +15,7 @@ describe("ConfigUnreachableNotice", () => {
 
   it("calls onRetry when the retry affordance is activated", async () => {
     const onRetry = vi.fn();
-    render(<ConfigUnreachableNotice onRetry={onRetry} />);
+    render(<ConfigUnreachableNotice trigger="load" onRetry={onRetry} />);
 
     await userEvent.click(
       screen.getByRole("button", { name: /load the screen again/i }),
