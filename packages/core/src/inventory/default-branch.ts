@@ -22,6 +22,9 @@ export const resolveDefaultBranch = async (
   return await readRemoteDefaultBranch(repoPath);
 };
 
+export const currentBranch = (repoPath: string): Promise<string | null> =>
+  runGitText(repoPath, ["symbolic-ref", "--short", "HEAD"]);
+
 export const setRemoteDefaultBranch = async (
   repoPath: string,
   branch: string,

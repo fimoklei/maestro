@@ -50,7 +50,7 @@ export const inMemoryPorts = ({
     updateClone: async () => {
       throw new Error("updateClone was reached");
     },
-    lastKnownGitHubManifest: async () => "present",
+    mayHaveUnpushedSetUp: async () => false,
     scaffold: unreachable("scaffoldGit"),
     originUrl: async () => null,
     defaultBranch: async () => null,

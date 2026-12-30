@@ -5,7 +5,6 @@ import type { FileSystemPort } from "../registry/file-system";
 import { type RepoPathError, validateRepoPath } from "../registry/repo-path";
 import type { CloneFailure } from "./classify-clone-failure";
 import type { CloneRepositoryPort } from "./clone-repository";
-import type { CommittedManifest } from "./committed-manifest";
 import {
   type ConnectInputError,
   classifyConnectInput,
@@ -68,9 +67,7 @@ export class ConnectInventory {
   private readonly maestroHome: () => string;
   private readonly cloneRepository: CloneRepositoryPort;
   private readonly updateClone: (path: string) => Promise<CloneUpdate>;
-  private readonly lastKnownGitHubManifest: (
-    path: string,
-  ) => Promise<CommittedManifest>;
+  private readonly mayHaveUnpushedSetUp: (path: string) => Promise<boolean>;
   private readonly offers: ScaffoldOffers;
   private readonly cloning = new Set<string>();
 
@@ -85,7 +82,7 @@ export class ConnectInventory {
     maestroHome: () => string;
     clone: CloneRepositoryPort;
     updateClone: (path: string) => Promise<CloneUpdate>;
-    lastKnownGitHubManifest: (path: string) => Promise<CommittedManifest>;
+    mayHaveUnpushedSetUp: (path: string) => Promise<boolean>;
     offers: ScaffoldOffers;
   }) {
     this.fs = deps.fs;
@@ -98,7 +95,7 @@ export class ConnectInventory {
     this.maestroHome = deps.maestroHome;
     this.cloneRepository = deps.clone;
     this.updateClone = deps.updateClone;
-    this.lastKnownGitHubManifest = deps.lastKnownGitHubManifest;
+    this.mayHaveUnpushedSetUp = deps.mayHaveUnpushedSetUp;
     this.offers = deps.offers;
   }
 
@@ -217,7 +214,7 @@ export class ConnectInventory {
     if (
       local.kind === "refused" ||
       (local.kind === "harness" &&
-        (await this.lastKnownGitHubManifest(local.path)) !== "absent")
+        !(await this.mayHaveUnpushedSetUp(local.path)))
     ) {
       return this.connectReading(local, "found");
     }

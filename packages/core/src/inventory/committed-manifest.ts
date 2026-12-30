@@ -1,5 +1,9 @@
 import { runGit } from "../git/run-git-text";
-import { REMOTE_BRANCHES, resolveDefaultBranch } from "./default-branch";
+import {
+  currentBranch,
+  REMOTE_BRANCHES,
+  resolveDefaultBranch,
+} from "./default-branch";
 import { HARNESS_MANIFEST } from "./harness-layout";
 
 const REGULAR_FILE = /^100\d{3} blob /;
@@ -25,3 +29,7 @@ export const lastKnownGitHubManifest = async (
     ? "absent"
     : committedManifest(root, `${REMOTE_BRANCHES}/${branch}`);
 };
+
+export const mayHaveUnpushedSetUp = async (root: string): Promise<boolean> =>
+  (await currentBranch(root)) === (await resolveDefaultBranch(root)) &&
+  (await lastKnownGitHubManifest(root)) === "absent";

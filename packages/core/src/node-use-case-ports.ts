@@ -15,7 +15,7 @@ import { HarnessGitAdapter } from "./harness/harness-git";
 import { ReleasedContentReader } from "./harness/released-content";
 import { resolveApmScratchCwd, resolveHomeDirectory } from "./home-directory";
 import { GitCloneAdapter } from "./inventory/clone-repository";
-import { lastKnownGitHubManifest } from "./inventory/committed-manifest";
+import { mayHaveUnpushedSetUp } from "./inventory/committed-manifest";
 import { resolveDefaultBranch } from "./inventory/default-branch";
 import { GitHarnessScaffoldAdapter } from "./inventory/harness-scaffold-git";
 import { probeHead } from "./inventory/head-commit";
@@ -71,7 +71,7 @@ export function nodeUseCasePorts(
         new InventoryGitAdapter({ resolveRoot, released, platform }),
       clone: new GitCloneAdapter(platform),
       updateClone,
-      lastKnownGitHubManifest,
+      mayHaveUnpushedSetUp,
       scaffold: new GitHarnessScaffoldAdapter(),
       originUrl: readConfiguredGitOriginUrl,
       defaultBranch: resolveDefaultBranch,

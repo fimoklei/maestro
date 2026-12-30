@@ -44,7 +44,7 @@ function makeConnect(
     offers,
     clone,
     updateClone: unreadGitHub,
-    lastKnownGitHubManifest: unreadGitHub,
+    mayHaveUnpushedSetUp: unreadGitHub,
   });
 }
 
@@ -186,7 +186,7 @@ describe("ConnectInventory", () => {
       maestroHome: () => MAESTRO_HOME,
       clone: new FakeClone(),
       updateClone: unreadGitHub,
-      lastKnownGitHubManifest: unreadGitHub,
+      mayHaveUnpushedSetUp: unreadGitHub,
       offers: new ScaffoldOffers(),
     });
 

@@ -534,6 +534,16 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
         await expectRefusedUnchanged();
       });
 
+      it("connects a Harness on another branch without reaching GitHub", async () => {
+        await git(clone, "checkout", "-b", "feature");
+        await commit(clone, { "apm.yml": "dependencies: []\n" }, "Mine");
+        const before = await stateOfClone();
+        await rename(remote, join(base, "unreachable.git"));
+
+        expect(await connect(makeApp())).toMatchObject(found());
+        expect(await stateOfClone()).toEqual(before);
+      });
+
       it("connects an unpushed set-up by its folder without an offer", async () => {
         await setUpWithoutPush();
 

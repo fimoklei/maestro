@@ -7,7 +7,11 @@ import {
   committedManifest,
   lastKnownGitHubManifest,
 } from "./committed-manifest";
-import { resolveDefaultBranch, setRemoteDefaultBranch } from "./default-branch";
+import {
+  currentBranch,
+  resolveDefaultBranch,
+  setRemoteDefaultBranch,
+} from "./default-branch";
 import { isRepositoryRoot } from "./repository-root";
 
 export type ScaffoldPushOutcome = "pushed" | "rejected" | "offline";
@@ -50,7 +54,7 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
   }
 
   currentBranch(root: string): Promise<string | null> {
-    return runGitText(root, ["symbolic-ref", "--short", "HEAD"]);
+    return currentBranch(root);
   }
 
   async hasCommits(root: string): Promise<boolean> {
