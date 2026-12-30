@@ -44,17 +44,50 @@ Judge from evidence, not claims.
 | Input | Route |
 | --- | --- |
 | **Rough idea** | `/empirical-research` > small: issue route; larger: `/to-spec` > spec route |
-| **Job** | `/jobs` brief, with its expected outcome and validation > `/empirical-research` > `/grilling` > `/to-spec` > spec route |
+| **Job** | `/jobs` brief, with its expected outcome and validation > `/empirical-research` > `/grill-with-docs` > `/to-spec` > spec route |
 | **Large or foggy work** | `/wayfinder` map, its design questions answered with `/design` > `/to-spec` with the approved design linked > spec route |
 | **Spec issue** (spec route) | design steps > `/to-tickets` on the spec > `/implement-spec` |
-| **Bug or separate issue** (issue route) | `/triage` > design steps > `/implement`; too big for one ticket: `/to-spec` > spec route |
+| **Bug or separate issue** (issue route) | `/triage` > open questions > design steps > size of the work |
 | **Ticket of a spec** | `/implement`: the spec already holds its design |
 
 - A rough idea that fits an existing job continues as that job, on the job route.
 - A new capability needs a job issue above its spec (`AGENTS.md` → Hard Rules),
   whichever row it entered by.
 - `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage`,
-  `/wayfinder` and `/grilling` are skills of the `mattpocock-skills` plugin.
+  `/wayfinder` and `/grill-with-docs` are skills of the `mattpocock-skills` plugin.
+
+### Open questions and size
+
+Only for a separate issue. The main session settles the open questions first, each
+with the step that answers it:
+
+| Open question | Step |
+| --- | --- |
+| What to build, for whom, where it stops | `/grill-with-docs` |
+| How it looks or flows | the design steps 1 and 2 |
+| How it is built | the design steps 3 and 4 |
+| Whether an assumption holds | `/empirical-research` |
+
+Then it judges the size and writes the outcome with its reason on the issue:
+
+| The work | Route |
+| --- | --- |
+| **Clear and small** | `/implement` in the main session |
+| **Clear, fits one ticket** | `/implement` in one agent |
+| **Clear, too much for one ticket** | `/to-tickets` on the issue itself > `/implement-spec` on that issue |
+| **Choices about behaviour, screen or scope still open** | `/to-spec` > spec route |
+
+- **One ticket** is what one agent builds and proves in one session.
+- **Small** needs all five; a no or a doubt makes it not small:
+  1. The cause is proven, or the exact change is known.
+  2. No choice is open.
+  3. The change stays inside one package.
+  4. No data shape changes that another part reads.
+  5. Nothing in it can cost work (deploy, remove, push).
+- The loop takes the first two routes itself. The operator chooses the last two, on
+  the loop's advice.
+- Work that turns out bigger while building: write the state on the issue, judge
+  the size again, and continue on the route that fits.
 
 ### Design steps
 
@@ -91,8 +124,8 @@ stop, or at the start for a separate issue. No screen change: no question.
   issues keeps its own approval, also when the skill that contains it was started
   by this loop.
 - **Delegated to the loop, and nothing else:** the choice of test seams, the split
-  of a spec into tickets, and skipping the direction stop for a bug or ticket with
-  settled behaviour. Decide these with `/design-principles` and log them on the
+  of a spec or an issue into tickets, and skipping the direction stop for a bug or
+  ticket with settled behaviour. Decide these with `/design-principles` and log them on the
   issue. Every other confirmation in a skill stays with the operator.
 
 **Following a skill**
@@ -110,13 +143,15 @@ stop, or at the start for a separate issue. No screen change: no question.
   one with its cause. Without it the step is **Evidence missing**. Work from
   before this run is judged by section 1 alone.
 
-**The main session only conducts**
+**Who does what**
 
-- Triage, technical design, build and review each get their own agent with a fresh
-  context, also for a small fix. The agent writes its result on the issue and
-  reports back in a few lines. The main session reads issues and results; the
-  agents read and change the code.
-- Steps that talk with the operator (`/grilling`, design rounds), build on that
+- The main session does triage and technical design as one block, since both read
+  the same code, and builds small work itself.
+- Other building goes to an agent with a fresh context, which starts from the
+  design on the issue, writes its result there and reports back in a few lines.
+  From then on the main session reads issues and results, no code.
+- Review always runs in agents that did not build the work.
+- Steps that talk with the operator (`/grill-with-docs`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
   session. So does writing product copy, as `AGENTS.md` says.
 - Tell every agent to load the standing skills its step needs, and give one that
@@ -141,6 +176,8 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 - **Direction:** once, on the spec: scope, visible behaviour, and what stays out.
   A bug or ticket with settled behaviour skips this stop.
+- **Route:** a separate issue that needs `/to-tickets` or `/to-spec`, with an advice
+  and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
   design itself until it is approved.
 - **Reserved confirmations:** an approval that was invalidated, a proposed change to
