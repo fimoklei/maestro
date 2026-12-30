@@ -363,7 +363,12 @@ cubic-bezier(0.23, 1, 0.32, 1).
 - **dialog-enter** (200ms): every dialog entering, once on mount, also one
   that reopens on load; the backdrop fades in, and the panel fades in and
   grows from 0.97 at its centre. Closing stays instant, the Report does not
-  move, and focus lands at once.
+  move, its notices aside (notice-in), and focus lands at once.
+- **notice-in** (150ms): a warning or error notice that answers the operator's
+  own action, a pressed Re-read that failed and a failed item in a Report
+  included, fades in and moves 4px down into place, once. Never a notice that
+  shows on load, an info notice or a success notice. A notice that leaves goes
+  at once.
 
 A hover or focus colour change takes 150ms ease-out. The skeleton shimmers on
 a 1400ms linear loop; the busy spinner turns on 800ms linear. A hover card

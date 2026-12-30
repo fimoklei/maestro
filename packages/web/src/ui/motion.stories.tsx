@@ -10,7 +10,9 @@ import { createDataTableColumns, DataTable } from "./data-table";
 import { DetailPane, DetailPaneSlot } from "./detail-pane";
 import { Dialog } from "./dialog";
 import { NavItem } from "./nav-item";
+import { Notice, type NoticeContent } from "./notice";
 import { machine, phrase } from "./phrase";
+import { Report } from "./report";
 import { RowMenu } from "./row-menu";
 import { SegmentedControl } from "./segmented-control";
 import { Select } from "./select";
@@ -615,6 +617,103 @@ export const DialogEnter: Story = {
       description: {
         story:
           "200 ms with the enter easing. Press Open the dialog: the backdrop fades in and the panel fades in and grows from 97% at its centre, while the Name field already holds focus. Cancel closes it at once.",
+      },
+    },
+  },
+};
+
+const NOTICES = {
+  refusal: {
+    level: "error",
+    label: "Repository not found",
+    message: "Check the URL, then select Connect Harness again.",
+  },
+  warning: {
+    level: "warning",
+    label: "Deploy incomplete",
+    message: "Some deployed skills are missing from the target.",
+  },
+  success: {
+    level: "success",
+    label: "Release published",
+    message: "Maestro tagged v1.3.0 and re-read Inventory.",
+  },
+} as const satisfies Record<string, NoticeContent>;
+
+function NoticeInReference() {
+  const [shown, setShown] = useState<keyof typeof NOTICES | null>(null);
+  const [reported, setReported] = useState(false);
+  return (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        <Button variant="quiet" onClick={() => setShown("refusal")}>
+          Refuse the action
+        </Button>
+        <Button variant="quiet" onClick={() => setShown("warning")}>
+          Warn about the action
+        </Button>
+        <Button variant="quiet" onClick={() => setShown("success")}>
+          Let the action succeed
+        </Button>
+        <Button variant="quiet" onClick={() => setReported(true)}>
+          End a run with a failed item
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setShown(null);
+            setReported(false);
+          }}
+        >
+          Clear
+        </Button>
+      </div>
+      <Notice trigger="load" notice={NOTICES.warning} />
+      <Notice
+        trigger="user-action"
+        notice={shown === null ? null : NOTICES[shown]}
+      />
+      {reported ? (
+        <Report
+          bar={null}
+          lead={null}
+          stoppedHalfway={false}
+          groups={[
+            {
+              tone: "failed",
+              label: "Failed",
+              landed: false,
+              rows: [
+                {
+                  name: "research",
+                  problem: {
+                    tone: "failed",
+                    label: "Skill folder in the way",
+                    message: "Rename the folder, then deploy again.",
+                  },
+                },
+              ],
+            },
+            {
+              tone: "good",
+              label: "Deployed",
+              landed: true,
+              rows: [{ name: "tdd" }],
+            },
+          ]}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export const NoticeIn: Story = {
+  render: () => <NoticeInReference />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "150 ms with the enter easing. Press Refuse the action or Warn about the action: the lower notice fades in and moves 4px down into place, once. End a run with a failed item: the failed row's notice moves in, its name and group stay still. The upper notice shows on load and stays still, a success notice shows at once, and Clear takes a notice away at once.",
       },
     },
   },

@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { NoticeContent } from "./notice";
+import type { NoticeContent, ReadTrigger } from "./notice";
 import {
   initialStatus,
   nextStatus,
@@ -31,6 +31,7 @@ export type ScreenStatus = {
   report: (write: string) => void;
   settle: (result: WriteResult) => void;
   announcement: string;
+  readTrigger: ReadTrigger;
   arrival: number | null;
   settled: SettledRows | null;
 };
@@ -145,6 +146,7 @@ export function useScreenStatus({
       [dispatch],
     ),
     announcement: regionText(status),
+    readTrigger: status.pressed ? "reread" : "load",
     arrival: status.arrival,
     settled: status.settled,
   };

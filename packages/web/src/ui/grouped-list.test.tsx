@@ -118,6 +118,7 @@ describe("GroupedList as a checklist", () => {
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("[data-motion]")).toBeNull();
 
     box.focus();
     expect(box).toHaveFocus();
@@ -162,6 +163,9 @@ describe("GroupedList as a checklist", () => {
     expect(
       screen.getByRole("button", { name: "Set category for review" }),
     ).toHaveAccessibleDescription("Category not added Add it again.");
+    expect(
+      document.querySelector('[data-motion="notice-in"]'),
+    ).toHaveTextContent("Category not added");
     await userEvent.click(box);
     expect(onToggle).toHaveBeenCalledWith("review");
   });

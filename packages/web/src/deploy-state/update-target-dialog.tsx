@@ -115,6 +115,7 @@ function SkillBand({
           }
           problemId={undefined}
           problem={null}
+          problemTrigger="silent"
           under={null}
           consent={consentsOf(row.name)}
           tone="neutral"

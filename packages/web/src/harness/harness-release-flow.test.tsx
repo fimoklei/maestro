@@ -951,9 +951,14 @@ describe("Harness release", () => {
         within(dialog).getByRole("button", { name: /^publish release$/i }),
       ).toHaveAttribute("aria-disabled", "true"),
     );
-    expect(
-      within(dialog).getAllByText("SKILL.md at the Harness root"),
-    ).toHaveLength(1);
+    const headings = within(dialog).getAllByText(
+      "SKILL.md at the Harness root",
+    );
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.closest('[role="status"]')).toHaveAttribute(
+      "data-motion",
+      "notice-in",
+    );
     expect(
       within(dialog).getByText(
         sentence(/^Remove SKILL\.md from the root of main on GitHub\. /),

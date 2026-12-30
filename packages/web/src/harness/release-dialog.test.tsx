@@ -621,7 +621,9 @@ describe("ReleaseDialog", () => {
     );
 
     const notice = screen.getByText("SKILL.md at the Harness root");
-    expect(notice).toBeInTheDocument();
+    expect(notice.closest('[role="status"]')).not.toHaveAttribute(
+      "data-motion",
+    );
     expect(
       screen.getByText(
         sentence(/^Remove SKILL\.md from the root of trunk on GitHub\. /),

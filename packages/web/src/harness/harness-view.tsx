@@ -24,7 +24,12 @@ import { useFreshnessLine } from "../ui/freshness";
 import { GatedButton } from "../ui/gated-button";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
-import { Notice, type NoticeContent } from "../ui/notice";
+import {
+  Notice,
+  type NoticeContent,
+  type NoticeTrigger,
+  type ReadTrigger,
+} from "../ui/notice";
 import { plainText } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { SelectionBar } from "../ui/selection-bar";
@@ -471,6 +476,7 @@ export function HarnessView({
           state={state}
           readError={harness.error}
           refreshError={refresh.error}
+          readTrigger={table.readTrigger}
           checkedOnce={checkedOnce}
           reread={reread}
           published={publish.data}
@@ -597,6 +603,7 @@ function Notices({
   state,
   readError,
   refreshError,
+  readTrigger,
   checkedOnce,
   reread,
   published,
@@ -609,6 +616,7 @@ function Notices({
   state: ReturnType<typeof useHarness>["data"];
   readError: unknown;
   refreshError: unknown;
+  readTrigger: ReadTrigger;
   checkedOnce: boolean;
   reread: () => void;
   published: { tag: string; inventoryRefreshed: boolean } | undefined;
@@ -624,9 +632,10 @@ function Notices({
   // A full success is a toast, so only a partial one reaches the band.
   const candidates: {
     notice: NoticeContent | null;
+    trigger: NoticeTrigger;
     clear?: () => void;
   }[] = [
-    { notice: harnessStateNotice(readError) },
+    { notice: harnessStateNotice(readError), trigger: readTrigger },
     // A failed re-read is not a failed read: the state below stands. A stale
     // status is what a refused press left behind (#848).
     {
@@ -635,12 +644,14 @@ function Notices({
           ? null
           : staleStatusNotice(state.freshness, reread)) ??
         refreshNotice(refreshError),
+      trigger: readTrigger,
     },
     {
       notice:
         published === undefined || published.inventoryRefreshed
           ? null
           : releasePublishedNotice(published.tag, rereadInventory),
+      trigger: "user-action",
       clear: dismissPublished,
     },
     // Above the table, so it outlives the row it was pressed from (#915).
@@ -649,6 +660,7 @@ function Notices({
         restored === undefined || restored.statusRead
           ? null
           : restoredNotice(restored.type, restored.hasRequest, reread),
+      trigger: "user-action",
       clear: dismissRestored,
     },
     {
@@ -656,6 +668,7 @@ function Notices({
         state === undefined || !checkedOnce
           ? null
           : cloneSyncNotice(state.cloneSync, reread),
+      trigger: "load",
     },
   ];
   const shown = candidates.find((each) => each.notice !== null);
@@ -674,7 +687,10 @@ function Notices({
   return (
     <div className={shown === undefined ? "flex flex-col" : "p-panel"}>
       {clear === undefined ? (
-        <Notice trigger="load" notice={shown?.notice ?? null} />
+        <Notice
+          trigger={shown?.trigger ?? "load"}
+          notice={shown?.notice ?? null}
+        />
       ) : (
         <Notice
           trigger="user-action"

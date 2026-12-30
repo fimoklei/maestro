@@ -242,6 +242,7 @@ function Group({
               </>
             }
             problem={row.problem}
+            problemTrigger="silent-answer"
             problemId={undefined}
             under={null}
             consent={[]}

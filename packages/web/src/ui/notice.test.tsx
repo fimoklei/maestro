@@ -1,7 +1,20 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
-import { Notice, type NoticeContent, type NoticeProps } from "./notice";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import {
+  Notice,
+  type NoticeContent,
+  type NoticeProps,
+  type RowTrigger,
+} from "./notice";
 import { machine, named, phrase } from "./phrase";
 
 describe("Notice", () => {
@@ -375,7 +388,7 @@ describe("Notice", () => {
   });
 
   it("is silent only in the inline form, never as a bar", () => {
-    type Silent = { trigger: "silent"; notice: NoticeContent };
+    type Silent = { trigger: RowTrigger; notice: NoticeContent };
     expectTypeOf<Silent & { variant: "inline" }>().toExtend<NoticeProps>();
     expectTypeOf<Silent>().not.toExtend<NoticeProps>();
     expectTypeOf<Silent & { variant: "block" }>().not.toExtend<NoticeProps>();
@@ -478,5 +491,117 @@ describe("Notice", () => {
     expect(screen.getByRole("button", { name: "Retry deploy" })).toHaveClass(
       "bg-gray-12",
     );
+  });
+
+  describe("notice-in", () => {
+    const refusal: NoticeContent = {
+      level: "error",
+      label: "The write failed",
+      message: "a sentence.",
+    };
+    const block = (role: "alert" | "status") => screen.getByRole(role);
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it.each(["warning", "error"] as const)(
+      "marks a %s that answers the operator's action, for 150 ms",
+      (level) => {
+        render(<Notice trigger="user-action" notice={{ ...refusal, level }} />);
+
+        expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
+        act(() => vi.advanceTimersByTime(149));
+        expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
+        act(() => vi.advanceTimersByTime(1));
+        expect(block("alert")).not.toHaveAttribute("data-motion");
+      },
+    );
+
+    it("leaves a load notice, an info notice and a success notice still", () => {
+      const { rerender } = render(<Notice trigger="load" notice={refusal} />);
+      expect(block("status")).not.toHaveAttribute("data-motion");
+
+      for (const level of ["info", "success"] as const) {
+        rerender(<Notice trigger="user-action" notice={null} />);
+        rerender(
+          <Notice trigger="user-action" notice={{ ...refusal, level }} />,
+        );
+        expect(block("status")).not.toHaveAttribute("data-motion");
+      }
+    });
+
+    it("runs again for a refusal after the last one left, or in its place", () => {
+      const { rerender } = render(
+        <Notice trigger="user-action" notice={refusal} />,
+      );
+      act(() => vi.advanceTimersByTime(150));
+
+      rerender(<Notice trigger="user-action" notice={null} />);
+      rerender(<Notice trigger="user-action" notice={refusal} />);
+      expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
+      act(() => vi.advanceTimersByTime(150));
+
+      rerender(
+        <Notice
+          trigger="user-action"
+          notice={{ ...refusal, label: "Another refusal" }}
+        />,
+      );
+      expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
+    });
+
+    it("moves in once: a notice that stands stays still through a new render", () => {
+      const { rerender } = render(
+        <Notice trigger="user-action" notice={refusal} />,
+      );
+      act(() => vi.advanceTimersByTime(150));
+
+      rerender(<Notice trigger="user-action" notice={{ ...refusal }} />);
+      expect(block("alert")).not.toHaveAttribute("data-motion");
+    });
+
+    it("leaves at once", () => {
+      const { container, rerender } = render(
+        <Notice trigger="user-action" notice={refusal} />,
+      );
+
+      rerender(<Notice trigger="user-action" notice={null} />);
+      expect(container).toHaveTextContent("");
+      expect(container.querySelector("[data-motion]")).toBeNull();
+    });
+
+    it("moves a failed read the operator pressed for, and announces it politely", () => {
+      render(<Notice trigger="reread" notice={refusal} />);
+
+      expect(block("status")).toHaveAttribute("data-motion", "notice-in");
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("moves a row's silent problem only where it answers a press, and announces neither", () => {
+      const { rerender } = render(
+        <Notice trigger="silent" variant="inline" notice={refusal} />,
+      );
+      const marked = () => document.querySelector("[data-motion=notice-in]");
+      expect(marked()).toBeNull();
+
+      rerender(
+        <Notice
+          key="answer"
+          trigger="silent-answer"
+          variant="inline"
+          notice={refusal}
+        />,
+      );
+      expect(marked()).toHaveTextContent("The write failed");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("stays still when a press comes while a load notice stands", () => {
+      const { rerender } = render(<Notice trigger="load" notice={refusal} />);
+
+      rerender(<Notice trigger="reread" notice={refusal} />);
+      expect(block("status")).not.toHaveAttribute("data-motion");
+    });
   });
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 import { Consent, type ConsentOffer } from "./consent";
-import { Notice, type Problem, problemNotice } from "./notice";
+import { Notice, type Problem, problemNotice, type RowTrigger } from "./notice";
 import { LIST_TOKENS, type StatusFamily } from "./status-family";
 
 export const DIALOG_LIST =
@@ -13,6 +13,7 @@ export function DialogRow({
   name,
   trailing,
   problem,
+  problemTrigger,
   problemId,
   under,
   consent,
@@ -23,6 +24,7 @@ export function DialogRow({
   name: ReactNode;
   trailing: ReactNode;
   problem: Problem | null;
+  problemTrigger: RowTrigger;
   problemId: string | undefined;
   under: ReactNode;
   consent: readonly ConsentOffer[];
@@ -49,7 +51,7 @@ export function DialogRow({
           <div className={cn(indent)}>
             <Notice
               id={problemId}
-              trigger="silent"
+              trigger={problemTrigger}
               variant="inline"
               notice={problemNotice(problem)}
             />

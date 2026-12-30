@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { rereadLabel } from "./control-labels";
 import { useMotionCue } from "./motion";
-import type { NoticeContent } from "./notice";
+import type { NoticeContent, ReadTrigger } from "./notice";
 import { useScreenStatus } from "./screen-status";
 import type { ReadSummary, SettledRows } from "./screen-status-model";
 import type { WriteResult } from "./use-write-action";
@@ -46,6 +46,7 @@ export type TableScreenState = {
   skeleton: boolean;
   arriving: boolean;
   notice: NoticeContent | null;
+  readTrigger: ReadTrigger;
   announcement: string;
 };
 
@@ -136,6 +137,7 @@ export function useTableScreen({
     skeleton: status.skeleton,
     arriving,
     notice,
+    readTrigger: status.readTrigger,
     announcement: status.announcement,
   };
 }
