@@ -67,7 +67,8 @@ Valid jobs, deliberately not being done.
   **brief**: the facts and open questions a grill starts from.
 - Before a job's first spec, its brief states the **expected outcome** (what the
   operator can do afterwards) and its **validation** (the real session that
-  shows it). A job without them gets them when its grill starts.
+  shows it). A job without them gets them before its research or grill
+  starts.
 - **Lanes:** LATER is an open job with no lane label. `job:next` marks the job
   picked to go next; it may stay empty. `job:now` marks exactly one job, the
   one in the loop. DONE is a closed job.

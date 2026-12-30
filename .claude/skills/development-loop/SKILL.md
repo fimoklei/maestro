@@ -33,15 +33,16 @@ Judge from evidence, not claims.
   Preserve every other approval and its evidence. A decision the operator made
   goes back to the operator, with what changed.
 - Resuming: find the branch and its last pushed commit, compare it with the main
-  branch, and recheck only what changed since. Work without a branch gets one
-  before anything else.
+  branch, and recheck only what changed since. When a claimed step is missing from
+  the branch, look for its commits in other branches and worktrees first; rebuild
+  only what is gone. Work without a branch gets one before anything else.
 
 ### Routes
 
 | Input | Route |
 | --- | --- |
 | **Rough idea** | `/empirical-research` > small: issue route; larger: `/to-spec` > spec route |
-| **Job** | `/jobs` brief > `/empirical-research` > `/grilling` > `/to-spec` > spec route |
+| **Job** | `/jobs` brief, with its expected outcome and validation > `/empirical-research` > `/grilling` > `/to-spec` > spec route |
 | **Large or foggy work** | `/wayfinder` map, its design questions answered with `/design` > `/to-spec` with the approved design linked > spec route |
 | **Spec issue** (spec route) | design steps > `/to-tickets` on the spec > `/implement-spec` |
 | **Bug or separate issue** (issue route) | `/triage` > design steps > `/implement`; too big for one ticket: `/to-spec` > spec route |

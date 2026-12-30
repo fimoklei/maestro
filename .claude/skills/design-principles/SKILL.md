@@ -56,8 +56,8 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 - **Reversible choice:** decide with this skill, log which principle won in one
   line on the issue (`Principle: <name>`), and keep building.
 - **Irreversible choice:** stop and ask before a merge to `main`, a release,
-  deleting something you did not create, weakening a test or security check, or
-  building outside the spec.
+  making something private public, deleting something you did not create, weakening
+  a test or security check, or building outside the spec.
 
 ## 5. Principle evolution and calibration
 
