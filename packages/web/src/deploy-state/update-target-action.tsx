@@ -1,12 +1,12 @@
 import { HttpError } from "../api/http";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
+import { editedCopyMark } from "./removal-reading";
 import {
   globalUpdateNotice,
   updateNotice,
   updatePreviewNotice,
-} from "./notice-copy";
-import { editedCopyMark } from "./removal-reading";
+} from "./update-notice-copy";
 import { type UpdateRunView, updateRows } from "./update-outcome-report";
 import { UpdateTargetDialog } from "./update-target-dialog";
 import { useDeployState } from "./use-deploy-state";
@@ -63,8 +63,7 @@ export function UpdateTargetAction({
           ? globalUpdateNotice(error).notice
           : updateNotice(error),
   });
-  // A completed Retry update reads the folders again; its read replaces the run's.
-  const retried = global ? (retry.landed(target)?.report ?? null) : null;
+  const retried = retry.landed(target)?.report ?? null;
   const report = retried ?? update.data?.report ?? writeReportIn(update.error);
   const outcome: UpdateRunView | null =
     report !== null

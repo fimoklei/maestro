@@ -544,19 +544,19 @@ describe("BulkRemoveRun", () => {
         .map((heading) => heading.textContent),
     ).toEqual(["Failed · 1", "Refused · 1", "Removed · 1"]);
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("/dev/acme-apiTarget busy");
+    expect(dialog).toHaveTextContent("/dev/acme-api✕Target busy");
     expect(dialog).toHaveTextContent(
-      "/dev/legacy-etlRepository not registered",
+      "/dev/legacy-etl✕Repository not registered",
     );
     expect(dialog).toHaveTextContent("global");
     // Each left-alone target sits in the group that names its class.
     const failedGroup = groupUnder("Failed");
-    expect(failedGroup).toHaveTextContent("/dev/acme-apiTarget busy");
+    expect(failedGroup).toHaveTextContent("/dev/acme-api✕Target busy");
     expect(failedGroup).not.toHaveTextContent("/dev/legacy-etl");
     const refusedGroup = groupUnder("Refused");
     expect(refusedGroup).not.toHaveTextContent("/dev/acme-api");
     expect(refusedGroup).toHaveTextContent(
-      "/dev/legacy-etlRepository not registered",
+      "/dev/legacy-etl✕Repository not registered",
     );
     // No target was left alone for local changes, so no way out is named.
     expect(dialog).not.toHaveTextContent(/Select Deploy skill/);
@@ -649,19 +649,18 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(
-      "globalRemoval outcome unknown — still there",
+    const failedRows = within(dialog)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(failedRows[0]).toMatch(
+      /^global, \/dev\/acme-api✕Removal outcome unknown(?! —).*The skill is still there\.$/,
     );
-    expect(dialog).toHaveTextContent(
-      "/dev/acme-webRemoval outcome unknown — gone anyway",
-    );
-    expect(dialog).toHaveTextContent(
-      "/dev/acme-apiRemoval outcome unknown — still there",
+    expect(failedRows[1]).toMatch(
+      /^\/dev\/acme-web✕Removal outcome unknown(?! —).*The skill is gone\.$/,
     );
     // A probe that could not answer proves nothing, so it says nothing.
-    expect(dialog.textContent).toMatch(
-      /\/dev\/legacy-etlRemoval outcome unknown(?! —)/,
-    );
+    expect(failedRows[2]).toMatch(/^\/dev\/legacy-etl✕Removal outcome unknown/);
+    expect(failedRows[2]).not.toMatch(/still there|is gone/);
   });
 
   it("names a reason or a target it does not know by the server's own words", async () => {
@@ -686,8 +685,8 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("globalinvented-later");
-    expect(dialog).toHaveTextContent("/dev/goneNothing deployed here");
+    expect(dialog).toHaveTextContent("global✕invented-later");
+    expect(dialog).toHaveTextContent("/dev/gone✕Nothing deployed here");
   });
 
   // #1436: the Report names the way out for a target left alone with local changes.
@@ -714,14 +713,14 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     expect(groupUnder("Refused")).toHaveTextContent(
-      `/dev/acme-webLocal edits${LOCAL_CHANGES_NEXT}`,
+      `/dev/acme-web✕Local edits${LOCAL_CHANGES_NEXT}`,
     );
     expect(groupUnder("Failed")).toHaveTextContent(
-      `/dev/acme-apiLocal edits${PINNED_NEXT}`,
+      `/dev/acme-api✕Local edits${PINNED_NEXT}`,
     );
   });
 
-  it("puts left-alone rows of one reading together, with its step once under them", async () => {
+  it("puts left-alone targets of one reading in one row, with its step once", async () => {
     stubServer({
       report: () =>
         jsonResponse({
@@ -741,7 +740,7 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     expect(groupUnder("Refused")).toHaveTextContent(
-      `/dev/acme-webLocal edits/dev/acme-apiLocal edits${LOCAL_CHANGES_NEXT}globalOther skills have local edits${KEPT_EDITS_NEXT}`,
+      `/dev/acme-web, /dev/acme-api✕Local edits${LOCAL_CHANGES_NEXT}global✕Other skills have local edits${KEPT_EDITS_NEXT}`,
     );
   });
 
@@ -770,9 +769,9 @@ describe("BulkRemoveRun", () => {
     await findReportSummary(screen.getByRole("dialog"));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("/dev/acme-webEdits in your clone");
-    expect(dialog).toHaveTextContent("globalOther skills have local edits");
-    expect(dialog).toHaveTextContent("/dev/acme-apiLocal edits");
+    expect(dialog).toHaveTextContent("/dev/acme-web✕Edits in your clone");
+    expect(dialog).toHaveTextContent("global✕Other skills have local edits");
+    expect(dialog).toHaveTextContent("/dev/acme-api✕Local edits");
   });
 });
 
@@ -1072,11 +1071,11 @@ describe("BulkRemoveRun — once the checks answer", () => {
       name: "✕ Can't be removed · 2",
     });
     expect(refused).toHaveTextContent(
-      `/dev/acme-webLocal edits${LOCAL_CHANGES_NEXT}/dev/acme-apiLocal edits${PINNED_NEXT}`,
+      `/dev/acme-web✕Local edits${LOCAL_CHANGES_NEXT}/dev/acme-api✕Local edits${PINNED_NEXT}`,
     );
   });
 
-  it("puts refused rows of one reading together, with its step once under them", async () => {
+  it("puts refused rows of one reading together, each with its step", async () => {
     stubServer({
       preflight: (body) => {
         const target = targetOf(body);
@@ -1098,7 +1097,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
       name: "✕ Can't be removed · 3",
     });
     expect(refused).toHaveTextContent(
-      `/dev/acme-webLocal edits/dev/acme-apiLocal edits${LOCAL_CHANGES_NEXT}globalOther skills have local edits${KEPT_EDITS_NEXT}`,
+      `/dev/acme-web✕Local edits${LOCAL_CHANGES_NEXT}/dev/acme-api✕Local edits${LOCAL_CHANGES_NEXT}global✕Other skills have local edits${KEPT_EDITS_NEXT}`,
     );
   });
 
@@ -1118,7 +1117,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
     const refused = await screen.findByRole("group", {
       name: "✕ Can't be removed · 1",
     });
-    expect(refused).toHaveTextContent("/dev/acme-webEdits in your clone");
+    expect(refused).toHaveTextContent("/dev/acme-web✕Edits in your clone");
     expect(screen.getByRole("dialog")).toHaveTextContent(LOCAL_CHANGES_NEXT);
   });
 
@@ -1138,7 +1137,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
     const refused = await screen.findByRole("group", {
       name: "✕ Can't be removed · 1",
     });
-    expect(refused).toHaveTextContent("GlobalOther skills have local edits");
+    expect(refused).toHaveTextContent("Global✕Other skills have local edits");
     expect(screen.getByRole("dialog")).toHaveTextContent(KEPT_EDITS_NEXT);
     expect(screen.getByRole("dialog")).not.toHaveTextContent(
       LOCAL_CHANGES_NEXT,

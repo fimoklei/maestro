@@ -45,28 +45,48 @@ export const proposeReportDescription = (summary: string, opened: boolean) =>
 export const PULL_REQUEST_MISSING = "Pull request missing";
 const BRANCH_WITHOUT_PULL_REQUEST =
   "The proposal branch is on GitHub without a pull request.";
-export const PULL_REQUEST_MISSING_DETAIL = `${BRANCH_WITHOUT_PULL_REQUEST} Create one on GitHub, or create it from its row on the Harness screen.`;
-export const CREATE_PULL_REQUEST_ON_GITHUB = "Create pull request on GitHub";
-export const RESTARTED_PULL_REQUEST_MISSING_DETAIL = `${BRANCH_WITHOUT_PULL_REQUEST} On the Harness screen, select ${CREATE_PULL_REQUEST} in the menu.`;
+const PULL_REQUESTS_MISSING = "Pull requests missing";
 
-export const restartedNote = (count: number) =>
+export const PULL_REQUEST_MISSING_REASON: NoticeCopy = {
+  label: PULL_REQUEST_MISSING,
+  message:
+    "Create one on GitHub, or create it from its row on the Harness screen.",
+  detail: BRANCH_WITHOUT_PULL_REQUEST,
+};
+export const CREATE_PULL_REQUEST_ON_GITHUB = "Create pull request on GitHub";
+
+export const restartedMissingReason = (count: number): NoticeCopy => ({
+  label: count === 1 ? PULL_REQUEST_MISSING : PULL_REQUESTS_MISSING,
+  message: `On the Harness screen, select ${CREATE_PULL_REQUEST} in the menu.`,
+  detail:
+    count === 1
+      ? BRANCH_WITHOUT_PULL_REQUEST
+      : "The proposal branches are on GitHub without a pull request.",
+});
+
+export const restartedReason = (count: number): NoticeCopy =>
   count === 1
-    ? `Maestro restarted before this change was proposed. Select it again under ${STAGE_NAMES["pending-proposal"]}.`
-    : `Maestro restarted before these changes were proposed. Select them again under ${STAGE_NAMES["pending-proposal"]}.`;
+    ? {
+        label: "Maestro restarted before this change was proposed",
+        message: `Select it again under ${STAGE_NAMES["pending-proposal"]}.`,
+      }
+    : {
+        label: "Maestro restarted before these changes were proposed",
+        message: `Select them again under ${STAGE_NAMES["pending-proposal"]}.`,
+      };
 
 const NO_GH_CAUSE =
   "Maestro opens pull requests through gh, and gh isn't available.";
 
-/** The Report's one lead without gh: every pushed row's next step at once. */
 export const noGhNotice = (missing: number): NoticeCopy =>
   missing === 1
     ? {
-        label: "Pull request not opened",
+        label: PULL_REQUEST_MISSING,
         message: `Select ${CREATE_PULL_REQUEST_ON_GITHUB}.`,
         detail: NO_GH_CAUSE,
       }
     : {
-        label: "Pull requests not opened",
+        label: PULL_REQUESTS_MISSING,
         message: `Select ${CREATE_PULL_REQUEST_ON_GITHUB} on each row.`,
         detail: NO_GH_CAUSE,
       };

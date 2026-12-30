@@ -297,15 +297,45 @@ Checking what GitHub holds…
 - Items:
   - SKILL.md is over 500 lines.
 
-## Release uses older versions · one item
+## Skill check · Pending release row · missing-manifest
 
-- Heading: Release uses older versions
-- Body: These skills and prompts have newer changes that aren't merged: research.
+- Heading: Skill checks found issues
+- Body: This skill has no SKILL.md.
 
-## Release uses older versions · three items
+## Skill check · Pending release row · invalid-frontmatter
 
-- Heading: Release uses older versions
-- Body: These skills and prompts have newer changes that aren't merged: research, standup and tdd.
+- Heading: Skill checks found issues
+- Body: This skill has frontmatter Maestro can't read.
+
+## Skill check · Pending release row · empty-description
+
+- Heading: Skill checks found issues
+- Body: This skill has an empty description.
+
+## Other changes not merged · one item
+
+- Heading: Other changes aren't merged
+- Body: These skills and prompts have changes that aren't part of this release: research.
+
+## Other changes not merged · three items
+
+- Heading: Other changes aren't merged
+- Body: These skills and prompts have changes that aren't part of this release: research, standup and tdd.
+
+## Another change not merged · Pending release row · skill
+
+- Heading: Another change isn't merged
+- Body: The other change to this skill isn't part of this release.
+
+## Another change not merged · Pending release row · prompt
+
+- Heading: Another change isn't merged
+- Body: The other change to this prompt isn't part of this release.
+
+## Another change not merged · Pending release row · categories
+
+- Heading: Another change isn't merged
+- Body: The other change to the categories isn't part of this release.
 
 ## Root SKILL.md notice
 

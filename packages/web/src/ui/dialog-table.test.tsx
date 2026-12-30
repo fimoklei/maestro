@@ -15,8 +15,12 @@ describe("DialogTable", () => {
           { name: "Author", width: 18 },
         ]}
         rows={[
-          { key: "research", cells: ["research", "Addition", "Grace"] },
-          { key: "tdd", cells: ["tdd", "Edit", "Ada"] },
+          {
+            key: "research",
+            cells: ["research", "Addition", "Grace"],
+            problems: [],
+          },
+          { key: "tdd", cells: ["tdd", "Edit", "Ada"], problems: [] },
         ]}
       />,
     );
@@ -50,6 +54,49 @@ describe("DialogTable", () => {
         .map((cell) => cell.textContent),
     ).toEqual(["research", "Addition", "Grace"]);
     expect(second).toHaveTextContent(/^tddEditAda$/);
+  });
+
+  it("states each of a row's problems under it across every column, and announces nothing", () => {
+    render(
+      <DialogTable
+        label="Pending release"
+        heading={null}
+        placement="panel"
+        columns={[
+          { name: "Skill", width: null },
+          { name: "Change", width: 24 },
+        ]}
+        rows={[
+          {
+            key: "tdd",
+            cells: ["tdd", "Edit"],
+            problems: [
+              {
+                tone: "attention",
+                label: "Check the skill",
+                message: "The description is empty.",
+              },
+              {
+                tone: "failed",
+                label: "Skill not read",
+                message: "Read it again.",
+              },
+            ],
+          },
+          { key: "zoom", cells: ["zoom", "Edit"], problems: [] },
+        ]}
+      />,
+    );
+
+    const [, , under, next] = screen.getAllByRole("row");
+    const cell = within(under as HTMLElement).getByRole("cell");
+    expect(cell).toHaveTextContent(
+      /^⚠Check the skillThe description is empty\.✕Skill not readRead it again\.$/,
+    );
+    expect(cell).toHaveAttribute("colspan", "2");
+    expect(next).toHaveTextContent(/^zoomEdit$/);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps a text cell on one line with its full text on hover", () => {

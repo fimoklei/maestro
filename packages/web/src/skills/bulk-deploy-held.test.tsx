@@ -13,7 +13,9 @@ import {
   jsonResponse,
   renderWithQuery,
 } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { BulkDeployAction } from "./bulk-deploy-action";
+import { heldDeployNotice } from "./held-deploy-copy";
 
 // A Global deploy held by local edits on an already-deployed skill (#1806).
 
@@ -167,19 +169,30 @@ describe("Global deploy Report: held by local edits", () => {
       "Deployed 0 of 2 skills to Global",
     );
     expect(lines(dialog)).toEqual([
-      "–~/.claude/skills0 of 2 skills deployed",
-      "–~/.agents/skills0 of 2 skills deployed",
+      "~/.claude/skills0 of 2 skills deployed",
+      "~/.agents/skills0 of 2 skills deployed",
     ]);
     const block = within(dialog).getByRole("alert");
     expect(block).toHaveTextContent(
       "Local edits" +
-        "Nothing was deployed, because commit-message has local edits." +
-        "Select Deploy again to replace those edits with the latest release and deploy both skills." +
+        plainText(
+          heldDeployNotice({
+            edited: ["commit-message"],
+            held: ["code-review", "commit-message"],
+            nothingDeployed: true,
+          }).message,
+        ) +
+        "Select Deploy again to replace those edits with the latest release and deploy these 2 skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
-    expect(within(dialog).queryAllByRole("heading", { level: 3 })).toHaveLength(
-      0,
-    );
+    const heldSkills = within(dialog).getByRole("region", {
+      name: "Attention · 2",
+    });
+    expect(
+      within(heldSkills)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(["code-review", "commit-message"]);
     expect(
       within(dialog).getAllByRole("button", { name: /again/ }),
     ).toHaveLength(1);
@@ -198,8 +211,8 @@ describe("Global deploy Report: held by local edits", () => {
 
     await waitFor(() =>
       expect(lines(dialog)).toEqual([
-        "✓~/.claude/skills2 skills deployed",
-        "✓~/.agents/skills2 skills deployed",
+        "~/.claude/skills2 skills deployed",
+        "~/.agents/skills2 skills deployed",
       ]),
     );
     expect(await findReportSummary(dialog)).toHaveTextContent(
@@ -250,8 +263,8 @@ describe("Global deploy Report: held by local edits", () => {
         .map((group) => group.textContent),
     ).toEqual(["Deployed · 2"]);
     expect(lines(dialog)).toEqual([
-      "✓~/.claude/skills2 skills deployed",
-      "✓~/.agents/skills2 skills deployed",
+      "~/.claude/skills2 skills deployed",
+      "~/.agents/skills2 skills deployed",
     ]);
   });
 });

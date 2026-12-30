@@ -1,6 +1,7 @@
 import type { DeployTarget } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpError } from "../api/http";
+import { removeNotice } from "../deploy-state/removal-notice-copy";
 import type { RemovePreflightView } from "../deploy-state/remove-preflight-view";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
@@ -8,8 +9,10 @@ import {
   type BulkRemoveCheckedTarget,
   bulkRemoveDialogView,
 } from "./bulk-remove-dialog-view";
-import { bulkRemoveReportView } from "./bulk-remove-report-view";
-import type { BulkRemoveCandidate } from "./bulk-remove-targets";
+import {
+  type BulkRemoveRunTarget,
+  bulkRemoveReportView,
+} from "./bulk-remove-report-view";
 
 const GLOBAL: DeployTarget = { kind: "global" };
 const repo = (repoPath: string): DeployTarget => ({ kind: "repo", repoPath });
@@ -20,10 +23,11 @@ const clean: RemovePreflightView = {
 };
 const refused = (
   code: Extract<RemovePreflightView, { kind: "refused" }>["code"],
+  body?: unknown,
 ): RemovePreflightView => ({
   kind: "refused",
   code,
-  notice: { label: "", message: "" },
+  notice: removeNotice(new HttpError(409, "unused", code, body), null),
 });
 
 const checked = (
@@ -40,8 +44,14 @@ const cleanTargets = (count: number): BulkRemoveCheckedTarget[] =>
 const candidate = (
   target: DeployTarget,
   label: string,
-  mark: BulkRemoveCandidate["mark"] = SKILL_MARKS["up-to-date"],
-): BulkRemoveCandidate => ({ target, label, version: "v1.2.0", mark });
+  mark: BulkRemoveRunTarget["mark"] = SKILL_MARKS["up-to-date"],
+): BulkRemoveRunTarget => ({
+  target,
+  label,
+  version: "v1.2.0",
+  mark,
+  refusal: null,
+});
 
 const removedRow = (target: DeployTarget) => ({ target, version: "v1.2.0" });
 
@@ -124,6 +134,22 @@ export const CannotBeRemoved: Story = {
         refused("deployed-diverged-pinned-per-skill"),
         SKILL_MARKS["local-edits"],
       ),
+    ]),
+  },
+};
+
+export const CannotBeRemovedLongPath: Story = {
+  args: {
+    targetCount: 2,
+    view: bulkRemoveDialogView([
+      checked(
+        "Global",
+        refused("deployed-diverged-from-lock", {
+          former: ["~/work/clients/acme/platform/.claude-configuration/skills"],
+        }),
+        SKILL_MARKS["local-edits"],
+      ),
+      ...cleanTargets(2).slice(1),
     ]),
   },
 };
@@ -229,6 +255,29 @@ export const ReportPartial: Story = {
             },
           },
         ],
+      },
+    }),
+  },
+};
+
+const STOPPED = [repo("/dev/acme-web"), repo("/dev/acme-api")];
+
+export const ReportOneCauseStoppedEveryTarget: Story = {
+  args: {
+    targetCount: 2,
+    report: bulkRemoveReportView({
+      targets: [
+        candidate(repo("/dev/acme-web"), "/dev/acme-web"),
+        candidate(repo("/dev/acme-api"), "/dev/acme-api"),
+      ],
+      report: {
+        name: "tdd",
+        removed: [],
+        refused: [],
+        failed: STOPPED.map((target) => ({
+          target,
+          reason: "manifest-not-recognised" as const,
+        })),
       },
     }),
   },

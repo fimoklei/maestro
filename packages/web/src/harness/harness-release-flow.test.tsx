@@ -5,7 +5,9 @@ import { StrictMode } from "react";
 import { describe, expect, it } from "vitest";
 import { useInventory } from "../inventory/use-inventory";
 import { expectTooltipCause, renderAtUrl, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { ToastHost } from "../ui/toast";
+import { inFlightNotice, unmergedChangeProblem } from "./dialog-copy";
 import {
   installHarnessHooks,
   PLAN,
@@ -162,7 +164,7 @@ describe("Harness release", () => {
   });
 
   const IN_FLIGHT_NOTICE = sentence(
-    /^These skills and prompts have newer changes that aren't merged: /,
+    /^These skills and prompts have changes that aren't part of this release: /,
   );
   const openReleaseDialog = async (state: HarnessState) => {
     stubHarnessServer({ read: { body: state }, plan: { body: PLAN } });
@@ -196,10 +198,12 @@ describe("Harness release", () => {
     );
 
     expect(
+      within(dialog).getByRole("row", { name: "research Addition Grace" })
+        .nextElementSibling,
+    ).toHaveTextContent(plainText(unmergedChangeProblem("skill").message));
+    expect(
       within(dialog).getByText(
-        sentence(
-          "These skills and prompts have newer changes that aren't merged: research and standup.",
-        ),
+        sentence(plainText(inFlightNotice(["standup"])?.message ?? "")),
       ),
     ).toBeInTheDocument();
     expect(
@@ -221,6 +225,9 @@ describe("Harness release", () => {
     );
 
     expect(within(dialog).queryByText(IN_FLIGHT_NOTICE)).toBeNull();
+    expect(
+      within(dialog).queryByText(unmergedChangeProblem("skill").label),
+    ).toBeNull();
     expect(
       within(dialog).getByRole("button", { name: "Publish release" }),
     ).toBeEnabled();

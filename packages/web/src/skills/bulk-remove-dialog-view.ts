@@ -1,20 +1,14 @@
 // What the bulk remove's confirmation states, grouped by cost (#423): a clean
 // target is a number, a costly or untouchable one is a row with its reason.
 
-import type { RemoveDeployedSkillError } from "@maestro/core";
-import { REASON } from "../deploy-state/reason-copy";
-import {
-  type LocalEditsCode,
-  readingOf,
-} from "../deploy-state/removal-reading";
 import { keptUnverifiedLabel } from "../deploy-state/remove-edits-notice-copy";
 import type {
-  RefusalCode,
   RemovePreflightView,
   RemoveRowWarning,
 } from "../deploy-state/remove-preflight-view";
 import type { SkillMark } from "../deploy-state/skill-mark";
-import type { NoticeCopy } from "../ui/notice";
+import type { NoticeCopy, Problem } from "../ui/notice";
+import { plainText } from "../ui/phrase";
 import {
   checkingTargetsLine,
   removeFromCountLabel,
@@ -35,9 +29,7 @@ type BulkRemoveCostRow = {
   reason: string;
 };
 
-type RefusalReading = { reason: string; step: string | null };
-
-type BulkRemoveRefusalRow = RefusalReading & { label: string };
+type BulkRemoveRefusalRow = { label: string; problem: Problem };
 
 export type BulkRemoveDialogView =
   // Answered-of-total rather than a spinner: a slow check reads as progress.
@@ -65,45 +57,18 @@ const COST_ORDER: Exclude<RemoveRowWarning, "none">[] = [
   "check-failed",
 ];
 
-const REFUSAL_REASON: Record<
-  Exclude<RefusalCode | RemoveDeployedSkillError, LocalEditsCode>,
-  string
-> = {
-  ...REASON,
-  "invalid-body": "Malformed request",
-};
-
-export function refusalReading(
-  code: RefusalCode | RemoveDeployedSkillError,
-  mark: SkillMark | null,
-): RefusalReading {
-  const { word, step } = readingOf(code, mark, REFUSAL_REASON);
-  return { reason: word ?? code, step };
-}
-
-export function groupedByReading<Row extends RefusalReading>(
-  rows: readonly Row[],
-): Row[] {
-  const reasons = [...new Set(rows.map((row) => row.reason))];
-  const placed = new Set<string>();
-  return rows.flatMap((row) => {
-    if (row.step === null) {
-      return [row];
-    }
-    if (placed.has(row.step)) {
-      return [];
-    }
-    placed.add(row.step);
-    return rows
-      .map((each, index) => ({ each, index }))
-      .filter(({ each }) => each.step === row.step)
-      .sort(
-        (a, b) =>
-          reasons.indexOf(a.each.reason) - reasons.indexOf(b.each.reason) ||
-          a.index - b.index,
-      )
-      .map(({ each }) => each);
-  });
+function groupedByProblem(
+  rows: readonly BulkRemoveRefusalRow[],
+): BulkRemoveRefusalRow[] {
+  const groups = new Map<string, BulkRemoveRefusalRow[]>();
+  for (const row of rows) {
+    const key = JSON.stringify([
+      row.problem.label,
+      plainText(row.problem.message),
+    ]);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()].flat();
 }
 
 // What this target costs, or null when the check found nothing to lose. A
@@ -164,7 +129,7 @@ export function bulkRemoveDialogView(
     if (entry.preflight.kind === "refused") {
       refused.push({
         label: entry.label,
-        ...refusalReading(entry.preflight.code, entry.mark),
+        problem: { tone: "failed", ...entry.preflight.notice },
       });
       continue;
     }
@@ -182,7 +147,7 @@ export function bulkRemoveDialogView(
     kind: "grouped",
     clean: cleanCount === 0 ? null : targetsWithoutLocalEditsNotice(cleanCount),
     cost,
-    refused: groupedByReading(refused),
+    refused: groupedByProblem(refused),
     removableCount,
     confirmLabel:
       cost.length === 0

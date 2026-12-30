@@ -101,7 +101,12 @@ export function BulkRemoveDialog({
       fieldsChanged={false}
       band={
         done !== null ? (
-          <Report lead={null} groups={reportGroups(done)} />
+          <Report
+            bar={null}
+            lead={null}
+            stoppedHalfway={false}
+            groups={reportGroups(done)}
+          />
         ) : listed === null ||
           listed.cost.length + listed.refused.length === 0 ? null : (
           <GroupedList
@@ -122,8 +127,7 @@ export function BulkRemoveDialog({
                 rows: listed.refused.map((row) => ({
                   key: row.label,
                   name: row.label,
-                  sentence: row.reason,
-                  ...(row.step === null ? {} : { step: row.step }),
+                  problem: row.problem,
                 })),
               },
             ]}
@@ -158,25 +162,24 @@ function reportGroups(
   const leftAlone = (outcome: "failed" | "refused") =>
     report.leftAlone
       .filter((row) => row.outcome === outcome)
-      .map((row) => ({
-        name: row.label,
-        detail: row.reason,
-        ...(row.step === null ? {} : { step: row.step }),
-      }));
+      .map((row) => ({ name: row.label, problem: row.problem }));
   return [
     {
       tone: "failed",
       label: "Failed",
+      landed: false,
       rows: leftAlone("failed"),
     },
     {
       tone: "failed",
       label: "Refused",
+      landed: false,
       rows: leftAlone("refused"),
     },
     {
       tone: "good",
       label: "Removed",
+      landed: true,
       rows: report.removed.map((name) => ({ name })),
     },
   ];

@@ -67,7 +67,8 @@ width. A sentence about the choice sits under the cards in `meta`, gray 11.
   before it.
 - Use colour only for status. Use blue only for focus, selection and links.
   Keep the primary action neutral (slate 12).
-- Put at most one coloured mark in a row.
+- Put at most one coloured mark in a row. Exception: a `DialogTable` row draws
+  one inline Notice, each with its own mark, per problem.
 
 **Search match.** While the search box holds text, set the matched part of a
 Name, Description or Category cell apart with `MarkedText`: medium weight and
@@ -105,7 +106,30 @@ shows no mark. Measured: `docs/research/2229-search-highlight.md`.
 **Failures.**
 - State a failure in a `Notice` after its cause, with one action named by its
   exact control label. A warning the reader can continue past may omit its
-  action.
+  action. An inline Notice has no action.
+- In a dialog, pick the form from what the failure is about:
+
+  | The failure is about | Form |
+  |---|---|
+  | The whole action: it did not run, or one cause stopped every item | **The bar**: `Notice` in its filled form, red for a failure, amber for a warning |
+  | One item, or several items with one reason, while the run or the list goes on | **The inline Notice**: `Notice` in its compact form under the item's name, with a mark, a coloured heading and a rule on the left, no fill |
+  | One field | One line, or a bar when it has a heading and a cause, under the field |
+
+- "One cause stopped every item" means: no item landed, and one reason with the
+  same details covers every item that was tried. Items that were already up to
+  date were not tried. Two reasons, or one item that landed, give rows. So does
+  a skill that stopped halfway beside a refused one, also when only "Written
+  to" names it, and so does a row with its own action.
+- Give a dialog row its failure as `problem`; the row draws the inline Notice,
+  which announces nothing. A `DialogTable` row takes a list, `problems`, drawn
+  under it across every column, one inline Notice per problem. Keep the row's
+  action at the end of the row, outside the Notice. Never put a bar inside a
+  row. `packages/web/src/dialog-contract.test.tsx` enforces this for every
+  dialog: list a new dialog there with its `failedRows`. The typecheck refuses
+  a failed row without a `problem`; a row a handed `bar` covers says `"in-bar"`.
+- Give the inline Notice only to an item that can't run, was held back or
+  failed, or in Pending release to a skill check finding or an unmerged change,
+  in that order. A cost keeps its amber row.
 - Give a ✕ close control, `Close {heading}`, only to a notice at the top of
   the panel that states the outcome of the reader's own action. Give none to a
   notice that states a current condition, or to one in a dialog, a table row,
@@ -120,7 +144,9 @@ Pick the form from this table. Add no other form, and no banner.
 
 | Kind | Form | Placement |
 |---|---|---|
-| Failure or warning about one control, row or region | `Notice` | After its cause. In a dialog: above the footer. In the detail pane: after the facts and paragraph, before the sub-list |
+| Failure or warning about one control or region | `Notice` | After its cause. In the detail pane: after the facts and paragraph, before the sub-list |
+| Failure of a whole action in a dialog | The bar | The outcome of a run: at the top of the Report, with the items it covers listed below by name only. A button pressed in the dialog: above the footer |
+| Failure of one item in a dialog | The inline Notice | Under the item's name |
 | Screen-wide failure | `Notice` | Top of the panel content |
 | Secondary explanation | Tooltip, reachable by keyboard. A consequence of the action stays visible text | The control it explains |
 | Field error | One `✕` line in red 11. A refusal with a heading and a cause is a `Notice` in the same slot | Under the field |

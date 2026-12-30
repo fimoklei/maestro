@@ -2,11 +2,13 @@
 // a number, a target left behind is a row with its reason. A run with no
 // report states no counts — zeroes would read as a clean run.
 
-import type { BulkRemoveReport, WriteReport } from "@maestro/core";
+import type { BulkRemoveReport } from "@maestro/core";
 import { HttpError } from "../api/http";
+import type { DeployStateNotice } from "../deploy-state/notice-copy";
+import { removalNoticeFor } from "../deploy-state/removal-notice-copy";
 import { targetRemoveState } from "../deploy-state/remove-ledger-rows";
 import { targetQueryKey } from "../inventory/use-deploy-skill";
-import { groupedByReading, refusalReading } from "./bulk-remove-dialog-view";
+import type { Problem } from "../ui/notice";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
 import { bulkRemoveReportHeading } from "./skills-copy";
 
@@ -15,13 +17,14 @@ import { bulkRemoveReportHeading } from "./skills-copy";
 const OUTCOME_UNKNOWN =
   "The run's outcome is unrecorded. Check the targets before removing again.";
 
-// Which class left this target behind. Both words appear on the row: a reason
-// alone does not say whether the run refused to try or tried and failed.
+export type BulkRemoveRunTarget = BulkRemoveCandidate & {
+  refusal: DeployStateNotice | null;
+};
+
 type BulkRemoveLeftAloneRow = {
   label: string;
   outcome: "refused" | "failed";
-  reason: string;
-  step: string | null;
+  problem: Problem;
 };
 
 export type BulkRemoveReportView =
@@ -39,7 +42,7 @@ export type BulkRemoveReportView =
 
 // The dialog's title names the skill, so the heading carries only the result.
 export function bulkRemoveReportView(input: {
-  targets: readonly BulkRemoveCandidate[];
+  targets: readonly BulkRemoveRunTarget[];
   report?: BulkRemoveReport;
   error?: unknown;
 }): BulkRemoveReportView | null {
@@ -87,26 +90,11 @@ export function bulkRemoveReportView(input: {
   };
 }
 
-// What the server's probe of the disk found after apm failed, appended to the
-// reason. Silence where the probe proved nothing.
-function probed(report: WriteReport | undefined): string {
-  if (report === undefined) {
-    return "";
-  }
-  // apm removes for every tool at once, so one tool still holding a copy
-  // leaves the whole target uncleared.
-  const state = targetRemoveState(report);
-  if (state === "not-removed") {
-    return " — still there";
-  }
-  return state === "removed" ? " — gone anyway" : "";
-}
-
 // In the confirmation's order; a target the caller did not list still gets a
 // row under its own key.
 function orderedLeftAlone(
   report: BulkRemoveReport,
-  targets: readonly BulkRemoveCandidate[],
+  targets: readonly BulkRemoveRunTarget[],
 ): BulkRemoveLeftAloneRow[] {
   const candidates = new Map(
     targets.map((candidate) => [targetQueryKey(candidate.target), candidate]),
@@ -115,34 +103,39 @@ function orderedLeftAlone(
   const leftAlone = (
     key: string,
     outcome: BulkRemoveLeftAloneRow["outcome"],
-    code: Parameters<typeof refusalReading>[0],
-    suffix: string,
-  ): BulkRemoveLeftAloneRow => {
-    const candidate = candidates.get(key);
-    const reading = refusalReading(code, candidate?.mark ?? null);
-    return {
-      label: candidate?.label ?? key,
+    notice: DeployStateNotice,
+  ) =>
+    rows.set(key, {
+      label: candidates.get(key)?.label ?? key,
       outcome,
-      reason: `${reading.reason}${suffix}`,
-      step: reading.step,
-    };
-  };
+      problem: { tone: "failed", ...notice },
+    });
 
   for (const row of report.refused) {
     const key = targetQueryKey(row.target);
-    rows.set(key, leftAlone(key, "refused", row.reason, ""));
+    const candidate = candidates.get(key);
+    leftAlone(
+      key,
+      "refused",
+      candidate?.refusal ??
+        removalNoticeFor(row.reason, candidate?.mark ?? null, "unknown"),
+    );
   }
   for (const row of report.failed) {
     const key = targetQueryKey(row.target);
-    rows.set(key, leftAlone(key, "failed", row.reason, probed(row.report)));
+    const found =
+      row.report === undefined ? "unknown" : targetRemoveState(row.report);
+    leftAlone(
+      key,
+      "failed",
+      removalNoticeFor(row.reason, candidates.get(key)?.mark ?? null, found),
+    );
   }
 
   const listed = [...candidates.keys()].filter((key) => rows.has(key));
   const unlisted = [...rows.keys()].filter((key) => !candidates.has(key));
-  return groupedByReading(
-    [...listed, ...unlisted].map(
-      // Every key comes from `rows` itself, filtered by rows.has above.
-      (key) => rows.get(key) as BulkRemoveLeftAloneRow,
-    ),
+  return [...listed, ...unlisted].map(
+    // Every key comes from `rows` itself, filtered by rows.has above.
+    (key) => rows.get(key) as BulkRemoveLeftAloneRow,
   );
 }

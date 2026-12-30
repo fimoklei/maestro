@@ -1,6 +1,6 @@
 import type { LocalEditsSkill } from "@maestro/core";
 import { useEffect, useRef } from "react";
-import { localEditsRefusal } from "../harness/import-notice-copy";
+import { localEditsProblem } from "../harness/import-notice-copy";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { EmptyState } from "../ui/empty-state";
 import { placeFocus } from "../ui/focus-origin";
@@ -192,18 +192,21 @@ export function ImportLocalEditsDialog({
       band={
         outcomes !== null ? (
           <Report
+            bar={null}
             lead={null}
+            stoppedHalfway={false}
             groups={[
               {
                 tone: "failed",
                 label: NOT_IMPORTED,
+                landed: false,
                 rows: outcomes.flatMap((row) =>
                   row.refusal === null
                     ? []
                     : [
                         {
                           name: row.name,
-                          detail: localEditsRefusal({ refusal: row.refusal }),
+                          problem: localEditsProblem(row.refusal),
                         },
                       ],
                 ),
@@ -211,6 +214,7 @@ export function ImportLocalEditsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
+                landed: true,
                 rows: landed.map((row) => ({ name: row.name })),
               },
             ]}
@@ -290,7 +294,7 @@ export function ImportLocalEditsDialog({
                   rows: refused.map(({ name, refusal }) => ({
                     key: name,
                     name,
-                    sentence: localEditsRefusal({ refusal }),
+                    problem: localEditsProblem(refusal),
                   })),
                 },
               ]}

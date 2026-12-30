@@ -7,11 +7,9 @@ import { UPDATE_AGAIN } from "./update-target-copy";
 
 export type HandMadeWrite = "deploy" | "update" | "remove";
 
-const MATCHED: Record<HandMadeWrite, { one: string; many: string }> = {
-  deploy: {
-    one: "a skill this deploy installs",
-    many: "skills this deploy installs",
-  },
+type InstalledWrite = Exclude<HandMadeWrite, "deploy">;
+
+const MATCHED: Record<InstalledWrite, { one: string; many: string }> = {
   update: { one: "a deployed skill", many: "deployed skills" },
   remove: {
     one: "a skill that stays on this target",
@@ -19,13 +17,14 @@ const MATCHED: Record<HandMadeWrite, { one: string; many: string }> = {
   },
 };
 
-const REINSTALLS: Record<HandMadeWrite, string | undefined> = {
-  deploy:
-    "Deploying a skill also reinstalls every skill already on this target, so a folder named after any of them blocks the deploy.",
+const REINSTALLS: Record<InstalledWrite, string | undefined> = {
   update: undefined,
   remove:
     "Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.",
 };
+
+const WHOLE_DEPLOY_STOPPED =
+  "A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.";
 
 const LABEL = REASON["hand-made-skill-folder"];
 
@@ -38,7 +37,7 @@ export const WRITE_REFUSAL_STEPS: Record<
   remove: ["Nothing was removed.", `then select ${REMOVE_SKILL} again.`],
 };
 
-const detailOf = (write: HandMadeWrite, many: boolean): string => {
+const detailOf = (write: InstalledWrite, many: boolean): string => {
   const matched = many
     ? `Maestro didn't create these folders, and they have the same names as ${MATCHED[write].many}.`
     : `Maestro didn't create this folder, and it has the same name as ${MATCHED[write].one}.`;
@@ -46,20 +45,37 @@ const detailOf = (write: HandMadeWrite, many: boolean): string => {
   return reinstalls === undefined ? matched : `${matched} ${reinstalls}`;
 };
 
+const folderName = (path: string) => path.split(/[\\/]/).at(-1);
+
+const deployDetail = (
+  folders: readonly string[],
+  refused: readonly string[],
+): string => {
+  const [skill, ...others] = refused;
+  const onlyThisSkill =
+    others.length === 0 && folders.every((path) => folderName(path) === skill);
+  if (!onlyThisSkill) return WHOLE_DEPLOY_STOPPED;
+  return folders.length === 1
+    ? "This folder has the same name as the skill."
+    : "These folders have the same name as the skill.";
+};
+
 export function handMadeFallback(
   write: HandMadeWrite,
   outcome: string,
   again: string,
-): { message: string; detail: string } {
+): Omit<NoticeCopy, "label" | "message"> & { message: string } {
   return {
-    message: `${outcome} Rename or move the folder that has the skill's name in your tools' skills folders, ${again}`,
-    detail: detailOf(write, false),
+    wholeRun: outcome,
+    message: `Rename or move the folder that has the skill's name in your tools' skills folders, ${again}`,
+    ...(write === "deploy" ? {} : { detail: detailOf(write, false) }),
   };
 }
 
 export function handMadeNotice(
   write: HandMadeWrite,
   folders: readonly string[] | undefined,
+  refused: readonly string[],
   outcome: string,
   again: string,
 ): NoticeCopy {
@@ -69,11 +85,15 @@ export function handMadeNotice(
   }
   return {
     label: LABEL,
+    wholeRun: outcome,
     message:
       rest.length === 0
-        ? phrase`${outcome} Rename or move the folder ${machine(only)}, ${again}`
-        : phrase`${outcome} Rename or move the folders ${machineList([only, ...rest])}, ${again}`,
-    detail: detailOf(write, rest.length > 0),
+        ? phrase`Rename or move the folder ${machine(only)}, ${again}`
+        : phrase`Rename or move the folders ${machineList([only, ...rest])}, ${again}`,
+    detail:
+      write === "deploy"
+        ? deployDetail([only, ...rest], refused)
+        : detailOf(write, rest.length > 0),
   };
 }
 
@@ -91,14 +111,4 @@ export function handMadeOf(error: unknown): readonly string[] | undefined {
     handMade.every((path) => typeof path === "string")
     ? handMade
     : undefined;
-}
-
-export function withHandMade(
-  notice: NoticeCopy,
-  error: unknown,
-  write: HandMadeWrite,
-): NoticeCopy {
-  return error instanceof HttpError && error.code === "hand-made-skill-folder"
-    ? handMadeNotice(write, handMadeOf(error), ...WRITE_REFUSAL_STEPS[write])
-    : notice;
 }

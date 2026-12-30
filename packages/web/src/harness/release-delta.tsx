@@ -1,5 +1,6 @@
 import type { HarnessChange, PendingMovement } from "@maestro/core";
 import { DialogTable } from "../ui/dialog-table";
+import type { Problem } from "../ui/notice";
 import { CHANGE_WORD } from "./change-words";
 import { PENDING_RELEASE_COLUMNS } from "./dialog-copy";
 import { CATEGORIES_NAME } from "./item-words";
@@ -27,7 +28,13 @@ const movementName = (movement: PendingMovement): string => {
     : `${movement.previousName} → ${movement.name}`;
 };
 
-export function ReleaseDelta({ movements }: { movements: PendingMovement[] }) {
+export function ReleaseDelta({
+  movements,
+  problemsOf,
+}: {
+  movements: PendingMovement[];
+  problemsOf: (movement: PendingMovement) => readonly Problem[];
+}) {
   const label = STAGE_NAMES["pending-release"];
   const rows = ORDER.flatMap((change) =>
     movements
@@ -39,6 +46,7 @@ export function ReleaseDelta({ movements }: { movements: PendingMovement[] }) {
           CHANGE_WORD[movement.change],
           movement.author ?? "Unknown",
         ],
+        problems: problemsOf(movement),
       })),
   );
   return (

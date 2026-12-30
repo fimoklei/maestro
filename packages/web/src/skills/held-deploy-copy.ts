@@ -8,20 +8,22 @@ import { type Copy, named, namedList, phrase } from "../ui/phrase";
 const deployed = (held: readonly string[]) =>
   held.length === 1
     ? phrase`${named(held[0] ?? "")}`
-    : held.length === 2
-      ? phrase`both skills`
-      : phrase`all ${held.length} skills`;
+    : phrase`these ${held.length} skills`;
 
 /** `edited`: the skills whose copies hold the run; `held`: every skill it held. */
 export function heldDeployNotice(input: {
   edited: readonly string[];
   held: readonly string[];
+  nothingDeployed: boolean;
 }): NoticeCopy & { items: Copy[] } {
-  const { edited, held } = input;
+  const { edited, held, nothingDeployed } = input;
   const waiting = held.filter((name) => !edited.includes(name));
+  const cause = phrase`${namedList(edited)} ${edited.length === 1 ? "has" : "have"} local edits.`;
   return {
     label: LOCAL_EDITS.word,
-    message: phrase`Nothing was deployed, because ${namedList(edited)} ${edited.length === 1 ? "has" : "have"} local edits.`,
+    message: nothingDeployed
+      ? phrase`Nothing was deployed, because ${cause}`
+      : cause,
     items: [
       phrase`Select ${DEPLOY_AGAIN} to replace those edits with the latest release and deploy ${deployed(held)}.`,
     ],

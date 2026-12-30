@@ -26,9 +26,6 @@ const PLAIN: Record<string, Record<string, string>> = {
   "deploy-state/import-local-edits-copy.ts": {
     "`${IMPORT_LOCAL_EDITS} from ${target}`": "dialog title",
   },
-  "deploy-state/written-to-copy.ts": {
-    "`${skill.name} · still at ${skill.stillAt}`": "label | value cell",
-  },
   "deploy-state/notice-copy.ts": {
     "`${name} still incomplete`": "notice heading",
     "`${name} outcome unknown`": "notice heading",
@@ -44,7 +41,6 @@ const PLAIN: Record<string, Record<string, string>> = {
   },
   "deploy-state/update-target-copy.ts": {
     "`Update ${target}`": "dialog title",
-    "`${row.name} in ${toolDisplayName(row.tool)}`": "report row name",
   },
   "deploy-state/update-target-dialog.tsx": {
     '`${row.name}:${row.tool ?? ""}`': "key",
@@ -138,9 +134,6 @@ const PLAIN_MACHINE: Record<string, Record<string, string>> = {
   },
   "deploy-state/remove-ledger-rows.ts": {
     "`folder:${path}`": "key",
-  },
-  "deploy-state/written-to-copy.ts": {
-    "`At ${update.release}`": "fold-list fact, a status word",
   },
   "ui/dialog.tsx": {
     "`${title} ${version}`": "accessible name",

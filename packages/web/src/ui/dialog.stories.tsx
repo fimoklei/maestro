@@ -146,8 +146,16 @@ export const WithTableBelow: Story = {
           { name: "Author", width: 18 },
         ]}
         rows={[
-          { key: "research", cells: ["research", "Addition", "Grace"] },
-          { key: "grilling", cells: ["grilling", "Deletion", "Linus"] },
+          {
+            key: "research",
+            cells: ["research", "Addition", "Grace"],
+            problems: [],
+          },
+          {
+            key: "grilling",
+            cells: ["grilling", "Deletion", "Linus"],
+            problems: [],
+          },
         ]}
       />
     ),

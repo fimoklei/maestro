@@ -1,6 +1,7 @@
 import type {
   HarnessChange,
   ReleaseWithdrawal,
+  StructuralProblem,
   WithdrawEffect,
 } from "@maestro/core";
 import { describe, expect, expectTypeOf, it } from "vitest";
@@ -37,7 +38,9 @@ import {
   restoreBody,
   restoreTitle,
   rootSkillFileNotice,
+  skillCheckProblem,
   skillChecksNotice,
+  unmergedChangeProblem,
   unproposedNotice,
   WITHDRAW_CHECK_FAILED_NOTICE,
   WITHDRAW_CHECKING,
@@ -169,14 +172,23 @@ const CATALOGUE: readonly CopyExample[] = [
       skillChecksNotice(step, ["SKILL.md is over 500 lines."]),
     ],
   ),
+  ...(Object.keys(FINDING_TEXT) as StructuralProblem[]).map(
+    (problem): CopyExample => [
+      `Skill check · Pending release row · ${problem}`,
+      skillCheckProblem(problem),
+    ],
+  ),
+  ["Other changes not merged · one item", inFlightNotice(["research"]) ?? ""],
   [
-    "Release uses older versions · one item",
-    inFlightNotice(["research"]) ?? "",
-  ],
-  [
-    "Release uses older versions · three items",
+    "Other changes not merged · three items",
     inFlightNotice(["research", "standup", "tdd"]) ?? "",
   ],
+  ...(["skill", "prompt", "categories"] as const).map(
+    (type): CopyExample => [
+      `Another change not merged · Pending release row · ${type}`,
+      unmergedChangeProblem(type),
+    ],
+  ),
   ["Root SKILL.md notice", rootSkillFileNotice("main")],
   ["Root SKILL.md fact", ROOT_SKILL_FILE],
   ...Object.entries(FINDING_TEXT).map(

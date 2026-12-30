@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { Notice } from "./notice";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { Notice, type NoticeContent, type NoticeProps } from "./notice";
 import { machine, named, phrase } from "./phrase";
 
 describe("Notice", () => {
@@ -261,6 +261,24 @@ describe("Notice", () => {
       expect(regionOf("inline")).toMatch(/\bborder-l\b/);
     });
 
+    it("keeps the bar's text hierarchy, the step darker than its cause", () => {
+      render(
+        <Notice
+          variant="inline"
+          trigger="silent"
+          notice={{
+            level: "error",
+            label: "a heading",
+            message: "the step.",
+            detail: "the cause.",
+          }}
+        />,
+      );
+
+      expect(screen.getByText("the step.")).toHaveClass("text-gray-12");
+      expect(screen.getByText("the cause.")).toHaveClass("text-gray-11");
+    });
+
     it("is the panel by default, for every notice outside a row", () => {
       const block = regionOf("block");
       expect(block).toMatch(/\bbg-/);
@@ -328,6 +346,60 @@ describe("Notice", () => {
       />;
     });
   });
+
+  describe("the whole-run sentence", () => {
+    const refusal = {
+      level: "error",
+      label: "Linked skill folder",
+      message: "Delete the link, then deploy again.",
+      wholeRun: "No item landed.",
+    } as const;
+
+    it("stands in front of the message in a bar", () => {
+      render(<Notice trigger="user-action" notice={refusal} />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Linked skill folderNo item landed. Delete the link, then deploy again.",
+      );
+    });
+
+    it("stays out of the inline form", () => {
+      render(
+        <Notice trigger="user-action" variant="inline" notice={refusal} />,
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /^✕Linked skill folderDelete the link, then deploy again\.$/,
+      );
+    });
+  });
+
+  it("is silent only in the inline form, never as a bar", () => {
+    type Silent = { trigger: "silent"; notice: NoticeContent };
+    expectTypeOf<Silent & { variant: "inline" }>().toExtend<NoticeProps>();
+    expectTypeOf<Silent>().not.toExtend<NoticeProps>();
+    expectTypeOf<Silent & { variant: "block" }>().not.toExtend<NoticeProps>();
+  });
+
+  it("announces nothing in its silent form", () => {
+    render(
+      <Notice
+        trigger="silent"
+        variant="inline"
+        notice={{
+          level: "error",
+          label: "a heading",
+          message: "a sentence.",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("a sentence.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("[aria-live]")).toBeNull();
+  });
+
   it("states a warning that carries no action", () => {
     render(
       <Notice

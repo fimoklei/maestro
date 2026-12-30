@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { machineValues, unselectedControls } from "../test-utils";
+import { machine, phrase, plainText } from "../ui/phrase";
 import * as updateTargetCopy from "./update-target-copy";
 import {
   ADDED_BY_THIS_DEPLOY,
@@ -9,7 +10,6 @@ import {
   type ConsentKind,
   consentLabel,
   consentPlace,
-  consentRowName,
   consentSentence,
   DISCARD_LOCAL_EDITS,
   KEEP_WORK_BY_IMPORTING,
@@ -17,11 +17,11 @@ import {
   NEW_IN_THIS_RELEASE,
   NO_CONTENT_CHANGES,
   NOT_ADDED,
-  outcomeDetail,
-  outcomeHeading,
+  outcomeDescription,
+  outcomeProblem,
+  outcomeRowName,
   REMOVED_BY_THIS_RELEASE,
   RETRY_UPDATE,
-  RETRY_UPDATE_STEP,
   UNCHANGED,
   type UnlandedState,
   UPDATE_AGAIN,
@@ -33,6 +33,13 @@ import {
 } from "./update-target-copy";
 
 const RELEASES = { from: "v0.3.2", to: "v0.3.4" };
+const PROBLEM: Parameters<typeof outcomeProblem>[0] = {
+  state: "not-updated",
+  stillAt: "v0.3.2",
+  release: "v0.3.4",
+  retry: true,
+  count: 1,
+};
 const COUNTS = { changed: 2, removed: 1, unchanged: 3 };
 
 type DescriptionInput = Parameters<typeof updateDescription>[0];
@@ -129,23 +136,35 @@ const CATALOGUE: readonly CopyExample[] = [
     [`Consent label · ${kind} · no place`, consentLabel(kind, null)],
     [`Consent sentence · ${kind}`, consentSentence(kind, "v0.3.4")],
   ]),
-  ["Consent row · no tool", consentRowName({ name: "tdd", tool: null })],
-  ["Consent row · in a tool", consentRowName({ name: "tdd", tool: "codex" })],
+  ["Outcome row · no place", outcomeRowName("tdd", null)],
+  ["Outcome row · in a tool", outcomeRowName("tdd", "Codex")],
+  [
+    "Outcome row · in a folder",
+    outcomeRowName("tdd", phrase`${machine("~/.agents/skills")}`),
+  ],
   ["Check every box", CHECK_EVERY_BOX],
   ["Loading the preview", LOADING_PREVIEW],
-  ["Outcome heading · landed", outcomeHeading("v0.3.4", "landed")],
-  ["Outcome heading · failed", outcomeHeading("v0.3.4", "failed")],
-  ["Outcome heading · unconfirmed", outcomeHeading("v0.3.4", "unconfirmed")],
+  ["Outcome description · landed", outcomeDescription("v0.3.4", "landed")],
+  ["Outcome description · failed", outcomeDescription("v0.3.4", "failed")],
+  [
+    "Outcome description · unconfirmed",
+    outcomeDescription("v0.3.4", "unconfirmed"),
+  ],
   ...UNLANDED.flatMap((state) =>
-    [true, false].map(
-      (retry): CopyExample => [
-        `Outcome detail · ${state} · ${retry ? "retry offered" : "no retry"}`,
-        outcomeDetail(state, RELEASES, retry),
-      ],
+    [1, 3].flatMap((count) =>
+      [true, false].map(
+        (retry): CopyExample => [
+          `Outcome · ${state} · ${count === 1 ? "one skill" : "several skills"} · ${retry ? "retry offered" : "no retry"}`,
+          outcomeProblem({ ...PROBLEM, state, retry, count }),
+        ],
+      ),
     ),
   ),
+  [
+    "Outcome · not-updated · earlier release unknown",
+    outcomeProblem({ ...PROBLEM, stillAt: null }),
+  ],
   ["Retry update", RETRY_UPDATE],
-  ["Retry update step", RETRY_UPDATE_STEP],
   ["Update again", UPDATE_AGAIN],
   ["Update incomplete", UPDATE_INCOMPLETE],
   ["Update incomplete reason", UPDATE_INCOMPLETE_REASON],
@@ -174,12 +193,14 @@ describe("Update target copy that names a control", () => {
 
 describe("a release in these sentences", () => {
   it("is set apart where a failed skill stays at or loses it", () => {
-    expect(machineValues(outcomeDetail("not-updated", RELEASES, true))).toEqual(
-      ["v0.3.2"],
-    );
-    expect(machineValues(outcomeDetail("not-removed", RELEASES, true))).toEqual(
-      ["v0.3.4"],
-    );
+    expect(machineValues(outcomeProblem(PROBLEM).detail ?? "")).toEqual([
+      "v0.3.2",
+    ]);
+    expect(
+      machineValues(
+        outcomeProblem({ ...PROBLEM, state: "not-removed" }).detail ?? "",
+      ),
+    ).toEqual(["v0.3.4"]);
   });
 
   it("is set apart in the description, with each folder Global writes", () => {
@@ -195,6 +216,55 @@ describe("a release in these sentences", () => {
     expect(machineValues(consentSentence("discard", "v0.3.4"))).toEqual([
       "v0.3.4",
     ]);
+  });
+});
+
+describe("a skill that did not land", () => {
+  it.each([
+    [
+      "not-updated",
+      "Select Retry update to run the update again.",
+      "Still at v0.3.2.",
+    ],
+    ["missing", "Select Retry update to run the update again.", ""],
+    [
+      "not-removed",
+      "Select Retry update to run the update again.",
+      "Still deployed, though v0.3.4 drops it.",
+    ],
+  ] as const)("states the step, then the cause (%s)", (state, step, cause) => {
+    const { tone, message, detail } = outcomeProblem({ ...PROBLEM, state });
+    expect(tone).toBe("failed");
+    expect(plainText(message)).toBe(step);
+    expect(plainText(detail ?? "")).toBe(cause);
+  });
+
+  it("sends the reader to the Deploy-state screen where no retry is offered", () => {
+    expect(outcomeProblem({ ...PROBLEM, retry: false }).message).toBe(
+      "Check the target on the Deploy-state screen, then select Update target again.",
+    );
+  });
+
+  it("claims no failure where the copy could not be read back", () => {
+    const { tone, message, detail } = outcomeProblem({
+      ...PROBLEM,
+      state: "not-confirmed",
+    });
+    expect(tone).toBe("attention");
+    expect(message).toBe("Check its state on the Deploy-state screen.");
+    expect(detail).toBe("Maestro couldn't confirm the state of this skill.");
+  });
+
+  it("names no earlier release where none was read", () => {
+    expect(
+      outcomeProblem({ ...PROBLEM, stillAt: null }).detail,
+    ).toBeUndefined();
+  });
+
+  it("carries no sentence about the whole run", () => {
+    for (const state of UNLANDED) {
+      expect(outcomeProblem({ ...PROBLEM, state }).wholeRun).toBeUndefined();
+    }
   });
 });
 

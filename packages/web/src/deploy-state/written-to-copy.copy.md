@@ -1,9 +1,5 @@
 # deploy-state/written-to-copy.ts
 
-## Written to
-
-Written to
-
 ## Deploy · all skills deployed
 
 2 skills deployed
@@ -12,101 +8,93 @@ Written to
 
 1 skill deployed
 
-## Deploy · one refused
+## Deploy · one not deployed
 
 1 of 2 skills deployed
 
-Not written: code-review
+## Deploy · none deployed
 
-## Deploy · one missing · retry offered
-
-1 of 2 skills missing
-
-Missing: commit-message
-
-Retry the deploy to run it again.
-
-## Deploy · all missing · retry offered
-
-2 skills missing
-
-Missing: tdd
-
-Missing: review
-
-Retry the deploy to run it again.
-
-## Deploy · one of one missing
-
-1 skill missing
-
-Missing: tdd
-
-## Deploy · not updated, with and without a release
-
-1 of 3 skills deployed
-
-Not updated: code-review · still at v1.1.0
-
-Not updated: commit-message
-
-## Deploy · not removed
-
-1 of 2 skills deployed
-
-Not removed: review
+0 of 1 skill deployed
 
 ## Deploy · nothing confirmed
 
-Not confirmed
+0 of 1 skill confirmed
+
+## Deploy · one missing · retry offered
+
+- Heading: Missing
+- Body: Select Retry deploy to run the deploy again.
+- Detail: commit-message isn't in this folder.
+
+## Deploy · two missing · retry offered
+
+- Heading: Missing
+- Body: Select Retry deploy to run the deploy again.
+- Detail: tdd and generate-integration-tests-for-the-payments-service-webhook-flow aren't in this folder.
+
+## Deploy · one missing · no retry
+
+- Heading: Missing
+- Body: Check the target on the Deploy-state screen, then deploy again.
+- Detail: commit-message isn't in this folder.
+
+## Deploy · not updated, with and without a release
+
+- Heading: Not updated
+- Body: Check the target on the Deploy-state screen, then deploy again.
+- Detail: code-review is still at v1.1.0. commit-message didn't update.
+
+## Deploy · one not removed
+
+- Heading: Not removed
+- Body: Check the target on the Deploy-state screen, then deploy again.
+- Detail: review is still in this folder.
+
+## Deploy · two not removed
+
+- Heading: Not removed
+- Body: Check the target on the Deploy-state screen, then deploy again.
+- Detail: review and tdd are still in this folder.
 
 ## Deploy · one not confirmed
 
-1 of 2 skills deployed
+- Heading: Not confirmed
+- Body: Check its state on the Deploy-state screen.
+- Detail: Maestro couldn't read review back.
 
-Not confirmed: review
+## Deploy · two not confirmed
 
-## Deploy · tool not detected
+- Heading: Not confirmed
+- Body: Check their state on the Deploy-state screen.
+- Detail: Maestro couldn't read tdd and review back.
 
-Codex not detected · not written
+## Deploy · mixed outcomes · retry offered
+
+- Heading: Deploy incomplete
+- Body: Select Retry deploy to run the deploy again.
+- Detail: tdd isn't in this folder. code-review is still at v1.1.0. Maestro couldn't read review back.
 
 ## Update · all at the release
 
-At v2.0.0
+2 skills at v2.0.0
 
-## Update · one not updated · retry offered
+## Update · one not at the release
 
-1 skill not updated
+1 of 2 skills at v2.0.0
 
-Not updated: code-review · still at v1.1.0
+## Update · one of one not at the release
 
-Retry the update to run it again.
+0 of 1 skill at v2.0.0
 
-## Update · two not updated
+## Update · every skill removed
 
-2 skills not updated
+0 skills at v2.0.0
 
-Not updated: code-review
+## Update · outcome unknown
 
-Not updated: tdd · still at v1.0.0
+Not confirmed
 
-## Update · one missing · retry offered
-
-1 of 2 skills missing
-
-Missing: commit-message
-
-Retry the update to run it again.
-
-## Update · mixed outcomes
-
-1 of 3 skills deployed
-
-Missing: review
-
-Not updated: code-review · still at v1.1.0
-
-## Update · tool not detected
+## Tool not detected
 
 Codex not detected · not written
 

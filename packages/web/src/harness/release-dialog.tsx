@@ -1,4 +1,4 @@
-import type { ReleasePlan, SemverStep } from "@maestro/core";
+import type { PendingMovement, ReleasePlan, SemverStep } from "@maestro/core";
 import { useState } from "react";
 import { NOT_RELEASED_YET, ORIGIN_FACT } from "../ui/band-copy";
 import { loadingText } from "../ui/busy-copy";
@@ -6,7 +6,7 @@ import { ChoiceCards } from "../ui/choice-cards";
 import { PUBLISH_RELEASE } from "../ui/control-labels";
 import { Dialog } from "../ui/dialog";
 import { Fact } from "../ui/fact";
-import { Notice, type NoticeContent } from "../ui/notice";
+import { Notice, type NoticeContent, type Problem } from "../ui/notice";
 import { machine, named, phrase } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { StatusLine } from "../ui/status-line";
@@ -17,8 +17,11 @@ import {
   ROOT_SKILL_FILE,
   releaseDescription,
   rootSkillFileNotice,
+  skillCheckProblem,
   skillChecksNotice,
+  unmergedChangeProblem,
 } from "./dialog-copy";
+import type { InFlightItem } from "./harness-view-model";
 import { NOTHING_TO_RELEASE } from "./notice-copy";
 import { ReleaseDelta } from "./release-delta";
 
@@ -46,8 +49,7 @@ export function ReleaseDialog({
 }: {
   origin: string;
   load: ReleasePlanLoad;
-  /** Pending release items with a newer change still in review or proposal. */
-  inFlight: readonly string[];
+  inFlight: readonly InFlightItem[];
   onClose: () => void;
   onPublish: (step: SemverStep, plan: ReleasePlan) => void;
   publishing: boolean;
@@ -147,6 +149,13 @@ export function ReleaseDialog({
   );
 }
 
+const findingSentence = (finding: ReleasePlan["findings"][number]) =>
+  phrase`${named(finding.skill)} ${FINDING_TEXT[finding.problem]}`;
+
+const sameItem = (one: InFlightItem, other: InFlightItem) =>
+  one.type === other.type &&
+  (one.type === "categories" || one.name === other.name);
+
 function PlanBelow({
   origin,
   plan,
@@ -154,11 +163,27 @@ function PlanBelow({
 }: {
   origin: string;
   plan: ReleasePlan;
-  inFlight: readonly string[];
+  inFlight: readonly InFlightItem[];
 }) {
+  const isShown = (item: InFlightItem) =>
+    plan.delta.some((movement) => sameItem(item, movement));
+  const findingsElsewhere = plan.findings.filter(
+    ({ skill }) => !isShown({ type: "skill", name: skill }),
+  );
+  const inFlightElsewhere = inFlight.filter((item) => !isShown(item));
+  const problemsOf = (movement: PendingMovement): Problem[] => [
+    ...plan.findings
+      .filter(({ skill }) => sameItem({ type: "skill", name: skill }, movement))
+      .map(({ problem }) => skillCheckProblem(problem)),
+    ...inFlight
+      .filter((item) => sameItem(item, movement))
+      .map(({ type }) => unmergedChangeProblem(type)),
+  ];
   return (
     <>
-      {plan.delta.length === 0 ? null : <ReleaseDelta movements={plan.delta} />}
+      {plan.delta.length === 0 ? null : (
+        <ReleaseDelta movements={plan.delta} problemsOf={problemsOf} />
+      )}
       <dl className="m-0 flex flex-wrap gap-x-panel gap-y-cell">
         <Fact label={ORIGIN_FACT} value={origin} title={origin} />
         <Fact
@@ -175,18 +200,18 @@ function PlanBelow({
           notice={rootSkillFileNotice(plan.defaultBranch)}
         />
       ) : null}
-      <Notice trigger="load" notice={inFlightNotice(inFlight)} />
+      <Notice
+        trigger="load"
+        notice={inFlightNotice(inFlightElsewhere.map(({ name }) => name))}
+      />
       <Notice
         trigger="load"
         notice={
-          plan.findings.length === 0
+          findingsElsewhere.length === 0
             ? null
             : skillChecksNotice(
                 "publish",
-                plan.findings.map(
-                  (finding) =>
-                    phrase`${named(finding.skill)} ${FINDING_TEXT[finding.problem]}`,
-                ),
+                findingsElsewhere.map(findingSentence),
               )
         }
       />

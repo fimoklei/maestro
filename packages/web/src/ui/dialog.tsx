@@ -288,7 +288,7 @@ export function Dialog({
                     />
                   </div>
                 </ScrollRegion>
-                <div className="flex shrink-0 items-center justify-between gap-inline border-edge border-t bg-gray-2 px-dialog py-cell">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-edge border-t bg-gray-2 px-dialog py-cell">
                   <LeaveButton
                     label={leave}
                     busyLabel={busyLabel}
@@ -343,24 +343,25 @@ function ActionButton({
   variant: "primary" | "danger" | "quiet";
   running: boolean;
 }) {
+  const props = {
+    type: "submit",
+    variant,
+    size: "multiline",
+    className: "ml-auto",
+  } as const;
   if (running) {
     return (
-      <Button type="submit" variant={variant} busy>
+      <Button {...props} busy>
         {ACTIONS[action.verb].busy}
       </Button>
     );
   }
   if (action.unavailable === null) {
-    return (
-      <Button type="submit" variant={variant}>
-        {action.label}
-      </Button>
-    );
+    return <Button {...props}>{action.label}</Button>;
   }
   return (
     <GatedButton
-      type="submit"
-      variant={variant}
+      {...props}
       label={action.label}
       unavailable={action.unavailable}
     />

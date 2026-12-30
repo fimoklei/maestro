@@ -461,6 +461,31 @@ describe("RemoveSkillFlow", () => {
       ).toEqual([AGENTS_PATH, CLAUDE_PATH]);
     });
 
+    it("sets each folder as a machine value", async () => {
+      renderPartialFailure();
+      await fail();
+
+      for (const path of [AGENTS_PATH, CLAUDE_PATH]) {
+        expect(screen.getByText(path)).toHaveAttribute("translate", "no");
+      }
+    });
+
+    it("states the reason once, in a bar above the targets", async () => {
+      renderPartialFailure();
+      const alert = await fail();
+
+      expect(alert).toHaveTextContent("Removal outcome unknown");
+      expect(screen.getAllByText("Removal outcome unknown")).toHaveLength(1);
+      expect(
+        alert.compareDocumentPosition(
+          screen.getByRole("heading", { level: 3, name: "Not removed · 1" }),
+        ),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      for (const row of screen.getAllByRole("listitem")) {
+        expect(row).not.toContainElement(alert);
+      }
+    });
+
     it("never reads a target the probe could not answer for as removed", async () => {
       renderFlow({
         remove: failedWith(

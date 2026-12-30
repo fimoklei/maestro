@@ -124,13 +124,17 @@ Overwrite unverified copy
 
 Maestro couldn't verify this copy.
 
-## Consent row · no tool
+## Outcome row · no place
 
 tdd
 
-## Consent row · in a tool
+## Outcome row · in a tool
 
 tdd in Codex
+
+## Outcome row · in a folder
+
+tdd in ~/.agents/skills
 
 ## Check every box
 
@@ -140,57 +144,118 @@ Check every box.
 
 Loading the update preview…
 
-## Outcome heading · landed
+## Outcome description · landed
 
-Updated to v0.3.4
+Updated to v0.3.4.
 
-## Outcome heading · failed
+## Outcome description · failed
 
-Not every skill reached v0.3.4
+Not every skill reached v0.3.4.
 
-## Outcome heading · unconfirmed
+## Outcome description · unconfirmed
 
-Maestro couldn't confirm every skill reached v0.3.4
+Maestro couldn't confirm every skill reached v0.3.4.
 
-## Outcome detail · not-updated · retry offered
+## Outcome · not-updated · one skill · retry offered
 
-Still at v0.3.2. Retry the update to run it again.
+- Heading: Not updated
+- Body: Select Retry update to run the update again.
+- Detail: Still at v0.3.2.
 
-## Outcome detail · not-updated · no retry
+## Outcome · not-updated · one skill · no retry
 
-Still at v0.3.2. Check the target on the Deploy-state screen, then select Update target again.
+- Heading: Not updated
+- Body: Check the target on the Deploy-state screen, then select Update target again.
+- Detail: Still at v0.3.2.
 
-## Outcome detail · missing · retry offered
+## Outcome · not-updated · several skills · retry offered
 
-Not deployed. Retry the update to run it again.
+- Heading: Not updated
+- Body: Select Retry update to run the update again.
+- Detail: Still at v0.3.2.
 
-## Outcome detail · missing · no retry
+## Outcome · not-updated · several skills · no retry
 
-Not deployed. Check the target on the Deploy-state screen, then select Update target again.
+- Heading: Not updated
+- Body: Check the target on the Deploy-state screen, then select Update target again.
+- Detail: Still at v0.3.2.
 
-## Outcome detail · not-removed · retry offered
+## Outcome · missing · one skill · retry offered
 
-Still deployed, though v0.3.4 drops it. Retry the update to run it again.
+- Heading: Missing
+- Body: Select Retry update to run the update again.
 
-## Outcome detail · not-removed · no retry
+## Outcome · missing · one skill · no retry
 
-Still deployed, though v0.3.4 drops it. Check the target on the Deploy-state screen, then select Update target again.
+- Heading: Missing
+- Body: Check the target on the Deploy-state screen, then select Update target again.
 
-## Outcome detail · not-confirmed · retry offered
+## Outcome · missing · several skills · retry offered
 
-Maestro couldn't read this skill back. Check its state on the Deploy-state screen.
+- Heading: Missing
+- Body: Select Retry update to run the update again.
 
-## Outcome detail · not-confirmed · no retry
+## Outcome · missing · several skills · no retry
 
-Maestro couldn't read this skill back. Check its state on the Deploy-state screen.
+- Heading: Missing
+- Body: Check the target on the Deploy-state screen, then select Update target again.
+
+## Outcome · not-removed · one skill · retry offered
+
+- Heading: Not removed
+- Body: Select Retry update to run the update again.
+- Detail: Still deployed, though v0.3.4 drops it.
+
+## Outcome · not-removed · one skill · no retry
+
+- Heading: Not removed
+- Body: Check the target on the Deploy-state screen, then select Update target again.
+- Detail: Still deployed, though v0.3.4 drops it.
+
+## Outcome · not-removed · several skills · retry offered
+
+- Heading: Not removed
+- Body: Select Retry update to run the update again.
+- Detail: Still deployed, though v0.3.4 drops them.
+
+## Outcome · not-removed · several skills · no retry
+
+- Heading: Not removed
+- Body: Check the target on the Deploy-state screen, then select Update target again.
+- Detail: Still deployed, though v0.3.4 drops them.
+
+## Outcome · not-confirmed · one skill · retry offered
+
+- Heading: Not confirmed
+- Body: Check its state on the Deploy-state screen.
+- Detail: Maestro couldn't confirm the state of this skill.
+
+## Outcome · not-confirmed · one skill · no retry
+
+- Heading: Not confirmed
+- Body: Check its state on the Deploy-state screen.
+- Detail: Maestro couldn't confirm the state of this skill.
+
+## Outcome · not-confirmed · several skills · retry offered
+
+- Heading: Not confirmed
+- Body: Check their state on the Deploy-state screen.
+- Detail: Maestro couldn't confirm the state of these skills.
+
+## Outcome · not-confirmed · several skills · no retry
+
+- Heading: Not confirmed
+- Body: Check their state on the Deploy-state screen.
+- Detail: Maestro couldn't confirm the state of these skills.
+
+## Outcome · not-updated · earlier release unknown
+
+- Heading: Not updated
+- Body: Select Retry update to run the update again.
 
 ## Retry update
 
 Retry update
-
-## Retry update step
-
-Retry the update to run it again.
 
 ## Update again
 

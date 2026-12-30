@@ -69,10 +69,12 @@ export const EDIT_CHANGES =
 export const NOTHING_CHANGED =
   "Change the description, text, example or category.";
 
+export const PROMPT_OVER_LIMIT = "Prompt over 100 KB";
+
 /** The text over 100 KB, refused before any request; `confirm` names the button. */
 export const longTextNotice = (confirm: string) => ({
   level: "error" as const,
-  label: "Prompt over 100 KB",
+  label: PROMPT_OVER_LIMIT,
   message: `Shorten the text to 100 KB or less. Then select ${confirm}.`,
 });
 

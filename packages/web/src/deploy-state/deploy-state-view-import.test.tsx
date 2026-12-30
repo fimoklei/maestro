@@ -2,7 +2,14 @@ import type { LocalEditsSkill } from "@maestro/core";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, jsonResponse, sentence } from "../test-utils";
+import { localEditsProblem } from "../harness/import-notice-copy";
+import {
+  describedWords,
+  expectTooltipCause,
+  jsonResponse,
+  sentence,
+  shownWords,
+} from "../test-utils";
 import {
   findRow,
   importRoutes,
@@ -210,7 +217,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
     expect(box).toHaveAttribute("aria-disabled", "true");
     expect(box).not.toBeChecked();
     expect(box).toHaveAccessibleDescription(
-      "Deployed by another Harness. Make the change in that Harness.",
+      describedWords(localEditsProblem("deployed-copy")),
     );
     box.focus();
     expect(box).toHaveFocus();
@@ -462,10 +469,10 @@ describe("Deploy-state — Import local edits on a repository", () => {
       name: "Not imported · 1",
     });
     expect(
-      within(refused).getByText(
-        "Importing would replace your change under Pending proposal. To replace it, select Import local edits again.",
-      ),
-    ).toBeInTheDocument();
+      within(refused)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([`tdd✕${shownWords(localEditsProblem("replaces-own-change"))}`]);
     const imported = within(dialog).getByRole("region", {
       name: "Imported · 1",
     });

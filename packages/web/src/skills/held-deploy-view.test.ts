@@ -1,6 +1,7 @@
 import type { BulkDeployReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { plainText } from "../ui/phrase";
+import { heldDeployNotice } from "./held-deploy-copy";
 import { heldDeployView } from "./held-deploy-view";
 
 const FOLDERS = [
@@ -31,6 +32,13 @@ const HELD: BulkDeployReport = {
   failed: [],
 };
 
+const messageWhere = (nothingDeployed: boolean) =>
+  heldDeployNotice({
+    edited: ["commit-message"],
+    held: ["code-review"],
+    nothingDeployed,
+  }).message;
+
 describe("a Global deploy held whole by local edits", () => {
   it("counts a skipped skill with the edits that held the run as held", () => {
     const view = heldDeployView(HELD, FOLDERS, ["commit-message", "test-plan"]);
@@ -39,17 +47,42 @@ describe("a Global deploy held whole by local edits", () => {
     expect(view?.held).toEqual([
       { name: "code-review", confirmedCopyReceipt: "a".repeat(64) },
     ]);
-    expect(view?.lines.map((line) => line.fact)).toEqual([
+    expect(view?.writtenTo.map((row) => row.fact)).toEqual([
       "0 of 2 skills deployed",
       "0 of 2 skills deployed",
     ]);
     expect(plainText(view?.notice.items?.[0] ?? "")).toBe(
-      "Select Deploy again to replace those edits with the latest release and deploy both skills.",
+      "Select Deploy again to replace those edits with the latest release and deploy these 2 skills.",
     );
     expect(view?.notice.detail).toBeDefined();
     expect(plainText(view?.notice.detail ?? "")).toBe(
       "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
+  });
+
+  it.each(["deploy-timed-out", "deploy-failed"] as const)(
+    "never says nothing was deployed where another skill failed with %s",
+    (error) => {
+      const view = heldDeployView(
+        { ...HELD, failed: [{ error, names: ["tdd"] }] },
+        FOLDERS,
+        [],
+      );
+
+      expect(view?.notice.message).toEqual(messageWhere(false));
+      expect(view?.notice.items).toHaveLength(1);
+      expect(view?.notice.detail).toBeDefined();
+    },
+  );
+
+  it("says nothing was deployed where every other reason proves it", () => {
+    const view = heldDeployView(
+      { ...HELD, failed: [{ error: "auth-required", names: ["tdd"] }] },
+      FOLDERS,
+      [],
+    );
+
+    expect(view?.notice.message).toEqual(messageWhere(true));
   });
 
   it("reads no hold where the run deployed a skill", () => {

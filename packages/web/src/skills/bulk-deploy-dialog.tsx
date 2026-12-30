@@ -1,15 +1,14 @@
 import { useId } from "react";
-import { WRITTEN_TO } from "../deploy-state/written-to-copy";
 import { ACTIONS } from "../ui/busy-copy";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
-import { type FoldLine, FoldList } from "../ui/fold-list";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
-import { Notice, type NoticeContent } from "../ui/notice";
+import type { NoticeContent } from "../ui/notice";
 import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { Select, type SelectOption } from "../ui/select";
+import { WrittenTo, type WrittenToRow } from "../ui/written-to";
 import {
   BULK_DEPLOY_TARGET,
   bulkDeployTitle,
@@ -61,10 +60,11 @@ export function BulkDeployDialog({
   report: {
     heading: string;
     /** The Global folders the run wrote; null for a repository. */
-    writtenTo: readonly FoldLine[] | null;
+    writtenTo: readonly WrittenToRow[] | null;
     /** Why the run wrote nothing, above the folders; null when it ran. */
     notice: NoticeContent | null;
     groups: ReportGroup[];
+    stoppedHalfway: boolean;
     /**
      * The footer's one write: Retry deploy where the run left its operation
      * unfinished, Deploy again where local edits held it.
@@ -126,19 +126,14 @@ export function BulkDeployDialog({
           />
         ) : (
           <Report
+            bar={report.notice}
             lead={
-              report.notice === null && report.writtenTo === null ? null : (
-                <>
-                  {report.notice === null ? null : (
-                    <Notice trigger="user-action" notice={report.notice} />
-                  )}
-                  {report.writtenTo === null ? null : (
-                    <FoldList legend={WRITTEN_TO} lines={report.writtenTo} />
-                  )}
-                </>
+              report.writtenTo === null ? null : (
+                <WrittenTo rows={report.writtenTo} />
               )
             }
             groups={report.groups}
+            stoppedHalfway={report.stoppedHalfway}
           />
         )
       }

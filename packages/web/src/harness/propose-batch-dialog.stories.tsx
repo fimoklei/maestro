@@ -151,6 +151,7 @@ export const Reported: Story = {
 // No gh on the machine: every branch pushed, no pull request opened.
 export const ReportedWithoutGh: Story = {
   args: {
+    items: meta.args.items.slice(0, 3),
     step: ran({
       proposed: ["code-review", "commit-message", "tdd"].map((name) => ({
         type: "skill" as const,
@@ -168,6 +169,9 @@ export const ReportedWithoutGh: Story = {
 // gh answered, but one pull request did not open.
 export const ReportedOneMissing: Story = {
   args: {
+    items: meta.args.items.filter(({ name }) =>
+      ["code-review", "tdd"].includes(name),
+    ),
     step: ran({
       proposed: [
         {
@@ -187,6 +191,55 @@ export const ReportedOneMissing: Story = {
         },
       ],
       failed: [],
+      gh: "available",
+    }),
+  },
+};
+
+export const ReportedWithoutGhBesideAFailure: Story = {
+  args: {
+    step: ran({
+      proposed: ["code-review", "tdd"].map((name) => ({
+        type: "skill" as const,
+        name,
+        branch: `maestro/${name}`,
+        compareUrl: `https://github.com/acme/harness/compare/main...maestro/${name}?expand=1`,
+        pullRequest: { state: "missing" as const, gh: "absent" as const },
+      })),
+      failed: [
+        {
+          error: "source-changed",
+          items: [{ type: "skill", name: "commit-message" }],
+        },
+        {
+          error: "proposed-by-other",
+          items: [{ type: "prompt", name: "release-notes" }],
+        },
+      ],
+      gh: "absent",
+    }),
+  },
+};
+
+export const OneCauseStoppedEveryChange: Story = {
+  args: {
+    items: ["code-review", "commit-message", "tdd"].map((name) => ({
+      type: "skill" as const,
+      name,
+      change: "edit" as const,
+      seenRemoteTree: null,
+    })),
+    step: ran({
+      proposed: [],
+      failed: [
+        {
+          error: "push-elsewhere",
+          items: ["code-review", "commit-message", "tdd"].map((name) => ({
+            type: "skill" as const,
+            name,
+          })),
+        },
+      ],
       gh: "available",
     }),
   },

@@ -12,6 +12,13 @@ const consent = (overrides = {}) => ({
   ...overrides,
 });
 
+const PROBLEM = {
+  tone: "failed" as const,
+  label: "Skill folder in the way",
+  message: "Rename the folder, then deploy again.",
+  detail: "A hand-made skill folder uses this name.",
+};
+
 const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
   render(
     <ul className={DIALOG_LIST}>
@@ -19,6 +26,8 @@ const row = (props: Partial<Parameters<typeof DialogRow>[0]> = {}) =>
         lead={null}
         name="tdd"
         trailing={null}
+        problem={null}
+        problemId={undefined}
         under={null}
         consent={[]}
         tone="neutral"
@@ -83,6 +92,58 @@ describe("DialogRow", () => {
     row({ consent: [consent({ disabled: true })] });
 
     expect(screen.getByRole("checkbox")).toBeDisabled();
+  });
+
+  it.each([
+    ["failed", "✕"],
+    ["attention", "⚠"],
+  ] as const)(
+    "states a %s problem under the name: heading, message, cause",
+    (tone, glyph) => {
+      row({ problem: { ...PROBLEM, tone } });
+
+      expect(screen.getByRole("listitem").textContent).toBe(
+        `tdd${glyph}Skill folder in the wayRename the folder, then deploy again.A hand-made skill folder uses this name.`,
+      );
+    },
+  );
+
+  it("announces no problem and leaves out the whole-run sentence", () => {
+    row({ problem: { ...PROBLEM, wholeRun: "No item landed." } });
+
+    expect(screen.getByText(PROBLEM.message)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("listitem")).not.toHaveTextContent(
+      "No item landed.",
+    );
+  });
+
+  it("keeps the row's action on the name's line, outside the problem", () => {
+    row({
+      problem: PROBLEM,
+      trailing: <button type="button">Deploy tdd again</button>,
+    });
+
+    const line = screen.getByText("tdd").parentElement;
+    expect(line).toContainElement(
+      screen.getByRole("button", { name: "Deploy tdd again" }),
+    );
+    expect(line).not.toContainElement(screen.getByText(PROBLEM.label));
+  });
+
+  it("states the problem before the choice it asks for", () => {
+    row({
+      problem: { ...PROBLEM, tone: "attention" },
+      under: <input type="radio" aria-label="Claude Code" />,
+    });
+
+    expect(
+      screen
+        .getByText(PROBLEM.message)
+        .compareDocumentPosition(screen.getByRole("radio")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("keeps a choice under its line", () => {

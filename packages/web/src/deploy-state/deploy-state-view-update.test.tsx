@@ -1,7 +1,9 @@
 import type {
   PendingOperation,
   ReportSkill,
+  RetryTargetOperationResult,
   UpdatePreview,
+  UpdateRunError,
   WriteReport,
 } from "@maestro/core";
 import { focusManager } from "@tanstack/react-query";
@@ -17,6 +19,7 @@ import {
   type ServerState,
   stubServer,
 } from "./deploy-state-test-helpers";
+import { outcomeDescription } from "./update-target-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -117,6 +120,9 @@ async function confirmUpdate(target: string) {
 // A skill section of the Report, found by its heading.
 const skillSection = (dialog: HTMLElement, label: string) =>
   within(dialog).getByRole("region", { name: new RegExp(`^${label} · `) });
+
+const outcomeSentence = (verdict: Parameters<typeof outcomeDescription>[1]) =>
+  outcomeDescription("v0.3.5", verdict);
 
 // Global's per-folder outcome: Claude Code's folder, and Codex's when written.
 const foldersAt = (
@@ -356,6 +362,71 @@ describe("Deploy-state — Update target on a repository", () => {
   });
 });
 
+describe("Deploy-state — Retry update on a repository", () => {
+  const onRepository = (skills: ReportSkill[]) =>
+    ({
+      release: "v0.3.5",
+      places: (["claude", "codex"] as const).map((tool) => ({
+        tool,
+        path: null,
+        detected: true,
+        skills,
+      })),
+    }) satisfies WriteReport;
+
+  it("states the skills again once Retry update completes", async () => {
+    stubUpdate(
+      Promise.resolve(
+        jsonResponse(
+          {
+            error: "update-incomplete",
+            message: "irrelevant",
+            report: onRepository([
+              { name: "tdd", state: "not-updated", stillAt: null },
+            ]),
+          } satisfies {
+            error: UpdateRunError;
+            message: string;
+            report: WriteReport;
+          },
+          502,
+        ),
+      ),
+      {
+        before: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
+        after: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4", PENDING) } },
+      },
+      () =>
+        jsonResponse({
+          completed: PENDING,
+          report: onRepository([{ name: "tdd", state: "written" }]),
+          landed: ["tdd"],
+        } satisfies Omit<
+          Extract<RetryTargetOperationResult, { ok: true }>,
+          "ok"
+        >),
+    );
+    renderDeployState();
+
+    const dialog = await confirmUpdate("…/me/project");
+    await within(dialog).findByText(outcomeSentence("failed"));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Retry update" }),
+    );
+
+    expect(
+      await within(dialog).findByText(outcomeSentence("landed")),
+    ).toBeInTheDocument();
+    expect(
+      within(skillSection(dialog, "Changed")).getByText("tdd"),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", { name: "Retry update" }),
+    ).toBeNull();
+  });
+});
+
 describe("Deploy-state — Update target on the global target", () => {
   const GLOBAL_BEHIND = { global: globalAt("v0.3.4") };
 
@@ -387,8 +458,8 @@ describe("Deploy-state — Update target on the global target", () => {
       await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
     expect(writtenToLines(dialog)).toEqual([
-      "✓~/.claude/skillsAt v0.3.5",
-      "–~/.agents/skillsCodex not detected · not written",
+      "~/.claude/skills1 skill at v0.3.5",
+      "~/.agents/skillsCodex not detected · not written",
     ]);
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
@@ -499,11 +570,10 @@ describe("Deploy-state — Update target on the global target", () => {
 
     await within(dialog).findByText("Not every skill reached v0.3.5.");
     expect(writtenToLines(dialog)).toEqual([
-      "✓~/.claude/skillsAt v0.3.5",
-      "✕~/.agents/skills1 skill not updated" +
-        "Not updatedtdd · still at v0.3.4" +
-        "Retry the update to run it again.",
+      "~/.claude/skills1 skill at v0.3.5",
+      "~/.agents/skills0 of 1 skill at v0.3.5",
     ]);
+    expect(within(dialog).getAllByText(/^tdd/)).toHaveLength(1);
     expect(within(dialog).queryByText("Update incomplete")).toBeNull();
     expect(within(dialog).queryByText(/in Codex/)).toBeNull();
     expect(within(dialog).queryByRole("alert")).toBeNull();
@@ -552,7 +622,7 @@ describe("Deploy-state — Update target on the global target", () => {
     expect(
       await within(dialog).findByText("Updated to v0.3.5."),
     ).toBeInTheDocument();
-    expect(writtenToLines(dialog)[0]).toBe("✓~/.claude/skillsAt v0.3.5");
+    expect(writtenToLines(dialog)[0]).toBe("~/.claude/skills1 skill at v0.3.5");
     expect(
       within(dialog).queryByRole("button", { name: "Retry update" }),
     ).toBeNull();
@@ -578,8 +648,8 @@ describe("Deploy-state — Update target on the global target", () => {
         "Some folders may have changed. Check them on the Deploy-state screen, then select Update target again.",
     );
     expect(writtenToLines(dialog)).toEqual([
-      "?~/.claude/skillsNot confirmed",
-      "?~/.agents/skillsNot confirmed",
+      "~/.claude/skillsNot confirmed",
+      "~/.agents/skillsNot confirmed",
     ]);
     expect(within(dialog).queryByText(/^Updated to/)).toBeNull();
     expect(
@@ -622,10 +692,13 @@ describe("Deploy-state — Update target on the global target", () => {
       await within(dialog).findByRole("button", { name: "Retry update" }),
     );
 
-    const notice = await within(dialog).findByRole("alert");
-    expect(
-      within(notice).getByText("Update outcome unknown"),
-    ).toBeInTheDocument();
+    const notice = await waitFor(() => {
+      const bar = within(dialog)
+        .getAllByRole("alert")
+        .find((each) => within(each).queryByText("Update outcome unknown"));
+      expect(bar).toBeDefined();
+      return bar as HTMLElement;
+    });
     expect(
       within(notice).getByText(
         "Nothing proved the update finished. Select Retry update to run it again.",
@@ -637,7 +710,7 @@ describe("Deploy-state — Update target on the global target", () => {
     expect(within(dialog).queryByText("Update incomplete")).toBeNull();
   });
 
-  it("names a folder's missing copy and offers Retry update", async () => {
+  it("names a folder's missing copy once, in Failed, and offers Retry update", async () => {
     const update = deferred();
     stubUpdate(update.promise, {
       before: GLOBAL_BEHIND,
@@ -670,11 +743,14 @@ describe("Deploy-state — Update target on the global target", () => {
 
     await within(dialog).findByRole("group", { name: "Written to" });
     expect(writtenToLines(dialog)).toEqual([
-      "✕~/.claude/skills1 skill missing" +
-        "Missingtdd" +
-        "Retry the update to run it again.",
-      "✓~/.agents/skillsAt v0.3.5",
+      "~/.claude/skills0 of 1 skill at v0.3.5",
+      "~/.agents/skills1 skill at v0.3.5",
     ]);
+    expect(
+      within(skillSection(dialog, "Failed")).getByText(
+        sentence("tdd in ~/.claude/skills"),
+      ),
+    ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: "Retry update" }),
     ).toBeInTheDocument();

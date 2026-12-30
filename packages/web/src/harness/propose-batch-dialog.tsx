@@ -1,6 +1,7 @@
 import type { BatchReport } from "@maestro/core";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList } from "../ui/grouped-list";
+import type { NoticeContent } from "../ui/notice";
 import { Report } from "../ui/report";
 import { BatchDeletionDescription } from "./batch-deletion-confirmation";
 import { BatchOutcomeCell } from "./batch-outcome-cell";
@@ -16,6 +17,7 @@ import {
 import {
   type BatchItem,
   confirmationGroups,
+  noGhCount,
   reportGroups,
   restartedReportGroups,
   runningGroups,
@@ -31,8 +33,10 @@ const RUNNING_SLOTS = [14, 32];
 const missingOf = (report: BatchReport) =>
   report.proposed.filter((each) => each.pullRequest.state === "missing").length;
 
-const noGhMissing = (end: ProposeRunEnd | null) =>
-  end?.kind === "ran" && end.report.gh === "absent" ? missingOf(end.report) : 0;
+const noGhBar = (report: BatchReport): NoticeContent | null => {
+  const count = noGhCount(report);
+  return count === 0 ? null : { level: "warning", ...noGhNotice(count) };
+};
 
 const endReport = (end: ProposeRunEnd, items: readonly BatchItem[]) => {
   if (end.kind === "restarted") {
@@ -46,6 +50,7 @@ const endReport = (end: ProposeRunEnd, items: readonly BatchItem[]) => {
         ),
         proposed.length > 0,
       ),
+      bar: null,
       groups: restartedReportGroups(end.report, items),
     };
   }
@@ -56,6 +61,7 @@ const endReport = (end: ProposeRunEnd, items: readonly BatchItem[]) => {
       proposeBatchHeading(opened, report.proposed.length, items.length),
       opened > 0,
     ),
+    bar: noGhBar(report),
     groups: reportGroups(report, items),
   };
 };
@@ -127,14 +133,7 @@ export function ProposeBatchDialog({
         )
       }
       {...run}
-      // Without gh, one warning above the footer gives every row's next step.
-      failure={
-        noGhMissing(report) > 0
-          ? { level: "warning", ...noGhNotice(noGhMissing(report)) }
-          : blocked
-            ? notInNextReleaseNotice(untreed)
-            : failure
-      }
+      failure={blocked ? notInNextReleaseNotice(untreed) : failure}
       fieldsChanged={false}
       band={
         confirming ? (
@@ -145,7 +144,12 @@ export function ProposeBatchDialog({
             live={null}
           />
         ) : ended !== null ? (
-          <Report lead={null} groups={ended.groups} />
+          <Report
+            bar={ended.bar}
+            lead={null}
+            stoppedHalfway={false}
+            groups={ended.groups}
+          />
         ) : failure === null ? (
           <GroupedList
             groups={runningGroups(items, outcomes).map((group) => ({

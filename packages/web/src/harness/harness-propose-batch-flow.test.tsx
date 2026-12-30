@@ -12,6 +12,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import {
   BATCH_RUN_ID,
   HARNESS_NOW,
@@ -23,6 +24,11 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import {
+  PULL_REQUEST_MISSING_REASON,
+  restartedMissingReason,
+  restartedReason,
+} from "./propose-batch-copy";
 import { pullRequest } from "./stage-row-fixture";
 
 installHarnessHooks();
@@ -513,13 +519,13 @@ describe("proposing several changes from the selection bar", () => {
       "https://github.com/acme/harness/compare/main...maestro/code-review?expand=1",
       "https://github.com/acme/harness/compare/main...maestro/release-notes?expand=1",
     ]);
-    // gh answered: each row keeps its own next step, and no lead states it.
-    expect(
-      within(missing).getAllByText(
-        "The proposal branch is on GitHub without a pull request. Create one on GitHub, or create it from its row on the Harness screen.",
-      ),
-    ).toHaveLength(2);
-    expect(within(dialog).queryByText(/not opened$/)).toBeNull();
+    for (const words of [
+      PULL_REQUEST_MISSING_REASON.message,
+      PULL_REQUEST_MISSING_REASON.detail ?? "",
+    ]) {
+      expect(within(missing).getAllByText(plainText(words))).toHaveLength(2);
+    }
+    expect(within(dialog).queryByRole("alert")).toBeNull();
     expect(
       within(dialog).getByRole("region", { name: "Proposed · 1" }),
     ).toBeInTheDocument();
@@ -583,7 +589,7 @@ describe("proposing several changes from the selection bar", () => {
       name: "Propose 3 changes",
     });
     await findSummary(dialog, "Pushed 3 of 3 changes");
-    expect(within(dialog).getByText("Pull requests not opened")).toBeVisible();
+    expect(within(dialog).getByText("Pull requests missing")).toBeVisible();
     expect(
       within(dialog).getByText(
         "Select Create pull request on GitHub on each row.",
@@ -773,11 +779,13 @@ describe("proposing several changes from the selection bar", () => {
     const failed = within(dialog).getByRole("region", {
       name: "Not proposed · 9",
     });
-    expect(within(failed).getAllByRole("listitem")).toHaveLength(9);
+    expect(within(failed).getAllByRole("listitem")).toHaveLength(1);
     expect(
-      within(failed).getByText(
-        "Maestro restarted before these changes were proposed. Select them again under Pending proposal.",
-      ),
+      within(failed).getByText(ELEVEN_NAMES.slice(2).join(", ")),
+    ).toBeVisible();
+    expect(within(failed).getByText(restartedReason(9).label)).toBeVisible();
+    expect(
+      within(failed).getByText(plainText(restartedReason(9).message)),
     ).toBeVisible();
     expect(within(failed).queryByText("Change not proposed")).toBeNull();
     const reads = calls.filter((call) => call === PROGRESS_READ).length;
@@ -854,11 +862,10 @@ describe("proposing several changes from the selection bar", () => {
     const missing = await within(dialog).findByRole("region", {
       name: "Pull request missing · 1",
     });
-    expect(
-      within(missing).getByText(
-        "The proposal branch is on GitHub without a pull request. On the Harness screen, select Create pull request in the menu.",
-      ),
-    ).toBeVisible();
+    const { message, detail } = restartedMissingReason(1);
+    for (const words of [message, detail ?? ""]) {
+      expect(within(missing).getByText(plainText(words))).toBeVisible();
+    }
     expect(dialog).toHaveAccessibleDescription(
       summaryOf("Pushed 1 of 11 changes"),
     );

@@ -20,26 +20,35 @@ type Story = StoryObj<typeof meta>;
 // Worst first: Failed, Attention, Already up to date, Deployed.
 export const Partial: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "failed",
         label: "Failed",
+        landed: false,
         rows: [
           {
             name: "research",
-            detail:
-              "The Maestro server didn't respond. Deploy to this target again.",
+            problem: {
+              tone: "failed",
+              label: "Deploy not confirmed",
+              message:
+                "The Maestro server didn't respond. Deploy to this target again.",
+            },
           },
         ],
       },
       {
         tone: "attention",
         label: "Attention",
+        landed: false,
         rows: [
           {
             name: "tdd",
-            notice: {
+            problem: {
+              tone: "attention",
               label: "Local edits",
               message:
                 "Deploy this skill again to replace the local edits with the latest release.",
@@ -51,15 +60,17 @@ export const Partial: Story = {
       {
         tone: "neutral",
         label: "Already up to date",
+        landed: false,
         rows: [{ name: "wayfinder" }],
       },
       {
         tone: "good",
         label: "Deployed",
+        landed: true,
         rows: [
-          { name: "grilling", detail: "v1.4.0" },
-          { name: "domain-modeling", detail: "v1.4.0" },
-          { name: "prototype", detail: "v1.4.0" },
+          { name: "grilling", version: "v1.4.0" },
+          { name: "domain-modeling", version: "v1.4.0" },
+          { name: "prototype", version: "v1.4.0" },
         ],
       },
     ],
@@ -81,35 +92,48 @@ const proposed = (name: string, change: string, number: number) => ({
 // in its pull request.
 export const Proposed: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "failed",
         label: "Not proposed",
+        landed: false,
         rows: [
           {
             name: "old-deploy",
             change: "Deletion",
-            detail:
-              "The push to GitHub failed. Select Propose change again to retry.",
+            problem: {
+              tone: "failed",
+              label: "Push failed",
+              message: "Select Propose change again to retry.",
+            },
           },
         ],
       },
       {
         tone: "attention",
         label: "Pull request missing",
+        landed: false,
         rows: [
           {
             name: "pr-body",
             change: "Addition",
-            detail:
-              "The proposal branch is on GitHub without a pull request. Close this dialog, then select Create pull request.",
+            problem: {
+              tone: "attention",
+              label: "Pull request missing",
+              message: "Close this dialog, then select Create pull request.",
+              detail:
+                "The proposal branch is on GitHub without a pull request.",
+            },
           },
         ],
       },
       {
         tone: "good",
         label: "Proposed",
+        landed: true,
         rows: [
           proposed("code-review", "Addition", 214),
           proposed("commit-message", "Addition", 215),
@@ -127,15 +151,18 @@ export const Proposed: Story = {
 // Nothing needed the reader: only the group that happened is drawn.
 export const Clean: Story = {
   args: {
+    bar: null,
     lead: null,
+    stoppedHalfway: false,
     groups: [
       {
         tone: "good",
         label: "Deployed",
+        landed: true,
         rows: [
-          { name: "grilling", detail: "v1.4.0" },
-          { name: "domain-modeling", detail: "v1.4.0" },
-          { name: "prototype", detail: "v1.4.0" },
+          { name: "grilling", version: "v1.4.0" },
+          { name: "domain-modeling", version: "v1.4.0" },
+          { name: "prototype", version: "v1.4.0" },
         ],
       },
     ],

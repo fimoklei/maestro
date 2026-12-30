@@ -1,36 +1,47 @@
 import type { PullRequestRef } from "@maestro/core";
 import { ArrowUpRight } from "lucide-react";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Button } from "./button";
 import { DialogGroupHeading } from "./dialog-group-heading";
-import { DialogRow } from "./dialog-row";
+import { DIALOG_LIST, DialogRow } from "./dialog-row";
 import { Icon } from "./icon";
-import type { NoticeCopy } from "./notice";
-import type { Copy } from "./phrase";
+import { MachineValue } from "./machine-value";
+import {
+  Notice,
+  type NoticeContent,
+  type Problem,
+  problemNotice,
+} from "./notice";
+import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { PullRequestLinkList } from "./pull-request-link";
 import type { StatusFamily } from "./status-family";
-import { StepRunList } from "./step-run-list";
 
-type ReportTone = Exclude<StatusFamily, "unknown">;
+type ProblemTone = Problem["tone"];
+type CalmTone = Exclude<StatusFamily, "unknown" | ProblemTone>;
 
-type ReportRow = {
-  name: string;
+type ReportItem = {
+  name: Copy;
+  machineName?: boolean;
   /** What the change does, as the Harness's Change column states it, such as `Addition`. */
   change?: string;
-  /** The pull request this row opened or updated. */
-  pullRequest?: PullRequestRef;
   /** A GitHub page this row's reader opens next, such as a compare page. */
   compare?: { label: string; url: string };
-  /** Why this row reads the way it does, in one or two short sentences. */
-  detail?: Copy | ReactElement;
-  /** A refusal or failure, stated as the same notice a single action shows. */
-  notice?: NoticeCopy;
-  /** How many primitives the row stands for, where one reason hit several. */
-  count?: number;
-  step?: string;
   /** This row's own way out, where the reader has one. */
   action?: ReportRowAction;
+};
+
+type ProblemRow = ReportItem & {
+  problem: Problem | "in-bar";
+  version?: never;
+  pullRequest?: never;
+};
+
+type CalmRow = ReportItem & {
+  problem?: never;
+  version?: string;
+  /** The pull request this row opened or updated. */
+  pullRequest?: PullRequestRef;
 };
 
 export type ReportRowAction = {
@@ -40,82 +51,159 @@ export type ReportRowAction = {
   status?: "busy" | "locked";
 };
 
-export type ReportGroup = {
-  tone: ReportTone;
+type GroupBase = {
   label: string;
   /** One sentence for the whole group, such as its next step, after its rows. */
   note?: string;
-  rows: readonly ReportRow[];
 };
+
+type ProblemGroup = GroupBase & {
+  tone: ProblemTone;
+  landed: false;
+  rows: readonly ProblemRow[];
+};
+
+type CalmGroup = GroupBase & {
+  tone: CalmTone;
+  landed: boolean;
+  rows: readonly CalmRow[];
+};
+
+export type ReportGroup = ProblemGroup | CalmGroup;
 
 // Worst first: the reader meets what needs them before what went well.
-const ORDER: ReportTone[] = ["failed", "attention", "neutral", "good"];
+const ORDER: ReportGroup["tone"][] = ["failed", "attention", "neutral", "good"];
 
-const UNDER: Record<ReportTone, boolean> = {
-  failed: true,
-  attention: true,
-  neutral: false,
-  good: false,
+type RowName = Pick<ReportItem, "name" | "machineName">;
+
+type DrawnRow = Omit<CalmRow, "name" | "machineName" | "problem"> & {
+  names: readonly RowName[];
+  problem: Problem | null;
 };
 
+type Form = {
+  bar: NoticeContent | null;
+  groups: readonly { group: ReportGroup; rows: readonly DrawnRow[] }[];
+};
+
+const isProblemGroup = (group: ReportGroup): group is ProblemGroup =>
+  group.tone === "failed" || group.tone === "attention";
+
+function reportForm(input: {
+  bar: NoticeContent | null;
+  groups: readonly ReportGroup[];
+  stoppedHalfway: boolean;
+}): Form {
+  const { bar, groups, stoppedHalfway } = input;
+  const cause = bar === null && !stoppedHalfway ? onlyCause(groups) : null;
+  return {
+    bar: cause === null ? bar : problemNotice(cause),
+    groups: groups.map((group) => ({
+      group,
+      rows: !isProblemGroup(group)
+        ? group.rows.map(({ name, machineName, ...row }) => ({
+            ...row,
+            names: [{ name, machineName }],
+            problem: null,
+          }))
+        : cause === null
+          ? mergedRows(group.rows)
+          : group.rows.map(({ name, machineName }) => ({
+              names: [{ name, machineName }],
+              problem: null,
+            })),
+    })),
+  };
+}
+
+function onlyCause(groups: readonly ReportGroup[]): Problem | null {
+  if (groups.some((group) => group.landed && group.rows.length > 0)) {
+    return null;
+  }
+  const tried = groups.filter(isProblemGroup).flatMap((group) => group.rows);
+  const cause = tried[0]?.problem;
+  return cause !== undefined &&
+    cause !== "in-bar" &&
+    tried.every((row) => !hasOwnWayOut(row) && sameProblem(row.problem, cause))
+    ? cause
+    : null;
+}
+
+const hasOwnWayOut = (row: ProblemRow): boolean =>
+  row.action !== undefined || row.compare !== undefined;
+
+const wordsOf = ({ tone, label, message, detail, wholeRun }: Problem) =>
+  JSON.stringify([
+    tone,
+    label,
+    plainText(message),
+    detail === undefined ? null : plainText(detail),
+    wholeRun ?? null,
+  ]);
+
+const sameProblem = (one: ProblemRow["problem"], other: Problem): boolean =>
+  one !== "in-bar" && wordsOf(one) === wordsOf(other);
+
+function mergedRows(rows: readonly ProblemRow[]): DrawnRow[] {
+  const merged = new Map<string, DrawnRow>();
+  rows.forEach((row, index) => {
+    const { name, machineName, ...parts } = row;
+    const named = { name, machineName };
+    const problem = row.problem === "in-bar" ? null : row.problem;
+    const key =
+      problem === null || hasOwnWayOut(row) ? String(index) : wordsOf(problem);
+    const same = merged.get(key);
+    merged.set(
+      key,
+      same === undefined
+        ? { ...parts, names: [named], problem }
+        : { names: [...same.names, named], problem },
+    );
+  });
+  return [...merged.values()];
+}
+
 export function Report({
+  bar,
   lead,
   groups,
+  stoppedHalfway,
 }: {
+  bar: NoticeContent | null;
   lead: ReactNode;
   groups: readonly ReportGroup[];
+  stoppedHalfway: boolean;
 }) {
+  const form = reportForm({ bar, groups, stoppedHalfway });
   const drawn = ORDER.flatMap((tone) =>
-    groups.filter((group) => group.tone === tone && group.rows.length > 0),
+    form.groups.filter(
+      ({ group, rows }) => group.tone === tone && rows.length > 0,
+    ),
   );
 
   return (
     <div className="flex min-w-0 flex-col">
-      {lead === null ? null : (
-        <div className="flex min-w-0 flex-col gap-cell px-dialog pt-cell">
-          {lead}
+      {form.bar === null ? null : (
+        <div className="min-w-0 px-dialog pt-cell">
+          <Notice trigger="user-action" notice={form.bar} />
         </div>
       )}
-      {drawn.map((group) => (
-        <Group key={group.label} group={group} />
+      {lead}
+      {drawn.map(({ group, rows }) => (
+        <Group key={group.label} group={group} rows={rows} />
       ))}
     </div>
   );
 }
 
-function Group({ group }: { group: ReportGroup }) {
-  const count = group.rows.reduce((total, row) => total + (row.count ?? 1), 0);
-  const under = UNDER[group.tone];
-  const renderRow = (row: ReportRow) => (
-    <DialogRow
-      key={row.name}
-      lead={null}
-      name={row.name}
-      trailing={
-        <>
-          {under || row.detail === undefined ? null : (
-            <span className="text-gray-11 text-meta">
-              <Detail detail={row.detail} />
-            </span>
-          )}
-          <Change change={row.change} />
-          <CompareLink compare={row.compare} />
-          {row.pullRequest === undefined ? null : (
-            <span className="flex w-16 flex-none justify-end text-row">
-              <PullRequestLinkList
-                requests={[row.pullRequest]}
-                focusable={true}
-              />
-            </span>
-          )}
-          <RowAction action={row.action} />
-        </>
-      }
-      under={under ? <Reason row={row} /> : null}
-      consent={[]}
-      tone="neutral"
-    />
-  );
+function Group({
+  group,
+  rows,
+}: {
+  group: ReportGroup;
+  rows: readonly DrawnRow[];
+}) {
+  const count = group.rows.length;
   return (
     <section
       aria-label={`${group.label} · ${count}`}
@@ -129,7 +217,38 @@ function Group({ group }: { group: ReportGroup }) {
         note={null}
         fold={null}
       />
-      <StepRunList rows={group.rows} tone="neutral" renderRow={renderRow} />
+      <ul className={DIALOG_LIST}>
+        {rows.map((row) => (
+          <DialogRow
+            key={row.names.map(({ name }) => plainText(name)).join()}
+            lead={null}
+            name={<Names of={row.names} />}
+            trailing={
+              <>
+                {row.version === undefined ? null : (
+                  <span className="text-gray-11 text-meta">{row.version}</span>
+                )}
+                <Change change={row.change} />
+                <CompareLink compare={row.compare} />
+                {row.pullRequest === undefined ? null : (
+                  <span className="flex w-16 flex-none justify-end text-row">
+                    <PullRequestLinkList
+                      requests={[row.pullRequest]}
+                      focusable={true}
+                    />
+                  </span>
+                )}
+                <RowAction action={row.action} />
+              </>
+            }
+            problem={row.problem}
+            problemId={undefined}
+            under={null}
+            consent={[]}
+            tone="neutral"
+          />
+        ))}
+      </ul>
       {group.note === undefined ? null : (
         <p className="m-0 px-dialog py-inline font-ui text-gray-11 text-meta">
           {group.note}
@@ -139,30 +258,17 @@ function Group({ group }: { group: ReportGroup }) {
   );
 }
 
-function Reason({ row }: { row: ReportRow }) {
-  if (row.detail === undefined && row.notice === undefined) return null;
-  return (
-    <span className="flex min-w-0 flex-col gap-tight font-normal font-ui text-gray-11 text-meta wrap-anywhere">
-      {row.detail === undefined ? null : <Detail detail={row.detail} />}
-      {row.notice === undefined ? null : (
-        <>
-          <span className="font-medium text-gray-12">{row.notice.label}</span>
-          <span>
-            <PhraseText copy={row.notice.message} />
-          </span>
-          {row.notice.detail === undefined ? null : (
-            <span>
-              <PhraseText copy={row.notice.detail} />
-            </span>
-          )}
-        </>
+function Names({ of }: { of: readonly RowName[] }) {
+  return of.map(({ name, machineName }, index) => (
+    <Fragment key={plainText(name)}>
+      {index === 0 ? null : ", "}
+      {machineName ? (
+        <MachineValue>{plainText(name)}</MachineValue>
+      ) : (
+        <PhraseText copy={name} />
       )}
-    </span>
-  );
-}
-
-function Detail({ detail }: { detail: Copy | ReactElement }) {
-  return isValidElement(detail) ? detail : <PhraseText copy={detail} />;
+    </Fragment>
+  ));
 }
 
 function Change({ change }: { change?: string }) {
@@ -175,7 +281,7 @@ function Change({ change }: { change?: string }) {
 
 // The GitHub page a row's reader opens next, in a new tab. Slate, as the
 // pull-request links are: blue 11 on a hovered row falls under 4.5:1.
-function CompareLink({ compare }: { compare?: ReportRow["compare"] }) {
+function CompareLink({ compare }: { compare?: ReportItem["compare"] }) {
   return compare === undefined ? null : (
     <a
       href={compare.url}

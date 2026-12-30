@@ -1,13 +1,14 @@
 import type { ReportSkill } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
+import { plainText } from "../ui/phrase";
+import type { WrittenToRow } from "../ui/written-to";
 import {
   type FolderReport,
-  folderLines,
+  folderRows,
   heldLine,
+  unconfirmedLine,
   updatedToLine,
-  WRITTEN_TO,
-  type WrittenToLine,
   writtenToLine,
 } from "./written-to-copy";
 
@@ -24,7 +25,11 @@ const folder = (
 
 const written = (name: string): ReportSkill => ({ name, state: "written" });
 const missing = (name: string): ReportSkill => ({ name, state: "missing" });
-
+const refused = (name: string): ReportSkill => ({
+  name,
+  state: "refused",
+  reason: "local-diverged-from-tag",
+});
 const notConfirmed = (name: string): ReportSkill => ({
   name,
   state: "not-confirmed",
@@ -35,153 +40,110 @@ const notUpdated = (name: string, stillAt: string | null): ReportSkill => ({
   stillAt,
 });
 
-const shown = ({ fact, details, step }: WrittenToLine) => [
-  fact,
-  ...details.map(({ label, value }) => `${label}: ${value}`),
-  ...(step === null ? [] : [step]),
-];
+const deployed = (
+  skills: ReportSkill[],
+  { retry = false, stated = [] as string[] } = {},
+) => writtenToLine(folder(skills), { retry, statedElsewhere: new Set(stated) });
 
-const SKIPPED = folder([], { detected: false, tool: "codex" });
+const updated = (skills: ReportSkill[]) =>
+  updatedToLine(folder(skills), "v2.0.0");
+
+const skipped = folderRows([folder([], { detected: false })], () =>
+  heldLine(2),
+);
+
+const LONG_NAME =
+  "generate-integration-tests-for-the-payments-service-webhook-flow";
+
+const problemOf = ({ problem }: Pick<WrittenToRow, "problem">) => {
+  if (problem === null) throw new Error("The folder names no skill");
+  return problem;
+};
 
 const CATALOGUE: readonly CopyExample[] = [
-  ["Written to", WRITTEN_TO],
   [
     "Deploy · all skills deployed",
-    shown(
-      writtenToLine(folder([written("code-review"), written("tdd")]), true),
-    ),
+    deployed([written("code-review"), written("tdd")]).fact,
   ],
+  ["Deploy · one skill deployed", deployed([written("tdd")]).fact],
   [
-    "Deploy · one skill deployed",
-    shown(writtenToLine(folder([written("tdd")]), true)),
+    "Deploy · one not deployed",
+    deployed([written("tdd"), missing("review")]).fact,
   ],
-  [
-    "Deploy · one refused",
-    shown(
-      writtenToLine(
-        folder([
-          written("commit-message"),
-          {
-            name: "code-review",
-            state: "refused",
-            reason: "local-diverged-from-tag",
-          },
-        ]),
-        false,
-      ),
-    ),
-  ],
+  ["Deploy · none deployed", deployed([missing("tdd")]).fact],
+  ["Deploy · nothing confirmed", deployed([notConfirmed("tdd")]).fact],
   [
     "Deploy · one missing · retry offered",
-    shown(
-      writtenToLine(
-        folder([written("code-review"), missing("commit-message")]),
-        true,
-      ),
-    ),
+    problemOf(deployed([missing("commit-message")], { retry: true })),
   ],
   [
-    "Deploy · all missing · retry offered",
-    shown(writtenToLine(folder([missing("tdd"), missing("review")]), true)),
+    "Deploy · two missing · retry offered",
+    problemOf(deployed([missing("tdd"), missing(LONG_NAME)], { retry: true })),
   ],
   [
-    "Deploy · one of one missing",
-    shown(writtenToLine(folder([missing("tdd")]), false)),
+    "Deploy · one missing · no retry",
+    problemOf(deployed([missing("commit-message")])),
   ],
   [
     "Deploy · not updated, with and without a release",
-    shown(
-      writtenToLine(
-        folder([
-          written("tdd"),
-          notUpdated("code-review", "v1.1.0"),
-          notUpdated("commit-message", null),
-        ]),
-        false,
-      ),
+    problemOf(
+      deployed([
+        notUpdated("code-review", "v1.1.0"),
+        notUpdated("commit-message", null),
+      ]),
     ),
   ],
   [
-    "Deploy · not removed",
-    shown(
-      writtenToLine(
-        folder([written("tdd"), { name: "review", state: "not-removed" }]),
-        false,
-      ),
-    ),
+    "Deploy · one not removed",
+    problemOf(deployed([{ name: "review", state: "not-removed" }])),
   ],
   [
-    "Deploy · nothing confirmed",
-    shown(writtenToLine(folder([notConfirmed("tdd")]), true)),
+    "Deploy · two not removed",
+    problemOf(
+      deployed([
+        { name: "review", state: "not-removed" },
+        { name: "tdd", state: "not-removed" },
+      ]),
+    ),
   ],
   [
     "Deploy · one not confirmed",
-    shown(
-      writtenToLine(folder([written("tdd"), notConfirmed("review")]), false),
+    problemOf(deployed([written("tdd"), notConfirmed("review")])),
+  ],
+  [
+    "Deploy · two not confirmed",
+    problemOf(deployed([notConfirmed("tdd"), notConfirmed("review")])),
+  ],
+  [
+    "Deploy · mixed outcomes · retry offered",
+    problemOf(
+      deployed(
+        [
+          missing("tdd"),
+          notUpdated("code-review", "v1.1.0"),
+          notConfirmed("review"),
+        ],
+        { retry: true },
+      ),
     ),
   ],
-  ["Deploy · tool not detected", shown(writtenToLine(SKIPPED, true))],
   [
     "Update · all at the release",
-    shown(
-      updatedToLine(folder([written("code-review"), written("tdd")]), {
-        release: "v2.0.0",
-        retry: false,
-      }),
-    ),
+    updated([written("code-review"), written("tdd")]).fact,
   ],
   [
-    "Update · one not updated · retry offered",
-    shown(
-      updatedToLine(
-        folder([written("tdd"), notUpdated("code-review", "v1.1.0")]),
-        {
-          release: "v2.0.0",
-          retry: true,
-        },
-      ),
-    ),
+    "Update · one not at the release",
+    updated([written("tdd"), notUpdated("code-review", "v1.1.0")]).fact,
   ],
+  ["Update · one of one not at the release", updated([missing("tdd")]).fact],
   [
-    "Update · two not updated",
-    shown(
-      updatedToLine(
-        folder([notUpdated("code-review", null), notUpdated("tdd", "v1.0.0")]),
-        { release: "v2.0.0", retry: false },
-      ),
-    ),
+    "Update · every skill removed",
+    updated([{ name: "tdd", state: "removed" }]).fact,
   ],
-  [
-    "Update · one missing · retry offered",
-    shown(
-      updatedToLine(
-        folder([written("code-review"), missing("commit-message")]),
-        {
-          release: "v2.0.0",
-          retry: true,
-        },
-      ),
-    ),
-  ],
-  [
-    "Update · mixed outcomes",
-    shown(
-      updatedToLine(
-        folder([
-          written("tdd"),
-          missing("review"),
-          notUpdated("code-review", "v1.1.0"),
-        ]),
-        { release: "v2.0.0", retry: false },
-      ),
-    ),
-  ],
-  [
-    "Update · tool not detected",
-    shown(updatedToLine(SKIPPED, { release: "v2.0.0", retry: true })),
-  ],
-  ["Held deploy · several skills", shown(heldLine(2))],
-  ["Held deploy · one skill", shown(heldLine(1))],
+  ["Update · outcome unknown", unconfirmedLine.fact],
+  ["Tool not detected", skipped.map((row) => row.fact)],
+  ["Held deploy · several skills", heldLine(2).fact],
+  ["Held deploy · one skill", heldLine(1).fact],
 ];
 
 describe("Written to copy", () => {
@@ -190,183 +152,64 @@ describe("Written to copy", () => {
   });
 });
 
-const level = ({ tone, details, step }: WrittenToLine) => ({
-  tone,
-  details: details.length,
-  retry: step !== null,
-});
-
-describe("Written to line", () => {
-  it("reads a clean folder as good, with no fold", () => {
-    expect(
-      level(
-        writtenToLine(folder([written("code-review"), written("tdd")]), true),
-      ),
-    ).toEqual({ tone: "good", details: 0, retry: false });
-  });
-
+describe("Written to line of a deploy", () => {
   it("counts a skill already at the release before the run as deployed", () => {
     expect(
-      writtenToLine(
-        folder([
-          written("tdd"),
-          { name: "code-review", state: "already-at-release" },
-        ]),
-        true,
-      ),
-    ).toEqual(
-      writtenToLine(folder([written("code-review"), written("tdd")]), true),
+      deployed([
+        written("tdd"),
+        { name: "code-review", state: "already-at-release" },
+      ]),
+    ).toEqual(deployed([written("code-review"), written("tdd")]));
+  });
+
+  it("counts a refused skill as not deployed and leaves its name to its row", () => {
+    const line = deployed([written("commit-message"), refused("code-review")]);
+
+    expect(line.problem).toBeNull();
+    expect(line.fact).toBe(
+      deployed([written("commit-message"), missing("code-review")]).fact,
     );
   });
 
-  it("reads a refused skill as failed, one detail, no retry", () => {
-    expect(
-      level(
-        writtenToLine(
-          folder([
-            written("commit-message"),
-            {
-              name: "code-review",
-              state: "refused",
-              reason: "local-diverged-from-tag",
-            },
-          ]),
-          false,
-        ),
-      ),
-    ).toEqual({ tone: "failed", details: 1, retry: false });
+  it("names only the skill no other part of the Report states", () => {
+    const { detail } = problemOf(
+      deployed([missing("tdd"), missing("review")], { stated: ["tdd"] }),
+    );
+
+    expect(plainText(detail ?? "")).toContain("review");
+    expect(plainText(detail ?? "")).not.toContain("tdd");
   });
 
-  it("offers the retry step for missing skills only when a retry is offered", () => {
-    const deviating = folder([written("code-review"), missing("tdd")]);
-    expect(level(writtenToLine(deviating, true))).toEqual({
-      tone: "failed",
-      details: 1,
-      retry: true,
-    });
-    expect(writtenToLine(deviating, false).step).toBeNull();
-  });
+  it("states a problem as failed unless its skills only could not be read back", () => {
+    const tone = (...skills: ReportSkill[]) => problemOf(deployed(skills)).tone;
 
-  it("asks to retry several deviating skills with the same step", () => {
-    expect(
-      writtenToLine(folder([missing("code-review"), missing("tdd")]), true)
-        .step,
-    ).toBe(writtenToLine(folder([missing("tdd")]), true).step);
-  });
-
-  it("reads not updated skills as failed, one detail each", () => {
-    expect(
-      level(
-        writtenToLine(
-          folder([
-            written("tdd"),
-            notUpdated("code-review", "v1.1.0"),
-            notUpdated("commit-message", null),
-          ]),
-          false,
-        ),
-      ),
-    ).toEqual({ tone: "failed", details: 2, retry: false });
-  });
-
-  it("reads a folder nothing could confirm as unknown, with no fold", () => {
-    expect(level(writtenToLine(folder([notConfirmed("tdd")]), true))).toEqual({
-      tone: "unknown",
-      details: 0,
-      retry: false,
-    });
-  });
-
-  it("reads a skill it could not confirm beside written ones as unknown", () => {
-    expect(
-      level(
-        writtenToLine(folder([written("tdd"), notConfirmed("review")]), false),
-      ),
-    ).toEqual({ tone: "unknown", details: 1, retry: false });
-  });
-
-  it("reads a folder the deploy skipped as neutral, with no fold", () => {
-    expect(level(writtenToLine(SKIPPED, true))).toEqual({
-      tone: "neutral",
-      details: 0,
-      retry: false,
-    });
+    expect(tone(notConfirmed("tdd"))).toBe("attention");
+    expect(tone(notConfirmed("tdd"), missing("review"))).toBe("failed");
   });
 });
 
 describe("Written to line after Update target", () => {
-  const update = (retry: boolean) => ({ release: "v2.0.0", retry });
-
-  it("reads a clean folder as good, with no fold", () => {
+  it("names no skill, since the Report's groups do", () => {
     expect(
-      level(
-        updatedToLine(
-          folder([written("code-review"), written("tdd")]),
-          update(false),
-        ),
-      ),
-    ).toEqual({ tone: "good", details: 0, retry: false });
+      updated([missing("tdd"), notUpdated("review", null)]).problem,
+    ).toBeNull();
   });
 
-  it("reads skills not updated as failed, retry only when offered", () => {
+  it("leaves a skill the release drops out of the count", () => {
     expect(
-      level(
-        updatedToLine(
-          folder([written("tdd"), notUpdated("code-review", "v1.1.0")]),
-          update(true),
-        ),
-      ),
-    ).toEqual({ tone: "failed", details: 1, retry: true });
-    expect(
-      level(
-        updatedToLine(
-          folder([
-            notUpdated("code-review", null),
-            notUpdated("tdd", "v1.0.0"),
-          ]),
-          update(false),
-        ),
-      ),
-    ).toEqual({ tone: "failed", details: 2, retry: false });
-  });
-
-  it("uses Deploy's fact and detail for a missing skill", () => {
-    const deviating = folder([
-      written("code-review"),
-      missing("commit-message"),
-    ]);
-    const updated = updatedToLine(deviating, update(true));
-    const deployed = writtenToLine(deviating, true);
-    expect(updated.fact).toBe(deployed.fact);
-    expect(updated.details).toEqual(deployed.details);
-    expect(updated.step).not.toBeNull();
-  });
-
-  it("reads a folder nothing could confirm as Deploy does", () => {
-    expect(
-      updatedToLine(folder([notConfirmed("tdd")]), update(true)).fact,
-    ).toBe(writtenToLine(folder([notConfirmed("tdd")]), true).fact);
-  });
-
-  it("reads a folder the update skipped as Deploy does", () => {
-    expect(updatedToLine(SKIPPED, update(true))).toEqual(
-      writtenToLine(SKIPPED, true),
-    );
+      updated([
+        written("tdd"),
+        { name: "review", state: "removed" },
+        { name: "docs", state: "not-removed" },
+      ]),
+    ).toEqual(updated([written("tdd")]));
   });
 });
 
-describe("Written to line of a held deploy", () => {
-  it("reads the held folder as neutral, with no fold", () => {
-    expect(level(heldLine(2))).toEqual({
-      tone: "neutral",
-      details: 0,
-      retry: false,
-    });
-  });
-
+describe("Written to rows", () => {
   it("leaves out a former Claude Code folder, which no write reaches", () => {
     expect(
-      folderLines(
+      folderRows(
         [
           { path: "~/.claude-work/skills", tool: "claude", detected: true },
           {
@@ -377,23 +220,17 @@ describe("Written to line of a held deploy", () => {
           },
         ],
         () => heldLine(2),
-      ).map((line) => line.name),
+      ).map((row) => row.path),
     ).toEqual(["~/.claude-work/skills"]);
   });
 
-  it("shows the undetected tool of a folder Global does not write, muted", () => {
-    expect(
-      folderLines(
-        [{ path: "~/.agents/skills", tool: "codex", detected: false }],
-        () => heldLine(2),
-      ),
-    ).toEqual([
-      {
-        key: "~/.agents/skills",
-        name: "~/.agents/skills",
+  it("shows the folder of an undetected tool muted, with no problem", () => {
+    expect(skipped).toEqual([
+      expect.objectContaining({
+        path: "~/.agents/skills",
         muted: true,
-        ...writtenToLine(SKIPPED, true),
-      },
+        problem: null,
+      }),
     ]);
   });
 });

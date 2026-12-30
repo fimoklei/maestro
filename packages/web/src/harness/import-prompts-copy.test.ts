@@ -10,11 +10,12 @@ import {
   importPromptsReportHeading,
   NO_PROMPT_QUALIFIES,
   NOTHING_CHECKED,
-  PROMPT_FILE_REFUSALS,
   PROMPT_FILES_HINT,
   PROMPT_FILES_LABEL,
   PROMPT_SOURCE_LABEL,
   PROMPT_SOURCES,
+  type PromptFileRefusal,
+  promptFileProblem,
   REPLACE_HELD_PROMPT,
   REPLACE_OR_RENAME,
 } from "./import-prompts-copy";
@@ -25,6 +26,22 @@ const BATCH_ERRORS = codes<ImportPromptsError>({
   "destination-unsafe": true,
   "destination-unreadable": true,
   "import-in-progress": true,
+});
+
+const REFUSALS = codes<PromptFileRefusal>({
+  "not-text": true,
+  "empty-name": true,
+  "invalid-name": true,
+  "same-name": true,
+  "empty-description": true,
+  "multiline-description": true,
+  "long-description": true,
+  "empty-text": true,
+  "long-text": true,
+  "prompt-taken": true,
+  "destination-unsafe": true,
+  "destination-unreadable": true,
+  "write-failed": true,
 });
 
 const CATALOGUE: readonly CopyExample[] = [
@@ -44,10 +61,10 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Confirm blocked · name taken", REPLACE_OR_RENAME],
   ["Replace the held prompt", REPLACE_HELD_PROMPT],
   ["Held prompt name", HELD_PROMPT_NAME],
-  ...Object.entries(PROMPT_FILE_REFUSALS).map(
-    ([refusal, text]): CopyExample => [
+  ...REFUSALS.map(
+    (refusal): CopyExample => [
       `Prompt file refused · ${refusal}`,
-      text,
+      promptFileProblem(refusal),
     ],
   ),
   ["Report heading · one prompt", importPromptsReportHeading(1, 1)],

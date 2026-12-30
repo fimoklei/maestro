@@ -6,7 +6,7 @@ import { motionMark } from "./motion";
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: "primary" | "success" | "ghost" | "quiet" | "dashed" | "danger";
   /** `sm` is a control inside a row, the rest are the 32px control height. */
-  size?: "sm" | "md" | "lg" | "icon";
+  size?: "sm" | "md" | "multiline" | "lg" | "icon";
   /** A write is running: children are its busy label; focus is never lost. */
   busy?: boolean;
   /** Unavailable: stays focusable, runs nothing, and reads as disabled. */
@@ -57,6 +57,7 @@ const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
   sm: "h-6 px-inline",
   md: "h-control px-cell",
+  multiline: "min-h-control px-cell py-tight text-left whitespace-normal",
   lg: "h-control px-cell",
   icon: "h-8 w-8 justify-center p-0",
 };
@@ -84,7 +85,9 @@ export function Button({
         // cn concatenates, so two whitespace utilities would leave the base one
         // winning by stylesheet order. A caller that names its own wrapping
         // (Notice's action, whose label is a sentence) takes precedence.
-        /\bwhitespace-/.test(className ?? "") ? "" : "whitespace-nowrap",
+        size === "multiline" || /\bwhitespace-/.test(className ?? "")
+          ? ""
+          : "whitespace-nowrap",
         HOVER_TRANSITION,
         // No outline utility: the ring is one shared :focus-visible rule.
         "disabled:cursor-not-allowed disabled:border-edge disabled:bg-gray-3 disabled:text-gray-11",

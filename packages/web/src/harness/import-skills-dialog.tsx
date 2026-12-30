@@ -30,7 +30,7 @@ import {
   IMPORT_SKILLS_PLACEHOLDER,
   NO_SKILL_FOLDERS,
   READING_FOLDER,
-  skillFolderRefusal,
+  skillFolderProblem,
 } from "./import-skills-copy";
 import type { ImportChecklist } from "./use-import-checklist";
 
@@ -163,7 +163,7 @@ export function ImportSkillsDialog({
             <GroupedList
               groups={importChecklistRows(
                 checklist,
-                skillFolderRefusal,
+                skillFolderProblem,
                 isRunning,
               )}
               checklist={{
@@ -177,19 +177,22 @@ export function ImportSkillsDialog({
           )
         ) : (
           <Report
+            bar={null}
             lead={null}
+            stoppedHalfway={false}
             groups={[
               ...(report?.unsavedCategories ?? []),
               {
                 tone: "failed",
                 label: NOT_IMPORTED,
+                landed: false,
                 rows: outcomes.flatMap((row) =>
                   row.refusal === null
                     ? []
                     : [
                         {
                           name: shownName(row),
-                          detail: skillFolderRefusal(row.refusal),
+                          problem: skillFolderProblem(row.refusal),
                         },
                       ],
                 ),
@@ -197,6 +200,7 @@ export function ImportSkillsDialog({
               {
                 tone: "good",
                 label: IMPORTED,
+                landed: true,
                 rows: landed.map(({ name, replaces }) => ({
                   name,
                   change: CHANGE_WORD[replaces ? "edit" : "addition"],

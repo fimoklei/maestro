@@ -1,5 +1,9 @@
 import type { SkillFolderScan } from "@maestro/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  CATEGORY_NOT_SET,
+  categoryNotSetAfterImport,
+} from "../categories/categories-copy";
 import type { ImportRow } from "./import-checklist-groups";
 import { ImportSkillsDialog, skillFolderRow } from "./import-skills-dialog";
 import type { ImportChecklist } from "./use-import-checklist";
@@ -56,6 +60,7 @@ const IDLE_ADD = {
 const listed = (
   rows: readonly ImportRow<Refusal>[] | null,
   checked: readonly string[],
+  categoryRefused: readonly string[],
 ): ImportChecklist<Refusal> => ({
   rows,
   checked: new Set(checked),
@@ -72,7 +77,7 @@ const listed = (
           value: row.fileCategory,
           suggested: null,
           open: false,
-          addFailed: false,
+          addFailed: categoryRefused.includes(row.key),
           add: IDLE_ADD,
           toggleMenu: () => {},
           pick: () => {},
@@ -94,7 +99,11 @@ const meta = {
     onSourceCommit: () => {},
     chooser: { available: true, busy: false, notice: null, browse: () => {} },
     load: { kind: "ready", scan: SCAN },
-    checklist: listed(SCAN.folders.map(skillFolderRow), ["code-review", "tdd"]),
+    checklist: listed(
+      SCAN.folders.map(skillFolderRow),
+      ["code-review", "tdd"],
+      [],
+    ),
     isRunning: false,
     report: null,
     failure: null,
@@ -109,19 +118,29 @@ type Story = StoryObj<typeof meta>;
 
 export const Listed: Story = {};
 
+export const CategoryRefused: Story = {
+  args: {
+    checklist: listed(
+      SCAN.folders.map(skillFolderRow),
+      ["code-review", "review", "tdd"],
+      ["review", "tdd"],
+    ),
+  },
+};
+
 export const NoFolderChosen: Story = {
   args: {
     source: null,
     sourceText: "",
     load: { kind: "idle" },
-    checklist: listed(null, []),
+    checklist: listed(null, [], []),
   },
 };
 
 export const Reading: Story = {
   args: {
     load: { kind: "loading" },
-    checklist: listed(null, []),
+    checklist: listed(null, [], []),
   },
 };
 
@@ -146,6 +165,49 @@ export const Report: Story = {
         },
         { entry: "lint", name: "lint", refusal: "name-taken", replaces: false },
       ],
+      unsavedCategories: [],
+    },
+  },
+};
+
+const UNSAVED = ["code-review", "review"];
+
+export const ReportedCategoriesNotSet: Story = {
+  args: {
+    report: {
+      outcomes: UNSAVED.map((name) => ({
+        entry: name,
+        name,
+        refusal: null,
+        replaces: false,
+      })),
+      unsavedCategories: [
+        {
+          tone: "failed",
+          label: CATEGORY_NOT_SET,
+          landed: false,
+          rows: UNSAVED.map((name) => ({
+            name,
+            problem: {
+              tone: "failed" as const,
+              ...categoryNotSetAfterImport("skill", UNSAVED.length),
+            },
+          })),
+        },
+      ],
+    },
+  },
+};
+
+export const OneCauseStoppedEverySkill: Story = {
+  args: {
+    report: {
+      outcomes: ["code-review", "tdd"].map((name) => ({
+        entry: name,
+        name,
+        refusal: "copy-failed",
+        replaces: false,
+      })),
       unsavedCategories: [],
     },
   },

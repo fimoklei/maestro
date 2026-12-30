@@ -1,10 +1,11 @@
 import { describe, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
-import { CANCEL, CLOSE } from "./dialog-copy";
+import { CANCEL, CLOSE, WRITTEN_TO } from "./dialog-copy";
 
 const CATALOGUE: readonly CopyExample[] = [
   ["Leave control · before the action", CANCEL],
   ["Leave control · after the action", CLOSE],
+  ["Written to", WRITTEN_TO],
 ];
 
 describe("Dialog copy", () => {

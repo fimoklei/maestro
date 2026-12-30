@@ -220,12 +220,20 @@ const CATALOGUE: readonly CopyExample[] = [
     ],
   ),
   [
-    "Category not set after import · skill imported",
-    categoryNotSetAfterImport("skill", "code-review", "add"),
+    "Category not set after import · one skill",
+    categoryNotSetAfterImport("skill", 1),
   ],
   [
-    "Category not set after import · prompt updated",
-    categoryNotSetAfterImport("prompt", "review-pr", "update"),
+    "Category not set after import · several skills",
+    categoryNotSetAfterImport("skill", 2),
+  ],
+  [
+    "Category not set after import · one prompt",
+    categoryNotSetAfterImport("prompt", 1),
+  ],
+  [
+    "Category not set after import · several prompts",
+    categoryNotSetAfterImport("prompt", 2),
   ],
   ["Rename category", RENAME_CATEGORY],
   ["Delete category", DELETE_CATEGORY],
@@ -293,9 +301,6 @@ describe("Categories copy", () => {
       expect(categoryNotSet(code, items).level).toBe("error");
     }
     expect(CATEGORY_NOT_SET_AFTER_EDIT.level).toBe("error");
-    expect(categoryNotSetAfterImport("skill", "code-review", "add").level).toBe(
-      "error",
-    );
     for (const code of ["category-not-found", "other"] as const) {
       expect(notRenamed(code).level).toBe("error");
       expect(notDeleted(code).level).toBe("error");

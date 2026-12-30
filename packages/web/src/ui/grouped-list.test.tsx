@@ -1,7 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { GroupedList, type GroupedListGroup } from "./grouped-list";
+import type { Problem } from "./notice";
+
+const COPIES_DIFFER = {
+  tone: "failed" as const,
+  label: "Copies differ",
+  message: "Make the copies the same.",
+};
 
 const GROUPS: GroupedListGroup[] = [
   {
@@ -20,7 +28,7 @@ const GROUPS: GroupedListGroup[] = [
   {
     tone: "failed",
     legend: "Can't be imported · 1",
-    rows: [{ key: "brief", name: "brief", sentence: "Copies differ." }],
+    rows: [{ key: "brief", name: "brief", problem: COPIES_DIFFER }],
   },
 ];
 
@@ -67,7 +75,9 @@ describe("GroupedList as a checklist", () => {
     expect(box).not.toBeDisabled();
     expect(box).toHaveAttribute("aria-disabled", "true");
     expect(box).not.toBeChecked();
-    expect(box).toHaveAccessibleDescription("Copies differ.");
+    expect(box).toHaveAccessibleDescription(
+      "Copies differ Make the copies the same.",
+    );
 
     box.focus();
     expect(box).toHaveFocus();
@@ -75,6 +85,85 @@ describe("GroupedList as a checklist", () => {
     await userEvent.keyboard(" ");
     expect(box).not.toBeChecked();
     expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("states a refused row's problem under its name and describes the box with it", async () => {
+    const { onToggle } = checklist({
+      groups: [
+        {
+          tone: "failed",
+          legend: "Can't be imported · 1",
+          rows: [
+            {
+              key: "brief",
+              name: "brief",
+              problem: {
+                tone: "failed",
+                label: "Copies differ",
+                message: "Make the copies the same.",
+                detail: "Claude Code and Codex contain different versions.",
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^brief✕Copies differMake the copies the same\.Claude Code and Codex contain different versions\.$/,
+    );
+    const box = screen.getByRole("checkbox", { name: "brief" });
+    expect(box).toHaveAccessibleDescription(
+      "Copies differ Make the copies the same. Claude Code and Codex contain different versions.",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    box.focus();
+    expect(box).toHaveFocus();
+    await userEvent.click(box);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("states a refused category under a row that can still run, after its cost", async () => {
+    const { onToggle } = checklist({
+      groups: [
+        {
+          tone: "attention",
+          legend: "Already in the Harness · 1",
+          rows: [
+            {
+              key: "review",
+              name: "review",
+              sentence: "Replaces the one in the Harness",
+              control: (describedBy) => (
+                <button type="button" aria-describedby={describedBy}>
+                  Set category for review
+                </button>
+              ),
+              problem: {
+                tone: "failed",
+                label: "Category not added",
+                message: "Add it again.",
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^reviewReplaces the one in the HarnessSet category for review✕Category not addedAdd it again\.$/,
+    );
+    const box = screen.getByRole("checkbox", { name: "review" });
+    expect(box).toHaveAccessibleDescription(
+      "Replaces the one in the Harness Category not added Add it again.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Set category for review" }),
+    ).toHaveAccessibleDescription("Category not added Add it again.");
+    await userEvent.click(box);
+    expect(onToggle).toHaveBeenCalledWith("review");
   });
 
   it("links a costly row's sentence to its box", () => {
@@ -114,7 +203,9 @@ describe("GroupedList as a checklist", () => {
               key: "review",
               name: "review",
               sentence: "Replaces the one in the Harness",
-              control: <button type="button">Set category for review</button>,
+              control: () => (
+                <button type="button">Set category for review</button>
+              ),
             },
           ],
         },
@@ -131,36 +222,14 @@ describe("GroupedList as a checklist", () => {
     expect(control).toBeInTheDocument();
   });
 
-  it("drops the control of a row that cannot run", () => {
-    checklist({
-      groups: [
-        {
-          tone: "failed",
-          legend: "Can't be imported · 1",
-          rows: [
-            {
-              key: "brief",
-              name: "brief",
-              sentence: "Copies differ.",
-              control: <button type="button">Set category for brief</button>,
-            },
-          ],
-        },
-      ],
-    });
-
-    expect(screen.getByRole("listitem")).toHaveTextContent("Copies differ.");
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("states a long reason whole, beside the row's name", () => {
+  it("states a long cost whole, beside the row's name", () => {
     const reason =
       "The skill folder ~/Projects/acme/.claude/skills/review-pull-request-before-merge holds no SKILL.md. Add one, then select Import skills again.";
     checklist({
       groups: [
         {
-          tone: "failed",
-          legend: "Can't be imported · 1",
+          tone: "attention",
+          legend: "Already in the Harness · 1",
           rows: [{ key: "review", name: "review", sentence: reason }],
         },
       ],
@@ -259,7 +328,17 @@ describe("GroupedList read-only", () => {
     {
       tone: "failed",
       legend: "Can't be removed · 1",
-      rows: [{ key: "etl", name: "legacy-etl", sentence: "Not registered" }],
+      rows: [
+        {
+          key: "etl",
+          name: "legacy-etl",
+          problem: {
+            tone: "failed",
+            label: "Not registered",
+            message: "Register it.",
+          },
+        },
+      ],
     },
   ];
 
@@ -276,31 +355,6 @@ describe("GroupedList read-only", () => {
     ).toHaveTextContent("Not registered");
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.querySelector("[tabindex]")).toBeNull();
-  });
-
-  it("states a step once under the consecutive rows that share it", () => {
-    render(
-      <GroupedList
-        groups={[
-          {
-            tone: "failed",
-            legend: "Can't be removed · 3",
-            rows: [
-              { key: "etl", name: "legacy-etl", step: "Register it." },
-              { key: "web", name: "acme-web", step: "Register it." },
-              { key: "api", name: "acme-api", step: "Restore it." },
-            ],
-          },
-        ]}
-        checklist={null}
-        live={null}
-      />,
-    );
-
-    const group = screen.getByRole("group", { name: "Can't be removed · 3" });
-    expect(group.textContent).toBe(
-      "Can't be removed · 3legacy-etlacme-webRegister it.acme-apiRestore it.",
-    );
   });
 
   it("draws a group the dialog already names without a legend", () => {
@@ -343,6 +397,37 @@ describe("GroupedList read-only", () => {
     const [clean, costly] = screen.getAllByRole("listitem");
     expect(clean).toHaveTextContent(/^Claude Code$/);
     expect(costly).toHaveTextContent("⚠");
+  });
+
+  it("draws a problem's mark as the row's only one", () => {
+    render(
+      <GroupedList
+        groups={[
+          {
+            tone: "neutral",
+            legend: null,
+            rows: [
+              {
+                key: "codex",
+                name: "Codex",
+                tone: "attention",
+                problem: {
+                  tone: "attention",
+                  label: "Choose a copy",
+                  message: "Select the copy to import.",
+                },
+              },
+            ],
+          },
+        ]}
+        checklist={null}
+        live={null}
+      />,
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^Codex⚠Choose a copySelect the copy to import\.$/,
+    );
   });
 
   it("is heard as its rows arrive, in a region named apart from its siblings", () => {
@@ -441,5 +526,30 @@ describe("GroupedList with fixed slots", () => {
 
     await userEvent.click(fold);
     expect(screen.getByText("research")).toBeVisible();
+  });
+});
+
+describe("a refused row", () => {
+  type Refused<Row> = {
+    tone: "failed";
+    legend: string;
+    rows: readonly (Row & { key: string; name: string })[];
+  };
+
+  it("can't exist without its problem, and takes no other text or control", () => {
+    expectTypeOf<Refused<{ problem: Problem }>>().toExtend<GroupedListGroup>();
+    expectTypeOf<Refused<unknown>>().not.toExtend<GroupedListGroup>();
+    expectTypeOf<
+      Refused<{ sentence: string }>
+    >().not.toExtend<GroupedListGroup>();
+    expectTypeOf<
+      Refused<{ problem: Problem; sentence: string }>
+    >().not.toExtend<GroupedListGroup>();
+    expectTypeOf<
+      Refused<{ problem: Problem; choice: ReactElement }>
+    >().not.toExtend<GroupedListGroup>();
+    expectTypeOf<
+      Refused<{ problem: Problem; control: () => ReactElement }>
+    >().not.toExtend<GroupedListGroup>();
   });
 });

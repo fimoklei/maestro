@@ -2,13 +2,14 @@
 // reached any folder, and one footer Deploy again carries every held row's
 // receipt (#952).
 import type { BulkDeployReport, HeldSkill } from "@maestro/core";
+import { deployNoticeFor } from "../deploy-state/notice-copy";
 import {
-  folderLines,
+  folderRows,
   type GlobalFolderRef,
   heldLine,
 } from "../deploy-state/written-to-copy";
-import type { FoldLine } from "../ui/fold-list";
 import type { NoticeContent } from "../ui/notice";
+import type { WrittenToRow } from "../ui/written-to";
 import { heldDeployNotice } from "./held-deploy-copy";
 
 export type HeldDeployView = {
@@ -17,7 +18,7 @@ export type HeldDeployView = {
   /** The rows Deploy again sends, each with its own receipt. */
   held: HeldSkill[];
   notice: NoticeContent;
-  lines: FoldLine[];
+  writtenTo: WrittenToRow[];
 };
 
 const wroteAny = (report: BulkDeployReport): boolean => {
@@ -31,6 +32,10 @@ const wroteAny = (report: BulkDeployReport): boolean => {
     ),
   );
 };
+
+const provesNothingWritten = (
+  line: BulkDeployReport["failed"][number],
+): boolean => deployNoticeFor(line, null).wholeRun !== undefined;
 
 /**
  * Null unless every row of a Global run that wrote nothing is held by local
@@ -75,8 +80,12 @@ export function heldDeployView(
     })),
     notice: {
       level: "warning",
-      ...heldDeployNotice({ edited, held: names }),
+      ...heldDeployNotice({
+        edited,
+        held: names,
+        nothingDeployed: report.failed.every(provesNothingWritten),
+      }),
     },
-    lines: folderLines(folders, () => heldLine(names.length)),
+    writtenTo: folderRows(folders, () => heldLine(names.length)),
   };
 }

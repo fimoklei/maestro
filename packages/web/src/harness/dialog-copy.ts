@@ -2,6 +2,7 @@ import type {
   DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
+  HarnessStageRow,
   ItemWithdrawalEffect,
   NameWithdrawalEffect,
   StructuralProblem,
@@ -14,7 +15,7 @@ import {
   rereadLabel,
   WITHDRAW_PROPOSAL,
 } from "../ui/control-labels";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeContent, Problem } from "../ui/notice";
 import {
   type Copy,
   machine,
@@ -25,18 +26,26 @@ import {
 } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
 
+const SKILL_CHECKS_FOUND_ISSUES = "Skill checks found issues";
+
 // Reported, never blocking: the skill still ships or imports (#519).
 export const skillChecksNotice = (
   step: "import" | "update" | "publish",
   items: readonly Copy[],
 ): NoticeContent => ({
   level: "warning",
-  label: "Skill checks found issues",
+  label: SKILL_CHECKS_FOUND_ISSUES,
   message:
     step === "publish"
       ? "You can still publish the release."
       : `You can still ${step} the skill.`,
   items,
+});
+
+export const skillCheckProblem = (problem: StructuralProblem): Problem => ({
+  tone: "attention",
+  label: SKILL_CHECKS_FOUND_ISSUES,
+  message: `This skill ${FINDING_TEXT[problem]}`,
 });
 
 // Reported, never blocking: the release ships what is merged.
@@ -47,9 +56,23 @@ export const inFlightNotice = (
     ? null
     : {
         level: "warning",
-        label: "Release uses older versions",
-        message: phrase`These skills and prompts have newer changes that aren't merged: ${namedList(names)}.`,
+        label: "Other changes aren't merged",
+        message: phrase`These skills and prompts have changes that aren't part of this release: ${namedList(names)}.`,
       };
+
+const CHANGED_ITEM: Record<HarnessStageRow["type"], string> = {
+  skill: "this skill",
+  prompt: "this prompt",
+  categories: "the categories",
+};
+
+export const unmergedChangeProblem = (
+  type: HarnessStageRow["type"],
+): Problem => ({
+  tone: "attention",
+  label: "Another change isn't merged",
+  message: `The other change to ${CHANGED_ITEM[type]} isn't part of this release.`,
+});
 
 export const PENDING_RELEASE_COLUMNS = {
   name: "Name",

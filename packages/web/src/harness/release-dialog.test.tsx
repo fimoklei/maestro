@@ -4,6 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
+import { plainText } from "../ui/phrase";
+import {
+  FINDING_TEXT,
+  inFlightNotice,
+  skillChecksNotice,
+  unmergedChangeProblem,
+} from "./dialog-copy";
+import type { InFlightItem } from "./harness-view-model";
 import { ReleaseDialog } from "./release-dialog";
 
 const chosenStep = () => screen.getByRole("radio", { checked: true });
@@ -15,6 +23,14 @@ const row = (name: string) => {
   const item = screen.getByText(name).closest("tr");
   if (item === null) throw new Error(`${name} has no row`);
   return item;
+};
+
+const under = (name: string) =>
+  screen.getByRole("row", { name }).nextElementSibling;
+
+const olderVersionWords = (type: InFlightItem["type"]) => {
+  const { label, message } = unmergedChangeProblem(type);
+  return `⚠${label}${plainText(message)}`;
 };
 
 const PLAN: ReleasePlan = {
@@ -52,12 +68,13 @@ const renderReady = (
     onPublish?: (step: ReleasePlan["proposedStep"]) => void;
     publishing?: boolean;
     publishError?: NoticeContent | null;
+    inFlight?: readonly InFlightItem[];
   } = {},
 ) =>
   render(
     <ReleaseDialog
       origin="github.com/acme/harness"
-      inFlight={[]}
+      inFlight={overrides.inFlight ?? []}
       load={{ kind: "ready", plan: { ...PLAN, ...plan } }}
       onClose={overrides.onClose ?? vi.fn()}
       onPublish={overrides.onPublish ?? vi.fn()}
@@ -351,6 +368,166 @@ describe("ReleaseDialog", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["broken has no SKILL.md.", "blank has an empty description."]);
+  });
+
+  it("states a finding under its skill where the table shows it, and the rest in the bar", () => {
+    renderReady({
+      findings: [
+        { skill: "tdd", problem: "empty-description" },
+        { skill: "broken", problem: "missing-manifest" },
+      ],
+    });
+
+    const under = screen.getByRole("row", {
+      name: "tdd Edit Ada",
+    }).nextElementSibling;
+    expect(under?.textContent).toBe(
+      `⚠Skill checks found issuesThis skill ${FINDING_TEXT["empty-description"]}`,
+    );
+    const advisory = screen.getByRole("status");
+    expect(advisory).toHaveTextContent(
+      plainText(skillChecksNotice("publish", []).message),
+    );
+    expect(
+      within(advisory)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([`broken ${FINDING_TEXT["missing-manifest"]}`]);
+  });
+
+  it("states a finding only on its row when the table shows every such skill", () => {
+    renderReady({
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps a skill's finding off a prompt with the same name", () => {
+    renderReady({
+      delta: [
+        {
+          type: "prompt",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Ada",
+        },
+      ],
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(
+      screen.getByRole("row", { name: "tdd Edit Ada" }).nextElementSibling,
+    ).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `tdd ${FINDING_TEXT["empty-description"]}`,
+    );
+  });
+
+  it("states a finding on the skill of two items that share a name", () => {
+    renderReady({
+      delta: [
+        {
+          type: "prompt",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Linus",
+        },
+        {
+          type: "skill",
+          kind: "changed",
+          change: "edit",
+          name: "tdd",
+          author: "Ada",
+        },
+      ],
+      findings: [{ skill: "tdd", problem: "empty-description" }],
+    });
+
+    expect(
+      screen.getByRole("row", { name: "tdd Edit Linus" }).nextElementSibling,
+    ).toBe(screen.getByRole("row", { name: "tdd Edit Ada" }));
+    expect(screen.getAllByText("Skill checks found issues")).toHaveLength(1);
+  });
+
+  it("warns on the row of each shown item that another change isn't merged", () => {
+    renderReady(
+      {
+        delta: [
+          {
+            type: "skill",
+            kind: "changed",
+            change: "edit",
+            name: "tdd",
+            author: "Ada",
+          },
+          {
+            type: "prompt",
+            kind: "changed",
+            change: "edit",
+            name: "standup",
+            author: "Linus",
+          },
+          {
+            type: "categories",
+            kind: "changed",
+            change: "edit",
+            name: "categories",
+            author: "Grace",
+          },
+        ],
+      },
+      {
+        inFlight: [
+          { type: "skill", name: "tdd" },
+          { type: "prompt", name: "standup" },
+          { type: "categories", name: "Categories" },
+        ],
+      },
+    );
+
+    expect(under("tdd Edit Ada")?.textContent).toBe(olderVersionWords("skill"));
+    expect(under("standup Edit Linus")?.textContent).toBe(
+      olderVersionWords("prompt"),
+    );
+    expect(under("Categories Edit Grace")?.textContent).toBe(
+      olderVersionWords("categories"),
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps an item with another change in the bar when the table doesn't show it", () => {
+    renderReady(
+      {},
+      {
+        inFlight: [
+          { type: "skill", name: "tdd" },
+          { type: "prompt", name: "research" },
+        ],
+      },
+    );
+
+    expect(under("research Addition Grace")).toBe(
+      screen.getByRole("row", { name: "tdd Edit Ada" }),
+    );
+    expect(under("tdd Edit Ada")?.textContent).toBe(olderVersionWords("skill"));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      plainText(inFlightNotice(["research"])?.message ?? ""),
+    );
+  });
+
+  it("states a skill's finding before its other change on one row", () => {
+    renderReady(
+      { findings: [{ skill: "tdd", problem: "empty-description" }] },
+      { inFlight: [{ type: "skill", name: "tdd" }] },
+    );
+
+    expect(under("tdd Edit Ada")?.textContent).toBe(
+      `⚠Skill checks found issuesThis skill ${FINDING_TEXT["empty-description"]}${olderVersionWords("skill")}`,
+    );
   });
 
   it("shows no structural checks when every skill is sound", () => {

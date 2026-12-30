@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { GroupedList } from "./grouped-list";
+import { machine, phrase } from "./phrase";
 
 const meta = {
   title: "Shell/GroupedList",
@@ -48,7 +49,11 @@ export const Checklist: Story = {
           {
             key: "brief",
             name: "brief",
-            sentence: "The Claude Code and Codex copies differ.",
+            problem: {
+              tone: "failed",
+              label: "Copies differ",
+              message: "Make the Claude Code and Codex copies the same.",
+            },
           },
         ],
       },
@@ -62,15 +67,62 @@ export const Checklist: Story = {
   },
 };
 
-const rowControl = (name: string) => (
+const rowControl = (name: string) => (describedBy: string | undefined) => (
   <button
     type="button"
+    aria-describedby={describedBy}
     aria-label={`Set category for ${name}`}
     className="h-6 rounded-control border border-gray-7 px-tight text-gray-11 text-meta"
   >
     No category
   </button>
 );
+
+export const ChecklistWithProblems: Story = {
+  args: {
+    live: null,
+    groups: [
+      {
+        tone: "attention",
+        legend: "⚠ Already in the Harness · 1",
+        rows: [
+          {
+            key: "review",
+            name: "review",
+            sentence: "Replaces the one in the Harness",
+            control: rowControl("review"),
+            problem: {
+              tone: "failed",
+              label: "Category not added",
+              message: "Add the category again.",
+            },
+          },
+        ],
+      },
+      {
+        tone: "failed",
+        legend: "✕ Can't be imported · 1",
+        rows: [
+          {
+            key: "brief",
+            name: "brief",
+            problem: {
+              tone: "failed",
+              label: "No SKILL.md",
+              message: phrase`Add a SKILL.md to ${machine("/Users/developer/Projects/acme/platform-services/.claude/skills/brief")}, then select Import skills again.`,
+            },
+          },
+        ],
+      },
+    ],
+    checklist: {
+      checked: new Set(["review"]),
+      onToggle: () => {},
+      isRunning: false,
+      firstBox: null,
+    },
+  },
+};
 
 // Each row ends in its own control; a refused row has none, its reason wraps.
 export const ChecklistWithControls: Story = {
@@ -101,9 +153,11 @@ export const ChecklistWithControls: Story = {
           {
             key: "brief",
             name: "brief",
-            sentence:
-              "The skill folder ~/Projects/acme/.claude/skills/brief holds no SKILL.md. Add one, then select Import skills again.",
-            control: rowControl("brief"),
+            problem: {
+              tone: "failed",
+              label: "No SKILL.md",
+              message: "Add a SKILL.md, then select Import skills again.",
+            },
           },
         ],
       },
@@ -173,7 +227,11 @@ export const ReadOnly: Story = {
           {
             key: "legacy-etl",
             name: "legacy-etl",
-            sentence: "Repository not registered",
+            problem: {
+              tone: "failed",
+              label: "Repository not registered",
+              message: "Register the repository, then remove the skill again.",
+            },
           },
         ],
       },

@@ -10,6 +10,7 @@ const meta = {
     name: "code-review",
     value: null,
     open: false,
+    describedBy: undefined,
     disabled: false,
     onToggle: () => {},
   },

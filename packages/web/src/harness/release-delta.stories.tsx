@@ -5,6 +5,7 @@ const meta = {
   title: "Harness/ReleaseDelta",
   component: ReleaseDelta,
   args: {
+    problemsOf: () => [],
     movements: [
       {
         type: "skill",

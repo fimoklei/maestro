@@ -1,29 +1,34 @@
-// A Global Report's `Written to` list: one fact per Global folder, and the
-// skills a deviating folder did not get.
 import type {
   GlobalFolderState,
   ReportPlace,
   ReportSkill,
 } from "@maestro/core";
-import type { FoldLine } from "../ui/fold-list";
-import type { StatusFamily } from "../ui/status-family";
+import type { Problem } from "../ui/notice";
+import {
+  type Copy,
+  machine,
+  named,
+  namedList,
+  type Phrase,
+  phrase,
+} from "../ui/phrase";
+import type { WrittenToRow } from "../ui/written-to";
 import { notWrittenNote } from "./deploy-state-copy";
+import { DEPLOY_AGAIN } from "./notice-copy";
+import { RETRY_DEPLOY, UNFINISHED_HEADINGS } from "./release-head-copy";
 import { toolDisplayName } from "./tool-presentation";
-import { RETRY_UPDATE_STEP } from "./update-target-copy";
+import {
+  CHECK_ITS_STATE,
+  CHECK_THE_TARGET,
+  CHECK_THEIR_STATE,
+  isUnlanded,
+  UNLANDED_LABELS,
+  type UnlandedState,
+} from "./update-target-copy";
 
-export const WRITTEN_TO = "Written to";
-const NOT_CONFIRMED = "Not confirmed";
-const NOT_WRITTEN = "Not written";
+const RETRY_DEPLOY_STEP = `Select ${RETRY_DEPLOY} to run the deploy again.`;
 
-type Detail = { label: string; value: string };
-
-export type WrittenToLine = {
-  tone: StatusFamily;
-  fact: string;
-  /** Label | value rows; a folder with none does not fold. */
-  details: Detail[];
-  step: string | null;
-};
+type WrittenToLine = Pick<WrittenToRow, "fact" | "problem">;
 
 const skills = (n: number) => `${n} ${n === 1 ? "skill" : "skills"}`;
 
@@ -34,152 +39,144 @@ export const folderReports = (places: readonly ReportPlace[]): FolderReport[] =>
     place.path === null ? [] : [{ ...place, path: place.path }],
   );
 
-const LANDED: readonly ReportSkill["state"][] = [
-  "written",
-  "already-at-release",
-];
-
-function detail(skill: ReportSkill): Detail | null {
-  switch (skill.state) {
-    case "written":
-    case "already-at-release":
-    case "removed":
-      return null;
-    case "refused":
-      return { label: NOT_WRITTEN, value: skill.name };
-    case "not-removed":
-      return { label: "Not removed", value: skill.name };
-    case "missing":
-      return { label: "Missing", value: skill.name };
-    case "not-confirmed":
-      return { label: NOT_CONFIRMED, value: skill.name };
-    case "not-updated":
-      return {
-        label: "Not updated",
-        value:
-          skill.stillAt === null
-            ? skill.name
-            : `${skill.name} · still at ${skill.stillAt}`,
-      };
-  }
-}
-
 /** A Global folder as a dialog names it: by path, with whether Global writes it. */
 export type GlobalFolderRef = Pick<
   GlobalFolderState,
   "path" | "tool" | "detected" | "former"
 >;
 
-const notWrittenLine = (folder: GlobalFolderRef): WrittenToLine => ({
-  tone: "neutral",
-  fact: notWrittenNote(toolDisplayName(folder.tool)),
-  details: [],
-  step: null,
-});
-
-/**
- * One line per Global folder. `line` states a folder the write reached; a
- * folder it skipped reads muted, naming its undetected tool.
- */
-export function folderLines<F extends GlobalFolderRef>(
+export function folderRows<F extends GlobalFolderRef>(
   folders: readonly F[],
   line: (folder: F) => WrittenToLine,
-): FoldLine[] {
+): WrittenToRow[] {
   return folders
     .filter((folder) => folder.former !== true)
     .map((folder) => ({
-      key: folder.path,
-      name: folder.path,
+      path: folder.path,
+      muted: !folder.detected,
       ...(folder.detected
         ? line(folder)
-        : { muted: true, ...notWrittenLine(folder) }),
+        : {
+            fact: notWrittenNote(toolDisplayName(folder.tool)),
+            problem: null,
+          }),
     }));
 }
 
+const deployedFact = (got: number, asked: number): string =>
+  `${got === asked ? "" : `${got} of `}${skills(asked)} deployed`;
+
 /** A folder a deploy held by local edits wrote nothing to. */
 export const heldLine = (held: number): WrittenToLine => ({
-  tone: "neutral",
-  fact: `0 of ${skills(held)} deployed`,
-  details: [],
-  step: null,
+  fact: deployedFact(0, held),
+  problem: null,
 });
 
 /** Every folder Global writes reads Not confirmed: nothing read them back. */
 export const unconfirmedLine: WrittenToLine = {
-  tone: "unknown",
-  fact: NOT_CONFIRMED,
-  details: [],
-  step: null,
+  fact: UNLANDED_LABELS["not-confirmed"],
+  problem: null,
 };
 
-/** `retry`: Retry deploy is in the footer, so a deviating folder asks for it. */
 export function writtenToLine(
   folder: FolderReport,
-  retry: boolean,
+  {
+    statedElsewhere,
+    retry,
+  }: { statedElsewhere: ReadonlySet<string>; retry: boolean },
 ): WrittenToLine {
-  return folderLine(folder, {
-    clean: `${skills(folder.skills.length)} deployed`,
-    step: retry ? "Retry the deploy to run it again." : null,
-  });
-}
-
-/** The same words after Update target; `retry`: Retry update is in the footer. */
-export function updatedToLine(
-  folder: FolderReport,
-  update: { release: string; retry: boolean },
-): WrittenToLine {
-  const line = folderLine(folder, {
-    clean: `At ${update.release}`,
-    step: update.retry ? RETRY_UPDATE_STEP : null,
-  });
-  const notUpdated = folder.skills.filter(
-    (skill) => skill.state === "not-updated",
-  ).length;
-  const written = folder.skills.filter((skill) =>
-    LANDED.includes(skill.state),
-  ).length;
-  return notUpdated > 0 && written + notUpdated === folder.skills.length
-    ? { ...line, fact: `${skills(notUpdated)} not updated` }
-    : line;
-}
-
-function folderLine(
-  folder: FolderReport,
-  words: {
-    clean: string;
-    step: string | null;
-  },
-): WrittenToLine {
-  if (!folder.detected) {
-    return notWrittenLine(folder);
-  }
-  const total = folder.skills.length;
-  const count = (states: readonly ReportSkill["state"][]) =>
-    folder.skills.filter((skill) => states.includes(skill.state)).length;
-  const written = count(LANDED);
-  const missing = count(["missing"]);
-  const unconfirmed = count(["not-confirmed"]);
-  if (written === total) {
-    return {
-      tone: "good",
-      fact: words.clean,
-      details: [],
-      step: null,
-    };
-  }
-  if (unconfirmed === total) {
-    return unconfirmedLine;
-  }
-  const details = folder.skills.flatMap((skill) => detail(skill) ?? []);
   return {
-    tone: written + unconfirmed === total ? "unknown" : "failed",
-    fact:
-      written + missing === total
-        ? missing === total
-          ? `${skills(total)} missing`
-          : `${missing} of ${skills(total)} missing`
-        : `${written} of ${skills(total)} deployed`,
-    details,
-    step: words.step,
+    fact: folderFact(folder, deployedFact),
+    problem: folderProblem(
+      folder.skills.filter(
+        (skill): skill is UnlandedSkill =>
+          isUnlanded(skill) && !statedElsewhere.has(skill.name),
+      ),
+      retry,
+    ),
   };
+}
+
+export const updatedToLine = (
+  folder: FolderReport,
+  release: string,
+): WrittenToLine => ({
+  fact: folderFact(
+    folder,
+    (got, asked) =>
+      phrase`${got === asked ? "" : `${got} of `}${skills(asked)} at ${machine(release)}`,
+  ),
+  problem: null,
+});
+
+function folderFact(
+  folder: FolderReport,
+  fact: (got: number, asked: number) => Copy,
+): Copy {
+  const asked = folder.skills.filter(
+    ({ state }) => state !== "removed" && state !== "not-removed",
+  );
+  const count = (...states: ReportSkill["state"][]) =>
+    asked.filter((skill) => states.includes(skill.state)).length;
+  return asked.length > 0 && count("not-confirmed") === asked.length
+    ? `0 of ${skills(asked.length)} confirmed`
+    : fact(count("written", "already-at-release"), asked.length);
+}
+
+type UnlandedSkill = ReportSkill & { state: UnlandedState };
+
+function folderProblem(
+  short: readonly UnlandedSkill[],
+  retry: boolean,
+): Problem | null {
+  const [first] = short;
+  if (first === undefined) return null;
+  const unread = short.every((skill) => skill.state === "not-confirmed");
+  return {
+    tone: unread ? "attention" : "failed",
+    label: short.every((skill) => skill.state === first.state)
+      ? UNLANDED_LABELS[first.state]
+      : UNFINISHED_HEADINGS.deploy,
+    message: retry
+      ? RETRY_DEPLOY_STEP
+      : unread
+        ? short.length === 1
+          ? CHECK_ITS_STATE
+          : CHECK_THEIR_STATE
+        : `${CHECK_THE_TARGET}, ${DEPLOY_AGAIN}`,
+    detail: shortfall(short),
+  };
+}
+
+function shortfall(short: readonly UnlandedSkill[]): Phrase {
+  const inState = (state: UnlandedState) =>
+    short.filter((skill) => skill.state === state).map((skill) => skill.name);
+  const missing = inState("missing");
+  const notRemoved = inState("not-removed");
+  const unread = inState("not-confirmed");
+  const sentences = [
+    ...(missing.length === 0
+      ? []
+      : [
+          phrase`${namedList(missing)} ${missing.length === 1 ? "isn't" : "aren't"} in this folder.`,
+        ]),
+    ...short.flatMap((skill) =>
+      skill.state !== "not-updated"
+        ? []
+        : skill.stillAt === null
+          ? [phrase`${named(skill.name)} didn't update.`]
+          : [
+              phrase`${named(skill.name)} is still at ${machine(skill.stillAt)}.`,
+            ],
+    ),
+    ...(notRemoved.length === 0
+      ? []
+      : [
+          phrase`${namedList(notRemoved)} ${notRemoved.length === 1 ? "is" : "are"} still in this folder.`,
+        ]),
+    ...(unread.length === 0
+      ? []
+      : [phrase`Maestro couldn't read ${namedList(unread)} back.`]),
+  ];
+  return sentences.reduce((all, sentence) => phrase`${all} ${sentence}`);
 }

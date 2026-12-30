@@ -2,6 +2,7 @@ import type {
   HarnessFreshness,
   HarnessStage,
   HarnessStageRead,
+  HarnessStageRow,
   HarnessState,
 } from "@maestro/core";
 import { NOT_RELEASED_YET } from "../ui/band-copy";
@@ -148,11 +149,11 @@ export const releaseCause = ({
   return nothingToRelease ? NOTHING_TO_RELEASE : null;
 };
 
-/**
- * The Pending release items a newer change is still in review or proposal for.
- * An item whose Also in is unknown is left out.
- */
-export const inFlightNames = (read: HarnessStageRead | undefined): string[] =>
+export type InFlightItem = Pick<HarnessStageRow, "type" | "name">;
+
+export const inFlightItems = (
+  read: HarnessStageRead | undefined,
+): InFlightItem[] =>
   read?.outcome === "read"
     ? read.rows
         .filter((row) =>
@@ -161,5 +162,5 @@ export const inFlightNames = (read: HarnessStageRead | undefined): string[] =>
               stage === "pending-review" || stage === "pending-proposal",
           ),
         )
-        .map((row) => row.name)
+        .map(({ type, name }) => ({ type, name }))
     : [];

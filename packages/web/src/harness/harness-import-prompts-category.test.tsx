@@ -4,14 +4,20 @@ import type {
   ImportPromptsAnswer,
   PromptImportDraft,
 } from "@maestro/core";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CATEGORY_NOT_ADDED,
+  categoryNotSetAfterImport,
+} from "../categories/categories-copy";
+import {
+  describedWords,
+  expectDescription,
   jsonResponse,
   noRunningProposeRun,
   renderAtUrl,
-  sentence,
+  shownWords,
 } from "../test-utils";
 import {
   chooseFilesSource,
@@ -39,11 +45,13 @@ function stubServer({
   names = ["Code review", "Docs"],
   assignments = [],
   assign,
+  add,
 }: {
   taken?: string[];
   names?: string[];
   assignments?: Assignment[];
   assign?: () => Response;
+  add?: () => Promise<Response>;
 }) {
   const assigned: unknown[] = [];
   vi.stubGlobal(
@@ -76,6 +84,7 @@ function stubServer({
         return assign ? assign() : jsonResponse(listOf(names, assignments));
       }
       if (url === "/api/categories") {
+        if (add !== undefined && init?.method === "POST") return add();
         return jsonResponse(listOf(names, assignments));
       }
       return jsonResponse(RELEASED);
@@ -233,7 +242,7 @@ describe("Import prompts' Category per row", () => {
   });
 
   it("states a category not saved in the Report, and still lists the imported prompt", async () => {
-    stubServer({ assign: () => jsonResponse({ error: "other" }, 500) });
+    stubServer({ assign: () => new Response(null, { status: 500 }) });
     const user = userEvent.setup();
     const dialog = await openWithFiles(user, [
       promptFile("release-notes.md", "Docs"),
@@ -246,14 +255,77 @@ describe("Import prompts' Category per row", () => {
       name: "Category not set · 1",
     });
     expect(
-      within(failed).getByText(
-        sentence(
-          "release-notes was imported. Select Close, then select Set category on Prompts.",
-        ),
-      ),
-    ).toBeInTheDocument();
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `release-notes✕${shownWords(categoryNotSetAfterImport("prompt", 1))}`,
+    ]);
     const landed = dialog.getByRole("region", { name: "Imported · 1" });
     expect(within(landed).getByText("release-notes")).toBeInTheDocument();
+  });
+
+  it("states one reason once for every prompt whose category was not saved", async () => {
+    stubServer({ assign: () => new Response(null, { status: 500 }) });
+    const user = userEvent.setup();
+    const dialog = await openWithFiles(user, [
+      promptFile("release-notes.md", "Docs"),
+      promptFile("standup.md", "Docs"),
+    ]);
+    await dialog.findAllByText("Docs");
+
+    await user.click(dialog.getByRole("button", { name: "Import 2 prompts" }));
+
+    const failed = await dialog.findByRole("region", {
+      name: "Category not set · 2",
+    });
+    expect(
+      within(failed)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      `release-notes, standup✕${shownWords(categoryNotSetAfterImport("prompt", 2))}`,
+    ]);
+  });
+
+  it("states a refused category add under its row without an alert, and describes the row's category control and checkbox with it", async () => {
+    let refuse = (_: Response) => {};
+    const refused = new Promise<Response>((resolve) => {
+      refuse = resolve;
+    });
+    stubServer({ add: () => refused });
+    const user = userEvent.setup();
+    const dialog = await openWithFiles(user, [
+      promptFile("release-notes.md"),
+      promptFile("standup.md"),
+    ]);
+
+    await user.click(categoryOf(dialog, "standup"));
+    await user.type(
+      screen.getByRole("combobox", { name: "Search categories" }),
+      "Rituals",
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Add category Rituals" }),
+    );
+    await user.pointer({
+      keys: "[MouseLeft]",
+      target: document.documentElement,
+    });
+    await act(async () => refuse(new Response(null, { status: 500 })));
+
+    await dialog.findByText(CATEGORY_NOT_ADDED.label);
+    const control = categoryOf(dialog, "standup");
+    expectDescription(control, describedWords(CATEGORY_NOT_ADDED));
+    expectDescription(
+      dialog.getByRole("checkbox", { name: "standup" }),
+      describedWords(CATEGORY_NOT_ADDED),
+    );
+    expect(
+      categoryOf(dialog, "release-notes"),
+    ).not.toHaveAccessibleDescription();
+    expect(dialog.queryByRole("alert")).toBeNull();
+    expect(control).toHaveFocus();
   });
 
   it("shows no category menu on a row that cannot be imported", async () => {
