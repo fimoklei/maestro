@@ -9,13 +9,15 @@ Take the proposed change from the request or current discussion. Compare it with
 
 ## When to run
 
-Run this research when **all** of these hold:
+**Would knowing the answer change what I am about to do?** Yes: research it. No: go on.
+
+Research when **all** of these hold:
 
 - A decision depends on an unverified assumption.
 - Being wrong would materially affect scope, architecture, user experience, correctness, cost or implementation effort.
 - Obtaining evidence could change the decision.
 
-Skip it when **any** of these holds, and decide with `/design-principles`:
+Skip when **any** of these holds:
 
 - Existing evidence already settles the question.
 - A direct lookup resolves the uncertainty.
