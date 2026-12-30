@@ -25,6 +25,7 @@ import { GatedButton } from "../ui/gated-button";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
 import {
+  answering,
   Notice,
   type NoticeContent,
   type NoticeTrigger,
@@ -192,7 +193,10 @@ export function HarnessView({
     row.type !== "prompt" ||
     readRefusal.name !== row.name
       ? null
-      : harnessPromptReadNotice(readRefusal.error);
+      : answering(
+          harnessPromptReadNotice(readRefusal.error),
+          readRefusal.error,
+        );
 
   const failure = presses.failure();
 
@@ -650,7 +654,10 @@ function Notices({
       notice:
         published === undefined || published.inventoryRefreshed
           ? null
-          : releasePublishedNotice(published.tag, rereadInventory),
+          : answering(
+              releasePublishedNotice(published.tag, rereadInventory),
+              published,
+            ),
       trigger: "user-action",
       clear: dismissPublished,
     },
@@ -659,7 +666,10 @@ function Notices({
       notice:
         restored === undefined || restored.statusRead
           ? null
-          : restoredNotice(restored.type, restored.hasRequest, reread),
+          : answering(
+              restoredNotice(restored.type, restored.hasRequest, reread),
+              restored,
+            ),
       trigger: "user-action",
       clear: dismissRestored,
     },

@@ -2,6 +2,7 @@ import type { HarnessState, PromoteError } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { watchNoticeIn } from "../test-utils";
 import {
   installHarnessHooks,
   ON_DISK,
@@ -119,6 +120,7 @@ describe("the detail pane a Harness write opens", () => {
     });
     renderHarness();
 
+    const { movedIn } = watchNoticeIn();
     const menu = await openRowMenu("lint-rules", "Pending review");
     await userEvent.click(
       within(menu).getByRole("menuitem", { name: /^propose change$/i }),
@@ -127,6 +129,7 @@ describe("the detail pane a Harness write opens", () => {
     const refused = await pane("lint-rules");
     expect(stageOf(refused)).toBe("Pending review");
     expect(await within(refused).findByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(1);
     await close("lint-rules");
     await expectClosed("lint-rules");
     const fetches = () =>
@@ -144,5 +147,13 @@ describe("the detail pane a Harness write opens", () => {
     expect(
       screen.queryByRole("complementary", { name: "lint-rules detail" }),
     ).not.toBeInTheDocument();
+
+    const [, inReview] = await screen.findAllByText("lint-rules", {
+      selector: "td *",
+    });
+    await userEvent.click(inReview as HTMLElement);
+    const reopened = await pane("lint-rules");
+    expect(within(reopened).getByRole("alert")).toBeInTheDocument();
+    expect(movedIn()).toBe(0);
   });
 });

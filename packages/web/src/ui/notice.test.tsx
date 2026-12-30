@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest";
 import {
+  answering,
   Notice,
   type NoticeContent,
   type NoticeProps,
@@ -575,6 +576,29 @@ describe("Notice", () => {
 
       expect(block("status")).toHaveAttribute("data-motion", "notice-in");
       expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("moves one answer in once, also when it mounts again, and still announces it", () => {
+      const answered = answering(refusal, new Error("refused"));
+      const { unmount } = render(
+        <Notice trigger="user-action" notice={answered} />,
+      );
+      expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
+      unmount();
+
+      const again = render(
+        <Notice trigger="user-action" notice={{ ...answered }} />,
+      );
+      expect(block("alert")).not.toHaveAttribute("data-motion");
+      again.unmount();
+
+      render(
+        <Notice
+          trigger="user-action"
+          notice={answering(refusal, new Error("refused"))}
+        />,
+      );
+      expect(block("alert")).toHaveAttribute("data-motion", "notice-in");
     });
 
     it("moves a row's silent problem only where it answers a press, and announces neither", () => {

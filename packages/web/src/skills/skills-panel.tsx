@@ -1,6 +1,6 @@
 import { useIsFetching } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { HttpError } from "../api/http";
 import { useCategories } from "../categories/use-categories";
 import { DEPLOY_STATE_KEY } from "../deploy-state/use-deploy-state";
@@ -15,6 +15,7 @@ import { waitingByName } from "../inventory/waiting-by-name";
 import { useRegistry } from "../registry/use-registry";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import { queryReading } from "../ui/freshness";
+import { answeredEarlier } from "../ui/notice";
 import { openRowLink, type ReadFailure } from "../ui/use-table-screen";
 import { SkillsView } from "./skills-view";
 import { useDeploymentTargets } from "./use-deployment-targets";
@@ -42,7 +43,13 @@ export function SkillsPanel() {
   const check = useDeletionCheck();
   // Read on arrival only; dismissing it forgets it.
   const { state } = useLocation();
-  const [arrival, setArrival] = useState(() => inventoryArrival(state));
+  const navigation = useNavigationType();
+  const [arrival, setArrival] = useState(() => {
+    const refusal = inventoryArrival(state);
+    return refusal !== null && navigation === "POP"
+      ? answeredEarlier(refusal)
+      : refusal;
+  });
   // Drift is left out, as on Deploy-state: its apm run is slow, so the rows
   // never wait for it; the Status cell shows its own skeleton meanwhile. The
   // deletion check is left out too: Delete skill states its own wait.

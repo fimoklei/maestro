@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  CATEGORY_NOT_ADDED,
   CATEGORY_NOT_SET,
   categoryNotSetAfterImport,
 } from "../categories/categories-copy";
@@ -8,7 +9,7 @@ import { ImportPromptsDialog } from "./import-prompts-dialog";
 const IDLE_ADD = {
   run: async () => null,
   pending: false,
-  failed: false,
+  refusal: null,
   reset: () => {},
 };
 
@@ -88,7 +89,7 @@ const meta = {
               value: row.fileCategory,
               suggested: null,
               open: false,
-              addFailed: false,
+              addRefusal: null,
               add: IDLE_ADD,
               toggleMenu: () => {},
               pick: () => {},
@@ -118,7 +119,12 @@ export const CategoryRefused: Story = {
       ...meta.args.checklist,
       rowCategory: (row) => {
         const category = meta.args.checklist.rowCategory(row);
-        return category && { ...category, addFailed: row.key !== "0" };
+        return (
+          category && {
+            ...category,
+            addRefusal: row.key === "0" ? null : CATEGORY_NOT_ADDED,
+          }
+        );
       },
     },
   },

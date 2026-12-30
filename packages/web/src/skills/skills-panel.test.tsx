@@ -1,14 +1,16 @@
 import type { GlobalTargetState } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { InventoryArrival } from "../inventory/inventory-views";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import {
   expectTooltipCause,
   jsonResponse,
   noCategories,
   renderWithQuery,
+  watchNoticeIn,
 } from "../test-utils";
 import { SkillsPanel } from "./skills-panel";
 
@@ -85,7 +87,56 @@ function stubApi(primitives: unknown[], repos: unknown[]) {
   );
 }
 
+const ARRIVAL = {
+  categoriesNotCopied: {
+    level: "error",
+    label: "Categories not copied",
+    message: "Copy them in Settings.",
+  },
+} satisfies InventoryArrival;
+
+function Continue() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => navigate("/inventory", { state: ARRIVAL })}
+    >
+      Continue
+    </button>
+  );
+}
+
 describe("SkillsPanel", () => {
+  it.each([
+    ["moves a refusal in on arrival from the press that caused it", false, 1],
+    ["shows a refusal at once when the page loads on it again", true, 0],
+  ])("%s", async (_, reloaded, moves) => {
+    stubApi([], []);
+    const { movedIn } = watchNoticeIn();
+    renderWithQuery(
+      <MemoryRouter
+        useTransitions={false}
+        initialEntries={
+          reloaded ? [{ pathname: "/inventory", state: ARRIVAL }] : ["/"]
+        }
+      >
+        <Routes>
+          <Route index element={<Continue />} />
+          <Route path="inventory" element={<SkillsPanel />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    if (!reloaded) {
+      await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    }
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      ARRIVAL.categoriesNotCopied.label,
+    );
+    expect(movedIn()).toBe(moves);
+  });
+
   it("titles the page with a single h1", async () => {
     // Heading navigation has no starting point without one.
     stubApi(

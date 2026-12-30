@@ -15,6 +15,7 @@ import {
   useHeldCategoryAdd,
 } from "../categories/use-held-category-add";
 import { toggleStaged } from "../ui/bulk-selection";
+import type { NoticeCopy } from "../ui/notice";
 import type { ReportGroup } from "../ui/report";
 import type { ImportRow } from "./import-checklist-groups";
 
@@ -29,7 +30,7 @@ export type ImportRowCategory = {
   /** A category the file names that the list lacks: the menu's search. */
   suggested: string | null;
   open: boolean;
-  addFailed: boolean;
+  addRefusal: NoticeCopy | null;
   add: HeldCategoryAdd;
   toggleMenu: () => void;
   pick: (category: string | null) => void;
@@ -166,7 +167,7 @@ export function useImportChecklist<Source, Refusal>(
       ...categoryOf(row),
       open,
       // An add refused after a press closed the menu.
-      addFailed: categoryAdd.failed && addingFor.current === row.key,
+      addRefusal: addingFor.current === row.key ? categoryAdd.refusal : null,
       add: addFor(row.key),
       toggleMenu: () =>
         update((base) => ({
