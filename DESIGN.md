@@ -496,8 +496,8 @@ left edge instead of a box.
 - **Don't** go below 12px, or set a font size in px.
 - **Don't** move anything outside the named motions, use overshoot, or scale
   anything but float-in, press and dialog-enter, to 0.97.
-- **Don't** add a motion without amending ADR-0037: its token, its
-  design-rules line and its story land in the same change.
+- **Don't** add a motion without amending ADR-0037: its token, the
+  token's purpose and its story land in the same change.
 - **Don't** move the Report, or a dialog other than by dialog-enter.
 - **Don't** stack shadow levels; there is one shadow.
 - **Don't** give a primitive type a hue.

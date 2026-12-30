@@ -19,7 +19,7 @@ not the shell, before starting the task.
 - Starting a process, using a path from input, parsing an external file or adding an HTTP endpoint → `security.md`
 - React component or client-side data access → `frontend.md`
 - Writing or changing a string the cockpit shows → `copy.md`
-- Changing what `packages/web` renders → `design.md`, read whole; before calling it done, the `verify-ui` skill
+- Changing what `packages/web` renders → `design.md`, read whole, and for a dialog, its rows or its Report also `design-dialogs.md`; before calling it done, the `verify-ui` skill
 - Driving `apm` or parsing its lockfile/output → `apm-driver.md`
 - Driving `gh` or parsing its output → `gh-driver.md`
 - Driving `git`, or building a git test remote → `git-driver.md`

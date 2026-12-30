@@ -42,9 +42,9 @@ that repeats gets a check in the same change.
 
 ## Where to look
 
-- Designing a screen, dialog or use case → read `.claude/rules/design.md`
-  whole. Drafting user-facing copy, in code, a spec, a ticket or a grill
-  option → `.claude/rules/copy.md`; follow its Write a screen steps.
+- Designing a screen or use case → read `.claude/rules/design.md` whole; a
+  dialog → `.claude/rules/design-dialogs.md` whole as well. Drafting
+  user-facing copy, in code, a spec, a ticket or a grill option → `.claude/rules/copy.md`; follow its Write a screen steps.
 - Where code lives, and which file to start a new dialog, screen, route or
   copy module from → `docs/agents/codebase-map.md`. Before measuring anything
   → `docs/research/`; `head -n1 docs/research/*.md` lists each note's

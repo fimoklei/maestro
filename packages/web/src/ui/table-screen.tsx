@@ -15,7 +15,7 @@ import { Button } from "./button";
 import { cn } from "./cn";
 import { rereadLabel } from "./control-labels";
 import { DataTable, type DataTableProps, type RowGroups } from "./data-table";
-import { DetailPaneSlot } from "./detail-pane";
+import { DetailPaneSlot, PANE_COVERS_TABLE_REM } from "./detail-pane";
 import { EmptyState, type EmptyStateProps } from "./empty-state";
 import { placeFocus } from "./focus-origin";
 import { Icon } from "./icon";
@@ -35,6 +35,7 @@ import {
 import { StatusRegion } from "./status-region";
 import type { TableScreenState } from "./use-table-screen";
 import type { ViewOptions } from "./use-view-options";
+import { useWidthRem } from "./use-width-rem";
 import { ScreenWritesContext } from "./use-write-action";
 import { CLEAR_FILTERS } from "./view-options-copy";
 
@@ -44,6 +45,7 @@ type PaneFrame = {
   onPage: (step: -1 | 1) => void;
   onClose: () => void;
   getTriggerElement: () => HTMLElement | null;
+  coversTable: boolean;
 };
 
 type TableScreenBase<T extends RowData> = {
@@ -238,6 +240,9 @@ export function TableScreen<T extends RowData>({
   // Focus whose row left goes to the row now in its place, which the grid's
   // cursor keeps, else Re-read; focus whose opener left goes to the pane first.
   const frameRef = useRef<HTMLDivElement>(null);
+  const frameWidth = useWidthRem(frameRef, (element) => element);
+  const paneCoversTable =
+    frameWidth !== null && frameWidth <= PANE_COVERS_TABLE_REM;
   const focusInTable = useRef(false);
   const toRow = useRef(() => {});
   toRow.current = () =>
@@ -413,6 +418,7 @@ export function TableScreen<T extends RowData>({
                     onPage: (step) => open(order[openIndex + step] ?? openId),
                     onClose: () => open(null),
                     getTriggerElement,
+                    coversTable: paneCoversTable,
                   })
                 : null}
             </DetailPaneSlot>

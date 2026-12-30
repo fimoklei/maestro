@@ -28,6 +28,8 @@ import { useDetailPaneFocus } from "./use-detail-pane-focus";
 // and `TableScreen` hides the table.
 const PaneLeavingContext = createContext(false);
 
+export const PANE_COVERS_TABLE_REM = 44;
+
 export function DetailPaneSlot({
   open,
   children,

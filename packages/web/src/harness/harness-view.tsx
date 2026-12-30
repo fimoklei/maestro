@@ -466,11 +466,12 @@ export function HarnessView({
           />
         ),
       }}
-      pane={(row, frame) => (
+      pane={(row, { coversTable, ...frame }) => (
         <StageDetailPane
           row={row}
           context={context}
           failure={failure?.id === row.id ? failure.notice : readNotice(row)}
+          barHoldsPrimary={chosen.size > 0 && !coversTable}
           {...frame}
         />
       )}
