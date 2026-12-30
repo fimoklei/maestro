@@ -1,4 +1,8 @@
-import type { InventorySkill, WaitingChange } from "@maestro/core";
+import type {
+  HarnessRelease,
+  InventorySkill,
+  WaitingChange,
+} from "@maestro/core";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -8,6 +12,7 @@ import type { DriftStatus } from "../drift/drift-view-model";
 import type { SkillDeployment } from "../inventory/skill-deployments";
 import { skillState } from "../inventory/skill-status";
 import { expectDescription, openFootMenu, sentence } from "../test-utils";
+import { releaseVersion, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
 import type { FootItem } from "../ui/foot-actions";
 import { SkillDetailPane } from "./skill-detail-pane";
 import { deployedToLine } from "./skills-copy";
@@ -47,7 +52,7 @@ function renderPane(overrides: {
   behindCount?: number;
   localEditsCount?: number;
   unknownCount?: number;
-  latestRelease?: string | null;
+  latestRelease?: HarnessRelease;
   waiting?: WaitingChange | null;
   pending?: boolean;
   unreadable?: boolean;
@@ -78,7 +83,11 @@ function renderPane(overrides: {
       primitive={tdd}
       waiting={overrides.waiting ?? null}
       rollup={rollup}
-      state={skillState(rollup, deployments, overrides.latestRelease)}
+      state={skillState(
+        rollup,
+        deployments,
+        releaseVersion(overrides.latestRelease),
+      )}
       latestRelease={overrides.latestRelease}
       deployments={deployments}
       targetItems={overrides.targetItems ?? (() => [])}
@@ -161,7 +170,7 @@ describe("SkillDetailPane", () => {
         dep("acme-web", "v1.4.0", "up-to-date"),
       ],
       behindCount: 2,
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
     });
 
     expect(fact("Status")).toBe("Behind");
@@ -176,7 +185,7 @@ describe("SkillDetailPane", () => {
         dep("acme-web", "v1.4.0", "up-to-date"),
       ],
       behindCount: 1,
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
       category: "Testing",
       waiting: {
         type: "skill",
@@ -215,7 +224,7 @@ describe("SkillDetailPane", () => {
         },
       ],
       localEditsCount: 1,
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
       waiting: {
         type: "skill",
         name: "tdd",
@@ -262,9 +271,15 @@ describe("SkillDetailPane", () => {
   });
 
   it("says when the Harness has no release yet", () => {
-    renderPane({ latestRelease: null });
+    renderPane({ latestRelease: { known: true, version: null } });
 
     expect(fact("Latest release")).toBe("Not released yet");
+  });
+
+  it("reads Unknown where the releases could not be read", () => {
+    renderPane({ latestRelease: { known: false } });
+
+    expect(fact("Latest release")).toBe(UNKNOWN_FACT_VALUE);
   });
 
   it("states the edited copy and the step that keeps it, first in the paragraph", () => {
@@ -278,7 +293,7 @@ describe("SkillDetailPane", () => {
         dep("acme-web", "v1.4.0", "up-to-date"),
       ],
       localEditsCount: 1,
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
     });
 
     expect(fact("Status")).toBe("Local edits");
@@ -299,7 +314,7 @@ describe("SkillDetailPane", () => {
         dep("acme-web", "v1.4.0", "up-to-date"),
       ],
       behindCount: 2,
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
     });
 
     expect(

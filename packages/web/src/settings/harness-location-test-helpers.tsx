@@ -1,4 +1,4 @@
-import type { GitHubPage, HarnessState } from "@maestro/core";
+import type { GitHubPage, HarnessRelease, HarnessState } from "@maestro/core";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { RELEASED } from "../harness/harness-flow-fixture";
@@ -7,14 +7,14 @@ import { HarnessLocationPage } from "./harness-location-page";
 
 const HARNESS_STATE = {
   ...RELEASED,
-  releasedVersion: "v1.4.0",
+  latestRelease: { known: true, version: "v1.4.0" },
   localHeadCommit: null,
 } satisfies HarnessState;
 
-export function harnessAnswer(releasedVersion: string | null) {
+export function harnessAnswer(latestRelease: HarnessRelease) {
   return jsonResponse({
     ...HARNESS_STATE,
-    releasedVersion,
+    latestRelease,
   } satisfies HarnessState);
 }
 
@@ -74,7 +74,7 @@ export function stubServer(state: FakeServer = {}) {
       if (url.startsWith("/api/harness")) {
         return state.harness
           ? state.harness()
-          : harnessAnswer(HARNESS_STATE.releasedVersion);
+          : harnessAnswer(HARNESS_STATE.latestRelease);
       }
       if (url === "/api/inventory/connect" && body) {
         if (state.connect) return state.connect(body.path);

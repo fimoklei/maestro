@@ -1,16 +1,18 @@
 // The Harness name and release, shared by sidebar and narrow bar.
+import type { HarnessRelease } from "@maestro/core";
 import { useHarness } from "../harness/use-harness";
 import { useInventoryConfig } from "../inventory/use-inventory";
 import { NOT_RELEASED_YET } from "../ui/band-copy";
 import { machine, type Phrase, phrase } from "../ui/phrase";
+import { RELEASE_UNKNOWN } from "./sidebar-copy";
 import { harnessName } from "./target-name";
 
-// `undefined` is "not read yet"; `null` is a read that found no release (#841).
-function harnessMetaLine(release: string | null | undefined): Phrase | null {
+function harnessMetaLine(release: HarnessRelease | undefined): Phrase | null {
   if (release === undefined) return null;
-  return release === null
+  if (!release.known) return phrase`${RELEASE_UNKNOWN}`;
+  return release.version === null
     ? phrase`${NOT_RELEASED_YET}`
-    : phrase`${machine(release)}`;
+    : phrase`${machine(release.version)}`;
 }
 
 interface HarnessSummary {
@@ -32,7 +34,7 @@ export function useHarnessSummary(): HarnessSummary {
     path,
     label: path === null ? "No Harness connected" : harnessName(path),
     meta: harnessMetaLine(
-      harness.isSuccess ? harness.data.releasedVersion : undefined,
+      harness.isSuccess ? harness.data.latestRelease : undefined,
     ),
   };
 }

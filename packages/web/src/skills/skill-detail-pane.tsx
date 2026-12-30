@@ -1,4 +1,8 @@
-import type { InventorySkill, WaitingChange } from "@maestro/core";
+import type {
+  HarnessRelease,
+  InventorySkill,
+  WaitingChange,
+} from "@maestro/core";
 import type { ReactNode, Ref } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
 import type { DeployedRollup } from "../inventory/deployed-rollup";
@@ -12,8 +16,8 @@ import { wholeTargetName } from "../shell/target-name";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
   LATEST_RELEASE_FACT,
-  NOT_RELEASED_YET,
   ofTotal,
+  releaseFactValue,
 } from "../ui/band-copy";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import { cn } from "../ui/cn";
@@ -59,7 +63,7 @@ export function SkillDetailPane({
   rollup: DeployedRollup;
   state: SkillState | null;
   /** The Harness's latest release: null where none exists, undefined until read. */
-  latestRelease: string | null | undefined;
+  latestRelease: HarnessRelease | undefined;
   deployments: SkillDeployment[];
   /** One target row's ⋮ items. */
   targetItems: (deployment: SkillDeployment) => readonly ActionsMenuItem[];
@@ -107,8 +111,7 @@ export function SkillDetailPane({
           ? null
           : {
               label: LATEST_RELEASE_FACT,
-              value: latestRelease ?? NOT_RELEASED_YET,
-              machine: latestRelease !== null,
+              ...releaseFactValue(latestRelease),
             },
         status === null
           ? null

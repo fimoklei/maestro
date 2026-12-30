@@ -31,7 +31,7 @@ function fallback(url: string) {
     return jsonResponse(
       {
         ...RELEASED,
-        releasedVersion: null,
+        latestRelease: { known: true, version: null },
         releaseState: "never-released",
         localHeadCommit: null,
       } satisfies HarnessState,
@@ -215,7 +215,7 @@ describe("connect gate", () => {
             {
               ...RELEASED,
               origin: "github.com/fimoklei/team-harness",
-              releasedVersion: null,
+              latestRelease: { known: true, version: null },
               defaultBranch: "trunk",
               releaseState: "never-released",
               localHeadCommit: null,

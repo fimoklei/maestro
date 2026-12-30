@@ -7,7 +7,7 @@ import { inventoryNotRead } from "../inventory/inventory-copy";
 import { refreshInventoryReads } from "../inventory/use-connect-inventory";
 import { useInventory, useInventoryConfig } from "../inventory/use-inventory";
 import { harnessName } from "../shell/target-name";
-import { NOT_RELEASED_YET } from "../ui/band-copy";
+import { releaseFactValue } from "../ui/band-copy";
 import { doneSentence } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { rereadLabel } from "../ui/control-labels";
@@ -66,13 +66,9 @@ export function HarnessLocationPage() {
     notice: readNotice,
     table: null,
   });
-  const releasedVersion = harness.isSuccess
-    ? harness.data.releasedVersion
-    : undefined;
-  const release =
-    releasedVersion === undefined
-      ? NOT_READ_YET
-      : (releasedVersion ?? NOT_RELEASED_YET);
+  const release = harness.isSuccess
+    ? releaseFactValue(harness.data.latestRelease)
+    : { value: NOT_READ_YET, machine: false };
   const github = config.data?.githubRepository ?? null;
 
   const fact = (
@@ -114,7 +110,7 @@ export function HarnessLocationPage() {
         {github === null
           ? fact(GITHUB_REPOSITORY, GITHUB_NOT_READ, false)
           : fact(GITHUB_REPOSITORY, github, true, config.data?.github)}
-        {fact(LATEST_RELEASE, release, typeof releasedVersion === "string")}
+        {fact(LATEST_RELEASE, release.value, release.machine)}
       </SettingsSection>
       <SettingsSection title={LOCATION}>
         <SettingsRow

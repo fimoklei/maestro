@@ -37,12 +37,13 @@ const reviewMeta = (read: HarnessStageRead): string | null => {
 };
 
 const releaseMeta = (read: HarnessStageRead, state: HarnessState): Copy => {
-  if (read.outcome !== "read") {
+  if (read.outcome !== "read" || !state.latestRelease.known) {
     return "Status unknown";
   }
-  return state.releasedVersion === null
+  const { version } = state.latestRelease;
+  return version === null
     ? NOT_RELEASED_YET
-    : phrase`Compared with ${machine(state.releasedVersion)}`;
+    : phrase`Compared with ${machine(version)}`;
 };
 
 const namedRead = (read: HarnessStageRead): HarnessStageRead =>

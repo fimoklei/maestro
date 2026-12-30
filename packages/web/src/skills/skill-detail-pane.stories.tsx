@@ -49,7 +49,7 @@ const meta = {
     },
     waiting: null,
     rollup: rollup({ targetCount: 3, behindCount: 1, newerReleaseCount: 1 }),
-    latestRelease: "v1.4.0",
+    latestRelease: { known: true, version: "v1.4.0" },
     state: {
       kind: "behind",
       count: 1,

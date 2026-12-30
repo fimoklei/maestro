@@ -25,7 +25,7 @@ export { row };
 
 export const RELEASED: HarnessState = {
   origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
+  latestRelease: { known: true, version: "v0.5.0" },
   defaultBranch: "main",
   releaseState: "released",
   freshness: { outcome: null, lastFetchedAt: null },

@@ -513,7 +513,6 @@ export function composeUseCases(ports: UseCasePorts) {
         const read = await harness.execute();
         return read.ok ? read.state.stages : null;
       },
-      freshness: harnessFreshness,
       git: harnessGit,
       locks: harnessPromoteLocks,
     }),

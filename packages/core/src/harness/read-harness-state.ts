@@ -240,10 +240,13 @@ export interface HarnessFreshnessPort {
 type HarnessReleaseState =
   "released" | "pending-release" | "never-released" | "unknown";
 
+export type HarnessRelease =
+  { known: false } | { known: true; version: string | null };
+
 export type HarnessState = {
   origin: string;
   github?: GitHubPage;
-  releasedVersion: string | null;
+  latestRelease: HarnessRelease;
   defaultBranch: string | null;
   releaseState: HarnessReleaseState;
   freshness: HarnessFreshness;
@@ -316,11 +319,7 @@ export class ReadHarnessState {
   }
 
   async planReleaseAt(root: string): Promise<ReleasePlanResult> {
-    const { facts, latest } = await readLatestRelease(
-      this.deps.git,
-      this.deps.freshness,
-      root,
-    );
+    const { facts, latest } = await readLatestRelease(this.deps.git, root);
     const ready = await readReleaseReadiness(
       this.deps.git,
       root,
@@ -376,11 +375,8 @@ export class ReadHarnessState {
   }
 
   private async stateFor(root: string): Promise<HarnessStateResult> {
-    const { facts, freshness, latest } = await readLatestRelease(
-      this.deps.git,
-      this.deps.freshness,
-      root,
-    );
+    const { facts, latest } = await readLatestRelease(this.deps.git, root);
+    const freshness = await this.deps.freshness.read(root);
     const origin =
       facts.originUrl === null ? null : parseGitOrigin(facts.originUrl);
     if (origin === null) {
@@ -433,7 +429,9 @@ export class ReadHarnessState {
       state: {
         origin: `${origin.host}/${origin.ownerRepo}`,
         github: githubPageFromOriginUrl(facts.originUrl) ?? undefined,
-        releasedVersion: released?.name ?? null,
+        latestRelease: latest.known
+          ? { known: true, version: latest.tag?.name ?? null }
+          : { known: false },
         defaultBranch: facts.defaultBranch,
         releaseState:
           movements !== null && trees !== null

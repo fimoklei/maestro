@@ -22,7 +22,6 @@ import {
 const ROOT = "/harness";
 const RELEASE = "commit-release";
 const MERGED = "commit-merged";
-const FETCHED = { outcome: "fetched" as const, lastFetchedAt: "2026-10-25" };
 
 const greet = { type: "prompt", name: "greet" } as const;
 const CATEGORIES_SUBJECT = { type: "categories" } as const;
@@ -92,6 +91,7 @@ function build(seed: {
     });
     git.tags = [{ name: "v0.1.0", commit: RELEASE }];
   }
+  git.fetched = true;
   git.commit(MERGED, seed.merged.skills ?? {}, {
     prompts: seed.merged.prompts ?? {},
     files: filesOf(seed.merged),
@@ -106,7 +106,6 @@ function build(seed: {
   const withdrawal = new WithdrawFromRelease({
     resolveRoot: async () => ROOT,
     readStages: async () => stages,
-    freshness: { read: async () => FETCHED },
     git,
     locks: seed.locks ?? new InFlightLocks(),
   });
@@ -430,6 +429,20 @@ describe("WithdrawFromRelease", () => {
 
       await withdrawal.execute(skillRef("tdd"), token);
       await defaultBranchHolds({ skills: { tdd: "released tdd" } });
+    });
+
+    it("refuses while the clone's releases were never read", async () => {
+      const { withdrawal, git } = build({
+        release: null,
+        merged: { skills: { tdd: "first tdd" } },
+        rows: [releaseRow(skillRef("tdd"), "addition")],
+      });
+      git.fetched = false;
+
+      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toEqual({
+        ok: false,
+        error: "no-answer",
+      });
     });
 
     it("removes an added skill from a Harness never released", async () => {

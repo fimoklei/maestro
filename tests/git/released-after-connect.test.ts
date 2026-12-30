@@ -3,12 +3,13 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { InventoryPrimitive } from "@maestro/core";
+import type { HarnessState, InventoryPrimitive } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree, stubGitConfig } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
 import { preparedTree } from "../helpers/prepared-tree";
 import { realForm } from "../helpers/real-form";
+import { stubReview } from "../helpers/stub-review";
 
 const run = promisify(execFile);
 
@@ -80,7 +81,7 @@ describe("what a Harness released, right after connecting", () => {
   });
 
   const makeApp = (env: NodeJS.ProcessEnv = {}) =>
-    nodeApp({ HOME: home, MAESTRO_HOME: base, ...env });
+    nodeApp({ HOME: home, MAESTRO_HOME: base, ...env }, { gh: stubReview() });
   type App = ReturnType<typeof makeApp>;
 
   const cloneByHand = async () => {
@@ -107,6 +108,37 @@ describe("what a Harness released, right after connecting", () => {
       status: response.status,
       names: body.primitives?.map(({ name }) => name) ?? null,
     };
+  };
+
+  const rereadHarness = async (app: App) => {
+    const response = await app.request("/api/harness/refresh", {
+      method: "POST",
+    });
+    const state = (await response.json()) as HarnessState;
+    const plan = await app.request("/api/harness/release-plan");
+    const withdrawal = await app.request(
+      "/api/harness/release/withdraw/check",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "skill", name: "tdd" }),
+      },
+    );
+    return {
+      latestRelease: state.latestRelease,
+      releaseState: state.releaseState,
+      pendingRelease: state.stages.release.outcome,
+      plan: await plan.json(),
+      withdrawal: await withdrawal.json(),
+    };
+  };
+
+  const RELEASE_NOT_READ = {
+    latestRelease: { known: false },
+    releaseState: "unknown",
+    pendingRelease: "unknown",
+    plan: { error: "no-answer" },
+    withdrawal: { error: "no-answer" },
   };
 
   it("lists the released items of an existing clone", async () => {
@@ -181,5 +213,41 @@ describe("what a Harness released, right after connecting", () => {
 
     await rename(`${remote}.away`, remote);
     expect(await inventory(app)).toEqual(ALL_RELEASED);
+  });
+
+  it("answers that the release is unknown on a Harness never fetched", async () => {
+    const app = makeApp({ MAESTRO_INVENTORY_PATH: await cloneByHand() });
+    await rename(remote, `${remote}.away`);
+
+    expect(await rereadHarness(app)).toMatchObject(RELEASE_NOT_READ);
+  });
+
+  it("answers that the release is unknown on a clone made again at the same path, and plans no first release", async () => {
+    const clone = await cloneByHand();
+    const app = makeApp({ MAESTRO_INVENTORY_PATH: clone });
+    expect(await rereadHarness(app)).toMatchObject({
+      latestRelease: { known: true, version: "v1.0.0" },
+    });
+    await rm(clone, { recursive: true, force: true });
+    await cloneByHand();
+    await rename(remote, `${remote}.away`);
+
+    expect(await rereadHarness(app)).toMatchObject(RELEASE_NOT_READ);
+
+    await rename(`${remote}.away`, remote);
+    expect(await rereadHarness(app)).toMatchObject({
+      latestRelease: { known: true, version: "v1.0.0" },
+      releaseState: "released",
+    });
+  });
+
+  it("answers that a fetched Harness has no release", async () => {
+    const app = makeApp();
+    await connect(app, UNRELEASED_URL);
+
+    expect(await rereadHarness(app)).toMatchObject({
+      latestRelease: { known: true, version: null },
+      releaseState: "never-released",
+    });
   });
 });

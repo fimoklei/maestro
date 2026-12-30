@@ -132,7 +132,7 @@ const baseProps: Props = {
   harness: {
     origin: "github.com/acme/harness",
     github: { kind: "link", url: "https://github.com/acme/harness" },
-    latestRelease: "v1.4.0",
+    latestRelease: { known: true, version: "v1.4.0" },
   },
   reads: [],
   targets: [],
@@ -742,7 +742,7 @@ describe("SkillsView — band 2 facts", () => {
     expect(facts()).toContain("Skills 1 of 2");
   });
 
-  it("reads Unknown for an unreadable Harness, and Not released yet where it has no release", () => {
+  it("reads Unknown for an unreadable Harness and for releases not read, and Not released yet where it has no release", () => {
     stubPendingFetch();
     const view = renderView({ harness: null });
     expect(facts()).toEqual(["Origin Unknown", "Release Unknown", "Skills 2"]);
@@ -750,12 +750,30 @@ describe("SkillsView — band 2 facts", () => {
     view.rerender(
       <SkillsView
         {...baseProps}
-        harness={{ origin: "github.com/acme/harness", latestRelease: null }}
+        harness={{
+          origin: "github.com/acme/harness",
+          latestRelease: { known: true, version: null },
+        }}
       />,
     );
     expect(facts()).toEqual([
       "Origin acme/harness",
       "Release Not released yet",
+      "Skills 2",
+    ]);
+
+    view.rerender(
+      <SkillsView
+        {...baseProps}
+        harness={{
+          origin: "github.com/acme/harness",
+          latestRelease: { known: false },
+        }}
+      />,
+    );
+    expect(facts()).toEqual([
+      "Origin acme/harness",
+      "Release Unknown",
       "Skills 2",
     ]);
   });

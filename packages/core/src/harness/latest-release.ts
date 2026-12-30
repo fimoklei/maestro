@@ -1,8 +1,6 @@
 import type {
   HarnessFacts,
   HarnessFetchOutcome,
-  HarnessFreshness,
-  HarnessFreshnessPort,
   HarnessGitPort,
   HarnessTag,
 } from "./read-harness-state";
@@ -22,44 +20,36 @@ export const latestReleaseOf = (
 
 export type ReadLatestRelease = (root: string) => Promise<LatestRelease>;
 
-export const latestReleaseInClone = (deps: {
-  git: Pick<HarnessGitPort, "readTags" | "wasFetched">;
-  fetchHarness: (root: string) => Promise<HarnessFetchOutcome>;
-}): ReadLatestRelease => {
-  const inClone = async (root: string) => {
+const latestIn = async (
+  git: Pick<HarnessGitPort, "wasFetched">,
+  root: string,
+  tags: HarnessTag[] | null,
+): Promise<LatestRelease> =>
+  latestReleaseOf(
+    tags,
+    tags !== null &&
+      (highestReleaseTag(tags) !== null || (await git.wasFetched(root))),
+  );
+
+export const latestReleaseInClone =
+  (deps: {
+    git: Pick<HarnessGitPort, "readTags" | "wasFetched">;
+    fetchHarness: (root: string) => Promise<HarnessFetchOutcome>;
+  }): ReadLatestRelease =>
+  async (root) => {
     const tags = await deps.git.readTags(root);
-    const refsConfirmed =
-      tags !== null &&
-      (highestReleaseTag(tags) !== null || (await deps.git.wasFetched(root)));
-    return {
-      readable: tags !== null,
-      latest: latestReleaseOf(tags, refsConfirmed),
-    };
-  };
-  return async (root) => {
-    const { readable, latest } = await inClone(root);
-    if (latest.known || !readable) {
+    const latest = await latestIn(deps.git, root, tags);
+    if (latest.known || tags === null) {
       return latest;
     }
     await deps.fetchHarness(root).catch(() => null);
-    return (await inClone(root)).latest;
+    return latestIn(deps.git, root, await deps.git.readTags(root));
   };
-};
 
 export const readLatestRelease = async (
-  git: Pick<HarnessGitPort, "readFacts">,
-  freshnessPort: Pick<HarnessFreshnessPort, "read">,
+  git: Pick<HarnessGitPort, "readFacts" | "wasFetched">,
   root: string,
-): Promise<{
-  facts: HarnessFacts;
-  freshness: HarnessFreshness;
-  latest: LatestRelease;
-}> => {
+): Promise<{ facts: HarnessFacts; latest: LatestRelease }> => {
   const facts = await git.readFacts(root);
-  const freshness = await freshnessPort.read(root);
-  return {
-    facts,
-    freshness,
-    latest: latestReleaseOf(facts.tags, freshness.lastFetchedAt !== null),
-  };
+  return { facts, latest: await latestIn(git, root, facts.tags) };
 };

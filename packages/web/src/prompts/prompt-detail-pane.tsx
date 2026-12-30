@@ -1,10 +1,14 @@
-import type { InventoryPrompt, WaitingChange } from "@maestro/core";
+import type {
+  HarnessRelease,
+  InventoryPrompt,
+  WaitingChange,
+} from "@maestro/core";
 import type { PromptPart } from "@maestro/core/prompt-file";
 import type { ReactNode } from "react";
 import { CATEGORY_FACT } from "../categories/categories-copy";
 import { TYPE_WORD } from "../inventory/type-filter";
 import { waitingChangeCopy } from "../inventory/waiting-change-copy";
-import { LATEST_RELEASE_FACT, NOT_RELEASED_YET } from "../ui/band-copy";
+import { LATEST_RELEASE_FACT, releaseFactValue } from "../ui/band-copy";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import { DetailPane, type PaneNotice } from "../ui/detail-pane";
 import type { FootItem } from "../ui/foot-actions";
@@ -33,7 +37,7 @@ export function PromptDetailPane({
   prompt: InventoryPrompt;
   waiting: WaitingChange | null;
   /** The Harness's latest release: null where none exists, undefined until read. */
-  latestRelease: string | null | undefined;
+  latestRelease: HarnessRelease | undefined;
   /** The part the browser refused on this prompt's last copy; null for none. */
   copyRefused: NoticeContent | null;
   /** Why the last Edit prompt of this prompt opened no dialog. */
@@ -86,8 +90,7 @@ export function PromptDetailPane({
           ? null
           : {
               label: LATEST_RELEASE_FACT,
-              value: latestRelease ?? NOT_RELEASED_YET,
-              machine: latestRelease !== null,
+              ...releaseFactValue(latestRelease),
             },
         {
           label: PATH_FACT,

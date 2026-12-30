@@ -10,10 +10,11 @@ import { CATEGORIES_PAGE } from "../settings/settings-pages";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import { BandAction } from "../ui/band-action";
 import {
-  NOT_RELEASED_YET,
   ORIGIN_FACT,
   originName,
   RELEASE_FACT,
+  releaseFactValue,
+  releaseVersion,
 } from "../ui/band-copy";
 import { setStagedMany, toggleStaged } from "../ui/bulk-selection";
 import { Button } from "../ui/button";
@@ -226,7 +227,7 @@ export function HarnessView({
         },
   );
   const context = {
-    releasedVersion: state?.releasedVersion ?? null,
+    releasedVersion: releaseVersion(state?.latestRelease),
     origin: originName(state?.origin ?? ""),
   };
   const columns = useMemo(
@@ -365,8 +366,7 @@ export function HarnessView({
                 {
                   label: RELEASE_FACT,
                   icon: <Icon of={Tag} />,
-                  value: state.releasedVersion ?? NOT_RELEASED_YET,
-                  machine: state.releasedVersion !== null,
+                  ...releaseFactValue(state.latestRelease),
                   rank: 3,
                 },
               ],

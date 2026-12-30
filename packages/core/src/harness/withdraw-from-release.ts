@@ -17,7 +17,6 @@ import {
   subjectName,
 } from "./proposal-subject";
 import type {
-  HarnessFreshnessPort,
   HarnessGitPort,
   WithdrawalPushOutcome,
   WorktreeAmbiguity,
@@ -120,11 +119,11 @@ export class WithdrawFromRelease {
   private readonly deps: {
     resolveRoot: () => Promise<string | undefined>;
     readStages: () => Promise<HarnessStages | null>;
-    freshness: Pick<HarnessFreshnessPort, "read">;
     git: Pick<
       HarnessGitPort,
       | "readWorktreeAmbiguity"
       | "readFacts"
+      | "wasFetched"
       | "readPrimitives"
       | "readListHash"
       | "readMovementTrees"
@@ -221,11 +220,7 @@ export class WithdrawFromRelease {
     }
     const names = namesOf(row);
 
-    const { facts, latest } = await readLatestRelease(
-      this.deps.git,
-      this.deps.freshness,
-      root,
-    );
+    const { facts, latest } = await readLatestRelease(this.deps.git, root);
     const tip = facts.defaultBranchCommit;
     if (!latest.known || tip === null || facts.defaultBranch === null) {
       return { error: "no-answer" };

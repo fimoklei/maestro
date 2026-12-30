@@ -16,6 +16,7 @@ import {
   sentence,
   watchNoticeIn,
 } from "../test-utils";
+import { NOT_RELEASED_YET, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
 import { ToastHost } from "../ui/toast";
 import { PromptsPanel } from "./prompts-panel";
 
@@ -74,7 +75,7 @@ const BADLY_NAMED = {
 const HARNESS = {
   origin: "github.com/acme/harness",
   github: { kind: "link", url: "https://github.com/acme/harness" },
-  releasedVersion: "v1.4.0",
+  latestRelease: { known: true, version: "v1.4.0" },
 } satisfies Partial<HarnessState>;
 
 afterEach(() => {
@@ -87,6 +88,7 @@ function stubApi(
   primitives: readonly InventoryPrimitive[],
   failing: readonly string[] = [],
   unreadTypes: readonly InventoryPrimitive["type"][] = [],
+  harness: Partial<HarnessState> = HARNESS,
 ) {
   vi.stubGlobal(
     "fetch",
@@ -96,7 +98,7 @@ function stubApi(
       if (none) return none;
       if (failing.some((path) => url.startsWith(path)))
         return jsonResponse({ error: "unreadable" }, 503);
-      if (url === "/api/harness") return jsonResponse(HARNESS);
+      if (url === "/api/harness") return jsonResponse(harness);
       // No prompt in the clone, so Delete prompt stays out of these tests.
       if (url === "/api/harness/primitive/delete/check")
         return jsonResponse({ skill: {}, prompt: {} });
@@ -252,6 +254,23 @@ describe("PromptsPanel — Copy prompt", () => {
       await screen.findByText(sentence("Copied pr-review.")),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [UNKNOWN_FACT_VALUE, { known: false }],
+    [NOT_RELEASED_YET, { known: true, version: null }],
+  ] as const)(
+    "reads %s for the release, on the band and in the pane",
+    async (words, latestRelease) => {
+      stubApi([PR_REVIEW], [], [], { ...HARNESS, latestRelease });
+      renderPanel();
+      await waitFor(() => expect(factValue("Release")).toBe(words));
+
+      const pane = await openPane("pr-review");
+
+      const latest = pane.getByText("Latest release", { selector: "dt" });
+      expect(latest.nextElementSibling).toHaveTextContent(words);
+    },
+  );
 
   it("shows Type, Latest release and Path, then the text under Prompt", async () => {
     stubApi([PR_REVIEW]);
