@@ -17,6 +17,10 @@ class FakeClone implements CloneRepositoryPort {
   }
 }
 
+const unreadGitHub = async (): Promise<never> => {
+  throw new Error("GitHub was read");
+};
+
 function makeConnect(
   fs: InMemoryFileSystem,
   originUrl: string | null = PARSEABLE_ORIGIN,
@@ -39,6 +43,7 @@ function makeConnect(
     maestroHome: () => MAESTRO_HOME,
     offers,
     clone,
+    updateClone: unreadGitHub,
   });
 }
 
@@ -179,6 +184,7 @@ describe("ConnectInventory", () => {
       probeHead: async () => "commit",
       maestroHome: () => MAESTRO_HOME,
       clone: new FakeClone(),
+      updateClone: unreadGitHub,
       offers: new ScaffoldOffers(),
     });
 

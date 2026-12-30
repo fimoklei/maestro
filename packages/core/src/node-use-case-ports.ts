@@ -19,6 +19,7 @@ import { resolveDefaultBranch } from "./inventory/default-branch";
 import { GitHarnessScaffoldAdapter } from "./inventory/harness-scaffold-git";
 import { probeHead } from "./inventory/head-commit";
 import { isRepositoryRoot } from "./inventory/repository-root";
+import { updateClone } from "./inventory/update-clone";
 import { parseLockfile } from "./lockfile/lockfile";
 import { NodeFileSystem } from "./registry/node-file-system";
 import { ToolPresenceAdapter } from "./tools/tool-presence";
@@ -68,6 +69,7 @@ export function nodeUseCasePorts(
       inventory: (resolveRoot) =>
         new InventoryGitAdapter({ resolveRoot, released, platform }),
       clone: new GitCloneAdapter(platform),
+      updateClone,
       scaffold: new GitHarnessScaffoldAdapter(),
       originUrl: readConfiguredGitOriginUrl,
       defaultBranch: resolveDefaultBranch,

@@ -10,7 +10,7 @@ import {
   classifyCloneFailure,
 } from "./classify-clone-failure";
 
-const STALLED_CLONE_TIMEOUT_MS = 600_000;
+export const STALLED_CLONE_TIMEOUT_MS = 600_000;
 const BLOCKED_MOVE_RETRIES = 50;
 const BLOCKED_MOVE_PAUSE_MS = 100;
 const REMOVAL_RETRIES = 5;

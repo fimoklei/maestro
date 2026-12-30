@@ -12,6 +12,7 @@ import {
   noRunningProposeRun,
   renderWithQuery,
 } from "../test-utils";
+import { cloneDiffersFromGitHub } from "./connect-gate-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -277,6 +278,14 @@ describe("connect gate", () => {
       },
       status: 409,
       heading: "Folder already in use",
+    },
+    {
+      failure: {
+        error: "clone-differs-from-github",
+        path: "/home/me/.maestro/harnesses/acme/harness",
+      },
+      status: 409,
+      heading: cloneDiffersFromGitHub("").label,
     },
   ])(
     "keeps the url after $failure.error, and Connect Harness retries it",

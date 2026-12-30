@@ -2,7 +2,11 @@ import type {
   ConnectInventoryError,
   ScaffoldHarnessError,
 } from "@maestro/core";
-import { CONNECT_HARNESS } from "../connect-gate/connect-gate-copy";
+import {
+  CONNECT_HARNESS,
+  cloneDiffersFromGitHub,
+  moveFolderAway,
+} from "../connect-gate/connect-gate-copy";
 import type { NoticeContent } from "../ui/notice";
 import {
   type NoticeExtras,
@@ -43,15 +47,16 @@ const repoPathHeadings: NoticeTable<
   },
 };
 
-type PathNamingError = "destination-occupied";
+type PathNamingError = "destination-occupied" | "clone-differs-from-github";
 
 const pathNamingHeadings = (path: string): NoticeTable<PathNamingError> => ({
   "destination-occupied": {
     level: "error",
     label: "Folder already in use",
-    message: phrase`Move or rename ${machine(path)}, then select ${CONNECT_HARNESS} again.`,
+    message: moveFolderAway(path),
     detail: "Maestro needs this folder for the Harness.",
   },
+  "clone-differs-from-github": cloneDiffersFromGitHub(path),
 });
 
 const connectHeadings: NoticeTable<

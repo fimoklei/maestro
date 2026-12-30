@@ -71,6 +71,7 @@ import { releasedPrimitivesFromGit } from "./inventory/released-primitives";
 import { resolveInventoryPath } from "./inventory/resolve-inventory-path";
 import { ScaffoldHarness } from "./inventory/scaffold-harness";
 import { ScaffoldOffers } from "./inventory/scaffold-offers";
+import type { CloneUpdate } from "./inventory/update-clone";
 import { ConfigStore } from "./registry/config-store";
 import type { FileSystemPort } from "./registry/file-system";
 import { Registry } from "./registry/registry";
@@ -100,6 +101,7 @@ export type UseCasePorts = {
       resolveRoot: () => Promise<string | undefined>,
     ) => InventoryGitPort;
     clone: CloneRepositoryPort;
+    updateClone: (path: string) => Promise<CloneUpdate>;
     scaffold: HarnessScaffoldGitPort;
     originUrl: (path: string) => Promise<string | null>;
     defaultBranch: (path: string) => Promise<string | null>;
@@ -343,6 +345,7 @@ export function composeUseCases(ports: UseCasePorts) {
     probeHead: git.probeHead,
     maestroHome: () => resolveMaestroHome(env, platform),
     clone: git.clone,
+    updateClone: git.updateClone,
   });
 
   const importSkill = new ImportSkill({

@@ -1,7 +1,7 @@
 import { runGitText } from "../git/run-git-text";
 
 const REMOTE_HEAD = "refs/remotes/origin/HEAD";
-const REMOTE_BRANCHES = "refs/remotes/origin";
+export const REMOTE_BRANCHES = "refs/remotes/origin";
 
 const ALL_BRANCHES = `refs/heads/*:${REMOTE_BRANCHES}/*`;
 
@@ -18,12 +18,19 @@ export const resolveDefaultBranch = async (
     return null;
   }
   // Read back: the write's own result says nothing.
+  await setRemoteDefaultBranch(repoPath, only);
+  return await readRemoteDefaultBranch(repoPath);
+};
+
+export const setRemoteDefaultBranch = async (
+  repoPath: string,
+  branch: string,
+): Promise<void> => {
   await runGitText(repoPath, [
     "symbolic-ref",
     REMOTE_HEAD,
-    `${REMOTE_BRANCHES}/${only}`,
+    `${REMOTE_BRANCHES}/${branch}`,
   ]);
-  return await readRemoteDefaultBranch(repoPath);
 };
 
 export const readRemoteDefaultBranch = async (

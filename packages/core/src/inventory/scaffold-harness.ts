@@ -72,13 +72,17 @@ export class ScaffoldHarness {
       return { ok: false, error: "not-offered" };
     }
     const run = await this.locks.run(validated.path, () =>
-      this.scaffoldValidated(validated.path),
+      this.scaffoldValidated(
+        validated.path,
+        this.offers.isEmptyOnGitHub(validated.path),
+      ),
     );
     return run.ok ? run.value : { ok: false, error: "busy" };
   }
 
   private async scaffoldValidated(
     root: string,
+    emptyOnGitHub: boolean,
   ): Promise<ScaffoldHarnessResult> {
     const originUrl = await this.originUrl(root);
     const origin = originUrl === null ? null : parseGitOrigin(originUrl);
@@ -86,10 +90,12 @@ export class ScaffoldHarness {
       return { ok: false, error: "not-a-repository" };
     }
     if (await this.fs.isFileEntry(join(root, HARNESS_MANIFEST))) {
-      return { ok: false, error: "already-a-harness" };
+      return emptyOnGitHub
+        ? this.publishUnpushed(root)
+        : { ok: false, error: "already-a-harness" };
     }
 
-    const branch = await this.scaffoldBranch(root);
+    const branch = await this.scaffoldBranch(root, emptyOnGitHub);
     if (branch === null) {
       return { ok: false, error: "no-default-branch" };
     }
@@ -116,6 +122,26 @@ export class ScaffoldHarness {
       return { ok: false, error: "commit-failed" };
     }
 
+    return this.publish(root, branch);
+  }
+
+  private async publishUnpushed(root: string): Promise<ScaffoldHarnessResult> {
+    if ((await this.git.defaultBranch(root)) !== null) {
+      return { ok: false, error: "already-a-harness" };
+    }
+    if ((await this.git.committedManifest(root)) !== "present") {
+      return { ok: false, error: "path-occupied", path: HARNESS_MANIFEST };
+    }
+    const branch = await this.git.currentBranch(root);
+    return branch === null
+      ? { ok: false, error: "no-default-branch" }
+      : this.publish(root, branch);
+  }
+
+  private async publish(
+    root: string,
+    branch: string,
+  ): Promise<ScaffoldHarnessResult> {
     const pushed = await this.git.push(root, branch);
     if (pushed !== "pushed") {
       return {
@@ -131,12 +157,15 @@ export class ScaffoldHarness {
       : { ok: false, error: "connect-failed" };
   }
 
-  private async scaffoldBranch(root: string): Promise<string | null> {
+  private async scaffoldBranch(
+    root: string,
+    emptyOnGitHub: boolean,
+  ): Promise<string | null> {
     const known = await this.git.defaultBranch(root);
     if (known !== null) {
       return known;
     }
-    return (await this.git.hasCommits(root))
+    return !emptyOnGitHub && (await this.git.hasCommits(root))
       ? null
       : await this.git.currentBranch(root);
   }

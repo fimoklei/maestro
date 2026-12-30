@@ -44,6 +44,14 @@ choose a folder.
 6. **A place of the reader's own goes through the folder.** They clone it there
    and connect that folder, anywhere on the computer.
 7. **The full path is shown** once connected, and in Settings.
+8. **GitHub is read before a set-up offer.** When the clone at the location has
+   no Harness, or no default branch, connecting by URL reads the repository
+   first. Maestro fast-forwards the clone, on the branch it is on, and connects
+   the Harness GitHub has. Without one it offers the set-up, and a set-up commit
+   that never reached GitHub is pushed as it is. A clone that cannot
+   fast-forward, because a commit or a file in it would be lost, is refused with
+   its full path. A clone that connects without this, and a connect by folder,
+   read nothing from GitHub.
 
 What this changes in #555:
 

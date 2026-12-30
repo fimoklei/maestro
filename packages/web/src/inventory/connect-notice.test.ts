@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
+import {
+  cloneDiffersFromGitHub,
+  moveFolderAway,
+} from "../connect-gate/connect-gate-copy";
 import { machineValues } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import {
@@ -125,13 +129,24 @@ describe("connectNotice", () => {
     }).toEqual({
       level: "error",
       label: "Folder already in use",
-      message:
-        "Move or rename /home/me/.maestro/harnesses/acme/harness, then select Connect Harness again.",
+      message: plainText(
+        moveFolderAway("/home/me/.maestro/harnesses/acme/harness"),
+      ),
       detail: "Maestro needs this folder for the Harness.",
     });
     expect(machineValues(notice?.message ?? "")).toEqual([
       "/home/me/.maestro/harnesses/acme/harness",
     ]);
+  });
+
+  it("names the clone that differs from GitHub, set apart", () => {
+    const path = "/home/me/.maestro/harnesses/acme/harness";
+    const notice = connectNotice(
+      new HttpError(409, "", "clone-differs-from-github", { path }),
+    );
+
+    expect(notice).toEqual(cloneDiffersFromGitHub(path));
+    expect(machineValues(notice?.message ?? "")).toEqual([path]);
   });
 
   it("states the scaffold offer as an offer, not a fault", () => {

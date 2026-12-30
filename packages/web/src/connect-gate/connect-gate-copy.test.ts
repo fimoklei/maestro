@@ -9,6 +9,7 @@ import {
   CONTINUE_TO_HARNESS,
   COPY_LATER_HINT,
   CREATED_TITLE,
+  cloneDiffersFromGitHub,
   connectCopyFailed,
   connectedMessage,
   NO_SKILLS_YET,
@@ -31,6 +32,10 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Connect title", CONNECT_TITLE],
   ["Path field label", PATH_LABEL],
   ["Clone wait", CLONE_WAIT],
+  [
+    "Clone differs from GitHub",
+    cloneDiffersFromGitHub("/home/me/.maestro/harnesses/acme/harness"),
+  ],
   ["Connected title", CONNECTED_TITLE],
   ["Continue to the first view", CONTINUE_TO_FIRST_VIEW],
   ["Created title", CREATED_TITLE],

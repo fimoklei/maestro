@@ -48,6 +48,16 @@ export const FolderInTheWay: Story = {
   },
 };
 
+export const CloneDiffersFromGitHub: Story = {
+  args: {
+    notice: connectNotice(
+      new HttpError(409, "", "clone-differs-from-github", {
+        path: "/Users/me/.maestro/harnesses/acme/harness",
+      }),
+    ),
+  },
+};
+
 export const CloneFailed: Story = {
   args: { notice: connectNotice(new HttpError(422, "", "clone-failed")) },
 };

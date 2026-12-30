@@ -24,6 +24,12 @@ Harness folder or GitHub URL
 
 Cloning can take a minute.
 
+## Clone differs from GitHub
+
+- Heading: Clone doesn't match GitHub
+- Body: Move or rename /home/me/.maestro/harnesses/acme/harness, then select Connect Harness again.
+- Detail: Your clone contains changes that aren't on GitHub.
+
 ## Connected title
 
 Harness connected

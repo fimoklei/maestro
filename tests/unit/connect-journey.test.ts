@@ -78,6 +78,7 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
           defaultBranch: async () => "main",
           currentBranch: async () => "main",
           hasCommits: async () => false,
+          committedManifest: async () => "absent",
           commit: async (root, paths) => {
             scaffolded.push({ root, paths });
             return "committed";

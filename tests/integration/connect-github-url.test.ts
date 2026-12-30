@@ -51,11 +51,17 @@ describe("connecting a Harness by its GitHub URL", () => {
     },
     origin = `${GITHUB_URL}.git`,
     head = "commit",
+    defaultBranch = "main",
+    updateClone = async () => {
+      throw new Error("GitHub was read");
+    },
     fs = new NodeFileSystem(process.platform),
   }: {
     clone?: GitPorts["clone"]["clone"];
     origin?: string | null;
     head?: Awaited<ReturnType<GitPorts["probeHead"]>>;
+    defaultBranch?: string | null;
+    updateClone?: GitPorts["updateClone"];
     fs?: UseCasePorts["fs"];
   } = {}) {
     return nodeApp(
@@ -70,7 +76,8 @@ describe("connecting a Harness by its GitHub URL", () => {
             },
           },
           originUrl: async () => origin,
-          defaultBranch: async () => "main",
+          defaultBranch: async () => defaultBranch,
+          updateClone,
           isRepositoryRoot: async () => true,
           probeHead: async () => head,
         },
@@ -263,10 +270,83 @@ describe("connecting a Harness by its GitHub URL", () => {
     await mkdir(join(location, ".git"), { recursive: true });
 
     expect(
-      await connect(makeApp({ head: "no-head" }), { path: GITHUB_URL }),
+      await connect(
+        makeApp({ head: "no-head", updateClone: async () => "no-commits" }),
+        { path: GITHUB_URL },
+      ),
     ).toEqual({ status: 422, body: { error: "scaffoldable", path: location } });
     expect(calls).toEqual([]);
     expect(await readdir(location)).toEqual([".git"]);
+  });
+
+  describe("when the clone at the location is not a connectable Harness", () => {
+    const states = [
+      { name: "no Harness", defaultBranch: "main" },
+      { name: "no default branch", defaultBranch: null },
+    ];
+    const placeClone = async (defaultBranch: string | null) => {
+      await writeHarness(location);
+      if (defaultBranch !== null) await rm(join(location, "apm.yml"));
+    };
+
+    describe.each(states)("with $name", ({ defaultBranch }) => {
+      it.each(["no-commits", "no-harness"] as const)(
+        "offers the set-up when GitHub has %s",
+        async (answer) => {
+          await placeClone(defaultBranch);
+          const app = makeApp({
+            defaultBranch,
+            updateClone: async () => answer,
+          });
+
+          expect(await connect(app, { path: GITHUB_URL })).toEqual({
+            status: 422,
+            body: { error: "scaffoldable", path: location },
+          });
+        },
+      );
+
+      it.each([
+        "clone-auth-failed",
+        "clone-unavailable",
+        "clone-failed",
+        "no-default-branch",
+      ] as const)("reports %s without an offer", async (failure) => {
+        await placeClone(defaultBranch);
+        const app = makeApp({
+          defaultBranch,
+          updateClone: async () => failure,
+        });
+
+        expect(await connect(app, { path: GITHUB_URL })).toEqual({
+          status: 422,
+          body: { error: failure },
+        });
+        const accepted = await app.request("/api/harness/scaffold", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: location }),
+        });
+        expect(await accepted.json()).toMatchObject({ error: "not-offered" });
+      });
+
+      it.each(["differs", "harness"] as const)(
+        "names the clone when it still has no Harness of GitHub after %s",
+        async (answer) => {
+          await placeClone(defaultBranch);
+          const app = makeApp({
+            defaultBranch,
+            updateClone: async () => answer,
+          });
+
+          expect(await connect(app, { path: GITHUB_URL })).toEqual({
+            status: 409,
+            body: { error: "clone-differs-from-github", path: location },
+          });
+          expect(await connectedPath(app)).toBeNull();
+        },
+      );
+    });
   });
 
   it("names the location when something landed there during the clone", async () => {

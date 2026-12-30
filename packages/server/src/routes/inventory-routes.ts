@@ -50,6 +50,9 @@ export function registerInventoryRoutes(app: Hono, deps: Deps) {
           status,
         );
       }
+      if (result.error === "clone-differs-from-github") {
+        return c.json({ error: result.error, path: result.clonePath }, status);
+      }
       return c.json({ error: result.error }, status);
     }
 

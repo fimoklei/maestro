@@ -12,13 +12,15 @@ import {
 } from "./connect-input";
 import { HARNESS_MANIFEST } from "./harness-layout";
 import type { HeadProbe } from "./head-commit";
-import type { ScaffoldOffers } from "./scaffold-offers";
+import type { ScaffoldOffer, ScaffoldOffers } from "./scaffold-offers";
+import type { CloneUpdate } from "./update-clone";
 
 export type ConnectInventoryError =
   | RepoPathError
   | ConnectInputError
   | CloneFailure
   | "destination-occupied"
+  | "clone-differs-from-github"
   | "clone-in-progress"
   | "not-an-inventory"
   | "not-a-folder-path"
@@ -32,19 +34,30 @@ export type ConnectInventoryResult =
   | { ok: true; outcome: ConnectOutcome; inventoryPath: string }
   | { ok: false; error: "scaffoldable"; scaffoldPath: string }
   | { ok: false; error: "destination-occupied"; occupiedPath: string }
+  | { ok: false; error: "clone-differs-from-github"; clonePath: string }
   | {
       ok: false;
       error: Exclude<
         ConnectInventoryError,
-        "scaffoldable" | "destination-occupied"
+        "scaffoldable" | "destination-occupied" | "clone-differs-from-github"
       >;
     };
 
 const occupied = (occupiedPath: string) =>
   ({ ok: false, error: "destination-occupied", occupiedPath }) as const;
 
+const differsFromGitHub = (clonePath: string) =>
+  ({ ok: false, error: "clone-differs-from-github", clonePath }) as const;
+
 const ownerRepoKey = ({ owner, repository }: GitHubAddress): string =>
   `${owner}/${repository}`.toLowerCase();
+
+type FolderReading =
+  | { kind: "harness" | "scaffoldable" | "no-default-branch"; path: string }
+  | {
+      kind: "refused";
+      error: RepoPathError | "not-an-inventory" | "no-usable-origin";
+    };
 
 type CloneLocation = { parents: string[]; destination: string };
 
@@ -58,6 +71,7 @@ export class ConnectInventory {
   private readonly probeHead: (path: string) => Promise<HeadProbe>;
   private readonly maestroHome: () => string;
   private readonly cloneRepository: CloneRepositoryPort;
+  private readonly updateClone: (path: string) => Promise<CloneUpdate>;
   private readonly offers: ScaffoldOffers;
   private readonly cloning = new Set<string>();
 
@@ -71,6 +85,7 @@ export class ConnectInventory {
     probeHead: (path: string) => Promise<HeadProbe>;
     maestroHome: () => string;
     clone: CloneRepositoryPort;
+    updateClone: (path: string) => Promise<CloneUpdate>;
     offers: ScaffoldOffers;
   }) {
     this.fs = deps.fs;
@@ -82,6 +97,7 @@ export class ConnectInventory {
     this.probeHead = deps.probeHead;
     this.maestroHome = deps.maestroHome;
     this.cloneRepository = deps.clone;
+    this.updateClone = deps.updateClone;
     this.offers = deps.offers;
   }
 
@@ -125,7 +141,7 @@ export class ConnectInventory {
       return occupied(destination);
     }
     if (state === "same-origin") {
-      return this.connectDirectory(destination, "found");
+      return this.connectExistingClone(destination);
     }
 
     const cloned = await this.cloneRepository.clone(route.url, destination);
@@ -193,38 +209,90 @@ export class ConnectInventory {
     return null;
   }
 
+  private async connectExistingClone(
+    destination: string,
+  ): Promise<ConnectInventoryResult> {
+    const local = await this.readFolder(destination);
+    if (local.kind !== "scaffoldable" && local.kind !== "no-default-branch") {
+      return this.connectReading(local, "found");
+    }
+
+    const { path } = local;
+    const update = await this.updateClone(path);
+    switch (update) {
+      case "no-commits":
+        return this.offerScaffold(path, { emptyOnGitHub: true });
+      case "no-harness":
+        return this.offerScaffold(path, { emptyOnGitHub: false });
+      case "harness": {
+        const updated = await this.readFolder(path);
+        return updated.kind === "harness"
+          ? this.connectReading(updated, "found")
+          : differsFromGitHub(path);
+      }
+      case "differs":
+        return differsFromGitHub(path);
+      default:
+        return { ok: false, error: update };
+    }
+  }
+
   private async connectDirectory(
     input: string,
     outcome: ConnectOutcome,
   ): Promise<ConnectInventoryResult> {
+    return this.connectReading(await this.readFolder(input), outcome);
+  }
+
+  private async readFolder(input: string): Promise<FolderReading> {
     const validated = await validateRepoPath(input, this.fs, this.platform);
     if (!validated.ok) {
-      return { ok: false, error: validated.error };
+      return { kind: "refused", error: validated.error };
     }
+    const { path } = validated;
 
-    const originUrl = await this.originUrl(validated.path);
+    const originUrl = await this.originUrl(path);
     const origin = originUrl === null ? null : parseGitOrigin(originUrl);
 
-    const manifest = join(validated.path, HARNESS_MANIFEST);
-    if (!(await this.fs.isFileEntry(manifest))) {
-      if (origin === null || !(await this.isRepositoryRoot(validated.path))) {
-        return { ok: false, error: "not-an-inventory" };
-      }
-      this.offers.offer(validated.path);
-      return { ok: false, error: "scaffoldable", scaffoldPath: validated.path };
+    if (!(await this.fs.isFileEntry(join(path, HARNESS_MANIFEST)))) {
+      return origin === null || !(await this.isRepositoryRoot(path))
+        ? { kind: "refused", error: "not-an-inventory" }
+        : { kind: "scaffoldable", path };
     }
 
     if (origin === null) {
-      return { ok: false, error: "no-usable-origin" };
+      return { kind: "refused", error: "no-usable-origin" };
     }
 
-    if ((await this.defaultBranch(validated.path)) === null) {
-      return { ok: false, error: "no-default-branch" };
-    }
+    return (await this.defaultBranch(path)) === null
+      ? { kind: "no-default-branch", path }
+      : { kind: "harness", path };
+  }
 
-    await this.store.update((config) => ({
-      config: { ...config, inventoryPath: validated.path },
-    }));
-    return { ok: true, outcome, inventoryPath: validated.path };
+  private async connectReading(
+    reading: FolderReading,
+    outcome: ConnectOutcome,
+  ): Promise<ConnectInventoryResult> {
+    switch (reading.kind) {
+      case "refused":
+        return { ok: false, error: reading.error };
+      case "no-default-branch":
+        return { ok: false, error: "no-default-branch" };
+      case "scaffoldable":
+        return this.offerScaffold(reading.path, { emptyOnGitHub: false });
+      case "harness":
+        await this.store.update((config) => ({
+          config: { ...config, inventoryPath: reading.path },
+        }));
+        return { ok: true, outcome, inventoryPath: reading.path };
+    }
+  }
+
+  private offerScaffold(
+    path: string,
+    offer: ScaffoldOffer,
+  ): ConnectInventoryResult {
+    this.offers.offer(path, offer);
+    return { ok: false, error: "scaffoldable", scaffoldPath: path };
   }
 }
