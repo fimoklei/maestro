@@ -25,7 +25,7 @@ async function freeSlot() {
 
 function take(
   slots: { host: string; port: number }[],
-  options: { limitMs?: number } = {},
+  options: { limitMs?: number; givesUp?: boolean } = {},
 ) {
   let said: (line: string) => void = () => {};
   const waiting = new Promise<string>((resolve) => {
@@ -36,8 +36,9 @@ function take(
     say: said,
     retryMs: 10,
     limitMs: options.limitMs ?? 60_000,
+    givesUp: options.givesUp ?? false,
   });
-  cleanups.push(async () => (await taken)());
+  cleanups.push(async () => (await taken)?.());
   return { taken, waiting };
 }
 
@@ -48,7 +49,7 @@ describe("the test queue", () => {
     const second = take([slot]);
 
     expect(await second.waiting).toContain("Waiting for a test slot");
-    await release();
+    await release?.();
 
     await expect(second.taken).resolves.toBeTypeOf("function");
   });
@@ -60,7 +61,7 @@ describe("the test queue", () => {
     const third = take(slots);
 
     expect(await third.waiting).toContain("Waiting for a test slot");
-    await release();
+    await release?.();
 
     await expect(third.taken).resolves.toBeTypeOf("function");
   });

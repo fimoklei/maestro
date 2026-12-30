@@ -2,7 +2,7 @@ import { rename } from "node:fs/promises";
 import { inComparableCase } from "../filesystem/letter-case";
 import { retryWhileBusy } from "../filesystem/retry-while-busy";
 
-const RETRIES = 20;
+const RETRY_FOR_MS = 500;
 const RETRY_PAUSE_MS = 15;
 
 const lastReplacement = new Map<string, Promise<void>>();
@@ -18,7 +18,7 @@ export async function replaceFile(
   }
   await inTurn(inComparableCase(to, platform), () =>
     retryWhileBusy(() => rename(from, to), {
-      retries: RETRIES,
+      retryForMs: RETRY_FOR_MS,
       pauseMs: RETRY_PAUSE_MS,
     }),
   );

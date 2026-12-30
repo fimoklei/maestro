@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { needsTestSlot, testQueue } from "../../scripts/lib/test-slots.mjs";
+import {
+  needsTestSlot,
+  testQueue,
+  waitLimit,
+} from "../../scripts/lib/test-slots.mjs";
 
 const vitest = "C:\\repo\\node_modules\\vitest\\vitest.mjs";
 
@@ -20,6 +24,36 @@ describe("the wait for the test queue", () => {
     expect(testQueue("win32").limitMs).toBeGreaterThan(
       TWO_SLOWEST_MEASURED_RUNS_MS,
     );
+  });
+});
+
+describe("the wait of a run with a deadline", () => {
+  const limitMs = 1_800_000;
+  const now = 1_000_000;
+
+  it("keeps the full wait without a deadline", () => {
+    expect(waitLimit({ env: {}, limitMs, now })).toEqual({
+      limitMs,
+      givesUp: false,
+    });
+  });
+
+  it("ends early enough to leave the tests four minutes", () => {
+    const env = { VERIFY_DEADLINE_MS: String(now + 600_000) };
+
+    expect(waitLimit({ env, limitMs, now })).toEqual({
+      limitMs: 360_000,
+      givesUp: true,
+    });
+  });
+
+  it("does not wait when less than four minutes are left", () => {
+    const env = { VERIFY_DEADLINE_MS: String(now + 60_000) };
+
+    expect(waitLimit({ env, limitMs, now })).toEqual({
+      limitMs: 0,
+      givesUp: true,
+    });
   });
 });
 

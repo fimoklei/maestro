@@ -3,6 +3,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -68,12 +69,30 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const runAffected = () =>
+const runAffected = (...flags: string[]) =>
   spawnSync(
     process.execPath,
-    [join(root, "scripts/run-tests.mjs"), "--affected"],
+    [join(root, "scripts/run-tests.mjs"), "--affected", ...flags],
     { cwd: root, encoding: "utf8" },
   );
+
+function plantWebChange(scanAssertion: string) {
+  const src = "packages/web/src";
+  mkdirSync(join(root, src), { recursive: true });
+  write(`${src}/panel.js`, "export const value = 1;\n");
+  write(`${src}/panel.test.js`, probe("panel"));
+  write(
+    `${src}/scan-contract.test.ts`,
+    `import { readdirSync } from "node:fs";\nimport { expect, it } from "vitest";\nimport { value } from "./panel.js";\nit("scans the source", () => { const names = readdirSync(import.meta.dirname); expect(value).toBeTypeOf("number"); ${scanAssertion} });\n`,
+  );
+  write(
+    "vitest.config.js",
+    'export default { test: { projects: [{ test: { name: "web", root: "./packages/web" } }] } };\n',
+  );
+  execFileSync("git", ["add", "packages", "vitest.config.js"], { cwd: root });
+  execFileSync("git", ["commit", "-qm", "web"], { cwd: root });
+  write(`${src}/panel.js`, "export const value = 2;\n");
+}
 
 describe("the affected-test run", () => {
   it("runs only the tests of the changed source when a package.json changed too", () => {
@@ -142,5 +161,46 @@ describe("the affected-test run", () => {
     expect(stdout).not.toContain("Only documentation changed");
     expect(stdout).toContain("RUN");
     expect(status).toBe(0);
+  });
+
+  it("stops at a failing source scan before it starts the related tests", () => {
+    plantWebChange("expect(names).toEqual([]);");
+
+    const { status, stdout } = runAffected("--reporter=verbose");
+
+    const output = stripVTControlCharacters(stdout);
+    expect(output).toContain("scans the source");
+    expect(output).not.toContain("panel probe");
+    expect(output.match(/ RUN /g)).toHaveLength(1);
+    expect(status).toBe(1);
+  });
+
+  it("runs a passing source scan once, then the related tests", () => {
+    plantWebChange('expect(names).toContain("panel.js");');
+
+    const { status, stdout } = runAffected("--reporter=verbose");
+
+    const output = stripVTControlCharacters(stdout);
+    expect(output.match(/ RUN /g)).toHaveLength(2);
+    expect(output.match(/scans the source/g)).toHaveLength(1);
+    expect(output.match(/panel probe/g)).toHaveLength(1);
+    expect(output.indexOf("scans the source")).toBeLessThan(
+      output.indexOf("panel probe"),
+    );
+    expect(status).toBe(0);
+  });
+
+  it("writes one report that covers the scans and the related tests", () => {
+    plantWebChange("expect(names).toEqual([]);");
+
+    const { status } = runAffected(
+      "--reporter=json",
+      "--outputFile.json=report.json",
+    );
+
+    const report = readFileSync(join(root, "report.json"), "utf8");
+    expect(report).toContain("scans the source");
+    expect(report).toContain("panel probe");
+    expect(status).toBe(1);
   });
 });

@@ -3,13 +3,14 @@ import { isBusy } from "./errno";
 
 export async function retryWhileBusy<T>(
   work: () => Promise<T>,
-  { retries, pauseMs }: { retries: number; pauseMs: number },
+  { retryForMs, pauseMs }: { retryForMs: number; pauseMs: number },
 ): Promise<T> {
-  for (let retry = 0; ; retry++) {
+  const giveUpAt = performance.now() + retryForMs;
+  while (true) {
     try {
       return await work();
     } catch (error) {
-      if (!isBusy(error) || retry === retries) {
+      if (!isBusy(error) || performance.now() >= giveUpAt) {
         throw error;
       }
     }
