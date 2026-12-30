@@ -47,10 +47,9 @@ Where the owner does not say when to revisit, say so in a review; never invent i
   caught; `.claude/rules/testing.md` → Hard rules owns the exceptions.
 - **No excuse comments** (`.claude/rules/comments.md`).
 - **No new check** without its waiting time stated.
-- When the operator corrects the same mistake twice, convert it into an
-  invariant line here or a lint rule, the lint rule only after the operator's
-  yes. `AGENTS.md` → Rules and their checks says
-  where other rules go.
+- When the operator corrects the same mistake twice, convert it into a lint
+  rule or an invariant line here, after the operator's yes. `AGENTS.md` → Rules
+  and their checks says where other rules go.
 
 ## 4. Decide or ask
 

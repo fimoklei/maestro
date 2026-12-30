@@ -105,8 +105,7 @@ stop, or at the start for a separate issue. No screen change: no question.
   on the issue and reports back in a few lines.
 - Steps that talk with the operator (`/grilling`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
-  session. So does writing product
-  copy, as `AGENTS.md` says.
+  session. So does writing product copy, as `AGENTS.md` says.
 - Tell every agent to load the standing skills its step needs. It asks the
   operator nothing: its question goes through the main session.
 - When the main session runs full, a new session continues from the issue.
@@ -170,9 +169,8 @@ At the merge stop, in the same list:
   it.
 - **Open `learning` issues:** say per issue this run could have affected what it
   showed, propose **keep**, **adjust** or **revert**, and write that on the issue
-  itself, so the runs can be counted. Too little evidence is an
-  answer: say so, and claim no success. After three runs it could have affected
-  without a visible effect, propose to revert it. A check that prevents a real
-  fault stays.
+  itself, so the runs can be counted. Too little evidence is an answer: say so,
+  and claim no success. After three runs it could have affected without a visible
+  effect, propose to revert it. A check that prevents a real fault stays.
 
 What goes wrong after the merge is input for the next run.
