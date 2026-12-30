@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 storybook-static/
+storybook.lock
 *.tsbuildinfo
 *.log
 

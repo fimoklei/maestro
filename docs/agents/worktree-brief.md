@@ -8,6 +8,10 @@ In a spec run with several tickets, the implementers skip the browser check;
 one agent runs it on the integration branch after the last merge, and its
 commit body lists it for the whole branch.
 
+The main agent merges the tickets into the integration branch one at a time,
+with `git merge --no-ff --no-commit <branch>` and then `git commit`, so the
+commit gate checks each merge once.
+
 ```
 You work in an isolated git worktree. It has no node_modules and no
 auto-loaded rule files, and it may not start on the branch you build on.
@@ -25,10 +29,14 @@ auto-loaded rule files, and it may not start on the branch you build on.
   exits. Never wait in the foreground with `sleep` or an `until` loop.
 - Calls in one message can run one after another: a slow call holds up those
   behind it.
-- Run one plain command per call. The isolation guard refuses `&&` and `;`
-  chains, `$VAR`, `eval`, heredocs and `python3 -`.
+- Run git only in your own worktree: the isolation guard refuses `git -C` on
+  another one. Read another branch with `git show <branch>:<path>`.
 - `cd` only to an absolute path.
-- Edit files with Edit or Write.
+- After a change in `packages/web`, run the contract tests; they never queue:
+  `./node_modules/.bin/vitest run packages/web/src/*contract.test.*`
+- Before you report, run `git merge-tree --write-tree HEAD <integration branch>`.
+  On exit 0, report without merging. On a conflict, merge that branch into yours,
+  resolve it and commit.
 - Clear browser storage with `agent-browser --session <name> storage local clear`,
   then `agent-browser --session <name> reload`.
 ```
