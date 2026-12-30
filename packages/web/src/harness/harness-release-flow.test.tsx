@@ -66,6 +66,7 @@ describe("Harness release", () => {
       read: {
         body: {
           ...RELEASED,
+          latestRelease: { known: false },
           freshness: { outcome: "offline", lastFetchedAt: null },
         },
       },

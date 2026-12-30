@@ -110,7 +110,7 @@ describe("what a Harness released, right after connecting", () => {
     };
   };
 
-  const rereadHarness = async (app: App) => {
+  const releaseAnswersAfterReread = async (app: App) => {
     const response = await app.request("/api/harness/refresh", {
       method: "POST",
     });
@@ -219,23 +219,27 @@ describe("what a Harness released, right after connecting", () => {
     const app = makeApp({ MAESTRO_INVENTORY_PATH: await cloneByHand() });
     await rename(remote, `${remote}.away`);
 
-    expect(await rereadHarness(app)).toMatchObject(RELEASE_NOT_READ);
+    expect(await releaseAnswersAfterReread(app)).toMatchObject(
+      RELEASE_NOT_READ,
+    );
   });
 
   it("answers that the release is unknown on a clone made again at the same path, and plans no first release", async () => {
     const clone = await cloneByHand();
     const app = makeApp({ MAESTRO_INVENTORY_PATH: clone });
-    expect(await rereadHarness(app)).toMatchObject({
+    expect(await releaseAnswersAfterReread(app)).toMatchObject({
       latestRelease: { known: true, version: "v1.0.0" },
     });
     await rm(clone, { recursive: true, force: true });
     await cloneByHand();
     await rename(remote, `${remote}.away`);
 
-    expect(await rereadHarness(app)).toMatchObject(RELEASE_NOT_READ);
+    expect(await releaseAnswersAfterReread(app)).toMatchObject(
+      RELEASE_NOT_READ,
+    );
 
     await rename(`${remote}.away`, remote);
-    expect(await rereadHarness(app)).toMatchObject({
+    expect(await releaseAnswersAfterReread(app)).toMatchObject({
       latestRelease: { known: true, version: "v1.0.0" },
       releaseState: "released",
     });
@@ -245,7 +249,7 @@ describe("what a Harness released, right after connecting", () => {
     const app = makeApp();
     await connect(app, UNRELEASED_URL);
 
-    expect(await rereadHarness(app)).toMatchObject({
+    expect(await releaseAnswersAfterReread(app)).toMatchObject({
       latestRelease: { known: true, version: null },
       releaseState: "never-released",
     });

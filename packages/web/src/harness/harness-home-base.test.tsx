@@ -349,6 +349,7 @@ describe("Harness home base", () => {
       refresh: {
         body: {
           ...RELEASED,
+          latestRelease: { known: false },
           freshness: { outcome: "fetch-failed", lastFetchedAt: null },
         },
       },

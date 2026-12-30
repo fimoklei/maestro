@@ -36,7 +36,6 @@ export function PromptDetailPane({
 }: {
   prompt: InventoryPrompt;
   waiting: WaitingChange | null;
-  /** The Harness's latest release: null where none exists, undefined until read. */
   latestRelease: HarnessRelease | undefined;
   /** The part the browser refused on this prompt's last copy; null for none. */
   copyRefused: NoticeContent | null;

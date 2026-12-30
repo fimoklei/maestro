@@ -62,7 +62,6 @@ export function SkillDetailPane({
   /** The row's roll-up, which the Status and Targets columns read. */
   rollup: DeployedRollup;
   state: SkillState | null;
-  /** The Harness's latest release: null where none exists, undefined until read. */
   latestRelease: HarnessRelease | undefined;
   deployments: SkillDeployment[];
   /** One target row's ⋮ items. */

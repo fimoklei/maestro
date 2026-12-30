@@ -341,7 +341,7 @@ export function HarnessView({
                 freshness: state.freshness,
                 staleNotice:
                   harnessStateNotice(harness.error) === null
-                    ? staleStatusNotice(state.freshness, reread)
+                    ? staleStatusNotice(state, reread)
                     : null,
                 nothingToRelease,
               })}
@@ -642,9 +642,7 @@ function Notices({
     // status is what a refused press left behind (#848).
     {
       notice:
-        (state === undefined
-          ? null
-          : staleStatusNotice(state.freshness, reread)) ??
+        (state === undefined ? null : staleStatusNotice(state, reread)) ??
         refreshNotice(refreshError),
       trigger: readTrigger,
     },

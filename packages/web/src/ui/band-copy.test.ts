@@ -10,6 +10,7 @@ import {
   originName,
   READ_AGE_NAME,
   RELEASE_FACT,
+  releaseFactValue,
   UNKNOWN_FACT_VALUE,
 } from "./band-copy";
 
@@ -32,5 +33,14 @@ describe("band copy", () => {
 
   it("names the Harness by owner and repository, without the host", () => {
     expect(originName("github.com/acme/harness")).toBe("acme/harness");
+  });
+
+  it.each([
+    [null, UNKNOWN_FACT_VALUE, false],
+    [{ known: false }, UNKNOWN_FACT_VALUE, false],
+    [{ known: true, version: null }, NOT_RELEASED_YET, false],
+    [{ known: true, version: "v1.4.0" }, "v1.4.0", true],
+  ] as const)("states the release %j as %s", (release, value, machine) => {
+    expect(releaseFactValue(release)).toEqual({ value, machine });
   });
 });

@@ -73,6 +73,11 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     await removeGitTempTree(base);
   });
 
+  const forgetFetch = async () => {
+    await git(root, "update-ref", "-d", "refs/maestro/tags/v0.1.0");
+    await git(root, "config", "--unset", "maestro.harnessFetched");
+  };
+
   async function teammatePushes(message: string, tag?: string) {
     const other = join(base, "other");
     await rm(other, { recursive: true, force: true });
@@ -130,8 +135,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
   });
 
   it("names no release before a fetch of its own has confirmed one", async () => {
-    await git(root, "update-ref", "-d", "refs/maestro/tags/v0.1.0");
-    await git(root, "config", "--unset", "maestro.harnessFetched");
+    await forgetFetch();
     const app = makeApp(root);
 
     await expect(readHarness(app)).resolves.toMatchObject({
@@ -321,8 +325,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
   });
 
   it("refuses a plan with its own code before any fetch has confirmed a remote", async () => {
-    await git(root, "update-ref", "-d", "refs/maestro/tags/v0.1.0");
-    await git(root, "config", "--unset", "maestro.harnessFetched");
+    await forgetFetch();
     const app = makeApp(root);
 
     const res = await app.request("/api/harness/release-plan");
