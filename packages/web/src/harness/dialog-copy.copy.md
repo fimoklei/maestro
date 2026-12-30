@@ -297,6 +297,13 @@ Checking what GitHub holds…
 - Items:
   - SKILL.md is over 500 lines.
 
+## Skill checks notice · publish-blocked
+
+- Heading: Skill checks found issues
+- Body: Fix each skill in the Harness.
+- Items:
+  - SKILL.md is over 500 lines.
+
 ## Skill check · Pending release row · missing-manifest
 
 - Heading: Skill checks found issues

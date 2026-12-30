@@ -1,4 +1,4 @@
-import type { BulkDeployReport } from "@maestro/core";
+import type { BulkDeployReport, WriteReport } from "@maestro/core";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
 import {
@@ -21,10 +21,7 @@ import {
   type GlobalDeployStateView,
   useGlobalDeployState,
 } from "../deploy-state/use-global-deploy-state";
-import {
-  type RetryOperation,
-  useRetryOperation,
-} from "../deploy-state/use-retry-operation";
+import { useRetryOperation } from "../deploy-state/use-retry-operation";
 import { writesToGroup } from "../deploy-state/writes-to-group";
 import { type DriftViewModel, driftViewModel } from "../drift/drift-view-model";
 import { useDrift, useGlobalDrift } from "../drift/use-drift";
@@ -49,6 +46,7 @@ import {
 import {
   type BulkDeployRunState,
   ranWith,
+  readBackIn,
   redeployedIn,
 } from "./bulk-deploy-run-state";
 import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
@@ -135,6 +133,8 @@ export function BulkDeployRun({
     retry.reset();
     setRun(next);
   };
+  const readBack = ({ report }: { report?: WriteReport }) =>
+    setRun((current) => readBackIn(current, report));
   // The Report states the run, its request failure included.
   const bulkWrite = useWriteAction(bulk, {
     screen,
@@ -233,7 +233,10 @@ export function BulkDeployRun({
     if (chosenRun === null || preview === null) return;
     startOver(ranWith(preview));
     if (preview.toDeploy.length > 0) {
-      bulkWrite.run({ names: preview.toDeploy, target: chosenRun.target });
+      bulkWrite.run(
+        { names: preview.toDeploy, target: chosenRun.target },
+        { onSuccess: readBack },
+      );
     }
   };
 
@@ -254,9 +257,8 @@ export function BulkDeployRun({
             : [],
           skippedClean: run.plan.skippedClean,
           redeployed: run.redeployed,
-          retried: retry.landed(chosenRun.target)?.report ?? null,
-          landedByRetry: retryLanded(retry.landed(chosenRun.target)),
-          reread: run.reread,
+          latest: run.latest,
+          retryLanded: retry.landed(chosenRun.target) !== null,
           targetLabel: chosenRun.label,
           requestFailed: bulk.isError,
           heldRun: again.data === undefined ? null : (bulk.data ?? null),
@@ -345,15 +347,18 @@ export function BulkDeployRun({
                   ? {
                       label: DEPLOY_AGAIN,
                       onRun: () =>
-                        againWrite.run({
-                          target: chosenRun.target,
-                          held: view.hold?.held ?? [],
-                        }),
+                        againWrite.run(
+                          {
+                            target: chosenRun.target,
+                            held: view.hold?.held ?? [],
+                          },
+                          { onSuccess: readBack },
+                        ),
                     }
                   : view.retry
                     ? {
                         label: RETRY_DEPLOY,
-                        onRun: () => retry.run(chosenRun.target),
+                        onRun: () => retry.run(chosenRun.target, readBack),
                       }
                     : null,
               groups: bulkDeployReportGroups({
@@ -402,13 +407,6 @@ export function BulkDeployRun({
     />
   );
 }
-
-const retryLanded = (
-  answer: ReturnType<RetryOperation["landed"]>,
-): { release: string; landed: readonly string[] } | null =>
-  answer === null
-    ? null
-    : { release: answer.completed.release, landed: answer.landed };
 
 const retryFailure = (
   notice: DeployStateNotice | null,

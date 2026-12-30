@@ -75,6 +75,38 @@ describe("a Global deploy held whole by local edits", () => {
     },
   );
 
+  it("stays held beside a skill whose outcome is unknown, and counts what is confirmed", () => {
+    const view = heldDeployView(
+      {
+        ...HELD,
+        failed: [{ error: "deploy-timed-out", names: ["tdd"] }],
+        report: {
+          release: "v1.0.0",
+          places: FOLDERS.map((folder) => ({
+            ...folder,
+            skills: [
+              {
+                name: "code-review",
+                state: "refused",
+                reason: "deployed-diverged-from-lock",
+              },
+              { name: "tdd", state: "not-confirmed" },
+              { name: "deployed-before", state: "not-confirmed" },
+            ],
+          })),
+        },
+      },
+      FOLDERS,
+      [],
+    );
+
+    expect(view?.names).toEqual(["code-review"]);
+    expect(view?.writtenTo.map((row) => row.fact)).toEqual([
+      "0 of 2 skills confirmed",
+      "0 of 2 skills confirmed",
+    ]);
+  });
+
   it("says nothing was deployed where every other reason proves it", () => {
     const view = heldDeployView(
       { ...HELD, failed: [{ error: "auth-required", names: ["tdd"] }] },

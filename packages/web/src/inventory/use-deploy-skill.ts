@@ -1,5 +1,5 @@
 // After every deploy attempt, invalidates the target's deploy-state query.
-import type { WriteReport } from "@maestro/core";
+import type { DeploySkillResult } from "@maestro/core";
 import {
   type QueryClient,
   useMutation,
@@ -43,11 +43,7 @@ type DeployRequest = {
   confirmedCopyReceipt?: string;
 };
 
-type DeployResponse = {
-  deployed: { type: "skill"; name: string; version: string };
-  /** Each place's copy of the Selection the install wrote. */
-  report?: WriteReport;
-};
+type DeployResponse = Omit<Extract<DeploySkillResult, { ok: true }>, "ok">;
 
 export function useDeploySkill() {
   const queryClient = useQueryClient();

@@ -24,6 +24,7 @@ import {
   STOPPED_AFTER,
   UNKNOWN_DETAIL,
 } from "./notice-copy";
+import { REASON } from "./reason-copy";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -155,24 +156,33 @@ const UPDATE: Record<UpdateRunError, Body> = {
   },
 };
 
-function withFolders(
-  notice: DeployStateNotice,
+function folderNotice(
   error: unknown,
-): DeployStateNotice {
+  outcome: string | undefined,
+  again: string,
+): DeployStateNotice | null {
   const code = error instanceof HttpError ? error.code : undefined;
-  const linked = linkedOf(error);
-  if (code === "destination-symlinked" && linked !== undefined) {
-    return linkedNotice(linked, ...WRITE_REFUSAL_STEPS.update);
+  if (code === "destination-symlinked") {
+    const linked = linkedOf(error);
+    return linked === undefined
+      ? { label: REASON[code], wholeRun: outcome, message: unnamedLink(again) }
+      : linkedNotice(linked, outcome, again);
   }
   return code === "hand-made-skill-folder"
-    ? handMadeNotice(
-        "update",
-        handMadeOf(error),
-        [],
-        ...WRITE_REFUSAL_STEPS.update,
-      )
-    : notice;
+    ? handMadeNotice("update", handMadeOf(error), [], outcome, again)
+    : null;
 }
+
+const withFolders = (
+  notice: DeployStateNotice,
+  error: unknown,
+): DeployStateNotice =>
+  folderNotice(error, ...WRITE_REFUSAL_STEPS.update) ?? notice;
+
+export const updateStoppedByFolder = (
+  error: unknown,
+): DeployStateNotice | null =>
+  folderNotice(error, undefined, `then select ${RETRY_UPDATE}.`);
 
 export function updatePreviewNotice(error: unknown): DeployStateNotice {
   return withFolders(noticeFor(UPDATE_PREVIEW, error, UNKNOWN_UPDATE), error);

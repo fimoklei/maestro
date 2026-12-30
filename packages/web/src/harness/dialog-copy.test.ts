@@ -166,7 +166,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ...releaseWithdrawalStaysTexts,
   ...listReleaseWithdrawalBodies,
   ["Withdraw from release check running", RELEASE_WITHDRAWAL_CHECKING],
-  ...(["import", "update", "publish"] as const).map(
+  ...(["import", "update", "publish", "publish-blocked"] as const).map(
     (step): CopyExample => [
       `Skill checks notice · ${step}`,
       skillChecksNotice(step, ["SKILL.md is over 500 lines."]),

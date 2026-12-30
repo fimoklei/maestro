@@ -85,16 +85,33 @@ export const confirmationGroups = (items: readonly BatchItem[]) =>
     key: keyOf(item),
     name: item.name,
     slots: [TYPE_WORD[item.type], null],
+    problem: null,
   })).map(({ change, ...group }) => ({
     ...group,
     folded: change !== "deletion",
   }));
 
+// A refusal reads in its own kind's words: a deletion's from the deletion
+// table. Core returns only that kind's codes for an item, so each lookup holds.
+const problemFor = (
+  error: BatchItemError,
+  ref: PrimitiveRef,
+  item: BatchItem | undefined,
+): Problem => {
+  const words = ITEM_WORDS[ref.type];
+  const { level: _level, ...copy } =
+    item?.change === "deletion"
+      ? // The server sends a deletion's codes for a deletion and a promotion's otherwise.
+        deletionRefusals(words)[error as PromoteDeletionError]
+      : promoteRefusals(words)[error as PromoteError];
+  return { tone: "failed", ...copy };
+};
+
 /** Where one item stands while the batch runs. */
 export type RunningState =
   | { state: "waiting" }
   | { state: "in-progress" }
-  | { state: "failed" }
+  | { state: "failed"; problem: Problem }
   | {
       state: "proposed";
       /** Null where the pull request is missing. */
@@ -117,7 +134,12 @@ export function runningGroups(
     if (outcome === undefined) {
       return { state: item === current ? "in-progress" : "waiting" };
     }
-    if (!outcome.ok) return { state: "failed" };
+    if (!outcome.ok) {
+      return {
+        state: "failed",
+        problem: problemFor(outcome.error, outcome, item),
+      };
+    }
     const { pullRequest } = outcome;
     return {
       state: "proposed",
@@ -134,22 +156,6 @@ export function runningGroups(
     standing: stateOf(item),
   })).map(({ change: _change, ...group }) => group);
 }
-
-// A refusal reads in its own kind's words: a deletion's from the deletion
-// table. Core returns only that kind's codes for an item, so each lookup holds.
-const problemFor = (
-  error: BatchItemError,
-  ref: PrimitiveRef,
-  item: BatchItem | undefined,
-): Problem => {
-  const words = ITEM_WORDS[ref.type];
-  const { level: _level, ...copy } =
-    item?.change === "deletion"
-      ? // The server sends a deletion's codes for a deletion and a promotion's otherwise.
-        deletionRefusals(words)[error as PromoteDeletionError]
-      : promoteRefusals(words)[error as PromoteError];
-  return { tone: "failed", ...copy };
-};
 
 const lacksGh = ({ pullRequest }: BatchProposal) =>
   pullRequest.state === "missing" && pullRequest.gh === "absent";

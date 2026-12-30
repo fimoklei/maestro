@@ -394,13 +394,11 @@
 ## Retry update · destination-symlinked
 
 - Heading: Linked folder
-- Whole run: Nothing was changed.
 - Body: One of the target's tool or skill folders is a link. Replace the link with a real folder that contains the same files, then select Retry update again.
 
 ## Retry update · hand-made-skill-folder
 
 - Heading: Hand-made skill folder
-- Whole run: Nothing was changed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
@@ -566,28 +564,24 @@
 ## Retry update · linked tool-folder
 
 - Heading: Linked tool folder
-- Whole run: Nothing was changed.
 - Body: Replace the link ~/.claude/skills with a real folder, then select Retry update again.
 - Detail: First copy the skills from the folder the link points to into the new folder, so your tools keep every skill.
 
 ## Retry update · linked skill-folder
 
 - Heading: Linked skill folder
-- Whole run: Nothing was changed.
 - Body: Run rm ~/.claude/skills/tdd and then select Retry update again.
 - Detail: Deleting the link doesn't delete the folder it points to.
 
 ## Retry update · hand-made skill folder named
 
 - Heading: Hand-made skill folder
-- Whole run: Nothing was changed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry update again.
 - Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Retry update · hand-made skill folders named
 
 - Heading: Hand-made skill folder
-- Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
 - Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 

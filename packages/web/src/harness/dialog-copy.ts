@@ -28,17 +28,21 @@ import { ITEM_WORDS } from "./item-words";
 
 const SKILL_CHECKS_FOUND_ISSUES = "Skill checks found issues";
 
+const SKILL_CHECKS_MESSAGES = {
+  import: "You can still import the skill.",
+  update: "You can still update the skill.",
+  publish: "You can still publish the release.",
+  "publish-blocked": "Fix each skill in the Harness.",
+};
+
 // Reported, never blocking: the skill still ships or imports (#519).
 export const skillChecksNotice = (
-  step: "import" | "update" | "publish",
+  step: keyof typeof SKILL_CHECKS_MESSAGES,
   items: readonly Copy[],
 ): NoticeContent => ({
   level: "warning",
   label: SKILL_CHECKS_FOUND_ISSUES,
-  message:
-    step === "publish"
-      ? "You can still publish the release."
-      : `You can still ${step} the skill.`,
+  message: SKILL_CHECKS_MESSAGES[step],
   items,
 });
 

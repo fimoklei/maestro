@@ -477,14 +477,31 @@ describe("GroupedList with fixed slots", () => {
       tone: "neutral" as const,
       legend: "Addition · 2",
       rows: [
-        { key: "research", name: "research", slots: ["Skill", "Grace"] },
-        { key: "review", name: "review", slots: ["Prompt", "Ada"] },
+        {
+          key: "research",
+          name: "research",
+          slots: ["Skill", "Grace"],
+          problem: null,
+        },
+        {
+          key: "review",
+          name: "review",
+          slots: ["Prompt", "Ada"],
+          problem: null,
+        },
       ],
     },
     {
       tone: "neutral" as const,
       legend: "Deletion · 1",
-      rows: [{ key: "grill", name: "grill", slots: ["Skill", "Linus"] }],
+      rows: [
+        {
+          key: "grill",
+          name: "grill",
+          slots: ["Skill", "Linus"],
+          problem: null,
+        },
+      ],
     },
   ];
 

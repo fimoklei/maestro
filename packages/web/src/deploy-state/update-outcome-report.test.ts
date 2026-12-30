@@ -16,7 +16,7 @@ const RELEASES = { from: "v0.3.2", to: "v0.3.4" };
 
 const report = (rows: UpdateRow[], retry = true) =>
   updateOutcomeReport({
-    outcome: { kind: "skills", rows },
+    outcome: { kind: "skills", cause: null, rows },
     releases: RELEASES,
     removed: ["review"],
     retry,
@@ -30,6 +30,7 @@ const onGlobal = (
   updateOutcomeReport({
     outcome: {
       kind: "folders",
+      cause: null,
       report: {
         release: "v0.3.4",
         places: [
@@ -75,6 +76,7 @@ describe("update outcome report", () => {
         false,
       ),
     ).toStrictEqual({
+      bar: null,
       description: outcomeDescription("v0.3.4", "landed"),
       groups: [
         { tone: "failed", label: "Failed", landed: false, rows: [] },

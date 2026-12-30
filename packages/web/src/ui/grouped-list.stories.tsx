@@ -250,8 +250,22 @@ export const ReadOnlyWithSlots: Story = {
         tone: "neutral",
         legend: "Addition · 2",
         rows: [
-          { key: "research", name: "research", slots: ["Skill", "Grace"] },
-          { key: "review", name: "review", slots: ["Prompt", "Ada"] },
+          {
+            key: "research",
+            name: "research",
+            slots: ["Skill", "Grace"],
+            problem: null,
+          },
+          {
+            key: "review",
+            name: "review",
+            slots: ["Prompt", "Ada"],
+            problem: {
+              tone: "failed",
+              label: "Change not proposed",
+              message: "Select Propose change again once GitHub is reachable.",
+            },
+          },
         ],
       },
       {
@@ -262,6 +276,7 @@ export const ReadOnlyWithSlots: Story = {
             key: "test-first",
             name: "red-green → test-first",
             slots: ["Skill", "Unknown"],
+            problem: null,
           },
         ],
       },

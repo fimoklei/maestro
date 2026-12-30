@@ -35,6 +35,7 @@ export {
   type DeployedContentState,
   DeploySkill,
   type DeploySkillError,
+  type DeploySkillResult,
   type DeployTarget,
   type HeldSkill,
   type LinkedDestination,
@@ -75,6 +76,7 @@ export {
   type UpdatePreview,
   type UpdatePreviewError,
   type UpdateRunError,
+  type UpdateRunResult,
   type UpdateSkillRow,
   UpdateTarget,
 } from "./deploy/update-target";

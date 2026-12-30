@@ -16,7 +16,7 @@ describe("bulk deploy run state", () => {
       phase: "ran",
       plan,
       redeployed: [],
-      reread: null,
+      latest: null,
     });
   });
 
@@ -30,7 +30,7 @@ describe("bulk deploy run state", () => {
       phase: "ran",
       plan,
       redeployed: [{ name: "tdd", version: "1.0.0" }],
-      reread: firstRead,
+      latest: firstRead,
     });
   });
 
@@ -50,11 +50,11 @@ describe("bulk deploy run state", () => {
         { name: "tdd", version: "1.0.0" },
         { name: "grill", version: "1.1.0" },
       ],
-      reread: firstRead,
+      latest: firstRead,
     });
     expect(
       redeployedIn(twice, { name: "review", version: "1.1.0" }, secondRead),
-    ).toMatchObject({ reread: secondRead });
+    ).toMatchObject({ latest: secondRead });
   });
 
   it("ignores a Deploy again that lands after the run was left", () => {
