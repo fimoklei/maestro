@@ -14,7 +14,7 @@
   "packages/web/src/harness/release-dialog.tsx": 6,
   "packages/web/src/harness/stage-detail-pane.tsx": 6,
   "packages/web/src/inventory/config-unreachable-notice.tsx": 3,
-  "packages/web/src/inventory/connect-notice.ts": 83,
+  "packages/web/src/inventory/connect-notice.ts": 80,
   "packages/web/src/prompts/prompt-detail-pane.tsx": 1,
   "packages/web/src/prompts/prompts-columns.tsx": 3,
   "packages/web/src/settings/settings-narrow-bar.tsx": 1,

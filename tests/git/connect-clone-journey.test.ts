@@ -198,21 +198,24 @@ describe("joining a Harness by its GitHub url", () => {
       );
     });
 
-    // An interrupted clone: a remote and no commit at HEAD.
-    it("reports a partial clone and leaves it on disk", async () => {
-      const partial = location;
-      await run("git", ["init", "-b", "main", partial]);
-      await run("git", ["-C", partial, "remote", "add", "origin", GITHUB_URL]);
+    it("offers the set-up again for a clone of an empty repository", async () => {
+      await run("git", [
+        "init",
+        "--bare",
+        "-b",
+        "main",
+        join(base, "gone.git"),
+      ]);
+      const offer = {
+        error: "scaffoldable",
+        path: `${base}/harnesses/fimoklei/does-not-exist`,
+      };
 
-      const res = await postConnect(makeApp(), { path: GITHUB_URL });
-
-      expect(res.status).toBe(409);
-      const body = (await res.json()) as { error: string };
-      expect(body.error).toBe("destination-partial-clone");
-      expect(JSON.stringify(body)).not.toContain(base);
-      await expect(
-        readFile(join(partial, ".git", "config"), "utf8"),
-      ).resolves.toContain("origin");
+      for (const app of [makeApp(), makeApp()]) {
+        const res = await postConnect(app, { path: MISSING_URL });
+        expect(res.status).toBe(422);
+        expect(await res.json()).toEqual(offer);
+      }
     });
 
     it("reports a commitless repository of another origin as occupied", async () => {

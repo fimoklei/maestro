@@ -19,7 +19,6 @@ export type ConnectInventoryError =
   | ConnectInputError
   | CloneFailure
   | "destination-occupied"
-  | "destination-partial-clone"
   | "clone-in-progress"
   | "not-an-inventory"
   | "not-a-folder-path"
@@ -125,14 +124,14 @@ export class ConnectInventory {
     if (state === "occupied") {
       return occupied(destination);
     }
-    if (state === "partial-clone") {
-      return { ok: false, error: "destination-partial-clone" };
-    }
     if (state === "same-origin") {
       return this.connectDirectory(destination, "found");
     }
 
     const cloned = await this.cloneRepository.clone(route.url, destination);
+    if (cloned === "occupied") {
+      return occupied(destination);
+    }
     if (cloned !== "cloned") {
       return { ok: false, error: cloned };
     }
@@ -142,7 +141,7 @@ export class ConnectInventory {
   private async classifyDestination(
     destination: string,
     address: GitHubAddress,
-  ): Promise<"free" | "same-origin" | "partial-clone" | "occupied"> {
+  ): Promise<"free" | "same-origin" | "occupied"> {
     if (!(await this.fs.exists(destination))) {
       return "free";
     }
@@ -157,17 +156,15 @@ export class ConnectInventory {
       return entries?.length === 0 ? "free" : "occupied";
     }
 
-    const head = await this.probeHead(destination);
-    if (head === "unknown") {
+    if ((await this.probeHead(destination)) === "unknown") {
       return "occupied";
     }
 
     const origin = await this.originUrl(destination);
     const parsed = origin === null ? null : parseGitOrigin(origin);
-    if (parsed?.ownerRepo.toLowerCase() !== ownerRepoKey(address)) {
-      return "occupied";
-    }
-    return head === "commit" ? "same-origin" : "partial-clone";
+    return parsed?.ownerRepo.toLowerCase() === ownerRepoKey(address)
+      ? "same-origin"
+      : "occupied";
   }
 
   private async cloneLocation({

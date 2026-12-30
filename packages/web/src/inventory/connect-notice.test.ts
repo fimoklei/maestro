@@ -65,12 +65,6 @@ describe("connectNotice", () => {
         "Paste the plain repository URL. Maestro uses the local git credentials.",
       detail: "git would write the credentials from the URL into the clone.",
     });
-    expect(connectFor("destination-partial-clone")).toEqual({
-      level: "error",
-      label: "Half-finished clone in the way",
-      message: "Delete that folder, or choose another folder to clone into.",
-      detail: "An interrupted attempt left the folder behind.",
-    });
     expect(connectFor("clone-in-progress")).toEqual({
       level: "error",
       label: "Clone already running",
