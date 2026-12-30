@@ -27,6 +27,15 @@ describe("a rule file read through the shell", () => {
       'Get-Content "C:\\repo\\.claude\\rules\\design.md"',
       ["C:\\repo\\.claude\\rules\\design.md"],
     ],
+    [
+      "cat CODING_STANDARDS.md LEARNINGS.md .claude/rules/testing.md",
+      ["CODING_STANDARDS.md", "LEARNINGS.md", ".claude/rules/testing.md"],
+    ],
+    [
+      "cd /repo; sed -n 40,200p ./CODING_STANDARDS.md 2>/dev/null",
+      ["./CODING_STANDARDS.md"],
+    ],
+    ['Get-Content "C:\\repo\\LEARNINGS.md"', ["C:\\repo\\LEARNINGS.md"]],
   ])("names the files of %s", (command, files) => {
     expect(shellReadRules(command)).toEqual(files);
   });
@@ -39,6 +48,11 @@ describe("a rule file read through the shell", () => {
     "git diff origin/main -- .claude/rules/copy.md | cat",
     "cat README.md",
     "cat > note.md <<'E'\ncat .claude/rules/design.md\nE",
+    "grep -n Active LEARNINGS.md",
+    "git show origin/main:CODING_STANDARDS.md",
+    "cat OLD_LEARNINGS.md LEARNINGS.md.bak",
+    "cat >> LEARNINGS.md <<'E'\n- a new entry\nE",
+    "cat entry.md >> LEARNINGS.md",
   ])("lets %s through", (command) => {
     expect(shellReadRules(command)).toEqual([]);
   });
