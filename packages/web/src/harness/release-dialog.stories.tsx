@@ -181,6 +181,22 @@ export const RootSkillFile: Story = {
   },
 };
 
+export const RootSkillFileWithFindings: Story = {
+  args: {
+    load: {
+      kind: "ready",
+      plan: {
+        ...PLAN,
+        findings: [
+          { skill: "grilling", problem: "missing-manifest" },
+          { skill: "research", problem: "invalid-frontmatter" },
+        ],
+        blocked: "root-skill-file",
+      },
+    },
+  },
+};
+
 export const Loading: Story = {
   args: { load: { kind: "loading" } },
 };

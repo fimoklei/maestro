@@ -217,7 +217,7 @@ function PlanBelow({
           findingsElsewhere.length === 0
             ? null
             : skillChecksNotice(
-                "publish",
+                plan.blocked === null ? "publish" : "publish-blocked",
                 findingsElsewhere.map(findingSentence),
               )
         }
