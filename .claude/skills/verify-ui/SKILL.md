@@ -29,8 +29,9 @@ and zoom the change touches, and each state you could not reach.
    ids: `<url>/index.json`).
 4. Read changed copy at a narrow width (`ab set viewport 390 844`) and at 200%
    zoom (`ab set viewport 720 450 2`: a 1440×900 window at 200%), in one theme.
-5. Compare against the design source (`design.md` → Sources), then judge hierarchy, density,
-   alignment and consistency. Fix each mismatch and screenshot again; done
+5. Compare against the design source (`design.md` → Sources), run its four
+   tests, then judge density, alignment and consistency. Fix each mismatch
+   and screenshot again; done
    when a fresh screenshot shows none. Name in chat, as you see it, every
    defect a screenshot shows outside the change, with its screenshot and an
    offer to open an issue.
