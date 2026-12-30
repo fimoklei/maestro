@@ -70,7 +70,8 @@ valid.
    until the operator approves it. Link the approved version, and state in words
    everything it settles, texts included.
 3. **`/mattpocock-skills:codebase-design`**, always: the technical design, on the
-   approved screen design.
+   approved screen design. It opens with the answer to the abstraction question of
+   section 2, then names the module, its interface and its seam.
 4. **`/statechart`**, when the behaviour has several states.
 
 The operator chooses whether steps 1 and 2 run. Propose each with an advice and
@@ -100,13 +101,21 @@ stop, or at the start for a separate issue. No screen change: no question.
   follow it, its confirmations included. Never copy a skill's content here.
 - `/design` has no `SKILL.md`: create a private Design artifact with the artifact
   tools.
+- Load every skill that a followed skill calls for with the Skill tool.
 - Before proposing any solution, ask: what higher-level abstraction would make
-  this entire problem disappear?
+  this entire problem disappear? Write the answer on the issue; "none" needs its
+  reason.
+- A step of this loop is done by the rule of section 1: its evidence is on the
+  issue. That is its result, the skills it loaded, and the outcome of every check
+  it ran, a failed one with its cause. Without it the step is **Evidence
+  missing**.
 
 **The main session only conducts**
 
-- Each large step gets its own agent with a fresh context, which writes its result
-  on the issue and reports back in a few lines.
+- Triage, technical design, build and review each get their own agent with a fresh
+  context, also for a small fix. The agent writes its result on the issue and
+  reports back in a few lines. The main session reads issues and results; the
+  agents read and change the code.
 - Steps that talk with the operator (`/grilling`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
   session. So does writing product copy, as `AGENTS.md` says.
