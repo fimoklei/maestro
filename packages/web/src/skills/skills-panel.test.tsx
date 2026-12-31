@@ -497,7 +497,7 @@ describe("SkillsPanel", () => {
             return jsonResponse({
               origin: "github.com/acme/harness",
               github: { kind: "link", url: "https://github.com/acme/harness" },
-              releasedVersion: "v1.4.0",
+              latestRelease: { known: true, version: "v1.4.0" },
             });
           if (url.startsWith("/api/registry"))
             return jsonResponse({ repos: [] });

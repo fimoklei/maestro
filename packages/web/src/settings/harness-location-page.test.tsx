@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "../test-utils";
+import { NOT_RELEASED_YET, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
 import {
   harnessAnswer,
   renderPage,
@@ -114,12 +115,24 @@ describe("Harness location page", () => {
   });
 
   it("states a Harness with no release in plain words, never in mono", async () => {
-    stubServer({ harness: () => harnessAnswer(null) });
+    stubServer({
+      harness: () => harnessAnswer({ known: true, version: null }),
+    });
     renderPage();
 
     expect(await screen.findByText("Not released yet")).not.toHaveClass(
       "font-mono",
     );
+  });
+
+  it("reads Unknown where the releases could not be read, never in mono", async () => {
+    stubServer({ harness: () => harnessAnswer({ known: false }) });
+    renderPage();
+
+    expect(await screen.findByText(UNKNOWN_FACT_VALUE)).not.toHaveClass(
+      "font-mono",
+    );
+    expect(screen.queryByText(NOT_RELEASED_YET)).not.toBeInTheDocument();
   });
 
   it("states an unread release in plain words, never in mono", async () => {
@@ -142,7 +155,11 @@ describe("Harness location page", () => {
   it("offers an icon-only Re-read Inventory beside the facts it refreshes", async () => {
     let reads = 0;
     stubServer({
-      harness: () => harnessAnswer(++reads === 1 ? "v1.4.0" : "v1.5.0"),
+      harness: () =>
+        harnessAnswer({
+          known: true,
+          version: ++reads === 1 ? "v1.4.0" : "v1.5.0",
+        }),
     });
     renderPage();
 

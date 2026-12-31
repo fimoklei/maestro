@@ -97,7 +97,7 @@ const meta = {
     harness: {
       origin: "github.com/acme/harness",
       github: { kind: "link", url: "https://github.com/acme/harness" },
-      latestRelease: "v1.4.0",
+      latestRelease: { known: true, version: "v1.4.0" },
     },
     reads: [{ at: Date.now() - 4 * 60_000, failed: false }],
     targets: [

@@ -26,11 +26,11 @@ import { PaneDeletion } from "../inventory/pane-deletion";
 import { deletionWaits } from "../inventory/waiting-change-copy";
 import type { HarnessFacts } from "../skills/skills-band";
 import {
-  NOT_RELEASED_YET,
   ORIGIN_FACT,
   ofTotal,
   originName,
   RELEASE_FACT,
+  releaseFactValue,
   UNKNOWN_FACT_VALUE,
 } from "../ui/band-copy";
 import {
@@ -338,11 +338,7 @@ export function PromptsView({
                   {
                     label: RELEASE_FACT,
                     icon: <Icon of={Tag} />,
-                    value:
-                      harness === null
-                        ? UNKNOWN_FACT_VALUE
-                        : (harness.latestRelease ?? NOT_RELEASED_YET),
-                    machine: harness?.latestRelease != null,
+                    ...releaseFactValue(harness?.latestRelease ?? null),
                     rank: 2 as const,
                   },
                 ]),

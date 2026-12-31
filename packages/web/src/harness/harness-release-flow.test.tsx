@@ -66,6 +66,7 @@ describe("Harness release", () => {
       read: {
         body: {
           ...RELEASED,
+          latestRelease: { known: false },
           freshness: { outcome: "offline", lastFetchedAt: null },
         },
       },
@@ -331,7 +332,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -360,7 +364,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -401,7 +408,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -441,7 +451,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -505,7 +518,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -535,7 +551,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
@@ -574,7 +593,10 @@ describe("Harness release", () => {
     stubHarnessServer({
       read: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.0" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.0" },
+        },
       },
       refresh: { body: FETCHED, rejects: true },
       plan: { body: PLAN },
@@ -723,7 +745,10 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       refresh: {
         body: FETCHED,
-        afterPublish: { ...RELEASED, releasedVersion: "v1.3.1" },
+        afterPublish: {
+          ...RELEASED,
+          latestRelease: { known: true, version: "v1.3.1" },
+        },
       },
       plan: { body: PLAN },
       publish: {

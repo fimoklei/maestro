@@ -25,7 +25,13 @@ installHarnessHooks();
 // shows, and where.
 const noop = () => {};
 const stale = staleStatusNotice(
-  { outcome: "offline", lastFetchedAt: "2026-08-03T11:56:00.000Z" },
+  {
+    freshness: {
+      outcome: "offline",
+      lastFetchedAt: "2026-08-03T11:56:00.000Z",
+    },
+    latestRelease: { known: true, version: "v0.5.0" },
+  },
   noop,
 );
 if (stale === null) {

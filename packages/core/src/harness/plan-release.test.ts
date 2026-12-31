@@ -119,6 +119,7 @@ describe("ReadHarnessState.planRelease", () => {
   it("proposes v0.1.0 for a never-released harness", async () => {
     const git = releasedAt({}, { tdd: manifest("tdd") });
     git.tags = [];
+    git.fetched = true;
 
     await expect(buildRead(git).planRelease()).resolves.toMatchObject({
       ok: true,
@@ -202,12 +203,11 @@ describe("ReadHarnessState.planRelease", () => {
     });
   });
 
-  it("has no answer when no fetch has confirmed the remote", async () => {
-    const read = buildRead(releasedAt({}, {}), {
-      freshness: { outcome: null, lastFetchedAt: null },
-    });
+  it("has no answer, and proposes no first release, on a clone that was never read", async () => {
+    const git = releasedAt({}, { tdd: manifest("tdd") });
+    git.tags = [];
 
-    await expect(read.planRelease()).resolves.toEqual({
+    await expect(buildRead(git).planRelease()).resolves.toEqual({
       ok: false,
       error: "no-answer",
     });

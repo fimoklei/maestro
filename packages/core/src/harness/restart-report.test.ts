@@ -47,7 +47,7 @@ const harness = (
   over: Partial<HarnessState> = {},
 ): HarnessState => ({
   origin: "github.com/acme/harness",
-  releasedVersion: "v0.5.0",
+  latestRelease: { known: true, version: "v0.5.0" },
   defaultBranch: "main",
   releaseState: "released",
   freshness: { outcome: "fetched", lastFetchedAt: "2026-12-02T10:00:00.000Z" },

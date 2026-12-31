@@ -29,7 +29,7 @@ const COPIED = {
 
 const HARNESS = {
   ...RELEASED,
-  releasedVersion: null,
+  latestRelease: { known: true, version: null },
   releaseState: "never-released",
   localHeadCommit: null,
 } satisfies HarnessState;

@@ -147,6 +147,7 @@ const NOTICE_COPY_SURFACES = SURFACES.filter(
 
 const noop = () => {};
 const READ_AT = "2026-08-03T11:56:00.000Z";
+const RELEASE_READ = { known: true, version: "v1.4.0" } as const;
 
 const CATALOGUE: readonly CopyExample[] = [
   ["Nothing to release", NOTHING_TO_RELEASE],
@@ -158,7 +159,13 @@ const CATALOGUE: readonly CopyExample[] = [
   ...(["offline", "fetch-failed"] as const).map(
     (outcome): CopyExample => [
       `Status out of date · ${outcome}`,
-      staleStatusNotice({ outcome, lastFetchedAt: READ_AT }, noop) ?? "",
+      staleStatusNotice(
+        {
+          freshness: { outcome, lastFetchedAt: READ_AT },
+          latestRelease: RELEASE_READ,
+        },
+        noop,
+      ) ?? "",
     ],
   ),
   ...(["unavailable", "unknown"] as const).map(
@@ -336,7 +343,13 @@ describe("staleStatusNotice", () => {
   const retry = () => {};
   const READ_AT = "2026-08-03T11:56:00.000Z";
   const stale = (outcome: "offline" | "fetch-failed") =>
-    staleStatusNotice({ outcome, lastFetchedAt: READ_AT }, retry);
+    staleStatusNotice(
+      {
+        freshness: { outcome, lastFetchedAt: READ_AT },
+        latestRelease: RELEASE_READ,
+      },
+      retry,
+    );
 
   it("warns, with Re-read Harness as its action, when a fetch failed over an earlier read", () => {
     expect(stale("fetch-failed")).toMatchObject({
@@ -353,19 +366,49 @@ describe("staleStatusNotice", () => {
     });
   });
 
+  it("says the rows are from the last read where the clone holds releases Maestro has no read time for", () => {
+    expect(
+      staleStatusNotice(
+        {
+          freshness: { outcome: "offline", lastFetchedAt: null },
+          latestRelease: RELEASE_READ,
+        },
+        retry,
+      )?.label,
+    ).toBe("Status out of date");
+  });
+
   it("shows nothing where no read has ever succeeded", () => {
     // Nothing is out of date yet: the stage labels carry that state instead.
     expect(
-      staleStatusNotice({ outcome: "offline", lastFetchedAt: null }, retry),
+      staleStatusNotice(
+        {
+          freshness: { outcome: "offline", lastFetchedAt: null },
+          latestRelease: { known: false },
+        },
+        retry,
+      ),
     ).toBeNull();
   });
 
   it("shows nothing while the last fetch answered", () => {
     expect(
-      staleStatusNotice({ outcome: "fetched", lastFetchedAt: READ_AT }, retry),
+      staleStatusNotice(
+        {
+          freshness: { outcome: "fetched", lastFetchedAt: READ_AT },
+          latestRelease: RELEASE_READ,
+        },
+        retry,
+      ),
     ).toBeNull();
     expect(
-      staleStatusNotice({ outcome: null, lastFetchedAt: null }, retry),
+      staleStatusNotice(
+        {
+          freshness: { outcome: null, lastFetchedAt: null },
+          latestRelease: { known: false },
+        },
+        retry,
+      ),
     ).toBeNull();
   });
 });

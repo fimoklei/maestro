@@ -21,7 +21,7 @@ installHarnessHooks();
 
 const FETCHED: HarnessState = {
   ...RELEASED,
-  releasedVersion: "v1.4.0",
+  latestRelease: { known: true, version: "v1.4.0" },
   freshness: { outcome: "fetched", lastFetchedAt: "2026-08-03T11:56:00.000Z" },
 };
 
@@ -116,7 +116,7 @@ describe("Harness stage headers", () => {
     stubHarnessServer({
       read: {
         body: withStages(
-          { ...FETCHED, releasedVersion: null },
+          { ...FETCHED, latestRelease: { known: true, version: null } },
           { release: [row("pending-release", "tdd", "not-yet-released")] },
         ),
       },

@@ -240,7 +240,7 @@ describe("the Categories row under Pending release", () => {
     const pane = await openPane("Categories", "Pending release");
 
     expect(pane).toHaveTextContent(
-      `The Harness categories changed after release ${CONNECTED.releasedVersion}. Select Create a release to publish the change.`,
+      `The Harness categories changed after release v0.5.0. Select Create a release to publish the change.`,
     );
   });
 

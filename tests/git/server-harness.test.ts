@@ -5,7 +5,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
+import {
+  HarnessGitAdapter,
+  type HarnessState,
+  ReleasedContentReader,
+} from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { nodeApp } from "../helpers/node-app";
@@ -18,7 +22,7 @@ const ORIGIN_URL = "https://github.com/acme/harness.git";
 
 type HarnessBody = {
   origin: string;
-  releasedVersion: string | null;
+  latestRelease: HarnessState["latestRelease"];
   defaultBranch: string | null;
   releaseState: string;
   freshness: { outcome: string | null; lastFetchedAt: string | null };
@@ -69,6 +73,11 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     await removeGitTempTree(base);
   });
 
+  const forgetFetch = async () => {
+    await git(root, "update-ref", "-d", "refs/maestro/tags/v0.1.0");
+    await git(root, "config", "--unset", "maestro.harnessFetched");
+  };
+
   async function teammatePushes(message: string, tag?: string) {
     const other = join(base, "other");
     await rm(other, { recursive: true, force: true });
@@ -118,7 +127,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
         kind: "link",
         url: "https://github.com/acme/harness",
       },
-      releasedVersion: "v0.1.0",
+      latestRelease: { known: true, version: "v0.1.0" },
       defaultBranch: "main",
       releaseState: "released",
       freshness: { outcome: "fetched" },
@@ -126,11 +135,11 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
   });
 
   it("names no release before a fetch of its own has confirmed one", async () => {
-    // The author's tags are not Maestro's; "no release yet" would be unchecked (#516).
+    await forgetFetch();
     const app = makeApp(root);
 
     await expect(readHarness(app)).resolves.toMatchObject({
-      releasedVersion: null,
+      latestRelease: { known: false },
       releaseState: "unknown",
       freshness: { outcome: null, lastFetchedAt: null },
     });
@@ -143,7 +152,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
     const body = await refreshHarness(app);
 
     expect(body.releaseState).toBe("pending-release");
-    expect(body.releasedVersion).toBe("v0.1.0");
+    expect(body.latestRelease).toEqual({ known: true, version: "v0.1.0" });
     expect(body.freshness.outcome).toBe("fetched");
     expect(Date.parse(String(body.freshness.lastFetchedAt))).not.toBeNaN();
   });
@@ -154,7 +163,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
 
     const body = await refreshHarness(app);
 
-    expect(body.releasedVersion).toBe("v0.2.0");
+    expect(body.latestRelease).toEqual({ known: true, version: "v0.2.0" });
     expect(body.releaseState).toBe("released");
   });
 
@@ -316,6 +325,7 @@ describe("harness HTTP routes", { timeout: 30_000 }, () => {
   });
 
   it("refuses a plan with its own code before any fetch has confirmed a remote", async () => {
+    await forgetFetch();
     const app = makeApp(root);
 
     const res = await app.request("/api/harness/release-plan");

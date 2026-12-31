@@ -305,7 +305,10 @@ const renderSkillsRow = () => {
       primitives={[TDD]}
       repos={[]}
       registryReady
-      harness={{ origin: "github.com/acme/harness", latestRelease: "v1.4.0" }}
+      harness={{
+        origin: "github.com/acme/harness",
+        latestRelease: { known: true, version: "v1.4.0" },
+      }}
       reads={[]}
       targets={[
         {
@@ -629,7 +632,7 @@ const ON_TABLE_SCREEN: Row[] = [
             registryReady
             harness={{
               origin: "github.com/acme/harness",
-              latestRelease: "v1.4.0",
+              latestRelease: { known: true, version: "v1.4.0" },
             }}
             reads={[]}
             targets={[

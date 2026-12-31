@@ -4,6 +4,7 @@ import {
   behindCount,
   LOGO_LINK,
   pendingCount,
+  RELEASE_UNKNOWN,
   UNKNOWN_COUNT,
   unreadTargetsDetail,
 } from "./sidebar-copy";
@@ -15,6 +16,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Pending count · three", pendingCount(3)],
   ["Unknown count · shown", UNKNOWN_COUNT.shown],
   ["Unknown count · spoken", UNKNOWN_COUNT.spoken],
+  ["Release unknown", RELEASE_UNKNOWN],
   ["Logo link name", LOGO_LINK],
   ["Unread detail · one target", unreadTargetsDetail(["Global"], false)],
   [

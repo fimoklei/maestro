@@ -247,6 +247,7 @@ export {
 export {
   type CloneSync,
   type HarnessFreshness,
+  type HarnessRelease,
   type HarnessState,
   type HarnessStateError,
   type HarnessStateResult,

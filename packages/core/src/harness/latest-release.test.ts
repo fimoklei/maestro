@@ -1,17 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryHarnessGit } from "./harness-git.fake";
 import { latestReleaseInClone, readLatestRelease } from "./latest-release";
-import type { HarnessFreshness } from "./read-harness-state";
-
-const freshnessOf = (freshness: HarnessFreshness) => ({
-  read: async (_root: string) => freshness,
-});
-
-const NEVER_FETCHED = freshnessOf({ outcome: null, lastFetchedAt: null });
-const FETCHED = freshnessOf({
-  outcome: "fetched",
-  lastFetchedAt: "2026-10-25T08:00:00.000Z",
-});
 
 const taggedWorld = () => {
   const git = new InMemoryHarnessGit().settled({ tdd: "same" }, "bbb");
@@ -24,10 +13,10 @@ const taggedWorld = () => {
 };
 
 describe("readLatestRelease", () => {
-  it("reads the highest release tag once a fetch has succeeded", async () => {
+  it("reads the highest release tag in the clone", async () => {
     const git = taggedWorld();
 
-    const { latest } = await readLatestRelease(git, FETCHED, git.root);
+    const { latest } = await readLatestRelease(git, git.root);
 
     expect(latest).toEqual({
       known: true,
@@ -36,19 +25,21 @@ describe("readLatestRelease", () => {
     });
   });
 
-  it("knows no release before any fetch has succeeded, even with tags on disk", async () => {
-    const git = taggedWorld();
+  it("knows no release in a clone without release tags that records no fetch, and does not fetch", async () => {
+    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
+    git.tags = [{ name: "nightly", commit: "settled" }];
 
-    const { latest } = await readLatestRelease(git, NEVER_FETCHED, git.root);
+    const { latest } = await readLatestRelease(git, git.root);
 
     expect(latest).toEqual({ known: false });
+    expect(git.fetches).toBe(0);
   });
 
   it("knows no release when the tag namespace cannot be read", async () => {
     const git = taggedWorld();
     git.tags = null;
 
-    const { latest } = await readLatestRelease(git, FETCHED, git.root);
+    const { latest } = await readLatestRelease(git, git.root);
 
     expect(latest).toEqual({ known: false });
   });
@@ -56,8 +47,9 @@ describe("readLatestRelease", () => {
   it("reports a fetched harness without release tags as never released", async () => {
     const git = new InMemoryHarnessGit().settled({ tdd: "same" });
     git.tags = [{ name: "nightly", commit: "settled" }];
+    git.fetched = true;
 
-    const { latest } = await readLatestRelease(git, FETCHED, git.root);
+    const { latest } = await readLatestRelease(git, git.root);
 
     expect(latest).toEqual({ known: true, tag: null, tags: git.tags });
   });
