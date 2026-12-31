@@ -15,6 +15,7 @@
     "smoke:release": "node scripts/smoke-ready.mjs --release",
     "smoke:stop": "node scripts/dev.mjs --stop",
     "smoke:dialogs": "node scripts/smoke-dialogs.mjs",
+    "smoke:connect-time": "node scripts/smoke-connect-time.mjs",
     "apm:gate": "node scripts/apm-gate.mjs",
     "main:state": "node scripts/main-state.mjs",
     "cockpit:url": "node scripts/cockpit-ports.mjs",
