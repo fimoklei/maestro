@@ -33,7 +33,8 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 - Grade only the subsystems the change touches, with the matching test files by
   name. A command in the table names the lane; the full lanes run in CI, as
-  `CODING_STANDARDS.md` → Checks says.
+  `CODING_STANDARDS.md` → Checks says. `pnpm smoke:connect-time` runs in no lane:
+  run it by hand while `pnpm smoke` runs.
 - Every bar holds on Windows and macOS.
 
 ## 3. Done contract

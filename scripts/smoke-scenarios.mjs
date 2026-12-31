@@ -12,6 +12,7 @@ import {
 import { join, posix, sep } from "node:path";
 import {
   buildFixtureHarness,
+  cloneFixtureHarness,
   FIXTURE_ORIGIN,
   FIXTURE_PACKAGE,
   FIXTURE_RELEASES,
@@ -635,15 +636,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     bareDir: paths.bare,
     release: V1_1,
   });
-  execFileSync("git", ["clone", "-q", paths.bare, paths.clone]);
-  execFileSync("git", [
-    "-C",
-    paths.clone,
-    "remote",
-    "set-url",
-    "origin",
-    FIXTURE_ORIGIN,
-  ]);
+  cloneFixtureHarness({ bareDir: paths.bare, cloneDir: paths.clone });
   await api.post("/api/inventory/connect", { path: paths.clone });
   await refreshAndCheckMirror(api, paths, commits, V1_1);
   // A category lives in Maestro's config, never in the Harness.

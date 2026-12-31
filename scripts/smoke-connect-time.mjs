@@ -10,6 +10,7 @@ import {
 } from "./browser-check.mjs";
 import {
   addToLatestRelease,
+  cloneFixtureHarness,
   FIXTURE_ORIGIN,
   FIXTURE_RELEASES,
   publishFixtureRelease,
@@ -138,16 +139,13 @@ function disconnected(paths) {
 }
 
 function cloneByHand({ bare, clone }) {
-  execFileSync("git", ["clone", "-q", bare, clone]);
-  execFileSync("git", [
-    "-C",
-    clone,
-    "remote",
-    "set-url",
-    "origin",
-    FIXTURE_ORIGIN,
-  ]);
+  cloneFixtureHarness({ bareDir: bare, cloneDir: clone });
   return clone;
+}
+
+function stop(message) {
+  console.error(`[${TAG}] ${message}`);
+  process.exit(1);
 }
 
 const row = (cells) => cells.map((cell) => String(cell).padStart(10)).join("");
@@ -171,18 +169,27 @@ function print(route, runs) {
 
 function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  execFileSync(
-    process.execPath,
-    [join(root, "scripts", "smoke-ready.mjs"), "--scenario", "empty"],
-    { stdio: "inherit" },
-  );
+  try {
+    execFileSync(
+      process.execPath,
+      [join(root, "scripts", "smoke-ready.mjs"), "--scenario", "empty"],
+      { stdio: "inherit" },
+    );
+  } catch {
+    stop("seeding stopped; start `pnpm smoke` in the background first");
+  }
   const paths = scenarioPaths(realpathSync(join(root, ".maestro-sandbox")));
   const names = prepareHarness(paths);
+  const commit = execFileSync(
+    "git",
+    ["-C", root, "rev-parse", "--short", "HEAD"],
+    { encoding: "utf8" },
+  ).trim();
 
   return runBrowserCheck(
     TAG,
     browserSession("connect-time"),
-    async ({ browse }) => {
+    async ({ browse, fail }) => {
       const web = await requireCockpit();
       const time = (source) => {
         browse("open", `${web}/welcome/connect`);
@@ -207,18 +214,19 @@ function main() {
         browse("set", "viewport", "1440", "900");
         for (let run = 0; run <= RUNS; run++)
           for (const [route, sourceOf] of Object.entries(routes)) {
-            disconnected(paths);
-            const measured = time(sourceOf());
+            let source;
+            try {
+              disconnected(paths);
+              source = sourceOf();
+            } catch (failure) {
+              fail(`could not disconnect the sandbox: ${failure.message}`);
+            }
+            const measured = time(source);
             if (run > 0) runs[route].push(measured);
           }
       } finally {
         browse("close");
       }
-      const commit = execFileSync(
-        "git",
-        ["-C", root, "rev-parse", "--short", "HEAD"],
-        { encoding: "utf8" },
-      ).trim();
       console.log(
         `[${TAG}] ${names.skills.length} skills, ${names.prompts.length} prompts · commit ${commit} · ${process.platform} ${osRelease()} · node ${process.version}; one run per route before these warmed the cockpit up`,
       );

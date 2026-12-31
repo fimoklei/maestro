@@ -11,7 +11,8 @@ rule was weighed in one situation; it sets no new rule.
   cap on shell output left the context window 28% smaller at the first code edit,
   but the cap made one of two runs miss all of `LEARNINGS.md`.
   Chosen: leave the cap out. Over: taking both savings.
-  [#2443](https://github.com/fimoklei/maestro/issues/2443)
+  [#2443](https://github.com/fimoklei/maestro/issues/2443),
+  [a0272afe](https://github.com/fimoklei/maestro/commit/a0272afeb985828a1d02814e7fd8b22de5a67842)
 
 ### 2. Clear to the user
 
@@ -40,7 +41,7 @@ rule was weighed in one situation; it sets no new rule.
 ### 4. Fast to finish
 
 - **A fix that reuses one existing word on several screens.**
-  Chosen: no UI research and no screen design. Over: running both steps.
+  Chosen: no UI research and no screen design, because one existing word changes.
   [#2409, decision 3](https://github.com/fimoklei/maestro/issues/2409)
 
 ### 5. Polished
@@ -49,7 +50,8 @@ rule was weighed in one situation; it sets no new rule.
   a video was missing because ffmpeg was not installed.
   Chosen: record both motions as video and judge the feel from it. Over: accepting
   the frames.
-  [#2278, decision 4](https://github.com/fimoklei/maestro/issues/2278#issuecomment-8215691821)
+  [#2278, decision 4](https://github.com/fimoklei/maestro/issues/2278#issuecomment-8215691821),
+  [#2286](https://github.com/fimoklei/maestro/issues/2286#issuecomment-8212979834)
 
 ## Anti-patterns
 
@@ -58,8 +60,8 @@ rule was weighed in one situation; it sets no new rule.
 - **Skills reads empty after connecting a Harness.** Connecting did not fetch, and
   six readers took "never fetched" for "no release".
   Chosen: one module answers "what is the latest release?" and fetches when the
-  clone was never read. Over: a fetch step in connecting. Accepted price: offline,
-  each read of a never-read clone waits for a failed fetch.
+  clone was never read; connecting has no fetch step of its own. Accepted price:
+  offline, each read of a never-read clone waits for a failed fetch.
   [#2279](https://github.com/fimoklei/maestro/issues/2279)
 
 ### No single-spot fix
