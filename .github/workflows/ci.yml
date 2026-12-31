@@ -363,7 +363,8 @@ jobs:
       needs.apm-scope.outputs.run == 'true' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'renovate[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.actor == 'renovate[bot]' || !endsWith(github.actor, '[bot]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

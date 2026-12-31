@@ -131,8 +131,11 @@ describe("the CI workflow", () => {
       "github.event.pull_request.user.login == 'renovate[bot]'",
     );
     expect(fixturesJob).toContain("node base/scripts/apm-refresh.mjs");
+  });
+
+  it("leaves the fixtures alone after a bot other than Renovate pushed, so a fixture commit never leads to the next one", () => {
     expect(fixturesJob).toContain(
-      "if: steps.commit.outputs.committed == 'true'",
+      "(github.actor == 'renovate[bot]' || !endsWith(github.actor, '[bot]'))",
     );
   });
 
