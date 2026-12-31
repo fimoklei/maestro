@@ -8,4 +8,5 @@
   - .agents/skills/tdd/
   - .claude/skills/tdd/
 
-[*] Cleaned 2 stale files in 0.3s.
+[*] Cleaned 2 stale files in 0.4s.
+[i] Updated generated-file marking in .gitattributes
