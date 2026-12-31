@@ -25,7 +25,7 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 | Subsystem | Target metric | Pass bar | Eval command |
 | --- | --- | --- | --- |
-| **Connect a Harness** | Skills and prompts shown after connecting | Right away; 0 attempts blocked by an earlier failure | `pnpm test:git` |
+| **Connect a Harness** | Skills and prompts shown after connecting | Within 6 seconds, the median of five runs per route, network excluded; 0 attempts blocked by an earlier failure | `pnpm smoke:connect-time`, `pnpm test:git` |
 | **Show state** | Untrue statements on screen | 0; an unchecked reading says `Unknown` | `pnpm test:core`, `pnpm test:integration` |
 | **Deploy, Update, Remove** | Disk against what Maestro reports | 0 differences; 0 local edits lost unasked | `pnpm apm:gate` |
 | **Change and release the Harness** | Work lost; unchosen changes pushed | 0; 0 | `pnpm test:git` |
