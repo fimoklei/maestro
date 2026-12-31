@@ -90,7 +90,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
 | Every tracked text file has LF, also in a default Windows clone | `.gitattributes`; the `lint-windows` job in CI |
 | A lint script takes the source files it scans from git's list (`scripts/lib/source-files.mjs`), never from its own folder walk | `tests/unit/lint-file-list.test.ts` |
-| Claude Code reads a rule file with the Read tool, not the shell | `scripts/rule-read-guard.mjs`, a hook in `.claude/settings.json` |
+| Claude Code reads a rule file, `CODING_STANDARDS.md` and `LEARNINGS.md` with the Read tool, not the shell | `scripts/rule-read-guard.mjs`, a hook in `.claude/settings.json` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
