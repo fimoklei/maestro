@@ -10,4 +10,5 @@
   |-- Skill integrated -> .claude/skills/
 [i] Added apm_modules/ to .gitignore
 
-[*] Installed 1 APM dependency in 1.0s.
+[*] Installed 1 APM dependency in 0.9s.
+[i] Marked deployed files as generated in .gitattributes. To opt out, add the line '# apm: generated-marking off' to it. See https://microsoft.github.io/apm/consumer/install-packages/#mark-deployed-files-as-generated
