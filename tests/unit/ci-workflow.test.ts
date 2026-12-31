@@ -145,9 +145,25 @@ describe("the CI workflow", () => {
     );
     expect(fixturesJob).not.toMatch(/git (commit|push)/);
     expect(fixturesJob).toMatch(/path: head\n\s+persist-credentials: false/);
-    expect(fixturesJob).toMatch(
-      /permissions:\n\s+contents: write\n\s+actions: write\n\s+steps:/,
+  });
+
+  it("commits the fixtures as the fixtures app, so CI starts on the commit without an approval", () => {
+    const steps = fixturesJob.split(/\n {6}- /);
+    const minted = steps.findIndex((step) =>
+      step.includes("uses: actions/create-github-app-token@"),
     );
+    const committing = steps.findIndex((step) =>
+      step.includes("apm-fixture-commit.mjs"),
+    );
+    expect(minted).toBeGreaterThan(0);
+    expect(committing).toBe(minted + 1);
+    expect(steps[minted]).toContain("permission-contents: write");
+    expect(steps[minted]?.match(/permission-/g)).toHaveLength(1);
+    expect(steps[committing]).toContain(
+      "GH_TOKEN: $" + "{{ steps.app-token.outputs.token }}",
+    );
+    expect(fixturesJob).toMatch(/permissions:\n\s+contents: read\n\s+steps:/);
+    expect(fixturesJob).not.toMatch(/github\.token|gh workflow run/);
   });
 
   it("checks every bot commit on a Renovate apm bump with main's script and a read-only token", () => {
@@ -193,11 +209,10 @@ describe("the CI workflow", () => {
       expect(body).toMatch(/pnpm install --frozen-lockfile --ignore-scripts/);
   });
 
-  it("starts CI on the head that the fixture commit made", () => {
+  it("starts on every push to a pull request and on a dispatch", () => {
     expect(workflow).toMatch(
       /\non:\n {2}pull_request:\n {2}workflow_dispatch:\n/,
     );
-    expect(fixturesJob).toContain('--ref "$HEAD_REF"');
   });
 
   it("reports verify only after the fixtures are committed", () => {

@@ -8,6 +8,8 @@
   spec #1993) — one exception to the owner-only merge rule: the apm version bump.
 - **Amended:** 2026-12-12 ([#2191](https://github.com/fimoklei/maestro/issues/2191))
   — one exception to the manual-trigger and secretless rules: the apm agent.
+- **Amended:** 2026-12-31 (#2367) — the fixtures bot commits as its own GitHub
+  App.
 
 ## Context
 
@@ -76,6 +78,11 @@ a fixed boundary:
   changes a recorded version, documents and fixtures, not what users run. A
   bump that carries any other author's commit, such as an adapted held bump
   with agent code users run, stays the owner's to merge.*
+- **The fixtures bot is a GitHub App** installed on this repo only, with
+  `contents: write` and no other write permission. CI on a commit by the
+  workflow's own token waits for an approval, which stopped the apm bump from
+  merging itself. The app's key reaches only the step that requests its token,
+  in a job that runs `main`'s scripts and no apm.
 - **Every dependency PR is squash-merged** — one dependency change lands as one
   commit on `main`.
 - **A dependency merge that breaks post-merge CI is reverted as a single

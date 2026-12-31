@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
@@ -66,10 +66,8 @@ function main() {
     git(["diff", "--cached", "--name-status", "--no-renames", "--", FIXTURES]),
     (path) => readFileSync(join(root, path)).toString("base64"),
   );
-  const output = required("GITHUB_OUTPUT");
   if (changes === null) {
     console.log("fixtures unchanged: no commit");
-    appendFileSync(output, "committed=false\n");
     return;
   }
   const input = {
@@ -90,7 +88,6 @@ function main() {
     ),
   );
   console.log(`committed: ${oid}`);
-  appendFileSync(output, "committed=true\n");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
