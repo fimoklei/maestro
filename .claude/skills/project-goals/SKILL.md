@@ -25,7 +25,7 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 | Subsystem | Target metric | Pass bar | Eval command |
 | --- | --- | --- | --- |
-| **Connect a Harness** | Skills and prompts shown after connecting | Right away; 0 attempts blocked by an earlier failure | `pnpm test:git` |
+| **Connect a Harness** | Skills and prompts shown after connecting | Within 6 seconds, the median of five runs per route, network excluded; 0 attempts blocked by an earlier failure | `pnpm smoke:connect-time`, `pnpm test:git` |
 | **Show state** | Untrue statements on screen | 0; an unchecked reading says `Unknown` | `pnpm test:core`, `pnpm test:integration` |
 | **Deploy, Update, Remove** | Disk against what Maestro reports | 0 differences; 0 local edits lost unasked | `pnpm apm:gate` |
 | **Change and release the Harness** | Work lost; unchosen changes pushed | 0; 0 | `pnpm test:git` |
@@ -33,7 +33,8 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 - Grade only the subsystems the change touches, with the matching test files by
   name. A command in the table names the lane; the full lanes run in CI, as
-  `CODING_STANDARDS.md` → Checks says.
+  `CODING_STANDARDS.md` → Checks says. `pnpm smoke:connect-time` runs in no lane:
+  run it by hand while `pnpm smoke` runs.
 - Every bar holds on Windows and macOS.
 
 ## 3. Done contract
@@ -51,6 +52,9 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 - `CODING_STANDARDS.md` owns when a failing test must come first. Where it asks
   for more than this table, do what it asks.
+- A change meant to improve a number is measured before and after with the same
+  command, and both figures go on the issue. A change that improves no number needs
+  no measurement.
 
 ## 4. Zero regression
 
