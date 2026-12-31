@@ -156,7 +156,7 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
     const res = await app.request("/api/harness");
 
     await expect(res.json()).resolves.toMatchObject({
-      releasedVersion: "v0.1.1",
+      latestRelease: { known: true, version: "v0.1.1" },
       releaseState: "released",
     });
   });

@@ -33,7 +33,7 @@ const prompt = (
 
 const HARNESS = {
   origin: "github.com/acme/harness",
-  releasedVersion: "v1.4.0",
+  latestRelease: { known: true, version: "v1.4.0" },
 } satisfies Partial<HarnessState>;
 
 const waitingOf = (

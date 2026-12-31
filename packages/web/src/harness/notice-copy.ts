@@ -1,8 +1,8 @@
 import type {
   DiscardChangeError,
-  HarnessFreshness,
   HarnessPrimitiveType,
   HarnessStageRead,
+  HarnessState,
   HarnessStateError,
   PrimitiveRef,
   PromoteDeletionError,
@@ -593,13 +593,16 @@ export const refreshNotice = (error: unknown): NoticeContent | null =>
     message: `The Maestro server didn't respond, so the Harness is as it was. Select ${rereadLabel("Harness")}.`,
   });
 
-// Null before any read has ever succeeded: nothing is out of date yet (#848).
 export const staleStatusNotice = (
-  freshness: HarnessFreshness,
+  {
+    freshness,
+    latestRelease,
+  }: Pick<HarnessState, "freshness" | "latestRelease">,
   onRetry: () => void,
 ): NoticeContent | null => {
+  const neverRead = freshness.lastFetchedAt === null && !latestRelease.known;
   if (
-    freshness.lastFetchedAt === null ||
+    neverRead ||
     (freshness.outcome !== "offline" && freshness.outcome !== "fetch-failed")
   ) {
     return null;

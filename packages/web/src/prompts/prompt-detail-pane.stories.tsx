@@ -28,7 +28,7 @@ const meta = {
       nameValid: true,
     },
     waiting: null,
-    latestRelease: "v1.4.0",
+    latestRelease: { known: true, version: "v1.4.0" },
     category: "Planning",
     footMenu: null,
     copyRefused: null,

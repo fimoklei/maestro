@@ -11,6 +11,7 @@ import {
   shownCard,
   shownFloats,
 } from "../test-utils";
+import { NOT_RELEASED_YET, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
 import {
   HARNESS_NOW,
   harnessRegion,
@@ -348,6 +349,7 @@ describe("Harness home base", () => {
       refresh: {
         body: {
           ...RELEASED,
+          latestRelease: { known: false },
           freshness: { outcome: "fetch-failed", lastFetchedAt: null },
         },
       },
@@ -371,7 +373,7 @@ describe("Harness home base", () => {
       read: {
         body: {
           ...RELEASED,
-          releasedVersion: null,
+          latestRelease: { known: true, version: null },
           releaseState: "never-released",
         },
       },
@@ -380,6 +382,22 @@ describe("Harness home base", () => {
 
     // The strip carries the reading now that the summary card is retired.
     expect(await screen.findByText("Not released yet")).toBeInTheDocument();
+  });
+
+  it("reads Unknown where the releases could not be read", async () => {
+    stubHarnessServer({
+      read: {
+        body: {
+          ...RELEASED,
+          latestRelease: { known: false },
+          releaseState: "unknown",
+        },
+      },
+    });
+    renderHarness();
+
+    expect(await screen.findByText(UNKNOWN_FACT_VALUE)).toBeInTheDocument();
+    expect(screen.queryByText(NOT_RELEASED_YET)).not.toBeInTheDocument();
   });
 
   it("keeps the freshly fetched state when the slower read arrives late", async () => {

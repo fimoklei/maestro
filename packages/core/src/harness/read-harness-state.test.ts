@@ -113,7 +113,7 @@ describe("ReadHarnessState", () => {
           kind: "link",
           url: "https://github.com/acme/harness",
         },
-        releasedVersion: "v0.5.0",
+        latestRelease: { known: true, version: "v0.5.0" },
         defaultBranch: "main",
         releaseState: "released",
         freshness: FETCHED,
@@ -211,12 +211,16 @@ describe("ReadHarnessState", () => {
   it("reads a never-released harness without calling it a failure", async () => {
     const git = releasedWorld();
     git.tags = [];
+    git.fetched = true;
 
     const result = await buildRead(git).execute();
 
     expect(result).toMatchObject({
       ok: true,
-      state: { releasedVersion: null, releaseState: "never-released" },
+      state: {
+        latestRelease: { known: true, version: null },
+        releaseState: "never-released",
+      },
     });
   });
 
@@ -227,7 +231,10 @@ describe("ReadHarnessState", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      state: { releasedVersion: "v0.5.0", releaseState: "pending-release" },
+      state: {
+        latestRelease: { known: true, version: "v0.5.0" },
+        releaseState: "pending-release",
+      },
     });
   });
 
@@ -237,7 +244,7 @@ describe("ReadHarnessState", () => {
     await expect(read.execute()).resolves.toMatchObject({
       ok: true,
       state: {
-        releasedVersion: "v0.5.0",
+        latestRelease: { known: true, version: "v0.5.0" },
         releaseState: "released",
         stages: { release: { outcome: "read", rows: [] } },
       },
@@ -252,21 +259,24 @@ describe("ReadHarnessState", () => {
     await expect(buildRead(git).execute()).resolves.toMatchObject({
       ok: true,
       state: {
-        releasedVersion: "v0.5.0",
+        latestRelease: { known: true, version: "v0.5.0" },
         releaseState: "unknown",
         stages: { release: { outcome: "unknown" } },
       },
     });
   });
 
-  it("never calls a harness unreleased on tags no fetch has confirmed", async () => {
+  it("never calls a harness unreleased on a clone that was never read, whatever the config remembers", async () => {
     const git = releasedWorld();
     git.tags = [];
-    const read = buildRead(git, { freshness: stubFreshness() });
+    const read = buildRead(git);
 
     await expect(read.execute()).resolves.toMatchObject({
       ok: true,
-      state: { releasedVersion: null, releaseState: "unknown" },
+      state: {
+        latestRelease: { known: false },
+        releaseState: "unknown",
+      },
     });
   });
 
@@ -276,7 +286,10 @@ describe("ReadHarnessState", () => {
 
     await expect(buildRead(git).execute()).resolves.toMatchObject({
       ok: true,
-      state: { releasedVersion: null, releaseState: "unknown" },
+      state: {
+        latestRelease: { known: false },
+        releaseState: "unknown",
+      },
     });
   });
 

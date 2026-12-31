@@ -81,7 +81,7 @@ export function SkillsPanel() {
           ? {
               origin: harness.data.origin,
               github: harness.data.github,
-              latestRelease: harness.data.releasedVersion,
+              latestRelease: harness.data.latestRelease,
             }
           : harness.isError
             ? null

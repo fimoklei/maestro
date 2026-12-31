@@ -1,4 +1,4 @@
-import type { HarnessState } from "@maestro/core";
+import type { HarnessRelease, HarnessState } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED } from "../harness/harness-flow-fixture";
 import { jsonResponse, renderWithQuery } from "../test-utils";
 import { Sidebar } from "./sidebar";
+import { RELEASE_UNKNOWN } from "./sidebar-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -191,8 +192,7 @@ describe("Sidebar", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("states the missing release where the Harness has none yet", async () => {
-    stubServer();
+  const stubRelease = (latestRelease: HarnessRelease) => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -207,14 +207,30 @@ describe("Sidebar", () => {
           return jsonResponse({ primitives: [] }, 200);
         }
         if (url.startsWith("/api/harness")) {
-          return jsonResponse({ ...HARNESS_STATE, releasedVersion: null }, 200);
+          return jsonResponse(
+            { ...HARNESS_STATE, latestRelease } satisfies HarnessState,
+            200,
+          );
         }
         return jsonResponse({ ok: true, repos: [] }, 200);
       }),
     );
+  };
+
+  it("states the missing release where the Harness has none yet", async () => {
+    stubRelease({ known: true, version: null });
     renderSidebar();
 
     expect(await screen.findByText("Not released yet")).not.toHaveClass(
+      "font-mono",
+    );
+  });
+
+  it("says the release is unknown where the releases could not be read", async () => {
+    stubRelease({ known: false });
+    renderSidebar();
+
+    expect(await screen.findByText(RELEASE_UNKNOWN)).not.toHaveClass(
       "font-mono",
     );
   });

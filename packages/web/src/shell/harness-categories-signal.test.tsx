@@ -67,7 +67,8 @@ function stubServer({ changed }: { changed: boolean }) {
         seen = true;
         return jsonResponse(PREVIEW);
       }
-      if (url.startsWith("/api/harness")) return harnessAnswer("v1.5.0");
+      if (url.startsWith("/api/harness"))
+        return harnessAnswer({ known: true, version: "v1.5.0" });
       if (url.startsWith("/api/inventory/config")) {
         return jsonResponse({ inventoryPath: "/home/me/harness" });
       }

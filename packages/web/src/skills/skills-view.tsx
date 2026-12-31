@@ -35,11 +35,12 @@ import { worstFirst } from "../inventory/worst-first";
 import type { RegisteredRepo } from "../registry/use-registry";
 import type { ActionsMenuItem } from "../ui/actions-menu";
 import {
-  NOT_RELEASED_YET,
   ORIGIN_FACT,
   ofTotal,
   originName,
   RELEASE_FACT,
+  releaseFactValue,
+  releaseVersion,
   UNKNOWN_FACT_VALUE,
 } from "../ui/band-copy";
 import {
@@ -215,7 +216,11 @@ export function SkillsView({
     const rollup = rollUpDeployment(primitive.name, targets);
     const status = skillStatus(rollup);
     const deployments = worstFirst(skillDeployments(primitive.name, targets));
-    const state = skillState(rollup, deployments, harness?.latestRelease);
+    const state = skillState(
+      rollup,
+      deployments,
+      releaseVersion(harness?.latestRelease),
+    );
     const removable = bulkRemoveTargets(primitive.name, targets).length;
     const deployItem = { action: "deploy" as const, label: DEPLOY_SKILL };
     const categoryItems = category.offered
@@ -328,11 +333,7 @@ export function SkillsView({
                 {
                   label: RELEASE_FACT,
                   icon: <Icon of={Tag} />,
-                  value:
-                    harness === null
-                      ? UNKNOWN_FACT_VALUE
-                      : (harness.latestRelease ?? NOT_RELEASED_YET),
-                  machine: harness?.latestRelease != null,
+                  ...releaseFactValue(harness?.latestRelease ?? null),
                   rank: 2 as const,
                 },
               ]),
