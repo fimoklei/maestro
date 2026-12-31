@@ -75,6 +75,7 @@ type SlottedRow = {
   name: string;
   /** One cell per slot, in the slots' order. */
   slots: readonly ReactNode[];
+  problem: Problem | null;
 };
 
 type SlottedGroup = {
@@ -181,7 +182,15 @@ function FoldingGroup({
                   {row.slots[slot]}
                 </span>
               ))}
-              problem={null}
+              problem={
+                row.problem === null
+                  ? null
+                  : {
+                      notice: row.problem,
+                      trigger: "silent-answer",
+                      id: undefined,
+                    }
+              }
               under={null}
               consent={[]}
               tone={group.tone}

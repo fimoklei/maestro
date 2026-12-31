@@ -19,7 +19,7 @@ not the shell, before starting the task.
 - Starting a process, using a path from input, parsing an external file or adding an HTTP endpoint → `security.md`
 - React component or client-side data access → `frontend.md`
 - Writing or changing a string the cockpit shows → `copy.md`
-- Changing what `packages/web` renders → `design.md`, read whole; before calling it done, the `verify-ui` skill
+- Changing what `packages/web` renders → `design.md`, read whole, and for a dialog, its rows or its Report also `design-dialogs.md`; before calling it done, the `verify-ui` skill
 - Driving `apm` or parsing its lockfile/output → `apm-driver.md`
 - Driving `gh` or parsing its output → `gh-driver.md`
 - Driving `git`, or building a git test remote → `git-driver.md`
@@ -90,6 +90,7 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 | Feature code takes status, colour, icon, toast and checkbox from `ui/` | `design-guard` in `pnpm lint` |
 | Every tracked text file has LF, also in a default Windows clone | `.gitattributes`; the `lint-windows` job in CI |
 | A lint script takes the source files it scans from git's list (`scripts/lib/source-files.mjs`), never from its own folder walk | `tests/unit/lint-file-list.test.ts` |
+| Claude Code reads a rule file with the Read tool, not the shell | `scripts/rule-read-guard.mjs`, a hook in `.claude/settings.json` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
 | Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
@@ -130,8 +131,9 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 
 Run from the repo root:
 
-- `pnpm test:affected` while building; after merging branches,
-  `pnpm test:affected --since origin/main`.
+- `pnpm test:affected` while building. On a branch that merged no other
+  branch, push after the last commit and read CI: the commit gate already ran
+  the affected tests.
 - Before pushing a branch that merged other branches, merge `origin/main`
   into it, then run `pnpm lint`, `pnpm typecheck` and
   `pnpm test:affected --since origin/main`.

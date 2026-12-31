@@ -160,6 +160,53 @@ const lines = (dialog: HTMLElement) =>
     .map((line) => line.textContent);
 
 describe("Global deploy Report: held by local edits", () => {
+  it("keeps a timed-out skill in the count when Deploy again is refused", async () => {
+    const places = (skills: ReportSkill[]) => ({
+      release: "v1.0.0",
+      places: (HELD.report?.places ?? []).map((place) => ({
+        ...place,
+        skills,
+      })),
+    });
+    stub(
+      {
+        target: { kind: "global" },
+        deployed: [],
+        attention: [],
+        failed: [{ error: "operation-unfinished", names: ["commit-message"] }],
+        report: places([
+          {
+            name: "commit-message",
+            state: "refused",
+            reason: "operation-unfinished",
+          },
+        ]),
+      },
+      {
+        held: {
+          ...HELD,
+          attention: [heldRow("commit-message")],
+          failed: [{ error: "deploy-timed-out", names: ["code-review"] }],
+          report: places([
+            refused("commit-message"),
+            { name: "code-review", state: "not-confirmed" },
+          ]),
+        },
+        current: [],
+      },
+    );
+    const dialog = await deployToGlobal();
+
+    const again = within(dialog).getByRole("button", { name: "Deploy again" });
+    await userEvent.click(again);
+    await waitFor(() => expect(again).not.toBeInTheDocument());
+
+    expect(lines(dialog)).toEqual([
+      "~/.claude/skills0 of 2 skills confirmed",
+      "~/.agents/skills0 of 2 skills confirmed",
+    ]);
+  });
+
   it("states that nothing was written, why, and the one way out", async () => {
     stub(DEPLOYED_AGAIN);
 

@@ -1,5 +1,6 @@
 import type {
   BulkDeployReport,
+  DeploySkillResult,
   ReportSkill,
   RetryTargetOperationResult,
   WriteReport,
@@ -91,6 +92,8 @@ const HELD_BESIDE_DEPLOYED: BulkDeployReport = {
   ),
 };
 
+type DeployAnswer = Omit<Extract<DeploySkillResult, { ok: true }>, "ok">;
+
 const retryAnswer = (report: WriteReport, landed: string[]) =>
   jsonResponse({
     completed: {
@@ -106,6 +109,11 @@ function stub(
   report: BulkDeployReport,
   retry: () => Response = () =>
     retryAnswer(BOTH_WRITTEN, ["code-review", "commit-message"]),
+  again: () => Response = () =>
+    jsonResponse({
+      deployed: { type: "skill", name: "commit-message", version: "v1.0.0" },
+      report: BOTH_WRITTEN,
+    } satisfies DeployAnswer),
 ) {
   vi.stubGlobal(
     "fetch",
@@ -119,16 +127,7 @@ function stub(
       }
       if (url === "/api/deploy/bulk") return jsonResponse(report);
       if (url === "/api/deploy/retry") return retry();
-      if (url === "/api/deploy") {
-        return jsonResponse({
-          deployed: {
-            type: "skill",
-            name: "commit-message",
-            version: "v1.0.0",
-          },
-          report: BOTH_WRITTEN,
-        });
-      }
+      if (url === "/api/deploy") return again();
       throw new Error(`Unexpected request: ${url}`);
     }),
   );
@@ -237,6 +236,32 @@ describe("Global deploy Report: Written to", () => {
     expect(lines(dialog)).toEqual([
       "~/.claude/skills1 of 2 skills deployed",
       "~/.agents/skills1 of 2 skills deployed",
+    ]);
+    expect(within(dialog).getAllByText(/code-review/)).toHaveLength(1);
+  });
+
+  it("counts what is confirmed after a deploy that timed out, and names its skills only under Failed", async () => {
+    const unknown: ReportSkill[] = ["code-review", "commit-message"].map(
+      (name) => ({ name, state: "not-confirmed" }),
+    );
+    stub({
+      target: { kind: "global" },
+      deployed: [],
+      attention: [],
+      failed: [
+        {
+          error: "deploy-timed-out",
+          names: ["code-review", "commit-message"],
+        },
+      ],
+      report: outcome(unknown, unknown),
+    });
+
+    const dialog = await deployToGlobal();
+
+    expect(lines(dialog)).toEqual([
+      "~/.claude/skills0 of 2 skills confirmed",
+      "~/.agents/skills0 of 2 skills confirmed",
     ]);
     expect(within(dialog).getAllByText(/code-review/)).toHaveLength(1);
   });
@@ -368,6 +393,100 @@ describe("Global deploy Report: Written to", () => {
         "~/.agents/skills2 skills deployed",
       ]),
     );
+  });
+
+  describe("after Retry deploy and a row's Deploy again", () => {
+    const UNFINISHED_BESIDE_HELD: BulkDeployReport = {
+      ...HELD_BESIDE_DEPLOYED,
+      deployed: [],
+      failed: [{ error: "deploy-incomplete", names: ["code-review"] }],
+      unfinished: true,
+      report: CODEX_SHORT,
+    };
+    const press = async (dialog: HTMLElement, name: string) => {
+      const button = within(dialog).getByRole("button", { name });
+      await userEvent.click(button);
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+    };
+    const RETRY = "Retry deploy";
+    const AGAIN = "Deploy commit-message again";
+
+    it("shows the folders as Deploy again read them, when it came last", async () => {
+      stub(UNFINISHED_BESIDE_HELD, () =>
+        retryAnswer(CODEX_SHORT, ["code-review"]),
+      );
+      const dialog = await deployToGlobal();
+
+      await press(dialog, RETRY);
+      expect(lines(dialog)[1]).toBe("~/.agents/skills1 of 2 skills deployed");
+      await press(dialog, AGAIN);
+
+      expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
+    });
+
+    it("counts a skill the last reading shows written as deployed", async () => {
+      stub(UNFINISHED_BESIDE_HELD, () => retryAnswer(CODEX_SHORT, []));
+      const dialog = await deployToGlobal();
+
+      await press(dialog, RETRY);
+      await press(dialog, AGAIN);
+
+      expect(await findReportSummary(dialog)).toHaveTextContent(
+        "Deployed 2 of 2 skills to Global",
+      );
+      expect(
+        within(dialog).getByRole("region", { name: "Deployed · 2" }),
+      ).toHaveTextContent("code-review");
+    });
+
+    it("shows the folders as the retry read them, when it came last", async () => {
+      stub(UNFINISHED_BESIDE_HELD, () =>
+        retryAnswer(CODEX_SHORT, ["code-review"]),
+      );
+      const dialog = await deployToGlobal();
+
+      await press(dialog, AGAIN);
+      expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
+      await press(dialog, RETRY);
+
+      expect(lines(dialog)[1]).toBe(
+        shortLine(CODEX_SHORT.places[1]?.skills ?? [], false),
+      );
+    });
+
+    it.each([
+      ["fails", () => jsonResponse({ error: "deploy-failed" }, 502)],
+      [
+        "returns no report",
+        () =>
+          jsonResponse({
+            deployed: {
+              type: "skill",
+              name: "commit-message",
+              version: "v1.0.0",
+            },
+          } satisfies DeployAnswer),
+      ],
+    ])("keeps the retry's reading when Deploy again %s", async (_, again) => {
+      stub(
+        UNFINISHED_BESIDE_HELD,
+        () => retryAnswer(BOTH_WRITTEN, ["code-review"]),
+        again,
+      );
+      const dialog = await deployToGlobal();
+
+      await press(dialog, RETRY);
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: AGAIN }),
+      );
+      await waitFor(() =>
+        expect(
+          within(dialog).queryByRole("button", { name: /Deploying/ }),
+        ).not.toBeInTheDocument(),
+      );
+
+      expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
+    });
   });
 
   it("states a failed retry above the footer and keeps Retry deploy", async () => {

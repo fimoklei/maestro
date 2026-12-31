@@ -1,13 +1,19 @@
 import { HttpError } from "../api/http";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
+import { answering } from "../ui/notice";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { editedCopyMark } from "./removal-reading";
 import {
   globalUpdateNotice,
   updateNotice,
   updatePreviewNotice,
+  updateStoppedByFolder,
 } from "./update-notice-copy";
-import { type UpdateRunView, updateRows } from "./update-outcome-report";
+import {
+  type FolderCause,
+  type UpdateRunView,
+  updateRows,
+} from "./update-outcome-report";
 import { UpdateTargetDialog } from "./update-target-dialog";
 import { useDeployState } from "./use-deploy-state";
 import { useGlobalDeployState } from "./use-global-deploy-state";
@@ -65,11 +71,20 @@ export function UpdateTargetAction({
   });
   const retried = retry.landed(target)?.report ?? null;
   const report = retried ?? update.data?.report ?? writeReportIn(update.error);
+  const retryError = retry.error(target);
+  const cause: FolderCause | null =
+    retried !== null
+      ? null
+      : retryError === null
+        ? answering(updateStoppedByFolder(update.error), update.error)
+        : updateStoppedByFolder(retryError) === null
+          ? null
+          : "in-failure";
   const outcome: UpdateRunView | null =
     report !== null
       ? global
-        ? { kind: "folders", report }
-        : { kind: "skills", rows: updateRows(report) }
+        ? { kind: "folders", report, cause }
+        : { kind: "skills", rows: updateRows(report), cause }
       : global && update.isError && globalUpdateNotice(update.error).unknown
         ? { kind: "unknown" }
         : null;
@@ -90,7 +105,7 @@ export function UpdateTargetAction({
         update.isError &&
         retried === null
       }
-      onRetry={() => retry.run(target)}
+      onRetry={() => retry.run(target, null)}
       // An origin-less Harness cannot attribute the target's release, so
       // no update can be priced (#960).
       blocked={

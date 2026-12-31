@@ -20,6 +20,10 @@
 
 0 of 1 skill confirmed
 
+## Deploy · one of two confirmed
+
+1 of 2 skills confirmed
+
 ## Deploy · one missing · retry offered
 
 - Heading: Missing
@@ -105,3 +109,7 @@ Codex not detected · not written
 ## Held deploy · one skill
 
 0 of 1 skill deployed
+
+## Held deploy · beside a skill not confirmed
+
+0 of 2 skills confirmed

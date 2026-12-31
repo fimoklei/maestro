@@ -10,6 +10,8 @@
 - **Amended 2026-12-25** (spec [#2278](https://github.com/fimoklei/maestro/issues/2278)):
   point 7 adds a tenth motion, notice-in, and point 8 an eleventh,
   connect-land.
+- **Amended 2026-12-30**: point 6 asks for the token's `purpose` in
+  `design.json` in place of a line in the design rules.
 
 ## Context
 
@@ -65,7 +67,8 @@ and `ease-in` for every exit.
    close at once; the Report does not move.
 6. **The rule an agent applies: motion only from the named list.** A new
    motion amends this ADR and adds, in the same change, its token in
-   `design.json`, its line in the design rules and its Storybook story. One
+   `design.json`, with a `purpose` that says when it runs and when it must
+   not, and its Storybook story. One
    shared motion module in the ui layer declares every motion, and a contract
    test fails motion declared anywhere else.
 7. **notice-in is the tenth named motion.** A warning or error notice that

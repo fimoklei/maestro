@@ -1,6 +1,3 @@
-// A Global deploy that local edits on a deployed skill held whole: nothing
-// reached any folder, and one footer Deploy again carries every held row's
-// receipt (#952).
 import type { BulkDeployReport, HeldSkill } from "@maestro/core";
 import { deployNoticeFor } from "../deploy-state/notice-copy";
 import {
@@ -24,13 +21,26 @@ export type HeldDeployView = {
 const wroteAny = (report: BulkDeployReport): boolean => {
   const asked = new Set([
     ...report.attention.map((row) => row.name),
-    ...report.failed.flatMap((line) => line.names),
+    ...report.failed
+      .filter((line) => line.error === "deploy-incomplete")
+      .flatMap((line) => line.names),
   ]);
   return (report.report?.places ?? []).some((place) =>
     place.skills.some(
       (skill) => asked.has(skill.name) && skill.state !== "refused",
     ),
   );
+};
+
+const unreadSkills = (report: BulkDeployReport): number => {
+  const skills = (report.report?.places ?? []).flatMap((place) => place.skills);
+  return report.failed
+    .flatMap((line) => line.names)
+    .filter((name) =>
+      skills.some(
+        (skill) => skill.name === name && skill.state === "not-confirmed",
+      ),
+    ).length;
 };
 
 const provesNothingWritten = (
@@ -86,6 +96,8 @@ export function heldDeployView(
         nothingDeployed: report.failed.every(provesNothingWritten),
       }),
     },
-    writtenTo: folderRows(folders, () => heldLine(names.length)),
+    writtenTo: folderRows(folders, () =>
+      heldLine(names.length, unreadSkills(report)),
+    ),
   };
 }

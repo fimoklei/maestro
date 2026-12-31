@@ -30,6 +30,11 @@ export type WriteReport = {
   places: ReportPlace[];
 };
 
+const OUTCOME_UNKNOWN: ReadonlySet<DeploySkillError> = new Set([
+  "deploy-timed-out",
+  "deploy-failed",
+]);
+
 export function reportWrite(input: {
   readings: PlaceReadings;
   names: readonly string[];
@@ -62,7 +67,11 @@ export function reportWrite(input: {
         ? input.names.flatMap((name): ReportSkill[] => {
             const reason = refused.get(name);
             if (reason !== undefined) {
-              return [{ name, state: "refused", reason }];
+              return [
+                OUTCOME_UNKNOWN.has(reason)
+                  ? { name, state: "not-confirmed" }
+                  : { name, state: "refused", reason },
+              ];
             }
             const reading = place.skills.find((each) => each.name === name);
             return [

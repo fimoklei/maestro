@@ -110,6 +110,38 @@ export const Filling: Story = {
   },
 };
 
+export const FillingWithARefusedDeletion: Story = {
+  args: {
+    items: [
+      { type: "skill", name: "tdd", change: "edit", seenRemoteTree: null },
+      {
+        type: "skill",
+        name: "legacy-review",
+        change: "deletion",
+        seenRemoteTree: "9f2c1b7a",
+      },
+      {
+        type: "skill",
+        name: "old-deploy",
+        change: "deletion",
+        seenRemoteTree: "4b7e0d2c",
+      },
+    ],
+    step: {
+      phase: "running",
+      outcomes: [
+        { type: "skill", name: "tdd", ok: false, error: "push-elsewhere" },
+        {
+          type: "skill",
+          name: "legacy-review",
+          ok: false,
+          error: "promote-failed",
+        },
+      ],
+    },
+  },
+};
+
 // One push failed; the rest each opened or updated its pull request.
 export const Reported: Story = {
   args: {

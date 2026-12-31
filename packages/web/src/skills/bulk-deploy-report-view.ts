@@ -7,7 +7,7 @@ import type { WrittenToRow } from "../ui/written-to";
 import type { SkillRelease } from "./bulk-deploy-run-state";
 import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { BULK_DEPLOY_NO_ANSWER, bulkDeployReportHeading } from "./skills-copy";
-import { landedByRetry, writtenToRows } from "./written-to-view";
+import { landedSince, writtenToRows } from "./written-to-view";
 
 export type BulkDeployReportView =
   | {
@@ -34,9 +34,8 @@ export function bulkDeployReportView(input: {
   globalFolders: readonly GlobalFolderState[];
   skippedClean: string[];
   redeployed: SkillRelease[];
-  retried: WriteReport | null;
-  landedByRetry: { release: string; landed: readonly string[] } | null;
-  reread: WriteReport | null;
+  latest: WriteReport | null;
+  retryLanded: boolean;
   targetLabel: string;
   requestFailed: boolean;
   heldRun: BulkDeployReport | null;
@@ -60,12 +59,14 @@ export function bulkDeployReportView(input: {
     (row) => !redeployed.some((done) => done.name === row.name),
   );
   const global = report.target.kind === "global";
-  const places = global
-    ? (input.retried ?? input.reread ?? report.report ?? null)
-    : null;
+  const places = global ? (input.latest ?? report.report ?? null) : null;
   const retry =
-    places !== null && input.retried === null && report.unfinished === true;
-  const hold = heldDeployView(report, input.globalFolders, skippedClean);
+    places !== null && !input.retryLanded && report.unfinished === true;
+  const hold = heldDeployView(
+    places === null ? report : { ...report, report: places },
+    input.globalFolders,
+    skippedClean,
+  );
   const writtenByAgain = writtenHeldSkills(
     report,
     input.heldRun === null
@@ -99,7 +100,7 @@ export function bulkDeployReportView(input: {
           ]),
           retry,
         }));
-  const landed = landedByRetry(report, input.landedByRetry);
+  const landed = landedSince(report, places);
   const deployed = [
     ...report.deployed,
     ...writtenByAgain,

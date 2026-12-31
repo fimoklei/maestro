@@ -3,15 +3,18 @@ import type {
   SupportedTool,
   WriteReport,
 } from "@maestro/core";
+import type { NoticeContent } from "../ui/notice";
 import { type Copy, machine, phrase } from "../ui/phrase";
 import type { ReportGroup } from "../ui/report";
 import type { WrittenToRow } from "../ui/written-to";
+import type { DeployStateNotice } from "./notice-copy";
 import { toolDisplayName } from "./tool-presentation";
 import {
   isUnlanded,
   outcomeDescription,
   outcomeProblem,
   outcomeRowName,
+  UPDATE_INCOMPLETE_REASON,
   UPDATE_INCOMPLETE_SENTENCE,
 } from "./update-target-copy";
 import {
@@ -28,9 +31,12 @@ export type UpdateRow = {
   state: ReportSkillState;
 };
 
-type ReadBack =
+export type FolderCause = DeployStateNotice | "in-failure";
+
+type ReadBack = (
   | { kind: "skills"; rows: readonly UpdateRow[] }
-  | { kind: "folders"; report: WriteReport };
+  | { kind: "folders"; report: WriteReport }
+) & { cause: FolderCause | null };
 
 /** What the dialog shows once an update ran. */
 export type UpdateRunView =
@@ -66,6 +72,7 @@ export function updateOutcomeReport({
   /** Retry update is on screen, so a failure names it as the next step. */
   retry: boolean;
 }): {
+  bar: NoticeContent | null;
   description: string;
   groups: ReportGroup[];
   writtenTo: WrittenToRow[] | null;
@@ -86,6 +93,7 @@ export function updateOutcomeReport({
       ? [...read, ...unreadRemovals(removed, read)]
       : read;
   const unlanded = skills.filter(isUnlanded);
+  const { cause } = outcome;
   const rows = unlanded.map((skill) => ({
     name: outcomeRowName(skill.name, skill.place),
     problem: outcomeProblem({
@@ -96,7 +104,17 @@ export function updateOutcomeReport({
       count: unlanded.filter((other) => sameReading(other, skill)).length,
     }),
   }));
-  const failed = rows.filter((row) => row.problem.tone === "failed");
+  const failed = rows
+    .filter((row) => row.problem.tone === "failed")
+    .map((row) => ({
+      ...row,
+      problem:
+        cause === null
+          ? row.problem
+          : cause === "in-failure"
+            ? ("in-bar" as const)
+            : { ...cause, tone: "failed" as const },
+    }));
   const unconfirmed = rows.filter((row) => row.problem.tone === "attention");
   const names = new Set(unlanded.map((skill) => skill.name));
   const verdict =
@@ -106,9 +124,15 @@ export function updateOutcomeReport({
         ? "unconfirmed"
         : "landed";
   return {
+    bar:
+      cause === null || cause === "in-failure" || failed.length > 0
+        ? null
+        : { ...cause, level: "error" },
     description:
       retry && verdict === "landed"
-        ? UPDATE_INCOMPLETE_SENTENCE
+        ? cause === null
+          ? UPDATE_INCOMPLETE_SENTENCE
+          : UPDATE_INCOMPLETE_REASON
         : outcomeDescription(release, verdict),
     groups: [
       { tone: "failed", label: "Failed", landed: false, rows: failed },

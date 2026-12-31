@@ -62,7 +62,7 @@ const deployDetail = (
 
 export function handMadeFallback(
   write: HandMadeWrite,
-  outcome: string,
+  outcome: string | undefined,
   again: string,
 ): Omit<NoticeCopy, "label" | "message"> & { message: string } {
   return {
@@ -76,7 +76,7 @@ export function handMadeNotice(
   write: HandMadeWrite,
   folders: readonly string[] | undefined,
   refused: readonly string[],
-  outcome: string,
+  outcome: string | undefined,
   again: string,
 ): NoticeCopy {
   const [only, ...rest] = folders ?? [];

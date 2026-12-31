@@ -1,10 +1,15 @@
-import type { BatchProposal, BatchReport, PrimitiveRef } from "@maestro/core";
+import type {
+  BatchItemOutcome,
+  BatchProposal,
+  BatchReport,
+  PrimitiveRef,
+} from "@maestro/core";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { NoticeCopy } from "../ui/notice";
 import { plainText } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
-import { promoteRefusals } from "./notice-copy";
+import { deletionRefusals, promoteRefusals } from "./notice-copy";
 import {
   CREATE_PULL_REQUEST_ON_GITHUB,
   noGhNotice,
@@ -223,6 +228,72 @@ describe("the Propose changes Report", () => {
       "tdd",
       "lint",
     ]);
+  });
+});
+
+describe("Propose changes while it runs", () => {
+  const showRunning = (outcomes: BatchItemOutcome[]) => {
+    render(
+      <ProposeBatchDialog
+        items={[
+          { ...REVIEW, change: "edit", seenRemoteTree: null },
+          { ...TDD, change: "deletion", seenRemoteTree: "9f2c1b7a" },
+          { ...LINT, change: "deletion", seenRemoteTree: "4b7e0d2c" },
+        ]}
+        origin="acme/harness"
+        step={{ phase: "running", outcomes }}
+        onClose={() => {}}
+      />,
+    );
+    return screen.getByRole("dialog");
+  };
+  const rowNamed = (dialog: HTMLElement, name: string) => {
+    const row = within(dialog).getByText(name).closest("li");
+    if (row === null) throw new Error(`no row for ${name}`);
+    return row;
+  };
+  const EDIT_REFUSED: BatchItemOutcome = {
+    ...REVIEW,
+    ok: false,
+    error: "push-elsewhere",
+  };
+
+  it("states an edit's reason under its name while the next item still runs", () => {
+    const dialog = showRunning([EDIT_REFUSED]);
+
+    expect(rowNamed(dialog, "code-review")).toHaveTextContent(
+      inlineWords(reasonOf("push-elsewhere")),
+    );
+    const next = rowNamed(dialog, "tdd");
+    expect(next.querySelector("[data-spinner]")).not.toBeNull();
+    expect(next).toHaveTextContent(/^tddSkill$/);
+  });
+
+  it("states a deletion's reason in the words of a deletion while another item still runs", () => {
+    const dialog = showRunning([
+      EDIT_REFUSED,
+      { ...TDD, ok: false, error: "promote-failed" },
+    ]);
+
+    expect(rowNamed(dialog, "tdd")).toHaveTextContent(
+      inlineWords(deletionRefusals(ITEM_WORDS.skill)["promote-failed"]),
+    );
+    expect(
+      rowNamed(dialog, "lint").querySelector("[data-spinner]"),
+    ).not.toBeNull();
+  });
+
+  it("announces no reason on its own", () => {
+    const dialog = showRunning([EDIT_REFUSED]);
+
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    for (const region of document.querySelectorAll(
+      '[role="status"], [aria-live]',
+    )) {
+      expect(region.textContent).not.toContain(
+        reasonOf("push-elsewhere").label,
+      );
+    }
   });
 });
 

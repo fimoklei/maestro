@@ -124,6 +124,7 @@ function SkillBand({
 }
 
 type UpdateReportView = {
+  bar: NoticeContent | null;
   /** Null where nothing read the outcome back: the notice says so. */
   description: string | null;
   groups: ReportGroup[];
@@ -167,6 +168,7 @@ function reportOf(
 ): UpdateReportView {
   if (outcome.kind === "unknown") {
     return {
+      bar: null,
       description: null,
       groups: [],
       writtenTo: unconfirmedRows(folders ?? []),
@@ -339,7 +341,7 @@ export function UpdateTargetDialog({
       band={
         reported !== null ? (
           <Report
-            bar={null}
+            bar={reported.bar}
             lead={writtenTo}
             stoppedHalfway={reported.stoppedHalfway}
             groups={reported.groups}

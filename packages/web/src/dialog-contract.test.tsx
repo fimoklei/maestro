@@ -1070,6 +1070,42 @@ const ON_DIALOG: Row[] = [
     ],
     failedRows: [
       {
+        state: "running, not proposed",
+        name: "tdd",
+        problem: NOT_PROPOSED_PROBLEM,
+        render: () => (
+          <ProposeBatchDialog
+            items={[
+              {
+                type: "skill",
+                name: "tdd",
+                change: "edit",
+                seenRemoteTree: null,
+              },
+              {
+                type: "skill",
+                name: "lint",
+                change: "edit",
+                seenRemoteTree: null,
+              },
+            ]}
+            origin="acme/harness"
+            step={{
+              phase: "running",
+              outcomes: [
+                {
+                  type: "skill",
+                  name: "tdd",
+                  ok: false,
+                  error: "invalid-skill",
+                },
+              ],
+            }}
+            onClose={vi.fn()}
+          />
+        ),
+      },
+      {
         state: "Report, not proposed",
         name: "tdd",
         problem: NOT_PROPOSED_PROBLEM,
@@ -1255,7 +1291,25 @@ const ON_DIALOG: Row[] = [
       render: () => updateDialog({ isLoading: true }),
     },
     loadFailed: () => updateDialog({ error: FAILED }),
-    notices: [],
+    notices: [
+      {
+        label: "Linked skill folder",
+        place: "report-top",
+        render: () =>
+          updateDialog({
+            preview: PREVIEW,
+            incomplete: true,
+            outcome: {
+              kind: "skills",
+              cause: {
+                label: "Linked skill folder",
+                message: "Remove the link.",
+              },
+              rows: [{ name: "tdd", tool: null, state: "written" }],
+            },
+          }),
+      },
+    ],
     failedRows: [
       {
         state: "Report on a repository",
@@ -1275,6 +1329,7 @@ const ON_DIALOG: Row[] = [
             },
             outcome: {
               kind: "skills",
+              cause: null,
               rows: [
                 { name: "tdd", tool: null, state: "missing" },
                 { name: "lint", tool: null, state: "written" },
@@ -2537,6 +2592,7 @@ const REPORTS: { file: string; render: () => ReactElement }[] = [
         preview: PREVIEW,
         outcome: {
           kind: "skills",
+          cause: null,
           rows: [{ name: "tdd", tool: null, state: "written" }],
         },
       }),

@@ -370,6 +370,36 @@ describe("ReleaseDialog", () => {
     ).toEqual(["broken has no SKILL.md.", "blank has an empty description."]);
   });
 
+  it.each<[NonNullable<ReleasePlan["blocked"]>, Partial<ReleasePlan>]>([
+    ["root-skill-file", {}],
+    ["empty-delta", { delta: [] }],
+  ])(
+    "lists the findings without offering to publish while %s blocks it",
+    (blocked, plan) => {
+      renderReady({
+        ...plan,
+        blocked,
+        findings: [
+          { skill: "broken", problem: "missing-manifest" },
+          { skill: "blank", problem: "empty-description" },
+        ],
+      });
+
+      const advisory = screen
+        .getAllByRole("status")
+        .find((region) => within(region).queryAllByRole("listitem").length > 0);
+      expect(
+        within(advisory ?? document.body)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        `broken ${FINDING_TEXT["missing-manifest"]}`,
+        `blank ${FINDING_TEXT["empty-description"]}`,
+      ]);
+      expect(screen.queryByText(/You can still/)).not.toBeInTheDocument();
+    },
+  );
+
   it("states a finding under its skill where the table shows it, and the rest in the bar", () => {
     renderReady({
       findings: [

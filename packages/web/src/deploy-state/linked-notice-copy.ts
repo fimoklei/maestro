@@ -43,7 +43,7 @@ export function linkedOf(error: unknown): LinkedDestination | undefined {
 
 export function linkedNotice(
   linked: LinkedDestination,
-  outcome: string,
+  outcome: string | undefined,
   again: string,
 ): NoticeCopy {
   return linked.kind === "tool-folder"

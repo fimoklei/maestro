@@ -423,7 +423,9 @@ export const GlobalReportHeldByLocalEdits: Story = {
         detail:
           "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
       },
-      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () => heldLine(2)),
+      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () =>
+        heldLine(2, 0),
+      ),
       stoppedHalfway: false,
       action: { label: "Deploy again", onRun: () => {} },
       groups: [
@@ -454,7 +456,9 @@ export const GlobalReportHeldBesideATimeout: Story = {
           nothingDeployed: false,
         }),
       },
-      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () => heldLine(2)),
+      writtenTo: folderRows([CLAUDE_FOLDER, CODEX_FOLDER], () =>
+        heldLine(1, 1),
+      ),
       stoppedHalfway: false,
       action: { label: "Deploy again", onRun: () => {} },
       groups: [

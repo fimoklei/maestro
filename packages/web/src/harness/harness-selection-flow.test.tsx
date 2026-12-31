@@ -1,7 +1,12 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { expectTooltipCause, focusByKeyboard } from "../test-utils";
+import {
+  expectTooltipCause,
+  focusByKeyboard,
+  openFootMenu,
+  stubResizeObserver,
+} from "../test-utils";
 import {
   harnessGrid,
   installHarnessHooks,
@@ -111,6 +116,63 @@ describe("selecting rows under Pending proposal", () => {
     );
     expect(box("code-review")).not.toBeChecked();
     expect(selectionBar()).toBeNull();
+  });
+
+  it("leaves the selection bar the work area's one primary while the pane is open", async () => {
+    await openMixed();
+    await userEvent.click(await screen.findByText("tdd", { selector: "td *" }));
+    const pane = await screen.findByRole("complementary", {
+      name: "tdd detail",
+    });
+    const footPrimary = () =>
+      within(pane).queryByRole("button", { name: "Update proposal" });
+    expect(footPrimary()).toHaveClass("bg-gray-12");
+
+    await userEvent.click(box("code-review"));
+
+    expect(footPrimary()).toBeNull();
+    expect(
+      within(selectionBar() as HTMLElement).getByRole("button", {
+        name: "Propose changes",
+      }),
+    ).toHaveClass("bg-gray-12");
+
+    await userEvent.click(box("code-review"));
+
+    expect(footPrimary()).toHaveClass("bg-gray-12");
+  });
+
+  it("keeps the pane's primary on a narrow panel, where the pane covers the selection bar", async () => {
+    const reportWidth = stubResizeObserver();
+    await openMixed();
+    await userEvent.click(await screen.findByText("tdd", { selector: "td *" }));
+    await userEvent.click(box("code-review"));
+    const pane = await screen.findByRole("complementary", {
+      name: "tdd detail",
+    });
+    const footPrimary = () =>
+      within(pane).queryByRole("button", { name: "Update proposal" });
+
+    act(() => reportWidth(44 * 16));
+    expect(footPrimary()).toHaveClass("bg-gray-12");
+
+    act(() => reportWidth(45 * 16));
+    expect(footPrimary()).toBeNull();
+  });
+
+  it("keeps the pane's next step behind its ⋯ while rows are selected", async () => {
+    await openMixed();
+    await userEvent.click(await screen.findByText("tdd", { selector: "td *" }));
+    await userEvent.click(box("code-review"));
+
+    const menu = await openFootMenu(
+      await screen.findByRole("complementary", { name: "tdd detail" }),
+      "tdd",
+    );
+
+    expect(
+      menu.getByRole("menuitem", { name: "Update proposal" }),
+    ).toBeVisible();
   });
 
   it("shows the group checkbox as partly checked while some rows are", async () => {

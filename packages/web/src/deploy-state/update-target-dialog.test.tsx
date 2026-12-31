@@ -490,7 +490,7 @@ describe("UpdateTargetDialog outcome", () => {
         blocked={false}
         isLoading={false}
         error={null}
-        outcome={{ kind: "skills", rows: outcome }}
+        outcome={{ kind: "skills", cause: null, rows: outcome }}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
         {...props}
@@ -512,6 +512,7 @@ describe("UpdateTargetDialog outcome", () => {
         error={null}
         outcome={{
           kind: "folders",
+          cause: null,
           report: {
             release: "v0.3.4",
             places: [
@@ -582,7 +583,7 @@ describe("UpdateTargetDialog outcome", () => {
         blocked={false}
         isLoading={false}
         error={null}
-        outcome={{ kind: "skills", rows: [] }}
+        outcome={{ kind: "skills", cause: null, rows: [] }}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
       />,

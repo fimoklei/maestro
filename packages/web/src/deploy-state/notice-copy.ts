@@ -400,6 +400,8 @@ function retryCopy(
   const { name, noun } = RETRY_NOUNS[operation.kind];
   const again = `then select ${retry} again.`;
   const linked = linkedOf(error);
+  const folderOutcome =
+    operation.kind === "update" ? undefined : NOTHING_CHANGED;
   return {
     "repo-not-registered": {
       label: REASON["repo-not-registered"],
@@ -444,15 +446,15 @@ function retryCopy(
       linked === undefined
         ? {
             label: REASON["destination-symlinked"],
-            wholeRun: NOTHING_CHANGED,
+            wholeRun: folderOutcome,
             message: unnamedLink(again),
           }
-        : linkedNotice(linked, NOTHING_CHANGED, again),
+        : linkedNotice(linked, folderOutcome, again),
     "hand-made-skill-folder": handMadeNotice(
       operation.kind,
       handMadeOf(error),
       [],
-      NOTHING_CHANGED,
+      folderOutcome,
       again,
     ),
     "manifest-not-recognised": {
