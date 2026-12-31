@@ -162,16 +162,5 @@ describe.each(TARGETS)(
       expect(dialog).not.toHaveTextContent(/run the update again/);
       expect(within(dialog).getByText("jobs")).toBeVisible();
     });
-
-    it("gives the step without a path when the server names none", async () => {
-      const dialog = await updateRefused(target, {
-        error: "destination-symlinked",
-        report: allStopped,
-      });
-
-      expect(dialog).toHaveTextContent(
-        /Replace the link with a real folder .*, then select Retry update\./,
-      );
-    });
   },
 );

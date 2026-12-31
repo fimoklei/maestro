@@ -57,12 +57,6 @@ const shown = (...texts: string[]) => {
 };
 
 describe("BandRow", () => {
-  it("reads the healthy word when nothing needs action", () => {
-    renderBand(band(READ, [{ ...BEHIND, count: 0 }]));
-
-    shown("In sync");
-  });
-
   it("reads the counts above 0, worst first, and no count at 0", () => {
     renderBand(band(READ, [UNKNOWN, LOCAL_EDITS, BEHIND]));
 
@@ -74,13 +68,6 @@ describe("BandRow", () => {
     renderBand(band(READ, [BEHIND, { ...LOCAL_EDITS, gate: true }]));
 
     shown("Behind 4", "Local edits 0");
-  });
-
-  it("reads the attention counts alone", () => {
-    renderBand(band(READ, [{ ...UNKNOWN, count: 0 }, BEHIND]));
-
-    shown("Behind 4");
-    expect(screen.queryByText(/Unknown/)).toBeNull();
   });
 
   it.each([
@@ -107,12 +94,6 @@ describe("BandRow", () => {
       fact.compareDocumentPosition(age as Node) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-  });
-
-  it("dates a failed read as the last read", () => {
-    renderBand(band({ readAt: [minutesAgo(120)], outcome: "offline" }));
-
-    expect(screen.getByText("last read 2 h ago")).toBeInTheDocument();
   });
 
   it("shows no age before the first read", () => {

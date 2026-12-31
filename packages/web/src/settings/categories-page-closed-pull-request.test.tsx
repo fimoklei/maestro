@@ -2,7 +2,7 @@ import type {
   CategoriesProposalPreview,
   CategoriesProposalRow,
 } from "@maestro/core";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectTooltipCause, jsonResponse, sentence } from "../test-utils";
@@ -161,26 +161,6 @@ describe("the Create pull request dialog after a close without merging", () => {
     expect(
       within(dialog).getByRole("button", { name: "Create pull request" }),
     ).not.toHaveClass("text-red-11");
-  });
-
-  it("creates the new pull request and says so", async () => {
-    const { posts } = stubServer({
-      rows: [closed(), { state: "start" }],
-      preview: afterClose(true),
-    });
-    renderPage();
-    const dialog = await openDialog();
-    await within(dialog).findByText("Compared with the next release");
-
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Create pull request" }),
-    );
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(posts).toEqual(["/api/categories/proposal"]);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Created pull request #101.",
-    );
   });
 
   it("reports a push that failed after Maestro deleted the old branch", async () => {

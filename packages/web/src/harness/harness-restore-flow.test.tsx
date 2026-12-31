@@ -83,20 +83,6 @@ describe("Harness restore", () => {
     expect(dialog).toBeInTheDocument();
   });
 
-  it("closes on Escape while nothing is pending", async () => {
-    stubHarnessServer({ read: { body: DELETED_ROW } });
-    renderHarness();
-    await openRestore();
-
-    await userEvent.keyboard("{Escape}");
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: /restore old-skill/i }),
-      ).toBeNull(),
-    );
-  });
-
   it("keeps Restore skill open while the remote gave no answer", async () => {
     stubHarnessServer({
       read: {

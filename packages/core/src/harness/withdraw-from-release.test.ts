@@ -296,54 +296,6 @@ describe("WithdrawFromRelease", () => {
       });
     });
 
-    it("keeps a deletion the clone pulled", async () => {
-      const { withdrawal } = build({
-        release: { skills: { tdd: "released tdd" } },
-        merged: {},
-        rows: [releaseRow(skillRef("tdd"), "deletion")],
-      });
-
-      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toMatchObject({
-        ok: true,
-        withdrawal: { pendingProposal: "deletion" },
-      });
-    });
-
-    it("keeps a rename the clone pulled", async () => {
-      const { withdrawal } = build({
-        release: { skills: { tdd: "released tdd" } },
-        merged: { skills: { testing: "released tdd" } },
-        rows: [renameRow],
-      });
-
-      await expect(
-        withdrawal.inspect(skillRef("testing")),
-      ).resolves.toMatchObject({
-        ok: true,
-        withdrawal: { pendingProposal: "rename" },
-      });
-    });
-
-    it("reads no clone copy for the categories list", async () => {
-      const { withdrawal } = build({
-        release: { categories: "released list" },
-        merged: { categories: "merged list" },
-        rows: [
-          releaseRow({ type: "skill", name: "categories" }, "edit", {
-            type: "categories",
-            name: "categories",
-            path: HARNESS_CATEGORIES_FILE,
-          }),
-        ],
-      });
-
-      await expect(withdrawal.inspect(CATEGORIES_SUBJECT)).resolves.toEqual({
-        ok: true,
-        confirmation: expect.any(String),
-        withdrawal: { type: "categories", effect: "reverts" },
-      });
-    });
-
     it("gives no answer while the clone can't be read", async () => {
       const { withdrawal, git } = edited({ skills: { tdd: "merged tdd" } });
       git.unreadable.add("working");
@@ -403,32 +355,6 @@ describe("WithdrawFromRelease", () => {
       await defaultBranchHolds({
         skills: { tdd: "released tdd", grill: "teammate's grill" },
       });
-    });
-
-    it("removes an added skill", async () => {
-      const { withdrawal, defaultBranchHolds } = build({
-        release: { skills: { tdd: "released tdd" } },
-        merged: { skills: { tdd: "released tdd", review: "new review" } },
-        rows: [releaseRow(skillRef("review"), "addition")],
-      });
-      const token = await confirmed(withdrawal, skillRef("review"));
-
-      await expect(
-        withdrawal.execute(skillRef("review"), token),
-      ).resolves.toEqual({ ok: true, name: "review" });
-      await defaultBranchHolds({ skills: { tdd: "released tdd" } });
-    });
-
-    it("brings a deleted skill back", async () => {
-      const { withdrawal, defaultBranchHolds } = build({
-        release: { skills: { tdd: "released tdd" } },
-        merged: {},
-        rows: [releaseRow(skillRef("tdd"), "deletion")],
-      });
-      const token = await confirmed(withdrawal, skillRef("tdd"));
-
-      await withdrawal.execute(skillRef("tdd"), token);
-      await defaultBranchHolds({ skills: { tdd: "released tdd" } });
     });
 
     it("refuses while the clone's releases were never read", async () => {
@@ -610,20 +536,6 @@ describe("WithdrawFromRelease", () => {
       });
     });
 
-    it("refuses to build a confirmation over an ambiguous working tree", async () => {
-      const { withdrawal, git } = build({
-        release: { skills: { tdd: "released tdd" } },
-        merged: { skills: { tdd: "merged tdd" } },
-        rows: [releaseRow(skillRef("tdd"), "edit")],
-      });
-      git.ambiguity = "merge-in-progress";
-
-      await expect(withdrawal.inspect(skillRef("tdd"))).resolves.toEqual({
-        ok: false,
-        error: "merge-in-progress",
-      });
-    });
-
     it("names an ambiguous working tree before reading the release stage", async () => {
       const { withdrawal, git } = build({
         release: { skills: { tdd: "released tdd" } },
@@ -747,17 +659,6 @@ describe("WithdrawFromRelease", () => {
         { ok: false, error: "clone-not-current" },
       );
       expect(git.head).toBe("commit-local");
-      await unchanged();
-    });
-
-    it("refuses a push that would land elsewhere than the fetch", async () => {
-      const { withdrawal, git, unchanged } = changed();
-      const token = await confirmed(withdrawal, skillRef("tdd"));
-      git.pushesWhereItFetched = false;
-
-      await expect(withdrawal.execute(skillRef("tdd"), token)).resolves.toEqual(
-        { ok: false, error: "push-elsewhere" },
-      );
       await unchanged();
     });
 

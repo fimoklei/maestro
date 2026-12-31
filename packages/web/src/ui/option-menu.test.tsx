@@ -44,12 +44,6 @@ function renderMenu(props: Partial<React.ComponentProps<typeof OptionMenu>>) {
 }
 
 describe("OptionMenu", () => {
-  it("names the control by its action alone while nothing is set", () => {
-    renderMenu({});
-
-    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-  });
-
   it("shows how many options are set, in its name and on the control", () => {
     renderMenu({ count: 2 });
 

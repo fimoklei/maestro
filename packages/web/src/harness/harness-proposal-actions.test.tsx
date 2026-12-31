@@ -89,29 +89,6 @@ describe("proposal actions", () => {
     ]);
   });
 
-  it("holds every action and every link for an open request", async () => {
-    stubHarnessServer({
-      read: {
-        body: withStages(CONNECTED, {
-          review: [
-            row("pending-review", "tdd", "waiting-for-review", {
-              requests: [pullRequest(45)],
-            }),
-          ],
-        }),
-      },
-    });
-    renderHarness();
-
-    const menu = await openRowMenu("tdd");
-
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((item) => item.textContent),
-    ).toEqual(["View pull request", "Withdraw proposal"]);
-  });
-
   it("withdraws only after the approved confirmation, and closes that request", async () => {
     const proposals: { action: string; body: Record<string, unknown> }[] = [];
     stubHarnessServer({

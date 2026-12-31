@@ -48,6 +48,15 @@ describe("AppRoutes", () => {
     },
   );
 
+  it("lands on the Deploy-state view at the root route", async () => {
+    stubEmptyServer();
+    renderAt("/");
+
+    expect(
+      await screen.findByRole("heading", { name: /deploy-state/i }),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["/", "Deploy-state · Maestro"],
     ["/inventory", "Skills · Maestro"],

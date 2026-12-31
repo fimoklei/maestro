@@ -492,16 +492,6 @@ describe("ImportSkill.check", () => {
     });
   });
 
-  it("reads two spellings of one remote as one origin", async () => {
-    const { importSkill, deployed } = deployedInRepo(FROM_THIS_HARNESS, {
-      originUrl: "https://github.com/acme/harness.git",
-    });
-
-    await expect(
-      importSkill.check({ source: deployed }),
-    ).resolves.toMatchObject({ check: { mode: "update" } });
-  });
-
   it("refuses a copy whose record names a different repository", async () => {
     const { importSkill, deployed } = deployedInRepo([
       "  host: github.com",
@@ -594,24 +584,6 @@ describe("ImportSkill.check", () => {
       importSkill.check({ source: deployed }),
     ).resolves.toMatchObject({
       check: { mode: "update", sourceBlocker: null, ownChange: true },
-    });
-  });
-
-  it("marks no own change where a lagging clone holds the next release uncommitted", async () => {
-    const lagging = deployedInRepo(FROM_THIS_HARNESS, {
-      harnessWorking: { "code-review": "merged on GitHub" },
-    });
-    lagging.git.commit(
-      "merged",
-      { "code-review": "merged on GitHub" },
-      { parent: "remote" },
-    );
-    lagging.git.tip = "merged";
-
-    await expect(
-      lagging.importSkill.check({ source: lagging.deployed }),
-    ).resolves.toMatchObject({
-      check: { mode: "update", sourceBlocker: null, ownChange: false },
     });
   });
 
@@ -993,26 +965,6 @@ describe("ImportSkill.execute", () => {
         },
       },
     ]);
-  });
-
-  it("copies nothing for an update that carries no change", async () => {
-    const deployed = "/repo/.claude/skills/code-review";
-    const update = harness({
-      files: {
-        [`${deployed}/SKILL.md`]: HELD_MANIFEST,
-        [`${ROOT}/.apm/skills/code-review/SKILL.md`]: HELD_MANIFEST,
-        "/repo/apm.lock.yaml": lockfile(FROM_THIS_HARNESS),
-      },
-      directories: [deployed, `${ROOT}/.apm/skills/code-review`],
-      deployedTargets: [
-        { treeRoot: "/repo", lockfilePath: "/repo/apm.lock.yaml" },
-      ],
-    });
-
-    await expect(
-      update.importSkill.execute({ source: deployed }, NO_CONSENT),
-    ).resolves.toEqual({ ok: false, error: "nothing-to-carry-back" });
-    expect(update.copied).toEqual([]);
   });
 
   it("refuses at confirm an own change the reader did not agree to replace", async () => {

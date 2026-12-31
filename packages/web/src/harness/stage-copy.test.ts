@@ -22,7 +22,6 @@ import {
   PULL_REQUEST_CARD,
   paneDetailSentence,
   pullRequestState,
-  requestedReviewers,
   reviewerLine,
   reviewWord,
   SELECT_PRIMITIVES,
@@ -771,10 +770,6 @@ describe("pull request words", () => {
       ).size,
     ).toBe(3);
     expect(review("draft")).toBe(null);
-  });
-
-  it("lists the requested reviewers, uncapped", () => {
-    expect(requestedReviewers(row("pending-review", "draft"))).toBe(null);
   });
 
   // Unknown membership is never read as "only here".

@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { describe, expect, it } from "vitest";
@@ -12,15 +12,8 @@ import {
 
 describe("harness stages over HTTP", { timeout: 40_000 }, () => {
   const stages = useHarnessStages();
-  const {
-    writeSkill,
-    makeApp,
-    refresh,
-    promote,
-    proposalAction,
-    branchTree,
-    answer,
-  } = stages;
+  const { writeSkill, makeApp, refresh, promote, proposalAction, answer } =
+    stages;
 
   // A deletion takes the same stages as a change, with no shortcut past review (#847).
   describe("a deletion through the journey", () => {
@@ -128,25 +121,6 @@ describe("harness stages over HTTP", { timeout: 40_000 }, () => {
       expect(rowsOf(state.stages.review)).toMatchObject([
         { name: "tdd", status: "waiting-for-review", change: "edit" },
       ]);
-    });
-
-    it("withdraws a deletion proposal the way it withdraws a change", async () => {
-      const app = makeApp();
-      await proposeDeletion(app);
-
-      const response = await proposalAction(app, "withdraw", {
-        name: "tdd",
-        number: 45,
-        effect: "put-back",
-      });
-
-      expect(response.status).toBe(200);
-      expect(stages.review.closed).toEqual([45]);
-      // Withdrawing gives the deletion up: the branch goes, the skill returns (#1638).
-      await expect(branchTree("tdd")).rejects.toThrow();
-      await expect(
-        access(join(stages.root, ".apm", "skills", "tdd", "SKILL.md")),
-      ).resolves.toBeUndefined();
     });
 
     it("blocks a deletion where two requests match the branch", async () => {

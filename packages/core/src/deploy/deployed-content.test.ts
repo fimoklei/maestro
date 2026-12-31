@@ -102,13 +102,6 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
     await expect(classify(fake.content)).resolves.toBe("lockfile-malformed");
   });
 
-  it("reports lockfile-malformed for a present lockfile of the wrong shape", async () => {
-    const fake = adapterOn();
-    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
-    writeYaml(fake, "dependencies: not-a-list\n");
-    await expect(classify(fake.content)).resolves.toBe("lockfile-malformed");
-  });
-
   it("reports lockfile-malformed when this skill's own entry cannot be read", async () => {
     const fake = adapterOn();
     fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");

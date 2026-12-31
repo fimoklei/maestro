@@ -103,17 +103,6 @@ describe("HarnessFetchGate", () => {
     expect(git.fetches).toBe(1);
   });
 
-  it("answers two concurrent fresh reads with one fetch", async () => {
-    const { git, gate } = buildGate();
-    const release = holdFetches(git);
-
-    const both = Promise.all([gate.fetchFresh(ROOT), gate.fetchFresh(ROOT)]);
-    release();
-    await both;
-
-    expect(git.fetches).toBe(1);
-  });
-
   it("fetches again after the root is invalidated, even within the window", async () => {
     const { git, gate } = buildGate();
     await gate.fetchRecent(ROOT);

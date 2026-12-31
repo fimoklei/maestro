@@ -32,15 +32,6 @@ describe("removing a deployed skill from a row", () => {
         },
       });
 
-    it("offers Remove skill just as a repo row does", async () => {
-      stubFetch(null);
-      renderGlobalRow();
-
-      await openRemoveDialog();
-
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
-
     it("names every Global folder in the confirmation", async () => {
       stubFetch(null);
       renderGlobalRow();

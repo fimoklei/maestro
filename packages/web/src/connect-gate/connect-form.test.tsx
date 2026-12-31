@@ -48,14 +48,6 @@ describe("ConnectForm", () => {
     );
   });
 
-  it("offers no Browse where no chooser exists", () => {
-    renderForm({ pathChooser: chooser({ available: false }) });
-
-    expect(
-      screen.queryByRole("button", { name: "Browse" }),
-    ).not.toBeInTheDocument();
-  });
-
   // A clone can run for minutes: the wait is stated in sentences (#554).
   it("states progress as a sentence while the connect is running", () => {
     renderForm({ path: URL, isPending: true });

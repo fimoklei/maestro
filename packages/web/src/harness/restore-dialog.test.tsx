@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { expectDescription } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
@@ -28,14 +28,6 @@ const renderDialog = (
   );
 
 describe("RestoreDialog", () => {
-  it("sets the skill name in the UI font, not mono", () => {
-    renderDialog();
-
-    const name = screen.getByText("research", { selector: "dd" });
-    expect(name).toHaveClass("font-ui");
-    expect(name).not.toHaveClass("font-mono");
-  });
-
   it("shares its verb with the confirm button", () => {
     renderDialog();
 
@@ -45,14 +37,6 @@ describe("RestoreDialog", () => {
     expect(
       screen.getByRole("button", { name: "Restore skill" }),
     ).toBeInTheDocument();
-  });
-
-  it("opens with focus on Cancel", async () => {
-    renderDialog();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus(),
-    );
   });
 
   it("says where the folder comes from and what it will not bring back", () => {

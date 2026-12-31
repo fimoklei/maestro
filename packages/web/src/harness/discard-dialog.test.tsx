@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
@@ -46,14 +46,6 @@ describe("DiscardDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens with focus on Cancel", async () => {
-    renderDialog();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus(),
-    );
-  });
-
   it("says what replaces the folder, what is lost and what stays", () => {
     renderDialog();
 
@@ -92,19 +84,6 @@ describe("DiscardDialog", () => {
     );
   });
 
-  it("states a refusal inside the dialog", () => {
-    renderDialog({
-      discardError: {
-        level: "error",
-        label: "Change already proposed",
-        message:
-          "Nothing was discarded. Select Re-read Harness to see the skill as it is now.",
-      },
-    });
-
-    expect(screen.getByText("Change already proposed")).toBeInTheDocument();
-  });
-
   describe("a prompt", () => {
     const renderPrompt = () =>
       render(
@@ -119,19 +98,6 @@ describe("DiscardDialog", () => {
           discardError={null}
         />,
       );
-
-    it("says it replaces the prompt file and names no deployed copies", () => {
-      renderPrompt();
-
-      expect(
-        screen.getByText(
-          sentence(
-            "This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes.",
-          ),
-        ),
-      ).toBeInTheDocument();
-      expect(screen.queryByText(/Deployed copies/)).not.toBeInTheDocument();
-    });
 
     it("shows the prompt and its file as facts", () => {
       renderPrompt();

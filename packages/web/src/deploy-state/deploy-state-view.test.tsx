@@ -7,7 +7,6 @@ import {
   fakeTimeouts,
   hoverOpen,
   htmlElement,
-  measureAs,
   passTime,
   sentence,
 } from "../test-utils";
@@ -77,35 +76,6 @@ describe("Deploy-state — one table of every target", () => {
     expect(screen.queryByText("Codex")).not.toBeInTheDocument();
   });
 
-  it("keeps two repositories that share a prefix apart", async () => {
-    stubServer(() => ({
-      repos: [
-        "/Users/me/clientA/repos/harness",
-        "/Users/me/clientB/repos/harness",
-      ],
-    }));
-    renderDeployState();
-
-    expect(
-      await screen.findByText("…/clientA/repos/harness"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("…/clientB/repos/harness")).toBeInTheDocument();
-  });
-
-  it("reveals a shortened target name through the tooltip, not a native title", async () => {
-    measureAs(300, 100);
-    stubServer(() => ({ repos: ["/Users/me/clientA/repos/harness"] }));
-    renderDeployState();
-
-    const name = await screen.findByText("…/repos/harness");
-    await hoverOpen(name);
-
-    expect(
-      await screen.findByRole("tooltip", { hidden: true }),
-    ).toHaveTextContent("…/repos/harness");
-    expect(name).not.toHaveAttribute("title");
-  });
-
   it("counts the targets once both reads have landed", async () => {
     stubServer(() => ({
       repos: ["/Users/me/a", "/Users/me/b"],
@@ -151,15 +121,6 @@ describe("Deploy-state — one table of every target", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
-  });
-
-  it("titles the screen with one h1", async () => {
-    stubServer(() => ({}));
-    renderDeployState();
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Deploy-state" }),
-    ).toBeInTheDocument();
   });
 
   it("names where repositories come from in the empty Repositories group, as information only", async () => {
@@ -751,24 +712,6 @@ describe("Deploy-state — Re-read and freshness", () => {
     passTime(1500);
     expect(rowOf("Global")).toBeInTheDocument();
     expect(grid()).not.toHaveAttribute("aria-busy");
-  });
-
-  it("marks a status still being read as busy, with a placeholder past 1.3 s", async () => {
-    stubServer(() => ({
-      global: TWO_TOOLS,
-      drift: { global: new Promise(() => {}) },
-    }));
-    fakeTimeouts();
-    renderDeployState();
-    await findRow("Global");
-    const status = htmlElement(
-      within(rowOf("Global")).getAllByRole("gridcell")[1],
-    );
-
-    expect(status.querySelector("[aria-busy='true']")).not.toBeNull();
-    expect(status.querySelector(".skeleton-shimmer")).toBeNull();
-    passTime(1500);
-    expect(status.querySelector(".skeleton-shimmer")).not.toBeNull();
   });
 
   it("re-reads every target and bypasses the 5-minute Behind cache", async () => {

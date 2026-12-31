@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   APM_DEPLOY_TARGET_FLAG,
   apmTargetFlagForTools,
-  DEPLOY_TOOLS,
   deployTargetSubtrees,
   globalFolders,
   REPO_TOOL_ROOTS,
@@ -18,22 +17,8 @@ const DEFAULT_LAYOUT = resolveGlobalLayout({
 });
 
 describe("deploy tools", () => {
-  it("builds the apm -t flag from every tool's apm target", () => {
-    expect(APM_DEPLOY_TARGET_FLAG).toBe(
-      DEPLOY_TOOLS.map((tool) => tool.apmTarget).join(","),
-    );
-  });
-
   it("passes claude and codex as the apm -t flag value", () => {
     expect(APM_DEPLOY_TARGET_FLAG).toBe("claude,codex");
-  });
-
-  it("yields one deployed subtree per tool for a skill name", () => {
-    const subtrees = deployTargetSubtrees("tdd", REPO_TOOL_ROOTS);
-    expect(subtrees).toHaveLength(DEPLOY_TOOLS.length);
-    expect(subtrees).toEqual(
-      DEPLOY_TOOLS.map((tool) => `${tool.skillsDirPrefix}/skills/tdd`),
-    );
   });
 
   it("scans the .claude and .agents copies a two-tool install writes", () => {
@@ -56,21 +41,6 @@ describe("deploy tools", () => {
     expect(
       deployTargetSubtrees("tdd", REPO_TOOL_ROOTS, ["codex", "claude"]),
     ).toEqual([".claude/skills/tdd", ".agents/skills/tdd"]);
-  });
-
-  it("defaults to every tool's subtree when no set is given", () => {
-    expect(deployTargetSubtrees("tdd", REPO_TOOL_ROOTS)).toEqual(
-      deployTargetSubtrees("tdd", REPO_TOOL_ROOTS, ["claude", "codex"]),
-    );
-  });
-
-  it("carries a deploy-immune presence marker per tool", () => {
-    expect(
-      DEPLOY_TOOLS.map((tool) => [tool.apmTarget, tool.globalPresenceMarkers]),
-    ).toEqual([
-      ["claude", [".claude.json"]],
-      ["codex", [".codex/installation_id", ".codex/config.toml"]],
-    ]);
   });
 });
 

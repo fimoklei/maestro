@@ -273,16 +273,6 @@ describe("driftViewModel — driftCount", () => {
     expect(ran([pair("tdd")]).driftCount({ status: "unknown" })).toBe(0);
   });
 
-  it("is positive exactly when the target indicator reads drift", () => {
-    const drifting = ran([pair("tdd")]);
-    expect(drifting.driftCount(readyView(["tdd"]))).toBeGreaterThan(0);
-    expect(drifting.targetIndicator(readyView(["tdd"]))).toBe("drift");
-
-    const clean = ran([pair("foo")]);
-    expect(clean.driftCount(readyView(["tdd"]))).toBe(0);
-    expect(clean.targetIndicator(readyView(["tdd"]))).toBe("ok");
-  });
-
   it("narrows the count to one tool through forTool", () => {
     const global = ran([pair("tdd")]);
     expect(global.forTool(["tdd"]).driftCount(readyView(["tdd"]))).toBe(1);

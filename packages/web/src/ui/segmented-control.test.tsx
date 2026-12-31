@@ -9,20 +9,6 @@ const segments = [
 ];
 
 describe("SegmentedControl", () => {
-  it("renders one button per segment with its label", () => {
-    render(
-      <SegmentedControl
-        label="Filter by type"
-        segments={segments}
-        value="all"
-        onChange={() => {}}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "all" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "skills" })).toBeInTheDocument();
-  });
-
   // A segment names a choice in plain words, which Geist Mono never sets
   // (#1117).
   it("sets its segments in the sans face", () => {

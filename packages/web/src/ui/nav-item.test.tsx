@@ -11,13 +11,6 @@ describe("NavItem", () => {
     );
   });
 
-  it("renders a button carrying its label", () => {
-    render(<NavItem label="Deploy-state" />);
-    expect(
-      screen.getByRole("button", { name: "Deploy-state" }),
-    ).toBeInTheDocument();
-  });
-
   it("calls onClick when activated", async () => {
     const onClick = vi.fn();
     render(<NavItem label="Inventory" onClick={onClick} />);

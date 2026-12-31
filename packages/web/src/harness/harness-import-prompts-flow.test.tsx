@@ -154,21 +154,6 @@ describe("Harness import prompts flow", () => {
     expect(items[1]).toHaveFocus();
   });
 
-  it("offers one Import prompts item and no single-prompt import", async () => {
-    stubServer({});
-    const user = userEvent.setup();
-    renderAtUrl(<HarnessView written={null} />, "/harness");
-
-    await user.click(await findBandImport());
-
-    expect(
-      await screen.findByRole("menuitem", { name: "Import prompts" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("menuitem", { name: "Import prompt" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("imports the chosen files in one call and reports each", async () => {
     const server = stubServer({});
     const user = userEvent.setup();

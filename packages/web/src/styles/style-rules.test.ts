@@ -155,6 +155,12 @@ describe("Control Room token aliases", () => {
     ).toEqual([]);
   });
 
+  it("theme.css declares no alias", () => {
+    const themeCss = readFileSync(join(SRC_DIR, "styles/theme.css"), "utf8");
+
+    expect(aliasesIn(themeCss)).toEqual([]);
+  });
+
   it("no source, test, story or stylesheet names an alias", () => {
     const webDir = resolve(SRC_DIR, "..");
     const offenders = [SRC_DIR, join(webDir, ".storybook")]

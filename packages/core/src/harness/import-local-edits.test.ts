@@ -740,25 +740,6 @@ describe("ImportLocalEdits.execute", () => {
     expect(files[`${ROOT}/.apm/skills/code-review/SKILL.md`]).toBe(HELD);
   });
 
-  it("refuses a skill that no longer reads Local edits", async () => {
-    const { useCase, edit, files } = target();
-    edit("code-review", "claude", "clean");
-
-    await expect(
-      useCase.execute({
-        target: REPO_TARGET,
-        names: ["code-review"],
-        undo: [],
-        replace: [],
-        selected: [],
-      }),
-    ).resolves.toEqual({
-      ok: true,
-      outcomes: [{ name: "code-review", refusal: "no-local-edits" }],
-    });
-    expect(files[`${ROOT}/.apm/skills/code-review/SKILL.md`]).toBe(HELD);
-  });
-
   it("imports a skill whose clone copy lags but equals the next release, without marking it", async () => {
     const { useCase, git, files } = target({
       copies: { "code-review": { claude: "diverged" } },

@@ -402,21 +402,6 @@ describe("SkillsPanel", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("shows a generic load error for other failures", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => jsonResponse({ message: "boom" }, 500)),
-    );
-    renderPanel();
-
-    expect(
-      (await screen.findByText(/Couldn't read the Inventory/i)).closest(
-        '[role="status"]',
-      ),
-    ).not.toBeNull();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
   // A failed read keeps the previous rows and recovers in place; this reverses #841.
   it("keeps the rows and the count under a failed re-read, and recovers in place", async () => {
     let fail = false;

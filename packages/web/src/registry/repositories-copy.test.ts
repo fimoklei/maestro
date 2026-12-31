@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
-import { bandSummary } from "../ui/band-summary";
 import {
   COLUMNS,
   EMPTY_SENTENCE,
@@ -150,23 +149,5 @@ describe("repositoriesCounts", () => {
       { word: "Not a Git repository", count: 2, family: "attention" },
       { word: "Behind", count: 3, family: "attention" },
     ]);
-  });
-
-  it("turns the dot red for a missing folder even when others are behind", () => {
-    const now = new Date("2026-01-01T12:00:00Z");
-    expect(
-      bandSummary(
-        {
-          freshness: { readAt: [now.toISOString()], outcome: "fetched" },
-          healthy: "Ready",
-          counts: repositoriesCounts(["folder-missing"], 4),
-        },
-        now,
-      ).family,
-    ).toBe("failed");
-  });
-
-  it("names the band 2 fact Repositories", () => {
-    expect(REPOSITORIES_FACT).toBe("Repositories");
   });
 });

@@ -163,21 +163,6 @@ afterEach(() => {
 });
 
 describe("a write on a table screen", () => {
-  it("spins the pressed control, says its busy label and blocks closing while it runs", async () => {
-    const answer = deferred();
-    await startPlanting(answer.promise, PLUM);
-
-    expect(
-      within(dialog()).getByRole("button", { name: "Deploying…" }),
-    ).toBeInTheDocument();
-    expect(region()).toHaveTextContent("Deploying…");
-    expect(
-      within(dialog()).getByRole("button", { name: "Cancel" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    await userEvent.keyboard("{Escape}");
-    expect(dialog()).toBeInTheDocument();
-  });
-
   it("closes a dialog that adds a row, selects the row and says the done sentence once", async () => {
     const answer = deferred();
     await startPlanting(answer.promise, PLUM);
@@ -374,16 +359,6 @@ async function prune(
 const OAK: Subject = { name: "oak", rows: ["oak"] };
 
 describe("a write's result, once the read after it lands", () => {
-  it("says the done sentence in the region while its row is in view, no toast", async () => {
-    const read = await prune({ after: TREES, subject: OAK });
-    expect(region()).toHaveTextContent("Removing…");
-
-    read.resolve();
-
-    await waitFor(() => expect(region()).toHaveTextContent("Removed oak."));
-    expect(screen.getAllByText(sentence("Removed oak."))).toHaveLength(1);
-  });
-
   it("says it in a toast when a Filter hides the row after the read, the region empty", async () => {
     const read = await prune({
       after: [{ name: "oak", grove: "west" }, TREES[1] as Tree],

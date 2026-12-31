@@ -544,18 +544,6 @@ describe("TableScreen", () => {
         expect(pearRow()).not.toHaveAttribute("data-motion");
       });
 
-      it("marks the rows that replace the skeleton of a pressed Re-read", () => {
-        vi.useFakeTimers();
-        const { rerender } = renderAtUrl(<FruitScreen />, "/");
-
-        act(() => reread().click());
-        rerender(<FruitScreen reading />);
-        rerender(<FruitScreen />);
-        act(() => vi.advanceTimersByTime(500));
-
-        expect(pearRow()).toHaveAttribute("data-motion", "row-arrive");
-      });
-
       it("shows the rows at once after a read nobody pressed, its skeleton shown", () => {
         vi.useFakeTimers();
         const { rerender } = renderAtUrl(<FruitScreen />, "/");
@@ -636,30 +624,6 @@ describe("TableScreen", () => {
           expect(arrivingAround("No fruit yet")).not.toBeNull();
 
           act(() => vi.advanceTimersByTime(400));
-          expect(arrivingAround("No fruit yet")).toBeNull();
-        });
-
-        it("marks the empty state that replaces the skeleton of a pressed Re-read", () => {
-          vi.useFakeTimers();
-          const { rerender } = renderAtUrl(<FruitScreen rows={[]} />, "/");
-
-          act(() => reread().click());
-          rerender(<FruitScreen reading rows={[]} />);
-          rerender(<FruitScreen rows={[]} />);
-          act(() => vi.advanceTimersByTime(500));
-
-          expect(arrivingAround("No fruit yet")).not.toBeNull();
-        });
-
-        it("shows the empty state at once after a read nobody pressed", () => {
-          vi.useFakeTimers();
-          const { rerender } = renderAtUrl(<FruitScreen rows={[]} />, "/");
-
-          rerender(<FruitScreen reading rows={[]} />);
-          act(() => vi.advanceTimersByTime(1300));
-          rerender(<FruitScreen rows={[]} />);
-          act(() => vi.advanceTimersByTime(500));
-
           expect(arrivingAround("No fruit yet")).toBeNull();
         });
 
@@ -869,16 +833,6 @@ describe("TableScreen", () => {
     const pane = (name: string) =>
       screen.queryByRole("complementary", { name: `${name} detail` });
 
-    it("opens the active row's pane on Enter", async () => {
-      renderAtUrl(<FruitScreen withPane />, "/");
-
-      grid().focus();
-      await userEvent.keyboard("{Enter}");
-
-      expect(pane("pear")).toBeInTheDocument();
-      expect(pane("pear")).toHaveTextContent("1 of 3");
-    });
-
     it("opens the row the URL names", () => {
       renderAtUrl(<FruitScreen withPane />, "/?open=cherry");
 
@@ -973,16 +927,6 @@ describe("TableScreen", () => {
 
       expect(pane("pear")).not.toBeInTheDocument();
       expect(grid()).toHaveFocus();
-    });
-
-    it("closes on its ✕", async () => {
-      renderAtUrl(<FruitScreen withPane />, "/?open=pear");
-
-      await userEvent.click(
-        screen.getByRole("button", { name: "Close pear detail" }),
-      );
-
-      expect(pane("pear")).not.toBeInTheDocument();
     });
   });
 

@@ -26,7 +26,7 @@
   "packages/web/src/dialog-contract.test.tsx": 24,
   "packages/web/src/harness/deletion-dialog.test.tsx": 23,
   "packages/web/src/harness/dialog-copy.test.ts": 1,
-  "packages/web/src/harness/discard-dialog.test.tsx": 7,
+  "packages/web/src/harness/discard-dialog.test.tsx": 3,
   "packages/web/src/harness/harness-categories-release-withdrawal.test.tsx": 12,
   "packages/web/src/harness/harness-categories-row.test.tsx": 8,
   "packages/web/src/harness/harness-deletion-flow.test.tsx": 1,

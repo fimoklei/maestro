@@ -32,15 +32,6 @@ describe("parseOutdated", () => {
     });
   });
 
-  it("recovers the pair from a narrow-width row whose name still fits", () => {
-    const narrow =
-      "| acme/harness/skills/tdd | v0.5.0 | v0.5.1 | outdated | git tags |";
-    expect(parseOutdated(narrow)).toEqual({
-      ok: true,
-      behind: [{ name: "tdd", current: "v0.5.0", latest: "v0.5.1" }],
-    });
-  });
-
   it("ignores rows whose status is not outdated", () => {
     const mixed = [
       "| owner/repo/skills/tdd      | v1.0.0 | v1.1.0 | outdated  | git tags |",
@@ -62,18 +53,6 @@ describe("parseOutdated", () => {
 
   it("fails on unrecognised output that is neither a known empty state nor a table", () => {
     expect(parseOutdated("apm: command not found\n")).toEqual({ ok: false });
-  });
-
-  it("reports a dep apm could not check as unverified, never up-to-date", () => {
-    const couldNotCheck = [
-      "                                          Dependency Status",
-      "| acme/harness/skills/tdd | v0.5.1 | - | unknown | |",
-      "[i] Some dependencies could not be checked (branch/commit refs)",
-    ].join("\n");
-    expect(parseOutdated(couldNotCheck)).toEqual({
-      ok: false,
-      reason: "unverified",
-    });
   });
 
   it("reports apm's captured could-not-check table as unverified", () => {

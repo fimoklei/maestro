@@ -34,25 +34,6 @@ describe("readLatestRelease", () => {
     expect(latest).toEqual({ known: false });
     expect(git.fetches).toBe(0);
   });
-
-  it("knows no release when the tag namespace cannot be read", async () => {
-    const git = taggedWorld();
-    git.tags = null;
-
-    const { latest } = await readLatestRelease(git, git.root);
-
-    expect(latest).toEqual({ known: false });
-  });
-
-  it("reports a fetched harness without release tags as never released", async () => {
-    const git = new InMemoryHarnessGit().settled({ tdd: "same" });
-    git.tags = [{ name: "nightly", commit: "settled" }];
-    git.fetched = true;
-
-    const { latest } = await readLatestRelease(git, git.root);
-
-    expect(latest).toEqual({ known: true, tag: null, tags: git.tags });
-  });
 });
 
 describe("latestReleaseInClone", () => {

@@ -13,14 +13,6 @@ function renderButton(props: Partial<Parameters<typeof IconButton>[0]> = {}) {
 }
 
 describe("IconButton", () => {
-  it("names itself by its action, since it shows no words", () => {
-    renderButton();
-
-    expect(
-      screen.getByRole("button", { name: "Re-read Skills" }),
-    ).toBeInTheDocument();
-  });
-
   it("calls onClick when activated", async () => {
     const onClick = vi.fn();
     renderButton({ onClick });

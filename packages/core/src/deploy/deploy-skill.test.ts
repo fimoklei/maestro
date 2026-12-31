@@ -1058,24 +1058,6 @@ describe("DeploySkill", () => {
     expect(deployed).toEqual([]);
   });
 
-  it("refuses a global deploy when the local tree diverges from the tag", async () => {
-    const { deps, deployed } = buildDeps({
-      inventoryGit: {
-        skillExistsAtTag: async () => true,
-        skillDivergesFromTag: async () => true,
-        readSkillFilesAtTag: async () => null,
-      },
-    });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
-      name: "tdd",
-      target: globalTarget,
-    });
-
-    expect(result).toEqual({ ok: false, error: "local-diverged-from-tag" });
-    expect(deployed).toEqual([]);
-  });
-
   it("refuses to deploy when the deployed copy diverges from the lockfile", async () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("diverged"),

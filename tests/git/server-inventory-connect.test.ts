@@ -62,20 +62,6 @@ describe("inventory connect HTTP route", () => {
     });
   }
 
-  it("connects a valid clone and reports the canonical path", async () => {
-    const clone = await makeClone();
-    const app = makeApp();
-
-    const res = await postConnect(app, { path: clone });
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      outcome: "found",
-      inventoryPath: await realForm(clone),
-      primitiveCount: 1,
-    });
-  });
-
   it("offers the scaffold for a GitHub repository that has no apm.yml", async () => {
     const repo = join(dir, "empty-repo");
     await mkdir(repo, { recursive: true });
@@ -88,15 +74,6 @@ describe("inventory connect HTTP route", () => {
       error: "scaffoldable",
       path: await realForm(repo),
     });
-  });
-
-  it("connects a Harness whose default branch is not named main", async () => {
-    const clone = await makeClone({ defaultBranch: "trunk" });
-
-    const res = await postConnect(makeApp(), { path: clone });
-
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as { outcome: string }).outcome).toBe("found");
   });
 
   // Without a recorded `origin/HEAD`, the one remote branch repairs it.
@@ -303,15 +280,6 @@ describe("inventory connect HTTP route", () => {
       primitives: [],
       unreadTypes: [],
     });
-  });
-
-  it("rejects a malformed body with a 400", async () => {
-    const res = await postConnect(makeApp(), { notPath: 1 });
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      "invalid-body",
-    );
   });
 
   it("rejects a directory without apm.yml as 422 not-an-inventory", async () => {

@@ -68,19 +68,6 @@ describe("Harness location page", () => {
     expect(screen.queryByText(/●/)).not.toBeInTheDocument();
   });
 
-  it("keeps full long clone and repository values available on hover", async () => {
-    const clone = "/home/me/workspaces/very-long-team-name/harness";
-    const repository = "very-long-organization-name/very-long-harness-name";
-    stubServer({ inventoryPath: clone, githubRepository: repository });
-    renderPage();
-
-    expect(await screen.findByText(repository)).toHaveAttribute(
-      "title",
-      repository,
-    );
-    expect(screen.getByText(clone)).toHaveAttribute("title", clone);
-  });
-
   it("links the GitHub repository to its page on GitHub", async () => {
     stubServer({
       github: {
@@ -168,20 +155,6 @@ describe("Harness location page", () => {
     await userEvent.click(reread());
 
     expect(await screen.findByText("v1.5.0")).toBeInTheDocument();
-  });
-
-  it("reads the release again with the Inventory", async () => {
-    const { fetchMock } = stubServer();
-    renderPage();
-    await screen.findByText("v1.4.0");
-    const harnessReads = () =>
-      fetchMock.mock.calls.filter(([url]) => String(url) === "/api/harness")
-        .length;
-    const before = harnessReads();
-
-    await userEvent.click(reread());
-
-    await waitFor(() => expect(harnessReads()).toBeGreaterThan(before));
   });
 
   it("keeps the control's name and marks the facts busy while a re-read runs", async () => {

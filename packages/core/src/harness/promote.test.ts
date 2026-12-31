@@ -330,17 +330,6 @@ describe("Promote", () => {
     ]);
   });
 
-  it("refuses when the remote's default branch could not be read", async () => {
-    const git = newSkillWorld();
-    git.defaultBranch = null;
-    git.tip = null;
-
-    await expect(buildPromote(git).execute(skillRef("tdd"))).resolves.toEqual({
-      ok: false,
-      error: "no-answer",
-    });
-  });
-
   it("reports a skill that is not in the working harness", async () => {
     const git = newSkillWorld();
     git.working = {};

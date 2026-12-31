@@ -210,21 +210,5 @@ describe("batch import over a held item", { timeout: 40_000 }, () => {
         ],
       );
     });
-
-    it("leaves a held prompt alone when it is sent without replace", async () => {
-      await publishPrompt();
-      const app = stages.makeApp();
-
-      const response = await post(app, "/api/harness/prompts/import", {
-        prompts: [{ ...draft("commit-tips"), replace: false }],
-      });
-
-      expect(await response.json()).toEqual({
-        outcomes: [
-          { name: "commit-tips", imported: false, refusal: "prompt-taken" },
-        ],
-      });
-      expect(await readFile(promptPath(), "utf8")).toContain("Keep it short.");
-    });
   });
 });

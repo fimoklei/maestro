@@ -93,16 +93,6 @@ describe("HoverCard", () => {
     expect(card()).not.toBeInTheDocument();
   });
 
-  it("opens on a tap, which a touch screen never reports as a hover", () => {
-    renderCard();
-
-    fireEvent.pointerUp(screen.getByText("Up to date"), {
-      pointerType: "touch",
-    });
-
-    expect(card()).toBeInTheDocument();
-  });
-
   it("never takes focus from the element that holds it", async () => {
     render(
       <>

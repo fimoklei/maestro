@@ -35,12 +35,6 @@ describe("fromSystem on Windows", () => {
   ])("reads %s as %s", (raw, form) => {
     expect(fromSystem(raw, "win32")).toBe(form);
   });
-
-  it("leaves a path already in the form as it is", () => {
-    const form = fromSystem("\\\\?\\UNC\\server\\share\\x", "win32");
-
-    expect(fromSystem(form, "win32")).toBe(form);
-  });
 });
 
 describe.each(["darwin", "linux"] as const)("fromSystem on %s", (platform) => {

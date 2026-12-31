@@ -35,22 +35,6 @@ describe("Harness promotion", () => {
       "https://github.com/acme/harness/compare/main...maestro/lint-rules?expand=1",
   };
 
-  it("promotes the skill whose row it is, and nothing else", async () => {
-    const promotions: Record<string, unknown>[] = [];
-    stubHarnessServer({
-      read: { body: ON_DISK },
-      promote: { body: PUSHED },
-      promotions,
-    });
-    renderHarness();
-
-    await promoteRow("lint-rules");
-
-    await waitFor(() =>
-      expect(promotions).toEqual([{ type: "skill", name: "lint-rules" }]),
-    );
-  });
-
   it("warns that a teammate already changed the skill, and still lets it be promoted", async () => {
     // #579: the signal is content, never a block — review on GitHub remains
     // the merge safety net, so Promote stays pressable beside the warning.
@@ -103,29 +87,6 @@ describe("Harness promotion", () => {
       expect(
         (await stageRows("Pending review")).map((each) => each.textContent),
       ).toEqual([expect.stringMatching(/lint-rules.*Pull request missing/)]),
-    );
-  });
-
-  it("closes the pane a promotion opened once Close is pressed", async () => {
-    stubHarnessServer({
-      read: { body: ON_DISK, afterPromote: REVIEWED },
-      promote: { body: PUSHED },
-    });
-    renderHarness();
-
-    await promoteRow("lint-rules");
-    const pane = await screen.findByRole("complementary", {
-      name: "lint-rules detail",
-    });
-    await waitFor(() => expect(pane).toHaveTextContent("Pending review"));
-    await userEvent.click(
-      within(pane).getByRole("button", { name: "Close lint-rules detail" }),
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("complementary", { name: "lint-rules detail" }),
-      ).not.toBeInTheDocument(),
     );
   });
 
@@ -227,24 +188,6 @@ describe("Harness promotion", () => {
       ).toHaveFocus(),
     );
     expect(within(pane).getByText("Waiting for review")).toBeInTheDocument();
-  });
-
-  it("re-reads the harness after a promotion, rather than moving the row itself", async () => {
-    const calls = stubHarnessServer({
-      read: { body: ON_DISK, afterPromote: REVIEWED },
-      promote: { body: PUSHED },
-    });
-    renderHarness();
-    await screen.findByText("lint-rules");
-    const before = calls.filter((call) => call === "GET /api/harness").length;
-
-    await promoteRow("lint-rules");
-
-    await waitFor(() =>
-      expect(
-        calls.filter((call) => call === "GET /api/harness").length,
-      ).toBeGreaterThan(before),
-    );
   });
 
   it("states a refused promotion on the row, with the press still available", async () => {

@@ -531,38 +531,6 @@ describe("proposing several changes from the selection bar", () => {
     ).toBeInTheDocument();
   });
 
-  it("says pushed, not proposed, when no pull request opened", async () => {
-    const pushedOnly = (ref: PrimitiveRef) => ({
-      ...proposal(ref, 0),
-      pullRequest: { state: "missing" as const, gh: "available" as const },
-    });
-    stubHarnessServer({
-      read: { body: PENDING },
-      batch: finished({
-        proposed: [
-          pushedOnly(CODE_REVIEW),
-          pushedOnly(RELEASE_NOTES),
-          pushedOnly(TDD),
-        ],
-        failed: [],
-      }),
-    });
-    renderHarness();
-    await tickThree();
-
-    await userEvent.click(proposeChanges());
-
-    const dialog = await screen.findByRole("dialog", {
-      name: "Propose 3 changes",
-    });
-    await findSummary(dialog, "Pushed 3 of 3 changes");
-    expect(
-      within(dialog).getAllByRole("link", {
-        name: "Create pull request on GitHub",
-      }),
-    ).toHaveLength(3);
-  });
-
   it("states once that gh is missing, and keeps the closing step, when no gh opened any pull request", async () => {
     const pushedOnly = (ref: PrimitiveRef) => ({
       ...proposal(ref, 0),

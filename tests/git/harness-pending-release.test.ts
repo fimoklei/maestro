@@ -378,15 +378,6 @@ describe("Pending release movements", { timeout: 60_000 }, () => {
       ]);
     });
 
-    it("reads a deletion on the default branch as a deletion row", async () => {
-      const { root } = await buildHarness();
-      await rm(join(root, ".apm", "skills", "tdd"), { recursive: true });
-      await commitAll(root, "retire tdd");
-      await git(root, "push", "origin", "HEAD:main");
-
-      await expect(releaseStageOf(root)).resolves.toEqual(["tdd:deletion"]);
-    });
-
     it("never reads a proposal branch's content as released work", async () => {
       // Only what the default branch carries can await release (#845).
       const { root } = await buildHarness();

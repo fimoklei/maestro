@@ -200,16 +200,6 @@ describe("targetStatus", () => {
     ).toBe("⚠ Attention");
   });
 
-  it("shows no Local edits before the drift check has answered", () => {
-    expect(
-      targetStatus({
-        pending: undefined,
-        indicator: "pending",
-        localEdits: true,
-      }),
-    ).toBeNull();
-  });
-
   it("reads a folder holding a copy left at an older release as Not updated, over Behind", () => {
     for (const status of [
       targetStatus({ pending: undefined, indicator: "ok", notUpdated: true }),

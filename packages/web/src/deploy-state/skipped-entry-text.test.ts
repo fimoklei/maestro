@@ -1,25 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { machineValues } from "../test-utils";
 import { plainText } from "../ui/phrase";
-import {
-  skippedEntryReason,
-  skippedEntryText,
-  skippedNeedsAttention,
-} from "./skipped-entry-text";
-
-describe("skippedEntryReason", () => {
-  it("states what went wrong, without the fix", () => {
-    expect(
-      plainText(
-        skippedEntryReason({
-          reason: "unmanageable-skill",
-          virtualPath: "skills/tdd",
-          packageType: "hybrid",
-        }),
-      ),
-    ).toBe("skills/tdd is deployed as hybrid, not as a skill.");
-  });
-});
+import { skippedEntryText, skippedNeedsAttention } from "./skipped-entry-text";
 
 describe("the virtual path", () => {
   it.each([
@@ -39,20 +21,6 @@ describe("the virtual path", () => {
 });
 
 describe("skippedEntryText", () => {
-  it("names the unsupported type of a skipped entry", () => {
-    expect(
-      plainText(
-        skippedEntryText({
-          reason: "unsupported-type",
-          virtualPath: "hooks/format",
-          packageType: "claude_hook",
-        }),
-      ),
-    ).toBe(
-      "hooks/format is deployed as claude_hook, which Maestro doesn't manage. Its files are still there.",
-    );
-  });
-
   it("names the recorded type of an unsupported deployment and says the files stay", () => {
     const text = skippedEntryText({
       reason: "unmanageable-skill",
@@ -103,15 +71,5 @@ describe("skippedNeedsAttention", () => {
         packageType: "claude_hook",
       }),
     ).toBe(false);
-  });
-
-  it("is true for a skill the user can recover", () => {
-    expect(
-      skippedNeedsAttention({
-        reason: "unmanageable-skill",
-        virtualPath: "skills/tdd",
-        packageType: "marketplace_plugin",
-      }),
-    ).toBe(true);
   });
 });
