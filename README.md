@@ -111,7 +111,7 @@ search box on Skills and Prompts matches names, descriptions and categories.
 
 - macOS, Linux or Windows
 - git, and Node 24 or newer with pnpm (through `npm install --global pnpm`)
-- APM 0.39.1 to 0.40.3. The start script warns when yours is outside that range.
+- APM 0.39.1 to 0.42.0. The start script warns when yours is outside that range.
 - A GitHub account that can read your Harness. Run `gh auth login` once, so
   git can fetch without a password prompt. The `gh` CLI is optional; without
   it, Maestro does not show pull request status.

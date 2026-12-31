@@ -9,3 +9,4 @@
 [i] Removed fimoklei/maestro-test-harness/skills/tdd from dependencies.apm in apm.yml
 [*] Updated apm.yml
 [*] Uninstall complete: removed 1 package
+[i] Updated generated-file marking in .gitattributes
