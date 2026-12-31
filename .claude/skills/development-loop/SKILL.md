@@ -43,7 +43,7 @@ Judge from evidence, not claims.
 
 | Input | Route |
 | --- | --- |
-| **Rough idea** | `/empirical-research` > small: issue route; larger: `/to-spec` > spec route |
+| **Rough idea** | `/empirical-research` > fits one ticket: issue route; larger: `/to-spec` > spec route |
 | **Job** | `/jobs` brief, with its expected outcome and validation > `/empirical-research` > `/grill-with-docs` > `/to-spec` > spec route |
 | **Large or foggy work** | `/wayfinder` map, its design questions answered with `/design` > `/to-spec` with the approved design linked > spec route |
 | **Spec issue** (spec route) | design steps > `/to-tickets` on the spec > `/implement-spec` |
@@ -75,7 +75,7 @@ Then it judges the size and writes the outcome with its reason on the issue:
 | **Clear and small** | `/implement` in the main session |
 | **Clear, fits one ticket** | `/implement` in one agent |
 | **Clear, too much for one ticket** | `/to-tickets` on the issue itself > `/implement-spec` on that issue |
-| **Choices about behaviour, screen or scope still open** | `/to-spec` > spec route |
+| **Too many open choices to settle on the issue** | `/grill-with-docs` > `/to-spec` > spec route |
 
 - **One ticket** is what one agent builds and proves in one session.
 - **Small** needs all five; a no or a doubt makes it not small:
