@@ -51,6 +51,9 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 - `CODING_STANDARDS.md` owns when a failing test must come first. Where it asks
   for more than this table, do what it asks.
+- A change meant to improve a number is measured before and after with the same
+  command, and both figures go on the issue. A change that improves no number needs
+  no measurement.
 
 ## 4. Zero regression
 
