@@ -25,9 +25,10 @@ above it (ADR-0001).
 
 ## Rules and their checks
 
-When the operator corrects a mistake, add its rule here with what enforces it;
-a code rule goes to `CODING_STANDARDS.md` → Checks. A rule enforced by nothing
-that repeats gets a check in the same change.
+When the operator corrects the same mistake twice, propose its rule here with
+what enforces it; a code rule goes to `CODING_STANDARDS.md` → Checks. When a
+mistake comes back under a rule that nothing enforces, propose a check. Add
+either in the same change once the operator approves.
 
 | Rule | Enforced by |
 | --- | --- |
@@ -42,6 +43,11 @@ that repeats gets a check in the same change.
 
 ## Where to look
 
+- Making a design, architecture or trade-off decision → `/design-principles`.
+  Judging what success is, or calling work done → `/project-goals`. A costly
+  decision that rests on an unverified assumption → `/empirical-research`.
+  `/development-loop` takes work to a pull request ready to merge; only the
+  operator starts it.
 - Designing a screen or use case → read `.claude/rules/design.md` whole; a
   dialog → `.claude/rules/design-dialogs.md` whole as well. Drafting
   user-facing copy, in code, a spec, a ticket or a grill option → `.claude/rules/copy.md`; follow its Write a screen steps.

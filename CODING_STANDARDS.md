@@ -149,8 +149,8 @@ Run from the repo root:
 
 ## Adding a rule
 
-When the operator corrects a mistake in code, add its rule here or in its rule
-file. For a rule a linter, a script or a test can check, propose that check
+When the operator corrects the same mistake in code twice, propose its rule here
+or in its rule file, and add it once the operator approves. For a rule a linter, a script or a test can check, propose that check
 (`scripts/comment-guard.mjs` is the model), add it once the owner approves, and
 list it under Checks. A contract test that reads source files is such a check
 when the rule binds source to rendered behaviour (`dialog-contract.test.tsx` is

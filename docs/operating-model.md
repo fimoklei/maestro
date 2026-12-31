@@ -27,6 +27,7 @@ need they serve:
 
 ```text
 pick job (job:now, at grill start)
+→ /empirical-research, when the job rests on an unverified assumption
 → grill (one altitude: design one spec)
 → /to-spec: a spec issue under the job, sliced into sub-issues
 → TDD implementation

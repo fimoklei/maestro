@@ -15,4 +15,12 @@ The skills speak in terms of two category roles and five state roles. This repo 
 | `ready-for-human`  | Requires human implementation            |
 | `wontfix`          | Will not be actioned                     |
 
+One label stands outside these roles:
+
+| Label      | Meaning                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `learning` | An approved change to the way of working, followed until it is kept, adjusted or reverted |
+
+A `learning` issue states the problem and its cause, the change, the behaviour expected afterwards, and when to judge it.
+
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the label above.
