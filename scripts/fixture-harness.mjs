@@ -167,6 +167,11 @@ export function pushAdditionBranch({ workDir, bareDir, skill, text }) {
   git(workDir, ["checkout", "-q", "main"]);
 }
 
+export function cloneFixtureHarness({ bareDir, cloneDir }) {
+  execFileSync("git", ["clone", "-q", bareDir, cloneDir]);
+  git(cloneDir, ["remote", "set-url", "origin", FIXTURE_ORIGIN]);
+}
+
 export function pullClone(cloneDir) {
   try {
     execFileSync("git", ["-C", cloneDir, "merge", "-q", "--ff-only", "@{u}"]);

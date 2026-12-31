@@ -8,6 +8,8 @@ import { readPromptFile } from "../../packages/core/src/harness/prompt-file";
 import {
   addToLatestRelease,
   buildFixtureHarness,
+  cloneFixtureHarness,
+  FIXTURE_ORIGIN,
   FIXTURE_RELEASES,
   publishFixtureRelease,
   pushUnreleasedChange,
@@ -80,6 +82,22 @@ describe("the scenarios' fixture Harness", () => {
     expect(
       buildFixtureHarness({ fixtureDir, workDir: join(root, "work") }),
     ).toEqual(COMMITS);
+  });
+
+  it("clones with the GitHub address as origin", () => {
+    const workDir = join(root, "work");
+    const bareDir = join(root, "fixture.git");
+    const cloneDir = join(root, "clone");
+    buildFixtureHarness({ fixtureDir, workDir });
+    publishFixtureRelease({ workDir, bareDir, release: "v1.0.0" });
+
+    cloneFixtureHarness({ bareDir, cloneDir });
+
+    expect(
+      execFileSync("git", ["-C", cloneDir, "config", "remote.origin.url"], {
+        encoding: "utf8",
+      }).trim(),
+    ).toBe(FIXTURE_ORIGIN);
   });
 
   it("publishes only the releases up to the one asked for", () => {
