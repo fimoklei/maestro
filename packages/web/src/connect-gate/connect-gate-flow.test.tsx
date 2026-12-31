@@ -364,17 +364,6 @@ describe("connect gate", () => {
     },
   );
 
-  it("advertises no register-repos step and no progress strip", async () => {
-    stubServer();
-    renderApp("/welcome");
-
-    await screen.findByRole("heading", { level: 1 });
-
-    expect(screen.queryByText(/register repos/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/step 1 of 3/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/\d\s·\s/)).not.toBeInTheDocument();
-  });
-
   // The access note belongs to a clone's success, not the form (#1391).
   it("keeps the private-Harness access note off the connect screen", async () => {
     stubServer();

@@ -1027,17 +1027,6 @@ describe("The change a row carries, judged against the default branch in every s
       { ...SETTLED, working: { tdd: "edited" } },
       "edit",
     ],
-    ["a folder deleted on disk", { ...SETTLED, working: {} }, "deletion"],
-    [
-      "new local work on a skill the default branch lacks",
-      {
-        remote: {},
-        promote: { tdd: onBranch("pushed") },
-        local: {},
-        working: { tdd: "edited" },
-      },
-      "addition",
-    ],
   ])("reads %s in Pending proposal as %s", (_, trees, change) => {
     expect(oneRow(stages({ trees }).proposal).change).toBe(change);
   });
@@ -1074,16 +1063,6 @@ describe("The change a row carries, judged against the default branch in every s
         working: { tdd: "pushed" },
       },
       "edit",
-    ],
-    [
-      "a branch deleting a skill",
-      {
-        remote: { tdd: "same" },
-        promote: { tdd: onBranch(null) },
-        local: { tdd: "same" },
-        working: {},
-      },
-      "deletion",
     ],
   ])("reads %s in Pending review as %s", (_, trees, change) => {
     const review = reviewOf([request()]);

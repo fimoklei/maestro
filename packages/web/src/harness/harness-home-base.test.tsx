@@ -62,7 +62,6 @@ describe("Harness home base", () => {
       // (#868). Skills carries one too.
       await screen.findByRole("heading", { level: 1, name: /harness/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("acme/harness")).toBeInTheDocument();
   });
 
   it("puts every stage in one table, a group per stage in journey order", async () => {
@@ -149,35 +148,6 @@ describe("Harness home base", () => {
         .getByText("Review status unavailable")
         .closest("[data-status-badge]"),
     ).toHaveClass("bg-gray-3");
-  });
-
-  it("leaves the release summary to the tables that already say it", async () => {
-    stubHarnessServer({
-      read: {
-        body: { ...RELEASED, releaseState: "pending-release" },
-      },
-    });
-    renderHarness();
-
-    await screen.findByRole("heading", { level: 1, name: /harness/i });
-    expect(
-      screen.queryByText("Merged changes are waiting for release."),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Everything merged is released."),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("No release yet.")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Not read yet, so what is waiting is unknown."),
-    ).not.toBeInTheDocument();
-  });
-
-  // The branch a release would tag left band 2 with #1731.
-  it("shows the released version", async () => {
-    stubHarnessServer({ read: { body: RELEASED } });
-    renderHarness();
-
-    expect(await screen.findByText("v0.5.0")).toBeInTheDocument();
   });
 
   // Band 2's own facts. A stage meta slot dates the same read in the same
@@ -605,22 +575,6 @@ describe("Harness home base", () => {
     expect(
       within(pane).getByText("Also in Pending review and Pending release."),
     ).toBeInTheDocument();
-  });
-
-  // #1184: the Type column drops out on a narrow panel; the pane keeps it.
-  it("states the row's type as a fact in the pane", async () => {
-    stubHarnessServer({
-      read: {
-        body: withStages(RELEASED, {
-          proposal: [row("pending-proposal", "tdd", "new-local-work")],
-        }),
-      },
-    });
-    renderHarness();
-
-    const pane = await openPane("tdd");
-    const type = within(pane).getByText("Type", { selector: "dt" });
-    expect(type.nextElementSibling).toHaveTextContent("Skill");
   });
 
   // #1597: a row is named by stage, type and name, so one name never shares

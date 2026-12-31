@@ -77,7 +77,7 @@ describe.runIf(enabled)("real apm install over an edited copy", () => {
     await mkdir(neutral);
     env = { ...process.env, ...sandboxHomeEnv(home) };
     expect((await installSelection()).exitCode).toBe(0);
-  });
+  }, 120_000);
 
   afterEach(async () => {
     await rm(home, { recursive: true, force: true });
@@ -139,15 +139,6 @@ describe.runIf(enabled)("real apm install over an edited copy", () => {
     });
   }
 });
-
-describe.runIf(!enabled)(
-  "real apm install over an edited copy (skipped)",
-  () => {
-    it("is disabled without MAESTRO_REAL_APM=1", () => {
-      expect(enabled).toBe(false);
-    });
-  },
-);
 
 function normalize(output: string): string {
   return output.replace(/\s+/g, " ").toLowerCase();

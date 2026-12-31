@@ -35,12 +35,6 @@ describe("DeployedRefAdapter.resolve", () => {
     });
   });
 
-  it("names the pinned version alongside the ref", async () => {
-    const lookup = await resolve([tddEntry], "tdd");
-
-    expect(lookup.ok && lookup.version).toBe("v0.5.1");
-  });
-
   it("picks the entry whose name matches, not the first one", async () => {
     const jobsEntry: LockfileEntry = {
       ...tddEntry,

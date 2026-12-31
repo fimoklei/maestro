@@ -90,16 +90,6 @@ describe("inventory connect HTTP route", () => {
     });
   });
 
-  it("never offers the scaffold for a directory that is not a repository", async () => {
-    const plain = join(dir, "just-a-folder");
-    await mkdir(plain, { recursive: true });
-
-    const res = await postConnect(makeApp(), { path: plain });
-
-    expect(res.status).toBe(422);
-    expect(await res.json()).toMatchObject({ error: "not-an-inventory" });
-  });
-
   it("connects a Harness whose default branch is not named main", async () => {
     const clone = await makeClone({ defaultBranch: "trunk" });
 

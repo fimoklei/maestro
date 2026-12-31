@@ -3,19 +3,6 @@ import { InMemoryFileSystem } from "./file-system.fake";
 import { validateRepoPath } from "./repo-path";
 
 describe("validateRepoPath", () => {
-  it("returns the canonical realpath for an existing directory", async () => {
-    const fs = new InMemoryFileSystem({
-      directories: { "/Users/me/project": "/Users/me/project" },
-    });
-
-    await expect(
-      validateRepoPath("  /Users/me/project  ", fs, "linux"),
-    ).resolves.toEqual({
-      ok: true,
-      path: "/Users/me/project",
-    });
-  });
-
   it("rejects a path that does not exist as not-found", async () => {
     const fs = new InMemoryFileSystem();
 

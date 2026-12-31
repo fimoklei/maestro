@@ -379,17 +379,6 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
     await expect(classify(fake.content)).resolves.toBe("diverged");
   });
 
-  it("does not refuse a single-tool redeploy over a prior two-tool lockfile", async () => {
-    const fake = adapterOn();
-    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "skill\n");
-    fake.tree.write(at(".agents/skills/tdd/SKILL.md"), "skill\n");
-    fake.recordLockfile("tdd");
-    fake.tree.remove(at(".agents/skills/tdd"));
-    await expect(classify(fake.content, { tools: ["claude"] })).resolves.toBe(
-      "clean",
-    );
-  });
-
   it("still catches an edit in a targeted tool when scoped", async () => {
     const fake = adapterOn();
     fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "skill\n");

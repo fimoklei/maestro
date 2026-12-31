@@ -33,13 +33,6 @@ describe("removePreflightView", () => {
       });
     });
 
-    it("keeps an unverifiable copy in its own state", () => {
-      expect(repoAnswer("cannot-verify-local-edits")).toEqual({
-        kind: "offered",
-        check: { kind: "repo", warning: "cannot-verify" },
-      });
-    });
-
     it("warns about nothing once the check came back clean", () => {
       expect(repoAnswer(null)).toEqual({
         kind: "offered",

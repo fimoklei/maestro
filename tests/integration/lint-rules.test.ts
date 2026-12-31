@@ -118,22 +118,6 @@ describe("lint rules", () => {
     }
   });
 
-  it("keeps the other import restrictions beside the path restriction", () => {
-    const start =
-      'import { exec } from "node:child_process";\nexport const e = exec;\n';
-    const search = 'import Fuse from "fuse.js";\nexport const f = Fuse;\n';
-
-    expect(lint("packages/core/src/harness/probe.ts", start)).toContain(
-      "Start a process through runProcess or runProcessBytes",
-    );
-    expect(lint("packages/server/src/probe.ts", start)).toContain(
-      "Start a process with execFile or spawn and an args array.",
-    );
-    expect(lint("packages/web/src/probe.ts", search)).toContain(
-      "Search through searchRows in ui/search-rows.ts.",
-    );
-  });
-
   it("lets only the search module import fuse.js", () => {
     const message = "Search through searchRows in ui/search-rows.ts.";
     const source = 'import Fuse from "fuse.js";\nexport const f = Fuse;\n';

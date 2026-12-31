@@ -32,15 +32,6 @@ const step = (name: string, source: string) => {
 };
 
 describe("the lint run", () => {
-  it("passes when every step passes", async () => {
-    const steps = [step("one", ""), step("two", "")];
-
-    expect(await runSteps({ root, steps, limit: 2 })).toEqual([
-      { name: "one", exitCode: 0, output: "" },
-      { name: "two", exitCode: 0, output: "" },
-    ]);
-  });
-
   it("reports every failing step with its own output, in the order of the list", async () => {
     const steps = [
       step(

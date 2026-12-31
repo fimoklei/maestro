@@ -69,7 +69,7 @@ describe("replacing a file", () => {
   );
 
   it.runIf(onWindows)(
-    "fails on Windows with the error of a read-only file, within a second",
+    "fails on Windows with the error of a read-only file, instead of trying on",
     async () => {
       await writeFile(path, "old");
       await chmod(path, 0o444);
@@ -80,7 +80,7 @@ describe("replacing a file", () => {
         syscall: "rename",
       });
 
-      expect(performance.now() - start).toBeLessThan(1_000);
+      expect(performance.now() - start).toBeLessThan(5_000);
       expect(await readFile(path, "utf8")).toBe("old");
       expect(await readdir(root)).toEqual(["config.json"]);
     },

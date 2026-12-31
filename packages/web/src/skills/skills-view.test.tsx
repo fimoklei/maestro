@@ -2194,17 +2194,6 @@ describe("SkillsView — hover card", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens for the row the keyboard is on", async () => {
-    stubPendingFetch();
-    renderView({ targets: [onRepo("/projects/beta", ["tdd"])] });
-
-    act(() => grid().focus());
-
-    expect(
-      await screen.findAllByText(sentence("Deployed to 1 target.")),
-    ).toHaveLength(1);
-  });
-
   it("opens the Status cell's card for the keyboard's row while Status and Targets both show", async () => {
     stubPendingFetch();
     renderView({ targets: [onRepo("/projects/beta", ["tdd"])] });

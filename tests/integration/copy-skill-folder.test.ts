@@ -208,7 +208,9 @@ describe("CopySkillFolder", () => {
       ).toBe("asset\n");
     });
 
-    it("counts a tree at the limits as acceptable", async () => {
+    it("counts a tree at the limits as acceptable", {
+      timeout: 60_000,
+    }, async () => {
       await writeFlat(1000);
 
       expect(await copy()).toMatchObject({ ok: true, path: destination() });

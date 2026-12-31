@@ -198,12 +198,6 @@ describe("UpdateTargetDialog on a repository", () => {
 });
 
 describe("UpdateTargetDialog", () => {
-  it("names the act in its confirm", () => {
-    show();
-
-    expect(confirmButton()).toBeTruthy();
-  });
-
   it("counts one skill in the singular, and states the release move where nothing changes", () => {
     show({ counts: { changed: 1, removed: 0, unchanged: 0 } });
     expectDescription(

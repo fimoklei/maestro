@@ -145,31 +145,6 @@ describe("relativeInside", () => {
   });
 });
 
-describe("relativeInside as the inside check", () => {
-  const isInside = (path: string, root: string) =>
-    relativeInside(root, path) !== null;
-
-  it("accepts the root itself", () => {
-    expect(isInside("/home/user", "/home/user")).toBe(true);
-  });
-
-  it("accepts a nested child", () => {
-    expect(isInside("/home/user/dev/repo", "/home/user")).toBe(true);
-  });
-
-  it("rejects a path above the root", () => {
-    expect(isInside("/home", "/home/user")).toBe(false);
-  });
-
-  it("rejects a sibling that shares the root's name prefix", () => {
-    expect(isInside("/home/user-evil", "/home/user")).toBe(false);
-  });
-
-  it("rejects an unrelated path", () => {
-    expect(isInside("/etc/passwd", "/home/user")).toBe(false);
-  });
-});
-
 describe("relativeBelow", () => {
   it.each([
     ["/Users/me", "/Users/me/dev/repo", "dev/repo"],

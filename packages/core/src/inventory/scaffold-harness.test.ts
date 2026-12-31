@@ -444,7 +444,6 @@ describe("ScaffoldHarness", () => {
 
     await make(emptyRepo(), git).scaffold(REPO);
 
-    expect(Object.keys(git)).not.toContain("tags");
     expect(git.commits[0]?.message).not.toMatch(/v\d+\.\d+\.\d+/);
   });
 

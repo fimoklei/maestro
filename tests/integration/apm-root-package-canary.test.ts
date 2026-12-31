@@ -365,9 +365,3 @@ describe.runIf(enabled)("real apm root-package canary", () => {
     );
   });
 });
-
-describe.runIf(!enabled)("real apm root-package canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1", () => {
-    expect(enabled).toBe(false);
-  });
-});

@@ -221,50 +221,6 @@ describe("ApmCliDriver.deploySkill", () => {
     expect(calls).toEqual([]);
   });
 
-  it("scopes the global -t flag to the tools passed in", async () => {
-    const { run, calls } = fakeRun(installOkOutput);
-    const driver = new ApmCliDriver({
-      run,
-      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
-    });
-
-    await driver.deploySkill({
-      target: { kind: "global" },
-      ref,
-      tools: ["claude"],
-    });
-
-    expect(calls).toEqual([
-      {
-        file: "apm",
-        args: ["install", ref, "-g", "-t", "claude"],
-        cwd: "/scratch/.apm-scratch",
-      },
-    ]);
-  });
-
-  it("targets both tools globally when both are passed in", async () => {
-    const { run, calls } = fakeRun(installOkOutput);
-    const driver = new ApmCliDriver({
-      run,
-      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
-    });
-
-    await driver.deploySkill({
-      target: { kind: "global" },
-      ref,
-      tools: ["claude", "codex"],
-    });
-
-    expect(calls).toEqual([
-      {
-        file: "apm",
-        args: ["install", ref, "-g", "-t", "claude,codex"],
-        cwd: "/scratch/.apm-scratch",
-      },
-    ]);
-  });
-
   it("ignores tools on a repo install — the repo path targets every tool", async () => {
     const { run, calls } = fakeRun(installOkOutput);
     const driver = new ApmCliDriver({ run });

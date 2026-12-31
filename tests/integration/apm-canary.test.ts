@@ -17,9 +17,3 @@ describe.runIf(enabled)("real apm canary", () => {
     expect(result.tag).toMatch(/^v\d+\.\d+\.\d+$/);
   });
 });
-
-describe.runIf(!enabled)("real apm canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1", () => {
-    expect(enabled).toBe(false);
-  });
-});

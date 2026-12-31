@@ -105,9 +105,3 @@ describe.runIf(enabled)("real apm upgrade canary", () => {
     },
   );
 });
-
-describe.runIf(!enabled)("real apm upgrade canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1 and MAESTRO_FLOOR_APM", () => {
-    expect(enabled).toBe(false);
-  });
-});
