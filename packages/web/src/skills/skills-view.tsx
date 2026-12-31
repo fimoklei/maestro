@@ -421,7 +421,7 @@ export function SkillsView({
           </SelectionBar>
         ) : null
       }
-      pane={(row, frame) => {
+      pane={(row, { coversTable, ...frame }) => {
         const rollup = rollUpDeployment(row.name, targets);
         return (
           <>
@@ -439,7 +439,7 @@ export function SkillsView({
                 dialog === null && !category.open ? undefined : null
               }
               targetItems={targetItems}
-              selectionActive={staged.size > 0}
+              barHoldsPrimary={staged.size > 0 && !coversTable}
               category={row.category}
               footItems={row.actions.map((item) =>
                 item.action === "category"

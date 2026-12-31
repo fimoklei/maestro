@@ -401,7 +401,7 @@
   "packages/web/src/skills/reach-card.tsx": 5,
   "packages/web/src/skills/skill-detail-pane.stories.tsx": 3,
   "packages/web/src/skills/skill-detail-pane.test.tsx": 25,
-  "packages/web/src/skills/skill-detail-pane.tsx": 15,
+  "packages/web/src/skills/skill-detail-pane.tsx": 14,
   "packages/web/src/skills/skill-pane-dialogs.tsx": 6,
   "packages/web/src/skills/skills-band.ts": 2,
   "packages/web/src/skills/skills-columns.tsx": 12,
