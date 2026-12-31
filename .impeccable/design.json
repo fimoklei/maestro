@@ -761,7 +761,7 @@
       "Never go below 12px.",
       "Never set a font size in px; the ramp is in rem.",
       "Never move anything outside the named motions, never with overshoot, and scale only in float-in, press and dialog-enter, to 0.97.",
-      "Never add a motion without amending ADR-0037: its token, its design-rules line and its story land in the same change.",
+      "Never add a motion without amending ADR-0037: its token, the token's purpose and its story land in the same change.",
       "Never move the Report, or a dialog other than by dialog-enter.",
       "Never stack shadow levels: there is one shadow.",
       "Never give a primitive type a hue. It is its plain word in gray 11.",

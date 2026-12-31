@@ -42,15 +42,19 @@ that repeats gets a check in the same change.
 
 ## Where to look
 
-- Designing a screen, dialog or use case → read `.claude/rules/design.md`
-  whole. Drafting user-facing copy, in code, a spec, a ticket or a grill
-  option → `.claude/rules/copy.md`; follow its Write a screen steps.
+- Designing a screen or use case → read `.claude/rules/design.md` whole; a
+  dialog → `.claude/rules/design-dialogs.md` whole as well. Drafting
+  user-facing copy, in code, a spec, a ticket or a grill option → `.claude/rules/copy.md`; follow its Write a screen steps.
 - Where code lives, and which file to start a new dialog, screen, route or
   copy module from → `docs/agents/codebase-map.md`. Before measuring anything
   → `docs/research/`; `head -n1 docs/research/*.md` lists each note's
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
   `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
   at session start.
+- Building a ticket whose code you have not located yet → before you read code,
+  send one Explore agent to find it. Ask for file paths with line ranges and
+  one line on each, without code. Then read those ranges yourself. Skip this
+  when the ticket already names the files and lines.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.

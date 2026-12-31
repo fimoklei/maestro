@@ -1448,6 +1448,23 @@ describe("SkillsView — bulk staging", () => {
     ).toHaveClass("bg-gray-12");
   });
 
+  it("keeps the pane's primary on a narrow panel, where the pane covers the selection bar", async () => {
+    const reportWidth = stubResizeObserver();
+    stubPendingFetch();
+    renderView({ targets: [deployedTo(["tdd"])] });
+    await openRow("tdd");
+    await userEvent.click(checkbox("caveman"));
+    const pane = screen.getByRole("complementary", { name: /tdd detail/i });
+    const footPrimary = () =>
+      within(pane).queryByRole("button", { name: "Deploy skill" });
+
+    act(() => reportWidth(44 * 16));
+    expect(footPrimary()).toHaveClass("bg-gray-12");
+
+    act(() => reportWidth(45 * 16));
+    expect(footPrimary()).toBeNull();
+  });
+
   it("selects every shown skill from the column header", async () => {
     stubPendingFetch();
     renderView();
