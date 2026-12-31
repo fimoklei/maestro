@@ -48,11 +48,11 @@ Judge from evidence, not claims.
 | **Large or foggy work** | `/wayfinder` map, its design questions answered with `/design` > `/to-spec` with the approved design linked > spec route |
 | **Spec issue** (spec route) | design steps > `/to-tickets` on the spec > `/implement-spec` |
 | **Bug or separate issue** (issue route) | `/triage` > open questions > design steps > size of the work |
-| **Ticket of a spec** | `/implement`: the spec already holds its design |
+| **Ticket of a spec or a split issue** | `/implement`: the parent already holds its design |
 
 - A rough idea that fits an existing job continues as that job, on the job route.
-- A new capability needs a job issue above its spec (`AGENTS.md` → Hard Rules),
-  whichever row it entered by.
+- A new capability needs a job issue above its spec or issue (`AGENTS.md` → Hard
+  Rules), whichever row it entered by.
 - `/to-spec`, `/to-tickets`, `/implement`, `/implement-spec`, `/triage`,
   `/wayfinder` and `/grill-with-docs` are skills of the `mattpocock-skills` plugin.
 
@@ -124,9 +124,9 @@ stop, or at the start for a separate issue. No screen change: no question.
   issues keeps its own approval, also when the skill that contains it was started
   by this loop.
 - **Delegated to the loop, and nothing else:** the choice of test seams, the split
-  of a spec or an issue into tickets, and skipping the direction stop for a bug or
-  ticket with settled behaviour. Decide these with `/design-principles` and log them on the
-  issue. Every other confirmation in a skill stays with the operator.
+  of a spec or an issue into tickets, and skipping the direction stop for a bug,
+  separate issue or ticket with settled behaviour. Decide these with
+  `/design-principles` and log them on the issue. Every other confirmation in a skill stays with the operator.
 
 **Following a skill**
 
@@ -175,7 +175,7 @@ stop, or at the start for a separate issue. No screen change: no question.
 ## 4. Stop only here
 
 - **Direction:** once, on the spec: scope, visible behaviour, and what stays out.
-  A bug or ticket with settled behaviour skips this stop.
+  A bug, separate issue or ticket with settled behaviour skips this stop.
 - **Route:** a separate issue that needs `/to-tickets` or `/to-spec`, with an advice
   and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
