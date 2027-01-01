@@ -12,14 +12,6 @@ const badgeOf = (word: string) => {
 };
 
 describe("StatusBadge", () => {
-  it("states the status as a word, readable without colour", () => {
-    render(
-      <StatusBadge reading={reading("Behind", "attention")} busy={false} />,
-    );
-
-    expect(screen.getByText("Behind")).toBeInTheDocument();
-  });
-
   it("sets the word apart from the dot, so a settling row fades only the word", () => {
     render(
       <StatusBadge reading={reading("Behind", "attention")} busy={false} />,

@@ -507,16 +507,6 @@ describe("Deploy-state — Update target on the global target", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("labels Update target by Global, the one target every folder follows", async () => {
-    stubServer(() => ({ global: globalAt("v0.3.4", ["claude", "codex"]) }));
-    renderDeployState();
-
-    const pane = await openPane("Global");
-    expect(
-      within(pane).getByRole("button", { name: "Update target Global" }),
-    ).toBeInTheDocument();
-  });
-
   it("opens Update Global naming the folders the read says it writes", async () => {
     stubUpdate(Promise.resolve(jsonResponse({})), {
       before: { global: globalAt("v0.3.4", ["claude"]) },

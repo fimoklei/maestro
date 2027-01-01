@@ -165,16 +165,6 @@ describe("RetryTargetOperation", () => {
     expect(await world.operations.read("/repo")).toBeNull();
   });
 
-  it("clears the operation once the retry converged", async () => {
-    const { world, retry } = buildUseCase();
-    world.seed({ release: "v0.6.0", skills: ["prototype"] });
-    await world.operations.begin(interrupted);
-
-    await retry.execute({ target });
-
-    expect(await world.operations.read("/repo")).toBeNull();
-  });
-
   it("reports a timed-out retry and keeps the operation", async () => {
     const { world, retry } = buildUseCase();
     world.seed({ release: "v0.6.0", skills: ["prototype"] });

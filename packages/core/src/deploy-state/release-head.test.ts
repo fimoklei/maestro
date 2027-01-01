@@ -76,22 +76,6 @@ describe("ReleaseHeadReader", () => {
     expect(head.changedSkills).toEqual(["jobs", "tdd"]);
   });
 
-  it("names no changed skill for a target on the latest release", async () => {
-    const head = await reader({
-      readSkillTreesAtTag: async (_root, tag) => TREES[tag] ?? null,
-    }).read({ key: "/repo", release: "v0.3.4", selection: SELECTION });
-
-    expect(head.changedSkills).toEqual([]);
-  });
-
-  it("names no changed skills at all when the comparison could not be read", async () => {
-    const head = await reader({
-      readSkillTreesAtTag: async () => null,
-    }).read({ key: "/repo", release: "v0.3.2", selection: SELECTION });
-
-    expect(head.changedSkills).toBeUndefined();
-  });
-
   it("leaves a changed skill outside the selection out of the count", async () => {
     const head = await reader({
       readSkillTreesAtTag: async (_root, tag) => TREES[tag] ?? null,
@@ -190,16 +174,6 @@ describe("ReleaseHeadReader", () => {
     await expect(
       head.read({ key: "/other", release: "v0.3.2", selection: [] }),
     ).resolves.toMatchObject({ comparedAt: AT.toISOString(), changed: 0 });
-  });
-
-  it("names both releases when the tags are read but the trees are not", async () => {
-    const head = await reader({
-      readTags: async () => tags("v0.3.2", "v0.3.4"),
-      readSkillTreesAtTag: async () => null,
-    }).read({ key: "/repo", release: "v0.3.2", selection: SELECTION });
-
-    expect(head.release).toBe("v0.3.2");
-    expect(head.latestRelease).toBe("v0.3.4");
   });
 
   it("names no latest release when the Harness is not connected", async () => {

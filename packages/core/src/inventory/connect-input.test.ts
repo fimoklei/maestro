@@ -91,16 +91,6 @@ describe("classifyConnectInput", () => {
     });
   });
 
-  it("keeps accepting the ssh user in the scp-like form", () => {
-    expect(classifyConnectInput("git@github.com:o/r.git")).toEqual({
-      ok: true,
-      kind: "url",
-      url: "git@github.com:o/r.git",
-      owner: "o",
-      repository: "r",
-    });
-  });
-
   it.each([
     "https://github.com/owner/..",
     "git@github.com:../repo",

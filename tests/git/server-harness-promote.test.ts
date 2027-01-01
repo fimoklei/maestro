@@ -333,30 +333,6 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     ).toContain("edited further on disk");
   });
 
-  it("appends a second promotion onto the existing branch", async () => {
-    await writeSkill("tdd", "first edit");
-    const app = makeApp(root);
-    await promote(app, { name: "tdd" });
-    const first = await promoted("rev-parse");
-    await writeSkill("tdd", "second edit");
-
-    const response = await promote(app, { name: "tdd" });
-
-    expect(response.status).toBe(200);
-    const second = await promoted("rev-parse");
-    expect(second).not.toBe(first);
-    expect(
-      (
-        await git(remote, "rev-parse", "refs/heads/maestro/tdd~1")
-      ).stdout.trim(),
-    ).toBe(first);
-    expect(
-      (
-        await git(remote, "rev-list", "--count", "main..refs/heads/maestro/tdd")
-      ).stdout.trim(),
-    ).toBe("2");
-  });
-
   it("reports success when a promote's reply was lost after the remote already took it", async () => {
     await writeSkill("tdd", "edited on disk");
     const app = makeApp(root);

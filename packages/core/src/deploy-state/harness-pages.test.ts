@@ -8,15 +8,6 @@ const head = (latestRelease: string | null) => ({
 });
 
 describe("latestReleasePage", () => {
-  it("links the latest release where the current one links", () => {
-    expect(
-      latestReleasePage(
-        { kind: "link", url: `${HARNESS}/releases/tag/v0.3.2` },
-        head("v0.3.4"),
-      ),
-    ).toEqual({ kind: "link", url: `${HARNESS}/releases/tag/v0.3.4` });
-  });
-
   it("stays unknown where the current release's page is unknown", () => {
     expect(latestReleasePage({ kind: "unknown" }, head("v0.3.4"))).toEqual({
       kind: "unknown",

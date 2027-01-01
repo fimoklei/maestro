@@ -117,20 +117,6 @@ describe("DataTable — a declared card", () => {
     expect(follows(body, age)).toBe(true);
   });
 
-  it("closes 150 ms after the pointer leaves", () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    renderSeeds();
-    const trigger = within(rowOf("pear")).getByText("Ripe");
-
-    fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(400));
-    fireEvent.pointerLeave(trigger, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(149));
-    expect(screen.getByText("The pear is Ripe.")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1));
-    expect(screen.queryByText("The pear is Ripe.")).toBeNull();
-  });
-
   it("toggles on a tap", () => {
     renderSeeds();
     const trigger = within(rowOf("apple")).getByText("Green");

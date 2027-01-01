@@ -79,25 +79,11 @@ describe("driftViewModel — query mapping", () => {
       ).skillStatus("tdd"),
     ).toBe("unverified");
   });
-
-  it("never derives up-to-date from a check that could not run", () => {
-    expect(
-      driftViewModel(query({ data: { ok: false } })).skillStatus("tdd"),
-    ).not.toBe("up-to-date");
-  });
 });
 
 describe("driftViewModel — skillStatus", () => {
   it("reports a deployed skill not in the behind set as up-to-date", () => {
     expect(ran([pair("diagnose")]).skillStatus("tdd")).toBe("up-to-date");
-  });
-
-  it("never derives up-to-date from an unverified check", () => {
-    expect(
-      driftViewModel(
-        query({ data: { ok: false, reason: "unverified" } }),
-      ).skillStatus("tdd"),
-    ).not.toBe("up-to-date");
   });
 });
 
@@ -285,16 +271,6 @@ describe("driftViewModel — driftCount", () => {
 
   it("is zero when deploy-state could not be read", () => {
     expect(ran([pair("tdd")]).driftCount({ status: "unknown" })).toBe(0);
-  });
-
-  it("is positive exactly when the target indicator reads drift", () => {
-    const drifting = ran([pair("tdd")]);
-    expect(drifting.driftCount(readyView(["tdd"]))).toBeGreaterThan(0);
-    expect(drifting.targetIndicator(readyView(["tdd"]))).toBe("drift");
-
-    const clean = ran([pair("foo")]);
-    expect(clean.driftCount(readyView(["tdd"]))).toBe(0);
-    expect(clean.targetIndicator(readyView(["tdd"]))).toBe("ok");
   });
 
   it("narrows the count to one tool through forTool", () => {

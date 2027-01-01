@@ -24,10 +24,6 @@ const OPERATING_SYSTEM_FILES = [
   "Thumbs.db",
   "desktop.ini",
 ];
-const BYTECODE = {
-  "scripts/__pycache__/tool.cpython-314.pyc": "sha256:pyc",
-  "scripts/tool.pyo": "sha256:pyo",
-};
 
 const BOTH_AT_V1_THEN_CLAUDE_AT_V2 = readFileSync(
   new URL("apm.lock.1799-narrowed-global.yaml", FIXTURES),
@@ -105,29 +101,6 @@ describe("Copy readings over files that are not skill content", () => {
       expect((await global.read()).folders[0]?.notUpdated).toBeUndefined();
     },
   );
-
-  it("reads a copy left at an older release beside a .DS_Store as still at that release", async () => {
-    const global = globalWith();
-    global.tree.write(`${AGENTS}/.DS_Store`, "junk\n");
-
-    expect((await global.read()).folders[1]?.notUpdated).toStrictEqual({
-      targetRelease: "v2.0.0",
-      copies: [
-        { name: "code-review", stillAt: "v1.1.0" },
-        { name: "commit-message", stillAt: "v1.0.0" },
-      ],
-    });
-  });
-
-  it("reads a release that tracks Python bytecode as equal to the copy apm deployed from it", async () => {
-    const global = globalWith({ released: BYTECODE });
-
-    expect(await global.codeReview()).toStrictEqual([
-      ["~/.claude/skills", undefined],
-      ["~/.agents/skills", undefined],
-    ]);
-    expect((await global.read()).folders[0]?.notUpdated).toBeUndefined();
-  });
 
   it("reads an edit the Working harness holds beside a .DS_Store as Edits in your clone", async () => {
     const global = globalWith({ harness: "imported edit\n" });

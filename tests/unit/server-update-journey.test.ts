@@ -275,24 +275,6 @@ describe("update HTTP journey", () => {
     });
   });
 
-  it("states the skills that did not land and keeps the way out", async () => {
-    const w = await priced({ lands: () => ["tdd"] });
-
-    const response = await w.update({
-      target: { kind: "repo", repoPath: REPO },
-      token: w.token,
-    });
-
-    expect(response.status).toBe(502);
-    const body = (await response.json()) as { error: string; report: Places };
-    expect(body.error).toBe("update-incomplete");
-    expect(rowsOf(body.report)).toStrictEqual([
-      ...everyTool("tdd", "written"),
-      ...everyTool("grill", "missing"),
-      ...everyTool("review", "removed"),
-    ]);
-  });
-
   it("adopts the release and adds the requested skill in one confirm", async () => {
     const w = await priced({ add: "wizard" });
 

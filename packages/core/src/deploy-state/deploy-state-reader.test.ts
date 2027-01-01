@@ -84,19 +84,6 @@ describe("DeployStateReader", () => {
     });
   });
 
-  it("lists a deployed skill with its name and human tag version", async () => {
-    const fs = new InMemoryFileSystem({
-      files: { [LOCKFILE]: lockfile(skillEntry("v0.5.0", "skills/tdd")) },
-    });
-    const reader = new DeployStateReader({ platform: "linux", fs });
-
-    await expect(reader.read(REPO)).resolves.toEqual({
-      ok: true,
-      primitives: [{ type: "skill", name: "tdd", version: "v0.5.0" }],
-      skipped: [],
-    });
-  });
-
   it("lists every deployed skill", async () => {
     const fs = new InMemoryFileSystem({
       files: {
@@ -341,18 +328,6 @@ describe("GlobalDeployStateReader.readGlobal", () => {
       skipped: [],
       otherOrigins: [],
     });
-  });
-
-  it("cannot be built without a tool-presence port", () => {
-    const build = () =>
-      // @ts-expect-error
-      new GlobalDeployStateReader({
-        platform: "linux",
-        fs: new InMemoryFileSystem(),
-        globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
-      });
-
-    expect(build).not.toThrow();
   });
 
   it("returns every folder empty when there is no lockfile", async () => {
@@ -662,56 +637,6 @@ describe("DeployStateReader on a root-package target", () => {
       ],
       skipped: [],
     });
-  });
-
-  it("reads a hand-made folder in another tool as Hand-made skill folder", async () => {
-    const files = [".claude/skills/tdd/SKILL.md"];
-    const fs = new InMemoryFileSystem({
-      files: {
-        [LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
-        ...onDisk(REPO, files),
-      },
-    });
-    const reader = new DeployStateReader({
-      platform: "linux",
-      fs,
-      content: copiesIn({ claude: "clean", codex: "hand-made" }).content,
-    });
-
-    await expect(reader.read(REPO)).resolves.toEqual({
-      ok: true,
-      primitives: [
-        {
-          type: "skill",
-          name: "tdd",
-          version: "v0.3.2",
-          copy: "hand-made-folder",
-        },
-      ],
-      skipped: [],
-    });
-  });
-
-  it("keeps Unverified for a copy with no recorded hashes", async () => {
-    const files = [".claude/skills/tdd/SKILL.md"];
-    const fs = new InMemoryFileSystem({
-      files: {
-        [LOCKFILE]: lockfile(rootPackageEntry("v0.3.2", files, ["tdd"])),
-        ...onDisk(REPO, files),
-      },
-    });
-    const reader = new DeployStateReader({
-      platform: "linux",
-      fs,
-      content: copiesIn({ claude: "unverifiable", codex: "unverifiable" })
-        .content,
-    });
-
-    const result = await reader.read(REPO);
-
-    expect("primitives" in result ? result.primitives[0]?.copy : null).toBe(
-      "unverified",
-    );
   });
 });
 

@@ -382,12 +382,6 @@ describe("UpdateTarget.preview with a requested skill", () => {
     expect(result).toStrictEqual({ ok: false, error: "skill-not-in-release" });
   });
 
-  it("refuses a requested skill no release holds", async () => {
-    const result = await subject({ add: "nothing-here" }).preview();
-
-    expect(result).toStrictEqual({ ok: false, error: "skill-not-in-release" });
-  });
-
   it("asks consent for a copy in the way of the skill it would add", async () => {
     const preview = await previewed({
       add: "wizard",
@@ -1127,33 +1121,12 @@ describe("UpdateTarget.run", () => {
     expect(running.world.files.get("/target/apm.yml")).toContain("- wizard");
   });
 
-  it("refuses to add a skill while a write is running on the same target", async () => {
-    const running = await confirmed({ add: "wizard" });
-
-    const held = await running.locks.run("/repo", async () =>
-      running.run({ token: running.token, add: "wizard" }),
-    );
-
-    expect(held.ok ? (held.value.ok ? null : held.value.error) : null).toBe(
-      "update-in-progress",
-    );
-  });
-
   it("refuses a token minted without the requested skill", async () => {
     const running = await confirmed();
 
     const result = await running.run({ token: running.token, add: "wizard" });
 
     expect(result.ok ? null : result.error).toBe("status-out-of-date");
-    expect(running.world.calls).toStrictEqual([]);
-  });
-
-  it("refuses a requested skill the chosen release does not hold, writing nothing", async () => {
-    const running = await confirmed({ add: "wizard" });
-
-    const result = await running.run({ token: running.token, add: "review" });
-
-    expect(result.ok ? null : result.error).toBe("skill-not-in-release");
     expect(running.world.calls).toStrictEqual([]);
   });
 

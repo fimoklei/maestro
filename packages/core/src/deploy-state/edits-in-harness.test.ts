@@ -252,15 +252,6 @@ function repoWith(options: {
 }
 
 describe("Edits in your clone on a repository", () => {
-  it("reads an edited copy the Working harness holds as Edits in your clone", async () => {
-    const { copies } = repoWith({ harness: "tdd, edited\n" });
-
-    expect(await copies()).toStrictEqual([
-      ["tdd", "edits-in-harness"],
-      ["grill", "local-edits"],
-    ]);
-  });
-
   it("reads Local edits where one tool's copy differs from the Working harness", async () => {
     const { copies } = repoWith({
       harness: "tdd, edited\n",

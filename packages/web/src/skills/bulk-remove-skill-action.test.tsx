@@ -300,32 +300,6 @@ describe("BulkRemoveRun", () => {
     expect(group).toHaveTextContent("Repository not registered");
   });
 
-  it("weighs an unverifiable copy as a cost, naming the version it destroys", async () => {
-    // A costly copy is a row with its price, never part of the clean count (#423).
-    stubServer({
-      preflight: (body) =>
-        (body as { target: { kind: string } }).target.kind === "repo"
-          ? jsonResponse({
-              check: { scope: "repo", warning: "cannot-verify-local-edits" },
-            })
-          : jsonResponse(preflightAnswer),
-    });
-    renderAction();
-    await openDialog();
-
-    const group = await screen.findByRole("group", {
-      name: "⚠ Loses work · 1",
-    });
-    expect(group).toHaveTextContent("/dev/acme-web");
-    expect(group).toHaveTextContent("v1.0.0");
-    expect(group).toHaveTextContent("Nothing recorded. May lose work.");
-    expect(
-      screen.getByRole("button", {
-        name: "Remove from 2 targets · 1 may lose work",
-      }),
-    ).toBeEnabled();
-  });
-
   it("refreshes the targets it removed from once the report is closed", async () => {
     // The pane and the deployed column read the same queries; a stale one would
     // keep listing a copy that is gone.

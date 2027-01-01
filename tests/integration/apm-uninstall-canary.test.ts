@@ -271,9 +271,3 @@ describe.runIf(enabled)("real apm global uninstall canary", () => {
     );
   });
 });
-
-describe.runIf(!enabled)("real apm uninstall canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1", () => {
-    expect(enabled).toBe(false);
-  });
-});

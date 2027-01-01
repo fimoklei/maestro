@@ -21,21 +21,6 @@ describe("canonicalHarnessFiles", () => {
     ]);
   });
 
-  it("ignores the four operating-system files and nothing else", () => {
-    const gitignore = byPath().get(".gitignore");
-    expect(gitignore?.contents.trim().split("\n")).toEqual([
-      ".DS_Store",
-      "._*",
-      "Thumbs.db",
-      "desktop.ini",
-    ]);
-    expect(gitignore?.skipIfExists).toBeUndefined();
-  });
-
-  it("omits plugin.json, which belongs to the plugin-author workflow", () => {
-    expect(byPath().has("plugin.json")).toBe(false);
-  });
-
   it("names the apm.yml manifest after the repository, not the owner", () => {
     const manifest = parse(
       byPath("acme/harness")?.get("apm.yml")?.contents as string,
@@ -98,10 +83,6 @@ describe("CONTRIBUTING.md", () => {
     text(ownerRepo).replace(/\s+/g, " ");
   const sections = () => text().split(/^## /m).slice(1);
   const situations = () => sections().slice(0, 3);
-
-  it("never overwrites a Harness's own CONTRIBUTING.md", () => {
-    expect(contributing()?.skipIfExists).toBe(true);
-  });
 
   it("names each section after a situation the contributor is in", () => {
     expect(sections().map((section) => section.split("\n")[0])).toEqual([

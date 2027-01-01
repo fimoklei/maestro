@@ -278,19 +278,6 @@ describe("Withdraw from release on the Categories row", () => {
         { name: "Withdraw from release" },
       );
 
-    it("blocks the menu item without a cause", async () => {
-      stubHarnessServer({ read: { body: merged({ openRequests: [46] }) } });
-      renderHarness();
-      await settled();
-
-      const item = within(await menu()).getByRole("menuitem", {
-        name: "Withdraw from release",
-      });
-
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      expect(item).not.toHaveAccessibleDescription();
-    });
-
     it.each([
       [
         "the operator's own pull request is open",

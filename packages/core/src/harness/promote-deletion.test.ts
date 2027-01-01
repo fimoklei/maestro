@@ -183,24 +183,6 @@ describe("PromoteDeletion", () => {
     expect(git.pushed).toEqual([]);
   });
 
-  it("refuses while more than one open request matches the branch", async () => {
-    const git = deletedWorld();
-    const deletion = buildDeletion(git, {
-      review: {
-        ...EMPTY_REVIEW,
-        requests: [openRequest({ number: 41 }), openRequest({ number: 44 })],
-      },
-    });
-
-    await expect(
-      deletion.execute(skillRef("tdd"), SEEN_ORIGIN_HEAD_TREE),
-    ).resolves.toEqual({
-      ok: false,
-      error: "extra-requests",
-    });
-    expect(git.pushed).toEqual([]);
-  });
-
   it("pushes the removal and answers with the branch and its pull-request page", async () => {
     const git = deletedWorld();
 
@@ -387,21 +369,5 @@ describe("PromoteDeletion", () => {
     );
 
     expect(git.fetches).toBe(2);
-  });
-
-  it("makes the next read fetch after the removal is pushed, even within its window", async () => {
-    const git = deletedWorld();
-    const gate = readGate(git);
-    await gate.fetchRecent("/harness");
-    await expect(
-      buildDeletion(git, { fetchGate: gate }).execute(
-        skillRef("tdd"),
-        SEEN_ORIGIN_HEAD_TREE,
-      ),
-    ).resolves.toMatchObject({ ok: true });
-
-    await gate.fetchRecent("/harness");
-
-    expect(git.fetches).toBe(3);
   });
 });

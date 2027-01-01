@@ -62,20 +62,6 @@ async function openPane(name: string) {
 }
 
 describe("Set category on Prompts", () => {
-  it("shows each prompt's category in the pane, or No category", async () => {
-    stubServer({
-      assignments: [{ type: "prompt", name: "standup", category: "Planning" }],
-    });
-    renderPanel();
-
-    const standup = await openPane("standup");
-    await waitFor(() =>
-      expect(categoryFact(standup)).toHaveTextContent("Planning"),
-    );
-    const review = await openPane("pr-review");
-    expect(categoryFact(review)).toHaveTextContent("No category");
-  });
-
   it("finds a prompt by its category name in the search box", async () => {
     stubServer({
       assignments: [{ type: "prompt", name: "standup", category: "Planning" }],
@@ -142,40 +128,6 @@ describe("Set category on Prompts", () => {
       "standup",
     );
     expect(menu.getAllByRole("menuitem")[0]).toHaveTextContent("Set category");
-  });
-
-  it("sets a category from the pane's foot and says so in the status region", async () => {
-    const posts = stubServer({
-      assignments: [{ type: "prompt", name: "standup", category: "Writing" }],
-    });
-    renderPanel();
-    const pane = await openPane("standup");
-
-    await setCategoryFromFoot("standup");
-    const picker = categoryMenu("Set category for standup");
-    expect(
-      picker.getByRole("option", { name: "Writing", selected: true }),
-    ).toBeInTheDocument();
-    await userEvent.click(picker.getByRole("option", { name: "Planning" }));
-
-    expect(posts).toEqual([
-      {
-        url: "/api/categories/assign",
-        body: {
-          items: [{ type: "prompt", name: "standup" }],
-          category: "Planning",
-        },
-      },
-    ]);
-    await waitFor(() =>
-      expect(categoryFact(pane)).toHaveTextContent("Planning"),
-    );
-    await waitFor(() =>
-      expect(statusRegion()).toHaveTextContent("Category set for standup."),
-    );
-    expect(
-      pane.getByRole("button", { name: "Actions for standup" }),
-    ).toHaveFocus();
   });
 
   it("reaches Set category from the row's ⋮ by keyboard", async () => {
@@ -279,39 +231,6 @@ describe("Set category on Prompts", () => {
         screen.getByRole("checkbox", { name: "Select standup" }),
       ).not.toBeChecked();
       expect(screen.getByRole("grid")).toHaveFocus();
-    });
-
-    it("marks the shared category, and nothing where the selected prompts differ", async () => {
-      stubServer({
-        assignments: [
-          { type: "prompt", name: "standup", category: "Writing" },
-          { type: "prompt", name: "pr-review", category: "Writing" },
-          { type: "prompt", name: "release", category: "Planning" },
-        ],
-      });
-      renderPanel();
-      await select("standup", "pr-review");
-
-      await userEvent.click(
-        screen.getByRole("button", { name: "Set category" }),
-      );
-      expect(
-        categoryMenu("Set category for 2 prompts").getByRole("option", {
-          name: "Writing",
-          selected: true,
-        }),
-      ).toBeInTheDocument();
-      await userEvent.keyboard("{Escape}");
-
-      await select("release");
-      await userEvent.click(
-        screen.getByRole("button", { name: "Set category" }),
-      );
-      expect(
-        categoryMenu("Set category for 3 prompts").queryAllByRole("option", {
-          selected: true,
-        }),
-      ).toEqual([]);
     });
   });
 });

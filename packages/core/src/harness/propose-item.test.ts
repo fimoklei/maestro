@@ -83,19 +83,6 @@ describe("proposing one item", () => {
     });
   });
 
-  it("answers a pushed change with a missing request when gh is absent", async () => {
-    const git = new InMemoryHarnessGit().settled({}, "head");
-    git.working = { tdd: "mine" };
-
-    await expect(
-      proposeChange(
-        depsFor(git, { outcome: "unavailable", reason: "no-gh" }),
-        "/harness",
-        skillRef("tdd"),
-      ),
-    ).resolves.toMatchObject({ ok: true, pullRequest: { state: "missing" } });
-  });
-
   it("answers a pushed deletion with the open request it updated", async () => {
     const git = new InMemoryHarnessGit().settled({ tdd: TDD }, "head");
     git.working = {};

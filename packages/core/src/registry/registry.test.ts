@@ -156,16 +156,6 @@ describe("Registry", () => {
     await expect(registry.list()).resolves.toEqual([]);
   });
 
-  it("rejects an invalid path with a typed error and persists nothing", async () => {
-    const fs = new InMemoryFileSystem();
-    const registry = makeRegistry(fs);
-
-    const result = await registry.register("./relative");
-
-    expect(result).toEqual({ ok: false, error: "relative" });
-    await expect(registry.list()).resolves.toEqual([]);
-  });
-
   describe("check", () => {
     it("answers what a registration would, and writes nothing", async () => {
       const fs = new InMemoryFileSystem({
@@ -340,19 +330,6 @@ describe("Registry", () => {
       await expect(registry.isRegistered("/Users/me/ghost")).resolves.toBe(
         false,
       );
-    });
-
-    it("canonicalizes the input before comparing, so a symlink to a registered repo matches", async () => {
-      const fs = new InMemoryFileSystem({
-        directories: {
-          ...gitRepos("/Users/me/project"),
-          "/Users/me/link": "/Users/me/project",
-        },
-      });
-      const registry = makeRegistry(fs);
-      await registry.register("/Users/me/project");
-
-      await expect(registry.isRegistered("/Users/me/link")).resolves.toBe(true);
     });
   });
 

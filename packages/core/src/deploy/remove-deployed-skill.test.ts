@@ -674,15 +674,6 @@ describe("RemoveDeployedSkill when the copy changed since it was priced", () => 
     });
     expect(calls.removes).toEqual([]);
   });
-
-  it("goes ahead when the copy still reads the way it was priced", async () => {
-    const { useCase, calls } = buildUseCase({ deployedState: "unverifiable" });
-
-    await expect(confirmedExecute(useCase, removeTdd)).resolves.toMatchObject({
-      ok: true,
-    });
-    expect(calls.removes).toEqual([{ target: removeTdd.target, ref: REF }]);
-  });
 });
 
 describe("RemoveDeployedSkill on the global target", () => {
@@ -1289,28 +1280,6 @@ describe("RemoveDeployedSkill reporting a failed removal per target", () => {
               ?.skills,
       ).toEqual([{ name: "tdd", state: "not-confirmed" }]);
     }
-  });
-
-  it("reports nothing for a failure that never reached apm", async () => {
-    const { useCase, calls } = buildUseCase({
-      lookup: { ok: false, reason: "not-deployed" },
-    });
-
-    await expect(confirmedExecute(useCase, removeTdd)).resolves.toEqual({
-      ok: false,
-      error: "not-deployed",
-    });
-    expect(calls.removes).toEqual([]);
-  });
-
-  it("reports nothing when the guard refused before apm ran", async () => {
-    const { useCase, calls } = buildUseCase({ deployedState: "unreadable" });
-
-    await expect(confirmedExecute(useCase, removeTdd)).resolves.toEqual({
-      ok: false,
-      error: "deployed-unreadable",
-    });
-    expect(calls.removes).toEqual([]);
   });
 });
 

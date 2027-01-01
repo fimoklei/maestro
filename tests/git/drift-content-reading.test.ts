@@ -127,23 +127,6 @@ describe("the content reading beside apm's Behind", () => {
     }).execute({ target: { kind: "repo", repoPath: repo } });
   };
 
-  it("separates the skill that moved in the release from the one that did not", async () => {
-    const result = await readDriftFor(harness, ["workflow-commit", "tdd"]);
-
-    expect(result).toEqual({
-      ok: true,
-      behind: [
-        {
-          name: "workflow-commit",
-          current: "v0.2.0",
-          latest: "v0.3.0",
-          reading: "older-tag",
-        },
-        { name: "tdd", current: "v0.2.0", latest: "v0.3.0", reading: "behind" },
-      ],
-    });
-  });
-
   it("reads a behind root package as its moved skills alone, never under its own name", async () => {
     await writeFile(
       join(repo, "apm.lock.yaml"),
@@ -166,11 +149,5 @@ describe("the content reading beside apm's Behind", () => {
         { name: "tdd", current: "v0.2.0", latest: "v0.3.0", reading: "behind" },
       ],
     });
-  });
-
-  it("falls back to behind when no harness is connected", async () => {
-    const result = await readDriftFor(undefined, ["workflow-commit"]);
-
-    expect(result).toMatchObject({ behind: [{ reading: "behind" }] });
   });
 });

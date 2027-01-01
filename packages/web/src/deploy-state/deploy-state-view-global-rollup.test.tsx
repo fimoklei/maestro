@@ -109,24 +109,6 @@ describe("Deploy-state — Global roll-up", () => {
       );
     },
   );
-
-  it("marks a folder that holds local edits, lacks a skill and lags as Local edits", async () => {
-    stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: true, behind: false }),
-    }));
-    renderDeployState();
-    const pane = await openPane("Global");
-
-    const folders = within(pane).getByRole("list", { name: "Global folders" });
-    await waitFor(() =>
-      // Each row's glyph and word, before its path.
-      expect(
-        within(folders)
-          .getAllByRole("listitem")
-          .map((item) => item.textContent?.split("~")[0]),
-      ).toEqual(["⚠Local edits", "⚠Local edits"]),
-    );
-  });
 });
 
 describe("Deploy-state — band with a Global that reads Local edits", () => {

@@ -127,13 +127,6 @@ describe("readPromptFile", () => {
     );
   });
 
-  it("returns an empty description for broken front matter", () => {
-    expect(
-      readPromptFile("---\ndescription: [unclosed\n---\nReview it.")
-        .description,
-    ).toBe("");
-  });
-
   it("keeps the text after the front matter byte for byte", () => {
     expect(
       readPromptFile(

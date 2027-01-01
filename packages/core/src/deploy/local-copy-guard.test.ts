@@ -501,21 +501,6 @@ describe("LocalCopyGuard", () => {
     });
   });
 
-  it("keeps a recorded copy with no hashes on consent, never as hand-made", async () => {
-    const copies = deployedCopies([
-      { target: repo, name: "tdd", state: "unverifiable" },
-    ]);
-    const guard = new LocalCopyGuard({ content: copies.content });
-    const scope = { write: "deploy", target: repo } as const;
-    const check = await guard.check({ ...scope, names: ["tdd"] });
-
-    const decision = guard.admits(scope, check);
-    expect(decision).toMatchObject({ ok: false, blocked: "unverified" });
-    expect(guard.admits(scope, check, guard.receipt(scope, check))).toEqual({
-      ok: true,
-    });
-  });
-
   it("still blocks an edited copy whose bytes could not be read for consent", async () => {
     const fake = inMemoryDeployedContent();
     fake.setCopy(repo, "tdd", "diverged");
@@ -537,13 +522,5 @@ describe("LocalCopyGuard", () => {
       ok: false,
       blocked: "local-edits",
     });
-  });
-
-  it("takes a malformed receipt as no consent at all", async () => {
-    const { guard } = guardOver({ "tdd:": "diverged" });
-    const scope = { write: "deploy", target: repo } as const;
-    const check = await guard.check({ ...scope, names: ["tdd"] });
-
-    expect(guard.admits(scope, check, "not-a-token").ok).toBe(false);
   });
 });

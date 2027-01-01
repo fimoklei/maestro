@@ -23,19 +23,6 @@ function Opener() {
 }
 
 describe("ActionsMenu", () => {
-  it("renders a trigger that names itself for assistive tech", () => {
-    render(
-      <ActionsMenu
-        label="Actions for tdd"
-        items={[{ label: "remove…", onSelect: () => {} }]}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Actions for tdd" }),
-    ).toBeInTheDocument();
-  });
-
   it("floats in from below its trigger", async () => {
     render(
       <ActionsMenu

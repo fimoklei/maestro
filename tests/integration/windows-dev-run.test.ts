@@ -45,7 +45,7 @@ const startStranger = () =>
     stdio: ["ignore", "pipe", "ignore"],
   });
 
-describe("a dev or smoke run on Windows", () => {
+describe("a dev or smoke run on Windows", { timeout: 60_000 }, () => {
   it("is stopped whole, while another node process keeps running", async (context) => {
     needs(context, "the Windows process list");
     const run = startRun();

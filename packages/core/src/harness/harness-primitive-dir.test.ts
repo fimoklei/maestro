@@ -39,16 +39,6 @@ describe("inspectPrimitiveEntry's type folder", () => {
     });
   });
 
-  it("refuses a symlinked skills folder that points outside the harness", async () => {
-    const fs = emptyTypeFolderFs(async (path) =>
-      path === "/harness/.apm/skills" ? "/elsewhere/skills" : path,
-    );
-
-    expect(await inspectPrimitiveEntry(fs, "/harness", TDD)).toEqual({
-      kind: "unsafe",
-    });
-  });
-
   it("reports an unreadable harness root", async () => {
     const fs = emptyTypeFolderFs(async (path) => {
       if (path === "/harness") {

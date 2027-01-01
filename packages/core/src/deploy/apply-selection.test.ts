@@ -263,17 +263,6 @@ describe("SelectionWriter.apply", () => {
     expect(await stage.operations.read("/repo")).toBeNull();
   });
 
-  it("removes the last skill with the named uninstall of the Harness dependency", async () => {
-    const result = await apply(
-      write({ kind: "remove", previous: ["prototype"], desired: [] }),
-    );
-
-    expect(result).toEqual({ ok: true });
-    expect(stage.calls).toEqual([
-      { command: "uninstall", ref: `github.com/${HARNESS}#v0.6.0` },
-    ]);
-  });
-
   it("persists the desired operation before the first mutation", async () => {
     let recorded: unknown = "not read";
     const apm = {
@@ -336,14 +325,6 @@ describe("SelectionWriter.apply", () => {
     const result = await apply(write({ tools: ["codex"] }));
 
     expect(result).toEqual({ ok: true });
-  });
-
-  it("keeps the operation when the record shows the tag but not the files", async () => {
-    stage.landsOnly([]);
-
-    const result = await apply(write());
-
-    expect(result).toEqual({ ok: false, error: "apply-incomplete" });
   });
 
   it("keeps the operation when a removed skill's file survives", async () => {

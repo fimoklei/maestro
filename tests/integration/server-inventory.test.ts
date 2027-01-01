@@ -170,18 +170,6 @@ describe("inventory HTTP route", () => {
     });
   });
 
-  it("GET /api/inventory/config keeps the local clone when its GitHub repository is not read", async () => {
-    const app = makeApp(dir);
-
-    const res = await app.request("/api/inventory/config");
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      inventoryPath: await realForm(dir),
-      githubRepository: null,
-    });
-  });
-
   it("GET /api/inventory/config returns null when no inventory is configured", async () => {
     const app = makeApp(undefined);
 

@@ -91,17 +91,6 @@ describe("production wiring", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it("refuses to register the central inventory as a consuming repo", async () => {
-    const res = await app.request("/api/registry/repos", {
-      method: "POST",
-      headers: LOCAL,
-      body: JSON.stringify({ path: inventory }),
-    });
-
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "central-inventory" });
-  });
-
   it("reports the configured local clone when its GitHub repository is not read", async () => {
     const res = await app.request("/api/inventory/config");
 

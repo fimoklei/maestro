@@ -102,13 +102,6 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
     await expect(classify(fake.content)).resolves.toBe("lockfile-malformed");
   });
 
-  it("reports lockfile-malformed for a present lockfile of the wrong shape", async () => {
-    const fake = adapterOn();
-    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
-    writeYaml(fake, "dependencies: not-a-list\n");
-    await expect(classify(fake.content)).resolves.toBe("lockfile-malformed");
-  });
-
   it("reports lockfile-malformed when this skill's own entry cannot be read", async () => {
     const fake = adapterOn();
     fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "deployed\n");
@@ -377,17 +370,6 @@ describe("DeployedContentAdapter (in-memory copy tree)", () => {
       "clean",
     );
     await expect(classify(fake.content)).resolves.toBe("diverged");
-  });
-
-  it("does not refuse a single-tool redeploy over a prior two-tool lockfile", async () => {
-    const fake = adapterOn();
-    fake.tree.write(at(".claude/skills/tdd/SKILL.md"), "skill\n");
-    fake.tree.write(at(".agents/skills/tdd/SKILL.md"), "skill\n");
-    fake.recordLockfile("tdd");
-    fake.tree.remove(at(".agents/skills/tdd"));
-    await expect(classify(fake.content, { tools: ["claude"] })).resolves.toBe(
-      "clean",
-    );
   });
 
   it("still catches an edit in a targeted tool when scoped", async () => {

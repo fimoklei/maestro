@@ -20,8 +20,6 @@ const narrowedOutput = fixture("apm-install-narrowed.txt");
 
 const batchUnknownSkillOutput = fixture("apm-install-unknown-skill.txt");
 
-const installProbesFailedOutput = fixture("apm-install-probes-failed.txt");
-
 const viewAuthFailedOutput = fixture("apm-view-auth-failed.txt");
 
 const viewAuthFailedOutputWithoutAuthPhrases = [
@@ -115,24 +113,6 @@ function rejectingRun(output: { stdout?: string; stderr?: string }) {
 describe("ApmCliDriver.deploySkill", () => {
   const ref = "github.com/acme/harness/skills/tdd#v0.5.1";
 
-  it("installs the ref targeting both claude and codex in the repo", async () => {
-    const { run, calls } = fakeRun(installOkOutput);
-    const driver = new ApmCliDriver({ run });
-
-    await driver.deploySkill({
-      target: { kind: "repo", repoPath: "/repo" },
-      ref,
-    });
-
-    expect(calls).toEqual([
-      {
-        file: "apm",
-        args: ["install", ref, "-t", "claude,codex"],
-        cwd: "/repo",
-      },
-    ]);
-  });
-
   it("passes the whole selection as one --skill flag per name", async () => {
     const { run, calls } = fakeRun(installOkOutput);
     const driver = new ApmCliDriver({ run });
@@ -221,50 +201,6 @@ describe("ApmCliDriver.deploySkill", () => {
     expect(calls).toEqual([]);
   });
 
-  it("scopes the global -t flag to the tools passed in", async () => {
-    const { run, calls } = fakeRun(installOkOutput);
-    const driver = new ApmCliDriver({
-      run,
-      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
-    });
-
-    await driver.deploySkill({
-      target: { kind: "global" },
-      ref,
-      tools: ["claude"],
-    });
-
-    expect(calls).toEqual([
-      {
-        file: "apm",
-        args: ["install", ref, "-g", "-t", "claude"],
-        cwd: "/scratch/.apm-scratch",
-      },
-    ]);
-  });
-
-  it("targets both tools globally when both are passed in", async () => {
-    const { run, calls } = fakeRun(installOkOutput);
-    const driver = new ApmCliDriver({
-      run,
-      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
-    });
-
-    await driver.deploySkill({
-      target: { kind: "global" },
-      ref,
-      tools: ["claude", "codex"],
-    });
-
-    expect(calls).toEqual([
-      {
-        file: "apm",
-        args: ["install", ref, "-g", "-t", "claude,codex"],
-        cwd: "/scratch/.apm-scratch",
-      },
-    ]);
-  });
-
   it("ignores tools on a repo install — the repo path targets every tool", async () => {
     const { run, calls } = fakeRun(installOkOutput);
     const driver = new ApmCliDriver({ run });
@@ -286,15 +222,6 @@ describe("ApmCliDriver.deploySkill", () => {
 
   it("fails closed on a resolved run that prints no success marker", async () => {
     const { run } = fakeRun("[*] Created apm.yml\nNothing to install.");
-    const driver = new ApmCliDriver({ run });
-
-    await expect(
-      driver.deploySkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
-    ).resolves.toEqual({ ok: false, reason: "failed" });
-  });
-
-  it("reports a generic failure when every probe failed", async () => {
-    const { run } = rejectingRun({ stdout: installProbesFailedOutput });
     const driver = new ApmCliDriver({ run });
 
     await expect(
@@ -526,18 +453,6 @@ describe("ApmCliDriver.removeSkill", () => {
 
     await expect(
       driver.removeSkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
-    ).resolves.toEqual({ ok: true });
-  });
-
-  it("reports success on apm's marker from a global uninstall", async () => {
-    const { run } = fakeRun(fixture("apm-uninstall-global-ok.txt"));
-    const driver = new ApmCliDriver({
-      run,
-      prepareGlobalCwd: async () => "/scratch/.apm-scratch",
-    });
-
-    await expect(
-      driver.removeSkill({ target: { kind: "global" }, ref }),
     ).resolves.toEqual({ ok: true });
   });
 

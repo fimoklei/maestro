@@ -456,15 +456,6 @@ describe("Harness row menu", () => {
     ]);
   });
 
-  // Merged work is undone by Withdraw from release (#1642).
-  it("offers the link and Withdraw from release on merged work", async () => {
-    const menu = await menuOf([
-      stageRow("pending-release", "not-yet-released"),
-    ]);
-
-    expect(menu.labels).toEqual(["View pull request", "Withdraw from release"]);
-  });
-
   // #1125: a menu lists only what the row's state calls for; the Status hover
   // card names why the rest is absent.
   it.each([

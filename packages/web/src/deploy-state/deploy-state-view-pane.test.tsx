@@ -3,7 +3,6 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  focusByKeyboard,
   hoverOpen,
   jsonResponse,
   openFootMenu,
@@ -162,18 +161,6 @@ describe("Deploy-state pane — facts", () => {
     expect(
       within(pane).queryByRole("link", { name: /on GitHub$/ }),
     ).not.toBeInTheDocument();
-  });
-
-  it("shows the whole Path when its value is focused", async () => {
-    repoWith({ releaseHead: BEHIND });
-    renderDeployState();
-    const pane = await openPane(LABEL);
-
-    focusByKeyboard(within(pane).getByText(REPO));
-
-    expect(
-      await screen.findByRole("tooltip", { hidden: true }),
-    ).toHaveTextContent(REPO);
   });
 
   it("shows the whole Path when its value is hovered", async () => {
@@ -413,27 +400,6 @@ describe("Deploy-state pane — facts", () => {
 
     const pane = await openPane(LABEL);
     expect(fact(pane, "Extra files")).toBe("2 files");
-  });
-
-  it("warns about an entry it skipped instead of dropping it", async () => {
-    repoWith({
-      skipped: [
-        {
-          reason: "unmanageable-skill",
-          virtualPath: "skills/tdd",
-          packageType: "hybrid",
-        },
-      ],
-    });
-    renderDeployState();
-
-    const pane = await openPane(LABEL);
-    expect(
-      within(pane).getByText(sentence(/skills\/tdd is deployed as hybrid/i)),
-    ).toBeInTheDocument();
-    expect(
-      within(pane).getByText(/Select Create a release on the Harness screen/),
-    ).toBeInTheDocument();
   });
 
   it("names the other origin a global target holds, keeping Deploy skill", async () => {

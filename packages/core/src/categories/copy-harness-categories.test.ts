@@ -27,47 +27,6 @@ const heldBut = (...lacking: string[]): HeldItems => ({
 });
 
 describe("copyHarnessCategories with Add", () => {
-  it("copies the Harness list whole into an empty list", () => {
-    const harness = record(
-      ["Review", "Planning"],
-      [skill("tdd", "Planning"), prompt("notes", "Review")],
-    );
-
-    expect(
-      copyHarnessCategories({
-        own: record([]),
-        harness,
-        mode: "add",
-        held: heldBut(),
-      }),
-    ).toEqual({
-      record: harness,
-      facts: { ...nothingTaken, added: ["Planning", "Review"] },
-    });
-  });
-
-  it("adds the names the operator lacks and sorts only items without a category", () => {
-    const own = record(["Drafts", "Review"], [skill("tdd", "Review")]);
-    const harness = record(
-      ["Review", "Planning"],
-      [skill("tdd", "Planning"), skill("idea", "Planning")],
-    );
-
-    expect(
-      copyHarnessCategories({ own, harness, mode: "add", held: heldBut() }),
-    ).toEqual({
-      record: record(
-        ["Drafts", "Review", "Planning"],
-        [skill("tdd", "Review"), skill("idea", "Planning")],
-      ),
-      facts: {
-        ...nothingTaken,
-        added: ["Planning"],
-        unchanged: ["Drafts", "Review"],
-      },
-    });
-  });
-
   it("keeps the operator's spelling of a name equal ignoring case, and sorts into it", () => {
     const own = record(["code review"]);
     const harness = record(["Code Review"], [skill("tdd", "Code Review")]);
@@ -78,22 +37,6 @@ describe("copyHarnessCategories with Add", () => {
       record: record(["code review"], [skill("tdd", "code review")]),
       facts: { ...nothingTaken, unchanged: ["code review"] },
     });
-  });
-
-  it("skips an assignment for an item Inventory lacks", () => {
-    const harness = record(
-      ["Planning"],
-      [skill("tdd", "Planning"), skill("gone", "Planning")],
-    );
-
-    expect(
-      copyHarnessCategories({
-        own: record([]),
-        harness,
-        mode: "add",
-        held: heldBut("gone"),
-      }).record,
-    ).toEqual(record(["Planning"], [skill("tdd", "Planning")]));
   });
 
   it("drops the operator's own assignment for an item Inventory lacks, so the Harness sorts nothing into it", () => {

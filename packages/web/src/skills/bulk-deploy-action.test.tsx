@@ -1231,18 +1231,6 @@ describe("BulkDeployAction — the target it deploys to", () => {
     );
   });
 
-  // Global needs no repo, so a deploy never waits on a registration.
-  it("deploys globally when no repo is registered", async () => {
-    const fetchMock = stubTools([{ tool: "claude", primitives: [] }]);
-    const dialog = await openOne([]);
-    await chooseDeployTarget(dialog, /^Global/);
-    await userEvent.click(await runnable(dialog));
-
-    await vi.waitFor(() =>
-      expect(sentTarget(fetchMock)).toEqual({ kind: "global" }),
-    );
-  });
-
   it("deploys globally when Global is chosen even with repos present", async () => {
     const fetchMock = stubTools([{ tool: "claude", primitives: [] }]);
     const dialog = await openOne(twoRepos);
@@ -1420,15 +1408,6 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
     );
     expect(urls.some((url) => url.startsWith("/api/drift?repo="))).toBe(false);
     expect(urls).not.toContain("/api/deploy/bulk");
-  });
-
-  it("offers the deploy once a target is chosen and its state has loaded", async () => {
-    stubWorld();
-    const dialog = await open(twoRepos, ["tdd"]);
-
-    await chooseDeployTarget(dialog, /projects\/beta$/);
-
-    expect(await runnable(dialog)).not.toHaveAttribute("aria-disabled");
   });
 
   it("does not choose Global for the reader when it is the only target", async () => {

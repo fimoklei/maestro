@@ -13,6 +13,11 @@ const sortedSeconds = Object.values(secondsByFile).sort((a, b) => a - b);
 const fallbackSeconds =
   sortedSeconds[Math.floor(sortedSeconds.length / 2)] ?? 1;
 
+const secondsOf = (name) => secondsByFile[name] ?? fallbackSeconds;
+
+const isGitLane = (files) =>
+  files.every(({ project }) => project.name === GIT_LANE);
+
 const byName = (a, b) => (a.name < b.name ? -1 : 1);
 
 function splitByTime(files, count) {
@@ -31,7 +36,7 @@ function splitByTime(files, count) {
     const lightest = shards.reduce((least, shard) =>
       shard.total < least.total ? shard : least,
     );
-    lightest.total += secondsByFile[name] ?? fallbackSeconds;
+    lightest.total += secondsOf(name);
     lightest.files.push(file);
   }
   return shards.map((shard) => shard.files);
@@ -39,9 +44,17 @@ function splitByTime(files, count) {
 
 export class TimedShardSequencer extends BaseSequencer {
   async shard(files) {
-    if (!files.every(({ project }) => project.name === GIT_LANE))
-      return super.shard(files);
+    if (!isGitLane(files)) return super.shard(files);
     const { index, count } = this.ctx.config.shard;
     return splitByTime(files, count)[index - 1] ?? [];
+  }
+
+  async sort(files) {
+    const sorted = await super.sort(files);
+    if (!isGitLane(files)) return sorted;
+    return sorted.toSorted(
+      (a, b) =>
+        secondsOf(basename(b.moduleId)) - secondsOf(basename(a.moduleId)),
+    );
   }
 }

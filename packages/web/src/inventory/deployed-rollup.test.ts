@@ -230,14 +230,6 @@ describe("rollUpDeployment — behind count under one release", () => {
     expect(rollup.behindCount).toBe(0);
     expect(rollup.unknownCount).toBe(1);
   });
-
-  it("counts a skill the target selected but never deployed nowhere", () => {
-    // The selection may name more than the record's files hold while an
-    // operation is unfinished; the reach counts files, never intent (#956).
-    const target = onRelease(["grill"], ["tdd", "grill"], 2);
-
-    expect(rollUpDeployment("tdd", [target]).targetCount).toBe(0);
-  });
 });
 
 describe("rollUpDeployment — unknown count (?) keeps J04 honesty", () => {

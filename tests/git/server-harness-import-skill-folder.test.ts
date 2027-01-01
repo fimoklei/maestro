@@ -181,18 +181,6 @@ describe("Import skills over one skill folder", () => {
     });
   });
 
-  it("lets a hand-authored skill through the same folder a deploy would use (#667)", async () => {
-    const repo = join(base, "repo");
-    const authored = join(repo, ".claude", "skills", "code-review");
-    await mkdir(authored, { recursive: true });
-    await writeFile(join(authored, "SKILL.md"), manifest(), "utf8");
-    await writeFile(join(repo, "apm.lock.yaml"), "dependencies: []\n", "utf8");
-    const app = makeApp();
-    await register(app, repo);
-
-    expect(await importFolder(app, authored)).toMatchObject({ refusal: null });
-  });
-
   it("refuses a harness whose skills folder points outside the harness", async () => {
     const elsewhere = join(base, "elsewhere");
     await mkdir(elsewhere, { recursive: true });

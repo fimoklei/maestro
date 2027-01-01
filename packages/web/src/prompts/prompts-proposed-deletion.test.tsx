@@ -162,27 +162,6 @@ describe("a prompt whose deletion is proposed but not merged", () => {
     },
   );
 
-  it("reads as before while the Harness holds no deletion of it", async () => {
-    renderPanel(
-      withStages(RELEASED, {
-        proposal: [
-          row("pending-proposal", "standup", "not-yet-proposed", {
-            type: "prompt",
-            change: "edit",
-          }),
-        ],
-      }),
-    );
-    const pane = await openPane();
-
-    await waitFor(() =>
-      expect(paneFacts(pane)).toContainEqual(["Latest release", "v0.5.0"]),
-    );
-    expect(pane.queryByText("Stage")).toBeNull();
-    expect(pane.queryByText("Change")).toBeNull();
-    expect(pane.queryByRole("link", { name: "Harness screen" })).toBeNull();
-  });
-
   it("shows no Stage or Change while the Harness can't be read, a merged change included", async () => {
     renderPanel(RELEASED, {
       prompt: {

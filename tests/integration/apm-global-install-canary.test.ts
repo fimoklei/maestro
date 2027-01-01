@@ -190,9 +190,3 @@ describe.runIf(enabled)(
     });
   },
 );
-
-describe.runIf(!enabled)("real apm global install canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1", () => {
-    expect(enabled).toBe(false);
-  });
-});

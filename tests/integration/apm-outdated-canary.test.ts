@@ -69,9 +69,3 @@ describe.runIf(enabled)("real apm outdated canary", () => {
     expect(result).toEqual({ ok: true, behind: [] });
   });
 });
-
-describe.runIf(!enabled)("real apm outdated canary (skipped)", () => {
-  it("is disabled without MAESTRO_REAL_APM=1", () => {
-    expect(enabled).toBe(false);
-  });
-});

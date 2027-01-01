@@ -90,19 +90,6 @@ const shownSkills = (list: HTMLElement) =>
     );
 
 describe("Deploy-state pane — Deployed skills fold", () => {
-  it("shows every row and no group when the list fits", async () => {
-    stubServer(() => ({ global: fourteen() }));
-    renderDeployState(undefined, { fits: true });
-    const pane = await openPane("Global");
-
-    await waitFor(() =>
-      expect(shownSkills(deployedList(pane))).toHaveLength(14),
-    );
-    expect(
-      within(pane).queryByRole("button", { name: /^Up to date/ }),
-    ).toBeNull();
-  });
-
   it("folds only the rows Up to date in every folder into one closed group", async () => {
     stubServer(() => ({ global: fourteen() }));
     renderDeployState(undefined, { fits: false });

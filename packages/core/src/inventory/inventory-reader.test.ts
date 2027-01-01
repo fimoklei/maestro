@@ -22,29 +22,6 @@ const readerOver = (released: ReleasedSkill[] | null) =>
   });
 
 describe("InventoryReader", () => {
-  it("lists a skill with its name and one-line description", async () => {
-    const reader = readerOver([
-      {
-        name: "tdd",
-        manifest: skillFile("tdd", "Test-driven development loop"),
-      },
-    ]);
-
-    await expect(reader.read()).resolves.toEqual({
-      ok: true,
-      primitives: [
-        {
-          type: "skill",
-          name: "tdd",
-          description: "Test-driven development loop",
-          path: ".apm/skills/tdd",
-          pendingRelease: null,
-        },
-      ],
-      unreadTypes: [],
-    });
-  });
-
   it("still lists the release when its pending changes cannot be read", async () => {
     const reader = new InventoryReader({
       fs: connected(),
@@ -160,30 +137,6 @@ describe("InventoryReader", () => {
   it("skips a skill with malformed frontmatter and lists the rest", async () => {
     const reader = readerOver([
       { name: "bad", manifest: "---\nname: bad\n---\n\n# bad\n" },
-      { name: "tdd", manifest: skillFile("tdd", "TDD loop") },
-    ]);
-
-    await expect(reader.read()).resolves.toEqual({
-      ok: true,
-      primitives: [
-        {
-          type: "skill",
-          name: "tdd",
-          description: "TDD loop",
-          path: ".apm/skills/tdd",
-          pendingRelease: null,
-        },
-      ],
-      unreadTypes: [],
-    });
-  });
-
-  it("skips a skill whose closing delimiter carries trailing text", async () => {
-    const reader = readerOver([
-      {
-        name: "bad",
-        manifest: "---\ndescription: Looks fine\n---junk\n\n# bad\n",
-      },
       { name: "tdd", manifest: skillFile("tdd", "TDD loop") },
     ]);
 

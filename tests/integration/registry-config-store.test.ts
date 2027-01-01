@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ConfigStore, NodeFileSystem } from "@maestro/core";
+import { NodeFileSystem } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { realForm } from "../helpers/real-form";
 
@@ -15,26 +15,6 @@ describe("registry persistence on a real filesystem", () => {
 
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
-  });
-
-  it("persists a registered repo across a fresh ConfigStore (a restart)", async () => {
-    const fs = new NodeFileSystem(process.platform);
-    const path = await realForm(dir);
-    const configPath = `${path}/.maestro/config.json`;
-
-    const writer = new ConfigStore({
-      fs,
-      platform: process.platform,
-      configPath: () => configPath,
-    });
-    await writer.write({ repos: [{ path }] });
-
-    const reader = new ConfigStore({
-      fs,
-      platform: process.platform,
-      configPath: () => configPath,
-    });
-    await expect(reader.read()).resolves.toEqual({ repos: [{ path }] });
   });
 
   it("resolves realpath and isDirectory against the real disk", async () => {

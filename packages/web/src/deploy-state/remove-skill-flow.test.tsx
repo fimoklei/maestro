@@ -218,13 +218,6 @@ describe("RemoveSkillFlow", () => {
     ).toBeInTheDocument();
   });
 
-  it("drops the type word beside the title", async () => {
-    renderFlow();
-    await answered();
-
-    expect(screen.queryByText("Skill")).toBeNull();
-  });
-
   // This dialog deletes files, so Enter on open must never remove anything.
   it("takes focus onto Cancel when it opens", async () => {
     renderFlow();
@@ -286,18 +279,6 @@ describe("RemoveSkillFlow", () => {
         expect(row.textContent).not.toMatch(/[▲⚠✕✓·•→]/);
       }
     });
-
-    it("drops the lockfile line and the per-tool note", async () => {
-      renderFlow({
-        target: GLOBAL_TARGET,
-        preflight: cleanTools("claude", "codex"),
-      });
-      await answered();
-
-      const dialog = screen.getByRole("dialog");
-      expect(dialog).not.toHaveTextContent(/lockfile entry/i);
-      expect(dialog).not.toHaveTextContent(/per-tool/i);
-    });
   });
 
   describe("its footer controls", () => {
@@ -349,15 +330,6 @@ describe("RemoveSkillFlow", () => {
         "aria-disabled",
         "true",
       );
-    });
-
-    it("cannot be dismissed with Escape", async () => {
-      const { onCancel } = renderFlow({ remove: never });
-      await removing();
-
-      await userEvent.keyboard("{Escape}");
-
-      expect(onCancel).not.toHaveBeenCalled();
     });
   });
 

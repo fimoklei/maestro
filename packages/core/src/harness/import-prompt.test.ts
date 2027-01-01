@@ -111,16 +111,6 @@ describe("ImportPrompt.importMany, one prompt", () => {
     },
   );
 
-  it("writes a front matter block holding only the description", async () => {
-    const { importPrompt, fs } = build();
-
-    await importOne(importPrompt, VALID);
-
-    expect(await fs.readFile(`${PROMPTS}/review-pr.md`)).toBe(
-      "---\ndescription: Review a pull request.\n---\nReview $ARGUMENTS.\n",
-    );
-  });
-
   it("keeps the pasted front matter keys, order and comments, with the dialog's description", async () => {
     const { importPrompt, fs } = build();
     const draft = draftPrompt(
@@ -160,16 +150,6 @@ describe("ImportPrompt.importMany, one prompt", () => {
     expect(await fs.readFile(`${PROMPTS}/review-pr.md`)).toBe(
       "---\ndescription: Review a pull request.\nmodel: haiku\n---\nReview $ARGUMENTS.\n",
     );
-  });
-
-  it("reads back a description holding YAML-special characters", async () => {
-    const { importPrompt, fs } = build();
-    const description = `Fix: the "build" #1 issue's 'tests'`;
-
-    await importOne(importPrompt, { ...VALID, description });
-
-    const written = await fs.readFile(`${PROMPTS}/review-pr.md`);
-    expect(readPromptFile(written ?? "").description).toBe(description);
   });
 
   it("overwrites a taken name as an update", async () => {

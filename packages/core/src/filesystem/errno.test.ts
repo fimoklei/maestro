@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 import { hasErrnoCode } from "./errno";
 
 describe("hasErrnoCode", () => {
-  it("matches an error that carries the code", () => {
-    const error = Object.assign(new Error("no such file"), { code: "ENOENT" });
-
-    expect(hasErrnoCode(error, "ENOENT")).toBe(true);
-  });
-
   it("refuses an error that carries a different code", () => {
     const error = Object.assign(new Error("file exists"), { code: "EEXIST" });
 

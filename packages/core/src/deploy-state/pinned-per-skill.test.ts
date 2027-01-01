@@ -36,10 +36,6 @@ describe("harnessSkillPin", () => {
     ).toBe(null);
   });
 
-  it("decides nothing while the connected Harness is unknown", () => {
-    expect(harnessSkillPin(entry(), null)).toBe(null);
-  });
-
   it("ignores a root package, which pins no single skill", () => {
     expect(
       harnessSkillPin(

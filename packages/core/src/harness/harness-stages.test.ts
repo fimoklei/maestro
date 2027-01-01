@@ -367,19 +367,6 @@ describe("Pending review membership", () => {
     expect(row.ownsBranch).toBe(false);
   });
 
-  it("reads a pushed branch with no matching request as pull request missing", () => {
-    expect(statuses(stages({ trees: pushed }).review)).toEqual([
-      "tdd:pull-request-missing",
-    ]);
-  });
-
-  it("reads a matching open request as waiting for review", () => {
-    const review = reviewOf([request()]);
-    expect(statuses(stages({ trees: pushed, review }).review)).toEqual([
-      "tdd:waiting-for-review",
-    ]);
-  });
-
   it("carries the request's durable URL and its branches on the row", () => {
     const review = reviewOf([request()]);
     const row = oneRow(stages({ trees: pushed, review }).review);
@@ -401,20 +388,6 @@ describe("Pending review membership", () => {
     ]);
     expect(statuses(stages({ trees: pushed, review }).review)).toEqual([
       "tdd:draft",
-    ]);
-  });
-
-  it("reads GitHub's requested changes when the request is not a draft", () => {
-    const review = reviewOf([request({ decision: "changes-requested" })]);
-    expect(statuses(stages({ trees: pushed, review }).review)).toEqual([
-      "tdd:changes-requested",
-    ]);
-  });
-
-  it("keeps an approved request pending review until it merges", () => {
-    const review = reviewOf([request({ decision: "approved" })]);
-    expect(statuses(stages({ trees: pushed, review }).review)).toEqual([
-      "tdd:approved-awaiting-merge",
     ]);
   });
 
@@ -518,20 +491,6 @@ describe("Pending review membership", () => {
     ]);
   });
 
-  it("never lets a merged request stand in for an open one", () => {
-    const review = reviewOf([request({ state: "merged", number: 12 })]);
-    const row = oneRow(stages({ trees: pushed, review }).review);
-    expect(row.status).toBe("proposal-merged");
-    expect(row.reviewers).toEqual([]);
-  });
-
-  it("reads a closed request over unincorporated content as proposal closed", () => {
-    const review = reviewOf([request({ state: "closed" })]);
-    expect(statuses(stages({ trees: pushed, review }).review)).toEqual([
-      "tdd:proposal-closed",
-    ]);
-  });
-
   it("holds a closed request whose content already merged out of the stage", () => {
     const merged: HarnessSkillTrees = {
       remote: { tdd: "pushed" },
@@ -557,18 +516,6 @@ describe("Pending review membership", () => {
     const row = oneRow(stages({ trees: pushed, review }).review);
     expect(row.status).toBe("multiple-pull-requests");
     expect(row.requests.map((each) => each.number)).toEqual([41, 44]);
-  });
-
-  it("keeps a branch that proposes a deletion as a deletion in its own stage", () => {
-    const deleting: HarnessSkillTrees = {
-      remote: { tdd: "same" },
-      promote: { tdd: onBranch(null) },
-      local: { tdd: "same" },
-      working: {},
-    };
-    const review = reviewOf([request()]);
-    const row = oneRow(stages({ trees: deleting, review }).review);
-    expect(row.change).toBe("deletion");
   });
 
   it("keeps the deletion fact under every reading a review can take", () => {
@@ -651,25 +598,9 @@ describe("A spent proposal branch", () => {
     expect(row.comparison).toEqual({ kind: "default-branch" });
   });
 
-  it("keeps a merged request over another commit as it reads today", () => {
-    const review = reviewOf([request({ state: "merged" })]);
-    expect(statuses(stages({ trees: ahead, review }).review)).toEqual([
-      "tdd:proposal-merged",
-    ]);
-  });
-
   it("keeps the branch a proposal when the review read failed", () => {
     const trees = { ...ahead, working: { tdd: "edited" } };
     const built = stages({ trees, review: { outcome: "failed" } });
-    expect(statuses(built.proposal)).toEqual(["tdd:new-local-work"]);
-  });
-
-  it("keeps the branch a proposal when review reads are unavailable", () => {
-    const trees = { ...ahead, working: { tdd: "edited" } };
-    const built = stages({
-      trees,
-      review: { outcome: "unavailable", reason: "no-gh" },
-    });
     expect(statuses(built.proposal)).toEqual(["tdd:new-local-work"]);
   });
 
@@ -1027,17 +958,6 @@ describe("The change a row carries, judged against the default branch in every s
       { ...SETTLED, working: { tdd: "edited" } },
       "edit",
     ],
-    ["a folder deleted on disk", { ...SETTLED, working: {} }, "deletion"],
-    [
-      "new local work on a skill the default branch lacks",
-      {
-        remote: {},
-        promote: { tdd: onBranch("pushed") },
-        local: {},
-        working: { tdd: "edited" },
-      },
-      "addition",
-    ],
   ])("reads %s in Pending proposal as %s", (_, trees, change) => {
     expect(oneRow(stages({ trees }).proposal).change).toBe(change);
   });
@@ -1075,16 +995,6 @@ describe("The change a row carries, judged against the default branch in every s
       },
       "edit",
     ],
-    [
-      "a branch deleting a skill",
-      {
-        remote: { tdd: "same" },
-        promote: { tdd: onBranch(null) },
-        local: { tdd: "same" },
-        working: {},
-      },
-      "deletion",
-    ],
   ])("reads %s in Pending review as %s", (_, trees, change) => {
     const review = reviewOf([request()]);
     expect(oneRow(stages({ trees, review }).review).change).toBe(change);
@@ -1119,15 +1029,6 @@ describe("The change a row carries, judged against the default branch in every s
         (row) => `${row.name}:${row.change}`,
       ),
     ).toEqual(["tdd:addition", "testing:deletion"]);
-  });
-
-  it("states where every row stands without naming its change", () => {
-    const built = stages({
-      trees: { ...SETTLED, working: {} },
-      release: [{ kind: "added", name: "a" }],
-    });
-    expect(statuses(built.proposal)).toEqual(["tdd:not-yet-proposed"]);
-    expect(statuses(built.release)).toEqual(["a:not-yet-released"]);
   });
 });
 

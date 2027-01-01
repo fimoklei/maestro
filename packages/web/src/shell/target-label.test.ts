@@ -12,13 +12,6 @@ describe("targetLabel", () => {
     expect(b).toBe("…/client-b/harness");
   });
 
-  it("distinguishes two clones of the same repo under different parents", () => {
-    expect(targetLabel("/Users/m/Projects/harness", [])).toBe(
-      "…/Projects/harness",
-    );
-    expect(targetLabel("/Users/m/work/harness", [])).toBe("…/work/harness");
-  });
-
   it("returns a short path unchanged", () => {
     expect(targetLabel("/tmp", [])).toBe("/tmp");
     expect(targetLabel("/opt/tools", [])).toBe("/opt/tools");

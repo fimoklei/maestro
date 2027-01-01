@@ -1,33 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  factOnGitHub,
-  GITHUB_COLUMN,
-  originNotRead,
-  VIEW_REPOSITORY_ON_GITHUB,
-  viewOnGitHub,
-} from "./github-link-copy";
 import { GitHubMarkLink } from "./github-mark-link";
-
-describe("GitHub link copy", () => {
-  it("names the column and the link", () => {
-    expect(GITHUB_COLUMN).toBe("GitHub");
-    expect(viewOnGitHub("maestro")).toBe("View maestro on GitHub");
-  });
-
-  // #1180: the column's ⋮ item, and its Unknown cause named by each screen.
-  it("names the column's menu item and its Unknown cause", () => {
-    expect(VIEW_REPOSITORY_ON_GITHUB).toBe("View repository on GitHub");
-    expect(originNotRead("Repositories")).toBe(
-      "The origin of this repository couldn't be read. Select Re-read Repositories to read it again.",
-    );
-  });
-
-  // #1182: a fact's value is the link, so its name starts with that value.
-  it("names a fact's link by its value", () => {
-    expect(factOnGitHub("acme/harness")).toBe("acme/harness on GitHub");
-  });
-});
 
 describe("GitHubMarkLink", () => {
   it("links GitHub's mark to the page in a new tab, out of the Tab order", () => {

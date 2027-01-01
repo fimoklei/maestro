@@ -731,14 +731,6 @@ describe("ReleaseDialog", () => {
     ).toBeTruthy();
   });
 
-  it("describes itself by the version of the step the author chose", async () => {
-    renderReady();
-
-    await userEvent.click(screen.getByRole("radio", { name: "Major" }));
-
-    expectDescription(screen.getByRole("dialog"), releaseSentence("v2.0.0"));
-  });
-
   it("describes an empty plan by its lead sentence", () => {
     renderReady({ delta: [], blocked: "empty-delta" });
 

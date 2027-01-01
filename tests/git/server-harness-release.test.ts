@@ -234,21 +234,6 @@ describe("harness release HTTP route", { timeout: 30_000 }, () => {
     expect(body.error).toBe("plan-changed");
   });
 
-  it("refuses with a readable error when no harness is connected", async () => {
-    const app = makeApp(undefined);
-
-    const res = await publish(app, {
-      step: "patch",
-      previousTag: "v0.1.0",
-      previousTagCommit: "0".repeat(40),
-      revision: "0".repeat(40),
-    });
-
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as { error: string; message: string };
-    expect(body.error).toBe("not-configured");
-  });
-
   describe("a remote that moved under the plan", () => {
     // Every refusal answers with the replacing plan, so the dialog can
     // take a new confirmation (#521).

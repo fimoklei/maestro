@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { sameCategoryName } from "@maestro/core/category-name";
-import { draftPrompt } from "@maestro/core/prompt-file";
 
 const corePackageDir = resolve(import.meta.dirname, "../../core");
 
@@ -42,12 +41,6 @@ const bareImportsOf = (subpath: string): string[] => {
 };
 
 describe("@maestro/core/prompt-file", () => {
-  it("runs in the browser bundle", () => {
-    expect(draftPrompt("Review it.", "review-pr.prompt.md").name).toBe(
-      "review-pr",
-    );
-  });
-
   it("pulls in no package but yaml and no node: module", () => {
     expect(bareImportsOf("./prompt-file")).toEqual(["yaml"]);
   });

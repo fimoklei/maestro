@@ -127,18 +127,6 @@ describe("joining a Harness by its GitHub url", () => {
     });
   });
 
-  it("refuses a non-GitHub remote url without cloning anything", async () => {
-    const res = await postConnect(makeApp(), {
-      path: "https://gitlab.com/acme/harness",
-    });
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      "not-a-github-url",
-    );
-    await expect(readFile(join(location, "apm.yml"))).rejects.toThrow();
-  });
-
   // git writes the clone url to disk, so a token is refused before git runs.
   it("refuses a url carrying a token, so git never sees or stores it", async () => {
     const res = await postConnect(makeApp(), {

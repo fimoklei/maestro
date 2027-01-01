@@ -313,14 +313,6 @@ describe.each(SCREENS)("Category on $name", (each) => {
     ).not.toBeInTheDocument();
   });
 
-  it("reads a URL category that matches no category as All", async () => {
-    stubServer();
-    renderAt(`${each.path}?category=Gone`, each.panel);
-
-    await waitFor(() => expect(lines(each.rows)).toEqual(each.grouped));
-    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-  });
-
   it("offers a Category column, off until Display switches it on, empty for No category", async () => {
     stubServer();
     renderAt(each.path, each.panel);

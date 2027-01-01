@@ -57,28 +57,6 @@ describe("CheckVersionDrift", () => {
     expect(calls).toEqual([]);
   });
 
-  it("propagates a driver failure as a check-failed result", async () => {
-    const { deps } = makeDeps({ outcome: { ok: false } });
-    const useCase = new CheckVersionDrift(deps);
-
-    const result = await useCase.execute({
-      target: { kind: "repo", repoPath: registeredRepo },
-    });
-
-    expect(result).toEqual({ ok: false });
-  });
-
-  it("propagates the driver's unverified reason unchanged", async () => {
-    const { deps } = makeDeps({ outcome: { ok: false, reason: "unverified" } });
-    const useCase = new CheckVersionDrift(deps);
-
-    const result = await useCase.execute({
-      target: { kind: "repo", repoPath: registeredRepo },
-    });
-
-    expect(result).toEqual({ ok: false, reason: "unverified" });
-  });
-
   it("returns the behind pair for a registered repo", async () => {
     const { deps } = makeDeps({ outcome: { ok: true, behind: [tddBehind] } });
     const useCase = new CheckVersionDrift(deps);

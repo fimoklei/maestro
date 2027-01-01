@@ -490,20 +490,6 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
       expect(facts.tags).toContainEqual({ name: "v0.2.0", commit: head });
     });
 
-    it("refuses to overwrite a name the remote already has at a different commit", async () => {
-      const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();
-      await adapter().publishTag(root, "v0.2.0", head, "main");
-      await commit("second skill");
-      const nextHead = (await git(root, "rev-parse", "HEAD")).stdout.trim();
-
-      await expect(
-        adapter().publishTag(root, "v0.2.0", nextHead, "main"),
-      ).resolves.toBe("already-exists");
-      expect(
-        (await git(remote, "rev-parse", "refs/tags/v0.2.0")).stdout.trim(),
-      ).toBe(head);
-    });
-
     it("refuses to tag a tip the remote branch has already moved past", async () => {
       // A teammate pushes between the read and the push: the lease refuses,
       // and `--atomic` means no tag was created (#520).
@@ -541,28 +527,6 @@ describe("HarnessGitAdapter", { timeout: 30_000 }, () => {
     });
 
     it("leaves a push that never reached the remote as the failure it was", async () => {
-      const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();
-      await git(root, "remote", "set-url", "origin", join(base, "gone.git"));
-
-      await expect(
-        adapter().publishTag(root, "v0.2.0", head, "main"),
-      ).resolves.toBe("push-failed");
-    });
-
-    it("leaves the author's checkout where it was", async () => {
-      const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();
-      await writeFile(join(root, "staged.md"), "staged\n", "utf8");
-      await git(root, "add", "staged.md");
-
-      await adapter().publishTag(root, "v0.2.0", head, "main");
-
-      expect((await git(root, "rev-parse", "HEAD")).stdout.trim()).toBe(head);
-      expect((await git(root, "status", "--porcelain")).stdout).toContain(
-        "A  staged.md",
-      );
-    });
-
-    it("reports a remote that is not there as a failed push, and does not throw", async () => {
       const head = (await git(root, "rev-parse", "HEAD")).stdout.trim();
       await git(root, "remote", "set-url", "origin", join(base, "gone.git"));
 

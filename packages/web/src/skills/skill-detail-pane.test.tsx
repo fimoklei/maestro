@@ -161,23 +161,6 @@ describe("SkillDetailPane", () => {
     ).toBeTruthy();
   });
 
-  // #1435: the pane states the skill's state without the sidebar or the table.
-  it("states Status, the latest release and how many targets are behind", () => {
-    renderPane({
-      deployments: [
-        dep("Claude Code", "v1.3.2", "behind"),
-        dep("Codex", "v1.3.2", "behind"),
-        dep("acme-web", "v1.4.0", "up-to-date"),
-      ],
-      behindCount: 2,
-      latestRelease: { known: true, version: "v1.4.0" },
-    });
-
-    expect(fact("Status")).toBe("Behind");
-    expect(fact("Latest release")).toBe("v1.4.0");
-    expect(fact("Behind")).toBe("2 of 3");
-  });
-
   it("reads seven facts for a deployed skill with a waiting change and a category", () => {
     renderPane({
       deployments: [

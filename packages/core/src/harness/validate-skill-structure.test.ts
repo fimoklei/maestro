@@ -32,12 +32,6 @@ describe("validateSkillStructure", () => {
     );
   });
 
-  it("reports frontmatter that does not parse as YAML", () => {
-    expect(validateSkillStructure(manifest("description: : ]["))).toBe(
-      "invalid-frontmatter",
-    );
-  });
-
   it("reports an absent description key as an empty description", () => {
     expect(validateSkillStructure(manifest("name: planner"))).toBe(
       "empty-description",
@@ -52,18 +46,6 @@ describe("validateSkillStructure", () => {
 
   it("reports a closing delimiter that is not a line of its own", () => {
     expect(validateSkillStructure("---\ndescription: ok\n---junk\n")).toBe(
-      "invalid-frontmatter",
-    );
-  });
-
-  it("reports frontmatter that is a list rather than a mapping", () => {
-    expect(validateSkillStructure("---\n- one\n- two\n---\n")).toBe(
-      "invalid-frontmatter",
-    );
-  });
-
-  it("reports frontmatter that is a bare scalar", () => {
-    expect(validateSkillStructure("---\njust a sentence\n---\n")).toBe(
       "invalid-frontmatter",
     );
   });

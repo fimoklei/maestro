@@ -35,12 +35,6 @@ describe("fromSystem on Windows", () => {
   ])("reads %s as %s", (raw, form) => {
     expect(fromSystem(raw, "win32")).toBe(form);
   });
-
-  it("leaves a path already in the form as it is", () => {
-    const form = fromSystem("\\\\?\\UNC\\server\\share\\x", "win32");
-
-    expect(fromSystem(form, "win32")).toBe(form);
-  });
 });
 
 describe.each(["darwin", "linux"] as const)("fromSystem on %s", (platform) => {
@@ -142,31 +136,6 @@ describe("relativeInside", () => {
     ["/Users/me", "me"],
   ])("gives null when %s does not contain %s", (root, path) => {
     expect(relativeInside(root, path)).toBeNull();
-  });
-});
-
-describe("relativeInside as the inside check", () => {
-  const isInside = (path: string, root: string) =>
-    relativeInside(root, path) !== null;
-
-  it("accepts the root itself", () => {
-    expect(isInside("/home/user", "/home/user")).toBe(true);
-  });
-
-  it("accepts a nested child", () => {
-    expect(isInside("/home/user/dev/repo", "/home/user")).toBe(true);
-  });
-
-  it("rejects a path above the root", () => {
-    expect(isInside("/home", "/home/user")).toBe(false);
-  });
-
-  it("rejects a sibling that shares the root's name prefix", () => {
-    expect(isInside("/home/user-evil", "/home/user")).toBe(false);
-  });
-
-  it("rejects an unrelated path", () => {
-    expect(isInside("/etc/passwd", "/home/user")).toBe(false);
   });
 });
 

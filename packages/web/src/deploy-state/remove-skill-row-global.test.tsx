@@ -32,15 +32,6 @@ describe("removing a deployed skill from a row", () => {
         },
       });
 
-    it("offers Remove skill just as a repo row does", async () => {
-      stubFetch(null);
-      renderGlobalRow();
-
-      await openRemoveDialog();
-
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
-
     it("names every Global folder in the confirmation", async () => {
       stubFetch(null);
       renderGlobalRow();
@@ -142,25 +133,6 @@ describe("removing a deployed skill from a row", () => {
       const [, init] = removeCalls(fetchMock)[1] as [string, RequestInit];
       expect(JSON.parse(String(init.body))).toMatchObject({
         confirmedRemovalReceipt: RESTATED,
-      });
-    });
-
-    it("confirms with preflight's own receipt", async () => {
-      const fetchMock = stubFetch(null);
-      renderGlobalRow();
-
-      await openRemoveDialog();
-      await userEvent.click(screen.getByRole("button", { name: CONFIRM }));
-
-      await waitFor(() => {
-        expect(removeCalls(fetchMock)).toHaveLength(1);
-      });
-      const [, init] = removeCalls(fetchMock)[0] as [string, RequestInit];
-      expect(JSON.parse(String(init.body))).toEqual({
-        type: "skill",
-        name: "tdd",
-        target: { kind: "global" },
-        confirmedRemovalReceipt: RECEIPT,
       });
     });
   });

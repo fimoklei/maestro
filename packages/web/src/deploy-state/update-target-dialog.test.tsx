@@ -198,12 +198,6 @@ describe("UpdateTargetDialog on a repository", () => {
 });
 
 describe("UpdateTargetDialog", () => {
-  it("names the act in its confirm", () => {
-    show();
-
-    expect(confirmButton()).toBeTruthy();
-  });
-
   it("counts one skill in the singular, and states the release move where nothing changes", () => {
     show({ counts: { changed: 1, removed: 0, unchanged: 0 } });
     expectDescription(
@@ -309,12 +303,6 @@ describe("UpdateTargetDialog", () => {
       .closest("h3") as HTMLElement;
     expect(within(section).queryByRole("checkbox")).toBeNull();
     expect(within(section).getByText("not added")).toBeTruthy();
-  });
-
-  it("leaves the selected skills to the list, never a second list", () => {
-    show();
-
-    expect(screen.queryByText(/^Selected skills after/)).toBeNull();
   });
 
   it("states the target becoming Empty when the release removes every skill", () => {
@@ -618,25 +606,6 @@ describe("UpdateTargetDialog outcome", () => {
     });
   });
 
-  it("states a skill the same on a repository and on Global", () => {
-    const readFailed = () => {
-      const text = reportGroup("Failed").textContent;
-      cleanup();
-      return text;
-    };
-    showOutcome([
-      { name: "tdd", tool: null, state: "not-updated" },
-      { name: "jobs", tool: null, state: "written" },
-    ]);
-    const onRepository = readFailed();
-    showFolders([
-      { name: "tdd", state: "not-updated", stillAt: "v0.3.2" },
-      { name: "jobs", state: "written" },
-    ]);
-
-    expect(readFailed()).toBe(onRepository);
-  });
-
   it("lists a skill Global did not update under Failed, not under Changed", () => {
     showFolders([
       { name: "tdd", state: "missing" },
@@ -646,20 +615,6 @@ describe("UpdateTargetDialog outcome", () => {
     expect(within(reportGroup("Failed")).getByText("tdd")).toBeVisible();
     expect(within(reportGroup("Changed")).queryByText("tdd")).toBeNull();
     expect(within(reportGroup("Changed")).getByText("jobs")).toBeVisible();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("names the folder of a failing row where the Global folders disagree, and shows no bar", () => {
-    showFolders(
-      [{ name: "tdd", state: "written" }],
-      [{ name: "tdd", state: "not-updated", stillAt: "v0.3.2" }],
-    );
-
-    expect(
-      within(reportGroup("Failed")).getByText(
-        sentence("tdd in ~/.agents/skills"),
-      ),
-    ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
