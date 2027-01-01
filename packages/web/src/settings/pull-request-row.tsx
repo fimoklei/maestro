@@ -36,9 +36,7 @@ export function PullRequestRow({
       <SettingsRow
         name={PULL_REQUEST_ROW}
         description={view.sentence ?? undefined}
-        heldSentence={
-          view.sentence !== null ? undefined : skeleton ? "skeleton" : "blank"
-        }
+        heldSentence={skeleton ? "skeleton" : "blank"}
         busy={row.state === "reading"}
         detail={
           view.open === null ? undefined : (

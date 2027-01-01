@@ -63,18 +63,17 @@ export function SettingsRow({
         <span id={nameId} className="font-medium font-ui text-gray-12 text-row">
           {name}
         </span>
-        {description === undefined ? null : (
+        {description !== undefined ? (
           <span className="font-ui text-gray-11 text-meta">
             <PhraseText copy={description} />
           </span>
-        )}
-        {heldSentence === undefined ? null : (
+        ) : heldSentence !== undefined ? (
           <span className="flex h-4 items-center">
             {heldSentence === "skeleton" ? (
               <Skeleton className="w-60 max-w-full" />
             ) : null}
           </span>
-        )}
+        ) : null}
         {detail === undefined ? null : (
           <div className="mt-tight flex flex-wrap items-center gap-inline font-ui text-row">
             {detail}
