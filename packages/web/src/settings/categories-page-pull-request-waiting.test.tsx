@@ -155,6 +155,37 @@ describe("the row Propose to Harness while its first read runs", () => {
   });
 });
 
+describe("the row Propose to Harness when the own list changes during its first read", () => {
+  it("drops the running read's answer and states the row for the new list", async () => {
+    const stale = heldRead();
+    const filled = {
+      categories: [{ name: "Planning", skills: 0, prompts: 0 }],
+      assignments: [],
+      added: "Planning",
+    } satisfies CategoryList & { added: string };
+    let reads = 0;
+    const own = () => {
+      reads += 1;
+      return reads === 1 ? EMPTY_LIST() : jsonResponse(filled);
+    };
+    const region = await open([stale.read, { state: "start" }], own);
+    await within(region).findByText(String(emptyRow.sentence));
+
+    await userEvent.click(screen.getByRole("button", { name: "Add category" }));
+    await userEvent.type(
+      within(await screen.findByRole("dialog")).getByRole("textbox"),
+      "Planning{Enter}",
+    );
+    await screen.findByText("Planning");
+    await stale.answer({ state: "empty" });
+
+    expect(
+      await within(region).findByText(String(startRow.sentence)),
+    ).toBeInTheDocument();
+    expect(button(region)).not.toHaveAttribute("aria-disabled");
+  });
+});
+
 describe("the row Propose to Harness while Re-read Categories runs", () => {
   it.each<[string, CategoriesProposalRow | Response, CategoriesProposalRow]>([
     ["an answered row", { state: "over-limits" }, { state: "over-limits" }],
