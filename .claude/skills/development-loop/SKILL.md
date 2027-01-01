@@ -77,7 +77,13 @@ Then it judges the size and writes the outcome with its reason on the issue:
 | **Clear, too much for one ticket** | `/to-tickets` on the issue itself > `/implement-spec` on that issue |
 | **Too many open choices to settle on the issue** | `/grill-with-docs` > `/to-spec` > spec route |
 
-- **One ticket** is what one agent builds and proves in one session.
+- **Estimate the size as soon as the code is located**, before the technical design.
+  Write on the issue how many results can be shown on their own, and how many files
+  and packages they touch. When one agent can't read that code and still build and
+  prove it in one context window, advise a split at the next question to the
+  operator. Judge the size again after the design, and split there.
+- **One ticket** is one result that can be shown on its own, which one agent reads,
+  builds and proves in one context window.
 - **Small** needs all five; a no or a doubt makes it not small:
   1. The cause is proven, or the exact change is known.
   2. No choice is open.
