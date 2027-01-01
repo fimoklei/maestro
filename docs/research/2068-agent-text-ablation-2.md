@@ -76,5 +76,5 @@ A broken run (crash, timeout, refused login) is run again. A failed run is not.
   on `main` now. `main` is not merged into this branch until the eval ends.
 - **Runs go one at a time**, not two: two at once slowed each other down. Each run
   records a checksum of the global files, and the script stops when it changes.
-  The new checksum of scripts, prompts and hidden tests is `08e217f83a64494f`;
+  The new checksum of scripts, prompts and hidden tests is `2b978ef21d56de39`;
   only `run.py` differs.
