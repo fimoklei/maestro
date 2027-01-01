@@ -50,6 +50,9 @@ which actions get a confirmation.
 - Show the Report in the dialog that ran the action, worst group first; the
   summary and the run's next step are its description. The dialog stays open.
   A batch confirmation's Report follows in the same dialog.
+- When the reader often runs the same form again, offer the next round on the
+  Report through `Dialog`'s `again`: a quiet button on the left, with Close as
+  the primary on the right. It empties the form in the same dialog.
 - Block the action when a check before the press fails and the write needs its
   result; state the failure as the dialog's failure. When the check is
   advisory, warn in the body and let the action run.
