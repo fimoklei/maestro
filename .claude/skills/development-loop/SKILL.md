@@ -149,7 +149,11 @@ stop, or at the start for a separate issue. No screen change: no question.
 - Other building goes to an agent with a fresh context, which starts from the
   design on the issue, writes its result there and reports back in a few lines.
   From then on the main session reads issues and results, no code.
-- Review always runs in agents that did not build the work.
+- Review always runs in agents that did not build the work, on the commits. Fix and
+  commit its findings first, then open the pull request and wait for CI with
+  `~/.claude/skills/workflow-ship/wait-for-checks.sh`. Work whose proof needs a CI
+  run opens its draft pull request earlier. This order outranks the one in
+  `/implement-spec`.
 - Steps that talk with the operator (`/grill-with-docs`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
   session. So does writing product copy, as `AGENTS.md` says.
