@@ -305,6 +305,49 @@ describe("checkTableFit", () => {
     ]);
   });
 
+  const skillsWhoseCountsLand = (waitFor: () => void) => {
+    let landed = false;
+    let waits = 0;
+    const fit = checkTableFit({
+      webOrigin,
+      browser: {
+        session: "maestro-test",
+        browse: (command) => {
+          if (command === "wait") {
+            waits += 1;
+            waitFor();
+            landed = true;
+          }
+          return "";
+        },
+        browseWithInput: () =>
+          JSON.stringify({
+            success: true,
+            data: { result: [{ ...fits, statusCounts: landed ? 2 : 0 }] },
+          }),
+      },
+    });
+    return { fit, waits };
+  };
+
+  it("measures Skills only once its status counts show", () => {
+    const { fit } = skillsWhoseCountsLand(() => {});
+
+    expect(fit.failures).toEqual([]);
+    expect(fit.unmeasured).toEqual([]);
+  });
+
+  it("reports status counts that never show, after one wait", () => {
+    const { fit, waits } = skillsWhoseCountsLand(() => {
+      throw new Error("Wait timed out");
+    });
+
+    expect(fit.unmeasured).toContain(
+      "Skills, viewport 1440px: band 2 shows 0 status counts, not the 2 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+    );
+    expect(waits).toBe(1);
+  });
+
   it("throws when the browser measured nothing", () => {
     expect(() =>
       checkTableFit({ webOrigin, browser: browserAnswering([]) }),
