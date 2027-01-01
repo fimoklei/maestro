@@ -53,6 +53,11 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 - Only a legacy per-skill entry carries a subpath. Build it with
   `harnessSkillSubpath`: apm reads a ref's subpath literally, so a
   hand-written `skills/<name>` fails `Subdirectory … not found`.
+- Keep every folder apm deploys into a real directory. apm's answer to a
+  symlinked tool or skill folder flips between versions, so refuse a linked tool
+  folder before every write and never rely on apm's exit code for it
+  (`docs/apm-behavior.md` § Install signals). A skill apm does not manage may
+  still be a leaf symlink.
 - Run global (`-g`) installs from a neutral cwd — apm edits the cwd's
   `.gitignore`.
 
