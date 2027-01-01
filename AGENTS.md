@@ -61,10 +61,6 @@ either in the same change once the operator approves.
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
   `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
   at session start.
-- Building a ticket whose code you have not located yet → before you read code,
-  send one Explore agent to find it. Ask for file paths with line ranges and
-  one line on each, without code. Then read those ranges yourself. Skip this
-  when the ticket already names the files and lines.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.
