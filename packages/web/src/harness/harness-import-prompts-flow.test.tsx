@@ -461,6 +461,9 @@ describe("Harness import prompts flow", () => {
     expect(within(failed).getByRole("listitem")).toHaveTextContent(
       `standup-notes✕${shownWords(promptFileProblem("prompt-taken"))}`,
     );
+    expect(
+      within(dialog).getByRole("button", { name: IMPORT_ANOTHER_PROMPT }),
+    ).toBeVisible();
   });
 
   it("states a refused file the same way in the list and in the Report", async () => {

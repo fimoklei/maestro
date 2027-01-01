@@ -1,5 +1,12 @@
 import * as Radix from "@radix-ui/react-dialog";
-import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
@@ -354,7 +361,10 @@ function LeaveButton({
     variant: lone ? "primary" : "quiet",
     className: lone ? "ml-auto" : undefined,
     [CANCEL_MARK]: "",
-    onClick: onClose,
+    onClick: (press: MouseEvent) => {
+      const startedElsewhere = press.detail > 1;
+      if (!startedElsewhere) onClose();
+    },
   } as const;
   if (busyLabel === null) return <Button {...props}>{label}</Button>;
   return <GatedButton {...props} label={label} unavailable={busyLabel} />;

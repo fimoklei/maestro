@@ -104,7 +104,13 @@ function Landing() {
   );
 }
 
-function RoundsHost({ field }: { field: boolean }) {
+function RoundsHost({
+  field,
+  onClose = vi.fn(),
+}: {
+  field: boolean;
+  onClose?: () => void;
+}) {
   const [reported, setReported] = useState(true);
   return (
     <Dialog
@@ -126,7 +132,7 @@ function RoundsHost({ field }: { field: boolean }) {
       fieldsChanged={false}
       band={null}
       below={null}
-      onClose={vi.fn()}
+      onClose={onClose}
     >
       {reported ? null : field ? (
         <input aria-label="Name" />
@@ -381,6 +387,22 @@ describe("Dialog", () => {
         ? screen.getByRole("textbox", { name: "Name" })
         : screen.getByRole("dialog"),
     ).toHaveFocus();
+  });
+
+  it("stays open when the second press of a double click on going again lands on Cancel", () => {
+    const onClose = vi.fn();
+    render(<RoundsHost field onClose={onClose} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Import another prompt" }),
+      { detail: 1 },
+    );
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.click(cancel, { detail: 2 });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(cancel, { detail: 1 });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   describe("the leave control", () => {
