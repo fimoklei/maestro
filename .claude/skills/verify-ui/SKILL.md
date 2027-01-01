@@ -55,6 +55,7 @@ and zoom the change touches, and each state you could not reach.
 | A newer or older release after seeding | `pnpm smoke:release <tag>` |
 | A dialog change | `pnpm smoke:dialogs`: it seeds, opens and screenshots every dialog's first state in both themes; `--only "update target"` tours only the dialogs whose tour name contains it. A busy state or a Report still takes step 6's click-through. |
 | A state no scenario seeds, or a write's answer the dialog never asks for | A stubbed route (below). Name the state as stubbed in step 8. |
+| A refused action, or a screen still waiting for an answer | `stub-fetch.js` (below). Name the state as stubbed in step 8. |
 
 - `smoke:ready` waits up to 60 s for the cockpit and prints its URL: run it
   straight after `pnpm smoke`, with no wait loop.
@@ -66,6 +67,19 @@ and zoom the change touches, and each state you could not reach.
   `origin: <cockpit URL>`) into the file, then route
   `"**/api/deploy/bulk"`: code-review comes back refused while its
   v1.1.0 copy stays in both folders.
+- `ab network route` answers at once and with status 200. To refuse or hold a
+  request, load `stub-fetch.js` on an open cockpit page:
+  `ab eval "$(cat .claude/skills/verify-ui/stub-fetch.js)"`. A reload removes it.
+  - Refuse: `ab eval 'stub.refuse("/api/harness/promote", 502, { error: "promote-failed" })'`,
+    then press the action; `stub.answer("<path>")` ends it. Use only a code
+    that the server function behind this action returns: find its `return` in
+    `packages/core/src`. Take its status from
+    `packages/server/src/error-responses.ts`. The type and the copy table
+    also list codes of other actions.
+  - Hold: start on a page that has not read the answer yet. Run
+    `ab eval 'stub.hold("/api/inventory/primitives"); stub.go("/inventory/skills")'`,
+    screenshot the waiting state, then `stub.release("<path>")`. `stub.go`
+    opens a screen without a reload.
 - In smoke, `gh` reads reach GitHub and its pull-request writes stop in
   the sandbox (`scripts/smoke-gh.mjs`), so a proposal opens no pull
   request.
