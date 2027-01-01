@@ -100,8 +100,10 @@ valid.
 2. **`/design`**, when the look or flow changes: a design from the issue, the
    research and the project's own design rules (`.claude/rules/design.md`,
    `.claude/rules/copy.md`), with every state it touches. Improve it in rounds
-   until the operator approves it. Link the approved version, and state in words
-   everything it settles, texts included.
+   until the operator approves it. Link the approved version. State in words, per
+   state, its texts, colours and spacing: done when a builder needs no design file.
+   A later step opens one only for a detail the words leave out, and adds that
+   detail to the issue.
 3. **`/mattpocock-skills:codebase-design`**, always: the technical design, on the
    approved screen design. It opens with the answer to the abstraction question of
    `/design-principles`, then names the module, its interface and its seam.
