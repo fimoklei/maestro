@@ -71,6 +71,9 @@ either in the same change once the operator approves.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.
   Only the operator can start it, so it is missing from the skill list: read
   the file, then hand over the command `/generate-release`.
+- Waiting for a pull request's checks, also outside a shipment → run
+  `~/.claude/skills/workflow-ship/wait-for-checks.sh <number>` in the
+  background.
 - Committing → `workflow-commit`. Shipping → `workflow-ship`. Reading or
   publishing an issue (job, spec or ticket) → `docs/agents/issue-tracker.md`.
 - Browser: the cockpit → `agent-browser` (the `verify-ui` skill);
