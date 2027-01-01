@@ -21,7 +21,11 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 9am on monday"]
+    "schedule": ["before 9am on monday"],
+    "addLabels": ["needs-browser-check"],
+    "prBodyNotes": [
+      "**Browser verification required.** This refreshes every locked version, the cockpit UI and its build stack included. Run smoke and browser checks before merging; green unit tests can hide a broken cockpit. Remove the `needs-browser-check` label once they pass; until then the `browser-check` check fails."
+    ]
   },
   "vulnerabilityAlerts": {
     "enabled": true,

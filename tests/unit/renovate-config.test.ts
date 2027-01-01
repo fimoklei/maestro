@@ -102,10 +102,12 @@ describe("the Renovate config", () => {
   });
 
   it("labels every pull request that asks for a browser check, so the browser-check check fails until the label goes", () => {
-    const asking = config.packageRules.filter((rule) =>
-      notes(rule).some((note) => /Browser verification required/.test(note)),
+    const asking = [config.lockFileMaintenance, ...config.packageRules].filter(
+      (rule) =>
+        notes(rule).some((note) => /Browser verification required/.test(note)),
     );
-    expect(asking.length).toBeGreaterThan(0);
+    expect(asking).toContain(config.lockFileMaintenance);
+    expect(asking.length).toBeGreaterThan(1);
     for (const rule of asking)
       expect(rule.addLabels).toContain("needs-browser-check");
   });
