@@ -274,7 +274,7 @@ describe("proposal actions", () => {
     );
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      /Pull request moved on/i,
+      /Pull request changed on GitHub/i,
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

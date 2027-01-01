@@ -87,9 +87,8 @@ export const RequestMovedOn: Story = {
   args: {
     withdrawError: {
       level: "error",
-      label: "Pull request moved on",
-      message: "Select Re-read Harness to read what GitHub holds now.",
-      detail: "This pull request is no longer the one open over this skill.",
+      label: "Pull request changed on GitHub",
+      message: "Select Re-read Harness to see its current status.",
     },
   },
 };

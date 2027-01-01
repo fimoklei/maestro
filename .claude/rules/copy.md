@@ -342,4 +342,11 @@ Notice: the product's own part instead of what becomes available
             Maestro adds the skill to it.
   Approved  Not available yet / Create a release on the Harness screen to
             make prompt suggestions available.
+
+Notice: slang for a changed status, and the same fact again as detail
+  Rejected  Pull request moved on / Select Re-read Harness to read what GitHub
+            holds now. / This pull request is no longer the one open over
+            this skill.
+  Approved  Pull request changed on GitHub / Select Re-read Harness to see
+            its current status.
 ```

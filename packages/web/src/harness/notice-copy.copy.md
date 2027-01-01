@@ -549,9 +549,8 @@ The next release changed after this confirmation.
 
 ## proposalNotice · request-gone
 
-- Heading: Pull request moved on
-- Body: Select Re-read Harness to read what GitHub holds now.
-- Detail: This pull request is no longer the one open over this skill.
+- Heading: Pull request changed on GitHub
+- Body: Select Re-read Harness to see its current status.
 
 ## proposalNotice · extra-requests
 

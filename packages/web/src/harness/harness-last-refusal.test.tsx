@@ -85,13 +85,13 @@ const CREATE: Refused = {
   name: "tdd",
   stage: REVIEW,
   press: pressItem("tdd", REVIEW, "Create pull request"),
-  notice: proposalNotice(refusal(409, "request-gone")),
+  notice: proposalNotice(refusal(409, "no-answer")),
 };
 const REOPEN: Refused = {
   name: "grilling",
   stage: REVIEW,
   press: pressItem("grilling", REVIEW, "Reopen proposal"),
-  notice: proposalNotice(refusal(409, "request-gone")),
+  notice: proposalNotice(refusal(409, "no-answer")),
 };
 const EDIT: Refused = {
   name: "pr-review",
@@ -111,7 +111,7 @@ const refuseAll = (
     },
     promoteHeldUntil: held.promote,
     proposal: {
-      body: { error: "request-gone" } satisfies { error: ProposalActionError },
+      body: { error: "no-answer" } satisfies { error: ProposalActionError },
       status: 409,
     },
     promptRead: {
