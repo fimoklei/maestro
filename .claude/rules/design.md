@@ -80,7 +80,9 @@ element that passes it, or the fix you made.
 - **Omit or block.** In a row's ⋮ menu and pane foot, omit an action its state
   does not call for. Block an action that belongs there but must wait, such as
   on a read or an open proposal: keep it in place, with the cause in its
-  button's tooltip. Block a screen's or dialog's own action the same way.
+  button's tooltip. Where the sentence beside the button states the cause, the
+  tooltip leaves it out (`copy.md` → Blocked control). Block a screen's or
+  dialog's own action the same way.
 - The Status hover card states the row's state and names the next action. When
   it lists only some of a set, list the worst first.
 - Give a detail pane at most seven facts and one paragraph explaining the

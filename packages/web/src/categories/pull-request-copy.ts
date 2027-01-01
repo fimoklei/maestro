@@ -53,8 +53,11 @@ export type PullRequestRowState =
 /** What the row shows in one state: its sentence, and why the button waits. */
 export type PullRequestRowView = {
   sentence: Copy | null;
-  /** The blocked button's tooltip; null where it can run. */
-  blocked: string | null;
+  /** Where the blocked button's cause stands; null where it can run. */
+  blocked:
+    | { statedIn: "sentence" }
+    | { statedIn: "tooltip"; cause: string }
+    | null;
   /** The chip of the state the Harness row shows, beside the link; null for none. */
   open: StatusReading | null;
   mode: PullRequestMode;
@@ -64,22 +67,19 @@ const EMPTY_CAUSE = "Add a category.";
 const OVER_LIMITS_CAUSE = "Delete categories.";
 const READING_CAUSE = "Wait while Maestro checks GitHub for pull requests.";
 
-const blockedRow = (
-  sentence: Copy | null,
-  blocked: string,
-): PullRequestRowView => ({
+const blockedRow = (sentence: Copy): PullRequestRowView => ({
   sentence,
-  blocked,
+  blocked: { statedIn: "sentence" },
   open: null,
   mode: "create",
 });
 
 /** Why a list the write refuses blocks the button; null where it can run. */
-const listCause = (list: string): string | null =>
+const listCause = (list: string): PullRequestRowView["blocked"] =>
   list === "empty"
-    ? EMPTY_CAUSE
+    ? { statedIn: "tooltip", cause: EMPTY_CAUSE }
     : list === "over-limits"
-      ? OVER_LIMITS_CAUSE
+      ? { statedIn: "tooltip", cause: OVER_LIMITS_CAUSE }
       : null;
 
 /** After the open pull request's sentence: how the operator's list stands against it; null for nothing to add. */
@@ -103,8 +103,13 @@ export function pullRequestRow(row: PullRequestRowState): PullRequestRowView {
   switch (row.state) {
     case "reading":
       return row.listEmpty
-        ? blockedRow(EMPTY_SENTENCE, EMPTY_CAUSE)
-        : blockedRow(null, READING_CAUSE);
+        ? blockedRow(EMPTY_SENTENCE)
+        : {
+            sentence: null,
+            blocked: { statedIn: "tooltip", cause: READING_CAUSE },
+            open: null,
+            mode: "create",
+          };
     case "start":
       return {
         sentence:
@@ -114,23 +119,20 @@ export function pullRequestRow(row: PullRequestRowState): PullRequestRowView {
         mode: "create",
       };
     case "empty":
-      return blockedRow(EMPTY_SENTENCE, EMPTY_CAUSE);
+      return blockedRow(EMPTY_SENTENCE);
     case "over-limits":
-      return blockedRow(OVER_LIMITS_SENTENCE, OVER_LIMITS_CAUSE);
+      return blockedRow(OVER_LIMITS_SENTENCE);
     case "unread":
       return blockedRow(
         `Maestro couldn't read the Harness or GitHub. Select ${REREAD_CATEGORIES} to try again.`,
-        `${REREAD_CATEGORIES} first.`,
       );
     case "no-usable-origin":
       return blockedRow(
         `Your clone has no GitHub origin. Point the clone's origin at the Harness repository on GitHub, then select ${REREAD_CATEGORIES}.`,
-        "Point the clone's origin at GitHub first.",
       );
     case "waiting-on-other":
       return blockedRow(
         phrase`${named(row.author)} has pull request #${row.number} open for the Harness categories. Wait until it is merged or closed.`,
-        `Wait for pull request #${row.number}.`,
       );
     // The Harness row's own sentence, with the control this row carries.
     case "pull-request-missing":
@@ -185,7 +187,7 @@ export function pullRequestRow(row: PullRequestRowState): PullRequestRowView {
               : [waiting, against];
       return {
         sentence: sentences.filter((each) => each !== null).join(" "),
-        blocked: listCause(row.list),
+        blocked: refused ? { statedIn: "sentence" } : null,
         open: stageStatusReading(row.status),
         mode: "update",
       };

@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pullRequestRow } from "../categories/pull-request-copy";
 import {
+  expectSentenceCause,
   expectTooltipCause,
   fakeTimeouts,
   focusByKeyboard,
@@ -60,7 +61,8 @@ const skeleton = (region: HTMLElement) =>
 
 const emptyRow = pullRequestRow({ state: "empty" });
 const startRow = pullRequestRow({ state: "start" });
-const waitingRow = pullRequestRow({ state: "reading", listEmpty: false });
+const waiting = pullRequestRow({ state: "reading", listEmpty: false }).blocked;
+const WAITING_CAUSE = waiting?.statedIn === "tooltip" ? waiting.cause : "";
 
 describe("the row Propose to Harness while its first read runs", () => {
   it("states that an empty own list needs a category, without waiting for GitHub", async () => {
@@ -70,7 +72,7 @@ describe("the row Propose to Harness while its first read runs", () => {
     expect(
       await within(region).findByText(String(emptyRow.sentence)),
     ).toBeInTheDocument();
-    expectTooltipCause(button(region), String(emptyRow.blocked));
+    expectSentenceCause(button(region), String(emptyRow.sentence));
   });
 
   it.each<[string, Answer | undefined]>([
@@ -83,7 +85,7 @@ describe("the row Propose to Harness while its first read runs", () => {
       const region = await open([heldRead().read], own);
       if (own === undefined) await screen.findByText("Planning");
 
-      expectTooltipCause(button(region), String(waitingRow.blocked));
+      expectTooltipCause(button(region), WAITING_CAUSE);
       expect(within(region).queryByText(String(emptyRow.sentence))).toBeNull();
       passTime(1000);
       expect(skeleton(region)).toBeNull();

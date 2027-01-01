@@ -6,7 +6,7 @@ import type {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, jsonResponse, sentence } from "../test-utils";
+import { expectSentenceCause, jsonResponse, sentence } from "../test-utils";
 import {
   footerButtons,
   PULL,
@@ -91,25 +91,22 @@ describe("the row while the operator's own pull request is open", () => {
     [
       "empty",
       "Add or copy at least one category before updating the pull request.",
-      "Add a category.",
     ],
     [
       "over-limits",
       "Your list is too large for the Harness categories file. Delete categories before creating a pull request.",
-      "Delete categories.",
     ],
   ] as const)(
     "adds what to do first for a list that is %s and blocks the button",
-    async (list, first, cause) => {
+    async (list, first) => {
       stubServer({ rows: [ownOpen(list)] });
       renderPage();
 
+      const text = `Pull request #45 is open and waiting for a reviewer. ${first}`;
       expect(
-        await within(await section()).findByText(
-          `Pull request #45 is open and waiting for a reviewer. ${first}`,
-        ),
+        await within(await section()).findByText(text),
       ).toBeInTheDocument();
-      expectTooltipCause(await updateButton(), cause);
+      expectSentenceCause(await updateButton(), text);
     },
   );
 });
