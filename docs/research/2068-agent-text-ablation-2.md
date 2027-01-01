@@ -76,5 +76,11 @@ A broken run (crash, timeout, refused login) is run again. A failed run is not.
   on `main` now. `main` is not merged into this branch until the eval ends.
 - **Runs go one at a time**, not two: two at once slowed each other down. Each run
   records a checksum of the global files, and the script stops when it changes.
-  The new checksum of scripts, prompts and hidden tests is `2b978ef21d56de39`;
+  The new checksum of scripts, prompts and hidden tests is `ea6933d3b286f65b`;
   only `run.py` differs.
+- **The global files changed again at 21:00.** `workflow.md` gained two rules:
+  restate the goal first, and send an Explore agent to locate code. Two runs ended
+  between 20:11 and 20:43, before that: T2 under C and T1 under B. They are not
+  compared with later runs either. All 16 other runs start after 21:00, the five
+  from before 20:00 among them. From then on the checksum covers only global text
+  that a session loads.
