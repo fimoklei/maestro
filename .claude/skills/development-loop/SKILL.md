@@ -184,8 +184,9 @@ stop, or at the start for a separate issue. No screen change: no question.
   session. So does writing product copy, as `AGENTS.md` says: before writing a text,
   read the whole table or copy module it joins, and the contract test that guards it.
 - In the design rounds the main session talks with the operator, writes the texts and
-  checks each drawing against the issue before showing it. One agent draws, and the
-  same agent continues through every round.
+  checks each drawing against the issue before showing it. One agent does the UI
+  research, writes its result with the sources on the issue, then draws the design, and
+  continues through every round.
 - Tell every agent to load the standing skills its step needs, and give one that
   works in its own worktree the block of `docs/agents/worktree-brief.md`. It asks
   the operator nothing: its question goes through the main session.
