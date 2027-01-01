@@ -39,6 +39,7 @@ import {
   toDeployedView,
   withOtherOrigins,
 } from "./deployed-view";
+import { type FolderLine, folderLine } from "./folder-line";
 import {
   type FolderCounts,
   globalSkillReadings,
@@ -86,12 +87,9 @@ export type FolderRow = {
   detected: boolean;
   /** The folder's reading; null where Global does not write it, or not read yet. */
   status: StatusReading | null;
-  /** The word its pane row and table sub-row show: the status, or Up to date where no copy deviates. */
   word: StatusReading | null;
-  /** The pane's line under the path: who reads the folder, then its counts. */
   meta: string;
-  /** Muted beside a folder Global does not write; null on one it writes. */
-  note: string | null;
+  line: FolderLine;
   /** Why the folder reads Not updated; null where it does not. */
   notUpdated: Copy | null;
   /** How many of Global's skills the folder lacks; null where it lacks none. */
@@ -190,18 +188,24 @@ function openCodeLine(
   );
 }
 
+const differingCopies = (
+  folder: GlobalFolderState,
+  release: string | undefined,
+): number =>
+  release === undefined || folder.detected || folder.former === true
+    ? 0
+    : (folder.strayCopies ?? []).filter((copy) => !copy.atRelease).length;
+
 function strayDiffers(
   folder: GlobalFolderState,
   release: string | undefined,
 ): Copy | null {
-  const differing = (folder.strayCopies ?? []).filter(
-    (copy) => !copy.atRelease,
-  );
-  return release === undefined || differing.length === 0
+  const differing = differingCopies(folder, release);
+  return release === undefined || differing === 0
     ? null
     : strayDiffersLine(
         folder.path,
-        differing.length,
+        differing,
         release,
         toolDisplayName(folder.tool),
       );
@@ -286,15 +290,23 @@ export function globalRows(
   const claudeFolder =
     data.folders.find((folder) => folder.detected && folder.tool === "claude")
       ?.path ?? null;
-  const folders: FolderRow[] = data.folders.map((folder) => {
+  const unplaced = data.folders.map((folder) => {
     const status = folder.detected ? readingOf(folder) : null;
     const former = folder.former === true;
     return {
+      source: folder,
       path: folder.path,
       detected: folder.detected,
       status,
       word: folderWord(status),
-      meta: folderMetaLine(readByOf(folder.tool), countsOf(folder)),
+      meta: former
+        ? formerFolderNote(readFailed ? 0 : folder.primitives.length)
+        : folder.detected
+          ? folderMetaLine(readByOf(folder.tool), countsOf(folder))
+          : strayCopiesNote(
+              toolDisplayName(folder.tool),
+              readFailed ? 0 : (folder.strayCopies?.length ?? 0),
+            ),
       missing:
         readFailed || !folder.missing?.length
           ? null
@@ -302,14 +314,6 @@ export function globalRows(
               folder.path,
               folder.missing.length,
               data.primitives.length,
-            ),
-      note: former
-        ? formerFolderNote(readFailed ? 0 : folder.primitives.length)
-        : folder.detected
-          ? null
-          : strayCopiesNote(
-              toolDisplayName(folder.tool),
-              readFailed ? 0 : (folder.strayCopies?.length ?? 0),
             ),
       notUpdated:
         readFailed || former
@@ -330,11 +334,26 @@ export function globalRows(
           : openCodeLine(folder, data.folders),
     };
   });
-  // An undetected folder carries no mark of its own, but a copy there that
-  // differs keeps Global from reading In sync.
-  const strayDiffer = folders.some(
+  const strayDiffer = unplaced.some(
     (folder) => !folder.detected && folder.notUpdated !== null,
   );
+  const status = worstFolderReading([
+    ...unplaced.filter((folder) => folder.detected).map((f) => f.status),
+    ...(strayDiffer ? [NOT_UPDATED] : []),
+  ]);
+  const folders: FolderRow[] = unplaced.map(({ source, ...folder }) => ({
+    ...folder,
+    line: folderLine(
+      folder.detected
+        ? { written: true, word: folder.word, counts: countsOf(source) }
+        : {
+            written: false,
+            tool: toolDisplayName(source.tool),
+            differing: differingCopies(source, release),
+          },
+      status,
+    ),
+  }));
   const names = data.primitives.map((primitive) => primitive.name);
   const globalDrift = drift.forTool(names);
   return [
@@ -352,10 +371,7 @@ export function globalRows(
       wire: { kind: "global" },
       updateName: GLOBAL,
       release: releaseOf(data.releaseHead, data.pinnedPerSkill),
-      status: worstFolderReading([
-        ...folders.filter((folder) => folder.detected).map((f) => f.status),
-        ...(strayDiffer ? [NOT_UPDATED] : []),
-      ]),
+      status,
       skills: data.primitives.length,
       ...(data.releaseHead ? { head: data.releaseHead } : {}),
       ...(data.releaseGitHub ? { releaseGitHub: data.releaseGitHub } : {}),

@@ -8,7 +8,15 @@ import { type DriftViewModel, driftViewModel } from "../drift/drift-view-model";
 import { plainText } from "../ui/phrase";
 import { WARNING_GLYPH } from "../ui/status-family";
 import { reading } from "../ui/status-reading";
-import { GLOBAL, REPOSITORIES } from "./deploy-state-copy";
+import {
+  copiesDifferNote,
+  folderCountsLine,
+  formerFolderNote,
+  GLOBAL,
+  notWrittenNote,
+  REPOSITORIES,
+  strayCopiesNote,
+} from "./deploy-state-copy";
 import { targetMenuItems } from "./target-menu";
 import {
   emptyGroupLines,
@@ -661,13 +669,57 @@ describe("copies in an undetected tool's folder", () => {
     return global;
   };
 
-  it("counts the copies on the muted folder row", () => {
+  it("counts the copies in the folder's pane line", () => {
     expect(
       stray([
         { name: "code-review", atRelease: false },
         { name: "tdd", atRelease: true },
-      ]).folders?.map((folder) => folder.note),
-    ).toEqual([null, "Codex not detected · not written · 2 copies"]);
+      ]).folders?.[1]?.meta,
+    ).toBe(strayCopiesNote("Codex", 2));
+  });
+
+  it("keeps the folder's table row with the differing copies while Global reads Not updated", () => {
+    expect(
+      stray([
+        { name: "code-review", atRelease: false },
+        { name: "tdd", atRelease: true },
+      ]).folders?.[1]?.line,
+    ).toEqual({
+      kind: "text",
+      text: copiesDifferNote("Codex", 1),
+      muted: false,
+    });
+  });
+
+  it("gives the folder no table row where every copy equals the Target release", () => {
+    expect(
+      stray([{ name: "code-review", atRelease: true }]).folders?.[1]?.line,
+    ).toEqual({ kind: "no-row" });
+  });
+
+  it("gives the folder no table row where another folder makes Global read Local edits", () => {
+    const [global] = globalRows(
+      globalRead(
+        [
+          claude([skill("code-review", "local-edits")]),
+          {
+            ...agents([], false),
+            strayCopies: [{ name: "code-review", atRelease: false }],
+          },
+        ],
+        { releaseHead: head },
+      ),
+      syncedDrift,
+      false,
+    );
+    expect(global?.folders?.map((folder) => folder.line)).toEqual([
+      {
+        kind: "text",
+        text: folderCountsLine({ missing: 0, notUpdated: 0, localEdits: 1 }),
+        muted: false,
+      },
+      { kind: "no-row" },
+    ]);
   });
 
   it("reads Global as Not updated where a copy differs from the Target release", () => {
@@ -724,11 +776,11 @@ describe("copies in a former Claude Code folder", () => {
     path: "~/.claude-work/skills",
   };
 
-  it("names the former folder and counts its copies on its muted row", () => {
-    expect(moved(claudeWork).folders?.map((folder) => folder.note)).toEqual([
-      null,
-      "Former Claude Code folder · not written · 2 copies",
-    ]);
+  it("names the former folder and counts its copies in its pane line, with no table row", () => {
+    expect(moved(claudeWork).folders?.[1]).toMatchObject({
+      meta: formerFolderNote(2),
+      line: { kind: "no-row" },
+    });
   });
 
   it("says in the pane where Global writes now", () => {
@@ -810,16 +862,16 @@ describe("Global as one target", () => {
         folder.path,
         folder.detected,
         folder.status,
-        folder.note,
+        folder.meta,
       ]),
     ).toEqual([
       [
         "~/.claude/skills",
         true,
         expect.objectContaining({ word: "In sync" }),
-        null,
+        "Read by Claude Code, Cursor and OpenCode",
       ],
-      ["~/.agents/skills", false, null, "Codex not detected · not written"],
+      ["~/.agents/skills", false, null, notWrittenNote("Codex")],
     ]);
     expect(words(global as TargetRow)).toBe("✓ In sync");
   });

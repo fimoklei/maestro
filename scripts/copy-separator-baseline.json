@@ -2,7 +2,7 @@
   "packages/web/src/categories/categories-copy.ts": 1,
   "packages/web/src/categories/category-count-links.tsx": 1,
   "packages/web/src/categories/pull-request-copy.ts": 1,
-  "packages/web/src/deploy-state/deploy-state-copy.ts": 5,
+  "packages/web/src/deploy-state/deploy-state-copy.ts": 1,
   "packages/web/src/deploy-state/import-local-edits-copy.ts": 7,
   "packages/web/src/deploy-state/remove-ledger-rows.ts": 1,
   "packages/web/src/deploy-state/remove-skill-dialog.tsx": 1,
