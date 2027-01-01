@@ -1,4 +1,5 @@
 import type {
+  ChooseFolderError,
   HarnessState,
   SkillFolderOutcome,
   SkillFolderScan,
@@ -17,7 +18,7 @@ import {
 } from "../test-utils";
 import { findBandImport, RELEASED } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
-import { skillFolderProblem } from "./import-skills-copy";
+import { IMPORT_ANOTHER_SKILL, skillFolderProblem } from "./import-skills-copy";
 
 const FOLDER = "/home/me/.claude/skills";
 
@@ -63,6 +64,7 @@ const SCAN = {
 // The harness read, the folder chooser, the scan and the import.
 function stubServer(options: {
   picked?: string;
+  chooserFails?: boolean;
   scan?: SkillFolderScan;
   outcomes?: SkillFolderOutcome[];
   harness?: HarnessState;
@@ -77,6 +79,12 @@ function stubServer(options: {
       const categories = noCategories(input);
       if (categories !== null) return categories;
       if (url === "/api/folder-chooser") {
+        if (options.chooserFails && init?.method === "POST") {
+          return jsonResponse(
+            { error: "chooser-failed" } satisfies { error: ChooseFolderError },
+            500,
+          );
+        }
         return jsonResponse(
           init?.method === "POST"
             ? { path: options.picked ?? FOLDER }
@@ -328,6 +336,91 @@ describe("Harness import of several skills", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("starts another import from the Report, with nothing left of the first", async () => {
+    const { imports } = stubServer({
+      outcomes: [
+        {
+          entry: "code-review",
+          name: "code-review",
+          refusal: null,
+          replaces: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportSkills(user);
+    await user.click(within(dialog).getByRole("checkbox", { name: "tdd" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import skill" }),
+    );
+
+    await user.click(
+      await within(dialog).findByRole("button", { name: IMPORT_ANOTHER_SKILL }),
+    );
+
+    const folder = within(dialog).getByLabelText("Folder path");
+    expect(folder).toHaveValue("");
+    expect(folder).toHaveFocus();
+    expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
+    expect(
+      within(dialog).queryByRole("region", { name: "Imported · 1" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Browse" }));
+    expect(
+      await within(dialog).findByRole("checkbox", { name: "tdd" }),
+    ).toBeChecked();
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "code-review" }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import skill" }),
+    );
+    await waitFor(() => expect(imports).toHaveLength(2));
+    expect(imports[1]).toEqual({
+      source: FOLDER,
+      entries: [{ entry: "tdd", replace: false, replaceOwnChange: false }],
+    });
+  });
+
+  it("drops a folder chooser failure from the next import", async () => {
+    stubServer({
+      chooserFails: true,
+      outcomes: [
+        {
+          entry: "code-review",
+          name: "code-review",
+          refusal: "source-changed",
+          replaces: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    await user.click(await findBandImport());
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Import skills" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Import skills" });
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Browse" }),
+    );
+    await within(dialog).findByRole("alert");
+    await user.type(within(dialog).getByLabelText("Folder path"), FOLDER);
+    await user.tab();
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Import 2 skills" }),
+    );
+
+    await user.click(
+      await within(dialog).findByRole("button", { name: IMPORT_ANOTHER_SKILL }),
+    );
+
+    expect(within(dialog).getByLabelText("Folder path")).toHaveValue("");
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("states a refused folder the same way in the list and in the Report", async () => {

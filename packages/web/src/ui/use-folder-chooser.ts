@@ -12,7 +12,7 @@ export type FolderChooser = {
   browse: (start: string, onPicked: (path: string) => void) => void;
 };
 
-export function useFolderChooser(): FolderChooser {
+export function useFolderChooser(): FolderChooser & { reset: () => void } {
   const availability = useQuery({
     queryKey: ["folder-chooser"],
     queryFn: () => requestJson<{ available: boolean }>("/api/folder-chooser"),
@@ -30,6 +30,7 @@ export function useFolderChooser(): FolderChooser {
     available: availability.data?.available === true,
     busy: pick.isPending,
     notice: chooserNotice(pick.error),
+    reset: pick.reset,
     browse: (start, onPicked) =>
       pick.mutate(start, {
         onSuccess: ({ path }) => {

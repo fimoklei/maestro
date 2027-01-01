@@ -33,6 +33,8 @@ export const NO_SKILL_FOLDERS: NoticeCopy = {
   message: `A skill folder holds a SKILL.md. ${IMPORT_SKILLS_HINT}`,
 };
 
+export const IMPORT_ANOTHER_SKILL = "Import another skill";
+
 const AGAIN = `then select ${IMPORT_SKILLS} again.`;
 
 // Why the chosen folder itself lists nothing, beside Folder path.

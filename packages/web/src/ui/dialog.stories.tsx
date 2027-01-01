@@ -81,6 +81,15 @@ export const Outcome: Story = {
   args: { phase: "outcome", action: null },
 };
 
+export const OutcomeWithAnotherRound: Story = {
+  args: {
+    title: "Import skills",
+    phase: "outcome",
+    action: null,
+    again: { label: "Import another skill", onRun: () => {} },
+  },
+};
+
 const DEPLOY_GROUPS = (
   <GroupedList
     live={null}

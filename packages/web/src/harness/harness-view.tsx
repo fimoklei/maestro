@@ -517,7 +517,6 @@ export function HarnessView({
             "import-prompts": () => (
               <ImportPromptsAction
                 writes={table}
-                onImported={landOnPromptRow}
                 onClose={() => dialog.close("import-prompts")}
               />
             ),

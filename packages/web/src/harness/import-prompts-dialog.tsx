@@ -15,6 +15,7 @@ import { importChecklistRows } from "./import-checklist-rows";
 import {
   CHOOSE_FILES,
   CHOOSE_FILES_FIRST,
+  IMPORT_ANOTHER_PROMPT,
   IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsReportHeading,
@@ -43,6 +44,7 @@ export function ImportPromptsDialog({
   failure,
   chooseFiles,
   submit,
+  startAnother,
   close,
 }: ImportPromptsFlow) {
   const labelId = useId();
@@ -73,7 +75,10 @@ export function ImportPromptsDialog({
           }
         : null,
     running,
-    outcome: report !== null,
+    outcome: report !== null && {
+      label: IMPORT_ANOTHER_PROMPT,
+      onRun: startAnother,
+    },
   });
 
   return (

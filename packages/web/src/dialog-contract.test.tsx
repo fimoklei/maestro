@@ -422,6 +422,7 @@ const importSkillsDialog = ({
       failure={null}
       onClose={vi.fn()}
       onImport={vi.fn()}
+      onAnother={vi.fn()}
       {...props}
     />
   );
@@ -459,6 +460,7 @@ const importPromptsDialog = (
     failure={null}
     chooseFiles={vi.fn()}
     submit={vi.fn()}
+    startAnother={vi.fn()}
     close={vi.fn()}
     {...props}
   />
