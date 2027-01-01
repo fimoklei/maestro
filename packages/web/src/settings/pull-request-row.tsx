@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   PULL_REQUEST_LABEL,
   PULL_REQUEST_ROW,
@@ -24,6 +24,7 @@ export function PullRequestRow({
   report: (write: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const sentenceId = useId();
   const { visible: skeleton } = useReadSkeleton(
     latest.state === "reading" && !latest.listEmpty,
   );
@@ -31,11 +32,16 @@ export function PullRequestRow({
     ? { state: "reading", listEmpty: false }
     : latest;
   const view = pullRequestRow(row);
+  const unavailable =
+    view.blocked?.statedIn === "sentence"
+      ? { statedBy: sentenceId }
+      : (view.blocked?.cause ?? null);
   return (
     <>
       <SettingsRow
         name={PULL_REQUEST_ROW}
         description={view.sentence ?? undefined}
+        descriptionId={sentenceId}
         heldSentence={skeleton ? "skeleton" : "blank"}
         busy={row.state === "reading"}
         detail={
@@ -50,7 +56,7 @@ export function PullRequestRow({
           <GatedButton
             variant="quiet"
             label={PULL_REQUEST_LABEL[view.mode]}
-            unavailable={view.blocked}
+            unavailable={unavailable}
             onClick={() => setOpen(true)}
           />
         }

@@ -21,3 +21,15 @@ export const Available: Story = {};
 export const Unavailable: Story = {
   args: { unavailable: "Status out of date" },
 };
+
+export const CauseBesideIt: Story = {
+  args: { unavailable: { statedBy: "beside" } },
+  decorators: [
+    (Story) => (
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span id="beside">Add a category before creating a release.</span>
+        <Story />
+      </div>
+    ),
+  ],
+};

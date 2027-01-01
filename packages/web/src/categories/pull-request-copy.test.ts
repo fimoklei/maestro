@@ -148,9 +148,9 @@ const CATALOGUE: readonly CopyExample[] = [
       ...(sentence === null
         ? []
         : [[`Row sentence · ${variant}`, sentence] as CopyExample]),
-      ...(blocked === null
-        ? []
-        : [[`Row blocked · ${variant}`, blocked] as CopyExample]),
+      ...(blocked?.statedIn === "tooltip"
+        ? [[`Row blocked · ${variant}`, blocked.cause] as CopyExample]
+        : []),
     ];
   }),
   ["Create pull request body", CREATE_PULL_REQUEST_BODY],
