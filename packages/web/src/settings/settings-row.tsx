@@ -16,6 +16,7 @@ export interface SettingsRowProps {
   name: string;
   /** At most one sentence; a name in it is set apart. */
   description?: Copy;
+  descriptionId?: string;
   heldSentence?: "blank" | "skeleton";
   busy?: boolean;
   /** Marks that describe the row, such as a status and a link, under the sentence. */
@@ -40,6 +41,7 @@ export function SettingsRow({
   name,
   nameId,
   description,
+  descriptionId,
   heldSentence,
   busy = false,
   detail,
@@ -64,7 +66,7 @@ export function SettingsRow({
           {name}
         </span>
         {description !== undefined ? (
-          <span className="font-ui text-gray-11 text-meta">
+          <span id={descriptionId} className="font-ui text-gray-11 text-meta">
             <PhraseText copy={description} />
           </span>
         ) : heldSentence !== undefined ? (

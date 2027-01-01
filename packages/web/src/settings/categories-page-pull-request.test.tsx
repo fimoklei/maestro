@@ -6,7 +6,12 @@ import type {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectTooltipCause, jsonResponse, sentence } from "../test-utils";
+import {
+  expectSentenceCause,
+  expectTooltipCause,
+  jsonResponse,
+  sentence,
+} from "../test-utils";
 import {
   type Answer,
   footerButtons,
@@ -47,12 +52,11 @@ describe("the row Propose to Harness", () => {
     expect(within(region).queryByText(/Harness release/)).toBeNull();
   });
 
-  it.each<[string, CategoriesProposalRow | Response, string, string]>([
+  it.each<[string, CategoriesProposalRow | Response, string]>([
     [
       "an empty own list",
       { state: "empty" },
       "Add or copy at least one category before creating a pull request.",
-      "Add a category.",
     ],
     [
       "another contributor's open pull request",
@@ -63,35 +67,30 @@ describe("the row Propose to Harness", () => {
         url: `${PULL}/46`,
       },
       "mira has pull request #46 open for the Harness categories. Wait until it is merged or closed.",
-      "Wait for pull request #46.",
     ],
     [
       "a list over the file's limits",
       { state: "over-limits" },
       "Your list is too large for the Harness categories file. Delete categories before creating a pull request.",
-      "Delete categories.",
     ],
     [
       "a Harness or GitHub it couldn't read",
       { state: "unread" },
       "Maestro couldn't read the Harness or GitHub. Select Re-read Categories to try again.",
-      "Re-read Categories first.",
     ],
     [
       "a row it couldn't read",
       jsonResponse({ error: "categories-unreadable" }, 500),
       "Maestro couldn't read the Harness or GitHub. Select Re-read Categories to try again.",
-      "Re-read Categories first.",
     ],
     [
       "a clone without a GitHub origin",
       { state: "no-usable-origin" },
       "Your clone has no GitHub origin. Point the clone's origin at the Harness repository on GitHub, then select Re-read Categories.",
-      "Point the clone's origin at GitHub first.",
     ],
   ])(
-    "blocks Create pull request for %s, with its cause",
-    async (_, row, text, cause) => {
+    "blocks Create pull request for %s and states the cause in the sentence alone",
+    async (_, row, text) => {
       stubServer({ rows: [row] });
       renderPage();
 
@@ -99,7 +98,7 @@ describe("the row Propose to Harness", () => {
       expect(
         await within(region).findByText(sentence(text)),
       ).toBeInTheDocument();
-      expectTooltipCause(await createButton(), cause);
+      expectSentenceCause(await createButton(), text);
     },
   );
 
