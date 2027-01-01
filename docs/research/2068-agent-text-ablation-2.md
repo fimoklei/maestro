@@ -57,3 +57,24 @@ it: a run loaded or opened it, or its own trigger names that kind of work.
   removing one is the operator's decision.
 
 A broken run (crash, timeout, refused login) is run again. A failed run is not.
+
+## Changed during the eval, before any score was read
+
+2027-01-01, 20:07. Tasks, conditions, score and prune rule stay as written above.
+
+- **The operator's global files changed.** They load in every condition.
+  `workflow.md` changed at 19:29. At 20:00 the plugin `ai-agent-skills` went off,
+  `CLAUDE.md` changed when `LEARNINGS.md` and `code-standards.md` are read, and
+  `code-standards.md` went from 1,002 to 491 bytes.
+- **Five runs finished before that**, between 11:55 and 13:17: T1 under A, B and C,
+  T2 under A and B. Two more were cut off at 13:33 when the computer ran out of
+  memory. No run started after the change. The five old runs are never compared
+  with, or counted among, runs made after it.
+- **#2496 merged to `main` at 20:06** (`81befb81`). It moves the table of checks to
+  its own file, spreads seven entries of `LEARNINGS.md` and shortens `copy.md`.
+  Condition A tests the rule text of this branch, from before #2496, not the text
+  on `main` now. `main` is not merged into this branch until the eval ends.
+- **Runs go one at a time**, not two: two at once slowed each other down. Each run
+  records a checksum of the global files, and the script stops when it changes.
+  The new checksum of scripts, prompts and hidden tests is `08e217f83a64494f`;
+  only `run.py` differs.
