@@ -1,11 +1,11 @@
 ---
 name: verify-in-smoke
-description: Verify a `pnpm smoke` run, screenshot, or dev-server observation before treating it as proof of correctness — checks for a stale sandbox, a squatted port from a sibling worktree, leaked browser state, the sandbox `HOME`, and full-suite flakiness. Use before declaring a screenshot, first-run behavior, or a `pnpm test` result verified, or when `pnpm smoke` behaves unexpectedly (a connect gate that never shows, a refused port, a failing fetch, stale state after a restart, unrelated test failures).
+description: Verify a `pnpm smoke` run, screenshot, or dev-server observation before treating it as proof of correctness — checks for a stale sandbox, a squatted port from a sibling worktree, missing test data, leaked browser state, the sandbox `HOME`, and full-suite flakiness. Use before declaring a screenshot, first-run behavior, or a `pnpm test` result verified, or when `pnpm smoke` behaves unexpectedly (a connect gate that never shows, a refused port, a failing fetch, stale state after a restart, unrelated test failures).
 ---
 
 # Verify in smoke
 
-Five things make a `pnpm smoke` run, screenshot, or test result lie to you. Check the one that matches what you're looking at before calling it evidence.
+Six things make a `pnpm smoke` run, screenshot, or test result lie to you. Check the one that matches what you're looking at before calling it evidence.
 
 ## Wrong environment: `pnpm dev` instead of `pnpm smoke`
 
@@ -17,7 +17,13 @@ Each worktree serves on its own pair of ports, derived from its path — there i
 
 Under `pnpm smoke`, vite listens on `[::1]` only. → Open the `localhost` URL `pnpm cockpit:url` prints; `127.0.0.1:<web port>` is refused while the stack is up.
 
-Owning it at start does not settle it. → Run `pnpm smoke:check` before each screenshot; it re-asks who holds *this* worktree's two ports — including the one the browser renders from — and seeds nothing, so it is safe to repeat. It also names each table wider than its panel; that part passes only after `pnpm smoke:ready --scenario behind,edits-in-harness`.
+Owning it at start does not settle it. → Run `pnpm smoke:check` before each screenshot; it re-asks who holds *this* worktree's two ports, including the one the browser renders from. It needs no test data and seeds nothing.
+
+## Wrong test data: a fit that was never measured
+
+`pnpm smoke:fit` measures each table, band 2, detail pane and selection bar at ten widths, and only one seed shows all of them. → Once per browser check, after the last screenshot: `pnpm smoke:ready --scenario behind,edits-in-harness`, then `pnpm smoke:fit`.
+
+The last line a check prints is its result: `passed`, `failed` (fix the fault) or `could not run` (do what the line says, then run it again). → Name every result that stays other than `passed`, with its reason, in the commit body and in the pull request's Evidence.
 
 ## Wrong session: leaked browser state
 

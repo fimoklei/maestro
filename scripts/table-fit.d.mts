@@ -23,9 +23,12 @@ export type TableMeasurement =
 export interface TableFitReport {
   /** One sentence per table that does not fit or band 2 that cuts a value. */
   failures: string[];
+  unmeasured: string[];
   /** Screens that showed no rows, so had no table to measure. */
   skipped: string[];
 }
+
+export const SEED_COMMAND: string;
 
 export function tableFitReport(
   measurements: TableMeasurement[],

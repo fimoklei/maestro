@@ -13,8 +13,9 @@ const TABLE_SCREENS = [
 const SEEDED_SCREEN = "Skills";
 const SEEDED_NAME_LENGTH = 61;
 const SEEDED_STATUS_COUNTS = 2;
-const SEED_HINT =
-  "seed with `pnpm smoke:ready --scenario behind,edits-in-harness`";
+export const SEED_COMMAND =
+  "pnpm smoke:ready --scenario behind,edits-in-harness";
+const SEED_HINT = `seed with \`${SEED_COMMAND}\``;
 
 // 1440 is roomy; 1104 is the widest the pane once floated at; 1024 folds the
 // sidebar; 900 is the narrow check of #1456; 390 is a phone.
@@ -40,18 +41,17 @@ export function tableFitReport(measurements) {
   ];
   if (measured.length === 0)
     return {
-      failures: [
+      failures: [],
+      unmeasured: [
         "no table showed rows to measure — run `pnpm smoke:ready` first",
         ...unseeded,
       ],
       skipped,
     };
 
+  const missing = measurements.flatMap(missingParts);
   const failures = measured.flatMap((m) => {
-    if (m.paneOpened === false)
-      return [
-        `${m.screen}, viewport ${m.viewport}px: a row did not open its detail pane, so the table beside it was not measured`,
-      ];
+    if (m.paneOpened === false) return [];
     const pane = m.detailOpen ? ", detail pane open" : "";
     const where = `${m.screen}${pane}, viewport ${m.viewport}px`;
     const overflow = Math.round(m.tableWidth - m.roomWidth);
@@ -61,7 +61,6 @@ export function tableFitReport(measurements) {
         : [
             `${where}: the table is ${overflow}px wider than its ${m.roomWidth}px scroll container`,
           ]),
-      ...(m.cut === null ? [`${where}: no band 2 row to measure`] : []),
       ...(m.cut?.length ? [`${where}: band 2 cuts ${m.cut.join(", ")}`] : []),
       ...(m.unfound ?? []).map((part) => `${where}: no ${part} to measure`),
       ...(m.covered?.length
@@ -80,10 +79,6 @@ export function tableFitReport(measurements) {
     ];
   });
   const uneven = measurements.flatMap((m) => {
-    if (m.bar === null)
-      return [
-        `${m.screen}, viewport ${m.viewport}px: selecting a row showed no selection bar to measure`,
-      ];
     const buttons = Object.entries(m.bar ?? {});
     if (new Set(buttons.map(([, height]) => height)).size <= 1) return [];
     const heights = buttons.map(([name, height]) => `${name} ${height}px`);
@@ -91,7 +86,26 @@ export function tableFitReport(measurements) {
       `${m.screen}, viewport ${m.viewport}px: the selection bar's buttons differ in height: ${heights.join(", ")}`,
     ];
   });
-  return { failures: [...failures, ...uneven, ...unseeded], skipped };
+  const faults = [...failures, ...uneven];
+  return unseeded.length > 0
+    ? { failures: faults, unmeasured: [...unseeded, ...missing], skipped }
+    : { failures: [...faults, ...missing], unmeasured: [], skipped };
+}
+
+function missingParts(m) {
+  const pane = m.detailOpen ? ", detail pane open" : "";
+  const where = `${m.screen}${pane}, viewport ${m.viewport}px`;
+  return [
+    ...(m.paneOpened === false
+      ? [
+          `${where}: a row did not open its detail pane, so the table beside it was not measured`,
+        ]
+      : []),
+    ...(m.cut === null ? [`${where}: no band 2 row to measure`] : []),
+    ...(m.bar === null
+      ? [`${where}: selecting a row showed no selection bar to measure`]
+      : []),
+  ];
 }
 
 function isTableReading(measurement) {

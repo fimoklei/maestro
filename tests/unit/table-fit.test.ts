@@ -14,7 +14,11 @@ const fits = {
 
 describe("tableFitReport", () => {
   it("passes a table no wider than the room it scrolls in", () => {
-    expect(tableFitReport([fits])).toEqual({ failures: [], skipped: [] });
+    expect(tableFitReport([fits])).toEqual({
+      failures: [],
+      unmeasured: [],
+      skipped: [],
+    });
   });
 
   it("forgives the sub-pixel rounding of a fitting table", () => {
@@ -169,21 +173,24 @@ describe("tableFitReport", () => {
     ]);
   });
 
-  it("fails Skills seeded without the long name or the two status counts", () => {
+  it("leaves Skills unmeasured without the long name or the two status counts", () => {
     expect(
-      tableFitReport([{ ...fits, longestName: 52, statusCounts: 1 }]).failures,
-    ).toEqual([
-      "Skills, viewport 1440px: the longest name has 52 characters, not the 61 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
-      "Skills, viewport 1440px: band 2 shows 1 status counts, not the 2 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
-    ]);
+      tableFitReport([{ ...fits, longestName: 52, statusCounts: 1 }]),
+    ).toMatchObject({
+      failures: [],
+      unmeasured: [
+        "Skills, viewport 1440px: the longest name has 52 characters, not the 61 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+        "Skills, viewport 1440px: band 2 shows 1 status counts, not the 2 to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+      ],
+    });
   });
 
-  it("fails when Skills showed no rows, since its seed is what gets measured", () => {
+  it("leaves Skills unmeasured when it showed no rows", () => {
     expect(
       tableFitReport([
         { ...fits, screen: "Prompts" },
         { screen: "Skills", viewport: 1440, rows: false },
-      ]).failures,
+      ]).unmeasured,
     ).toEqual([
       "Skills, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
     ]);
@@ -195,16 +202,45 @@ describe("tableFitReport", () => {
         fits,
         { screen: "Harness", viewport: 1440, rows: false },
       ]),
-    ).toEqual({ failures: [], skipped: ["Harness"] });
+    ).toEqual({ failures: [], unmeasured: [], skipped: ["Harness"] });
   });
 
-  it("fails when no screen showed rows to measure", () => {
+  it("leaves everything unmeasured when no screen showed rows", () => {
     expect(
       tableFitReport([{ screen: "Harness", viewport: 1440, rows: false }])
-        .failures,
+        .unmeasured,
     ).toEqual([
       "no table showed rows to measure — run `pnpm smoke:ready` first",
     ]);
+  });
+});
+
+describe("tableFitReport with other test data", () => {
+  const unseeded = { ...fits, longestName: 34, statusCounts: 0 };
+
+  it("leaves a missing part unmeasured, since the test data may lack it", () => {
+    const report = tableFitReport([
+      { ...unseeded, cut: null },
+      { screen: "Skills", viewport: 1440, bar: null },
+      { screen: "Skills", viewport: 1440, paneOpened: false },
+    ]);
+
+    expect(report.failures).toEqual([]);
+    expect(report.unmeasured).toEqual(
+      expect.arrayContaining([
+        "Skills, viewport 1440px: no band 2 row to measure",
+        "Skills, viewport 1440px: selecting a row showed no selection bar to measure",
+        "Skills, viewport 1440px: a row did not open its detail pane, so the table beside it was not measured",
+      ]),
+    );
+  });
+
+  it("still fails a table that does not fit", () => {
+    expect(tableFitReport([{ ...unseeded, tableWidth: 848 }]).failures).toEqual(
+      [
+        "Skills, viewport 1440px: the table is 48px wider than its 800px scroll container",
+      ],
+    );
   });
 });
 
@@ -228,7 +264,7 @@ describe("checkTableFit", () => {
     });
 
     expect(fit.measured).toBe(0);
-    expect(fit.failures).toContain(
+    expect(fit.unmeasured).toContain(
       "Skills, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
     );
   });
