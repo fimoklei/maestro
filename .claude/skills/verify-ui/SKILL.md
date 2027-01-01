@@ -40,7 +40,8 @@ and zoom the change touches, and each state you could not reach.
 8. Save each screenshot under `~/Pictures/maestro/<branch>/`. In chat, give each as
    a full `file:///Users/…` link (Windows: `file:///C:/Users/…`) on its own line, without backticks. In the commit
    body, list what the check covered: each screen, state, theme, width and zoom.
-   Name each state you could not reach.
+   Name each state you could not reach. List a screenshot as checked only after
+   you opened it. Put many on one HTML page and open a screenshot of that page.
 9. Stop the run with `pnpm smoke:stop`, stop Storybook, then close this
    worktree's browser: `agent-browser --session maestro-<worktree folder> close`.
 
