@@ -164,9 +164,19 @@ stop, or at the start for a separate issue. No screen change: no question.
 - Tell every agent to load the standing skills its step needs, and give one that
   works in its own worktree the block of `docs/agents/worktree-brief.md`. It asks
   the operator nothing: its question goes through the main session.
-- When the main session runs full, a new session continues from the issue.
 - Start fewer agents at once when other agents or test runs already load the
   computer.
+
+**Handing over**
+
+- Close each step on the issue before the next one starts: beside its evidence, the
+  operator's decisions with their date, what is open and the next step. Leave out an
+  instruction that held for this session only. Read the issue back: a session
+  without this conversation can continue from it.
+- At the design approval, ask in the same question whether to go on here or in a
+  fresh session. For a fresh one, close the step, then give the operator `/clear` and
+  `/development-loop <number>`.
+- When the main session runs full, a new session continues from the issue.
 
 ## 3. Use the three standing skills
 
@@ -186,7 +196,7 @@ stop, or at the start for a separate issue. No screen change: no question.
 - **Route:** a separate issue that needs `/to-tickets` or `/to-spec`, with an advice
   and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
-  design itself until it is approved.
+  design itself until it is approved, with the choice to go on in a fresh session.
 - **Reserved confirmations:** an approval that was invalidated, a proposed change to
   a principle, or a confirmation in a followed skill that is not delegated. Ask it
   together with the next stop when it can wait.
