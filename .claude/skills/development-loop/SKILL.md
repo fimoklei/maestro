@@ -144,6 +144,9 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 **Who does what**
 
+- On a route that ends in building, the first step that needs code starts from
+  located paths: those on the issue, or else an Explore agent's. Write them on the
+  issue; later steps reuse them.
 - The main session does triage and technical design as one block, since both read
   the same code, and builds small work itself.
 - Other building goes to an agent with a fresh context, which starts from the
