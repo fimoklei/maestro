@@ -9,8 +9,8 @@
 
 ## Rule files by task
 
-When a rule file's text is not in your context, read it before starting the
-task.
+The rule files are in `.claude/rules/`. When a rule file's text is not in your
+context, read it before starting the task.
 
 - Designing a module, port or interface → the `codebase-design` skill and
   Architecture below
@@ -24,7 +24,7 @@ task.
 - Driving `gh` or parsing its output → `gh-driver.md`
 - Driving `git`, or building a git test remote → `git-driver.md`
 - Writing a script in `scripts/` → `scripts.md`
-- Testing a motion → `.claude/rules/motion-testing.md`
+- Testing a motion → `motion-testing.md`
 
 **Reviewing a diff:** run `git fetch origin`, then diff against
 `git merge-base origin/main HEAD`, working tree included, so the diff holds
