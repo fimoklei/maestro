@@ -154,7 +154,8 @@ stop, or at the start for a separate issue. No screen change: no question.
 - After an approved screen design one agent makes the technical design instead: it
   works from the issue and writes the result there. The main session judges the size
   from the issue, without reading the code or the drawing. When the work fits one
-  ticket, small work included, the same agent builds on; otherwise it stops there.
+  ticket, small work included, and the technical design needs no stop (section 4),
+  the same agent builds on; otherwise it stops there.
 - Other building goes to an agent with a fresh context, which starts from the
   design on the issue, writes its result there and reports back in a few lines.
   From then on the main session reads issues and results, no code.
@@ -205,12 +206,17 @@ stop, or at the start for a separate issue. No screen change: no question.
   and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
   design itself until it is approved, with the choice to go on in a fresh session.
+- **Technical design:** before building, only when it changes an earlier decision of
+  the operator or an ADR, or when `/design-principles` leaves more than one good
+  solution. Show the options in plain words, with an advice.
 - **Reserved confirmations:** an approval that was invalidated, a proposed change to
   a principle, or a confirmation in a followed skill that is not delegated. Ask it
   together with the next stop when it can wait.
 - **Irreversible actions:** as `/design-principles` lists them.
 - **Merge:** once, with one numbered list of all choices, changed texts, proof and
-  improvements.
+  improvements. Above it, one line per step of the route, taken from the evidence on
+  the issue: the skills it loaded, what it produced and a link. A skipped step gives
+  its reason, and missing evidence is named as missing.
 - **Stuck:** after three failed attempts on the same problem, each testing a
   different cause, or when the work outgrows the spec. Write on the issue what was
   tried, what is known now, and an advice.
