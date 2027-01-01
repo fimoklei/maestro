@@ -46,9 +46,12 @@ const EMPTY_SENTENCE =
 const OVER_LIMITS_SENTENCE =
   "Your list is too large for the Harness categories file. Delete categories before creating a pull request.";
 
+export type PullRequestRowState =
+  CategoriesProposalRow | { state: "reading"; listEmpty: boolean };
+
 /** What the row shows in one state: its sentence, and why the button waits. */
 export type PullRequestRowView = {
-  sentence: Copy;
+  sentence: Copy | null;
   /** The blocked button's tooltip; null where it can run. */
   blocked: string | null;
   /** The chip of the state the Harness row shows, beside the link; null for none. */
@@ -58,8 +61,12 @@ export type PullRequestRowView = {
 
 const EMPTY_CAUSE = "Add a category.";
 const OVER_LIMITS_CAUSE = "Delete categories.";
+const READING_CAUSE = "Wait while Maestro checks GitHub for pull requests.";
 
-const blockedRow = (sentence: Copy, blocked: string): PullRequestRowView => ({
+const blockedRow = (
+  sentence: Copy | null,
+  blocked: string,
+): PullRequestRowView => ({
   sentence,
   blocked,
   open: null,
@@ -91,8 +98,12 @@ const againstPullRequest = (
   }
 };
 
-export function pullRequestRow(row: CategoriesProposalRow): PullRequestRowView {
+export function pullRequestRow(row: PullRequestRowState): PullRequestRowView {
   switch (row.state) {
+    case "reading":
+      return row.listEmpty
+        ? blockedRow(EMPTY_SENTENCE, EMPTY_CAUSE)
+        : blockedRow(null, READING_CAUSE);
     case "start":
       return {
         sentence:

@@ -91,6 +91,7 @@ export function CategoriesPage() {
   };
 
   const list = categories.data?.categories ?? [];
+  const rereadingUnread = proposal.isPending && proposal.isFetchedAfterMount;
 
   return (
     <ScreenFocusContext.Provider value={refocus}>
@@ -178,11 +179,12 @@ export function CategoriesPage() {
           >
             <PullRequestRow
               row={
-                proposal.isError
+                proposal.isError || rereadingUnread
                   ? { state: "unread" }
-                  : proposal.isPending
-                    ? undefined
-                    : proposal.data
+                  : (proposal.data ?? {
+                      state: "reading",
+                      listEmpty: categories.isSuccess && list.length === 0,
+                    })
               }
               report={status.report}
             />

@@ -6,6 +6,7 @@ import { FOCUS_RING_INSET } from "../ui/focus-ring";
 import { GitHubFactLink } from "../ui/github-fact-link";
 import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
+import { Skeleton } from "../ui/skeleton";
 
 // One row of a Settings section (#995): the name, at most one sentence and its
 // detail left, a value or one control right. The row wraps, so the right side drops
@@ -15,6 +16,8 @@ export interface SettingsRowProps {
   name: string;
   /** At most one sentence; a name in it is set apart. */
   description?: Copy;
+  heldSentence?: "blank" | "skeleton";
+  busy?: boolean;
   /** Marks that describe the row, such as a status and a link, under the sentence. */
   detail?: ReactNode;
   /** Truncated, with the whole value on hover. */
@@ -37,6 +40,8 @@ export function SettingsRow({
   name,
   nameId,
   description,
+  heldSentence,
+  busy = false,
   detail,
   value,
   github,
@@ -58,11 +63,17 @@ export function SettingsRow({
         <span id={nameId} className="font-medium font-ui text-gray-12 text-row">
           {name}
         </span>
-        {description === undefined ? null : (
+        {description !== undefined ? (
           <span className="font-ui text-gray-11 text-meta">
             <PhraseText copy={description} />
           </span>
-        )}
+        ) : heldSentence !== undefined ? (
+          <span className="flex h-4 items-center">
+            {heldSentence === "skeleton" ? (
+              <Skeleton className="w-60 max-w-full" />
+            ) : null}
+          </span>
+        ) : null}
         {detail === undefined ? null : (
           <div className="mt-tight flex flex-wrap items-center gap-inline font-ui text-row">
             {detail}
@@ -88,12 +99,15 @@ export function SettingsRow({
     <li
       ref={rowRef}
       aria-current={selected || undefined}
+      aria-busy={busy || undefined}
       tabIndex={selected ? -1 : undefined}
       className={className}
     >
       {content}
     </li>
   ) : (
-    <div className={className}>{content}</div>
+    <div aria-busy={busy || undefined} className={className}>
+      {content}
+    </div>
   );
 }
