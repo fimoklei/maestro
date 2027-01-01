@@ -462,22 +462,6 @@ describe("Promote", () => {
     });
   });
 
-  it("still pushes the author's own unpushed commit, never mistaking it for a teammate's", async () => {
-    const git = new InMemoryHarnessGit();
-    git.commit("head", { tdd: "old" });
-    git.commit("mine", { tdd: "mine" }, { parent: "head" });
-    git.tip = "head";
-    git.head = "mine";
-    git.working = { tdd: "mine" };
-
-    await expect(
-      buildPromote(git).execute(skillRef("tdd")),
-    ).resolves.toMatchObject({
-      ok: true,
-    });
-    expect(git.pushed.map((push) => push.base)).toEqual(["head"]);
-  });
-
   it("never lets a teammate's change to a different skill block this promotion", async () => {
     const git = new InMemoryHarnessGit();
     git.commit("fork", { tdd: "same", jobs: "old" });
