@@ -5,6 +5,7 @@ import {
   WITHDRAW_FROM_RELEASE,
   WITHDRAW_PROPOSAL,
 } from "../ui/control-labels";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import { noticeFromTable } from "../ui/notice-table";
 import { named, phrase } from "../ui/phrase";
@@ -48,6 +49,12 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
   const noun = item.type === "categories" ? "categories" : w.noun;
   const asItIs = item.type === "categories" ? "as they are" : "as it is";
   return leftAsItWas<WithdrawFromReleaseError>("Nothing was withdrawn.", {
+    "git-identity-missing": gitAuthorNotSet(again),
+    "commit-failed": {
+      level: "error",
+      label: notWithdrawn(item),
+      message: `Select ${WITHDRAW_FROM_RELEASE} again.`,
+    },
     "not-configured": harnessHeadings["not-configured"],
     "invalid-skill": invalidNameHeading(w),
     "no-answer": {

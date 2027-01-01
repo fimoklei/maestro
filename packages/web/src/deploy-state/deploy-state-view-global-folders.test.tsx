@@ -1,6 +1,7 @@
 import type { DeployedPrimitive } from "@maestro/core";
-import { waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { strayCopiesNote } from "./deploy-state-copy";
 import {
   globalAnswer,
   openPane,
@@ -8,8 +9,6 @@ import {
   renderDeployState,
   stubServer,
 } from "./deploy-state-test-helpers";
-
-// Each Global folder row in the Global pane: its word and its counts (#1811).
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -39,7 +38,6 @@ const CLAUDE_READERS = "Read by Claude Code, Cursor and OpenCode";
 const CODEX_READERS =
   "Read by Codex, Copilot CLI, Cursor, Gemini CLI and others";
 
-// Each folder row as read: its glyph and word, its path, its meta line.
 async function folderRows() {
   const pane = await openPane("Global");
   const list = within(pane).getByRole("list", { name: "Global folders" });
@@ -145,7 +143,7 @@ describe("Deploy-state pane — Global folder rows", () => {
     );
   });
 
-  it("changes no folder count for a copy in a folder whose tool is not detected", async () => {
+  it("lists a folder whose tool is not detected muted, with its note and no count of its copies' readings", async () => {
     const answer = globalAnswer(
       { claude: [skill("tdd", "local-edits")] },
       { releaseHead: head("v0.4.1") },
@@ -171,7 +169,19 @@ describe("Deploy-state pane — Global folder rows", () => {
     await waitFor(() =>
       expect(rows()).toEqual([
         `⚠Local edits~/.claude/skills${CLAUDE_READERS} · 1 with local edits`,
+        `~/.agents/skills${strayCopiesNote("Codex", 1)}`,
       ]),
     );
+    const pane = screen.getByRole("complementary", { name: "Global detail" });
+    expect(
+      within(pane).getByRole("heading", { name: /^Global folders/ }),
+    ).toHaveTextContent("Global folders 2");
+    const list = within(pane).getByRole("list", { name: "Global folders" });
+    const muted = (path: string) =>
+      within(list)
+        .getAllByText(path)
+        .some((each) => each.closest("li .text-gray-11") !== null);
+    expect(muted("~/.agents/skills")).toBe(true);
+    expect(muted("~/.claude/skills")).toBe(false);
   });
 });

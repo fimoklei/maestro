@@ -9,6 +9,7 @@ import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { localEditsProblem } from "./import-notice-copy";
 import {
   folderBlockerNotice,
+  IMPORT_ANOTHER_SKILL,
   IMPORT_SKILLS_DESCRIPTION,
   IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
@@ -83,6 +84,7 @@ const CATALOGUE: readonly CopyExample[] = [
     importSkillsScanNotice,
     BATCH_ERRORS,
   ),
+  ["Report · import again", IMPORT_ANOTHER_SKILL],
   ...refusalExamples("Import refused", importSkillsNotice, BATCH_ERRORS).slice(
     0,
     -1,

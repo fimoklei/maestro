@@ -25,6 +25,7 @@ import type { ImportRow } from "./import-checklist-groups";
 import { importChecklistRows } from "./import-checklist-rows";
 import {
   folderBlockerNotice,
+  IMPORT_ANOTHER_SKILL,
   IMPORT_SKILLS_DESCRIPTION,
   IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
@@ -81,6 +82,7 @@ export function ImportSkillsDialog({
   failure,
   onClose,
   onImport,
+  onAnother,
 }: {
   /** The folder last sent to the scan; null until one is chosen. */
   source: string | null;
@@ -99,6 +101,7 @@ export function ImportSkillsDialog({
   failure: NoticeContent | null;
   onClose: () => void;
   onImport: () => void;
+  onAnother: () => void;
 }) {
   const outcomes = report?.outcomes ?? null;
   const landed = (outcomes ?? []).filter((row) => row.refusal === null);
@@ -138,7 +141,10 @@ export function ImportSkillsDialog({
           }
         : null,
     running: isRunning,
-    outcome: outcomes !== null,
+    outcome: outcomes !== null && {
+      label: IMPORT_ANOTHER_SKILL,
+      onRun: onAnother,
+    },
   });
 
   return (

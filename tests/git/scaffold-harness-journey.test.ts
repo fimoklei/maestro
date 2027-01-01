@@ -1,8 +1,9 @@
 // Offline: an empty bare repo with an unborn `trunk`, reached by its GitHub
 // URL through `url.<path>.insteadOf`.
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { stubMissingGitIdentity } from "../helpers/git-fixture";
 import {
   CANONICAL_FILES,
   DEFAULT_BRANCH,
@@ -147,11 +148,11 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
   it("removes a half-written scaffold when the commit fails, so a retry works", async () => {
     const app = makeApp();
     const offered = await offerFor(app);
-    // git refuses an empty ident whatever the config says (git 2.50.1).
-    vi.stubEnv("GIT_AUTHOR_NAME", "");
-    vi.stubEnv("GIT_AUTHOR_EMAIL", "");
-    vi.stubEnv("GIT_COMMITTER_NAME", "");
-    vi.stubEnv("GIT_COMMITTER_EMAIL", "");
+    const hook = join(sandbox.clone, ".git", "hooks", "pre-commit");
+    await writeFile(hook, "#!/bin/sh\nexit 1\n", {
+      encoding: "utf8",
+      mode: 0o755,
+    });
 
     const failed = await post(app, "/api/harness/scaffold", { path: offered });
 
@@ -164,15 +165,66 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
     }
     expect(await read(sandbox.clone, "status", "--porcelain")).toBe("");
 
-    vi.stubEnv("GIT_AUTHOR_NAME", "Fixture");
-    vi.stubEnv("GIT_AUTHOR_EMAIL", "fixture@example.invalid");
-    vi.stubEnv("GIT_COMMITTER_NAME", "Fixture");
-    vi.stubEnv("GIT_COMMITTER_EMAIL", "fixture@example.invalid");
+    await rm(hook);
 
     const retry = await post(app, "/api/harness/scaffold", { path: offered });
 
     expect(retry.status).toBe(200);
     expect(await read(sandbox.clone, "rev-list", "--count", "HEAD")).toBe("1");
+  });
+
+  it("leaves the repository's own CONTRIBUTING.md as it was when the commit fails", async () => {
+    await colleaguePushes({ "CONTRIBUTING.md": "our own policy\n" });
+    const app = makeApp();
+    const offered = await offerFor(app);
+    await writeFile(
+      join(sandbox.clone, "CONTRIBUTING.md"),
+      "our own policy, edited\n",
+      "utf8",
+    );
+    await writeFile(
+      join(sandbox.clone, ".git", "hooks", "pre-commit"),
+      "#!/bin/sh\nexit 1\n",
+      { encoding: "utf8", mode: 0o755 },
+    );
+    const before = await stateOfClone();
+
+    const failed = await post(app, "/api/harness/scaffold", { path: offered });
+
+    expect(await failed.json()).toEqual({ error: "commit-failed" });
+    expect(await stateOfClone()).toEqual(before);
+  });
+
+  it("asks for a git author before it writes a file, so a retry works once one is set", async () => {
+    const app = makeApp();
+    const offered = await offerFor(app);
+    stubMissingGitIdentity();
+
+    const refused = await post(app, "/api/harness/scaffold", { path: offered });
+
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "git-identity-missing" });
+    expect(await read(sandbox.clone, "status", "--porcelain")).toBe("");
+
+    await git(sandbox.clone, "config", "user.name", "Fixture");
+    await git(sandbox.clone, "config", "user.email", "fixture@example.invalid");
+
+    const retry = await post(app, "/api/harness/scaffold", { path: offered });
+
+    expect(retry.status).toBe(200);
+  });
+
+  it("publishes a Harness that is already committed without asking for a git author", async () => {
+    await setUpWithoutPush();
+    const app = makeApp();
+    const offered = await offerFor(app);
+    stubMissingGitIdentity();
+
+    const published = await post(app, "/api/harness/scaffold", {
+      path: offered,
+    });
+
+    expect(published.status).toBe(200);
   });
 
   // The route pushes with the machine's credentials, so the path is not

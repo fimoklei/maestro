@@ -48,7 +48,7 @@ export function ImportSkillsAction({
         : scan.data === undefined
           ? { kind: "loading" }
           : { kind: "ready", scan: scan.data };
-  const checklist = useImportChecklist(
+  const { clear: clearChecklist, ...checklist } = useImportChecklist(
     source,
     load.kind === "ready" ? load.scan.folders.map(skillFolderRow) : null,
     "skill",
@@ -112,6 +112,13 @@ export function ImportSkillsAction({
     );
   };
   const afterAdd = useSubmitAfterAdd(checklist.categoryAdd, submit);
+  const startAnother = () => {
+    clearChecklist();
+    chooser.reset();
+    setSourceText("");
+    setSource(null);
+    setReport(null);
+  };
 
   return (
     <ImportSkillsDialog
@@ -133,6 +140,7 @@ export function ImportSkillsAction({
       failure={importWrite.failure}
       onClose={onClose}
       onImport={afterAdd.submit}
+      onAnother={startAnother}
     />
   );
 }

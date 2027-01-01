@@ -82,6 +82,7 @@ export const ValueWithMeta: Story = {
     <SubListValueRow
       status={reading("Up to date", "good")}
       value="~/.claude/skills"
+      muted={false}
       meta="Read by Claude Code, Cursor and OpenCode"
     />
   ),
@@ -93,7 +94,19 @@ export const ValueWithCounts: Story = {
     <SubListValueRow
       status={reading("Local edits", "attention", "⚠")}
       value="~/.agents/skills"
+      muted={false}
       meta="Read by Codex, Copilot CLI, Cursor, Gemini CLI and others · 1 missing · 1 not updated · 2 with local edits"
+    />
+  ),
+};
+
+export const MutedValue: Story = {
+  render: () => (
+    <SubListValueRow
+      status={null}
+      value="~/.agents/skills"
+      muted
+      meta="Codex not detected · not written · 2 copies"
     />
   ),
 };

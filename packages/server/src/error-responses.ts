@@ -202,6 +202,7 @@ export const scaffoldErrorResponses: ErrorTable<ScaffoldHarnessError> = {
   "not-on-default-branch": { status: 409 },
   "not-offered": { status: 409 },
   busy: { status: 409 },
+  "git-identity-missing": { status: 409 },
   "write-failed": { status: 422 },
   "commit-failed": { status: 422 },
   "push-rejected": { status: 422 },
@@ -241,6 +242,8 @@ export const promoteErrorResponses: ErrorTable<PromoteError> = {
   "concurrent-change": { status: 409 },
   "extra-requests": { status: 409 },
   "proposed-by-other": { status: 409 },
+  "git-identity-missing": { status: 409 },
+  "commit-failed": { status: 422 },
   "promote-failed": { status: 502 },
   "promote-in-progress": { status: 409 },
 };
@@ -249,6 +252,7 @@ export const proposeBatchErrorResponses: ErrorTable<ProposeBatchError> = {
   ...harnessErrorResponses,
   "no-answer": { status: 409 },
   "confirmation-stale": { status: 409 },
+  "git-identity-missing": promoteErrorResponses["git-identity-missing"],
   "promote-in-progress": { status: 409 },
 };
 
@@ -300,6 +304,8 @@ export const deletionErrorResponses: ErrorTable<PromoteDeletionError> = {
   "source-changed": { status: 409 },
   "extra-requests": promoteErrorResponses["extra-requests"],
   "proposed-by-other": promoteErrorResponses["proposed-by-other"],
+  "git-identity-missing": promoteErrorResponses["git-identity-missing"],
+  "commit-failed": promoteErrorResponses["commit-failed"],
   "promote-failed": { status: 502 },
   "promote-in-progress": promoteErrorResponses["promote-in-progress"],
 };
@@ -359,6 +365,8 @@ export const releaseWithdrawalErrorResponses: ErrorTable<WithdrawFromReleaseErro
     offline: { status: 502 },
     "push-elsewhere": promoteErrorResponses["push-elsewhere"],
     "withdraw-in-progress": { status: 409 },
+    "git-identity-missing": promoteErrorResponses["git-identity-missing"],
+    "commit-failed": promoteErrorResponses["commit-failed"],
     "withdraw-failed": { status: 502 },
   };
 
@@ -435,6 +443,7 @@ export const categoriesProposalErrorResponses: ErrorTable<CategoriesProposalErro
     "request-unchanged": { status: 409 },
     "proposal-changed": { status: 409 },
     "push-elsewhere": { status: 422 },
+    "git-identity-missing": promoteErrorResponses["git-identity-missing"],
     "promote-failed": { status: 502 },
     "push-failed-after-delete": { status: 502 },
     "promote-in-progress": { status: 409 },

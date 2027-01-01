@@ -28,10 +28,6 @@ Wait while Maestro checks GitHub for pull requests.
 
 Add or copy at least one category before creating a pull request.
 
-## Row blocked · first read running · empty list
-
-Add a category.
-
 ## Row sentence · start
 
 Propose your categories for the connected Harness. This creates a pull request for review.
@@ -40,41 +36,21 @@ Propose your categories for the connected Harness. This creates a pull request f
 
 Add or copy at least one category before creating a pull request.
 
-## Row blocked · empty list
-
-Add a category.
-
 ## Row sentence · list over the limits
 
 Your list is too large for the Harness categories file. Delete categories before creating a pull request.
-
-## Row blocked · list over the limits
-
-Delete categories.
 
 ## Row sentence · Harness or GitHub unread
 
 Maestro couldn't read the Harness or GitHub. Select Re-read Categories to try again.
 
-## Row blocked · Harness or GitHub unread
-
-Re-read Categories first.
-
 ## Row sentence · no usable origin
 
 Your clone has no GitHub origin. Point the clone's origin at the Harness repository on GitHub, then select Re-read Categories.
 
-## Row blocked · no usable origin
-
-Point the clone's origin at GitHub first.
-
 ## Row sentence · another contributor's pull request open
 
 mira has pull request #46 open for the Harness categories. Wait until it is merged or closed.
-
-## Row blocked · another contributor's pull request open
-
-Wait for pull request #46.
 
 ## Row sentence · pull request missing · list ready
 
@@ -120,17 +96,9 @@ Pull request #45 is open and waiting for a reviewer. Your categories differ from
 
 Pull request #45 is open and waiting for a reviewer. Add or copy at least one category before updating the pull request.
 
-## Row blocked · own pull request open · waiting-for-review · list empty
-
-Add a category.
-
 ## Row sentence · own pull request open · waiting-for-review · list over-limits
 
 Pull request #45 is open and waiting for a reviewer. Your list is too large for the Harness categories file. Delete categories before creating a pull request.
-
-## Row blocked · own pull request open · waiting-for-review · list over-limits
-
-Delete categories.
 
 ## Row sentence · own pull request open · changes-requested · list same
 
@@ -144,17 +112,9 @@ A reviewer asked for changes on pull request #45. Change your categories, then u
 
 A reviewer asked for changes on pull request #45. Add or copy at least one category before updating the pull request.
 
-## Row blocked · own pull request open · changes-requested · list empty
-
-Add a category.
-
 ## Row sentence · own pull request open · changes-requested · list over-limits
 
 A reviewer asked for changes on pull request #45. Your list is too large for the Harness categories file. Delete categories before creating a pull request.
-
-## Row blocked · own pull request open · changes-requested · list over-limits
-
-Delete categories.
 
 ## Create pull request body
 
@@ -321,6 +281,12 @@ Deleted from the pull request
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
 - Detail: Maestro publishes only to the origin it reads from.
 
+## Refusal · create · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Create pull request again.
+- Detail: Git needs a name and an email for every commit.
+
 ## Refusal · create · promote-failed
 
 - Heading: Pull request not created
@@ -404,6 +370,12 @@ Deleted from the pull request
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
 - Detail: Maestro publishes only to the origin it reads from.
+
+## Refusal · update · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Update pull request again.
+- Detail: Git needs a name and an email for every commit.
 
 ## Refusal · update · promote-failed
 

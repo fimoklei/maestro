@@ -229,7 +229,7 @@ describe("promoting a skill", { timeout: 30_000 }, () => {
 
     const result = await promoter().execute({ type: "skill", name: "draft" });
 
-    expect(result).toEqual({ ok: false, error: "promote-failed" });
+    expect(result).toEqual({ ok: false, error: "commit-failed" });
     expect(JSON.stringify(result)).not.toContain(sandbox.root);
   });
 

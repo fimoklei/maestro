@@ -47,7 +47,7 @@ description: "What success is for Maestro and for each of its parts, and the pro
   | --- | --- |
   | **Can cost work** (deploy, remove, push) | A test that fails first, on a real clone or real APM |
   | **Changes a status or other behaviour** | A test that fails first |
-  | **Changes looks only** | After screenshots of every changed state, judged against the approved design; one before screenshot of the reported case, reused when it exists; no new test |
+  | **Changes looks only** | A test that fails first; after screenshots of every changed state, judged against the approved design; one before screenshot of the reported case, reused when it exists |
   | **Changes nothing for the user** | The existing tests pass |
 
 - `CODING_STANDARDS.md` owns when a failing test must come first. Where it asks

@@ -10,6 +10,7 @@ import {
   passTime,
   sentence,
 } from "../test-utils";
+import { folderCountsLine } from "./deploy-state-copy";
 import {
   cellsOf,
   findRow,
@@ -51,7 +52,7 @@ const TWO_TOOLS = globalAnswer({
 });
 
 describe("Deploy-state — one table of every target", () => {
-  it("lists every target under the Global and Repositories group headers", async () => {
+  it("stands Global without a heading above the Repositories heading", async () => {
     stubServer(() => ({
       repos: ["/Users/me/a", "/Users/me/b"],
       global: TWO_TOOLS,
@@ -67,8 +68,13 @@ describe("Deploy-state — one table of every target", () => {
     const cells = within(grid())
       .getAllByRole("gridcell")
       .map((cell) => cell.textContent);
-    // Global is one target; its folders are no targets of their own.
-    expect(cells).toContain("Global 1");
+    expect(cells).not.toContain("Global 1");
+    expect(
+      screen.queryByRole("button", { name: "Collapse Global" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Collapse Repositories" }),
+    ).toBeInTheDocument();
     expect(cells).toContain("Repositories 2");
     // #1180: the name only; the path is the pane's Path fact.
     expect(cellsOf("Global")[0]).toBe("Global");
@@ -152,7 +158,7 @@ describe("Deploy-state — one table of every target", () => {
 describe("Deploy-state — Global and its folders", () => {
   const edited: DeployedPrimitive = { ...skill("tdd"), copy: "local-edits" };
 
-  it("reads Global as one row, with a read-only row per folder: its path and one mark", async () => {
+  it("reads Global as one row, with a read-only row per folder: its path and why it needs attention", async () => {
     stubServer(() => ({
       global: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
     }));
@@ -161,13 +167,23 @@ describe("Deploy-state — Global and its folders", () => {
     await findRow("~/.agents/skills");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Local edits"));
     expect(cellsOf("~/.claude/skills")).toEqual([
-      "~/.claude/skills",
-      "✓Up to date",
+      "~/.claude/skills Up to date",
     ]);
     expect(cellsOf("~/.agents/skills")).toEqual([
-      "~/.agents/skills",
-      "⚠Local edits",
+      `~/.agents/skills ${folderCountsLine({ missing: 0, notUpdated: 0, localEdits: 1 })}`,
     ]);
+    const clean = within(rowOf("~/.claude/skills"));
+    const deviating = within(rowOf("~/.agents/skills"));
+    expect(clean.getByText("~/.claude/skills").parentElement).toHaveClass(
+      "text-gray-11",
+    );
+    expect(clean.getByText("Up to date")).toHaveClass("text-gray-11");
+    expect(deviating.getByText("~/.agents/skills").parentElement).toHaveClass(
+      "text-gray-11",
+    );
+    expect(deviating.getByText(/with local edits/)).not.toHaveClass(
+      "text-gray-11",
+    );
     // No action on a folder: no ⋮, and a press opens no pane.
     for (const path of ["~/.claude/skills", "~/.agents/skills"]) {
       expect(within(rowOf(path)).queryAllByRole("button")).toEqual([]);
@@ -180,17 +196,36 @@ describe("Deploy-state — Global and its folders", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
-  it("mutes the folder of a tool not detected, and gives it no mark", async () => {
+  it("leaves the folder of a tool not detected out of the table", async () => {
     stubServer(() => ({ global: globalAnswer({ claude: [skill("tdd")] }) }));
     renderDeployState();
 
-    const folder = await findRow("~/.agents/skills");
-    expect(cellsOf("~/.agents/skills")).toEqual([
-      "~/.agents/skills Codex not detected · not written",
-    ]);
-    expect(folder).toHaveClass("text-gray-11");
-    expect(rowOf("~/.claude/skills")).not.toHaveClass("text-gray-11");
+    await findRow("~/.claude/skills");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("In sync"));
+    expect(grid()).not.toHaveTextContent("~/.agents/skills");
+  });
+
+  it("shows a folder's counts at once, and a placeholder past 1.3 s in a folder still read", async () => {
+    fakeTimeouts();
+    try {
+      stubServer(() => ({
+        global: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
+        drift: { global: new Promise<Response>(() => {}) },
+      }));
+      renderDeployState();
+
+      await findRow("~/.agents/skills");
+      expect(cellsOf("~/.agents/skills")).toEqual([
+        `~/.agents/skills ${folderCountsLine({ missing: 0, notUpdated: 0, localEdits: 1 })}`,
+      ]);
+      const placeholder = () =>
+        rowOf("~/.claude/skills").querySelector("[aria-busy=true] > *");
+      expect(placeholder()).toBeNull();
+      passTime(1300);
+      expect(placeholder()).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads a clean folder Up to date under a Global that reads In sync, the word its pane row shows", async () => {
@@ -201,8 +236,12 @@ describe("Deploy-state — Global and its folders", () => {
 
     await findRow("~/.agents/skills");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("In sync"));
-    expect(cellsOf("~/.claude/skills")[1]).toBe("✓Up to date");
-    expect(cellsOf("~/.agents/skills")[1]).toBe("✓Up to date");
+    expect(cellsOf("~/.claude/skills")).toEqual([
+      "~/.claude/skills Up to date",
+    ]);
+    expect(cellsOf("~/.agents/skills")).toEqual([
+      "~/.agents/skills Up to date",
+    ]);
 
     const pane = await openPane("Global");
     const folders = within(pane).getByRole("list", { name: "Global folders" });
@@ -338,8 +377,8 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
     await findRow("Global");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Attention"));
-    expect(cellsOf("~/.claude/skills")[1]).toBe("⚠Attention");
-    expect(cellsOf("~/.agents/skills")[1]).toBe("⚠Attention");
+    expect(cellsOf("~/.claude/skills")).toEqual(["~/.claude/skills Attention"]);
+    expect(cellsOf("~/.agents/skills")).toEqual(["~/.agents/skills Attention"]);
   });
 
   it("reads a target with a no-longer-released skill as Attention", async () => {
@@ -421,8 +460,10 @@ describe("Deploy-state — Release, Status and Skills", () => {
     await findRow("Global");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Behind"));
     // Behind is Global's own axis; the folder holds the release it was given.
-    expect(cellsOf("~/.claude/skills")[1]).toBe("✓Up to date");
-    expect(cellsOf("~/.agents/skills")[1]).toBe("–Empty");
+    expect(cellsOf("~/.claude/skills")).toEqual([
+      "~/.claude/skills Up to date",
+    ]);
+    expect(cellsOf("~/.agents/skills")).toEqual(["~/.agents/skills Empty"]);
   });
 
   it("does not read Behind when the only behind skill is not deployed here", async () => {
@@ -625,6 +666,9 @@ describe("Deploy-state — failed reads", () => {
     renderDeployState();
 
     await findRow("…/me/a");
+    expect(
+      within(grid()).getByRole("gridcell", { name: "Global" }),
+    ).toBeInTheDocument();
     expect(
       within(grid()).getByText(
         "Install Claude Code or Codex and start it once to deploy skills globally.",

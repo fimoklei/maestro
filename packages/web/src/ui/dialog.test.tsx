@@ -104,6 +104,45 @@ function Landing() {
   );
 }
 
+function RoundsHost({
+  field,
+  onClose = vi.fn(),
+}: {
+  field: boolean;
+  onClose?: () => void;
+}) {
+  const [reported, setReported] = useState(true);
+  return (
+    <Dialog
+      title="Import prompts"
+      version={null}
+      announce={reported}
+      {...(reported
+        ? {
+            phase: "outcome",
+            action: null,
+            again: {
+              label: "Import another prompt",
+              onRun: () => setReported(false),
+            },
+          }
+        : { phase: "idle", action: action({ label: "Import prompt" }) })}
+      failure={null}
+      description={null}
+      fieldsChanged={false}
+      band={null}
+      below={null}
+      onClose={onClose}
+    >
+      {reported ? null : field ? (
+        <input aria-label="Name" />
+      ) : (
+        <input type="file" hidden />
+      )}
+    </Dialog>
+  );
+}
+
 describe("Dialog", () => {
   it("titles the panel and offers Cancel and the action, with no ✕", () => {
     renderDialog();
@@ -333,6 +372,39 @@ describe("Dialog", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ["its first field", true],
+    ["the panel where the form has no field", false],
+  ])("going again lands focus on %s", async (_, field) => {
+    render(<RoundsHost field={field} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Import another prompt" }),
+    );
+
+    expect(
+      field
+        ? screen.getByRole("textbox", { name: "Name" })
+        : screen.getByRole("dialog"),
+    ).toHaveFocus();
+  });
+
+  it("stays open when the second press of a double click on going again lands on Cancel", () => {
+    const onClose = vi.fn();
+    render(<RoundsHost field onClose={onClose} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Import another prompt" }),
+      { detail: 1 },
+    );
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    fireEvent.click(cancel, { detail: 2 });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(cancel, { detail: 1 });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   describe("the leave control", () => {
     const failure = {
       level: "error",
@@ -363,6 +435,27 @@ describe("Dialog", () => {
       await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
       expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it("follows a quiet way to go again, and stays the primary", async () => {
+      const onRun = vi.fn();
+      renderDialog({
+        phase: "outcome",
+        action: null,
+        again: { label: "Import another skill", onRun },
+      });
+
+      expect(footer()).toEqual(["Import another skill", "Close"]);
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+        "bg-gray-12",
+      );
+      const again = screen.getByRole("button", {
+        name: "Import another skill",
+      });
+      expect(again).not.toHaveClass("bg-gray-12");
+      await userEvent.click(again);
+
+      expect(onRun).toHaveBeenCalledOnce();
     });
 
     it("stands alone as the primary, trailing, once a failure without its own action leaves no action", () => {

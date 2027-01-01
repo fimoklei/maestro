@@ -1,4 +1,5 @@
 import { parseGitOrigin } from "../deploy/git-origin";
+import type { CommitIdentity } from "../git/commit-identity";
 import { type GitHubPage, githubPageFromOriginUrl } from "../git/github-page";
 import type { SkillTree } from "../skill-content/skill-content";
 import type {
@@ -49,6 +50,7 @@ export type PromoteSkillOutcome =
   | "offline"
   | "push-elsewhere"
   | "source-changed"
+  | "commit-failed"
   | "push-failed";
 
 export type SkillPushOutcome = Exclude<PromoteSkillOutcome, "skill-missing">;
@@ -77,6 +79,7 @@ export type WithdrawalPushOutcome =
   | "offline"
   | "push-elsewhere"
   | "clone-not-current"
+  | "commit-failed"
   | "push-failed";
 
 export type WorktreeAmbiguity =
@@ -221,6 +224,7 @@ export interface HarnessGitPort {
     commit: string,
   ): Promise<string[] | null>;
   readPushesWhereItFetched(root: string): Promise<boolean>;
+  readCommitIdentity(root: string): Promise<CommitIdentity>;
   readAuthoredHere(
     root: string,
     subject: ProposalSubject,

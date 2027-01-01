@@ -30,9 +30,14 @@ import {
   editCopyByHand,
   forgetRecordedFolder,
   forgetRecordedHashes,
-  putOlderCopy,
 } from "./smoke-copies.mjs";
 import { ghPullsPath } from "./smoke-gh.mjs";
+import {
+  FORMER_ROOT,
+  GLOBAL_SCENARIOS,
+  refuseSecondGlobalState,
+  withoutGlobalAlternatives,
+} from "./smoke-global-scenarios.mjs";
 import {
   checkHarnessCategories,
   HARNESS_CATEGORIES_SCENARIO,
@@ -228,39 +233,6 @@ const SCENARIOS = [
   },
 ];
 
-const GLOBAL_SCENARIO = {
-  name: "global-folders",
-  summary:
-    "Global at v1.1.0 while v2.0.0 is out; its folders hold local edits, a missing copy and a v1.0.0 copy.",
-  atV1: async (s, { home, fixtureDir }) => {
-    await s.deploy(null, AT_V1);
-    for (const folder of [".claude/skills", ".agents/skills"])
-      editCopyByHand(join(home, folder, "code-review"));
-    rmSync(join(home, ".agents/skills/release-notes"), { recursive: true });
-    putOlderCopy({
-      root: home,
-      lockfilePath: join(home, ".apm", "apm.lock.yaml"),
-      releaseTree: join(fixtureDir, V1_0),
-      copyDir: ".claude/skills",
-      skill: "commit-message",
-    });
-  },
-  expect: {
-    status: "Local edits",
-    release: "v1.1.0 → v2.0.0",
-    folders: {
-      "~/.claude/skills": {
-        word: "Local edits",
-        counts: { missing: 0, notUpdated: 1, localEdits: 1 },
-      },
-      "~/.agents/skills": {
-        word: "Local edits",
-        counts: { missing: 1, notUpdated: 0, localEdits: 1 },
-      },
-    },
-  },
-};
-
 // Seed the Harness itself, not a consuming repository: one restorable Deletion
 // in Pending proposal and one unreleased Edit to release. No import scenario
 // edits DELETED_LOCALLY, whose copies would read as another Harness's, and
@@ -284,7 +256,7 @@ const FILLS_THE_HARNESS = [
 /** Every scenario `--scenario` seeds, with one line saying what it seeds. */
 export const SCENARIO_CATALOG = [
   ...SCENARIOS.map(({ name, summary }) => ({ name, summary })),
-  { name: GLOBAL_SCENARIO.name, summary: GLOBAL_SCENARIO.summary },
+  ...GLOBAL_SCENARIOS.map(({ name, summary }) => ({ name, summary })),
   {
     name: HARNESS_SCENARIO,
     summary:
@@ -323,7 +295,7 @@ export function parseScenarioArg(argv) {
     throw new Error(
       `--scenario names a scenario: ${SCENARIO_NAMES.join(", ")}, or all`,
     );
-  if (value === "all") return [...SCENARIO_NAMES];
+  if (value === "all") return withoutGlobalAlternatives(SCENARIO_NAMES);
   const names = value.split(",").filter(Boolean);
   for (const name of names) {
     if (!SCENARIO_NAMES.includes(name))
@@ -332,6 +304,7 @@ export function parseScenarioArg(argv) {
       );
   }
   refuseBesideEmptyHarness(names, FILLS_THE_HARNESS);
+  refuseSecondGlobalState(names);
   return [...new Set(names)];
 }
 
@@ -355,6 +328,11 @@ const folderShown = (row) =>
     ? "none"
     : `"${row.word}, ${row.counts.missing} missing, ${row.counts.notUpdated} not updated, ${row.counts.localEdits} with local edits"`;
 
+const unwrittenShown = (row) =>
+  row === undefined
+    ? "none"
+    : `"${row.former ? "former" : "tool not detected"}, ${row.copies} copies, ${row.differing} differing"`;
+
 /** Null when the cockpit shows every fact the scenario declares. */
 export function scenarioMismatch(scenario, repoPath, observed) {
   const { expect } = scenario;
@@ -376,6 +354,13 @@ export function scenarioMismatch(scenario, repoPath, observed) {
     if (actual !== folderShown(row))
       problems.push(
         `Global folder ${path} expected ${folderShown(row)}, got ${actual}`,
+      );
+  }
+  for (const [path, row] of Object.entries(expect.unwritten ?? {})) {
+    const actual = unwrittenShown(observed.unwritten?.[path]);
+    if (actual !== unwrittenShown(row))
+      problems.push(
+        `unwritten Global folder ${path} expected ${unwrittenShown(row)}, got ${actual}`,
       );
   }
   for (const [name, group] of Object.entries(expect.imports ?? {})) {
@@ -485,6 +470,7 @@ async function wipe(api, paths) {
     ".apm/apm_modules",
     ".claude/skills",
     ".agents/skills",
+    FORMER_ROOT,
   ])
     rmSync(join(paths.home, path), { recursive: true, force: true });
   seedToolPresence(paths.home);
@@ -663,9 +649,11 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   const steps = seedingSteps(api, paths);
   for (const scenario of scenarios)
     await scenario.atV1?.(steps, repoOf(scenario));
-  const seedsGlobal = names.includes(GLOBAL_SCENARIO.name);
-  if (seedsGlobal)
-    await GLOBAL_SCENARIO.atV1(steps, { home: paths.home, fixtureDir });
+  const globalScenario = GLOBAL_SCENARIOS.find(({ name }) =>
+    names.includes(name),
+  );
+  const globalSeed = { home: paths.home, fixtureDir };
+  await globalScenario?.atV1?.(steps, { ...globalSeed, skills: AT_V1 });
 
   publishFixtureRelease({
     workDir: paths.work,
@@ -675,6 +663,7 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
   await refreshAndCheckMirror(api, paths, commits, V2);
   for (const scenario of scenarios)
     await scenario.atV2?.(steps, repoOf(scenario));
+  await globalScenario?.atV2?.(steps, { ...globalSeed, skills: AT_V2 });
   const problems = [];
   if (names.includes(EMPTY_HARNESS_SCENARIO)) {
     const mismatch = harnessEmptyMismatch(
@@ -700,21 +689,21 @@ export async function seedScenarios({ api, sandboxDir, fixtureDir, names }) {
     );
     if (mismatch !== null) problems.push(mismatch);
   }
-  if (seedsGlobal) {
+  if (globalScenario !== undefined) {
     for (const problem of [
       hashProblem(
-        GLOBAL_SCENARIO.name,
+        globalScenario.name,
         "Global",
         join(paths.home, ".apm", "apm.lock.yaml"),
       ),
-      scenarioMismatch(GLOBAL_SCENARIO, "Global", await observeGlobal(api)),
+      scenarioMismatch(globalScenario, "Global", await observeGlobal(api)),
     ])
       if (problem !== null) problems.push(problem);
   }
   if (names.includes(HARNESS_CATEGORIES_SCENARIO))
     problems.push(...(await checkHarnessCategories(api)));
   const seeded = scenarios.map(repoOf);
-  if (seedsGlobal) seeded.push(paths.home);
+  if (globalScenario !== undefined) seeded.push(paths.home);
   const harnessScenarios = [
     HARNESS_SCENARIO,
     OFFLINE_SCENARIO,

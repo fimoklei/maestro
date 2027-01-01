@@ -55,12 +55,16 @@ either in the same change once the operator approves.
 - Designing a screen or use case → read `.claude/rules/design.md` whole; a
   dialog → `.claude/rules/design-dialogs.md` whole as well. Drafting
   user-facing copy, in code, a spec, a ticket or a grill option → `.claude/rules/copy.md`; follow its Write a screen steps.
-- Where code lives, and which file to start a new dialog, screen, route or
-  copy module from → `docs/agents/codebase-map.md`. Before measuring anything
-  → `docs/research/`; `head -n1 docs/research/*.md` lists each note's
+- Before your first search in the code, and to pick the file to start a new
+  dialog, screen, route, error code or copy module from → read
+  `docs/agents/codebase-map.md` whole. Before measuring anything →
+  `docs/research/`; `head -n1 docs/research/*.md` lists each note's
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
   `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
   at session start.
+- Your change makes a line in `docs/agents/codebase-map.md` wrong, or adds a
+  feature folder, a port or a contract test → update the map in the same
+  branch. `pnpm lint` catches only a file the map names that is gone.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.

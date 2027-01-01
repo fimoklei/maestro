@@ -64,7 +64,8 @@ export type ProposeBatchError =
   | "no-usable-origin"
   | "no-answer"
   | "confirmation-stale"
-  | "promote-in-progress";
+  | "promote-in-progress"
+  | "git-identity-missing";
 
 export type ProposeBatchStart =
   ({ ok: true } & RunningProposeRun) | { ok: false; error: ProposeBatchError };
@@ -168,6 +169,9 @@ export class ProposeBatch {
     root: string,
     items: readonly BatchRequest[],
   ): Promise<ProposeBatchError | null> {
+    if ((await this.deps.git.readCommitIdentity(root)) === "missing") {
+      return "git-identity-missing";
+    }
     const facts = await readOriginFacts(this.deps.git, root);
     if (!facts.ok && facts.error === "no-usable-origin") {
       return facts.error;

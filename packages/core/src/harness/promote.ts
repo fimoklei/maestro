@@ -11,6 +11,7 @@ export type PromoteError =
   | "not-configured"
   | "invalid-skill"
   | "promote-in-progress"
+  | "git-identity-missing"
   | ProposeChangeError;
 
 export type PromoteResult =
@@ -40,8 +41,10 @@ export class Promote {
       return { ok: false, error: "not-configured" };
     }
 
-    const run = await this.deps.locks.run(root, () =>
-      proposeChange(this.deps, root, ref),
+    const run = await this.deps.locks.run(root, async () =>
+      (await this.deps.git.readCommitIdentity(root)) === "missing"
+        ? ({ ok: false, error: "git-identity-missing" } as const)
+        : await proposeChange(this.deps, root, ref),
     );
     if (!run.ok) {
       return { ok: false, error: "promote-in-progress" };

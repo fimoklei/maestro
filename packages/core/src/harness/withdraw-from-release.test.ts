@@ -592,6 +592,18 @@ describe("WithdrawFromRelease", () => {
       return { ...built, unchanged };
     };
 
+    it("asks for a git author before it reads the plan", async () => {
+      const { withdrawal, git, unchanged } = changed();
+      const token = await confirmed(withdrawal, skillRef("tdd"));
+      git.commitIdentity = "missing";
+      git.ambiguity = "merge-in-progress";
+
+      await expect(withdrawal.execute(skillRef("tdd"), token)).resolves.toEqual(
+        { ok: false, error: "git-identity-missing" },
+      );
+      await unchanged();
+    });
+
     it("refuses as stale when the default branch moved after the confirmation", async () => {
       const { withdrawal, git, unchanged } = changed();
       const token = await confirmed(withdrawal, skillRef("tdd"));
@@ -634,6 +646,7 @@ describe("WithdrawFromRelease", () => {
       ["offline", "offline"],
       ["push-elsewhere", "push-elsewhere"],
       ["refused", "push-refused"],
+      ["commit-failed", "commit-failed"],
       ["push-failed", "withdraw-failed"],
     ] as const satisfies readonly (readonly [WithdrawalPushOutcome, string])[])(
       "reads a push answered %s as %s",

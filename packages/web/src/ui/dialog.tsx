@@ -1,5 +1,12 @@
 import * as Radix from "@radix-ui/react-dialog";
-import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { ACTIONS, type ActionKey } from "./busy-copy";
 import { Button } from "./button";
 import { cn } from "./cn";
@@ -29,6 +36,8 @@ type DialogAction = {
   onRun: () => void;
 };
 
+type DialogAgain = { label: string; onRun: () => void };
+
 export type DialogRun =
   | { phase: "idle" | "running" | "outcome"; action: DialogAction }
   | {
@@ -36,6 +45,7 @@ export type DialogRun =
       /** No footer action, as once an outcome is shown. */
       action: null;
     }
+  | { phase: "outcome"; action: null; again: DialogAgain }
   | { phase: "running-in-body"; action: null; busyLabel: string };
 
 /** Builds a dialog's run from where its write starts, whether it runs, and whether an outcome shows. */
@@ -47,9 +57,9 @@ export function dialogRun({
   /** The footer action; a body control, by its busy label; or none, when nothing can run. */
   source: DialogAction | { bodyBusyLabel: string } | null;
   running: boolean;
-  outcome: boolean;
+  outcome: boolean | DialogAgain;
 }): DialogRun {
-  const settled = outcome ? "outcome" : "idle";
+  const settled = outcome === false ? "idle" : "outcome";
   if (source !== null && "onRun" in source) {
     return { phase: running ? "running" : settled, action: source };
   }
@@ -60,7 +70,23 @@ export function dialogRun({
       busyLabel: source.bodyBusyLabel,
     };
   }
+  if (typeof outcome === "object") {
+    return { phase: "outcome", action: null, again: outcome };
+  }
   return { phase: settled, action: null };
+}
+
+// The cockpit's Select is a combobox button; the native select
+// Radix hides beside it for form submits is skipped.
+const FIELDS =
+  "input:not([disabled]):not([hidden]), textarea:not([disabled]), select:not([disabled]):not([aria-hidden]), [role=combobox]:not([disabled])";
+
+function landFocus(panel: HTMLElement | null, danger: boolean) {
+  const landing = panel?.querySelector<HTMLElement>(
+    danger ? `[${CANCEL_MARK}]` : FIELDS,
+  );
+  // Opened by mouse, Cancel would otherwise take focus unseen.
+  placeFocus(landing ?? panel, { focusVisible: danger });
 }
 
 export type DialogProps = DialogRun & {
@@ -132,6 +158,13 @@ export function Dialog({
   }, [failure]);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  const again = "again" in run ? run.again : null;
+  const goingAgain = useRef(false);
+  useEffect(() => {
+    if (phase === "outcome" || !goingAgain.current) return;
+    goingAgain.current = false;
+    landFocus(panelRef.current, danger);
+  }, [phase, danger]);
   const screenFocus = useContext(ScreenFocusContext);
   // Radix returns focus to its own Trigger, which these dialogs never use.
   const openerRef = useRef<Element | null>(
@@ -159,17 +192,7 @@ export function Dialog({
               aria-describedby={describedBy}
               onOpenAutoFocus={(event) => {
                 event.preventDefault();
-                // The cockpit's Select is a combobox button; the native select
-                // Radix hides beside it for form submits is skipped.
-                const target = danger
-                  ? `[${CANCEL_MARK}]`
-                  : "input:not([disabled]), textarea:not([disabled]), select:not([disabled]):not([aria-hidden]), [role=combobox]:not([disabled])";
-                const landing =
-                  panelRef.current?.querySelector<HTMLElement>(target);
-                // Opened by mouse, Cancel would otherwise take focus unseen.
-                placeFocus(landing ?? panelRef.current, {
-                  focusVisible: danger,
-                });
+                landFocus(panelRef.current, danger);
               }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
@@ -289,6 +312,17 @@ export function Dialog({
                   </div>
                 </ScrollRegion>
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-edge border-t bg-gray-2 px-dialog py-cell">
+                  {again === null ? null : (
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        goingAgain.current = true;
+                        again.onRun();
+                      }}
+                    >
+                      {again.label}
+                    </Button>
+                  )}
                   <LeaveButton
                     label={leave}
                     busyLabel={busyLabel}
@@ -327,7 +361,10 @@ function LeaveButton({
     variant: lone ? "primary" : "quiet",
     className: lone ? "ml-auto" : undefined,
     [CANCEL_MARK]: "",
-    onClick: onClose,
+    onClick: (press: MouseEvent) => {
+      const startedElsewhere = press.detail > 1;
+      if (!startedElsewhere) onClose();
+    },
   } as const;
   if (busyLabel === null) return <Button {...props}>{label}</Button>;
   return <GatedButton {...props} label={label} unavailable={busyLabel} />;

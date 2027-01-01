@@ -156,6 +156,46 @@ Read by Claude Code · 1 missing · 2 with local edits
 
 Read by Claude Code · 3 not updated
 
+## Folder counts · local edits · one
+
+1 skill with local edits
+
+## Folder counts · local edits · two
+
+2 skills with local edits
+
+## Folder counts · missing · one
+
+1 skill missing
+
+## Folder counts · missing · two
+
+2 skills missing
+
+## Folder counts · not updated · one
+
+1 skill not updated
+
+## Folder counts · not updated · two
+
+2 skills not updated
+
+## Folder counts · every count
+
+2 skills with local edits · 1 missing · 1 not updated
+
+## Folder counts · missing and not updated
+
+2 skills missing · 3 not updated
+
+## Copies differ note · one
+
+1 copy differs · Codex not detected
+
+## Copies differ note · two
+
+2 copies differ · Codex not detected
+
 ## Deviating folders · one
 
 ~/.agents/skills

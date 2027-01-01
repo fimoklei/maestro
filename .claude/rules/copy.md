@@ -14,8 +14,8 @@ Write for a developer who knows git and a terminal but not APM. Each text lets
 that reader understand what is happening, what their action changes and what
 they can do next.
 
-For shipped strings this file outranks `unslop` and
-`writing-clearly-and-concisely`. Where they disagree, follow this file.
+For shipped strings this file outranks `unslop`. Where they disagree, follow
+this file.
 
 Where this file is silent, follow the
 [Microsoft Writing Style Guide](https://learn.microsoft.com/style-guide/welcome/).

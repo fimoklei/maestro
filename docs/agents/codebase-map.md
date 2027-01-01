@@ -24,6 +24,17 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   that differ by primitive type in `harness-primitive-git.ts`, and what differs
   by type (path, branch, listing) in `harness-primitive.ts`. `gh`:
   `gh-cli-adapter.ts` beside it.
+- **Commits Maestro makes in the Harness**: `commitSubjectsOnto` in
+  `packages/core/src/harness/harness-primitive-git.ts`; only the scaffold
+  commits elsewhere, in `packages/core/src/inventory/harness-scaffold-git.ts`.
+- **Deploy, update, remove, retry**: in `packages/core/src/deploy/`, one use
+  case per file: `deploy-skill.ts`, `update-target.ts`,
+  `remove-deployed-skill.ts`, `retry-target-operation.ts`. They write through
+  `SelectionWriter` in `apply-selection.ts`; `apm-cli-driver.ts` runs apm.
+  Routes: `packages/server/src/routes/deploy-routes.ts`. On screen:
+  `update-target-action.tsx` and `remove-skill-flow.tsx` in
+  `packages/web/src/deploy-state/`, `bulk-deploy-action.tsx` and
+  `bulk-remove-skill-action.tsx` in `packages/web/src/skills/`.
 - **Harness disk and release**: where a primitive sits on disk, and the link
   refusal, in `packages/core/src/harness/harness-primitive-dir.ts`
   (`inspectPrimitiveEntry`); the diff from the latest release in
@@ -35,7 +46,7 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   comparison of skill files takes its `SkillTree`. The line endings a copy gets
   in the Harness: `landing.ts` there.
 - **Drift / Behind**: read in `packages/core/src/drift/` (from `apm outdated`);
-  served by `/api/drift` in `deploy-routes.ts`, not a `drift-routes.ts`. The
+  served by `/api/drift` in `deploy-routes.ts`. The
   per-skill readings feed `packages/web/src/drift/drift-view-model.ts`; the
   target's Behind comes from the Deploy-state read, never the drift list, and
   lives in `packages/web/src/deploy-state/target-status.ts`.
@@ -75,7 +86,8 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   `packages/core/src/filesystem/path-form.ts` (`@maestro/core/path-form` in
   `web`); where a path is converted: ADR-0041.
 - **Error code** → status: `packages/server/src/error-responses.ts`; → sentence:
-  `packages/web/src/<feature>/notice-copy.ts`, keyed by the same code.
+  a table keyed by the same code, in several copy modules per feature. Find
+  them by the error type or the code: `git grep -n "<code>" -- packages/web/src`.
 
 ## Start from
 
@@ -89,5 +101,6 @@ Copy the nearest example below; the contract tests above check the result.
 | A copy module | `packages/web/src/inventory/waiting-change-copy.ts`, its sibling test `packages/web/src/inventory/waiting-change-copy.test.ts` and its catalogue `packages/web/src/inventory/waiting-change-copy.copy.md` |
 | A read route | `packages/server/src/routes/inventory-routes.ts` |
 | A write route with refusals | `packages/server/src/routes/category-routes.ts` |
+| A server error code | the error type in `packages/core/src/`, then `pnpm typecheck`: it names each status, sentence and fixture table that lacks the code |
 | A smoke scenario | the `SCENARIOS` list in `scripts/smoke-scenarios.mjs` |
 | A guard or a contract test | `CODING_STANDARDS.md` → Adding a rule names the models |

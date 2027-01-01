@@ -92,6 +92,17 @@
 - Body: Nothing was withdrawn. Wait for that change to finish, then select Withdraw from release again.
 - Detail: Maestro changes one Harness at a time.
 
+## Withdraw from release · skill · pull requests not read · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was withdrawn. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Withdraw from release again.
+- Detail: Git needs a name and an email for every commit.
+
+## Withdraw from release · skill · pull requests not read · commit-failed
+
+- Heading: Skill not withdrawn
+- Body: Nothing was withdrawn. Select Withdraw from release again.
+
 ## Withdraw from release · skill · pull requests not read · withdraw-failed
 
 - Heading: Skill not withdrawn
@@ -194,6 +205,17 @@
 - Body: Nothing was withdrawn. Wait for that change to finish, then select Withdraw from release again.
 - Detail: Maestro changes one Harness at a time.
 
+## Withdraw from release · prompt · pull requests not read · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was withdrawn. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Withdraw from release again.
+- Detail: Git needs a name and an email for every commit.
+
+## Withdraw from release · prompt · pull requests not read · commit-failed
+
+- Heading: Prompt not withdrawn
+- Body: Nothing was withdrawn. Select Withdraw from release again.
+
 ## Withdraw from release · prompt · pull requests not read · withdraw-failed
 
 - Heading: Prompt not withdrawn
@@ -295,6 +317,17 @@
 - Heading: Harness busy
 - Body: Nothing was withdrawn. Wait for that change to finish, then select Withdraw from release again.
 - Detail: Maestro changes one Harness at a time.
+
+## Withdraw from release · categories · pull requests not read · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was withdrawn. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Withdraw from release again.
+- Detail: Git needs a name and an email for every commit.
+
+## Withdraw from release · categories · pull requests not read · commit-failed
+
+- Heading: Categories not withdrawn
+- Body: Nothing was withdrawn. Select Withdraw from release again.
 
 ## Withdraw from release · categories · pull requests not read · withdraw-failed
 

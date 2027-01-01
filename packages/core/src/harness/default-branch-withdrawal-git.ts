@@ -75,7 +75,7 @@ export async function withdrawOnDefaultBranch(
   try {
     const changes = await changesFrom(root, deps.content, withdrawal);
     if (changes === null) {
-      return "push-failed";
+      return "commit-failed";
     }
     commit = await commitSubjectsOnto(root, changes, {
       treeBase: withdrawal.tip,
@@ -84,7 +84,7 @@ export async function withdrawOnDefaultBranch(
       message: withdrawal.message,
     });
   } catch {
-    return "push-failed";
+    return "commit-failed";
   } finally {
     await rm(indexDir, { recursive: true, force: true });
   }

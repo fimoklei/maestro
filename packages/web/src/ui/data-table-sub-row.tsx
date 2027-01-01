@@ -9,8 +9,6 @@ export type DataTableSubRow = {
   id: string;
   /** Content per column id; a column it names nothing for stays empty. */
   cells: Readonly<Record<string, ReactNode>>;
-  /** Drawn in slate 11, for a part the parent does not act on. */
-  muted?: boolean;
 };
 
 export function DataTableSubRows({
@@ -34,9 +32,8 @@ export function DataTableSubRows({
       key={row.id}
       {...arriveMark}
       className={cn(
-        "h-row border-divider border-b",
+        "h-row border-divider border-b text-gray-12",
         parentOpen && CURRENT_ROW,
-        row.muted ? "text-gray-11" : "text-gray-12",
       )}
     >
       {withCheckbox ? <GridCell className="px-inline" /> : null}

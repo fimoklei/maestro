@@ -215,6 +215,20 @@ Amended:
 - **The no-tool hint asks for a first start.** It tells the reader to install
   Claude Code or Codex and start it once, then to re-read Deploy-state.
 
+## Amendment (2027-01-01, issue #2459) — the folder row says why
+
+"With one mark" did not hold: the mark repeated the Global row's status, and a
+folder Global does not write took a row that asked nothing.
+
+Amended:
+
+- **A folder row carries a reason, not a mark.** Beside its path stand the
+  counts that need attention, or its word where there are none.
+- **Only a folder Global writes has a row.** The Global pane lists every
+  folder. One exception: an unwritten folder keeps its row while its copies
+  differ and Global reads `Not updated`.
+- **The Global row stands without a heading,** so it cannot be folded.
+
 ## Rejected alternatives
 
 - **Model A — one deploy unit mirrored to both tools.** Simpler, matches apm's

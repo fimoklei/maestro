@@ -218,9 +218,9 @@ describe("harness promote HTTP route", { timeout: 30_000 }, () => {
     const response = await promote(makeApp(root), { name: "draft" });
     const body = await response.text();
 
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(422);
     expect(JSON.parse(body)).toEqual({
-      error: "promote-failed",
+      error: "commit-failed",
     });
     expect(body).not.toContain(root);
     expect(body).not.toContain("git");

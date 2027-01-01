@@ -16,3 +16,8 @@ export function putOlderCopy(input: {
 export function forgetRecordedHashes(lockfilePath: string, skill: string): void;
 
 export function forgetRecordedFolder(repo: string, folder: string): void;
+
+export function recordFormerCopies(
+  lockfileText: string,
+  formerRoot: string,
+): string;

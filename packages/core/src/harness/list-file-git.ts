@@ -63,7 +63,7 @@ export async function pushListFile(
       file,
     ]);
     if (!blob.ok) {
-      return "push-failed";
+      return "commit-failed";
     }
     commit = await commitSubjectsOnto(
       root,
@@ -76,7 +76,7 @@ export async function pushListFile(
       },
     );
   } catch {
-    return "push-failed";
+    return "commit-failed";
   } finally {
     await rm(indexDir, { recursive: true, force: true });
   }

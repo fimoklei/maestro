@@ -4,6 +4,7 @@ import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import {
   CHOOSE_FILES_FIRST,
   HELD_PROMPT_NAME,
+  IMPORT_ANOTHER_PROMPT,
   IMPORT_PROMPTS_DESCRIPTION,
   importPromptsConfirm,
   importPromptsNotice,
@@ -69,6 +70,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ),
   ["Report heading · one prompt", importPromptsReportHeading(1, 1)],
   ["Report heading · several prompts", importPromptsReportHeading(2, 3)],
+  ["Report · import again", IMPORT_ANOTHER_PROMPT],
   ...refusalExamples("Import refused", importPromptsNotice, BATCH_ERRORS),
 ];
 
