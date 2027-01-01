@@ -151,6 +151,10 @@ stop, or at the start for a separate issue. No screen change: no question.
   file only when the step needs all of it.
 - The main session does triage and technical design as one block, since both read
   the same code, and builds small work itself.
+- After an approved screen design one agent makes the technical design instead: it
+  works from the issue and writes the result there. The main session judges the size
+  from the issue, without reading the code or the drawing. When the work fits one
+  ticket, small work included, the same agent builds on; otherwise it stops there.
 - Other building goes to an agent with a fresh context, which starts from the
   design on the issue, writes its result there and reports back in a few lines.
   From then on the main session reads issues and results, no code.
