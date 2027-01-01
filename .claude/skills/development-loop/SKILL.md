@@ -77,7 +77,13 @@ Then it judges the size and writes the outcome with its reason on the issue:
 | **Clear, too much for one ticket** | `/to-tickets` on the issue itself > `/implement-spec` on that issue |
 | **Too many open choices to settle on the issue** | `/grill-with-docs` > `/to-spec` > spec route |
 
-- **One ticket** is what one agent builds and proves in one session.
+- **Estimate the size as soon as the code is located**, before the technical design.
+  Write on the issue how many results can be shown on their own, and how many files
+  and packages they touch. When one agent can't read that code and still build and
+  prove it in one context window, advise a split at the next question to the
+  operator. Judge the size again after the design, and split there.
+- **One ticket** is one result that can be shown on its own, which one agent reads,
+  builds and proves in one context window.
 - **Small** needs all five; a no or a doubt makes it not small:
   1. The cause is proven, or the exact change is known.
   2. No choice is open.
@@ -100,8 +106,10 @@ valid.
 2. **`/design`**, when the look or flow changes: a design from the issue, the
    research and the project's own design rules (`.claude/rules/design.md`,
    `.claude/rules/copy.md`), with every state it touches. Improve it in rounds
-   until the operator approves it. Link the approved version, and state in words
-   everything it settles, texts included.
+   until the operator approves it. Link the approved version. State in words, per
+   state, its texts, colours and spacing: done when a builder needs no design file.
+   A later step opens one only for a detail the words leave out, and adds that
+   detail to the issue.
 3. **`/mattpocock-skills:codebase-design`**, always: the technical design, on the
    approved screen design. It opens with the answer to the abstraction question of
    `/design-principles`, then names the module, its interface and its seam.
@@ -132,9 +140,16 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 - Where a skill can only be started by the operator, read its `SKILL.md` and
   follow it, its confirmations included. Never copy a skill's content here.
+  Those of `mattpocock-skills` are at
+  `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/<name>/SKILL.md`.
 - `/design` has no `SKILL.md`: create a private Design artifact with the artifact
   tools.
 - Load every skill that a followed skill calls for with the Skill tool.
+- Open a rule file at the step that applies it; `AGENTS.md` and `CODING_STANDARDS.md`
+  name the task for each. Triage settles behaviour, cause and scope. Labels and layout
+  wait for the step that writes or draws them, and `CODING_STANDARDS.md` waits for the
+  technical design. An issue about a text or a layout brings its rule file forward to
+  triage.
 - Write the answer to the abstraction question of `/design-principles` on the
   issue before proposing any solution.
 - A step this run carries out is done when its evidence is on the issue: its
@@ -144,29 +159,54 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 **Who does what**
 
-- On a route that ends in building, the first step that needs code starts from
-  located paths: those on the issue, or else an Explore agent's, or your own for a
-  small lookup. Write them in a comment on the issue, since a brief, spec or ticket
-  contains no paths; later steps reuse them.
+- On a route that ends in building, code is located before it is read: by the paths
+  on the issue, or else by an Explore agent. Search yourself only when you can name
+  the files before searching. Write the paths in a comment on the issue before
+  opening a file; later steps reuse them. Read the line ranges they name, and a whole
+  file only when the step needs all of it.
 - The main session does triage and technical design as one block, since both read
   the same code, and builds small work itself.
+- After an approved screen design one agent makes the technical design instead: it
+  works from the issue and writes the result there. The main session judges the size
+  from the issue, without reading the code or the drawing. When the work fits one
+  ticket, small work included, and the technical design needs no stop (section 4),
+  the same agent builds on; otherwise it stops there.
 - Other building goes to an agent with a fresh context, which starts from the
   design on the issue, writes its result there and reports back in a few lines.
   From then on the main session reads issues and results, no code.
 - Review always runs in agents that did not build the work, on the commits. Fix and
-  commit its findings first, then open the pull request and wait for CI with
+  commit its findings first. The reviewer that found a fault then reads its fix; the
+  same agent continues, and a new fault goes round again. Then open the pull request
+  and wait for CI with
   `~/.claude/skills/workflow-ship/wait-for-checks.sh`. Work whose proof needs a CI
   run opens its draft pull request earlier. This order outranks the one in
   `/implement-spec`.
 - Steps that talk with the operator (`/grill-with-docs`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
-  session. So does writing product copy, as `AGENTS.md` says.
+  session. So does writing product copy, as `AGENTS.md` says: before writing a text,
+  read the whole table or copy module it joins, and the contract test that guards it.
+- In the design rounds the main session talks with the operator, writes the texts and
+  checks each drawing against the issue before showing it. One agent does the UI
+  research, writes its result with the sources on the issue, then draws the design, and
+  continues through every round.
 - Tell every agent to load the standing skills its step needs, and give one that
   works in its own worktree the block of `docs/agents/worktree-brief.md`. It asks
   the operator nothing: its question goes through the main session.
-- When the main session runs full, a new session continues from the issue.
+- When a text or design on the issue breaks an existing contract test, the builder
+  leaves that test as it is, builds the rest and reports the conflict. The main
+  session changes the text to fit the pattern, or asks the operator when the pattern
+  itself should change.
 - Start fewer agents at once when other agents or test runs already load the
   computer.
+
+**Handing over**
+
+- Close each step on the issue before the next one starts: beside its evidence, the
+  operator's decisions with their date, what is open and the next step. Leave out an
+  instruction that held for this session only. Read the issue back: a session
+  without this conversation can continue from it.
+- When the main session runs full, propose a fresh session at the next stop: close the
+  step, then give the operator `/clear` and `/development-loop <number>`.
 
 ## 3. Use the three standing skills
 
@@ -187,12 +227,17 @@ stop, or at the start for a separate issue. No screen change: no question.
   and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
   design itself until it is approved.
+- **Technical design:** before building, only when it changes an earlier decision of
+  the operator or an ADR, or when `/design-principles` leaves more than one good
+  solution. Show the options in plain words, with an advice.
 - **Reserved confirmations:** an approval that was invalidated, a proposed change to
   a principle, or a confirmation in a followed skill that is not delegated. Ask it
   together with the next stop when it can wait.
 - **Irreversible actions:** as `/design-principles` lists them.
 - **Merge:** once, with one numbered list of all choices, changed texts, proof and
-  improvements.
+  improvements. Above it, one line per step of the route, taken from the evidence on
+  the issue: the skills it loaded, what it produced and a link. A skipped step gives
+  its reason, and missing evidence is named as missing.
 - **Stuck:** after three failed attempts on the same problem, each testing a
   different cause, or when the work outgrows the spec. Write on the issue what was
   tried, what is known now, and an advice.
