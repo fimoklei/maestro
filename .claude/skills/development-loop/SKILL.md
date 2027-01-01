@@ -175,7 +175,9 @@ stop, or at the start for a separate issue. No screen change: no question.
   design on the issue, writes its result there and reports back in a few lines.
   From then on the main session reads issues and results, no code.
 - Review always runs in agents that did not build the work, on the commits. Fix and
-  commit its findings first, then open the pull request and wait for CI with
+  commit its findings first. The reviewer that found a fault then reads its fix; the
+  same agent continues, and a new fault goes round again. Then open the pull request
+  and wait for CI with
   `~/.claude/skills/workflow-ship/wait-for-checks.sh`. Work whose proof needs a CI
   run opens its draft pull request earlier. This order outranks the one in
   `/implement-spec`.
@@ -203,10 +205,8 @@ stop, or at the start for a separate issue. No screen change: no question.
   operator's decisions with their date, what is open and the next step. Leave out an
   instruction that held for this session only. Read the issue back: a session
   without this conversation can continue from it.
-- At the design approval, ask in the same question whether to go on here or in a
-  fresh session. For a fresh one, close the step, then give the operator `/clear` and
-  `/development-loop <number>`.
-- When the main session runs full, a new session continues from the issue.
+- When the main session runs full, propose a fresh session at the next stop: close the
+  step, then give the operator `/clear` and `/development-loop <number>`.
 
 ## 3. Use the three standing skills
 
@@ -226,7 +226,7 @@ stop, or at the start for a separate issue. No screen change: no question.
 - **Route:** a separate issue that needs `/to-tickets` or `/to-spec`, with an advice
   and its reason. Ask it together with another open question where there is one.
 - **Design:** which UI steps run, asked together with the direction, then the
-  design itself until it is approved, with the choice to go on in a fresh session.
+  design itself until it is approved.
 - **Technical design:** before building, only when it changes an earlier decision of
   the operator or an ADR, or when `/design-principles` leaves more than one good
   solution. Show the options in plain words, with an advice.
