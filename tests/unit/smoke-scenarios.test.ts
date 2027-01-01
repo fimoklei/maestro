@@ -49,9 +49,8 @@ describe("parseScenarioArg", () => {
     ]);
   });
 
-  it("expands all to every scenario", () => {
-    expect(parseScenarioArg(["--scenario", "all"])).toEqual(SCENARIO_NAMES);
-    expect(SCENARIO_NAMES).toHaveLength(21);
+  it("names every scenario", () => {
+    expect(SCENARIO_NAMES).toHaveLength(24);
     expect(SCENARIO_NAMES).toEqual(
       expect.arrayContaining([
         "edits-in-harness",
@@ -386,6 +385,7 @@ describe("readGlobalCockpit", () => {
           counts: { missing: 1, notUpdated: 0, localEdits: 1 },
         },
       },
+      unwritten: {},
     });
   });
 

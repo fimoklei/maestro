@@ -40,6 +40,12 @@ export function removeToolPresence(home) {
     rmSync(join(home, marker), { force: true });
 }
 
+export function removeCodexPresence(home) {
+  for (const marker of TOOL_MARKERS)
+    if (marker.startsWith(".codex/"))
+      rmSync(join(home, marker), { force: true });
+}
+
 export function seedToolPresence(home) {
   writeFileSync(join(home, ".claude.json"), "{}\n");
   mkdirSync(join(home, ".codex"), { recursive: true });

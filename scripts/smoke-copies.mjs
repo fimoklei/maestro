@@ -79,3 +79,33 @@ export function forgetRecordedFolder(repo, folder) {
       .join("\n"),
   );
 }
+
+export function recordFormerCopies(lockfileText, formerRoot) {
+  const moved = (text) => text.replaceAll(".claude/", `${formerRoot}/`);
+  const at = lockfileText.indexOf("deployments:\n");
+  if (at === -1) throw new Error("the lockfile records no deployments");
+  const files = lockfileText
+    .slice(0, at)
+    .split("\n")
+    .flatMap((line) =>
+      /^(?: {2}- | {4})\.claude\/skills\//.test(line)
+        ? [line, moved(line)]
+        : [line],
+    )
+    .join("\n");
+  const [heading, ...rows] = lockfileText.slice(at).split(/^(?=- kind: )/m);
+  return [
+    files,
+    heading,
+    ...rows.flatMap((row) =>
+      row.includes("value: .claude/skills/") ? [row, moved(row)] : [row],
+    ),
+  ].join("");
+}
+
+export function recordFormerCopiesIn(lockfilePath, formerRoot) {
+  writeFileSync(
+    lockfilePath,
+    recordFormerCopies(readFileSync(lockfilePath, "utf8"), formerRoot),
+  );
+}
