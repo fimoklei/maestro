@@ -161,6 +161,9 @@ stop, or at the start for a separate issue. No screen change: no question.
 - Steps that talk with the operator (`/grill-with-docs`, design rounds), build on that
   talk (`/to-spec`) or hand out work themselves (`/implement-spec`) run in the main
   session. So does writing product copy, as `AGENTS.md` says.
+- In the design rounds the main session talks with the operator, writes the texts and
+  checks each drawing against the issue before showing it. One agent draws, and the
+  same agent continues through every round.
 - Tell every agent to load the standing skills its step needs, and give one that
   works in its own worktree the block of `docs/agents/worktree-brief.md`. It asks
   the operator nothing: its question goes through the main session.
