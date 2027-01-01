@@ -3,7 +3,6 @@ import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { COPY_EXAMPLE } from "../ui/control-labels";
 import {
   COPY_PART_TEXT,
-  FINDING_LABEL,
   NAME_NOT_VALID,
   NAME_RULE,
   NO_FILTER_MATCH,
@@ -38,7 +37,6 @@ const CATALOGUE: readonly CopyExample[] = [
     [`Empty table · ${state} · title`, title],
     [`Empty table · ${state} · description`, description],
   ]),
-  ["Finding label", FINDING_LABEL],
   ["Name not valid", NAME_NOT_VALID],
   ["Name rule", NAME_RULE],
   ["Name not valid notice", nameNotValidNotice("Review_PR")],

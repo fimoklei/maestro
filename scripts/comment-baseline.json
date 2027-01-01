@@ -58,7 +58,7 @@
   "packages/web/src/categories/category-picker.tsx": 8,
   "packages/web/src/categories/category-refusals.ts": 15,
   "packages/web/src/categories/category-server-test-helpers.tsx": 8,
-  "packages/web/src/categories/category-view.test.tsx": 7,
+  "packages/web/src/categories/category-view.test.tsx": 6,
   "packages/web/src/categories/category-view.ts": 10,
   "packages/web/src/categories/pull-request-copy.test.ts": 2,
   "packages/web/src/categories/pull-request-copy.ts": 29,

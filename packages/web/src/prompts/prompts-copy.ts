@@ -24,9 +24,8 @@ export const NO_FILTER_MATCH = {
   description: `${CLEAR_FILTERS} to show the prompts.`,
 };
 
-// The finding on a badly named prompt file: the Filter's section, the hover
-// card and the pane's warning (#1590).
-export const FINDING_LABEL = "Finding";
+// The finding on a badly named prompt file: the hover card and the pane's
+// warning (#1590).
 export const NAME_NOT_VALID = "Name not valid";
 export const NAME_RULE = phrase`A prompt name uses lowercase letters, digits and single hyphens, like ${named("pr-review")}.`;
 export const nameNotValidNotice = (name: string) => ({

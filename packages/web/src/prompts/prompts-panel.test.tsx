@@ -625,27 +625,6 @@ describe("PromptsPanel — Name not valid", () => {
     await user.click(pane.getByRole("button", { name: "Copy prompt" }));
     expect(await navigator.clipboard.readText()).toBe(BADLY_NAMED.text);
   });
-
-  it("narrows the table to badly named files with Filter", async () => {
-    const user = userEvent.setup();
-    stubApi([PR_REVIEW, BADLY_NAMED]);
-    renderPanel();
-    await screen.findByRole("gridcell", { name: "pr-review" });
-
-    await user.click(screen.getByRole("button", { name: "Filter" }));
-    await user.click(
-      await screen.findByRole("menuitemradio", { name: "Name not valid" }),
-    );
-    await user.keyboard("{Escape}");
-
-    await waitFor(() =>
-      expect(screen.queryByRole("gridcell", { name: "pr-review" })).toBeNull(),
-    );
-    expect(
-      screen.getByRole("gridcell", { name: "Name not valid Review_PR" }),
-    ).toBeInTheDocument();
-    expect(factValue("Prompts")).toBe("1 of 2");
-  });
 });
 
 describe("PromptsPanel — search", () => {

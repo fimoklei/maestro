@@ -65,7 +65,9 @@ describe("useViewOptions statusCounts", () => {
   it("toggles the same status filter as the Filter menu", () => {
     const { result } = setup();
     const status = () => {
-      const section = result.current.menus[0].sections[1];
+      const section = result.current.menus[0].sections.find(
+        (each) => each.label === "Status",
+      );
       if (section?.kind !== "check") throw new Error("no status section");
       return section;
     };
@@ -228,6 +230,33 @@ describe("useViewOptions one-of filters", () => {
       "laurel",
     ]);
     expect(result.current.filterCount).toBe(0);
+  });
+});
+
+describe("useViewOptions with a one-of filter without options", () => {
+  const SOIL_UNREAD = { ...SOIL, options: [], initial: "all" };
+  const LIGHT_READ = { ...LIGHT, initial: "all" };
+  const sectionLabels = (menu: OptionMenuProps) =>
+    menu.sections.map((section) => section.label);
+
+  it("leaves it out beside Status", () => {
+    const { result } = setup();
+
+    expect(sectionLabels(result.current.menus[0])).toEqual(["Status"]);
+  });
+
+  it("leaves it out beside a filter with options", () => {
+    const { result } = shrubView([SOIL_UNREAD, LIGHT_READ]);
+
+    expect(sectionLabels(result.current.menus[0])).toEqual(["Light"]);
+  });
+
+  it("lists it with All, selected, where Filter would else be empty", () => {
+    const { result } = shrubView([SOIL_UNREAD]);
+    const soil = radio(result.current.menus[0], "Soil");
+
+    expect(soil.options.map((each) => each.label)).toEqual(["All"]);
+    expect(soil.value).toBe("all");
   });
 });
 
