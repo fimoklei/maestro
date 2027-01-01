@@ -5,6 +5,8 @@ description: Verify a `pnpm smoke` run, screenshot, or dev-server observation be
 
 # Verify in smoke
 
+Checking a UI change? Load `verify-ui` first; its step 7 sends you here.
+
 Five things make a `pnpm smoke` run or screenshot lie to you. Check the one that matches what you're looking at before calling it evidence.
 
 ## Wrong environment: `pnpm dev` instead of `pnpm smoke`
