@@ -2,6 +2,8 @@
 // panel at a few widths, with and without a detail pane open, and that band 2
 // and an open pane hide nothing. happy-dom measures nothing.
 
+import { browserFailure } from "./browser-check.mjs";
+
 const TABLE_SCREENS = [
   { screen: "Deploy-state", path: "/", pane: true, bar: false },
   { screen: "Skills", path: "/inventory/skills", pane: true, bar: true },
@@ -13,8 +15,9 @@ const TABLE_SCREENS = [
 const SEEDED_SCREEN = "Skills";
 const SEEDED_NAME_LENGTH = 61;
 const SEEDED_STATUS_COUNTS = 2;
-const SEED_HINT =
-  "seed with `pnpm smoke:ready --scenario behind,edits-in-harness`";
+export const SEED_COMMAND =
+  "pnpm smoke:ready --scenario behind,edits-in-harness";
+const SEED_HINT = `seed with \`${SEED_COMMAND}\``;
 
 // 1440 is roomy; 1104 is the widest the pane once floated at; 1024 folds the
 // sidebar; 900 is the narrow check of #1456; 390 is a phone.
@@ -24,36 +27,26 @@ const VIEWPORT_HEIGHT = 900;
 // Sub-pixel layout can leave a fitting table a fraction wider than its room.
 const TOLERANCE_PX = 1;
 
-/**
- * One sentence per table wider than the room it scrolls in, and the screens
- * that showed no rows: an empty screen has no table to measure.
- */
 export function tableFitReport(measurements) {
   const measured = measurements.filter(isTableReading);
+  const shown = new Set(measured.map((m) => m.screen));
+  const rowless = measurements.filter((m) => m.rows === false);
+  const empty = rowless.filter((m) => !shown.has(m.screen));
   const unseeded = measurements
-    .filter((m) => m.screen === SEEDED_SCREEN)
+    .filter((m) => m.screen === SEEDED_SCREEN && m.rows !== false)
     .flatMap(seedShortfalls);
-  const skipped = [
-    ...new Set(
-      measurements.filter((m) => m.rows === false).map((m) => m.screen),
-    ),
+  const unmeasured = [
+    ...empty.map((m) => `${whereOf(m)}: no rows to measure — ${SEED_HINT}`),
+    ...unseeded,
   ];
-  if (measured.length === 0)
-    return {
-      failures: [
-        "no table showed rows to measure — run `pnpm smoke:ready` first",
-        ...unseeded,
-      ],
-      skipped,
-    };
-
+  const seeded = unseeded.length === 0 && shown.has(SEEDED_SCREEN);
+  const missing = measurements.flatMap(missingParts);
+  const lost = rowless
+    .filter((m) => shown.has(m.screen))
+    .map((m) => `${whereOf(m)}: the rows it showed at another width are gone`);
   const failures = measured.flatMap((m) => {
-    if (m.paneOpened === false)
-      return [
-        `${m.screen}, viewport ${m.viewport}px: a row did not open its detail pane, so the table beside it was not measured`,
-      ];
-    const pane = m.detailOpen ? ", detail pane open" : "";
-    const where = `${m.screen}${pane}, viewport ${m.viewport}px`;
+    if (m.paneOpened === false) return [];
+    const where = whereOf(m);
     const overflow = Math.round(m.tableWidth - m.roomWidth);
     return [
       ...(m.tableWidth - m.roomWidth <= TOLERANCE_PX
@@ -61,7 +54,6 @@ export function tableFitReport(measurements) {
         : [
             `${where}: the table is ${overflow}px wider than its ${m.roomWidth}px scroll container`,
           ]),
-      ...(m.cut === null ? [`${where}: no band 2 row to measure`] : []),
       ...(m.cut?.length ? [`${where}: band 2 cuts ${m.cut.join(", ")}`] : []),
       ...(m.unfound ?? []).map((part) => `${where}: no ${part} to measure`),
       ...(m.covered?.length
@@ -80,10 +72,6 @@ export function tableFitReport(measurements) {
     ];
   });
   const uneven = measurements.flatMap((m) => {
-    if (m.bar === null)
-      return [
-        `${m.screen}, viewport ${m.viewport}px: selecting a row showed no selection bar to measure`,
-      ];
     const buttons = Object.entries(m.bar ?? {});
     if (new Set(buttons.map(([, height]) => height)).size <= 1) return [];
     const heights = buttons.map(([name, height]) => `${name} ${height}px`);
@@ -91,7 +79,33 @@ export function tableFitReport(measurements) {
       `${m.screen}, viewport ${m.viewport}px: the selection bar's buttons differ in height: ${heights.join(", ")}`,
     ];
   });
-  return { failures: [...failures, ...uneven, ...unseeded], skipped };
+  const faults = [...failures, ...uneven, ...lost];
+  return seeded
+    ? { failures: [...faults, ...missing], unmeasured }
+    : { failures: faults, unmeasured: [...unmeasured, ...missing] };
+}
+
+function whereOf(m) {
+  const pane = m.detailOpen ? ", detail pane open" : "";
+  return `${m.screen}${pane}, viewport ${m.viewport}px`;
+}
+
+function missingParts(m) {
+  const where = whereOf(m);
+  return [
+    ...(m.detailOpen && m.paneOverflow === undefined
+      ? [`${where}: the detail pane closed before it was measured`]
+      : []),
+    ...(m.paneOpened === false
+      ? [
+          `${where}: a row did not open its detail pane, so the table beside it was not measured`,
+        ]
+      : []),
+    ...(m.cut === null ? [`${where}: no band 2 row to measure`] : []),
+    ...(m.bar === null
+      ? [`${where}: selecting a row showed no selection bar to measure`]
+      : []),
+  ];
 }
 
 function isTableReading(measurement) {
@@ -99,8 +113,7 @@ function isTableReading(measurement) {
 }
 
 function seedShortfalls(m) {
-  const where = `${m.screen}, viewport ${m.viewport}px`;
-  if (m.rows === false) return [`${where}: no rows to measure — ${SEED_HINT}`];
+  const where = whereOf(m);
   return [
     ...(m.longestName < SEEDED_NAME_LENGTH
       ? [
@@ -321,10 +334,13 @@ export function checkTableFit({
   browser: { browse, browseWithInput },
 }) {
   const measurements = [];
+  const stopped = [];
   let screens = TABLE_SCREENS;
+  let current = VIEWPORTS[0];
   try {
     browse("open", webOrigin);
     for (const viewport of VIEWPORTS) {
+      current = viewport;
       browse("set", "viewport", String(viewport), String(VIEWPORT_HEIGHT));
       const answer = JSON.parse(
         browseWithInput(
@@ -343,6 +359,11 @@ export function checkTableFit({
       );
       screens = screens.filter(({ screen }) => !empty.has(screen));
     }
+  } catch (failure) {
+    if (measurements.length === 0) throw failure;
+    stopped.push(
+      `viewport ${current}px and narrower: ${browserFailure(failure)}`,
+    );
   } finally {
     try {
       browse("close");
@@ -350,9 +371,11 @@ export function checkTableFit({
       // already closed
     }
   }
+  const { failures, unmeasured } = tableFitReport(measurements);
   return {
+    failures,
+    unmeasured: [...unmeasured, ...stopped],
     measured: measurements.filter(isTableReading).length,
     bars: [...new Set(measurements.filter((m) => m.bar).map((m) => m.screen))],
-    ...tableFitReport(measurements),
   };
 }
