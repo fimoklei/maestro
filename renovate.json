@@ -13,6 +13,7 @@
     "41898282+github-actions[bot]@users.noreply.github.com"
   ],
   "automerge": false,
+  "rebaseWhen": "conflicted",
   "prBodyNotes": [
     "**Operator guidance.** This is an automated dependency pull request.",
     "Required checks: the full CI sequence must pass (install, lint, typecheck, test, build, build-storybook).",
@@ -55,7 +56,8 @@
     {
       "matchManagers": ["!custom.regex"],
       "prBodyNotes": [
-        "Merge policy: a human reviews and squash-merges. Auto-merge is off. Renovate never merges to `main`."
+        "Merge policy: a human reviews and squash-merges. Auto-merge is off. Renovate never merges to `main`.",
+        "When this pull request is behind `main`, press **Update branch** right before you merge it, then wait for a green `verify`. Renovate stops updating the branch after that."
       ]
     },
     {

@@ -47,6 +47,26 @@ describe("the Renovate config", () => {
     });
   });
 
+  it("rebases a pull request only on a conflict, except the apm bump", () => {
+    expect(config.rebaseWhen).toBe("conflicted");
+    expect(config.lockFileMaintenance.rebaseWhen).toBeUndefined();
+    expect(config.vulnerabilityAlerts.rebaseWhen).toBeUndefined();
+    const overriding = config.packageRules.filter(
+      (rule) => rule.rebaseWhen !== undefined,
+    );
+    expect(overriding).toEqual([apmRule]);
+  });
+
+  it("tells every pull request a human merges, and not the apm bump, to update the branch first", () => {
+    const update = /behind `main`, press \*\*Update branch\*\*/;
+    const telling = config.packageRules.filter((rule) =>
+      notes(rule).some((note) => update.test(note)),
+    );
+    expect(telling).toEqual([
+      expect.objectContaining({ matchManagers: ["!custom.regex"] }),
+    ]);
+  });
+
   it("raises the newest supported apm in the range file and the readme, in one bump", () => {
     const { ceiling } = readApmRange(".");
     const read = config.customManagers.map((manager) => {
