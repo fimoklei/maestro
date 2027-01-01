@@ -4,6 +4,7 @@ paths:
   - "packages/core/src/**/*-git*.ts"
   - "packages/core/src/deploy/git-origin*"
   - "packages/core/src/inventory/default-branch*"
+  - "packages/core/src/inventory/clone-repository*"
   - "tests/git/**"
   - "tests/helpers/git-fixture.ts"
   - "scripts/fixture-harness.mjs"
