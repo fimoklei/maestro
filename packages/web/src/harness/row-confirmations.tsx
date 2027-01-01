@@ -86,7 +86,7 @@ export function rowConfirmations(presses: Presses): {
     withdraw: (target) => (
       <WithdrawDialogHost
         target={target}
-        write={presses.proposalWrite}
+        write={presses.withdrawWrite}
         onClose={presses.closeWithdrawal}
       />
     ),

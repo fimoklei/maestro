@@ -72,7 +72,6 @@ import {
   stageReadNotice,
   staleStatusNotice,
 } from "./notice-copy";
-import { harnessPromptReadNotice } from "./prompt-copy";
 import { PROPOSE_CHANGES } from "./propose-batch-copy";
 import { ProposeBatchDialog } from "./propose-batch-dialog";
 import { ReleaseDialog, type ReleasePlanLoad } from "./release-dialog";
@@ -90,7 +89,6 @@ import {
   statusReading,
 } from "./stage-copy";
 import { StageDetailPane } from "./stage-detail-pane";
-import { useEditPromptOpening } from "./use-edit-prompt-flow";
 import {
   useDiscardReleasePlan,
   useHarness,
@@ -177,28 +175,12 @@ export function HarnessView({
   });
 
   const presses = useHarnessPresses(state, table, dialog);
-  const editing = useEditPromptOpening((opened) =>
-    dialog.openUnlessStanding("edit-prompt", opened),
-  );
   // Rendered on the press only, so the view needs a router only once it leaves.
   const [leaving, setLeaving] = useState(false);
   const handlers: RowActionHandlers = {
     ...presses.handlers,
-    edit: (row) => editing.start(row.name, () => open(rowId(row))),
     openCategories: () => setLeaving(true),
   };
-  const readRefusal = editing.readRefusal;
-  const readNotice = (row: HarnessTableRow) =>
-    readRefusal === null ||
-    row.type !== "prompt" ||
-    readRefusal.name !== row.name
-      ? null
-      : answering(
-          harnessPromptReadNotice(readRefusal.error),
-          readRefusal.error,
-        );
-
-  const failure = presses.failure();
 
   // The plain read paints the clone before the open-time check has caught it
   // up, so where the clone stands is stated only once a check has answered.
@@ -470,7 +452,7 @@ export function HarnessView({
         <StageDetailPane
           row={row}
           context={context}
-          failure={failure?.id === row.id ? failure.notice : readNotice(row)}
+          failure={presses.noticeOn(row.id)}
           barHoldsPrimary={chosen.size > 0 && !coversTable}
           {...frame}
         />

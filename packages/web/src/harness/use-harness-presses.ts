@@ -5,7 +5,7 @@ import type {
   PrimitiveRef,
 } from "@maestro/core";
 import { useState } from "react";
-import type { NoticeContent } from "../ui/notice";
+import { answering, type NoticeContent } from "../ui/notice";
 import { named, phrase } from "../ui/phrase";
 import type { DialogSlotState } from "../ui/use-dialog-slot";
 import {
@@ -27,12 +27,14 @@ import {
   proposalNotice,
   restoreNotice,
 } from "./notice-copy";
+import { harnessPromptReadNotice } from "./prompt-copy";
 import { releaseWithdrawalNotice } from "./release-withdrawal-notice-copy";
 import {
   offersDiscard,
   type RowActionHandlers,
   type RunningPress,
 } from "./row-actions";
+import { useEditPromptOpening } from "./use-edit-prompt-flow";
 import {
   type ProposalTarget,
   useDeleteLocalPrimitive,
@@ -74,11 +76,17 @@ const opensInReview = (_data: unknown, pressed: ProposalTarget): Subject => ({
 const primitiveOf = ({ type, name }: HarnessStageRow): PrimitiveRef | null =>
   type === "categories" ? null : { type, name };
 
+type RowPress = "promote" | "proposal" | "edit";
+
 export function useHarnessPresses(
   state: HarnessState | undefined,
   screen: ScreenWrites,
   dialog: DialogSlotState<HarnessDialogPayloads>,
 ) {
+  const [lastPress, setLastPress] = useState<{
+    press: RowPress;
+    row: string;
+  } | null>(null);
   const close = (kind: keyof HarnessDialogPayloads) => () => dialog.close(kind);
   const withdrawing = dialog.payloadOf("withdraw");
   const releaseWithdrawalTarget = dialog.payloadOf("release-withdrawal");
@@ -92,11 +100,6 @@ export function useHarnessPresses(
     failure: (error) =>
       promoteNotice(error, promote.variables?.type ?? "skill"),
   });
-  const promotedSkill = promote.variables ?? null;
-  const promoteFailure = promoteWrite.failure;
-  // The stage the press was made in. Propose change sits in two of them, and a
-  // refusal belongs to the row it was pressed from, not to the skill (#865).
-  const [promotedFrom, setPromotedFrom] = useState<HarnessStage | null>(null);
 
   // A deletion never publishes by the row's press alone: it opens a
   // confirmation carrying the origin/HEAD tree the row was painted from (#580).
@@ -212,43 +215,34 @@ export function useHarnessPresses(
           })
         : proposalNotice(error),
   });
-  const proposalSkill = proposalAction.variables ?? null;
-  const proposalFailure = proposalWrite.failure;
 
-  // One refusal at a time, stated on the row the press was made from. A
-  // withdrawal's refusal belongs to its dialog, where the confirmation still
-  // stands (#577, #580).
-  const failure = (): { id: string; notice: NoticeContent } | null => {
-    if (
-      promoteFailure !== null &&
-      promotedSkill !== null &&
-      promotedFrom !== null
-    ) {
-      return {
-        id: pressedRow(promotedFrom, promotedSkill),
-        notice: promoteFailure,
-      };
-    }
-    if (
-      withdrawing === null &&
-      proposalFailure !== null &&
-      proposalSkill !== null
-    ) {
-      return {
-        id: pressedRow("pending-review", proposalSkill),
-        notice: proposalFailure,
-      };
-    }
-    return null;
+  const reading = useEditPromptOpening((opened) =>
+    dialog.openUnlessStanding("edit-prompt", opened),
+  );
+
+  const shownInWithdrawDialog = withdrawing !== null;
+  const failures: Record<RowPress, NoticeContent | null> = {
+    promote: promoteWrite.failure,
+    proposal: shownInWithdrawDialog ? null : proposalWrite.failure,
+    edit:
+      reading.readRefusal === null
+        ? null
+        : answering(
+            harnessPromptReadNotice(reading.readRefusal.error),
+            reading.readRefusal.error,
+          ),
   };
+  const noticeOn = (id: string): NoticeContent | null =>
+    lastPress?.row === id ? failures[lastPress.press] : null;
 
   // The row whose press is writing, so its ⋮ and foot button spin. A
   // withdrawal runs from its dialog, which shows its own.
+  const promoting = promote.variables;
   const proposing = proposalAction.variables;
   const running: (RunningPress & { id: string }) | null =
-    promote.isPending && promotedSkill !== null && promotedFrom !== null
+    promote.isPending && promoting !== undefined
       ? {
-          id: pressedRow(promotedFrom, promotedSkill),
+          id: pressedRow(promoting.pressedIn, promoting),
           action: "propose",
           number: null,
         }
@@ -262,25 +256,55 @@ export function useHarnessPresses(
           }
         : null;
 
-  // Edit prompt opens a dialog flow the view holds.
-  const handlers: Omit<RowActionHandlers, "edit" | "openCategories"> = {
+  const pressOn = (press: RowPress, row: HarnessStageRow) => {
+    const pressed = { press, row: rowId(row) };
+    setLastPress(pressed);
+    return {
+      opensOnRefusal: pressed.row,
+      onError: () => setLastPress(pressed),
+    };
+  };
+
+  const slotAfterPress = () => {
+    setLastPress(null);
+    return dialog;
+  };
+
+  const withdrawWrite: typeof proposalWrite = {
+    ...proposalWrite,
+    run: (variables, then) =>
+      proposalWrite.run(variables, {
+        ...then,
+        onError: (error) => {
+          setLastPress({
+            press: "proposal",
+            row: pressedRow("pending-review", variables),
+          });
+          then?.onError?.(error);
+        },
+      }),
+  };
+
+  const handlers: Omit<RowActionHandlers, "openCategories"> = {
     promote: (row) => {
       const item = primitiveOf(row);
       if (item === null) return;
-      setPromotedFrom(row.stage);
       if (row.change === "deletion") {
         deletion.reset();
-        dialog.open("deletion", { ...row, ...item });
+        slotAfterPress().open("deletion", { ...row, ...item });
         return;
       }
-      promoteWrite.run(item, { opensOnRefusal: rowId(row) });
+      promoteWrite.run(
+        { ...item, pressedIn: row.stage },
+        pressOn("promote", row),
+      );
     },
     create: (row) => {
       const item = primitiveOf(row);
       if (item !== null)
         proposalWrite.run(
           { action: "create", ...item },
-          { opensOnRefusal: rowId(row) },
+          pressOn("proposal", row),
         );
     },
     reopen: (row, number) => {
@@ -288,12 +312,19 @@ export function useHarnessPresses(
       if (item !== null)
         proposalWrite.run(
           { action: "reopen", ...item, number },
-          { opensOnRefusal: rowId(row) },
+          pressOn("proposal", row),
         );
+    },
+    edit: (row) => {
+      const { onError, opensOnRefusal } = pressOn("edit", row);
+      reading.start(row.name, () => {
+        onError();
+        screen.open(opensOnRefusal);
+      });
     },
     withdraw: (row, number) => {
       proposalAction.reset();
-      dialog.open("withdraw", {
+      slotAfterPress().open("withdraw", {
         type: row.type,
         name: row.name,
         change: row.change,
@@ -307,7 +338,7 @@ export function useHarnessPresses(
       deleteLocal.reset();
       // Frozen at the press: two stages carry Delete skill, and the row it
       // came from turns into a Deletion once the folder is gone.
-      dialog.open("local-deletion", {
+      slotAfterPress().open("local-deletion", {
         ...item,
         path: row.path,
         localOnly: row.localOnly,
@@ -321,7 +352,7 @@ export function useHarnessPresses(
       discard.reset();
       // Frozen at the press, like a restore: a later read never rewrites the
       // tree the author confirms.
-      dialog.open("discard", {
+      slotAfterPress().open("discard", {
         ...item,
         path: row.path,
         seenRemoteTree: row.remoteTree,
@@ -330,7 +361,7 @@ export function useHarnessPresses(
     withdrawFromRelease: (row) => {
       releaseWithdrawal.reset();
       // Frozen at the press: the dialog's copy follows the row it was opened from.
-      dialog.open("release-withdrawal", {
+      slotAfterPress().open("release-withdrawal", {
         type: row.type,
         name: row.name,
         path: row.path,
@@ -343,7 +374,7 @@ export function useHarnessPresses(
       const item = primitiveOf(row);
       if (item === null) return;
       restore.reset();
-      dialog.open("restore", {
+      slotAfterPress().open("restore", {
         ...item,
         path: row.path,
         commit,
@@ -364,10 +395,10 @@ export function useHarnessPresses(
     restoreWrite,
     discardWrite,
     releaseWithdrawalWrite,
-    proposalWrite,
+    withdrawWrite,
     handlers,
     running,
-    failure,
+    noticeOn,
     // Left unreset, so a landed deletion still names the row that just moved
     // after its dialog closes. The next press resets it (#580, #581).
     closeConfirmation: close("deletion"),

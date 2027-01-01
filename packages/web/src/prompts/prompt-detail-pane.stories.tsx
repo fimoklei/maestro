@@ -31,8 +31,7 @@ const meta = {
     latestRelease: { known: true, version: "v1.4.0" },
     category: "Planning",
     footMenu: null,
-    copyRefused: null,
-    readRefusal: null,
+    refusal: null,
     onCopy: () => {},
     footItems: [
       { label: COPY_PROMPT, onSelect: () => {} },
@@ -85,14 +84,14 @@ export const NameNotValid: Story = {
 };
 
 export const CopyRefused: Story = {
-  args: { copyRefused: { level: "error", ...NOT_COPIED.text } },
+  args: { refusal: { level: "error", ...NOT_COPIED.text } },
 };
 
 // Copy example sits behind the foot's ⋯; only the example's refusal shows.
 export const ExampleCopyRefused: Story = {
   args: {
     ...WithExample.args,
-    copyRefused: { level: "error", ...NOT_COPIED.example },
+    refusal: { level: "error", ...NOT_COPIED.example },
     footItems: [
       { label: COPY_PROMPT, onSelect: () => {} },
       { label: COPY_EXAMPLE, onSelect: () => {} },
@@ -105,14 +104,11 @@ export const ExampleCopyRefused: Story = {
 
 export const NotInClone: Story = {
   args: {
-    readRefusal: promptReadNotice(
-      new HttpError(404, "refused", "prompt-missing"),
-      {
-        name: "pr-review",
-        origin: "github.com/acme/harness",
-        localDeletion: true,
-      },
-    ),
+    refusal: promptReadNotice(new HttpError(404, "refused", "prompt-missing"), {
+      name: "pr-review",
+      origin: "github.com/acme/harness",
+      localDeletion: true,
+    }),
   },
 };
 

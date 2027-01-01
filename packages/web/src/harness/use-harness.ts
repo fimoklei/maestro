@@ -6,6 +6,7 @@ import type {
   DiscardEffect,
   HarnessChange,
   HarnessPrimitiveType,
+  HarnessStage,
   HarnessStageRow,
   HarnessState,
   ImportPromptCheck,
@@ -325,7 +326,10 @@ type PromoteOutcome = { branch: string; pullRequestUrl: string };
 export function usePromotePrimitive() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: PrimitiveRef) =>
+    mutationFn: ({
+      pressedIn: _pressedIn,
+      ...request
+    }: PrimitiveRef & { pressedIn: HarnessStage }) =>
       requestJson<PromoteOutcome>("/api/harness/promote", {
         method: "POST",
         body: JSON.stringify(request),
