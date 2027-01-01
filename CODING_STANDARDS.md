@@ -9,8 +9,8 @@
 
 ## Rule files by task
 
-When a rule file's text is not in your context, read it with the Read tool,
-not the shell, before starting the task.
+When a rule file's text is not in your context, read it before starting the
+task.
 
 - Designing a module, port or interface → the `codebase-design` skill and
   Architecture below
