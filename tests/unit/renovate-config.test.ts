@@ -26,6 +26,12 @@ const isApmRule = (rule: Rule) =>
   rule.matchDepNames?.includes("apm-cli") === true;
 const apmRule = config.packageRules.find(isApmRule);
 const notes = (rule: Rule) => rule.prBodyNotes ?? [];
+const rulesSaying = (text: RegExp) =>
+  [
+    config.lockFileMaintenance,
+    config.vulnerabilityAlerts,
+    ...config.packageRules,
+  ].filter((rule) => notes(rule).some((note) => text.test(note)));
 
 describe("the Renovate config", () => {
   it("keeps automerge off for every dependency but the apm bump", () => {
@@ -57,13 +63,11 @@ describe("the Renovate config", () => {
     expect(overriding).toEqual([apmRule]);
   });
 
-  it("tells every pull request a human merges, and not the apm bump, to update the branch first", () => {
-    const update = /behind `main`, press \*\*Update branch\*\*/;
-    const telling = config.packageRules.filter((rule) =>
-      notes(rule).some((note) => update.test(note)),
-    );
-    expect(telling).toEqual([
+  it("tells every pull request a human merges, a security fix and an apm bump with someone else's commit included, to update the branch first", () => {
+    expect(rulesSaying(/behind `main`, press \*\*Update branch\*\*/)).toEqual([
+      config.vulnerabilityAlerts,
       expect.objectContaining({ matchManagers: ["!custom.regex"] }),
+      apmRule,
     ]);
   });
 
@@ -90,10 +94,7 @@ describe("the Renovate config", () => {
     const off = /Auto-merge is off/;
     expect(notes(config).some((note) => off.test(note))).toBe(false);
     expect(notes(apmRule ?? {}).some((note) => off.test(note))).toBe(false);
-    const offRules = config.packageRules.filter((rule) =>
-      notes(rule).some((note) => off.test(note)),
-    );
-    expect(offRules).toEqual([
+    expect(rulesSaying(off)).toEqual([
       expect.objectContaining({ matchManagers: ["!custom.regex"] }),
     ]);
     expect(notes(apmRule ?? {}).join(" ")).toMatch(
@@ -102,10 +103,7 @@ describe("the Renovate config", () => {
   });
 
   it("labels every pull request that asks for a browser check, so the browser-check check fails until the label goes", () => {
-    const asking = [config.lockFileMaintenance, ...config.packageRules].filter(
-      (rule) =>
-        notes(rule).some((note) => /Browser verification required/.test(note)),
-    );
+    const asking = rulesSaying(/Browser verification required/);
     expect(asking).toContain(config.lockFileMaintenance);
     expect(asking.length).toBeGreaterThan(1);
     for (const rule of asking)
