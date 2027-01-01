@@ -49,5 +49,6 @@ removes a check updates its row here.
 | A pull request that changes a file the apm driver, gate, capture script or a canary test imports by relative path runs the apm lane | `paths:` in `.claude/rules/apm-driver.md`; `tests/unit/ci-workflow.test.ts` |
 | `README.md` names the apm range of `apm-range.json` | `tests/unit/apm-range.test.ts` |
 | Only the apm bump automerges, through Renovate | `tests/unit/renovate-config.test.ts` |
+| Renovate rebases a pull request only on a conflict, except the apm bump | `tests/unit/renovate-config.test.ts` |
 | The apm agent holds only the model key and runs no apm; a job without the key commits only the paths it may change | `tests/unit/apm-agent-workflow.test.ts`, `tests/unit/apm-adapt.test.ts` |
 | Every copy reading reads the same on a Repository and on Global | `packages/core/src/deploy-state/copy-reading-parity.test.ts` |
