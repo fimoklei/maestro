@@ -20,9 +20,11 @@ import { HarnessScreen } from "../harness/harness-screen";
 import {
   jsonResponse,
   noRunningProposeRun,
+  openFootMenu,
   renderWithQuery,
   sentence,
 } from "../test-utils";
+import { NOT_COPIED } from "./prompts-copy";
 import { PromptsPanel } from "./prompts-panel";
 
 // Edit prompt starts on Prompts and lands on the Harness view (#1675).
@@ -459,6 +461,150 @@ async function submitChangedText(dialog: HTMLElement, typed: string) {
   await userEvent.type(text, typed);
   await userEvent.click(confirmOf(dialog));
 }
+
+describe("Prompts — the notice of the last refused action", () => {
+  const press = async (item: string) => {
+    const table = within(await screen.findByRole("grid"));
+    await userEvent.click(
+      await table.findByRole("button", { name: "Actions for pr-review" }),
+    );
+    const menu = within(await screen.findByRole("menu"));
+    await userEvent.click(await menu.findByRole("menuitem", { name: item }));
+  };
+  const blockClipboard = () =>
+    vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new Error("denied"));
+  const expectOnlyNotice = async (label: string) => {
+    const pane = within(
+      await screen.findByRole("complementary", { name: "pr-review detail" }),
+    );
+    await pane.findByText(label);
+    expect(pane.getAllByRole("alert")).toHaveLength(1);
+  };
+  const COPY = { item: "Copy prompt", label: NOT_COPIED.text.label };
+  const EDIT = { item: "Edit prompt", label: notInClone("").label };
+
+  it.each([
+    ["Copy prompt, then Edit prompt", COPY, EDIT],
+    ["Edit prompt, then Copy prompt", EDIT, COPY],
+  ])(
+    "shows the notice of the last refused action alone: %s",
+    async (_, first, second) => {
+      userEvent.setup();
+      blockClipboard();
+      stubServer({ readRefusal: ["prompt-missing", 404] });
+      renderPrompts();
+      await press(first.item);
+      await expectOnlyNotice(first.label);
+
+      await press(second.item);
+
+      await expectOnlyNotice(second.label);
+    },
+  );
+
+  it("drops a refused Copy prompt once Edit prompt opens its dialog", async () => {
+    userEvent.setup();
+    blockClipboard();
+    stubServer({});
+    renderPrompts();
+    await press(COPY.item);
+    await expectOnlyNotice(COPY.label);
+
+    await press(EDIT.item);
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    expect(screen.queryByText(COPY.label)).toBeNull();
+  });
+
+  it("leaves no refused Copy prompt behind Delete prompt's dialog", async () => {
+    userEvent.setup();
+    blockClipboard();
+    stubServer({});
+    renderPrompts();
+    await press(COPY.item);
+    await expectOnlyNotice(COPY.label);
+
+    await press("Delete prompt");
+    await screen.findByRole("dialog");
+
+    expect(screen.queryByText(COPY.label)).toBeNull();
+  });
+
+  it.each([
+    ["the row's menu", () => press("Set category")],
+    [
+      "the pane foot",
+      async () => {
+        const pane = screen.getByRole("complementary", {
+          name: "pr-review detail",
+        });
+        const menu = await openFootMenu(pane, "pr-review");
+        await userEvent.click(
+          menu.getByRole("menuitem", { name: "Set category" }),
+        );
+      },
+    ],
+  ])("drops a refused Copy prompt on Set category from %s", async (_, set) => {
+    userEvent.setup();
+    blockClipboard();
+    stubServer({});
+    renderPrompts();
+    await press(COPY.item);
+    await expectOnlyNotice(COPY.label);
+
+    await set();
+
+    await waitFor(() => expect(screen.queryByText(COPY.label)).toBeNull());
+  });
+
+  it("drops a refused Edit prompt once Copy prompt succeeds", async () => {
+    userEvent.setup();
+    const copied = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue();
+    stubServer({ readRefusal: ["prompt-missing", 404] });
+    renderPrompts();
+    await press(EDIT.item);
+    await expectOnlyNotice(EDIT.label);
+
+    await press(COPY.item);
+
+    await waitFor(() => expect(copied).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(EDIT.label)).toBeNull());
+  });
+
+  it("shows a refused Edit prompt that arrives after a refused Copy prompt", async () => {
+    userEvent.setup();
+    blockClipboard();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubServer({ readRefusal: ["prompt-missing", 404] });
+    const served = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === "/api/harness/prompt/read") await held;
+        return served(input, init);
+      }),
+    );
+    renderPrompts();
+    await press(EDIT.item);
+    await press(COPY.item);
+    await expectOnlyNotice(COPY.label);
+
+    release();
+
+    await expectOnlyNotice(EDIT.label);
+  });
+});
 
 describe("Prompts — Edit prompt refusals", () => {
   it("states a local deletion instead of opening the dialog", async () => {

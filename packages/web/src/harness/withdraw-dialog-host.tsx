@@ -7,7 +7,7 @@ import { type WithdrawCheck, WithdrawDialog } from "./withdraw-dialog";
 
 type HostProps = {
   target: WithdrawTarget;
-  write: ReturnType<typeof useHarnessPresses>["proposalWrite"];
+  write: ReturnType<typeof useHarnessPresses>["withdrawWrite"];
   onClose: () => void;
 };
 

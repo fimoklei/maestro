@@ -52,7 +52,7 @@ import {
 import { type Reading, readFreshness, useFreshnessLine } from "../ui/freshness";
 import { GitHubMark } from "../ui/github-mark-link";
 import { Icon } from "../ui/icon";
-import { answering } from "../ui/notice";
+import { answering, type NoticeContent } from "../ui/notice";
 import { named, phrase } from "../ui/phrase";
 import { searchRows, shownRows } from "../ui/search-rows";
 import { SelectionBar } from "../ui/selection-bar";
@@ -92,6 +92,8 @@ const COPY_ACTION: Record<PromptPart, ActionKey> = {
   text: "copy",
   example: "copyExample",
 };
+
+type PromptPress = "copy" | "edit";
 
 // Step 1 of Delete prompt, offered only once the clone's read holds the file.
 type Deletion = { path: string; localOnly: boolean };
@@ -172,6 +174,7 @@ export function PromptsView({
       screen.open(name);
     },
   };
+  const [lastPress, setLastPress] = useState<PromptPress | null>(null);
   // One copy action for either part, so a refusal never loses which part
   // failed. Without a clipboard (no secure context, no permission) it rejects.
   const copying = useMutation({
@@ -191,36 +194,63 @@ export function PromptsView({
         ? null
         : { level: "error" as const, ...NOT_COPIED[copying.variables.part] },
   });
-  // The last copy the browser refused; its prompt's pane says so.
-  const copyRefusedOn = copying.variables?.prompt.name;
   const [opened, setOpened] = useState<OpenedPrompt | null>(null);
   const editing = useEditPromptOpening(setOpened);
   // A read that found nothing opens no dialog; the row's pane says why.
-  const edit = (name: string) => editing.start(name, () => state.open(name));
+  const edit = (name: string) => {
+    setLastPress("edit");
+    editing.start(name, () => {
+      setLastPress("edit");
+      state.open(name);
+    });
+  };
+  const copy = (prompt: InventoryPrompt, part: PromptPart) => {
+    setLastPress("copy");
+    copyWrite.run(
+      { prompt, part },
+      {
+        opensOnRefusal: prompt.name,
+        onError: () => setLastPress("copy"),
+      },
+    );
+  };
   const readRefusal = editing.readRefusal;
-  const readNotice = (name: string) =>
-    readRefusal === null || readRefusal.name !== name
-      ? null
-      : answering(
-          promptReadNotice(readRefusal.error, {
-            name,
-            origin: harness?.origin ?? null,
-            localDeletion: localDeletions.has(name),
-          }),
-          readRefusal.error,
-        );
-  const copy = (prompt: InventoryPrompt, part: PromptPart) =>
-    copyWrite.run({ prompt, part }, { opensOnRefusal: prompt.name });
+  const refusals: Record<
+    PromptPress,
+    { name: string; notice: NoticeContent | null } | null
+  > = {
+    copy:
+      copying.variables === undefined
+        ? null
+        : { name: copying.variables.prompt.name, notice: copyWrite.failure },
+    edit:
+      readRefusal === null
+        ? null
+        : {
+            name: readRefusal.name,
+            notice: answering(
+              promptReadNotice(readRefusal.error, {
+                name: readRefusal.name,
+                origin: harness?.origin ?? null,
+                localDeletion: localDeletions.has(readRefusal.name),
+              }),
+              readRefusal.error,
+            ),
+          },
+  };
+  const refusal = lastPress === null ? null : refusals[lastPress];
   const run: Record<RowAction, (prompt: InventoryPrompt) => void> = {
     copy: (prompt) => copy(prompt, "text"),
     copyExample: (prompt) => copy(prompt, "example"),
     edit: (prompt) => edit(prompt.name),
     category: (prompt) => {
+      setLastPress(null);
       screen.open(prompt.name);
       setDeletion(null);
       category.setOpen(true);
     },
     delete: (prompt) => {
+      setLastPress(null);
       screen.open(prompt.name);
       category.setOpen(false);
       setDeletion(deletionOf(clone, prompt.name));
@@ -411,15 +441,18 @@ export function PromptsView({
               prompt={row}
               waiting={waiting.get(row.name) ?? null}
               latestRelease={harness?.latestRelease}
-              copyRefused={
-                copyRefusedOn === row.name ? copyWrite.failure : null
-              }
-              readRefusal={readNotice(row.name)}
+              refusal={refusal?.name === row.name ? refusal.notice : null}
               onCopy={(part) => copy(row, part)}
               category={row.category}
               footItems={row.foot.map(({ action, ...item }) =>
                 action === "category"
-                  ? category.footItem(item.label)
+                  ? {
+                      ...category.footItem(item.label),
+                      onSelect: () => {
+                        setLastPress(null);
+                        category.setOpen(!category.open);
+                      },
+                    }
                   : {
                       ...item,
                       ...(action === "edit" ? { edit: true } : {}),

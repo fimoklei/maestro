@@ -240,4 +240,11 @@ Settings page: how the product does it, not what the reader gets
   Rejected  Maestro writes this skill at each release.
   Approved  Your AI coding assistant suggests the prompt from your Harness
             that fits your task.
+
+Notice: slang for a changed status, and the same fact again as detail
+  Rejected  Pull request moved on / Select Re-read Harness to read what GitHub
+            holds now. / This pull request is no longer the one open over
+            this skill.
+  Approved  Pull request changed on GitHub / Select Re-read Harness to see
+            its current status.
 ```

@@ -36,9 +36,8 @@
 
 ## Withdraw proposal · skill · pull request open · request-gone
 
-- Heading: Pull request moved on
-- Body: Select Re-read Harness to read what GitHub holds now.
-- Detail: This pull request is no longer the one open over this skill.
+- Heading: Pull request changed on GitHub
+- Body: Select Re-read Harness to see its current status.
 
 ## Withdraw proposal · skill · pull request open · extra-requests
 
@@ -209,9 +208,8 @@
 
 ## Withdraw proposal · prompt · pull request open · request-gone
 
-- Heading: Pull request moved on
-- Body: Select Re-read Harness to read what GitHub holds now.
-- Detail: This pull request is no longer the one open over this prompt.
+- Heading: Pull request changed on GitHub
+- Body: Select Re-read Harness to see its current status.
 
 ## Withdraw proposal · prompt · pull request open · extra-requests
 
@@ -382,9 +380,8 @@
 
 ## Withdraw proposal · categories · pull request open · request-gone
 
-- Heading: Pull request moved on
-- Body: Select Re-read Harness to read what GitHub holds now.
-- Detail: This pull request is no longer the one open over this list.
+- Heading: Pull request changed on GitHub
+- Body: Select Re-read Harness to see its current status.
 
 ## Withdraw proposal · categories · pull request open · extra-requests
 

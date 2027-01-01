@@ -139,6 +139,8 @@ export function stubHarnessServer(options: {
     retry?: { body: unknown; status?: number };
   };
   promote?: { body: unknown; status?: number };
+  promoteHeldUntil?: Promise<void>;
+  promptRead?: { body: unknown; status?: number; heldUntil?: Promise<void> };
   promotions?: Record<string, unknown>[];
   batch?: {
     status?: number;
@@ -371,8 +373,14 @@ export function stubHarnessServer(options: {
         progressReads += 1;
         return progressAnswer(progress, init?.signal);
       }
+      if (url === "/api/harness/prompt/read") {
+        const read = options.promptRead ?? { body: {}, status: 500 };
+        await ("heldUntil" in read ? read.heldUntil : undefined);
+        return jsonResponse(read.body, read.status);
+      }
       if (url === "/api/harness/promote") {
         options.promotions?.push(JSON.parse(String(init?.body)));
+        await options.promoteHeldUntil;
         const push = options.promote ?? { body: {}, status: 500 };
         if ((push.status ?? 200) < 400) {
           promoted = true;

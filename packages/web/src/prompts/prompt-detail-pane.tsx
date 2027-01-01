@@ -22,8 +22,7 @@ export function PromptDetailPane({
   prompt,
   waiting,
   latestRelease,
-  copyRefused,
-  readRefusal,
+  refusal,
   onCopy,
   footItems,
   footMenu,
@@ -37,10 +36,7 @@ export function PromptDetailPane({
   prompt: InventoryPrompt;
   waiting: WaitingChange | null;
   latestRelease: HarnessRelease | undefined;
-  /** The part the browser refused on this prompt's last copy; null for none. */
-  copyRefused: NoticeContent | null;
-  /** Why the last Edit prompt of this prompt opened no dialog. */
-  readRefusal: NoticeContent | null;
+  refusal: NoticeContent | null;
   onCopy: (part: PromptPart) => void;
   /** The row's ⋮ items, Copy prompt first. */
   footItems: readonly FootItem[];
@@ -63,14 +59,9 @@ export function PromptDetailPane({
             trigger: "load",
           } satisfies PaneNotice,
         ]),
-    ...(copyRefused !== null
-      ? [{ content: copyRefused, trigger: "user-action" } satisfies PaneNotice]
-      : []),
-    ...(readRefusal === null
+    ...(refusal === null
       ? []
-      : [
-          { content: readRefusal, trigger: "user-action" } satisfies PaneNotice,
-        ]),
+      : [{ content: refusal, trigger: "user-action" } satisfies PaneNotice]),
   ];
   const waitingCopy = waitingChangeCopy(prompt, waiting);
   return (

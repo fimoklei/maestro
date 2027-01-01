@@ -562,9 +562,8 @@ export const proposalHeadingsFor = (
   },
   "request-gone": {
     level: "error",
-    label: "Pull request moved on",
-    message: `Select ${rereadLabel("Harness")} to read what GitHub holds now.`,
-    detail: `This pull request is no longer the one open over this ${w.noun}.`,
+    label: "Pull request changed on GitHub",
+    message: `Select ${rereadLabel("Harness")} to see its current status.`,
   },
   "extra-requests": {
     level: "error",
