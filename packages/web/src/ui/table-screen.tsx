@@ -14,7 +14,12 @@ import { bandSummary } from "./band-summary";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { rereadLabel } from "./control-labels";
-import { DataTable, type DataTableProps, type RowGroups } from "./data-table";
+import {
+  DataTable,
+  type DataTableProps,
+  isFolded,
+  type RowGroups,
+} from "./data-table";
 import { DetailPaneSlot, PANE_COVERS_TABLE_REM } from "./detail-pane";
 import { EmptyState, type EmptyStateProps } from "./empty-state";
 import { placeFocus } from "./focus-origin";
@@ -180,7 +185,8 @@ export function TableScreen<T extends RowData>({
       (row) =>
         rowId(row) === id &&
         !(
-          shownGroups !== undefined && state.collapsed.has(shownGroups.key(row))
+          shownGroups !== undefined &&
+          isFolded(shownGroups, state.collapsed, shownGroups.key(row))
         ),
     );
   useLayoutEffect(() => {

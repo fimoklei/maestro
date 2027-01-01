@@ -106,6 +106,7 @@ interface DataTableSelection<T> {
 export type RowGroups<T> = {
   key: (row: T) => string;
   order?: readonly string[];
+  withoutHeading?: readonly string[];
   meta?: (key: string) => ReactNode;
 } & (
   | { message?: never; messageText?: never }
@@ -115,6 +116,12 @@ export type RowGroups<T> = {
       messageText: (key: string) => string | null;
     }
 );
+
+export const isFolded = (
+  groups: { withoutHeading?: readonly string[] },
+  collapsed: ReadonlySet<string>,
+  key: string,
+) => collapsed.has(key) && !groups.withoutHeading?.includes(key);
 
 type DataTableGroups<T> = RowGroups<T> & {
   collapsed: ReadonlySet<string>;
@@ -225,7 +232,13 @@ export function DataTable<T extends RowData>({
           const all = sortedRows.filter(
             (row) => groups.key(row.original) === key,
           );
-          return { key, all, rows: groups.collapsed.has(key) ? [] : all };
+          const folded = isFolded(groups, groups.collapsed, key);
+          return {
+            key,
+            all,
+            headed: all.length === 0 || !groups.withoutHeading?.includes(key),
+            rows: folded ? [] : all,
+          };
         });
   const rows =
     blocks === undefined ? sortedRows : blocks.flatMap((b) => b.rows);
@@ -670,21 +683,23 @@ export function DataTable<T extends RowData>({
             : groups !== undefined && blocks !== undefined && blocks.length > 0
               ? blocks.map((block) => (
                   <Fragment key={block.key}>
-                    <GroupHeader
-                      label={block.key}
-                      count={
-                        block.all.length === 0 ? undefined : block.all.length
-                      }
-                      meta={groups.meta?.(block.key)}
-                      columnCount={spanCount}
-                      collapsed={
-                        block.all.length === 0
-                          ? undefined
-                          : groups.collapsed.has(block.key)
-                      }
-                      onToggle={() => groups.onToggle(block.key)}
-                      check={groupCheck(block.key, block.all)}
-                    />
+                    {block.headed ? (
+                      <GroupHeader
+                        label={block.key}
+                        count={
+                          block.all.length === 0 ? undefined : block.all.length
+                        }
+                        meta={groups.meta?.(block.key)}
+                        columnCount={spanCount}
+                        collapsed={
+                          block.all.length === 0
+                            ? undefined
+                            : groups.collapsed.has(block.key)
+                        }
+                        onToggle={() => groups.onToggle(block.key)}
+                        check={groupCheck(block.key, block.all)}
+                      />
+                    ) : null}
                     {block.all.length === 0 ? (
                       <tr className="h-row border-divider border-b">
                         <GridCell
