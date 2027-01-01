@@ -6,9 +6,9 @@ import { promisify } from "node:util";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearIdentityEnv,
   removeGitTempTree,
   stubGitConfig,
+  stubMissingGitIdentity,
 } from "../helpers/git-fixture";
 
 const run = promisify(execFile);
@@ -28,8 +28,7 @@ describe("asking git whether it can name a commit's author", () => {
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "maestro-commit-identity-"));
     await run("git", ["init", "-q", root]);
-    clearIdentityEnv();
-    stubGitConfig([["user.useConfigOnly", "true"]]);
+    stubMissingGitIdentity();
   });
 
   afterEach(async () => {
@@ -98,5 +97,20 @@ describe("asking git whether it can name a commit's author", () => {
     await arrange();
 
     expect(await read()).toBe("set");
+  });
+
+  it("agrees with git on a computer where git guesses the author", async () => {
+    stubGitConfig([["user.useConfigOnly", "false"]]);
+    const { stdout: tree } = await run("git", ["write-tree"], { cwd: root });
+    const commits = await run(
+      "git",
+      ["commit-tree", tree.trim(), "-m", "guessed"],
+      { cwd: root },
+    ).then(
+      () => true,
+      () => false,
+    );
+
+    expect(await read()).toBe(commits ? "set" : "missing");
   });
 });

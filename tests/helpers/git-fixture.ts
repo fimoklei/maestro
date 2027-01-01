@@ -155,13 +155,13 @@ const IDENTITY_ENV = [
   "EMAIL",
 ];
 
-export function clearIdentityEnv(): void {
+export function stubMissingGitIdentity(): void {
   for (const name of IDENTITY_ENV) vi.stubEnv(name, undefined);
+  stubGitConfig([["user.useConfigOnly", "true"]]);
 }
 
 export async function removeGitIdentity(root: string): Promise<void> {
-  clearIdentityEnv();
-  stubGitConfig([["user.useConfigOnly", "true"]]);
+  stubMissingGitIdentity();
   for (const key of ["user.name", "user.email"]) {
     await run("git", ["config", "--unset-all", key], { cwd: root });
   }

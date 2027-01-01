@@ -3,7 +3,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { clearIdentityEnv, stubGitConfig } from "../helpers/git-fixture";
+import { stubMissingGitIdentity } from "../helpers/git-fixture";
 import {
   CANONICAL_FILES,
   DEFAULT_BRANCH,
@@ -173,11 +173,32 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
     expect(await read(sandbox.clone, "rev-list", "--count", "HEAD")).toBe("1");
   });
 
+  it("leaves the repository's own CONTRIBUTING.md as it was when the commit fails", async () => {
+    await colleaguePushes({ "CONTRIBUTING.md": "our own policy\n" });
+    const app = makeApp();
+    const offered = await offerFor(app);
+    await writeFile(
+      join(sandbox.clone, "CONTRIBUTING.md"),
+      "our own policy, edited\n",
+      "utf8",
+    );
+    await writeFile(
+      join(sandbox.clone, ".git", "hooks", "pre-commit"),
+      "#!/bin/sh\nexit 1\n",
+      { encoding: "utf8", mode: 0o755 },
+    );
+    const before = await stateOfClone();
+
+    const failed = await post(app, "/api/harness/scaffold", { path: offered });
+
+    expect(await failed.json()).toEqual({ error: "commit-failed" });
+    expect(await stateOfClone()).toEqual(before);
+  });
+
   it("asks for a git author before it writes a file, so a retry works once one is set", async () => {
     const app = makeApp();
     const offered = await offerFor(app);
-    clearIdentityEnv();
-    stubGitConfig([["user.useConfigOnly", "true"]]);
+    stubMissingGitIdentity();
 
     const refused = await post(app, "/api/harness/scaffold", { path: offered });
 
@@ -197,8 +218,7 @@ describe("scaffolding a Harness into an empty GitHub repository", () => {
     await setUpWithoutPush();
     const app = makeApp();
     const offered = await offerFor(app);
-    clearIdentityEnv();
-    stubGitConfig([["user.useConfigOnly", "true"]]);
+    stubMissingGitIdentity();
 
     const published = await post(app, "/api/harness/scaffold", {
       path: offered,

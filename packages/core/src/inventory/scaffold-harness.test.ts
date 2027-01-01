@@ -21,7 +21,9 @@ class FakeGit implements HarnessScaffoldGitPort {
   readonly originHeads: string[] = [];
   readonly unstaged: string[] = [];
   repositoryRootAnswer = true;
-  commitIdentity: "set" | "missing" = "set";
+  commitIdentity: Awaited<
+    ReturnType<HarnessScaffoldGitPort["readCommitIdentity"]>
+  > = "set";
 
   constructor(
     private readonly branches: {

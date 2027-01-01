@@ -99,7 +99,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   deleteOutcome: "deleted" | "failed" = "deleted";
   withdrawOutcome: WithdrawalPushOutcome | null = null;
   pushesWhereItFetched = true;
-  commitIdentity: "set" | "missing" = "set";
+  commitIdentity: import("../git/commit-identity").CommitIdentity = "set";
   unproposed: Record<string, string[] | null> = {};
   authorship: Record<string, BranchAuthorship> = {};
 

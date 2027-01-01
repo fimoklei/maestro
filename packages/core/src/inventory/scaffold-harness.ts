@@ -125,7 +125,11 @@ export class ScaffoldHarness {
       return written;
     }
 
-    const paths = files.map((file) => file.path);
+    const paths = files
+      .filter(
+        (file) => !file.skipIfExists || createdSkippable.includes(file.path),
+      )
+      .map((file) => file.path);
     if ((await this.git.commit(root, paths, COMMIT_MESSAGE)) !== "committed") {
       await this.git.unstage(root, paths);
       await this.rollback(root, createdSkippable);
