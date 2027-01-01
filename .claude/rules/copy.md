@@ -141,8 +141,6 @@ Write copy one screen at a time, with every state of that screen in view.
   none.
 - Write sentence case: a capital for the first word, for a `GLOSSARY.md` name
   and for a control label named in a sentence.
-- `scripts/copy-guard.mjs` refuses the words and marks this register leaves
-  out, such as uncontracted negatives.
 
 ## Forms
 

@@ -1,0 +1,9 @@
+language js
+
+JsPropertyObjectMember(name=$name) as $member where {
+  $name <: r"retry",
+  $member <: within JsCallExpression(callee=$callee) where {
+    $callee <: r"(?:queryOptions|mutationOptions|infiniteQueryOptions|useQuery|useQueries|useMutation|useInfiniteQuery)"
+  },
+  register_diagnostic(span=$member, message="Leave retry to the query client: it is off for every query.")
+}

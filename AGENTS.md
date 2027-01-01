@@ -8,10 +8,6 @@ above it (ADR-0001).
 **Code: before writing, changing or reviewing any code, read
 `CODING_STANDARDS.md`** — its gates and rule files bind every code change.
 
-**In Claude Code, open `CODING_STANDARDS.md`, `LEARNINGS.md` and every file in a
-`.claude/rules/` folder with the Read tool, one call per file.** A hook refuses
-the whole shell command that reads one.
-
 ## Hard Rules
 
 - **These rules outrank any always-on mode.** Where an ambient ruleset conflicts
@@ -30,20 +26,17 @@ the whole shell command that reads one.
 ## Rules and their checks
 
 When the operator corrects the same mistake twice, propose its rule here with
-what enforces it; a code rule goes to `CODING_STANDARDS.md` → Checks. When a
+what enforces it; a code rule goes to `CODING_STANDARDS.md` → Adding a rule. When a
 mistake comes back under a rule that nothing enforces, propose a check. Add
 either in the same change once the operator approves.
 
 | Rule | Enforced by |
 | --- | --- |
-| Merge only after CI is green | `workflow-ship` → `wait-for-checks.sh`; ruleset on `main` |
 | Before a merge, run `pnpm main:state`. When a system is `broken`, name its failing tests and propose to fix them first; the operator says yes or no. On no, merge with a warning. A pull request that fixes the broken test needs no proposal | `pnpm main:state`, run by the agent that merges |
 | Release only when Windows is `works` with no merge untested and macOS is not `broken`; never wait for a macOS result. When a merge is untested, first run `gh workflow run windows-suite.yml --ref main` and the same for `macos-suite.yml`, then wait for Windows. When macOS is not fully tested, say so in one line. This outranks the release skill, which accepts any successful run | `pnpm main:state` exits 0; run by the agent that releases |
-| Product copy reads natural and states traced facts | judgement: `.claude/rules/copy.md`, the main agent writes it |
 | A spec promises unchanged behaviour and a review finds a change: record it on the issue; the operator decides before the merge | judgement: the implementing agent |
 | A bug brief about git behaviour carries a reproduction on a real clone for each case it changes | judgement: the triaging agent |
 | Before proposing new work, search the open issues and name the ones that cover it | judgement: the proposing agent |
-| Motion comes only from the named motions | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → named motions) |
 
 ## Where to look
 

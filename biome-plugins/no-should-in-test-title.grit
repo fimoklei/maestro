@@ -1,0 +1,7 @@
+language js
+
+JsCallExpression(callee=$callee, arguments=$arguments) as $call where {
+  $callee <: r"(?:it|test)(?:\.[\s\S]*)?",
+  $arguments <: r"\(\s*[\"'`]should\s[\s\S]*",
+  register_diagnostic(span=$callee, message="State the behaviour: drop should from the title.")
+}

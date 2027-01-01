@@ -99,9 +99,6 @@ element that passes it, or the fix you made.
   soon it may leave; `ui/fit-band.ts` holds the order. The status dot and the
   read age never go.
 - Put no button in a table row. A link to an external page may sit in one.
-- Open every anchored float (tooltip, hover card, menu, select) below its
-  control; above it only when the space below runs out as it opens. It keeps
-  that side while open.
 - Link a row's own GitHub page from a `GitHub` column: GitHub's mark in gray
   11, named `View {name} on GitHub`, mouse only; the same destination is a ⋮
   item for the keyboard. No GitHub page: empty cell. In a fact, link the value.

@@ -45,6 +45,7 @@
     "knip": "node scripts/knip.mjs",
     "comment-guard": "node scripts/comment-guard.mjs",
     "comment-ratchet": "node scripts/comment-ratchet.mjs",
+    "suppression-ratchet": "node scripts/suppression-ratchet.mjs",
     "typed-response-ratchet": "node scripts/typed-response-ratchet.mjs",
     "copy-catalogue-ratchet": "node scripts/copy-catalogue-ratchet.mjs",
     "copy-duplicate-ratchet": "node scripts/copy-duplicate-ratchet.mjs",

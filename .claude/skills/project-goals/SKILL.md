@@ -63,8 +63,8 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 ## 5. Autonomy threshold
 
-- The operator approves every merge. The one exception is the apm bump, which
-  `CODING_STANDARDS.md` → Checks owns.
+- The operator approves every merge. The one exception is the apm bump
+  (`renovate.json`).
 - After **10 merges in a row** without a correction in work that changes nothing
   for the user, propose to merge that kind unattended. Count from the merged pull
   requests when proposing. A correction is a requested change at the merge stop, a

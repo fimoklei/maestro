@@ -48,8 +48,6 @@ paths:
   the run wait, and never start a second one. `The queue stayed full` in a
   blocked commit means no test failed: retry the commit.
 - Types: `pnpm typecheck`.
-- `pnpm verify` fails on an export only tests use. Test through the real entry
-  point, or remove the `export`.
 
 ## When to write which test
 
@@ -76,8 +74,6 @@ paths:
 - Query a sentence that holds a name with `sentence("…")` from
   `packages/web/src/test-utils.tsx`, never `getByText` or a negative
   `queryByText` of the whole sentence.
-- Outside a copy module's sibling test, take a sentence from the copy function;
-  never retype it.
 
 ## Fakes
 
@@ -85,12 +81,9 @@ paths:
   in-memory adapters (`*.fake.ts`, `tests/helpers/in-memory-app.ts`,
   `tests/helpers/deploy-world.ts`). Use the real disk or git only through
   `tests/helpers/node-app.ts`. Fake outside-world ports only.
-- Type every hand-built server response with `satisfies` and its
-  `@maestro/core` type, or build it from a typed fixture.
 
 ## File size and naming
 
 - Split when the tests fall into groups that do not share setup: one file per
   group, named for the group, never one file per `describe`.
 - Before a third test builds the same fixture inline, extract one shared helper.
-- Descriptions state behaviour without "should".
