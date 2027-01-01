@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   applyMutation,
-  firstFailure,
+  failedTests,
   runMutations,
 } from "../../scripts/mutate.mjs";
 
@@ -69,18 +69,53 @@ describe("mutate", () => {
     expect(() => applyMutation("b b", "b", "x")).toThrow("found 2");
   });
 
-  it("names the first failing test, without colour codes", () => {
+  it("names each failing test once, without colour codes", () => {
+    const first = "\x1b[41m FAIL \x1b[49m src/a.test.ts > A > breaks\n";
+
     expect(
-      firstFailure("ok\n\x1b[41m FAIL \x1b[49m src/a.test.ts > A > breaks\n"),
-    ).toBe("src/a.test.ts > A > breaks");
+      failedTests(`ok\n${first}${first} FAIL  src/b.test.ts > B > breaks\n`),
+    ).toEqual(["src/a.test.ts > A > breaks", "src/b.test.ts > B > breaks"]);
   });
 
   it("reports a mutation red when a test catches it, green when none does", async () => {
     const results = await runMutations({ root, plan, clones: 2 });
 
-    expect(results.map(({ id, red, test }) => ({ id, red, test }))).toEqual([
-      { id: "limit", red: true, test: "check.mjs > keeps the limit" },
-      { id: "label", red: false, test: "" },
+    expect(
+      results.map(({ id, red, caughtBy }) => ({ id, red, caughtBy })),
+    ).toEqual([
+      { id: "limit", red: true, caughtBy: ["check.mjs > keeps the limit"] },
+      { id: "label", red: false, caughtBy: [] },
+    ]);
+  });
+
+  it("names every test that catches a mutation when asked for all", () => {
+    plant(
+      "check.mjs",
+      "import { readFileSync } from 'node:fs';\nif (!readFileSync('src/guarded.js', 'utf8').includes('limit = 3')) { console.log(' FAIL  a > one'); if (!process.argv.includes('--bail=1')) console.log(' FAIL  b > two'); process.exit(1); }\n",
+    );
+    const planPath = join(root, "plan.json");
+    writeFileSync(
+      planPath,
+      JSON.stringify({
+        command: [...plan.command, "--bail=1"],
+        mutations: [limit],
+      }),
+    );
+    const lines = (...flags: string[]) =>
+      spawnSync(
+        process.execPath,
+        [mutate, planPath, `--root=${root}`, ...flags],
+        { encoding: "utf8" },
+      ).stdout.split("\n");
+
+    expect(lines()).toEqual([
+      expect.stringMatching(/^RED {3}limit \d+ms a > one$/),
+      "",
+    ]);
+    expect(lines("--all")).toEqual([
+      expect.stringMatching(/^RED {3}limit \d+ms a > one$/),
+      "      b > two",
+      "",
     ]);
   });
 
@@ -172,6 +207,40 @@ describe("mutate", () => {
         },
       }),
     ).rejects.toThrow("found 0");
+  });
+
+  it("refuses the whole plan when a test file it names does not exist", async () => {
+    await expect(
+      runMutations({
+        root,
+        plan: {
+          ...plan,
+          mutations: [{ ...limit, tests: ["src/typo.test.ts"] }],
+        },
+      }),
+    ).rejects.toThrow("no such test file: src/typo.test.ts");
+  });
+
+  it("refuses the whole plan when a test fails without a mutation", async () => {
+    plant(
+      "check.mjs",
+      "console.log(' FAIL  check.mjs > is broken already'); process.exit(1);\n",
+    );
+
+    await expect(runMutations({ root, plan })).rejects.toThrow(
+      "fails without a mutation: check.mjs > is broken already",
+    );
+  });
+
+  it("refuses the whole plan when its title pattern matches no test", async () => {
+    plant("check.mjs", "console.log('      Tests  35 skipped (35)');\n");
+
+    await expect(
+      runMutations({
+        root,
+        plan: { ...plan, mutations: [{ ...limit, tests: ["-t", "typo"] }] },
+      }),
+    ).rejects.toThrow("no test ran: -t typo");
   });
 
   it("prints one line per mutation from the command line", () => {

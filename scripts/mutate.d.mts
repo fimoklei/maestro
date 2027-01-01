@@ -3,7 +3,7 @@ export function applyMutation(
   find: string,
   replace: string,
 ): string;
-export function firstFailure(output: string): string;
+export function failedTests(output: string): string[];
 export type Mutation = {
   id: string;
   file: string;
@@ -15,10 +15,11 @@ export type MutationResult = {
   id: string;
   red: boolean;
   ms: number;
-  test: string;
+  caughtBy: string[];
 };
 export function runMutations(input: {
   root: string;
   plan: { command?: string[]; mutations: Mutation[] };
   clones?: number;
+  all?: boolean;
 }): Promise<MutationResult[]>;
