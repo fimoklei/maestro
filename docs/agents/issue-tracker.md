@@ -5,7 +5,7 @@ Issues and PRDs for this repo live as GitHub issues on `fimoklei/maestro`. Use t
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`; a spec or ticket also takes one category label and one state label (`docs/agents/triage-labels.md`). Pass a multi-line body as a file with `--body-file <path>`.
-- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments` (`--comments` returns empty through the rtk rewrite, `~/.claude/RTK.md`).
+- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments` (`--comments` prints the comments without the body).
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
