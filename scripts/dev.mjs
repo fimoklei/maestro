@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { PID_FILE } from "./dev-stacks.mjs";
 import { fixtureRedirectEnv } from "./fixture-harness.mjs";
+import { unknownOptions } from "./lib/dev-options.mjs";
 import { pnpmHomeEnv } from "./lib/pnpm-home.mjs";
 import { sandboxHomeEnv } from "./lib/sandbox-home-env.mjs";
 import {
@@ -41,6 +42,14 @@ import { guardGhWrites } from "./smoke-gh-guard.mjs";
 import { mirrorHarness } from "./smoke-harness-mirror.mjs";
 import { guardGitPushes } from "./smoke-push-guard.mjs";
 import { scenarioPaths } from "./smoke-scenarios.mjs";
+
+const unknown = unknownOptions(process.argv.slice(2));
+if (unknown.length > 0) {
+  console.error(
+    `[dev] unknown option: ${unknown.join(", ")}. Run \`pnpm dev\`, \`pnpm smoke\` or \`pnpm smoke:stop\` without options; \`pnpm smoke:ready --list\` names the scenarios.`,
+  );
+  process.exit(1);
+}
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pidFile = join(repoRoot, PID_FILE);
