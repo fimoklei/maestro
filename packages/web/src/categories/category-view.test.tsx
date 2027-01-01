@@ -232,29 +232,26 @@ describe.each(SCREENS)("Category on $name", (each) => {
       "the categories could not be read",
       async () => new Response(null, { status: 500 }),
     ],
-  ])(
-    "lists in Filter what the screen offers while %s",
-    async (_, categories) => {
-      stubServer({ categories });
-      renderAt(each.path, each.panel);
-      await screen.findByRole("gridcell", { name: each.rows[0] });
+  ])("never leaves Filter empty while %s", async (_, categories) => {
+    stubServer({ categories });
+    renderAt(each.path, each.panel);
+    await screen.findByRole("gridcell", { name: each.rows[0] });
 
-      const menu = await openMenu(/^Filter$/);
-      expect(
-        within(menu)
-          .getAllByText(/^(Category|Finding|Status)$/)
-          .map((heading) => heading.textContent),
-      ).toEqual([each.withoutCategories.heading]);
-      expect(
-        within(menu)
-          .queryAllByRole("menuitemradio", { checked: true })
-          .map((item) => item.textContent?.replace("●", "")),
-      ).toEqual(each.withoutCategories.picked);
-      expect(
-        within(menu).queryAllByRole("menuitemradio", { checked: false }),
-      ).toEqual([]);
-    },
-  );
+    const menu = await openMenu(/^Filter$/);
+    expect(
+      within(menu)
+        .getAllByText(/^(Category|Finding|Status)$/)
+        .map((heading) => heading.textContent),
+    ).toEqual([each.withoutCategories.heading]);
+    expect(
+      within(menu)
+        .queryAllByRole("menuitemradio", { checked: true })
+        .map((item) => item.textContent?.replace("●", "")),
+    ).toEqual(each.withoutCategories.picked);
+    expect(
+      within(menu).queryAllByRole("menuitemradio", { checked: false }),
+    ).toEqual([]);
+  });
 
   it("keeps the category in the URL when Display changes before the categories are read", async () => {
     stubServer({ categories: () => new Promise<Response>(() => {}) });
