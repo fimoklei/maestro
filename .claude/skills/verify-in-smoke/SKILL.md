@@ -27,6 +27,8 @@ Owning it at start does not settle it. → Run `pnpm smoke:check` before each sc
 
 The last `[smoke:…]` line of a check is its result: `passed`, `failed` (fix the fault) or `could not run` (do what the line says, then run it again). → Name every result that stays other than `passed`, with its reason, in the commit body and in the pull request's Evidence.
 
+The remove dialog's refusal states look unreachable without real apm, but the deploy-state read is a plain lockfile parse. → Seed a lockfile entry with `virtual_path: skills/Not A Slug` for a real `invalid-name` 400, and seed it again after every `pnpm smoke` start.
+
 ## Wrong session: leaked browser state
 
 `localStorage` is scoped to the origin, so a worktree keeps its own — but a value left by an earlier run of *this* worktree survives a restart and reads as a product bug. → Clear it before trusting: `agent-browser --session <name> storage local clear`, then `agent-browser --session <name> reload`.

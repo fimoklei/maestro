@@ -30,7 +30,7 @@ the whole shell command that reads one.
 ## Rules and their checks
 
 When the operator corrects the same mistake twice, propose its rule here with
-what enforces it; a code rule goes to `CODING_STANDARDS.md` → Checks. When a
+what enforces it; a code rule goes to `docs/agents/checks.md`. When a
 mistake comes back under a rule that nothing enforces, propose a check. Add
 either in the same change once the operator approves.
 
@@ -60,8 +60,9 @@ either in the same change once the operator approves.
   `docs/agents/codebase-map.md` whole. Before measuring anything →
   `docs/research/`; `head -n1 docs/research/*.md` lists each note's
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
-  `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
-  at session start.
+  `docs/adr/` (lookup commands: `docs/agents/domain.md`).
+- A command, tool or test does something you did not expect, or you are about to
+  start a heavy background run → read `LEARNINGS.md` before the next attempt.
 - Your change makes a line in `docs/agents/codebase-map.md` wrong, or adds a
   feature folder, a port or a contract test → update the map in the same
   branch. `pnpm lint` catches only a file the map names that is gone.

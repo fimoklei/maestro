@@ -28,15 +28,16 @@ Write copy one screen at a time, with every state of that screen in view.
 1. Check the implemented behaviour: what each control does, what finished, what
    stays unchanged and what blocks progress. Trace each fact a text states to
    the code line that makes it true. A fact that neither code nor a decision
-   settles is `unverified`; list it as an open question. A text shown across a
-   stage or a group holds for every status in it: check it against each one,
-   and list each status it misstates as an open question.
+   settles is `unverified`: keep it out of the text and list it as an open
+   question. A text shown across a stage or a group holds for every status in
+   it: check it against each one, and list each status it misstates as an open
+   question.
 2. Fill the **term table**: one row per action and per thing on the screen,
    with the one word it gets and every place that word shows. Before a word
    enters the table, grep `packages/web/src/ui/control-labels.ts` and
    `GLOSSARY.md` for it. When the word already names another action or thing,
    choose a different word or give the conflict to the operator as an open
-   question.
+   question. Different actions get different words.
 3. Write every text of every state from the term table. Write a sentence that
    holds a count as a whole sentence for zero, for one and for many, and check
    it with the longest realistic name.
@@ -79,30 +80,19 @@ Write copy one screen at a time, with every state of that screen in view.
 
 ## Principles
 
-1. **Name the result of an action.** A control label is a verb with its
-   object: `Create pull request` for a control that opens one.
-2. **Match the words to the behaviour.** A control that changes data reads as a
-   change; a control that only shows reads as a view.
-3. **One word for one thing.** Different actions get different names:
-   `Create pull request`, `Update pull request`.
-4. **Write from the reader's task.** Say what the reader can achieve. Describe
-   an internal process only when it helps the reader choose.
-5. **State the consequence before the action.** Say whether it adds, replaces,
-   shares or deletes, and what it leaves alone.
-6. **Give each text its own job.** A heading names the subject or the outcome.
-   The body adds the context the reader needs. A button names the action. Each
-   says what the others leave out.
-7. **Make a failure recoverable.** Say what the product could not do and the
-   next step that is available. Give the cause only when the reader needs it
-   to act or to choose.
-8. **Make an empty state a starting point.** Say what is missing and how to
-   begin.
-9. **Write plain, literal words in the active voice.** State what is true and
-   stop there: `A deploy takes the latest release.`, without `, not the …`.
-10. **Promise only what the product does.** An unknown cause, recovery or route
-    stays out of the text and goes to the operator as an open question.
-11. **Keep text that already works.** Rewrite for understanding, consistency or
-    usability. Taste alone is no reason.
+- **Match the words to the behaviour.** A control that changes data reads as a
+  change; a control that only shows reads as a view.
+- **Write from the reader's task.** Say what the reader can achieve. Describe
+  an internal process only when it helps the reader choose.
+- **State the consequence before the action.** Say whether it adds, replaces,
+  shares or deletes, and what it leaves alone.
+- **Give each text its own job.** A heading names the subject or the outcome.
+  The body adds the context the reader needs. A button names the action. Each
+  says what the others leave out.
+- **Write plain, literal words in the active voice.** State what is true and
+  stop there: `A deploy takes the latest release.`, without `, not the …`.
+- **Keep text that already works.** Rewrite for understanding, consistency or
+  usability. Taste alone is no reason.
 
 ## Names and reuse
 
@@ -141,8 +131,6 @@ Write copy one screen at a time, with every state of that screen in view.
   none.
 - Write sentence case: a capital for the first word, for a `GLOSSARY.md` name
   and for a control label named in a sentence.
-- `scripts/copy-guard.mjs` refuses the words and marks this register leaves
-  out, such as uncontracted negatives.
 
 ## Forms
 
@@ -165,8 +153,9 @@ Write copy one screen at a time, with every state of that screen in view.
 
 The operator's own corrections: each pair is a text the operator rejected
 and the text the operator approved. Before writing, read them all and match the
-right-hand form. When the operator corrects a text, add the pair here in the
-same change.
+Approved form. One pair per kind of mistake: when the operator corrects a text,
+add the pair in the same change, or, when a pair here shows the same mistake,
+keep the clearer of the two.
 
 ```text
 Register dialog: a tail that tells the reader what they see
@@ -200,10 +189,6 @@ Notice: the cause first, the step last
   Rejected  Release v1.5.0 contains changes. Select Copy to see them.
   Approved  Select Copy to see what changed in release v1.5.0.
 
-Detail pane: an offer instead of the step
-  Rejected  You can create a pull request for it.
-  Approved  Select Create pull request.
-
 Report note: a phrase taken from the spec
   Rejected  Maestro restarted during the run, so the reasons these changes
             weren't proposed are lost. They're still under Pending proposal.
@@ -211,43 +196,9 @@ Report note: a phrase taken from the spec
   Approved  Maestro restarted before these changes were proposed. Select them
             again under Pending proposal.
 
-Notice detail: developer slang
-  Rejected  Maestro restarted during the run, and GitHub couldn't be read to
-            see what landed.
-  Approved  Maestro restarted and couldn't read GitHub.
-
 Notice: a purpose clause the step already implies
   Rejected  Select Close, then select Re-read Harness to see each one.
   Approved  Select Close, then select Re-read Harness.
-
-Report detail: a lead-in and a location in internal words
-  Rejected  To open one, select Create pull request in its row menu on the
-            Harness screen.
-  Approved  On the Harness screen, select Create pull request in the menu.
-
-Dialog: reassurance nobody asked for
-  Rejected  How to copy / What happens to your categories / Your categories
-            stay as they are.
-  Approved  (removed)
-
-Propose changes dialog: a deleted prompt kept until an unnamed event
-  Rejected  The prompt is kept until the next release.
-  Approved  The prompt stays in Prompts until you create a release.
-
-Row sentence: a negative that reads stilted
-  Rejected  Copies the Harness categories into your list once. Later changes
-            in the Harness do not reach your list.
-  Approved  Copies the Harness categories into your list. Your list stays as
-            it is when the Harness changes.
-
-Report row: a heading renamed for its cause
-  Rejected  Changed after the Target release
-  Approved  Target behind
-
-Report row: a step that also explains what the control does
-  Rejected  Select Update target to move this target to the latest release.
-            That also deploys this skill.
-  Approved  Select Update target to update this target to the latest release.
 
 Remove dialog: what stays instead of how far the removal reaches
   Rejected  The Harness keeps the skill. To add it back, select Deploy skill.
@@ -257,14 +208,6 @@ Remove dialog: what stays instead of how far the removal reaches
 Remove dialog: the order word trailing the step
   Rejected  Select Deploy skill to restore the released files first.
   Approved  First select Deploy skill to restore the released files.
-
-Delete dialog warning: a vague verb and a git internal
-  Rejected  Delete skill discards it. To keep it, select Propose change on
-            the Harness screen first. / The skill's files in your clone
-            differ from the next release and from the commit your clone
-            started at.
-  Approved  This change exists only in your clone. To keep it, select
-            Propose change first.
 
 Import report row: the process told instead of the consequence
   Rejected  Your clone gained a change to this skill after the check, so it
@@ -277,56 +220,17 @@ Withdraw notice: the reader as the subject of a loss
   Rejected  You lose the changes in these files.
   Approved  These changes exist only in your clone and would be lost.
 
-Withdraw notice: the action that causes the loss left out
-  Rejected  You lose any changes you made after proposing.
-  Approved  Withdrawing the proposal discards any change you made after
-            proposing.
-
-Import report row: a filler word
-  Rejected  To replace it anyway, select Import local edits again.
-  Approved  To replace it, select Import local edits again.
-
-Status reading: a place the check never reads
-  Rejected  Edits in the Harness / These edits are in the Harness but not in
-            a release yet.
-  Approved  Edits in your clone / Your clone of the Harness contains these
-            edits, but the latest release doesn't.
-
-Restore dialog: the control label as the subject
-  Rejected  Restore skill brings back the folder from your last local commit.
-            Later changes don't come back.
-  Approved  This brings back the skill folder from your clone's last commit.
-            Changes made after that commit don't come back.
-
-Restore dialog hint: a vague verb
-  Rejected  If your clone's last commit moves before you confirm, nothing is
-            restored.
-  Approved  If your clone's last commit changes before you confirm, nothing
-            is restored.
-
-Discard dialog: an aside inside the sentence
-  Rejected  This replaces the skill folder in your clone, not its deployed
-            copies, with its copy in the next release.
-  Approved  This replaces the skill folder in your clone with its copy in the
-            next release. ... Deployed copies remain unchanged.
-
-Withdraw proposal dialog: one sentence for every change
-  Rejected  This replaces the skill folder in your clone with its copy in the
-            next release, ... (an added skill)
-  Approved  This deletes the skill folder from your clone, closes the pull
-            request and deletes the proposal branch.
-
 Withdraw from release dialog: a sentence true only for an addition
   Rejected  This takes code-review out of the next release on GitHub. (an
             edit)
   Approved  This takes the edit to code-review out of the next release on
             GitHub.
 
-Withdraw from release dialog: a move that needs the change in the clone
-  Rejected  Your copy in the clone stays as it is. The skill then waits under
-            Pending proposal.
-  Approved  The skill in your clone stays as it is. If your clone contains
-            this edit, it moves to Pending proposal.
+Restore dialog: the control label as the subject
+  Rejected  Restore skill brings back the folder from your last local commit.
+            Later changes don't come back.
+  Approved  This brings back the skill folder from your clone's last commit.
+            Changes made after that commit don't come back.
 
 Release dialog: the branch and the git verb
   Rejected  Tags the newest commit on main as v1.6.0 on GitHub.
@@ -336,10 +240,4 @@ Settings page: how the product does it, not what the reader gets
   Rejected  Maestro writes this skill at each release.
   Approved  Your AI coding assistant suggests the prompt from your Harness
             that fits your task.
-
-Notice: the product's own part instead of what becomes available
-  Rejected  Not in a release yet / Create a release on the Harness screen.
-            Maestro adds the skill to it.
-  Approved  Not available yet / Create a release on the Harness screen to
-            make prompt suggestions available.
 ```
