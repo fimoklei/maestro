@@ -188,19 +188,14 @@ function openCodeLine(
   );
 }
 
-const differingCopies = (
-  folder: GlobalFolderState,
-  release: string | undefined,
-): number =>
-  release === undefined || folder.detected || folder.former === true
-    ? 0
-    : (folder.strayCopies ?? []).filter((copy) => !copy.atRelease).length;
+const differingCopies = (folder: GlobalFolderState): number =>
+  (folder.strayCopies ?? []).filter((copy) => !copy.atRelease).length;
 
 function strayDiffers(
   folder: GlobalFolderState,
   release: string | undefined,
 ): Copy | null {
-  const differing = differingCopies(folder, release);
+  const differing = differingCopies(folder);
   return release === undefined || differing === 0
     ? null
     : strayDiffersLine(
@@ -290,7 +285,7 @@ export function globalRows(
   const claudeFolder =
     data.folders.find((folder) => folder.detected && folder.tool === "claude")
       ?.path ?? null;
-  const unplaced = data.folders.map((folder) => {
+  const folderReadings = data.folders.map((folder) => {
     const status = folder.detected ? readingOf(folder) : null;
     const former = folder.former === true;
     return {
@@ -334,14 +329,14 @@ export function globalRows(
           : openCodeLine(folder, data.folders),
     };
   });
-  const strayDiffer = unplaced.some(
+  const strayDiffer = folderReadings.some(
     (folder) => !folder.detected && folder.notUpdated !== null,
   );
   const status = worstFolderReading([
-    ...unplaced.filter((folder) => folder.detected).map((f) => f.status),
+    ...folderReadings.filter((folder) => folder.detected).map((f) => f.status),
     ...(strayDiffer ? [NOT_UPDATED] : []),
   ]);
-  const folders: FolderRow[] = unplaced.map(({ source, ...folder }) => ({
+  const folders: FolderRow[] = folderReadings.map(({ source, ...folder }) => ({
     ...folder,
     line: folderLine(
       folder.detected
@@ -349,7 +344,7 @@ export function globalRows(
         : {
             written: false,
             tool: toolDisplayName(source.tool),
-            differing: differingCopies(source, release),
+            differing: folder.notUpdated === null ? 0 : differingCopies(source),
           },
       status,
     ),

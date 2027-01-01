@@ -15,8 +15,8 @@ export function folderSubRows(
             id: `${row.id}:${folder.path}`,
             cells: {
               name: (
-                <span className="flex min-w-0 items-center gap-inline pl-4">
-                  <span className="max-w-full shrink-0 truncate text-gray-11">
+                <span className="flex min-w-0 items-center pl-4">
+                  <span className="max-w-1/2 shrink-0 truncate pr-inline text-gray-11">
                     <MachineValue>{folder.path}</MachineValue>
                   </span>{" "}
                   {folder.line.kind === "reading" ? (

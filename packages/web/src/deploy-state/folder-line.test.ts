@@ -63,7 +63,7 @@ describe("folderLine", () => {
     ],
     ["no row where no copy differs", 0, NOT_UPDATED, { kind: "no-row" }],
     ["no row where Global reads otherwise", 2, LOCAL_EDITS, { kind: "no-row" }],
-    ["no row where Global is in sync", 0, IN_SYNC, { kind: "no-row" }],
+    ["no row where Global is in sync", 2, IN_SYNC, { kind: "no-row" }],
     ["no row while Global is still read", 2, null, { kind: "no-row" }],
   ])(
     "gives a folder Global does not write %s",

@@ -11,6 +11,7 @@ import { reading } from "../ui/status-reading";
 import {
   copiesDifferNote,
   folderCountsLine,
+  folderMetaLine,
   formerFolderNote,
   GLOBAL,
   notWrittenNote,
@@ -27,6 +28,7 @@ import {
   type TargetRow,
   undetectedFolderLines,
 } from "./target-rows";
+import { readByOf } from "./tool-presentation";
 import type { GlobalDeployStateView } from "./use-global-deploy-state";
 
 const A_READY = { path: "/me/a", status: "ready" } as const;
@@ -697,6 +699,31 @@ describe("copies in an undetected tool's folder", () => {
     ).toEqual({ kind: "no-row" });
   });
 
+  it("gives the folder no table row while Global's release is unknown", () => {
+    const [global] = globalRows(
+      globalRead(
+        [
+          {
+            ...claude([skill("code-review")]),
+            notUpdated: {
+              targetRelease: "v2.0.0",
+              copies: [{ name: "code-review", stillAt: "v1.0.0" }],
+            },
+          },
+          {
+            ...agents([], false),
+            strayCopies: [{ name: "code-review", atRelease: false }],
+          },
+        ],
+        { releaseHead: undefined },
+      ),
+      syncedDrift,
+      false,
+    );
+    expect(global && words(global)).toBe("⚠ Not updated");
+    expect(global?.folders?.[1]?.line).toEqual({ kind: "no-row" });
+  });
+
   it("gives the folder no table row where another folder makes Global read Local edits", () => {
     const [global] = globalRows(
       globalRead(
@@ -820,6 +847,13 @@ describe("copies in a former Claude Code folder", () => {
 });
 
 describe("Global as one target", () => {
+  const readersOf = (tool: "claude" | "codex") =>
+    folderMetaLine(readByOf(tool), {
+      missing: 0,
+      notUpdated: 0,
+      localEdits: 0,
+    });
+
   it("reads one Global row whose Status is its worst folder's", () => {
     const rows = globalRows(
       globalRead([
@@ -843,11 +877,8 @@ describe("Global as one target", () => {
     expect(
       global?.folders?.map((folder) => [folder.path, folder.meta]),
     ).toEqual([
-      ["~/.claude/skills", "Read by Claude Code, Cursor and OpenCode"],
-      [
-        "~/.agents/skills",
-        "Read by Codex, Copilot CLI, Cursor, Gemini CLI and others",
-      ],
+      ["~/.claude/skills", readersOf("claude")],
+      ["~/.agents/skills", readersOf("codex")],
     ]);
   });
 
@@ -869,7 +900,7 @@ describe("Global as one target", () => {
         "~/.claude/skills",
         true,
         expect.objectContaining({ word: "In sync" }),
-        "Read by Claude Code, Cursor and OpenCode",
+        readersOf("claude"),
       ],
       ["~/.agents/skills", false, null, notWrittenNote("Codex")],
     ]);

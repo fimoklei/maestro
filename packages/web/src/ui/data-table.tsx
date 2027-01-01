@@ -117,12 +117,6 @@ export type RowGroups<T> = {
     }
 );
 
-export const isFolded = (
-  groups: { withoutHeading?: readonly string[] },
-  collapsed: ReadonlySet<string>,
-  key: string,
-) => collapsed.has(key) && !groups.withoutHeading?.includes(key);
-
 type DataTableGroups<T> = RowGroups<T> & {
   collapsed: ReadonlySet<string>;
   onToggle: (key: string) => void;
@@ -232,13 +226,10 @@ export function DataTable<T extends RowData>({
           const all = sortedRows.filter(
             (row) => groups.key(row.original) === key,
           );
-          const folded = isFolded(groups, groups.collapsed, key);
-          return {
-            key,
-            all,
-            headed: all.length === 0 || !groups.withoutHeading?.includes(key),
-            rows: folded ? [] : all,
-          };
+          const headed =
+            all.length === 0 || !groups.withoutHeading?.includes(key);
+          const folded = headed && groups.collapsed.has(key);
+          return { key, all, headed, rows: folded ? [] : all };
         });
   const rows =
     blocks === undefined ? sortedRows : blocks.flatMap((b) => b.rows);

@@ -172,6 +172,18 @@ describe("Deploy-state — Global and its folders", () => {
     expect(cellsOf("~/.agents/skills")).toEqual([
       `~/.agents/skills ${folderCountsLine({ missing: 0, notUpdated: 0, localEdits: 1 })}`,
     ]);
+    const clean = within(rowOf("~/.claude/skills"));
+    const deviating = within(rowOf("~/.agents/skills"));
+    expect(clean.getByText("~/.claude/skills").parentElement).toHaveClass(
+      "text-gray-11",
+    );
+    expect(clean.getByText("Up to date")).toHaveClass("text-gray-11");
+    expect(deviating.getByText("~/.agents/skills").parentElement).toHaveClass(
+      "text-gray-11",
+    );
+    expect(deviating.getByText(/with local edits/)).not.toHaveClass(
+      "text-gray-11",
+    );
     // No action on a folder: no ⋮, and a press opens no pane.
     for (const path of ["~/.claude/skills", "~/.agents/skills"]) {
       expect(within(rowOf(path)).queryAllByRole("button")).toEqual([]);
