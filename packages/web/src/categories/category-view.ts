@@ -31,7 +31,7 @@ export const CATEGORY_COLUMN_META = {
 /**
  * Filter's Category section, Display's Category grouping and the default
  * grouping, for a screen whose rows each carry one category or none. Without
- * a read list (`names` undefined) the screen gets neither.
+ * a category the filter has no options and there is no grouping.
  */
 export function categoryView<T extends RowData>({
   names,
@@ -42,24 +42,23 @@ export function categoryView<T extends RowData>({
   of: CategoryOf<T>;
   rows: readonly T[];
 }): Pick<ViewOptionsConfig<T>, "oneOf" | "groupings" | "defaultGrouping"> {
+  const filterWith = (options: readonly string[]) => [
+    {
+      label: CATEGORY_FACT,
+      param: PARAM,
+      options: options.map((name) => ({ value: name, label: name })),
+      of: (row: T) => of(row) ?? NO_CATEGORY,
+      initial: ALL_VALUE,
+    },
+  ];
   if (names === undefined || names.length === 0) {
-    return { oneOf: [], groupings: [], defaultGrouping: "none" };
+    return { oneOf: filterWith([]), groupings: [], defaultGrouping: "none" };
   }
   return {
-    oneOf: [
-      {
-        label: CATEGORY_FACT,
-        param: PARAM,
-        options: [
-          ...names
-            .filter((name) => name !== ALL_VALUE)
-            .map((name) => ({ value: name, label: name })),
-          { value: NO_CATEGORY, label: NO_CATEGORY },
-        ],
-        of: (row) => of(row) ?? NO_CATEGORY,
-        initial: ALL_VALUE,
-      },
-    ],
+    oneOf: filterWith([
+      ...names.filter((name) => name !== ALL_VALUE),
+      NO_CATEGORY,
+    ]),
     groupings: [
       {
         value: GROUPING,

@@ -76,6 +76,7 @@ export function writeView(
     else written.set(key, value);
   };
   for (const filter of defaults.oneOf) {
+    if (filter.options.length === 0) continue;
     const value = pickOf(next.picks.get(filter.param) ?? null, filter);
     put(filter.param, value === pickOf(null, filter) ? null : value);
   }

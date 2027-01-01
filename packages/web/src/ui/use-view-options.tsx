@@ -126,6 +126,9 @@ export function useViewOptions<T extends RowData>(
   }));
   const active = filters.filter((filter) => filter.value !== ALL_VALUE);
   const filterCount = active.length + statuses.size;
+  const withOptions = filters.filter((filter) => filter.options.length > 0);
+  const listed =
+    status === null && withOptions.length === 0 ? filters : withOptions;
 
   return {
     shown: (row) => {
@@ -173,7 +176,7 @@ export function useViewOptions<T extends RowData>(
         icon: <Icon of={ListFilter} />,
         count: filterCount,
         sections: [
-          ...filters.map((filter) => ({
+          ...listed.map((filter) => ({
             kind: "radio" as const,
             label: filter.label,
             options: [{ value: ALL_VALUE, label: ALL }, ...filter.options],

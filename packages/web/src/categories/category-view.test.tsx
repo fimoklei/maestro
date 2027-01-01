@@ -99,8 +99,8 @@ type Screen = {
   path: string;
   panel: ReactNode;
   rows: string[];
-  /** The Filter's radio items: Category's, then any other one-of filter's. */
   filter: string[];
+  withoutCategories: { heading: string; picked: string[] };
   /** Rows and group headers when grouped by category. */
   grouped: string[];
   planning: string[];
@@ -113,6 +113,7 @@ const SCREENS: Screen[] = [
     panel: <SkillsPanel />,
     rows: ["tdd", "grill", "review", "research"],
     filter: ["All", "Code review", "Planning", "Writing", "No category"],
+    withoutCategories: { heading: "Status", picked: [] },
     grouped: [
       "Code review 1",
       "review",
@@ -129,15 +130,8 @@ const SCREENS: Screen[] = [
     path: "/inventory/prompts",
     panel: <PromptsPanel />,
     rows: ["standup", "pr-check", "notes"],
-    filter: [
-      "All",
-      "Code review",
-      "Planning",
-      "Writing",
-      "No category",
-      "All",
-      "Name not valid",
-    ],
+    filter: ["All", "Code review", "Planning", "Writing", "No category"],
+    withoutCategories: { heading: "Category", picked: ["All"] },
     grouped: [
       "Code review 1",
       "pr-check",
@@ -229,6 +223,55 @@ describe.each(SCREENS)("Category on $name", (each) => {
     expect(
       within(menu).queryByRole("menuitemradio", { name: "No category" }),
     ).toBeNull();
+  });
+
+  it.each([
+    ["no category exists", async () => jsonResponse(listOf([], []))],
+    ["the categories load", () => new Promise<Response>(() => {})],
+    [
+      "the categories could not be read",
+      async () => new Response(null, { status: 500 }),
+    ],
+  ])(
+    "lists in Filter what the screen offers while %s",
+    async (_, categories) => {
+      stubServer({ categories });
+      renderAt(each.path, each.panel);
+      await screen.findByRole("gridcell", { name: each.rows[0] });
+
+      const menu = await openMenu(/^Filter$/);
+      expect(
+        within(menu)
+          .getAllByText(/^(Category|Finding|Status)$/)
+          .map((heading) => heading.textContent),
+      ).toEqual([each.withoutCategories.heading]);
+      expect(
+        within(menu)
+          .queryAllByRole("menuitemradio", { checked: true })
+          .map((item) => item.textContent?.replace("●", "")),
+      ).toEqual(each.withoutCategories.picked);
+      expect(
+        within(menu).queryAllByRole("menuitemradio", { checked: false }),
+      ).toEqual([]);
+    },
+  );
+
+  it("keeps the category in the URL when Display changes before the categories are read", async () => {
+    stubServer({ categories: () => new Promise<Response>(() => {}) });
+    const { url } = renderAtUrl(
+      each.panel,
+      `${each.path}${categorySearch("Planning")}`,
+    );
+    await screen.findByRole("gridcell", { name: each.rows[0] });
+
+    await userEvent.click(
+      within(await openMenu(/^Display/)).getByRole("menuitemcheckbox", {
+        name: "Description",
+      }),
+    );
+
+    expect(new URLSearchParams(url.search()).get("category")).toBe("Planning");
+    expect(new URLSearchParams(url.search()).has("hide")).toBe(true);
   });
 
   it("opens ungrouped, never as one No category group, while none of its rows has a category", async () => {

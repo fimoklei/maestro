@@ -94,4 +94,20 @@ describe("writeView", () => {
   it("drops a value that matches no option", () => {
     expect(written("?kind=cactus", {})).toBe("");
   });
+
+  it("keeps the value of a filter without options", () => {
+    const unread: ViewDefaults = {
+      ...DEFAULTS,
+      oneOf: [{ param: "kind", options: [], initial: "all" }],
+    };
+    const params = new URLSearchParams("?kind=shrub");
+
+    expect(
+      writeView(
+        params,
+        { ...readView(params, unread), grouping: "none" },
+        unread,
+      ).toString(),
+    ).toBe("kind=shrub&group=none");
+  });
 });
