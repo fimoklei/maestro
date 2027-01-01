@@ -40,6 +40,8 @@ type Row = Parameters<typeof pullRequestRow>[0];
 const OWN_LISTS = ["same", "differs", "empty", "over-limits"] as const;
 
 const ROWS: readonly [string, Row][] = [
+  ["first read running", { state: "reading", listEmpty: false }],
+  ["first read running · empty list", { state: "reading", listEmpty: true }],
   ["start", { state: "start" }],
   ["empty list", { state: "empty" }],
   ["list over the limits", { state: "over-limits" }],
@@ -142,7 +144,9 @@ const CATALOGUE: readonly CopyExample[] = [
   ...ROWS.flatMap(([variant, row]): CopyExample[] => {
     const { sentence, blocked } = pullRequestRow(row);
     return [
-      [`Row sentence · ${variant}`, sentence],
+      ...(sentence === null
+        ? []
+        : [[`Row sentence · ${variant}`, sentence] as CopyExample]),
       ...(blocked === null
         ? []
         : [[`Row blocked · ${variant}`, blocked] as CopyExample]),

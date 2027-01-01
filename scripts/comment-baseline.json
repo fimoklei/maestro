@@ -336,7 +336,7 @@
   "packages/web/src/settings/interface-theme.test.ts": 4,
   "packages/web/src/settings/interface-theme.ts": 14,
   "packages/web/src/settings/move-to-field.tsx": 6,
-  "packages/web/src/settings/pull-request-row.tsx": 4,
+  "packages/web/src/settings/pull-request-row.tsx": 3,
   "packages/web/src/settings/rename-category-action.tsx": 4,
   "packages/web/src/settings/rename-category-dialog.tsx": 5,
   "packages/web/src/settings/set-location-dialog.stories.tsx": 2,

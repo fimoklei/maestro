@@ -35,11 +35,13 @@ export function stubServer({
     pullRequest: { state: "opened", number: 101, url: `${PULL}/101` },
   } satisfies CategoriesProposalCreated),
   harness = { kind: "none" },
+  own = jsonResponse(OWN),
 }: {
-  rows: (CategoriesProposalRow | Response)[];
+  rows: (CategoriesProposalRow | Answer)[];
   preview?: Answer;
   create?: Answer;
   harness?: HarnessCategories;
+  own?: Answer;
 }) {
   const posts: string[] = [];
   const bodies: unknown[] = [];
@@ -55,12 +57,14 @@ export function stubServer({
         bodies.push(JSON.parse(String(init.body)));
         if (url === "/api/categories/proposal") return answer(create);
       }
-      if (url === "/api/categories") return jsonResponse(OWN);
+      if (url === "/api/categories") return answer(own);
       if (url === "/api/categories/harness") return jsonResponse(harness);
       if (url === "/api/categories/proposal") {
         const row = rows[Math.min(read, rows.length - 1)];
         read += 1;
-        return row instanceof Response ? row.clone() : jsonResponse(row);
+        return row instanceof Response || typeof row === "function"
+          ? answer(row)
+          : jsonResponse(row);
       }
       if (url === "/api/categories/proposal/preview") return answer(preview);
       throw new Error(`unexpected ${url}`);

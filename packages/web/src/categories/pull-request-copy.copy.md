@@ -20,6 +20,18 @@ Create pull request
 
 Update pull request
 
+## Row blocked · first read running
+
+Wait while Maestro checks GitHub for pull requests.
+
+## Row sentence · first read running · empty list
+
+Add or copy at least one category before creating a pull request.
+
+## Row blocked · first read running · empty list
+
+Add a category.
+
 ## Row sentence · start
 
 Propose your categories for the connected Harness. This creates a pull request for review.
