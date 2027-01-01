@@ -49,6 +49,7 @@ export interface GlobalCockpitRead {
       path: string;
       tool: "claude" | "codex";
       detected: boolean;
+      former?: true;
       primitives: CockpitPrimitive[];
       missing?: string[];
       notUpdated?: {
@@ -81,12 +82,19 @@ export interface FolderReading {
   counts: FolderCounts;
 }
 
+export interface UnwrittenFolder {
+  former: boolean;
+  copies: number;
+  differing: number;
+}
+
 export interface CockpitReading {
   status: string | null;
   release: string | null;
   notice: string | null;
   skills: Record<string, string>;
   folders?: Record<string, FolderReading>;
+  unwritten?: Record<string, UnwrittenFolder>;
   preview?: { changed: string[]; removed: string[]; newInRelease: string[] };
   imports?: Record<string, string>;
 }
@@ -95,6 +103,7 @@ export function readCockpit(read: CockpitRead): CockpitReading;
 
 export function readGlobalCockpit(read: GlobalCockpitRead): CockpitReading & {
   folders: Record<string, FolderReading>;
+  unwritten: Record<string, UnwrittenFolder>;
 };
 
 export interface ScenarioExpectation {
@@ -105,6 +114,7 @@ export interface ScenarioExpectation {
   preview?: { changed?: string[]; removed?: string[]; newInRelease?: string[] };
   imports?: Record<string, string>;
   folders?: Record<string, FolderReading>;
+  unwritten?: Record<string, UnwrittenFolder>;
 }
 
 export function scenarioMismatch(

@@ -8,11 +8,15 @@ import {
   readGlobalCockpit,
 } from "../../../../scripts/smoke-scenarios.mjs";
 import { driftViewModel } from "../drift/drift-view-model";
-import { folderMetaLine } from "./deploy-state-copy";
+import {
+  folderMetaLine,
+  formerFolderNote,
+  strayCopiesNote,
+} from "./deploy-state-copy";
 import { unfinishedOperationNotice } from "./release-head-copy";
 import { skillMark } from "./skill-mark";
 import { globalRows, repoRow, statusCard } from "./target-rows";
-import { readByOf } from "./tool-presentation";
+import { readByOf, toolDisplayName } from "./tool-presentation";
 import { globalDeployStateQueryOptions } from "./use-global-deploy-state";
 
 const REPO = "/sandbox/home/Projects/scenarios/behind";
@@ -401,6 +405,27 @@ describe("readGlobalCockpit agrees with the Deploy-state screen", () => {
       },
     ],
     [
+      "copies left in a former Claude Code folder",
+      {
+        deployState: global(
+          [
+            folder(CLAUDE, "claude", [skill("code-review")]),
+            folder(
+              "~/.claude-work/skills",
+              "claude",
+              [skill("code-review"), skill("test-plan")],
+              { detected: false, former: true },
+            ),
+          ],
+          {
+            primitives: [skill("code-review")],
+            releaseHead: head("v2.0.0", "v2.0.0"),
+          },
+        ),
+        drift: { behind: [] },
+      },
+    ],
+    [
       "an unfinished update",
       {
         deployState: global([folder(CLAUDE, "claude", [edited])], {
@@ -470,5 +495,14 @@ describe("readGlobalCockpit agrees with the Deploy-state screen", () => {
       expect(shown.word).toBe(each.word?.word ?? null);
       expect(folderMetaLine(readByOf(tool), shown.counts)).toBe(each.meta);
     }
+    const unwritten = (row.folders ?? []).filter((each) => !each.detected);
+    expect(
+      Object.entries(reading.unwritten).map(([path, { former, copies }]) => [
+        path,
+        former
+          ? formerFolderNote(copies)
+          : strayCopiesNote(toolDisplayName("codex"), copies),
+      ]),
+    ).toEqual(unwritten.map((each) => [each.path, each.meta]));
   });
 });
