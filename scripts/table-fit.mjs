@@ -4,9 +4,11 @@
 
 import { browserFailure } from "./browser-check.mjs";
 
+const SEEDED_PATH = "/inventory/skills";
+
 const TABLE_SCREENS = [
   { screen: "Deploy-state", path: "/", pane: true, bar: false },
-  { screen: "Skills", path: "/inventory/skills", pane: true, bar: true },
+  { screen: "Skills", path: SEEDED_PATH, pane: true, bar: true },
   { screen: "Prompts", path: "/inventory/prompts", pane: true, bar: true },
   { screen: "Harness", path: "/harness", pane: true, bar: true },
   { screen: "Repositories", path: "/repositories", pane: false, bar: false },
@@ -15,6 +17,8 @@ const TABLE_SCREENS = [
 const SEEDED_SCREEN = "Skills";
 const SEEDED_NAME_LENGTH = 61;
 const SEEDED_STATUS_COUNTS = 2;
+const STATUS_COUNTS_SHOWN = `document.querySelectorAll("main [data-band-row] [data-count]").length >= ${SEEDED_STATUS_COUNTS}`;
+const STATUS_COUNTS_WAIT_MS = 15_000;
 export const SEED_COMMAND =
   "pnpm smoke:ready --scenario behind,edits-in-harness";
 const SEED_HINT = `seed with \`${SEED_COMMAND}\``;
@@ -329,6 +333,23 @@ async function measureScreens(screens, viewport) {
   return results;
 }
 
+function waitForStatusCounts(webOrigin, browse) {
+  browse("open", `${webOrigin}${SEEDED_PATH}`);
+  try {
+    browse(
+      "wait",
+      "--fn",
+      STATUS_COUNTS_SHOWN,
+      "--timeout",
+      String(STATUS_COUNTS_WAIT_MS),
+    );
+  } catch (failure) {
+    console.log(
+      `[smoke:fit] ${SEEDED_SCREEN} showed no status counts in time: ${browserFailure(failure)}`,
+    );
+  }
+}
+
 export function checkTableFit({
   webOrigin,
   browser: { browse, browseWithInput },
@@ -338,7 +359,7 @@ export function checkTableFit({
   let screens = TABLE_SCREENS;
   let current = VIEWPORTS[0];
   try {
-    browse("open", webOrigin);
+    waitForStatusCounts(webOrigin, browse);
     for (const viewport of VIEWPORTS) {
       current = viewport;
       browse("set", "viewport", String(viewport), String(VIEWPORT_HEIGHT));
