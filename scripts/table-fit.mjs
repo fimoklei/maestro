@@ -17,7 +17,8 @@ const TABLE_SCREENS = [
 const SEEDED_SCREEN = "Skills";
 const SEEDED_NAME_LENGTH = 61;
 const SEEDED_STATUS_COUNTS = 2;
-const STATUS_COUNTS_SHOWN = `document.querySelectorAll("main [data-band-row] [data-count]").length >= ${SEEDED_STATUS_COUNTS}`;
+const STATUS_COUNT = "main [data-band-row] [data-count]:not([inert] *)";
+const STATUS_COUNTS_SHOWN = `document.querySelectorAll(${JSON.stringify(STATUS_COUNT)}).length >= ${SEEDED_STATUS_COUNTS}`;
 const STATUS_COUNTS_WAIT_MS = 15_000;
 export const SEED_COMMAND =
   "pnpm smoke:ready --scenario behind,edits-in-harness";
@@ -133,7 +134,7 @@ function seedShortfalls(m) {
 }
 
 // Runs inside the page, so it may use nothing from this module's scope.
-async function measureScreens(screens, viewport) {
+async function measureScreens(screens, viewport, statusCount) {
   const until = async (find, ms) => {
     const end = Date.now() + ms;
     for (;;) {
@@ -279,9 +280,7 @@ async function measureScreens(screens, viewport) {
       0,
       ...[...table.querySelectorAll("tbody tr[id]")].map(nameLength),
     ),
-    statusCounts: [
-      ...document.querySelectorAll("main [data-band-row] [data-count]"),
-    ].filter((count) => !count.closest("[inert]")).length,
+    statusCounts: document.querySelectorAll(statusCount).length,
   });
 
   const results = [];
@@ -345,7 +344,7 @@ function waitForStatusCounts(webOrigin, browse) {
     );
   } catch (failure) {
     console.log(
-      `[smoke:fit] ${SEEDED_SCREEN} showed no status counts in time: ${browserFailure(failure)}`,
+      `[smoke:fit] stopped waiting for the status counts on ${SEEDED_SCREEN}: ${browserFailure(failure)}`,
     );
   }
 }
@@ -365,7 +364,7 @@ export function checkTableFit({
       browse("set", "viewport", String(viewport), String(VIEWPORT_HEIGHT));
       const answer = JSON.parse(
         browseWithInput(
-          `(${measureScreens})(${JSON.stringify(screens)}, ${viewport})`,
+          `(${measureScreens})(${JSON.stringify(screens)}, ${viewport}, ${JSON.stringify(STATUS_COUNT)})`,
           "eval",
           "--stdin",
           "--json",
