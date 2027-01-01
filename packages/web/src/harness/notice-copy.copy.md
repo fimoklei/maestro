@@ -102,7 +102,7 @@ The next release changed after this confirmation.
 ## publishReleaseNotice · publish-failed
 
 - Heading: Release not published
-- Body: The Harness is as it was. Select Publish release again once GitHub is reachable.
+- Body: The Harness is as it was. Check that you can push to the default branch on GitHub, then select Publish release again.
 
 ## publishReleaseNotice · publish-in-progress
 
@@ -178,7 +178,7 @@ The next release changed after this confirmation.
 ## promoteNotice for skill · promote-failed
 
 - Heading: Change not proposed
-- Body: The Harness is as it was. Select Propose change again once GitHub is reachable.
+- Body: The Harness is as it was. Check that you can push to the Harness on GitHub, then select Propose change again.
 
 ## promoteNotice for skill · promote-in-progress
 
@@ -254,7 +254,7 @@ The next release changed after this confirmation.
 ## promoteNotice for prompt · promote-failed
 
 - Heading: Change not proposed
-- Body: The Harness is as it was. Select Propose change again once GitHub is reachable.
+- Body: The Harness is as it was. Check that you can push to the Harness on GitHub, then select Propose change again.
 
 ## promoteNotice for prompt · promote-in-progress
 
@@ -355,7 +355,7 @@ The next release changed after this confirmation.
 ## deletionNotice for skill · promote-failed
 
 - Heading: Deletion not proposed
-- Body: The Harness is as it was. Select Delete skill again once GitHub is reachable.
+- Body: The Harness is as it was. Check that you can push to the Harness on GitHub, then select Delete skill again.
 
 ## deletionNotice for skill · promote-in-progress
 
@@ -456,7 +456,7 @@ The next release changed after this confirmation.
 ## deletionNotice for prompt · promote-failed
 
 - Heading: Deletion not proposed
-- Body: The Harness is as it was. Select Delete prompt again once GitHub is reachable.
+- Body: The Harness is as it was. Check that you can push to the Harness on GitHub, then select Delete prompt again.
 
 ## deletionNotice for prompt · promote-in-progress
 
