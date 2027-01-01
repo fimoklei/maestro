@@ -2,6 +2,7 @@ import { access, rm } from "node:fs/promises";
 import { type GitOrigin, parseGitOrigin } from "../deploy/git-origin";
 import { fromSystem, resolveIn } from "../filesystem/path-form";
 import { makeTempDir } from "../filesystem/temp-dir";
+import { readCommitIdentity } from "../git/commit-identity";
 import { readConfiguredGitOriginUrl } from "../git/configured-origin";
 import { NO_HOOKS } from "../git/non-interactive";
 import { runGitProcess, runGitText } from "../git/run-git-text";
@@ -204,6 +205,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
       "maestro-harness-promote-",
       this.platform,
     );
+    let commit: string;
     try {
       const readWorking = () =>
         hashWorkingPrimitive(root, ref, indexDir, this.released);
@@ -222,25 +224,21 @@ export class HarnessGitAdapter implements HarnessGitPort {
         }
       }
 
-      const commit = await commitSubjectsOnto(
-        root,
-        [{ subject: ref, object }],
-        {
-          treeBase: base,
-          parents: [existingTip ?? base],
-          indexDir,
-          message: proposalTitle(ref, kind),
-        },
-      );
+      commit = await commitSubjectsOnto(root, [{ subject: ref, object }], {
+        treeBase: base,
+        parents: [existingTip ?? base],
+        indexDir,
+        message: proposalTitle(ref, kind),
+      });
       if ((await readWorking()).hash !== object.hash) {
         return "source-changed";
       }
-      return await this.pushProposal(root, ref, commit);
     } catch {
-      return "push-failed";
+      return "commit-failed";
     } finally {
       await rm(indexDir, { recursive: true, force: true });
     }
+    return await this.pushProposal(root, ref, commit);
   }
 
   async pushDeletion(
@@ -260,6 +258,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
       "maestro-harness-delete-",
       this.platform,
     );
+    let commit: string;
     try {
       const branchRef = `${PROPOSAL_REFS}/${proposalBranchLeaf(ref)}`;
       await this.refreshProposalRef(root, ref);
@@ -271,7 +270,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
         }
       }
 
-      const commit = await commitSubjectsOnto(
+      commit = await commitSubjectsOnto(
         root,
         [{ subject: ref, object: null }],
         {
@@ -285,12 +284,12 @@ export class HarnessGitAdapter implements HarnessGitPort {
       if (await primitiveOnDisk(root, ref)) {
         return "source-changed";
       }
-      return await this.pushProposal(root, ref, commit);
     } catch {
-      return "push-failed";
+      return "commit-failed";
     } finally {
       await rm(indexDir, { recursive: true, force: true });
     }
+    return await this.pushProposal(root, ref, commit);
   }
 
   async withdrawOnDefaultBranch(
@@ -538,6 +537,7 @@ export class HarnessGitAdapter implements HarnessGitPort {
   }
 
   readOwnSharedChanges = readOwnSharedChanges;
+  readCommitIdentity = readCommitIdentity;
 
   async readCloneSync(root: string): Promise<CloneSync> {
     return (await this.refExists(root, "HEAD")) ? "current" : "unreadable";

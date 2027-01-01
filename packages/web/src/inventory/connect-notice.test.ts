@@ -5,7 +5,8 @@ import {
   cloneDiffersFromGitHub,
   destinationOccupied,
 } from "../connect-gate/connect-gate-copy";
-import { machineValues } from "../test-utils";
+import { machineValues, readNotice } from "../test-utils";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import { plainText } from "../ui/phrase";
 import {
   connectNotice,
@@ -278,8 +279,15 @@ describe("scaffoldNotice", () => {
       level: "error",
       label: "Nothing committed",
       message:
-        "The Harness files are in the clone. Set a git author identity, then scaffold again.",
-      detail: "The repository has no author identity configured.",
+        "The repository is as it was. Check that git can commit in the clone, then scaffold again.",
+      detail: "Maestro removed the files it had already written.",
+    });
+    expect(readNotice(scaffoldFor("git-identity-missing"))).toEqual({
+      level: "error",
+      label: "Git author not set",
+      message:
+        'Nothing was written. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then scaffold again.',
+      detail: gitAuthorNotSet("scaffold again.").detail,
     });
     expect(scaffoldFor("push-rejected")).toEqual({
       level: "error",

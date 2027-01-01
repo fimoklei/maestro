@@ -31,6 +31,7 @@ const BATCH_ERRORS = codes<ProposeBatchError>({
   "no-usable-origin": true,
   "no-answer": true,
   "confirmation-stale": true,
+  "git-identity-missing": true,
   "promote-in-progress": true,
 });
 

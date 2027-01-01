@@ -146,3 +146,23 @@ export function stubGitConfig(pairs: [key: string, value: string][]): void {
     vi.stubEnv(name, value);
   }
 }
+
+const IDENTITY_ENV = [
+  "GIT_AUTHOR_NAME",
+  "GIT_AUTHOR_EMAIL",
+  "GIT_COMMITTER_NAME",
+  "GIT_COMMITTER_EMAIL",
+  "EMAIL",
+];
+
+export function stubMissingGitIdentity(): void {
+  for (const name of IDENTITY_ENV) vi.stubEnv(name, undefined);
+  stubGitConfig([["user.useConfigOnly", "true"]]);
+}
+
+export async function removeGitIdentity(root: string): Promise<void> {
+  stubMissingGitIdentity();
+  for (const key of ["user.name", "user.email"]) {
+    await run("git", ["config", "--unset-all", key], { cwd: root });
+  }
+}

@@ -645,7 +645,7 @@
   "tests/git/harness-withdraw.test.ts": 2,
   "tests/git/inventory-git.test.ts": 11,
   "tests/git/released-content.test.ts": 2,
-  "tests/git/scaffold-harness-journey.test.ts": 9,
+  "tests/git/scaffold-harness-journey.test.ts": 8,
   "tests/git/seed-sandbox.test.ts": 9,
   "tests/git/server-categories-proposal-again.test.ts": 9,
   "tests/git/server-categories-proposal.test.ts": 5,

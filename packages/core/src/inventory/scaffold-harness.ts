@@ -25,6 +25,7 @@ export type ScaffoldHarnessError =
   | "no-default-branch"
   | "not-on-default-branch"
   | "busy"
+  | "git-identity-missing"
   | "write-failed"
   | "commit-failed"
   | "push-rejected"
@@ -113,6 +114,10 @@ export class ScaffoldHarness {
       return { ok: false, error: "path-occupied", path: occupied };
     }
 
+    if ((await this.git.readCommitIdentity(root)) === "missing") {
+      return { ok: false, error: "git-identity-missing" };
+    }
+
     const files = canonicalHarnessFiles(origin.ownerRepo);
     const createdSkippable: string[] = [];
     const written = await this.writeFiles(root, files, createdSkippable);
@@ -120,7 +125,11 @@ export class ScaffoldHarness {
       return written;
     }
 
-    const paths = files.map((file) => file.path);
+    const paths = files
+      .filter(
+        (file) => !file.skipIfExists || createdSkippable.includes(file.path),
+      )
+      .map((file) => file.path);
     if ((await this.git.commit(root, paths, COMMIT_MESSAGE)) !== "committed") {
       await this.git.unstage(root, paths);
       await this.rollback(root, createdSkippable);

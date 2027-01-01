@@ -10,6 +10,7 @@ export type PromoteDeletionError =
   | "not-configured"
   | "invalid-skill"
   | "promote-in-progress"
+  | "git-identity-missing"
   | ProposeDeletionError;
 
 export type PromoteDeletionResult =
@@ -41,8 +42,10 @@ export class PromoteDeletion {
       return { ok: false, error: "not-configured" };
     }
 
-    const run = await this.deps.locks.run(root, () =>
-      proposeDeletion(this.deps, root, ref, seenRemoteTree),
+    const run = await this.deps.locks.run(root, async () =>
+      (await this.deps.git.readCommitIdentity(root)) === "missing"
+        ? ({ ok: false, error: "git-identity-missing" } as const)
+        : await proposeDeletion(this.deps, root, ref, seenRemoteTree),
     );
     if (!run.ok) {
       return { ok: false, error: "promote-in-progress" };

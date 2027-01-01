@@ -124,6 +124,7 @@ const CODES: readonly CategoriesProposalError[] = [
   "request-unchanged",
   "proposal-changed",
   "push-elsewhere",
+  "git-identity-missing",
   "promote-failed",
   "push-failed-after-delete",
   "promote-in-progress",
@@ -268,6 +269,7 @@ describe("Categories pull request copy", () => {
     "request-unchanged",
     "proposal-changed",
     "push-elsewhere",
+    "git-identity-missing",
     "promote-failed",
     // Shares the heading of promote-failed; its detail differs.
     "push-failed-after-delete",
@@ -295,6 +297,7 @@ describe("Categories pull request copy", () => {
       "request-unchanged",
       "proposal-changed",
       "push-elsewhere",
+      "git-identity-missing",
       "promote-failed",
       "promote-in-progress",
     ];

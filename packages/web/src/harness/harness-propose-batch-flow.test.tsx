@@ -5,6 +5,7 @@ import type {
   BatchRequest,
   HarnessState,
   PrimitiveRef,
+  ProposeBatchError,
   RestartReport,
   RunProgress,
 } from "@maestro/core";
@@ -926,6 +927,30 @@ describe("proposing several changes from the selection bar", () => {
     });
     expect(await within(dialog).findByText("Harness busy")).toBeInTheDocument();
     expect(dialog).not.toHaveAccessibleDescription(/^Proposed/);
+  });
+
+  it("states a missing git author once for the whole run, and lists no change", async () => {
+    stubHarnessServer({
+      read: { body: PENDING },
+      batch: {
+        body: { error: "git-identity-missing" } satisfies {
+          error: ProposeBatchError;
+        },
+        status: 409,
+      },
+    });
+    renderHarness();
+    await tickThree();
+
+    await userEvent.click(proposeChanges());
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Propose 3 changes",
+    });
+    expect(
+      await within(dialog).findAllByText("Git author not set"),
+    ).toHaveLength(1);
+    expect(within(dialog).queryByText("code-review")).toBeNull();
   });
 
   it("asks first when the selection holds a deletion, with Deletion last and the others folded", async () => {

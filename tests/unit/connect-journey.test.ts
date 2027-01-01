@@ -80,6 +80,7 @@ describe.each(HOMES)("connecting a Harness with $system", (system) => {
           hasCommits: async () => false,
           committedManifest: async () => "absent",
           lastKnownGitHubManifest: async () => "absent",
+          readCommitIdentity: async () => "set",
           commit: async (root, paths) => {
             scaffolded.push({ root, paths });
             return "committed";

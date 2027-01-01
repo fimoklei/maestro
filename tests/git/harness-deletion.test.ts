@@ -12,7 +12,7 @@ import {
   PromoteDeletion,
   ReleasedContentReader,
 } from "@maestro/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { removeGitTempTree } from "../helpers/git-fixture";
 import { preparedTree } from "../helpers/prepared-tree";
 import { unavailableHarnessReview } from "../helpers/stub-review";
@@ -134,6 +134,17 @@ describe("promoting a skill deletion", { timeout: 30_000 }, () => {
     expect(await promoted("tdd", "log", "-1", "--format=%s")).toBe(
       "Delete skill: tdd",
     );
+  });
+
+  it("answers a commit git can't build as commit-failed, and pushes nothing", async () => {
+    const seen = await seenTree("tdd");
+    await deleteOnDisk("tdd");
+    vi.stubEnv("GIT_AUTHOR_DATE", "no date");
+
+    await expect(
+      deleter().execute({ type: "skill", name: "tdd" }, seen),
+    ).resolves.toEqual({ ok: false, error: "commit-failed" });
+    await expect(promoted("tdd", "rev-parse")).rejects.toThrow();
   });
 
   it("moves the skill into Pending review, so a refresh reads it back", async () => {

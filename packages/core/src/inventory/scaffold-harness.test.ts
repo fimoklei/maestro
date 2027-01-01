@@ -21,6 +21,9 @@ class FakeGit implements HarnessScaffoldGitPort {
   readonly originHeads: string[] = [];
   readonly unstaged: string[] = [];
   repositoryRootAnswer = true;
+  commitIdentity: Awaited<
+    ReturnType<HarnessScaffoldGitPort["readCommitIdentity"]>
+  > = "set";
 
   constructor(
     private readonly branches: {
@@ -36,6 +39,9 @@ class FakeGit implements HarnessScaffoldGitPort {
 
   async isRepositoryRoot() {
     return this.repositoryRootAnswer;
+  }
+  async readCommitIdentity() {
+    return this.commitIdentity;
   }
   async defaultBranch() {
     return this.branches.default;
@@ -336,6 +342,21 @@ describe("ScaffoldHarness", () => {
       ok: false,
       error: "push-offline",
     });
+  });
+
+  it("writes nothing when git has no author", async () => {
+    const fs = emptyRepo();
+    const git = new FakeGit();
+    git.commitIdentity = "missing";
+
+    await expect(make(fs, git).scaffold(REPO)).resolves.toEqual({
+      ok: false,
+      error: "git-identity-missing",
+    });
+    for (const entry of SCAFFOLD_ENTRIES) {
+      expect(await fs.exists(`${REPO}/${entry}`)).toBe(false);
+    }
+    expect(git.commits).toEqual([]);
   });
 
   it("reports a failed commit without pushing", async () => {

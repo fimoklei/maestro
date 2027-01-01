@@ -393,6 +393,7 @@ describe("Create pull request", () => {
 
   it.each([
     ["push-failed", 502, "promote-failed"],
+    ["commit-failed", 502, "promote-failed"],
     ["offline", 409, "no-answer"],
     ["push-elsewhere", 422, "push-elsewhere"],
   ] as const)(
