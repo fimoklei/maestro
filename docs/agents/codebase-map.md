@@ -46,7 +46,7 @@ Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Ar
   comparison of skill files takes its `SkillTree`. The line endings a copy gets
   in the Harness: `landing.ts` there.
 - **Drift / Behind**: read in `packages/core/src/drift/` (from `apm outdated`);
-  served by `/api/drift` in `deploy-routes.ts`, not a `drift-routes.ts`. The
+  served by `/api/drift` in `deploy-routes.ts`. The
   per-skill readings feed `packages/web/src/drift/drift-view-model.ts`; the
   target's Behind comes from the Deploy-state read, never the drift list, and
   lives in `packages/web/src/deploy-state/target-status.ts`.
