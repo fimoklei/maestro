@@ -140,6 +140,8 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 - Where a skill can only be started by the operator, read its `SKILL.md` and
   follow it, its confirmations included. Never copy a skill's content here.
+  Those of `mattpocock-skills` are at
+  `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/<name>/SKILL.md`.
 - `/design` has no `SKILL.md`: create a private Design artifact with the artifact
   tools.
 - Load every skill that a followed skill calls for with the Skill tool.
