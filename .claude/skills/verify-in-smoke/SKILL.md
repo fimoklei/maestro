@@ -23,7 +23,7 @@ Owning it at start does not settle it. → Run `pnpm smoke:check` before each sc
 
 `pnpm smoke:fit` measures each table, band 2, detail pane and selection bar at ten widths, and only one seed shows all of them. → Once per browser check, after the last screenshot: `pnpm smoke:ready --scenario behind,edits-in-harness`, then `pnpm smoke:fit`.
 
-The last line a check prints is its result: `passed`, `failed` (fix the fault) or `could not run` (do what the line says, then run it again). → Name every result that stays other than `passed`, with its reason, in the commit body and in the pull request's Evidence.
+The last `[smoke:…]` line of a check is its result: `passed`, `failed` (fix the fault) or `could not run` (do what the line says, then run it again). → Name every result that stays other than `passed`, with its reason, in the commit body and in the pull request's Evidence.
 
 ## Wrong session: leaked browser state
 

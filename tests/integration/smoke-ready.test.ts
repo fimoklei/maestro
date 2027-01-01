@@ -555,7 +555,7 @@ describe("smoke-ready --check and --fit", () => {
       expect(result.signal).toBeNull();
       expect(result.status).toBe(2);
       expect(result.stdout.trim().split("\n").at(-1)).toMatch(
-        /^\[smoke:(check|fit)\] could not run: /,
+        new RegExp(`^\\[smoke:${flag.slice(2)}\\] could not run: `),
       );
     },
     budgetMs * 2,

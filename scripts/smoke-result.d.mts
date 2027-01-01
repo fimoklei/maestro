@@ -12,5 +12,5 @@ export function couldNotRun(reason: string): SmokeResult;
 export function cockpitResult(identity: IdentityDecision): SmokeResult;
 
 export function fitResult(
-  fit: TableFitReport & { measured: number; bars: string[] },
+  fit: TableFitReport & { measured: number },
 ): SmokeResult;

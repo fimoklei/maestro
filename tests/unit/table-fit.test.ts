@@ -17,7 +17,6 @@ describe("tableFitReport", () => {
     expect(tableFitReport([fits])).toEqual({
       failures: [],
       unmeasured: [],
-      skipped: [],
     });
   });
 
@@ -35,6 +34,7 @@ describe("tableFitReport", () => {
           screen: "Harness",
           viewport: 1104,
           detailOpen: true,
+          paneOverflow: 0,
           roomWidth: 438,
           tableWidth: 486,
         },
@@ -51,6 +51,7 @@ describe("tableFitReport", () => {
           ...fits,
           viewport: 900,
           detailOpen: true,
+          paneOverflow: 0,
           covered: ["Status", "Actions"],
         },
       ]).failures,
@@ -61,7 +62,9 @@ describe("tableFitReport", () => {
 
   it("passes a detail pane that covers no shown column", () => {
     expect(
-      tableFitReport([{ ...fits, detailOpen: true, covered: [] }]).failures,
+      tableFitReport([
+        { ...fits, detailOpen: true, paneOverflow: 0, covered: [] },
+      ]).failures,
     ).toEqual([]);
   });
 
@@ -140,6 +143,7 @@ describe("tableFitReport", () => {
           ...fits,
           viewport: 390,
           detailOpen: true,
+          paneOverflow: 0,
           outOfView: ["Close diagnose detail", "Actions for diagnose"],
         },
       ]).failures,
@@ -166,7 +170,12 @@ describe("tableFitReport", () => {
   it("names each button an open detail pane should have and does not", () => {
     expect(
       tableFitReport([
-        { ...fits, detailOpen: true, unfound: ["Close detail button"] },
+        {
+          ...fits,
+          detailOpen: true,
+          paneOverflow: 0,
+          unfound: ["Close detail button"],
+        },
       ]).failures,
     ).toEqual([
       "Skills, detail pane open, viewport 1440px: no Close detail button to measure",
@@ -196,13 +205,18 @@ describe("tableFitReport", () => {
     ]);
   });
 
-  it("skips a screen that showed no rows to measure", () => {
+  it("leaves a screen that showed no rows unmeasured", () => {
     expect(
       tableFitReport([
         fits,
         { screen: "Harness", viewport: 1440, rows: false },
       ]),
-    ).toEqual({ failures: [], unmeasured: [], skipped: ["Harness"] });
+    ).toEqual({
+      failures: [],
+      unmeasured: [
+        "Harness, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
+      ],
+    });
   });
 
   it("leaves everything unmeasured when no screen showed rows", () => {
@@ -210,7 +224,7 @@ describe("tableFitReport", () => {
       tableFitReport([{ screen: "Harness", viewport: 1440, rows: false }])
         .unmeasured,
     ).toEqual([
-      "no table showed rows to measure — run `pnpm smoke:ready` first",
+      "Harness, viewport 1440px: no rows to measure — seed with `pnpm smoke:ready --scenario behind,edits-in-harness`",
     ]);
   });
 });
@@ -244,7 +258,59 @@ describe("tableFitReport with other test data", () => {
   });
 });
 
+describe("tableFitReport with the right test data", () => {
+  it("fails a screen that loses its rows at one width", () => {
+    const report = tableFitReport([
+      fits,
+      { ...fits, screen: "Harness" },
+      { screen: "Harness", viewport: 390, rows: false },
+    ]);
+
+    expect(report.failures).toEqual([
+      "Harness, viewport 390px: the rows it showed at another width are gone",
+    ]);
+    expect(report.unmeasured).toEqual([]);
+  });
+
+  it("fails a detail pane that closed before it was measured", () => {
+    expect(tableFitReport([{ ...fits, detailOpen: true }]).failures).toEqual([
+      "Skills, detail pane open, viewport 1440px: the detail pane closed before it was measured",
+    ]);
+  });
+});
+
 describe("checkTableFit", () => {
+  const browserAnswering = (answers: unknown[][]) => ({
+    session: "maestro-test",
+    browse: () => "",
+    browseWithInput: () => {
+      const result = answers.shift();
+      if (result === undefined) throw new Error("the browser stopped");
+      return JSON.stringify({ success: true, data: { result } });
+    },
+  });
+  const webOrigin = "http://localhost:20001";
+
+  it("keeps a fault it measured when the browser stops later", () => {
+    const fit = checkTableFit({
+      webOrigin,
+      browser: browserAnswering([[{ ...fits, tableWidth: 848 }]]),
+    });
+
+    expect(fit.failures).toEqual([
+      "Skills, viewport 1440px: the table is 48px wider than its 800px scroll container",
+    ]);
+    expect(fit.unmeasured).toEqual([
+      "viewport 1360px and narrower: the browser stopped",
+    ]);
+  });
+
+  it("throws when the browser measured nothing", () => {
+    expect(() =>
+      checkTableFit({ webOrigin, browser: browserAnswering([]) }),
+    ).toThrow("the browser stopped");
+  });
+
   it("measures through the given session, also when that is already closed at the end", () => {
     const answer = {
       success: true,

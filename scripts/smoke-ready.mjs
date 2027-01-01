@@ -276,13 +276,10 @@ const identityOf = (repoRoot) =>
   });
 
 function requireOwnership(repoRoot, label, refusal) {
-  const identity = identityOf(repoRoot);
-  if (identity.ok) return;
+  const cockpit = cockpitResult(identityOf(repoRoot));
+  if (cockpit.outcome === "passed") return;
 
-  console.error(
-    `[${label}] ${refusal}: ${identity.reason}.\n` +
-      "Only a cockpit started by `pnpm smoke` from this checkout counts.",
-  );
+  console.error(`[${label}] ${refusal}: ${cockpit.reason}`);
   process.exit(1);
 }
 
@@ -306,10 +303,6 @@ function measureFit(identity) {
       `agent-browser did not measure: ${browserFailure(failure)}`,
     );
   }
-  if (fit.skipped.length > 0)
-    console.log(
-      `[smoke:fit] no rows, so not measured: ${fit.skipped.join(", ")}.`,
-    );
   console.log(
     `[smoke:fit] selection bar measured on: ${fit.bars.join(", ") || "no screen"}.`,
   );

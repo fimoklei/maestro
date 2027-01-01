@@ -16,14 +16,14 @@ export function cockpitResult(identity) {
       );
 }
 
-export function fitResult({ failures, unmeasured, skipped, measured }) {
+export function fitResult({ failures, unmeasured, measured }) {
   if (failures.length > 0)
     return failed(
       `${failures.length} ${failures.length === 1 ? "fault" : "faults"}, listed above.`,
     );
-  if (unmeasured.length > 0 || skipped.length > 0)
+  if (unmeasured.length > 0)
     return couldNotRun(
-      `not everything was measured. Run \`${SEED_COMMAND}\`, then \`pnpm smoke:fit\` again.`,
+      `not everything was measured, as listed above. Run \`${SEED_COMMAND}\`, then \`pnpm smoke:fit\` again.`,
     );
   return passed(
     `every table fits its scroll container, band 2 shows each value whole, an open pane stays in its panel and the selection bar's buttons share one height (${measured} measurements).`,

@@ -4,9 +4,7 @@ import { cockpitResult, fitResult } from "../../scripts/smoke-result.mjs";
 const fit = {
   failures: [],
   unmeasured: [],
-  skipped: [],
   measured: 90,
-  bars: ["Skills"],
 };
 const tooWide = "Skills, viewport 390px: the table is 48px wider";
 
@@ -50,14 +48,7 @@ describe("fitResult", () => {
       outcome: "could not run",
       exitCode: 2,
       reason:
-        "not everything was measured. Run `pnpm smoke:ready --scenario behind,edits-in-harness`, then `pnpm smoke:fit` again.",
-    });
-  });
-
-  it("could not run when a screen showed no rows", () => {
-    expect(fitResult({ ...fit, skipped: ["Harness"] })).toMatchObject({
-      outcome: "could not run",
-      exitCode: 2,
+        "not everything was measured, as listed above. Run `pnpm smoke:ready --scenario behind,edits-in-harness`, then `pnpm smoke:fit` again.",
     });
   });
 
