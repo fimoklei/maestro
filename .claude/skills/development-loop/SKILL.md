@@ -144,10 +144,11 @@ stop, or at the start for a separate issue. No screen change: no question.
 
 **Who does what**
 
-- On a route that ends in building, the first step that needs code starts from
-  located paths: those on the issue, or else an Explore agent's, or your own for a
-  small lookup. Write them in a comment on the issue, since a brief, spec or ticket
-  contains no paths; later steps reuse them.
+- On a route that ends in building, code is located before it is read: by the paths
+  on the issue, or else by an Explore agent. Search yourself only when you can name
+  the files before searching. Write the paths in a comment on the issue before
+  opening a file; later steps reuse them. Read the line ranges they name, and a whole
+  file only when the step needs all of it.
 - The main session does triage and technical design as one block, since both read
   the same code, and builds small work itself.
 - Other building goes to an agent with a fresh context, which starts from the
