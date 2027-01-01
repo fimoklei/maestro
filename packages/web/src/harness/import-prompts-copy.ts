@@ -136,6 +136,8 @@ export const importPromptsReportHeading = (
 ): string =>
   `Imported ${landed} of ${asked} ${asked === 1 ? "prompt" : "prompts"}`;
 
+export const IMPORT_ANOTHER_PROMPT = "Import another prompt";
+
 const NOTHING = "Nothing was imported.";
 
 const IMPORT_PROMPTS_ERRORS: NoticeTable<ImportPromptsError> = {

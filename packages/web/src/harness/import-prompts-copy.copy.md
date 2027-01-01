@@ -138,6 +138,10 @@ Imported 1 of 1 prompt
 
 Imported 2 of 3 prompts
 
+## Report · import again
+
+Import another prompt
+
 ## Import refused · not-configured
 
 - Heading: No Harness connected

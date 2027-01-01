@@ -185,6 +185,10 @@ Reading the folder…
 - Heading: Couldn't read the folder
 - Body: The Maestro server didn't respond. Select Import skills to read the folder again.
 
+## Report · import again
+
+Import another skill
+
 ## Import refused · not-configured
 
 - Heading: No Harness connected

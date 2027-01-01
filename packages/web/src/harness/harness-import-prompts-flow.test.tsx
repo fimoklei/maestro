@@ -23,7 +23,10 @@ import {
   RELEASED,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
-import { promptFileProblem } from "./import-prompts-copy";
+import {
+  IMPORT_ANOTHER_PROMPT,
+  promptFileProblem,
+} from "./import-prompts-copy";
 
 const HARNESS: HarnessState = {
   ...RELEASED,
@@ -152,6 +155,39 @@ describe("Harness import prompts flow", () => {
     await waitFor(() => expect(items[0]).toHaveFocus());
     await user.keyboard("{ArrowDown}");
     expect(items[1]).toHaveFocus();
+  });
+
+  it("starts another import on Choose files, with the first files gone", async () => {
+    const { imports } = stubServer({});
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportPrompts(user);
+    await chooseFiles(user, dialog, [RELEASE_NOTES]);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import prompt" }),
+    );
+
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: IMPORT_ANOTHER_PROMPT,
+      }),
+    );
+
+    expect(
+      within(
+        within(dialog).getByRole("group", { name: "Prompt source" }),
+      ).getByRole("button", { name: "Choose files" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
+
+    await chooseFiles(user, dialog, [STANDUP]);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Import prompt" }),
+    );
+    await waitFor(() => expect(imports).toHaveLength(2));
+    expect(imports[1]?.prompts.map(({ name }) => name)).toEqual([
+      "standup-notes",
+    ]);
   });
 
   it("imports the chosen files in one call and reports each", async () => {

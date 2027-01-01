@@ -8,12 +8,7 @@ import {
 import { useState } from "react";
 import { useSubmitAfterAdd } from "../categories/use-held-category-add";
 import type { ReportGroup } from "../ui/report";
-import {
-  type ScreenWrites,
-  useWriteAction,
-  type WriteResult,
-} from "../ui/use-write-action";
-import { proposalRow } from "./harness-route";
+import { type ScreenWrites, useWriteAction } from "../ui/use-write-action";
 import type { ImportRow } from "./import-checklist-groups";
 import {
   importPromptsConfirm,
@@ -62,18 +57,14 @@ const PASTED_KEY = "pasted";
 // dialog stands, so closing forgets it.
 export function useImportPromptsFlow({
   writes,
-  onImported,
   onClose,
 }: {
   writes: ScreenWrites;
-  onImported: (name: string, written: WriteResult) => void;
   onClose: () => void;
 }) {
   const [source, setSource] = useState<PromptSource>("paste");
   const [chosen, setChosen] = useState<readonly ChosenPrompt[] | null>(null);
   const pasted = usePastedPrompt();
-  // A new object each time Paste text opens, so its checks start afresh.
-  const [pasteRun, setPasteRun] = useState(() => ({}));
   const importPrompts = useImportPrompts();
   // Set once the landed rows' categories are saved too.
   const [report, setReport] = useState<PromptsImportReport | null>(null);
@@ -136,8 +127,12 @@ export function useImportPromptsFlow({
     ownChange: false,
     fileCategory: promptCategory(pasted.draft.frontmatter),
   };
-  const { categoryField, ...checklist } = useImportChecklist(
-    source === "paste" ? pasteRun : chosen,
+  const {
+    categoryField,
+    clear: clearChecklist,
+    ...checklist
+  } = useImportChecklist(
+    source === "paste" ? source : chosen,
     source === "paste" ? [pastedRow] : chosen === null ? null : fileRows,
     "prompt",
   );
@@ -150,50 +145,10 @@ export function useImportPromptsFlow({
     return draft ? [{ key, draft: { ...draft, replace } }] : [];
   });
 
-  const pastedLanded = (outcomes: readonly PromptImportOutcome[]) =>
-    source === "paste" && outcomes.every((outcome) => outcome.imported);
-
-  const saveCategories = (
-    outcomes: readonly PromptImportOutcome[],
-    then: (unsaved: readonly ReportGroup[]) => void,
-  ) => {
-    setSavingCategories(true);
-    void checklist
-      .saveCategories(
-        outcomes.flatMap((outcome) => {
-          const sent = toSend.find(({ draft }) => draft.name === outcome.name);
-          return outcome.imported && sent !== undefined
-            ? [{ key: sent.key, name: outcome.name }]
-            : [];
-        }),
-      )
-      .then((unsavedCategories) => {
-        setSavingCategories(false);
-        then(unsavedCategories);
-      });
-  };
-
   const importWrite = useWriteAction(importPrompts, {
-    report: writes.report,
+    screen: writes,
     action: "import",
-    subject: ({ outcomes }) => {
-      const [landed] = outcomes;
-      if (!pastedLanded(outcomes) || landed === undefined) return null;
-      return {
-        name: landed.name,
-        rows: [proposalRow({ type: "prompt", name: landed.name })],
-      };
-    },
-    handOver: (written, { outcomes }) =>
-      saveCategories(outcomes, (unsavedCategories) => {
-        if (unsavedCategories.length > 0) {
-          setReport({ outcomes, unsavedCategories });
-          return;
-        }
-        const [landed] = outcomes;
-        if (landed !== undefined) onImported(landed.name, written);
-        onClose();
-      }),
+    subject: () => null,
     failure: importPromptsNotice,
   });
 
@@ -204,15 +159,33 @@ export function useImportPromptsFlow({
       toSend.map(({ draft }) => draft),
       {
         onSuccess: ({ outcomes }) => {
-          if (pastedLanded(outcomes)) return;
-          saveCategories(outcomes, (unsavedCategories) =>
-            setReport({ outcomes, unsavedCategories }),
-          );
+          setSavingCategories(true);
+          void checklist
+            .saveCategories(
+              outcomes.flatMap((outcome) => {
+                const sent = toSend.find(
+                  ({ draft }) => draft.name === outcome.name,
+                );
+                return outcome.imported && sent !== undefined
+                  ? [{ key: sent.key, name: outcome.name }]
+                  : [];
+              }),
+            )
+            .then((unsavedCategories) => {
+              setReport({ outcomes, unsavedCategories });
+              setSavingCategories(false);
+            });
         },
       },
     );
   };
   const afterAdd = useSubmitAfterAdd(checklist.categoryAdd, submit);
+  const startAfresh = () => {
+    clearRun();
+    clearChecklist();
+    setChosen(null);
+    pasted.clear();
+  };
   const toggle = (key: string) => {
     clearRun();
     checklist.toggle(key);
@@ -223,10 +196,7 @@ export function useImportPromptsFlow({
     // One import never mixes sources: a switch clears the list.
     switchSource: (next: PromptSource) => {
       if (next === source) return;
-      clearRun();
-      setChosen(null);
-      pasted.clear();
-      setPasteRun({});
+      startAfresh();
       setSource(next);
     },
     checklist: { ...checklist, toggle },
@@ -268,6 +238,7 @@ export function useImportPromptsFlow({
       setChosen(read);
     },
     submit: afterAdd.submit,
+    startAnother: startAfresh,
     close: onClose,
   };
 }

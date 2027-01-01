@@ -112,6 +112,7 @@ const meta = {
     failure: null,
     onClose: () => {},
     onImport: () => {},
+    onAnother: () => {},
   },
 } satisfies Meta<typeof ImportSkillsDialog>;
 

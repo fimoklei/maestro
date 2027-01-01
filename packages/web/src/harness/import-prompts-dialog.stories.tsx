@@ -104,6 +104,7 @@ const meta = {
     failure: null,
     chooseFiles: async () => {},
     submit: () => {},
+    startAnother: () => {},
     close: () => {},
   },
 } satisfies Meta<typeof ImportPromptsDialog>;
