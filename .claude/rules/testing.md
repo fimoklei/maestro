@@ -15,6 +15,9 @@ paths:
   claim only when the user approves a requirement change, the issue or spec
   records it, or another test already proves it; name that in the handoff.
   Deleting assertions or loosening matchers never fixes production code.
+- **Before removing a test as a duplicate,** break each claim it asserts with
+  `node scripts/mutate.mjs <plan.json> --all`; a remaining test goes red for
+  every one.
 - **Layout is proven in a browser, not happy-dom.** Verify a CSS or layout
   change with an `agent-browser` measurement.
 - Repeat the mutation audit only after a bug reaches `main` that the suite

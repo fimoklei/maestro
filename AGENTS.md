@@ -62,6 +62,9 @@ either in the same change once the operator approves.
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
   `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
   at session start.
+- Your change makes a line in `docs/agents/codebase-map.md` wrong, or adds a
+  feature folder, a port or a contract test → update the map in the same
+  branch. `pnpm lint` catches only a file the map names that is gone.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.
