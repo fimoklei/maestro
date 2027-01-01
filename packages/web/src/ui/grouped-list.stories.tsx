@@ -263,7 +263,8 @@ export const ReadOnlyWithSlots: Story = {
             problem: {
               tone: "failed",
               label: "Change not proposed",
-              message: "Select Propose change again once GitHub is reachable.",
+              message:
+                "Check that you can push to the Harness on GitHub, then select Propose change again.",
             },
           },
         ],

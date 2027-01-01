@@ -196,6 +196,12 @@ Your targets keep the skills until you update the targets to the new release, an
 - Body: Nothing was pushed. Select Re-read Harness, then select Propose changes again.
 - Detail: The next release changed after this confirmation.
 
+## Propose changes refused · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Propose changes again.
+- Detail: Git needs a name and an email for every commit.
+
 ## Propose changes refused · promote-in-progress
 
 - Heading: Harness busy

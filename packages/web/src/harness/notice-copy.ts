@@ -22,6 +22,7 @@ import {
   rereadLabel,
 } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { machine, named, phrase } from "../ui/phrase";
@@ -96,7 +97,7 @@ const publishReleaseHeadings: NoticeTable<PublishReleaseError> = {
   "publish-failed": {
     level: "error",
     label: "Release not published",
-    message: `The Harness is as it was. Select ${PUBLISH_RELEASE} again once GitHub is reachable.`,
+    message: `The Harness is as it was. Check that you can push to the default branch on GitHub, then select ${PUBLISH_RELEASE} again.`,
   },
   "publish-in-progress": {
     level: "error",
@@ -146,6 +147,7 @@ export const typeFolderNotRead = (
 
 const NOTHING_PUSHED = "Nothing was pushed.";
 const HARNESS_UNCHANGED = "The Harness is as it was.";
+const CHECK_PUSH = "Check that you can push to the Harness on GitHub";
 
 type RefusalTable<E extends string> = Record<
   E,
@@ -218,11 +220,21 @@ export const promoteRefusals = (w: ItemWords): RefusalTable<PromoteError> => ({
     message: `Wait until it is merged or closed, then select ${PROPOSE_CHANGE} again.`,
     detail: oneContributor(w),
   },
+  "git-identity-missing": {
+    ...gitAuthorNotSet(`select ${PROPOSE_CHANGE} again.`),
+    wholeRun: NOTHING_PUSHED,
+  },
+  "commit-failed": {
+    level: "error",
+    label: "Change not proposed",
+    wholeRun: NOTHING_PUSHED,
+    message: `Check that git can add the ${w.noun} in your clone, then select ${PROPOSE_CHANGE} again.`,
+  },
   "promote-failed": {
     level: "error",
     label: "Change not proposed",
     wholeRun: HARNESS_UNCHANGED,
-    message: `Select ${PROPOSE_CHANGE} again once GitHub is reachable.`,
+    message: `${CHECK_PUSH}, then select ${PROPOSE_CHANGE} again.`,
   },
   "promote-in-progress": {
     level: "error",
@@ -258,11 +270,21 @@ export const deletionRefusals = (
       ...promote["promote-in-progress"],
       message: `Wait for that change to finish, then select ${DELETE} again.`,
     },
+    "git-identity-missing": {
+      ...gitAuthorNotSet(`select ${DELETE} again.`),
+      wholeRun: NOTHING_PUSHED,
+    },
+    "commit-failed": {
+      level: "error",
+      label: "Deletion not proposed",
+      wholeRun: NOTHING_PUSHED,
+      message: `Select ${DELETE} again.`,
+    },
     "promote-failed": {
       ...promote["promote-failed"],
       label: "Deletion not proposed",
       wholeRun: HARNESS_UNCHANGED,
-      message: `Select ${DELETE} again once GitHub is reachable.`,
+      message: `${CHECK_PUSH}, then select ${DELETE} again.`,
     },
     "extra-requests": {
       ...promote["extra-requests"],

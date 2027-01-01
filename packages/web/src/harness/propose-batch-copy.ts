@@ -5,6 +5,7 @@ import {
   rereadLabel,
 } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { named, namedList, type Phrase, phrase } from "../ui/phrase";
@@ -149,6 +150,8 @@ export const deletionsKept = (skills: number, prompts: number): string[] => {
   return [];
 };
 
+const gitAuthor = gitAuthorNotSet(`select ${PROPOSE_CHANGES} again.`);
+
 const batchHeadings: NoticeTable<ProposeBatchError> = {
   ...harnessHeadings,
   "no-answer": {
@@ -160,6 +163,10 @@ const batchHeadings: NoticeTable<ProposeBatchError> = {
     label: "Confirmation out of date",
     message: `Nothing was pushed. Select ${rereadLabel("Harness")}, then select ${PROPOSE_CHANGES} again.`,
     detail: STALE_NEXT_RELEASE,
+  },
+  "git-identity-missing": {
+    ...gitAuthor,
+    message: phrase`Nothing was pushed. ${gitAuthor.message}`,
   },
   "promote-in-progress": {
     ...promoteHeadings(ITEM_WORDS.skill)["promote-in-progress"],

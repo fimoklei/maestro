@@ -35,6 +35,7 @@ const APPROVED: Record<string, string> = {
   "remove-incomplete": "Removal incomplete",
   "remove-failed": "Removal outcome unknown",
   "proposal-changed": "Pull request changed",
+  "git-identity-missing": "Git author not set",
 };
 
 const FALLBACKS = new Set([

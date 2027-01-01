@@ -58,6 +58,8 @@ export const PROMOTE_CODES = codes<PromoteError>({
   "concurrent-change": true,
   "extra-requests": true,
   "proposed-by-other": true,
+  "git-identity-missing": true,
+  "commit-failed": true,
   "promote-failed": true,
   "promote-in-progress": true,
 });
@@ -78,6 +80,8 @@ export const PROMOTE_DELETION_CODES = codes<PromoteDeletionError>({
   "source-changed": true,
   "extra-requests": true,
   "proposed-by-other": true,
+  "git-identity-missing": true,
+  "commit-failed": true,
   "promote-failed": true,
   "promote-in-progress": true,
 });
@@ -192,6 +196,8 @@ export const WITHDRAW_FROM_RELEASE_CODES = codes<WithdrawFromReleaseError>({
   offline: true,
   "push-elsewhere": true,
   "withdraw-in-progress": true,
+  "git-identity-missing": true,
+  "commit-failed": true,
   "withdraw-failed": true,
 });
 

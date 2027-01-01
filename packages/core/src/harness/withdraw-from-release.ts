@@ -41,6 +41,8 @@ export type WithdrawFromReleaseError =
   | "offline"
   | "push-elsewhere"
   | "withdraw-in-progress"
+  | "git-identity-missing"
+  | "commit-failed"
   | "withdraw-failed";
 
 export type ItemWithdrawalEffect =
@@ -72,6 +74,7 @@ const PUSH_ERROR: Record<
   offline: "offline",
   "push-elsewhere": "push-elsewhere",
   "clone-not-current": "clone-not-current",
+  "commit-failed": "commit-failed",
   "push-failed": "withdraw-failed",
 };
 
@@ -121,6 +124,7 @@ export class WithdrawFromRelease {
     readStages: () => Promise<HarnessStages | null>;
     git: Pick<
       HarnessGitPort,
+      | "readCommitIdentity"
       | "readWorktreeAmbiguity"
       | "readFacts"
       | "wasFetched"
@@ -180,6 +184,9 @@ export class WithdrawFromRelease {
     subject: ProposalSubject,
     confirmation: string,
   ): Promise<WithdrawFromReleaseResult> {
+    if ((await this.deps.git.readCommitIdentity(root)) === "missing") {
+      return { ok: false, error: "git-identity-missing" };
+    }
     const plan = await this.readPlan(root, subject);
     if ("error" in plan) {
       return { ok: false, error: plan.error };
