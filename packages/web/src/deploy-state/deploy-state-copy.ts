@@ -112,8 +112,9 @@ export const VIEW_SKILL_ON_GITHUB = "View skill on GitHub";
 // Import local edits' checking line, and the line beside a blocked Remove skill.
 export const CHECKING_LOCAL_EDITS = "Checking for local edits…";
 
-/** The Global pane's sub-list of the folders Global writes. */
 export const GLOBAL_FOLDERS = "Global folders";
+
+const joinParts = (parts: readonly string[]) => parts.join(" · ");
 
 /**
  * A Global folder's meta line in the Global pane, the only place a detected
@@ -124,12 +125,25 @@ export function folderMetaLine(
   counts: FolderCounts,
 ): string {
   const readers = readBy.others ? [...readBy.tools, "others"] : readBy.tools;
-  return [
+  return joinParts([
     `Read by ${joinNames(readers)}`,
     ...(counts.missing > 0 ? [`${counts.missing} missing`] : []),
     ...(counts.notUpdated > 0 ? [`${counts.notUpdated} not updated`] : []),
     ...(counts.localEdits > 0 ? [`${counts.localEdits} with local edits`] : []),
-  ].join(" · ");
+  ]);
+}
+
+export function folderCountsLine(counts: FolderCounts): string | null {
+  const [first, ...rest] = [
+    { count: counts.localEdits, words: "with local edits" },
+    { count: counts.missing, words: "missing" },
+    { count: counts.notUpdated, words: "not updated" },
+  ].filter(({ count }) => count > 0);
+  if (first === undefined) return null;
+  return joinParts([
+    `${first.count} ${first.count === 1 ? "skill" : "skills"} ${first.words}`,
+    ...rest.map(({ count, words }) => `${count} ${words}`),
+  ]);
 }
 
 /**
@@ -163,12 +177,26 @@ export const noCopyInHint = (folder: string): Phrase =>
 /** A Global dialog's list of the Global folders its action writes. */
 export const WRITES_TO = "Writes to";
 
+const NOT_WRITTEN = "not written";
+
+const copyCount = (count: number) =>
+  `${count} ${count === 1 ? "copy" : "copies"}`;
+
+const withCopyCount = (note: string, count: number) =>
+  count === 0 ? note : joinParts([note, copyCount(count)]);
+
 /** Beside a Global folder whose tool is not detected. */
 export const notDetectedNote = (tool: string) => `${tool} not detected`;
 
 /** Beside a Global folder Global does not write, its tool not detected. */
 export const notWrittenNote = (tool: string) =>
-  `${notDetectedNote(tool)} · not written`;
+  joinParts([notDetectedNote(tool), NOT_WRITTEN]);
+
+export const copiesDifferNote = (tool: string, count: number) =>
+  joinParts([
+    `${copyCount(count)} ${count === 1 ? "differs" : "differ"}`,
+    notDetectedNote(tool),
+  ]);
 
 /** A Global folder that lacks skills of Global's one skill list. */
 export const skillsMissingLine = (
@@ -182,16 +210,12 @@ export const skillsMissingLine = (
 
 /** Beside an undetected tool's folder: the copies of Global's skills it still holds. */
 export const strayCopiesNote = (tool: string, count: number) =>
-  count === 0
-    ? notWrittenNote(tool)
-    : `${notWrittenNote(tool)} · ${count} ${count === 1 ? "copy" : "copies"}`;
+  withCopyCount(notWrittenNote(tool), count);
 
 export const FORMER_CLAUDE_FOLDER = "Former Claude Code folder";
 
 export const formerFolderNote = (count: number) =>
-  count === 0
-    ? `${FORMER_CLAUDE_FOLDER} · not written`
-    : `${FORMER_CLAUDE_FOLDER} · not written · ${count} ${count === 1 ? "copy" : "copies"}`;
+  withCopyCount(joinParts([FORMER_CLAUDE_FOLDER, NOT_WRITTEN]), count);
 
 export function formerCopiesLine(
   folder: string,

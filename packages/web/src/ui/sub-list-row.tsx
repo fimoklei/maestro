@@ -58,11 +58,13 @@ export function SubListRow({
 export function SubListValueRow({
   status,
   value,
+  muted,
   meta,
 }: {
   /** Null while the reading has not answered: no status before the server. */
   status: StatusReading | null;
   value: string;
+  muted: boolean;
   meta: string;
 }) {
   return (
@@ -73,7 +75,12 @@ export function SubListValueRow({
             <StatusMark reading={status} />
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate text-gray-12">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            muted ? "text-gray-11" : "text-gray-12",
+          )}
+        >
           <MachineValue>{value}</MachineValue>
         </span>
       </span>

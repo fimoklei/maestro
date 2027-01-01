@@ -61,14 +61,13 @@ export const WithSelection: Story = {
 
 export const DetailOpen: Story = { args: { openRowId: "diagnose" } };
 
-// Read-only rows under a row: no cursor, no click; a muted one is not acted on.
 export const WithSubRows: Story = {
   args: {
     subRows: (row: Row) =>
       row.name === "tdd"
         ? [
             { id: "tdd:a", cells: { name: "~/.claude/skills" } },
-            { id: "tdd:b", cells: { name: "~/.agents/skills" }, muted: true },
+            { id: "tdd:b", cells: { name: "~/.agents/skills" } },
           ]
         : [],
   },
@@ -79,6 +78,18 @@ export const Grouped: Story = {
     groups: {
       key: (row: Row) => (row.release === "v1.4.0" ? "Latest" : "Older"),
       order: ["Latest", "Older"],
+      collapsed: new Set(),
+      onToggle: () => {},
+    },
+  },
+};
+
+export const GroupWithoutHeading: Story = {
+  args: {
+    groups: {
+      key: (row: Row) => (row.release === "v1.4.0" ? "Latest" : "Older"),
+      order: ["Latest", "Older"],
+      withoutHeading: ["Latest"],
       collapsed: new Set(),
       onToggle: () => {},
     },
