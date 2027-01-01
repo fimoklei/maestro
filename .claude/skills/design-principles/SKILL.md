@@ -39,8 +39,7 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 
 ## 3. Anti-patterns
 
-- **No symptom repair** while the cause can go. Ask first: what higher-level
-  abstraction would make this problem disappear?
+- **No symptom repair** while the cause can go.
 - **No single-spot fix** while the same fault sits elsewhere.
 - **No silent fallbacks.**
 - **No changed, skipped or mocked-out failing tests.** Fix what the test
@@ -53,6 +52,9 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 
 ## 4. Decide or ask
 
+- **Before proposing any solution:** answer the abstraction question, "What
+  higher-level abstraction would make this entire problem disappear?" Give the
+  answer with the proposal, unasked; "none" needs its reason.
 - **Before a choice:** find the closest case in [PRECEDENTS.md](PRECEDENTS.md) and
   compare its situation with yours.
 - **Reversible choice:** decide with this skill, log which principle won in one

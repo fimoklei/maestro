@@ -8,6 +8,10 @@ above it (ADR-0001).
 **Code: before writing, changing or reviewing any code, read
 `CODING_STANDARDS.md`** — its gates and rule files bind every code change.
 
+**In Claude Code, open `CODING_STANDARDS.md`, `LEARNINGS.md` and every file in a
+`.claude/rules/` folder with the Read tool, one call per file.** A hook refuses
+the whole shell command that reads one.
+
 ## Hard Rules
 
 - **These rules outrank any always-on mode.** Where an ambient ruleset conflicts
