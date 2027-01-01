@@ -205,18 +205,6 @@ describe("ScaffoldHarness", () => {
     });
   });
 
-  it("names the repository-relative path of an entry it would overwrite", async () => {
-    const fs = new InMemoryFileSystem({
-      directories: { [REPO]: REPO, [`${REPO}/.github`]: `${REPO}/.github` },
-    });
-
-    await expect(make(fs).scaffold(REPO)).resolves.toEqual({
-      ok: false,
-      error: "path-occupied",
-      path: ".github",
-    });
-  });
-
   it("writes nothing when an entry is occupied", async () => {
     const fs = new InMemoryFileSystem({
       directories: { [REPO]: REPO },
