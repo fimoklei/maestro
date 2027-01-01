@@ -145,6 +145,11 @@ stop, or at the start for a separate issue. No screen change: no question.
 - `/design` has no `SKILL.md`: create a private Design artifact with the artifact
   tools.
 - Load every skill that a followed skill calls for with the Skill tool.
+- Open a rule file at the step that applies it; `AGENTS.md` and `CODING_STANDARDS.md`
+  name the task for each. Triage settles behaviour, cause and scope. Labels and layout
+  wait for the step that writes or draws them, and `CODING_STANDARDS.md` waits for the
+  technical design. An issue about a text or a layout brings its rule file forward to
+  triage.
 - Write the answer to the abstraction question of `/design-principles` on the
   issue before proposing any solution.
 - A step this run carries out is done when its evidence is on the issue: its
