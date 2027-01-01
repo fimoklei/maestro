@@ -1,3 +1,7 @@
+import {
+  type CommitIdentity,
+  readCommitIdentity,
+} from "../git/commit-identity";
 import { gitOptions } from "../git/non-interactive";
 import { runGitText } from "../git/run-git-text";
 import { classifyFetchFailure } from "../harness/classify-fetch-failure";
@@ -30,6 +34,8 @@ export interface HarnessScaffoldGitPort {
   committedManifest(root: string): Promise<CommittedManifest>;
 
   lastKnownGitHubManifest(root: string): Promise<CommittedManifest>;
+
+  readCommitIdentity(root: string): Promise<CommitIdentity>;
 
   commit(
     root: string,
@@ -70,6 +76,10 @@ export class GitHarnessScaffoldAdapter implements HarnessScaffoldGitPort {
 
   lastKnownGitHubManifest(root: string): Promise<CommittedManifest> {
     return lastKnownGitHubManifest(root);
+  }
+
+  readCommitIdentity(root: string): Promise<CommitIdentity> {
+    return readCommitIdentity(root);
   }
 
   async commit(

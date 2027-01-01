@@ -25,6 +25,7 @@ export type ScaffoldHarnessError =
   | "no-default-branch"
   | "not-on-default-branch"
   | "busy"
+  | "git-identity-missing"
   | "write-failed"
   | "commit-failed"
   | "push-rejected"
@@ -111,6 +112,10 @@ export class ScaffoldHarness {
     const occupied = await this.occupiedEntry(root);
     if (occupied !== null) {
       return { ok: false, error: "path-occupied", path: occupied };
+    }
+
+    if ((await this.git.readCommitIdentity(root)) === "missing") {
+      return { ok: false, error: "git-identity-missing" };
     }
 
     const files = canonicalHarnessFiles(origin.ownerRepo);

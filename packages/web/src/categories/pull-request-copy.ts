@@ -14,6 +14,7 @@ import {
   UPDATE_PULL_REQUEST,
 } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { type Copy, machine, named, namedList, phrase } from "../ui/phrase";
@@ -311,6 +312,7 @@ const headings = (
 ): NoticeTable<CategoriesProposalError> => {
   const mode: PullRequestMode = update === null ? "create" : "update";
   const AGAIN = `select ${PULL_REQUEST_LABEL[mode]} again.`;
+  const gitAuthor = gitAuthorNotSet(AGAIN);
   const listUnchanged = {
     level: "error",
     label: SAME_AS_NEXT_RELEASE.label,
@@ -374,6 +376,10 @@ const headings = (
       message:
         "Nothing was pushed. Point the clone's push remote at its origin.",
       detail: "Maestro publishes only to the origin it reads from.",
+    },
+    "git-identity-missing": {
+      ...gitAuthor,
+      message: phrase`Nothing was pushed. ${gitAuthor.message}`,
     },
     "promote-failed": notCreated,
     "push-failed-after-delete":

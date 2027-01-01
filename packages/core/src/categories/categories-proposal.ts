@@ -148,7 +148,8 @@ export type CategoriesProposalError =
   | "push-elsewhere"
   | "promote-failed"
   | "push-failed-after-delete"
-  | "promote-in-progress";
+  | "promote-in-progress"
+  | "git-identity-missing";
 
 type Refused = { ok: false; error: CategoriesProposalError };
 
@@ -476,6 +477,9 @@ export class CategoriesProposal {
     harness: HarnessKey,
     previewed: CategoriesProposalPreview["kind"],
   ): Promise<CategoriesProposalSubmitResult> {
+    if ((await this.deps.git.readCommitIdentity(harness.root)) === "missing") {
+      return { ok: false, error: "git-identity-missing" };
+    }
     const ready = await this.ready(harness);
     if (!ready.ok) return ready;
     const { origin, base, head, record, preview, row } = ready.value;

@@ -330,6 +330,17 @@ describe("Promote", () => {
     ]);
   });
 
+  it("asks for a git author before it fetches or compares", async () => {
+    const git = newSkillWorld();
+    git.commitIdentity = "missing";
+
+    await expect(buildPromote(git).execute(skillRef("tdd"))).resolves.toEqual({
+      ok: false,
+      error: "git-identity-missing",
+    });
+    expect(git.fetches).toBe(0);
+  });
+
   it("reports a skill that is not in the working harness", async () => {
     const git = newSkillWorld();
     git.working = {};
@@ -366,6 +377,7 @@ describe("Promote", () => {
       "push-failed",
       "promote-failed",
     ],
+    ["had no commit to send", "commit-failed", "commit-failed"],
   ] as const)("reports a push that %s", async (_, outcome, error) => {
     const git = newSkillWorld();
     git.pushOutcome = outcome;

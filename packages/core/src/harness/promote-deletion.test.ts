@@ -340,11 +340,22 @@ describe("PromoteDeletion", () => {
     expect(git.pushed).toEqual([]);
   });
 
+  it("asks for a git author before it fetches", async () => {
+    const git = deletedWorld();
+    git.commitIdentity = "missing";
+
+    await expect(
+      buildDeletion(git).execute(skillRef("tdd"), SEEN_ORIGIN_HEAD_TREE),
+    ).resolves.toEqual({ ok: false, error: "git-identity-missing" });
+    expect(git.fetches).toBe(0);
+  });
+
   // Every push failure leaves the clone as it was, so a retry is safe (#577).
   it.each([
     ["push-elsewhere", "push-elsewhere"],
     ["source-changed", "source-changed"],
     ["offline", "no-answer"],
+    ["commit-failed", "commit-failed"],
     ["push-failed", "promote-failed"],
   ] as const)("answers a %s push as %s", async (outcome, error) => {
     const git = deletedWorld();

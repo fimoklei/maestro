@@ -39,6 +39,7 @@ export type ProposeChangeError =
   | "concurrent-change"
   | PushRefusal
   | RequestRefusal
+  | "commit-failed"
   | "promote-failed";
 
 export type ProposeDeletionError =
@@ -49,6 +50,7 @@ export type ProposeDeletionError =
   | WorktreeAmbiguity
   | PushRefusal
   | RequestRefusal
+  | "commit-failed"
   | "promote-failed";
 
 export type ProposedItem = {
@@ -113,6 +115,7 @@ export const proposeChange = async (
     case "skill-missing":
     case "push-elsewhere":
     case "source-changed":
+    case "commit-failed":
       return { ok: false, error: push };
     case "offline":
       return { ok: false, error: "no-answer" };
@@ -178,6 +181,7 @@ export const proposeDeletion = async (
       return await afterPushed(deps, root, target, request.afterPush);
     case "push-elsewhere":
     case "source-changed":
+    case "commit-failed":
       return { ok: false, error: push };
     case "offline":
       return { ok: false, error: "no-answer" };

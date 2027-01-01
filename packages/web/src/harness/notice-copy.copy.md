@@ -175,6 +175,17 @@ The next release changed after this confirmation.
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Propose change again.
 - Detail: Only one contributor proposes to a skill at a time.
 
+## promoteNotice for skill · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Propose change again.
+- Detail: Git needs a name and an email for every commit.
+
+## promoteNotice for skill · commit-failed
+
+- Heading: Change not proposed
+- Body: Nothing was pushed. Check that git can add the skill in your clone, then select Propose change again.
+
 ## promoteNotice for skill · promote-failed
 
 - Heading: Change not proposed
@@ -250,6 +261,17 @@ The next release changed after this confirmation.
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Propose change again.
 - Detail: Only one contributor proposes to a prompt at a time.
+
+## promoteNotice for prompt · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Propose change again.
+- Detail: Git needs a name and an email for every commit.
+
+## promoteNotice for prompt · commit-failed
+
+- Heading: Change not proposed
+- Body: Nothing was pushed. Check that git can add the prompt in your clone, then select Propose change again.
 
 ## promoteNotice for prompt · promote-failed
 
@@ -352,6 +374,17 @@ The next release changed after this confirmation.
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Delete skill again.
 - Detail: Only one contributor proposes to a skill at a time.
 
+## deletionNotice for skill · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Delete skill again.
+- Detail: Git needs a name and an email for every commit.
+
+## deletionNotice for skill · commit-failed
+
+- Heading: Deletion not proposed
+- Body: Nothing was pushed. Select Delete skill again.
+
 ## deletionNotice for skill · promote-failed
 
 - Heading: Deletion not proposed
@@ -452,6 +485,17 @@ The next release changed after this confirmation.
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Delete prompt again.
 - Detail: Only one contributor proposes to a prompt at a time.
+
+## deletionNotice for prompt · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Delete prompt again.
+- Detail: Git needs a name and an email for every commit.
+
+## deletionNotice for prompt · commit-failed
+
+- Heading: Deletion not proposed
+- Body: Nothing was pushed. Select Delete prompt again.
 
 ## deletionNotice for prompt · promote-failed
 

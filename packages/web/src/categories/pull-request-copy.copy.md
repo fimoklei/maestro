@@ -321,6 +321,12 @@ Deleted from the pull request
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
 - Detail: Maestro publishes only to the origin it reads from.
 
+## Refusal · create · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Create pull request again.
+- Detail: Git needs a name and an email for every commit.
+
 ## Refusal · create · promote-failed
 
 - Heading: Pull request not created
@@ -404,6 +410,12 @@ Deleted from the pull request
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
 - Detail: Maestro publishes only to the origin it reads from.
+
+## Refusal · update · git-identity-missing
+
+- Heading: Git author not set
+- Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Update pull request again.
+- Detail: Git needs a name and an email for every commit.
 
 ## Refusal · update · promote-failed
 

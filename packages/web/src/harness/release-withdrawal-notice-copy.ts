@@ -5,6 +5,7 @@ import {
   WITHDRAW_FROM_RELEASE,
   WITHDRAW_PROPOSAL,
 } from "../ui/control-labels";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import { noticeFromTable } from "../ui/notice-table";
 import { named, phrase } from "../ui/phrase";
@@ -34,6 +35,8 @@ const unknownOpenDetail = (item: WithdrawalItem) =>
     ? "A categories pull request is open, or GitHub couldn't be read."
     : `A pull request for this ${rowWords(item.type).noun} is open, or GitHub couldn't be read.`;
 
+type NotPushed = "git-identity-missing" | "commit-failed";
+
 const notWithdrawn = (item: WithdrawalItem) =>
   `${item.type === "categories" ? CATEGORIES_NAME : rowWords(item.type).Noun} not withdrawn`;
 
@@ -47,7 +50,17 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
   const again = `select ${WITHDRAW_FROM_RELEASE} again.`;
   const noun = item.type === "categories" ? "categories" : w.noun;
   const asItIs = item.type === "categories" ? "as they are" : "as it is";
-  return leftAsItWas<WithdrawFromReleaseError>("Nothing was withdrawn.", {
+  const notPushed = leftAsItWas<NotPushed>("Nothing was pushed.", {
+    "git-identity-missing": gitAuthorNotSet(again),
+    "commit-failed": {
+      level: "error",
+      label: notWithdrawn(item),
+      message: `Select ${WITHDRAW_FROM_RELEASE} again.`,
+    },
+  });
+  const notWithdrawnYet = leftAsItWas<
+    Exclude<WithdrawFromReleaseError, NotPushed>
+  >("Nothing was withdrawn.", {
     "not-configured": harnessHeadings["not-configured"],
     "invalid-skill": invalidNameHeading(w),
     "no-answer": {
@@ -135,6 +148,7 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
       message: `Make the Harness folder readable, then ${again}`,
     },
   });
+  return { ...notWithdrawnYet, ...notPushed };
 };
 
 /** Why Withdraw from release is blocked, as a tooltip cause; null when nothing blocks it. */

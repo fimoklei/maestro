@@ -99,6 +99,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   deleteOutcome: "deleted" | "failed" = "deleted";
   withdrawOutcome: WithdrawalPushOutcome | null = null;
   pushesWhereItFetched = true;
+  commitIdentity: "set" | "missing" = "set";
   unproposed: Record<string, string[] | null> = {};
   authorship: Record<string, BranchAuthorship> = {};
 
@@ -215,6 +216,7 @@ export class InMemoryHarnessGit implements HarnessGitPort {
   }
 
   wasFetched = async (_root: string) => this.fetched;
+  readCommitIdentity = async (_root: string) => this.commitIdentity;
 
   async readFacts(root: string): Promise<HarnessFacts> {
     this.at(root);

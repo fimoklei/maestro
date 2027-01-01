@@ -3,7 +3,7 @@
 import { chmod, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { HarnessGitAdapter, ReleasedContentReader } from "@maestro/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { git, useHarnessStages } from "../helpers/harness-stages";
 
 const adapter = () =>
@@ -179,6 +179,16 @@ describe("withdrawing on the default branch", { timeout: 40_000 }, () => {
     expect(await withdraw([tdd])).toBe("pushed");
     expect(await out(stages.root, "rev-parse", "HEAD")).toBe(await remoteTip());
     expect(await skillText("grill")).toContain("local draft");
+  });
+
+  it("reads a commit git can't build as commit-failed, and pushes nothing", async () => {
+    await writeSkill("tdd", "merged after the release");
+    await merge("edit tdd");
+    const tip = await remoteTip();
+    vi.stubEnv("GIT_AUTHOR_DATE", "no date");
+
+    expect(await withdraw([tdd], { tip })).toBe("commit-failed");
+    expect(await remoteTip()).toBe(tip);
   });
 
   it("reads a push the remote declines as refused, and writes nothing", async () => {

@@ -264,8 +264,12 @@ describe("a refusal that left the working tree as it was", () => {
       [`releaseWithdrawalNotice for ${type}`, "Nothing was withdrawn."],
     ]),
   )("%s opens every sentence with %j", (name, opening) => {
+    const beforeThePush = ["git-identity-missing", "commit-failed"];
     for (const [code, notice] of noticesOf(surface(name))) {
-      expect(notice?.message.startsWith(`${opening} `), code).toBe(true);
+      const expected = beforeThePush.includes(code)
+        ? "Nothing was pushed."
+        : opening;
+      expect(notice?.message.startsWith(`${expected} `), code).toBe(true);
     }
   });
 });
