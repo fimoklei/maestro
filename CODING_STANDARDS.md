@@ -2,6 +2,14 @@
 
 - The files in `.claude/rules/` bind the code their `paths:` name. Read the one
   that fits when its text is not in your context.
+- Write a failing test before the code it asks for, and see it go red.
+- `core` decides: domain logic, and every access to files, `apm`, `git` and `gh`
+  behind a port with its adapter. `server` only carries: routes, Zod at the edge,
+  then a call to `core`. `web` only shows, and talks to `server` over HTTP. A status
+  that needs two answers combined is core's to return.
+- Validate external data with Zod where it enters: HTTP requests in `server`,
+  lockfiles, `apm.yml` and tool output in `core`. Past that point it is trusted.
+  Derive a type from its schema or source, never a hand-written twin.
 - Before you mirror a derivation, type or resolver, give the invariant one owner:
   a shared type, a deep module or a named seam.
 - Write no comments, in product code, tests and scripts alike: say it with a name,

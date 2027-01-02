@@ -139,6 +139,10 @@ fix, not the tests a run wrote, so the eval says little about them.
 it, search the open issues first, propose a check after a repeated mistake. Both
 tasks were repairs, so no run met a case for them.
 
+**Three rules went back into `CODING_STANDARDS.md`**, condensed: a failing test
+first, what each layer does, validation at the edge. Both tasks changed existing
+code, whose layout a run could copy; a new feature has less to copy.
+
 **Failures that came back.** All nine T2 runs left a file that git ignores in CRLF,
 and five missed the clone without a default branch.
 `tests/git/crlf-harness-import.test.ts` already guards both, so no check was added.
@@ -187,13 +191,13 @@ R restates code or another text. E can be enforced. J needs judgement.
 | AGENTS.md | Motion only from named motions | E | deleted: style-rules test |
 | AGENTS.md | Three judgement rows on specs, bug briefs, open issues | J | specs kept, open issues put back, bug briefs deleted: no gain |
 | AGENTS.md | Where to look: 11 pointers | J | kept: pointers to untested text |
-| CODING_STANDARDS.md | Failing test first; browser check for UI | J | deleted: no gain |
+| CODING_STANDARDS.md | Failing test first; browser check for UI | J | test first put back; browser check in AGENTS.md |
 | CODING_STANDARDS.md | New suppression needs a yes | E | converted: suppression-ratchet |
 | CODING_STANDARDS.md | Rule files by task (11 pointers) | R | one line kept: Codex and worktree agents load no rules |
 | CODING_STANDARDS.md | How to review a diff, refusal, copy, rule change | J | put back, condensed |
-| CODING_STANDARDS.md | Three layers and their direction | J | deleted: no gain |
+| CODING_STANDARDS.md | Three layers and their direction | J | put back, condensed |
 | CODING_STANDARDS.md | web never copies core types | E | deleted: web-core-types-only |
-| CODING_STANDARDS.md | Ports, validation order, required parameters | J | #2496 lesson kept, rest deleted: no gain |
+| CODING_STANDARDS.md | Ports, validation order, required parameters | J | #2496 lesson kept; ports and validation put back, condensed; parameters deleted: no gain |
 | CODING_STANDARDS.md | Table of 46 checks | R | deleted: the failures say it |
 | CODING_STANDARDS.md | Which checks to run when | J | put back, condensed |
 | CODING_STANDARDS.md | How a rule is added | J | put back in AGENTS.md, condensed |
