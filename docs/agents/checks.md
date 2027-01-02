@@ -15,7 +15,7 @@ removes a check updates its row here.
 | A lint script takes the source files it scans from git's list (`scripts/lib/source-files.mjs`), never from its own folder walk | `tests/unit/lint-file-list.test.ts` |
 | Claude Code reads a rule file, `CODING_STANDARDS.md` and `LEARNINGS.md` with the Read tool, not the shell | `scripts/rule-read-guard.mjs`, a hook in `.claude/settings.json` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
-| Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
+| Every repo path an agent doc names exists, and so does a heading it points at with `→` or `§` in a Markdown file | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | A test other than a copy module's sibling test spells out no catalogue sentence; the count per file only shrinks | `copy-catalogue-ratchet` in `pnpm lint` |
@@ -43,7 +43,7 @@ removes a check updates its row here.
 | The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` jobs and, for the web tests, the `lint-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | The whole git lane passes on Windows before a merge, split by the times in `tests/git/file-times.json` | the `test-windows-git` jobs in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | Every Linux test job in CI reaches its temporary folder through a link, as on a Mac | `tests/unit/ci-workflow.test.ts` |
-| Every job in `ci.yml` stops at a time limit: 150 minutes for the apm job, which may wait twice for the GitHub quota, and 15 for each other job | `tests/unit/ci-workflow.test.ts` |
+| Every job in every workflow stops at a time limit: 15 minutes, or the longer one that the test lists for that job | `tests/unit/ci-workflow.test.ts` |
 | The same code is not tested twice: a merge starts no test suite. At night the watcher starts the web lane on Windows and the whole suite on macOS, each only when a merge is untested there; each has its own workflow with a read-only token and one run at a time | `.github/workflows/windows-suite.yml`, `.github/workflows/macos-suite.yml` and `.github/workflows/main-watch.yml`, not required checks; `tests/unit/main-suite-workflows.test.ts`, `tests/unit/main-watch.test.ts` |
 | A failed test on `main` is reported in one open issue, and an unknown result is started again; the workflow that does so runs only `main`'s code | `.github/workflows/main-watch.yml`; `tests/unit/main-watch.test.ts`, `tests/unit/main-watch-issue.test.ts`, `tests/unit/main-watch-workflow.test.ts` |
 | CI runs apm only in a job with no token; a job that writes runs only `main`'s scripts | `tests/unit/ci-workflow.test.ts` |
