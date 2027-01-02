@@ -33,7 +33,8 @@ describe("Harness local deletion", () => {
     body: {
       skill: {
         "old-skill": {
-          inClone: true,
+          inClone: true as const,
+          path: ".apm/skills/old-skill",
           workingTree,
           ownChange: true,
           localOnly: true,
@@ -303,7 +304,8 @@ describe("Harness step 1 of deleting a skill on the default branch", () => {
       body: {
         skill: {
           jobs: {
-            inClone: true,
+            inClone: true as const,
+            path: ".apm/skills/jobs",
             workingTree: "tree-1",
             ownChange,
             localOnly: false,

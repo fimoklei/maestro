@@ -307,7 +307,7 @@ describe("Harness home base", () => {
   });
 
   it("reads Read failed in band 2 when the first read fails", async () => {
-    stubHarnessServer({ read: { body: {}, status: 500 } });
+    stubHarnessServer({ read: { brokenBody: {}, status: 500 } });
     renderHarness();
 
     expect(await band2()).toHaveTextContent("Read failed");
@@ -410,7 +410,7 @@ describe("Harness home base", () => {
   it("says when a refresh could not reach the server, and stays usable", async () => {
     stubHarnessServer({
       read: { body: RELEASED },
-      refresh: { body: null, rejects: true },
+      refresh: { rejects: true },
     });
     renderHarness();
 
@@ -933,7 +933,6 @@ describe("Harness home base", () => {
       read: {
         body: {
           error: "not-configured",
-          message: "No Harness is connected. Set the Harness source path.",
         },
         status: 409,
       },
