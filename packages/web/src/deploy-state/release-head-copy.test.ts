@@ -37,13 +37,17 @@ const KINDS: PendingOperation["kind"][] = ["deploy", "remove", "update"];
 const unfinished = (kind: PendingOperation["kind"]) =>
   unfinishedOperationNotice({ kind, release: "v0.3.4", desired: ["tdd"] }, []);
 
-const BEHIND_CASES = [
-  ["many skills changed", {}],
-  ["one skill changed", { changed: 1 }],
+const BEHIND_PANE_CASES = [
   ["no skill changed", { changed: 0 }],
   ["changes not read", { changed: null }],
   ["latest release not read", { latestRelease: null }],
 ] as const satisfies readonly [string, Partial<ReleaseHead>][];
+
+const BEHIND_CASES = [
+  ["many skills changed", {}],
+  ["one skill changed", { changed: 1 }],
+  ...BEHIND_PANE_CASES,
+] as const;
 
 const COPY_CHIPS = [
   "local-edits",
@@ -53,10 +57,10 @@ const COPY_CHIPS = [
 ] as const;
 
 const CATALOGUE: readonly CopyExample[] = [
-  ...BEHIND_CASES.map(
+  ...BEHIND_PANE_CASES.map(
     ([label, over]): CopyExample => [
       `Behind line · ${label}`,
-      behindLine(head(over)),
+      behindLine(head(over)) ?? "",
     ],
   ),
   ...BEHIND_CASES.map(
@@ -133,11 +137,18 @@ describe("Release copy that names a control", () => {
 });
 
 describe("behindLine", () => {
-  const line = (over: Partial<ReleaseHead> = {}) =>
-    plainText(behindLine(head(over)));
+  const line = (over: Partial<ReleaseHead>) =>
+    plainText(behindLine(head(over)) ?? "");
+
+  it.each([1, 2])(
+    "says nothing where the newer release changed %i skills, which the facts state",
+    (changed) => {
+      expect(behindLine(head({ changed }))).toBeNull();
+    },
+  );
 
   it("says a newer release changed none of the skills rather than counting zero", () => {
-    expect(line({ changed: 0 })).not.toEqual(line());
+    expect(line({ changed: 0 })).toMatch(/\S/);
     expect(line({ changed: 0 })).not.toMatch(/\b0 of\b/);
   });
 
@@ -147,13 +158,23 @@ describe("behindLine", () => {
 });
 
 describe("an unfinished operation", () => {
-  it.each(KINDS)("warns, opening on what the %s left", (kind) => {
-    const notice = unfinished(kind);
+  it.each(KINDS)("warns of an unfinished %s", (kind) => {
+    expect(unfinished(kind).level).toBe("warning");
+  });
 
-    expect(notice.level).toBe("warning");
-    expect(plainText(notice.message).startsWith(UNFINISHED_REASONS[kind])).toBe(
-      true,
-    );
+  it.each(["deploy", "remove"] as const)(
+    "opens on what the %s left",
+    (kind) => {
+      expect(
+        plainText(unfinished(kind).message).startsWith(
+          UNFINISHED_REASONS[kind],
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("names only the retry of an update, whose heading says the rest", () => {
+    expect(plainText(unfinished("update").message)).toMatch(/^Select /);
   });
 
   // The hover card states the reason alone; the pane adds the retry.
@@ -192,11 +213,11 @@ describe("the pane's facts", () => {
 describe("a release in these sentences", () => {
   it("is set apart in the behind line", () => {
     const values = (over: Partial<ReleaseHead>) =>
-      machineValues(behindLine(head(over)));
+      machineValues(behindLine(head(over)) ?? "");
     const latest = ["v0.3.4"];
-    expect(values({})).toEqual(latest);
+    expect(values({ changed: 0 })).toEqual(latest);
     expect(values({ changed: null })).toEqual(latest);
-    expect(values({ release: "v0.3.4" })).toEqual(latest);
+    expect(values({ release: "v0.3.4", changed: 0 })).toEqual(latest);
   });
 
   it("is set apart in the pinned tags line", () => {

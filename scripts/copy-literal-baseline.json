@@ -6,7 +6,6 @@
   "packages/web/src/deploy-state/remove-ledger-rows.ts": 3,
   "packages/web/src/deploy-state/update-outcome-report.ts": 2,
   "packages/web/src/harness/clone-sync-notice.ts": 2,
-  "packages/web/src/harness/edit-prompt-dialog.tsx": 1,
   "packages/web/src/harness/harness-columns.tsx": 7,
   "packages/web/src/harness/import-skills-dialog.tsx": 1,
   "packages/web/src/harness/pasted-prompt-fields.tsx": 1,

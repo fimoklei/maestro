@@ -39,6 +39,7 @@ import {
 } from "./release-head-copy";
 import { editedKindOf, readingOf } from "./removal-reading";
 import { SKILL_MARKS, type SkillMark } from "./skill-mark";
+import { UPDATE_INCOMPLETE_SENTENCE } from "./update-target-copy";
 
 export type DeployStateNotice = NoticeCopy;
 
@@ -443,7 +444,10 @@ function retryCopy(
     },
     "retry-incomplete": {
       label: `${name} still incomplete`,
-      message: unfinishedOperationNotice(operation).message,
+      message:
+        operation.kind === "update"
+          ? UPDATE_INCOMPLETE_SENTENCE
+          : unfinishedOperationNotice(operation).message,
     },
     "retry-timed-out": {
       label: `${name} timed out`,

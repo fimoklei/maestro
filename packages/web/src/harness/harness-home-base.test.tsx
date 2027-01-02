@@ -1,9 +1,12 @@
+import type { HarnessStageRow } from "@maestro/core";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  expectNoFloat,
   floatHolding,
   focusByKeyboard,
+  hoverOpen,
   htmlElement,
   measureAs,
   openFootMenu,
@@ -12,6 +15,8 @@ import {
   shownFloats,
 } from "../test-utils";
 import { NOT_RELEASED_YET, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
+import { plainText } from "../ui/phrase";
+import { CHANGE_WORD } from "./change-words";
 import {
   HARNESS_NOW,
   harnessRegion,
@@ -27,6 +32,7 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import { changeSentence } from "./stage-copy";
 import { pullRequest } from "./stage-row-fixture";
 
 installHarnessHooks();
@@ -567,14 +573,12 @@ describe("Harness home base", () => {
     expect(screen.getByText("New local work")).toBeInTheDocument();
     expect(screen.getByText("Waiting for review")).toBeInTheDocument();
     expect(screen.getByText("Not yet released")).toBeInTheDocument();
-    // The Also in column names the other stages; the pane says it in full.
-    expect(
-      screen.getByText("Pending review, Pending release"),
-    ).toBeInTheDocument();
+    const ALSO_IN = "Pending review, Pending release";
+    expect(screen.getByText(ALSO_IN)).toBeInTheDocument();
     const pane = await openPane("tdd");
-    expect(
-      within(pane).getByText("Also in Pending review and Pending release."),
-    ).toBeInTheDocument();
+    expect(within(pane).getByText("Also in")).toBeInTheDocument();
+    expect(within(pane).getByText(ALSO_IN)).toBeInTheDocument();
+    expect(within(pane).queryAllByText(sentence(/^Also in ./))).toHaveLength(0);
   });
 
   // #1597: a row is named by stage, type and name, so one name never shares
@@ -640,8 +644,7 @@ describe("Harness home base", () => {
   });
 
   // #1685: a merged change that is only wrong is corrected, not withdrawn.
-  it("says how to correct a Pending release change, in each type's words", async () => {
-    const PROMPT_LINE = "To correct this change, edit the prompt.";
+  it("says how to correct a Pending release skill, and says nothing on a prompt", async () => {
     const SKILL_LINE =
       "To correct this change, edit the deployed copy. Then select Import local edits on Deploy-state.";
     stubHarnessServer({
@@ -662,12 +665,12 @@ describe("Harness home base", () => {
     renderHarness();
 
     const prompt = await openPane("pr-review", "Pending release");
-    expect(within(prompt).getByText(sentence(PROMPT_LINE))).toBeVisible();
-    expect(within(prompt).queryAllByText(sentence(SKILL_LINE))).toHaveLength(0);
+    expect(
+      within(prompt).queryAllByText(sentence(/^To correct this change/)),
+    ).toHaveLength(0);
 
     const skill = await openPane("tdd", "Pending release");
     expect(within(skill).getByText(sentence(SKILL_LINE))).toBeVisible();
-    expect(within(skill).queryAllByText(sentence(PROMPT_LINE))).toHaveLength(0);
 
     const proposal = await openPane("code-review");
     expect(
@@ -675,8 +678,7 @@ describe("Harness home base", () => {
     ).toHaveLength(0);
   });
 
-  // #1685: a deleted prompt offers no Edit prompt, and an added skill has no
-  // deployed copy, so neither pane names a way that is not there.
+  // #1685: an added skill has no deployed copy to correct.
   it("names no correction where its control or copy is missing", async () => {
     stubHarnessServer({
       read: {
@@ -1007,22 +1009,67 @@ describe("Harness home base", () => {
       );
     });
 
-    it("states what the change does when the pointer rests on it", async () => {
-      stubbed();
+    const CATEGORIES = { type: "categories", path: "categories.json" } as const;
+    const hoverChange = async (item: HarnessStageRow) => {
+      vi.useFakeTimers({ now: HARNESS_NOW, shouldAdvanceTime: true });
+      stubHarnessServer({
+        read: { body: withStages(RELEASED, { release: [item] }) },
+      });
       renderHarness();
-      await stageHeader("Pending proposal");
+      const [shown] = await stageRows("Pending release");
+      await hoverOpen(
+        within(htmlElement(shown)).getByText(CHANGE_WORD[item.change]),
+      );
+    };
+    const released = (overrides: Partial<HarnessStageRow>) =>
+      row("pending-release", "research", "not-yet-released", overrides);
 
-      await userEvent.hover(
-        within(screen.getByRole("row", { name: /research/ })).getByText(
-          "Rename",
+    it.each([
+      ["a deletion", released({ change: "deletion" })],
+      [
+        "a deleted categories list",
+        released({ ...CATEGORIES, change: "deletion" }),
+      ],
+      [
+        "a replaced categories list",
+        released({ ...CATEGORIES, change: "edit" }),
+      ],
+      [
+        "a rename with a known old name",
+        released({ change: "rename", previousName: "explore" }),
+      ],
+    ])("states %s, and nothing else, on hover", async (_, item) => {
+      await hoverChange(item);
+
+      const line = await screen.findByText(
+        sentence(
+          plainText(
+            changeSentence(item, {
+              releasedVersion: null,
+              origin: "acme/harness",
+            }),
+          ),
         ),
       );
+      expect(floatHolding(line).textContent).toBe(line.textContent);
+    });
 
-      expect(
-        await screen.findByText(
-          sentence("This change renames explore to research in acme/harness."),
-        ),
-      ).toBeInTheDocument();
+    it.each([
+      ["an addition", released({ change: "addition" })],
+      ["an edit", released({ change: "edit" })],
+      ["an added prompt", released({ type: "prompt", change: "addition" })],
+      [
+        "an added categories list",
+        released({ ...CATEGORIES, change: "addition" }),
+      ],
+      [
+        "a rename whose old name is unknown",
+        released({ change: "rename", previousName: null }),
+      ],
+    ])("opens no card on %s", async (_, item) => {
+      await hoverChange(item);
+
+      expectNoFloat();
     });
 
     // One card per row on the keyboard: the Status card carries the sentence.
@@ -1099,23 +1146,6 @@ describe("Harness home base", () => {
           name: `Pull request #${number}, opens in a new tab`,
         }),
       );
-
-    it("opens the Change card to the pointer with its sentence alone", async () => {
-      stubbed();
-      renderHarness();
-      await stageHeader("Pending review");
-
-      await userEvent.hover(
-        within(screen.getByRole("row", { name: /code-review/ })).getByText(
-          "Edit",
-        ),
-      );
-
-      const line = await screen.findByText(
-        sentence("This change edits code-review in acme/harness."),
-      );
-      expect(cardOf(line).textContent).toBe(line.textContent);
-    });
 
     it("lays out the Pull request card's facts as the detail pane does", async () => {
       stubbed();

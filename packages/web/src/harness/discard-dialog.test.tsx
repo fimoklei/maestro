@@ -29,12 +29,14 @@ const renderDialog = (
   );
 
 describe("DiscardDialog", () => {
-  it("sets the skill name in the UI font, not mono", () => {
+  it("names the skill in its title only", () => {
     renderDialog();
 
-    const name = screen.getByText("research", { selector: "dd" });
-    expect(name).toHaveClass("font-ui");
-    expect(name).not.toHaveClass("font-mono");
+    expect(
+      screen.getByRole("heading", { name: "Discard change for research" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Skill")).not.toBeInTheDocument();
+    expect(screen.queryByText("research", { selector: "dd" })).toBeNull();
   });
 
   it("shares its verb with the confirm button", () => {
@@ -71,15 +73,12 @@ describe("DiscardDialog", () => {
     expect(stays).not.toBeNull();
   });
 
-  // The guarantee sits under the folder: the dialog names no branch (#1731).
-  it("shows the folder it replaces, and its guarantee", () => {
+  it("shows the folder it replaces, and names no branch", () => {
     renderDialog();
 
     expect(
       screen.getByText(".apm/skills/research", { selector: "dd" }),
-    ).toHaveAccessibleDescription(
-      "If the next release changes before you confirm, nothing is discarded.",
-    );
+    ).toBeInTheDocument();
     expect(screen.queryByText("Default branch")).toBeNull();
     expect(screen.queryByText("main")).toBeNull();
   });
@@ -112,10 +111,9 @@ describe("DiscardDialog", () => {
         />,
       );
 
-    it("shows the prompt and its file as facts", () => {
+    it("shows its file as a fact", () => {
       renderPrompt();
 
-      expect(screen.getByText("Prompt")).toBeInTheDocument();
       expect(screen.getByText("File")).toBeInTheDocument();
       expect(
         screen.getByText(".maestro/prompts/pr-review.md"),

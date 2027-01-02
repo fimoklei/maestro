@@ -200,4 +200,5 @@ export function outcomeProblem({
 export const UPDATE_INCOMPLETE = "Update incomplete";
 
 export const UPDATE_INCOMPLETE_REASON = "The update is incomplete.";
-export const UPDATE_INCOMPLETE_SENTENCE = `${UPDATE_INCOMPLETE_REASON} Select ${RETRY_UPDATE} to run the same release again.`;
+export const RETRY_UPDATE_SENTENCE = `Select ${RETRY_UPDATE} to run the same release again.`;
+export const UPDATE_INCOMPLETE_SENTENCE = `${UPDATE_INCOMPLETE_REASON} ${RETRY_UPDATE_SENTENCE}`;

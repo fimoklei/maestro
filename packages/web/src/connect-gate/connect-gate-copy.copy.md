@@ -64,10 +64,6 @@ Continue to Harness
 
 1 item is ready in the Inventory.
 
-## Connected message · count unread
-
-The Harness is ready in the Inventory.
-
 ## Private Harness access
 
 Teammates need their own GitHub and APM access to a private Harness.
@@ -75,10 +71,6 @@ Teammates need their own GitHub and APM access to a private Harness.
 ## No skills yet
 
 It has no skills yet.
-
-## Copy categories later hint
-
-You can also copy them later in Categories in Settings.
 
 ## Copy failed · no-harness-categories
 

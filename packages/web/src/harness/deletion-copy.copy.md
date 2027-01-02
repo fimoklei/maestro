@@ -56,10 +56,6 @@ Your targets keep the skills until you update the targets to the new release.
 
 Next release commit
 
-## Next release commit hint
-
-If the next release changes before you confirm, nothing is pushed.
-
 ## Delete from the Harness · harness screen
 
 To also delete it from the Harness, select Propose change.

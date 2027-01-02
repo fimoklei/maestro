@@ -5,7 +5,6 @@ import {
   COLUMNS,
   EMPTY_SENTENCE,
   EMPTY_TITLE,
-  FOLDER_HINT,
   FOLDER_LABEL,
   READY,
   REGISTER_TITLE,
@@ -42,7 +41,6 @@ const CATALOGUE: readonly CopyExample[] = [
     ([column, label]): CopyExample => [`Column · ${column}`, label],
   ),
   ["Folder field label", FOLDER_LABEL],
-  ["Folder field hint", FOLDER_HINT],
   ["Empty title", EMPTY_TITLE],
   ["Empty sentence", EMPTY_SENTENCE],
   ...Object.entries(STATUS_READINGS).map(

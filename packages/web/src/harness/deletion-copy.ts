@@ -1,5 +1,4 @@
 import type { HarnessPrimitiveType } from "@maestro/core";
-import { NEXT_RELEASE } from "../ui/band-copy";
 import { DELETE_LABEL, PROPOSE_CHANGE } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import { named, type Phrase, phrase } from "../ui/phrase";
@@ -45,9 +44,6 @@ export const DELETION_COPY: Record<HarnessPrimitiveType, DeletionWording> = {
 export const deletionTitle = (name: string) => `Delete ${name}`;
 
 export const NEXT_RELEASE_COMMIT_FACT = "Next release commit";
-
-// Says what the confirmation-stale notice does (#885).
-export const NEXT_RELEASE_COMMIT_HINT = `If ${NEXT_RELEASE} changes before you confirm, nothing is pushed.`;
 
 // Where the dialog opened: only the Harness screen has Propose change.
 export const deleteFromHarness = (

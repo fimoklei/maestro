@@ -7,15 +7,10 @@ import type {
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { plainText } from "../ui/phrase";
-import {
-  deletionTitle,
-  NEXT_RELEASE_COMMIT_FACT,
-  NEXT_RELEASE_COMMIT_HINT,
-} from "./deletion-copy";
+import { deletionTitle, NEXT_RELEASE_COMMIT_FACT } from "./deletion-copy";
 import {
   CLONE_CHECKING,
   type ConfirmationBody,
-  DISCARD_HINT,
   discardBody,
   discardTitle,
   EMPTY_RELEASE_PLAN,
@@ -29,7 +24,6 @@ import {
   RELEASE_WITHDRAWAL_CHECKING,
   RESTORE_KEEPS_PROPOSAL,
   RESTORED_FROM_FACT,
-  RESTORED_FROM_HINT,
   ROOT_SKILL_FILE,
   releaseDescription,
   releaseWithdrawalChanges,
@@ -135,14 +129,12 @@ const CATALOGUE: readonly CopyExample[] = [
       paragraphs(discardBody(type, "replaced")),
     ],
   ),
-  ["Discard change hint", DISCARD_HINT],
   ["Restore title", restoreTitle("tdd")],
   ...TYPES.map(
     (type): CopyExample => [`Restore body · ${type}`, restoreBody(type)],
   ),
   ["Restore keeps the proposal", RESTORE_KEEPS_PROPOSAL],
   ["Restored from fact", RESTORED_FROM_FACT],
-  ["Restored from hint", RESTORED_FROM_HINT],
   ["Clone check running", CLONE_CHECKING],
   ["Withdraw proposal title", withdrawTitle("tdd")],
   ...withdrawBodies,
@@ -204,9 +196,6 @@ describe("Harness dialog copy", () => {
   it("states the next release commit the author confirms against (#1731)", () => {
     expect(deletionTitle("tdd")).toBe("Delete tdd");
     expect(NEXT_RELEASE_COMMIT_FACT).toBe("Next release commit");
-    expect(NEXT_RELEASE_COMMIT_HINT).toBe(
-      "If the next release changes before you confirm, nothing is pushed.",
-    );
   });
 
   it("names deployed copies only for a skill whose folder stays in the clone", () => {

@@ -5,7 +5,7 @@ import { DELETE_LABEL, RESTORE_LABEL } from "../ui/control-labels";
 export type ItemWords = {
   /** "skill": as a sentence names one. */
   noun: string;
-  /** "Skill": the name fact and a heading's first word. */
+  /** "Skill": the Type fact and a heading's first word. */
   Noun: string;
   /** "folder": what holds the item on disk. */
   holder: string;

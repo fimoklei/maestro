@@ -5,7 +5,6 @@ import {
   deleteFromHarness,
   deletionTitle,
   NEXT_RELEASE_COMMIT_FACT,
-  NEXT_RELEASE_COMMIT_HINT,
   openRequestNotice,
   ownChangeNotice,
   targetsKeepSkills,
@@ -30,7 +29,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Targets keep · one skill", targetsKeepSkills(1)],
   ["Targets keep · several skills", targetsKeepSkills(2)],
   ["Next release commit fact", NEXT_RELEASE_COMMIT_FACT],
-  ["Next release commit hint", NEXT_RELEASE_COMMIT_HINT],
   ...(["harness", "skills", "prompts"] as const).map(
     (screen): CopyExample => [
       `Delete from the Harness · ${screen} screen`,

@@ -20,11 +20,9 @@ export type StageSection = {
   stage: HarnessStage;
   title: string;
   meta: Copy | null;
+  comparedWith: Copy | null;
   read: HarnessStageRead;
 };
-
-const proposalMeta = (read: HarnessStageRead): string | null =>
-  read.outcome === "read" ? null : "Status unknown";
 
 const reviewMeta = (read: HarnessStageRead): string | null => {
   if (read.outcome === "unavailable") {
@@ -36,14 +34,23 @@ const reviewMeta = (read: HarnessStageRead): string | null => {
   return null;
 };
 
-const releaseMeta = (read: HarnessStageRead, state: HarnessState): Copy => {
-  if (read.outcome !== "read" || !state.latestRelease.known) {
-    return "Status unknown";
+const releaseComparison = ({
+  stages,
+  latestRelease,
+}: HarnessState): Pick<StageSection, "meta" | "comparedWith"> => {
+  if (stages.release.outcome !== "read") {
+    return { meta: null, comparedWith: null };
   }
-  const { version } = state.latestRelease;
+  if (!latestRelease.known) {
+    return { meta: "Status unknown", comparedWith: null };
+  }
+  const { version } = latestRelease;
   return version === null
-    ? NOT_RELEASED_YET
-    : phrase`Compared with ${machine(version)}`;
+    ? { meta: NOT_RELEASED_YET, comparedWith: null }
+    : {
+        meta: null,
+        comparedWith: phrase`Compared with ${machine(version)}`,
+      };
 };
 
 const namedRead = (read: HarnessStageRead): HarnessStageRead =>
@@ -73,17 +80,19 @@ export const stageSections = (state: HarnessState): StageSection[] =>
     {
       stage: "pending-proposal" as const,
       read: state.stages.proposal,
-      meta: proposalMeta(state.stages.proposal),
+      meta: null,
+      comparedWith: null,
     },
     {
       stage: "pending-review" as const,
       read: state.stages.review,
       meta: reviewMeta(state.stages.review),
+      comparedWith: null,
     },
     {
       stage: "pending-release" as const,
       read: state.stages.release,
-      meta: releaseMeta(state.stages.release, state),
+      ...releaseComparison(state),
     },
   ].map((section) => ({ ...section, title: STAGE_NAMES[section.stage] }));
 
