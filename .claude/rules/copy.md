@@ -104,7 +104,8 @@ Write copy one screen at a time, with every state of that screen in view.
   screen. Where the control sits beside the sentence, say what the reader can
   do and let the control name itself.
 - A failure notice is the exception. Its body names the control that recovers,
-  as `Select {label}`, also when that control is the notice's own button.
+  as `Select {label}`, also when that control is the notice's own button. Where
+  nothing is left to recover, the heading stands alone.
 - A detail pane's paragraph is the other exception. It names the foot control
   that takes the next step as `Select {label}.`, never `You can …`.
 - Name the external place when the cockpit has no control for the next action

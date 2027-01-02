@@ -75,6 +75,7 @@ const BEHIND_TARGET = {
 export const Behind: Story = {
   args: {
     ...BEHIND_TARGET,
+    paragraph: [],
     foot: [
       { label: "Deploy skill", onSelect: () => {} },
       { label: "Update target", step: "update", onSelect: () => {} },

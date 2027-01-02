@@ -339,7 +339,6 @@ function carried(skills: number, prompts: number): string {
 
 const one = (skills: number, prompts: number) => skills + prompts === 1;
 
-/** Rename category's body; an empty category has none. */
 export function renameBody(skills: number, prompts: number): string | null {
   if (skills + prompts === 0) return null;
   const verb = one(skills, prompts) ? "shows" : "show";

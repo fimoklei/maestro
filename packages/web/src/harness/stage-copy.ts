@@ -115,7 +115,6 @@ export type StageContext = {
   origin: string;
 };
 
-// What merging does to the Harness, never why.
 export function changeSentence(
   row: HarnessStageRow,
   { origin }: StageContext,

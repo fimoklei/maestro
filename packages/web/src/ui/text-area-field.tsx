@@ -2,7 +2,6 @@ import type { TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 import { FieldFrame, type FieldLabel } from "./field-frame";
 
-// Field's multi-line twin: the same label and error slots.
 export interface TextAreaFieldProps
   extends Omit<
     TextareaHTMLAttributes<HTMLTextAreaElement>,

@@ -1,7 +1,5 @@
 import { useId } from "react";
 
-// One choice outside a list: the box and its label beside it. A list of
-// checkable rows is a `GroupedList` checklist instead.
 export function CheckboxField({
   label,
   checked,

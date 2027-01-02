@@ -9,7 +9,6 @@ import { PromptBodyFields } from "./prompt-body-fields";
 import { EDIT_CHANGES, editPromptTitle } from "./prompt-copy";
 import type { PromptFieldErrors } from "./prompt-field-errors";
 
-// A prompt the reader chose: its title names it, its fields come filled.
 export function EditPromptDialog({
   draft,
   fieldErrors,

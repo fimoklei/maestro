@@ -8,7 +8,6 @@ import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { StatusLine } from "../ui/status-line";
 
-/** A fact the card shows; the title already names the item. */
 type ConfirmationFact = Omit<ComponentProps<typeof Fact>, "wrap">;
 
 /** The danger action a Harness confirmation runs. */
