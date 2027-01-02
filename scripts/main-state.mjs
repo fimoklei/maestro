@@ -345,6 +345,20 @@ const untestedLines = ({ judged, untested }) => {
 const fullyTested = ({ state, untested }) =>
   state === "works" && untested.length === 0;
 
+const mergeLine = (systems) => {
+  const broken = systems
+    .filter(([, { state }]) => state === "broken")
+    .map(([name]) => name);
+  if (broken.length === 0) return "Merge: no system is broken.";
+  const verb = broken.length === 1 ? "is" : "are";
+  return `Merge: ${broken.join(" and ")} ${verb} broken, so the operator decides.`;
+};
+
+const releaseLine = (releasable) =>
+  releasable
+    ? "Release: ready."
+    : "Release: not ready, so this command exits with 1.";
+
 export function textAndExitCode(state) {
   const systems = Object.entries(state);
   const releasable =
@@ -356,6 +370,8 @@ export function textAndExitCode(state) {
         ...failingLines(system),
         ...untestedLines(system),
       ]),
+      mergeLine(systems),
+      releaseLine(releasable),
       ...(releasable && !fullyTested(state.macos)
         ? ["A release does not wait for macOS, which is not fully tested."]
         : []),
