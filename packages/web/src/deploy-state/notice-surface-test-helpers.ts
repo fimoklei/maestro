@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import type { CopyExample } from "../copy-catalogue";
 import { machineValues, readNotice, unselectedControls } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import { type DeployStateNotice, deployNotice } from "./notice-copy";
 
 export const codes = <Code extends string>(all: Record<Code, true>) =>
@@ -44,6 +45,15 @@ const handMadeTwoRefusal = new HttpError(
   { handMade: HAND_MADE },
 );
 
+export const RECEIPT_FILE = `${"a".repeat(64)}.json`;
+
+export const receiptRefusal = new HttpError(
+  409,
+  "unused",
+  "deployment-receipt-refused",
+  { deploymentReceipt: RECEIPT_FILE },
+);
+
 export const malformedRequest = new HttpError(
   400,
   "Maestro couldn't start this change. Reload the page, then try again.",
@@ -62,7 +72,7 @@ export const surfaceExamples = (
       ],
     ),
   ),
-  ...surfaces.flatMap(({ name, read }): CopyExample[] => [
+  ...surfaces.flatMap(({ name, read, codes }): CopyExample[] => [
     ...LINKED.map(
       (linked): CopyExample => [
         `${name} · linked ${linked.kind}`,
@@ -71,6 +81,14 @@ export const surfaceExamples = (
     ),
     [`${name} · hand-made skill folder named`, read(handMadeRefusal)],
     [`${name} · hand-made skill folders named`, read(handMadeTwoRefusal)],
+    ...(codes.includes("deployment-receipt-refused")
+      ? [
+          [
+            `${name} · deployment receipt named`,
+            read(receiptRefusal),
+          ] satisfies CopyExample,
+        ]
+      : []),
   ]),
 ];
 
@@ -131,6 +149,22 @@ export function describeNoticeSurfaces(surfaces: readonly NoticeSurface[]) {
         `rm ${skill.path}`,
       ]);
     });
+
+    it.runIf(each.codes.includes("deployment-receipt-refused"))(
+      "names the deployment receipt to move, and a retry only after that",
+      () => {
+        const { message, detail } = each.read(receiptRefusal);
+
+        expect(machineValues(message)).toEqual([
+          RECEIPT_FILE,
+          "~/.apm/deployment-receipts",
+        ]);
+        expect(plainText(message)).toMatch(
+          /^Move .* out of .*, then select Retry (deploy|removal|update)/,
+        );
+        expect(plainText(detail ?? "")).not.toMatch(/retry/i);
+      },
+    );
 
     it("sets apart every folder the server named", () => {
       const { read } = each;

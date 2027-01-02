@@ -116,6 +116,10 @@ Linked folder
 
 Hand-made skill folder
 
+## Reason · deployment-receipt-refused
+
+Outdated apm file
+
 ## Reason · tag-check-timed-out
 
 Release check timed out

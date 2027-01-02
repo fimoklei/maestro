@@ -1,16 +1,16 @@
 import { HttpError } from "../api/http";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
-import { answering } from "../ui/notice";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { editedCopyMark } from "./removal-reading";
 import {
   globalUpdateNotice,
+  knownUpdateCause,
+  updateCause,
   updateNotice,
   updatePreviewNotice,
-  updateStoppedByFolder,
 } from "./update-notice-copy";
 import {
-  type FolderCause,
+  type UpdateCause,
   type UpdateRunView,
   updateRows,
 } from "./update-outcome-report";
@@ -72,12 +72,12 @@ export function UpdateTargetAction({
   const retried = retry.landed(target)?.report ?? null;
   const report = retried ?? update.data?.report ?? writeReportIn(update.error);
   const retryError = retry.error(target);
-  const cause: FolderCause | null =
+  const cause: UpdateCause | null =
     retried !== null
       ? null
       : retryError === null
-        ? answering(updateStoppedByFolder(update.error), update.error)
-        : updateStoppedByFolder(retryError) === null
+        ? updateCause(update.error)
+        : knownUpdateCause(retryError) === null
           ? null
           : "in-failure";
   const outcome: UpdateRunView | null =

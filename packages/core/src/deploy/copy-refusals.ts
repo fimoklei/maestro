@@ -1,4 +1,9 @@
-import type { DeploySkillResult, LinkedDestination } from "./deploy-skill";
+import type { SelectionError } from "./apply-selection";
+import type {
+  DeploySkillError,
+  DeploySkillResult,
+  LinkedDestination,
+} from "./deploy-skill";
 import {
   copiesOf,
   handMadeIn,
@@ -7,6 +12,17 @@ import {
   type LocalCopyScope,
   linkedIn,
 } from "./local-copy-guard";
+
+export const INSTALL_ERRORS: Record<SelectionError, DeploySkillError | null> = {
+  "manifest-not-recognised": "manifest-not-recognised",
+  "manifest-legacy-entry": "manifest-legacy-entry",
+  "destination-symlinked": "destination-symlinked",
+  "hand-made-skill-folder": null,
+  "deployment-receipt-refused": "deployment-receipt-refused",
+  "apply-incomplete": "deploy-incomplete",
+  "apply-timed-out": "deploy-timed-out",
+  "apply-failed": null,
+};
 
 export function linkedRefusal(linked: LinkedDestination): DeploySkillResult {
   return { ok: false, error: "destination-symlinked", linked };

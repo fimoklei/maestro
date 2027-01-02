@@ -12,6 +12,7 @@ import type {
 } from "../server-answer-test-helpers";
 import { renderWithQuery, stubResponse } from "../test-utils";
 import { ScreenWritesContext } from "../ui/use-write-action";
+import { RECEIPT_FILE } from "./notice-surface-test-helpers";
 import { UpdateTargetAction } from "./update-target-action";
 
 afterEach(() => {
@@ -44,6 +45,11 @@ const LINKED = {
 const HAND_MADE = {
   error: "hand-made-skill-folder",
   handMade: [PATH],
+} satisfies UpdateRefusal & RetryRefusal;
+
+const RECEIPT_REFUSED = {
+  error: "deployment-receipt-refused",
+  deploymentReceipt: RECEIPT_FILE,
 } satisfies UpdateRefusal & RetryRefusal;
 
 const notUpdated = (name: string): ReportSkill => ({
@@ -110,6 +116,114 @@ async function updateRefused(
   await within(dialog).findByRole("button", { name: "Retry update" });
   return dialog;
 }
+
+const allWritten = (path: string | null) =>
+  reportOf(
+    ["tdd", "jobs"].map((name) => ({ name, state: "written" })),
+    path,
+  );
+
+describe.each(TARGETS)(
+  "a failed update whose copies all match the release, on $on",
+  ({ target, path }) => {
+    it.each([
+      ["update-failed", "Update outcome unknown"],
+      ["update-timed-out", "Update timed out"],
+      ["update-incomplete", "Update incomplete"],
+    ] as const)("states %s at once", async (error, label) => {
+      const dialog = await updateRefused(target, {
+        error,
+        report: allWritten(path),
+      });
+
+      const failure = within(dialog).getByRole("alert");
+      expect(failure).toHaveTextContent(label);
+      expect(failure).toHaveTextContent(/Select Retry update/);
+      expect(dialog).not.toHaveTextContent(/Updated to/);
+      expect(dialog).not.toHaveTextContent(/The update is incomplete/);
+    });
+
+    it("keeps one failure on screen after a retry fails too", async () => {
+      const dialog = await updateRefused(
+        target,
+        { error: "update-failed", report: allWritten(path) },
+        { error: "retry-timed-out" },
+      );
+
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Retry update" }),
+      );
+      await within(dialog).findByText("Update timed out");
+
+      expect(within(dialog).getAllByRole("alert")).toHaveLength(1);
+    });
+  },
+);
+
+describe.each(TARGETS)(
+  "an update that timed out before its copies moved, on $on",
+  ({ target, path }) => {
+    it.each<[string, ReportSkill[]]>([
+      ["every skill behind", [notUpdated("tdd"), notUpdated("jobs")]],
+      [
+        "a dropped skill gone",
+        [
+          notUpdated("tdd"),
+          notUpdated("jobs"),
+          { name: "review", state: "removed" },
+        ],
+      ],
+    ])("says so once, with %s", async (_, skills) => {
+      const dialog = await updateRefused(target, {
+        error: "update-timed-out",
+        report: reportOf(skills, path),
+      });
+
+      expect(mentionsOf(dialog, "Update timed out")).toBe(1);
+      expect(mentionsOf(dialog, "Select Retry update")).toBe(1);
+    });
+  },
+);
+
+describe.each(TARGETS)(
+  "an update a deployment receipt stopped on $on",
+  ({ target, path }) => {
+    it.each([
+      ["not updated", reportOf([notUpdated("tdd"), notUpdated("jobs")], path)],
+      ["written", allWritten(path)],
+    ])(
+      "names the file to move once, with every skill %s",
+      async (_, report) => {
+        const dialog = await updateRefused(target, {
+          ...RECEIPT_REFUSED,
+          report,
+        });
+
+        expect(mentionsOf(dialog, RECEIPT_FILE)).toBe(1);
+        expect(dialog).toHaveTextContent(
+          /out of ~\/\.apm\/deployment-receipts, then select Retry update\./,
+        );
+        expect(dialog).not.toHaveTextContent(/run the update again/);
+        expect(dialog).not.toHaveTextContent(/run the same release again/);
+      },
+    );
+
+    it("names the file a retry met, once", async () => {
+      const dialog = await updateRefused(
+        target,
+        { ...RECEIPT_REFUSED, report: allWritten(path) },
+        RECEIPT_REFUSED,
+      );
+
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Retry update" }),
+      );
+      await within(dialog).findByText(/then select Retry update again\./);
+
+      expect(mentionsOf(dialog, RECEIPT_FILE)).toBe(1);
+    });
+  },
+);
 
 const mentionsOf = (dialog: HTMLElement, text: string) =>
   (dialog.textContent ?? "").split(text).length - 1;

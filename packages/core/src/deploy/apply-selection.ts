@@ -1,6 +1,11 @@
 import type { FileSystemPort } from "../registry/file-system";
 import type { ConsentedCopy, CopySetAside } from "./copy-set-aside";
-import type { ApmDriverPort, DeployTarget } from "./deploy-skill";
+import type {
+  ApmDriverPort,
+  DeploySkillDriverResult,
+  DeployTarget,
+  RemoveSkillDriverResult,
+} from "./deploy-skill";
 import { SUPPORTED_TOOLS, type SupportedTool } from "./deploy-tools";
 import type { DeployedLocation } from "./deployed-location";
 import type { GitOrigin } from "./git-origin";
@@ -28,17 +33,41 @@ export type SelectionWrite = {
   consented: readonly ConsentedCopy[];
 };
 
-type SelectionError =
+export type SelectionError =
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
   | "destination-symlinked"
   | "hand-made-skill-folder"
+  | "deployment-receipt-refused"
   | "apply-incomplete"
   | "apply-timed-out"
   | "apply-failed";
 
-export type SelectionResult =
-  { ok: true } | { ok: false; error: SelectionError };
+export type SelectionFailure = {
+  ok: false;
+  error: SelectionError;
+  deploymentReceipt?: string;
+};
+
+export type SelectionResult = { ok: true } | SelectionFailure;
+
+const REFUSALS: Record<
+  Extract<DeploySkillDriverResult, { ok: false }>["reason"],
+  SelectionError
+> = {
+  "destination-symlinked": "destination-symlinked",
+  "unmanaged-conflict": "hand-made-skill-folder",
+  "deployment-receipt-refused": "deployment-receipt-refused",
+  "timed-out": "apply-timed-out",
+  failed: "apply-failed",
+};
+
+export const deploymentReceiptField = (from: {
+  deploymentReceipt?: string;
+}): { deploymentReceipt?: string } =>
+  from.deploymentReceipt === undefined
+    ? {}
+    : { deploymentReceipt: from.deploymentReceipt };
 
 export type ApplySelectionDeps = {
   fs: Pick<FileSystemPort, "readFile" | "writeFile" | "isFileEntry">;
@@ -179,24 +208,21 @@ async function install(
 }
 
 function refusalFor(
-  ran: { ok: true } | { ok: false; reason?: string },
-): SelectionError | null {
-  if (ran.ok) {
-    return null;
-  }
-  return ran.reason === "timed-out"
-    ? "apply-timed-out"
-    : ran.reason === "destination-symlinked"
-      ? "destination-symlinked"
-      : ran.reason === "unmanaged-conflict"
-        ? "hand-made-skill-folder"
-        : "apply-failed";
+  ran: DeploySkillDriverResult | RemoveSkillDriverResult,
+): SelectionFailure | null {
+  return ran.ok
+    ? null
+    : {
+        ok: false,
+        error: REFUSALS[ran.reason ?? "failed"],
+        ...("deploymentReceipt" in ran ? deploymentReceiptField(ran) : {}),
+      };
 }
 
 async function verify(
   deps: ApplySelectionDeps,
   write: SelectionWrite,
-  refusal: SelectionError | null,
+  refusal: SelectionFailure | null,
 ): Promise<SelectionResult> {
   const landed = await readTargetSelection({
     fs: deps.fs,
@@ -205,7 +231,7 @@ async function verify(
     origin: write.origin,
   });
   if (!(await matches(deps, write, landed))) {
-    return { ok: false, error: refusal ?? "apply-incomplete" };
+    return refusal ?? { ok: false, error: "apply-incomplete" };
   }
   return { ok: true };
 }

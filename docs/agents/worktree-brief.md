@@ -21,8 +21,9 @@ auto-loaded rule files, and it may not start on the branch you build on.
 - To build on a branch, run `git reset --hard <branch>` as its own call.
 - Build test-first: see each new test go red on its own assertion before you
   write the code that turns it green.
-- While you work, run `pnpm test:affected`. Skip `pnpm test` and
-  `pnpm verify`: CI runs the full suite on the pull request.
+- While you work, run `pnpm test:affected`. For lint, typecheck and those tests
+  with one result, run `pnpm verify --affected` as the whole command. Leave
+  `pnpm test` and `pnpm verify` without `--affected` to CI.
 - `pnpm test:affected` leaves out the git lane. After a change to code that runs
   git or to a file in `tests/git/`, run the matching git test files by name.
 - Start a command that may take over 30 seconds with `run_in_background`, go on

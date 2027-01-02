@@ -8,15 +8,16 @@ import {
   codes,
   describeNoticeSurfaces,
   type NoticeSurface,
+  receiptRefusal,
   refusal,
   surfaceExamples,
   UNKNOWN_CODE,
 } from "./notice-surface-test-helpers";
 import {
   globalUpdateNotice,
+  updateCause,
   updateNotice,
   updatePreviewNotice,
-  updateStoppedByFolder,
 } from "./update-notice-copy";
 
 const UPDATE_PREVIEW = codes<UpdatePreviewError>({
@@ -46,6 +47,7 @@ const UPDATE_RUN: UpdateRunError[] = [
     "deployed-unverifiable": true,
     "manifest-not-recognised": true,
     "manifest-legacy-entry": true,
+    "deployment-receipt-refused": true,
     "update-incomplete": true,
     "update-timed-out": true,
     "update-failed": true,
@@ -59,7 +61,7 @@ const SURFACES: NoticeSurface[] = [
 
 describeNoticeSurfaces(SURFACES);
 
-const FOLDER_REFUSALS: readonly [string, HttpError][] = [
+const KNOWN_CAUSES: readonly [string, HttpError][] = [
   [
     "linked tool folder",
     new HttpError(409, "unused", "destination-symlinked", {
@@ -86,16 +88,30 @@ const FOLDER_REFUSALS: readonly [string, HttpError][] = [
     }),
   ],
   ["hand-made folder, no path", refusal("hand-made-skill-folder")],
+  ["deployment receipt", receiptRefusal],
+  ["deployment receipt, no file", refusal("deployment-receipt-refused")],
+  ["timed out", refusal("update-timed-out")],
 ];
 
-const stoppedByFolder = FOLDER_REFUSALS.map(([label, error]): CopyExample => {
-  const notice = updateStoppedByFolder(error);
-  if (notice === null) throw new Error(`No folder stopped it: ${label}`);
+const stoppedByKnownCause = KNOWN_CAUSES.map(([label, error]): CopyExample => {
+  const notice = updateCause(error);
+  if (notice === null || notice === "in-failure" || "fallback" in notice)
+    throw new Error(`No cause is known: ${label}`);
   return [`Update stopped, beside its report · ${label}`, notice];
 });
 
+const failedWithoutCause = (
+  ["update-incomplete", "update-failed"] as const
+).map((code): CopyExample => {
+  const cause = updateCause(refusal(code));
+  if (cause === null || cause === "in-failure" || !("fallback" in cause))
+    throw new Error(`A cause is known: ${code}`);
+  return [`Update failed, beside its report · ${code}`, cause.fallback];
+});
+
 const CATALOGUE: readonly CopyExample[] = [
-  ...stoppedByFolder,
+  ...stoppedByKnownCause,
+  ...failedWithoutCause,
   ...surfaceExamples(SURFACES),
   [
     "Global update · no known code",

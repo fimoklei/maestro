@@ -32,6 +32,34 @@
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update.
 
+## Update stopped, beside its report · deployment receipt
+
+- Heading: Outdated apm file
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
+## Update stopped, beside its report · deployment receipt, no file
+
+- Heading: Outdated apm file
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
+## Update stopped, beside its report · timed out
+
+- Heading: Update timed out
+- Body: The update stopped after 5 minutes. Select Retry update to run it again.
+- Detail: Some skills may still be on the earlier release.
+
+## Update failed, beside its report · update-incomplete
+
+- Heading: Update incomplete
+- Body: Select Retry update to run the same release again.
+
+## Update failed, beside its report · update-failed
+
+- Heading: Update outcome unknown
+- Body: Nothing proved the update finished. Select Retry update to run it again.
+
 ## Update preview · repo-not-registered
 
 - Heading: Repository not registered
@@ -236,6 +264,12 @@
 - Body: Delete each per-skill dependency on the Harness from apm.yml, then select Update target again.
 - Detail: A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.
 
+## Update target · deployment-receipt-refused
+
+- Heading: Outdated apm file
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
 ## Update target · update-incomplete
 
 - Heading: Update incomplete
@@ -308,6 +342,12 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Update target again.
+
+## Update target · deployment receipt named
+
+- Heading: Outdated apm file
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Global update · no known code
 
