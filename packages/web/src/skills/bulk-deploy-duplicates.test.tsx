@@ -135,7 +135,6 @@ describe("Deploy skills with a copy on the other scope", () => {
         bulkDeployDescriptionWithDuplicates({
           count: 2,
           target: "/projects/alpha",
-          otherScope: "global",
         }),
       ),
     );
@@ -160,9 +159,7 @@ describe("Deploy skills with a copy on the other scope", () => {
       within(dialog).getByRole("region", {
         name: "Already deployed elsewhere · 1",
       }),
-    ).toHaveTextContent(
-      "tddDeploy skipped this skill because you didn't select it.",
-    );
+    ).toHaveTextContent("tddDeploy skipped this skill.");
   });
 
   it("deploys a ticked duplicate, and lets the sentence and button follow the tick", async () => {
@@ -224,7 +221,6 @@ describe("Deploy skills with a copy on the other scope", () => {
         bulkDeployDescriptionWithDuplicates({
           count: 0,
           target: "/projects/alpha",
-          otherScope: "global",
         }),
       ),
     );
@@ -327,6 +323,36 @@ describe("Deploy skills with an unsettled read of the other scope", () => {
     await userEvent.click(await runnable(dialog));
     await findReportSummary(dialog);
     expect(sent[0]?.names).toEqual(["tdd", "review"]);
+  });
+
+  it("keeps a known duplicate unticked when reading its place again fails", async () => {
+    const world = stubWorld({ global: ["tdd"] });
+    const { dialog, queryClient } = await open(["tdd", "review"], /alpha$/);
+    await elsewhere(dialog);
+
+    world.reads.global = "fails";
+    act(() => {
+      void queryClient.invalidateQueries();
+    });
+    expect(
+      await within(dialog).findByText("Couldn't check Global"),
+    ).toBeVisible();
+    await userEvent.click(await runnable(dialog));
+    await findReportSummary(dialog);
+    expect(world.sent[0]?.names).toEqual(["review"]);
+  });
+
+  it("does not hold back a skill of the target when reading the target again fails", async () => {
+    const world = stubWorld({ global: ["tdd"], repos: { [ALPHA]: ["tdd"] } });
+    const { dialog, queryClient } = await open(["tdd", "review"], /alpha$/);
+    await runnable(dialog);
+
+    world.reads.repos[ALPHA] = "fails";
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() =>
+      expect(deployButton(dialog)).not.toHaveAttribute("aria-disabled"),
+    );
+    expect(within(dialog).queryByRole("group", { name: ELSEWHERE })).toBeNull();
   });
 
   it("names the one repository that could not be checked beside a known duplicate", async () => {

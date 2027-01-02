@@ -241,11 +241,9 @@ export function BulkDeployRun({
     runTargets === null || otherScopeLoading
       ? null
       : planBulkDeploy(stagedNames, runTargets);
-  const { duplicates, unchecked } = duplicateCheck({
+  const { duplicates, unchecked, uncheckedCount } = duplicateCheck({
     names: plan === null ? [] : stagedNames,
-    onTarget: deployState.isError
-      ? []
-      : (deployState.data?.primitives ?? []).map(({ name }) => name),
+    onTarget: (deployState.data?.primitives ?? []).map(({ name }) => name),
     otherScope,
   });
   const split = splitByDuplicate(plan?.toDeploy ?? [], duplicates, kept);
@@ -382,7 +380,7 @@ export function BulkDeployRun({
           ? null
           : {
               level: "warning",
-              ...scopeNotCheckedNotice(unchecked, stagedNames.length),
+              ...scopeNotCheckedNotice(unchecked, uncheckedCount),
             }
       }
       description={
@@ -393,7 +391,6 @@ export function BulkDeployRun({
             : bulkDeployDescriptionWithDuplicates({
                 count: preview.toDeploy.length,
                 target: chosenRun.label,
-                otherScope: isGlobal ? "repos" : "global",
               })
       }
       writesTo={

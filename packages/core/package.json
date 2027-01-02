@@ -9,7 +9,8 @@
     "./prompt-file": "./src/harness/prompt-file.ts",
     "./category-name": "./src/categories/category-name.ts",
     "./reading-order": "./src/deploy-state/reading-order.ts",
-    "./path-form": "./src/filesystem/path-form.ts"
+    "./path-form": "./src/filesystem/path-form.ts",
+    "./unreadable-entry": "./src/lockfile/unreadable-entry.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

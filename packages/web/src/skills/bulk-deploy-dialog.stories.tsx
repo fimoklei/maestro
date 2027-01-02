@@ -109,7 +109,6 @@ export const DuplicatesLeftOut: Story = {
     description: bulkDeployDescriptionWithDuplicates({
       count: 1,
       target: "Global",
-      otherScope: "repos",
     }),
     skills: [
       {
@@ -132,7 +131,6 @@ export const EveryDuplicateLeftOut: Story = {
     description: bulkDeployDescriptionWithDuplicates({
       count: 0,
       target: "Global",
-      otherScope: "repos",
     }),
     skills: [DUPLICATES],
     duplicates: { deployCount: 0, checked: new Set(), onToggle: () => {} },
@@ -145,7 +143,6 @@ export const DuplicateKept: Story = {
     description: bulkDeployDescriptionWithDuplicates({
       count: 2,
       target: "Global",
-      otherScope: "repos",
     }),
     duplicates: {
       deployCount: 2,

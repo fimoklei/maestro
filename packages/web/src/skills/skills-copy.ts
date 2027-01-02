@@ -59,7 +59,7 @@ export const bulkDeployDescription = (count: number, target: string): Copy =>
     ? phrase`${everySkillUpToDate(target)}.`
     : phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
 
-export const NO_SKILL_TO_DEPLOY = "Select a skill to deploy.";
+export const NO_SKILL_TO_DEPLOY = "Check a skill to deploy it.";
 export const DEPLOYED_ELSEWHERE = "Already deployed elsewhere";
 export const deployedElsewhereLegend = (count: number): string =>
   countedLegend(DEPLOYED_ELSEWHERE, count);
@@ -68,14 +68,12 @@ export const deployedToPlacesLine = (places: readonly string[]): Copy =>
 export const bulkDeployDescriptionWithDuplicates = (input: {
   count: number;
   target: string;
-  otherScope: "global" | "repos";
 }): Copy => {
   const skills =
     input.count === 0
       ? "no skills"
       : `${input.count} ${input.count === 1 ? "skill" : "skills"}`;
-  const place = input.otherScope === "global" ? GLOBAL : "a repository";
-  return phrase`Deploys ${skills} to ${named(input.target)}. Deploy skips skills already deployed to ${place} unless you select them.`;
+  return phrase`Deploys ${skills} to ${named(input.target)}. Deploy skips the skills under ${DEPLOYED_ELSEWHERE} unless you check them.`;
 };
 export const scopeNotCheckedNotice = (
   places: readonly string[],
@@ -85,7 +83,7 @@ export const scopeNotCheckedNotice = (
   message: `${count === 1 ? "This skill" : "These skills"} may already be deployed there.`,
 });
 export const leftOutNote = (count: number): string =>
-  `Deploy skipped ${count === 1 ? "this skill" : "these skills"} because you didn't select ${count === 1 ? "it" : "them"}.`;
+  `Deploy skipped ${count === 1 ? "this skill" : "these skills"}.`;
 
 export const bulkDeployReportHeading = (
   deployed: number,

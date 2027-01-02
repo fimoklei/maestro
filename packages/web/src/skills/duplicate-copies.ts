@@ -1,7 +1,14 @@
+import type { SkippedEntry } from "@maestro/core";
+import {
+  type UnreadableEntry,
+  unreadableCovers,
+} from "@maestro/core/unreadable-entry";
+
 export type ScopeReading = {
   label: string;
   state: "reading" | "unknown" | "read";
   names: readonly string[];
+  unreadable: readonly UnreadableEntry[];
 };
 
 export type DuplicateCopy = { key: string; name: string; places: string[] };
@@ -9,12 +16,18 @@ export type DuplicateCopy = { key: string; name: string; places: string[] };
 export type DuplicateCheck = {
   duplicates: DuplicateCopy[];
   unchecked: string[];
+  uncheckedCount: number;
 };
 
 export function scopeReading(
   label: string,
   read: {
-    data?: { primitives: readonly { name: string }[] } | undefined;
+    data?:
+      | {
+          primitives: readonly { name: string }[];
+          skipped: readonly SkippedEntry[];
+        }
+      | undefined;
     isError: boolean;
     isFetching: boolean;
   },
@@ -27,9 +40,16 @@ export function scopeReading(
       : read.isError && !read.isFetching
         ? "unknown"
         : "reading",
-    names: settled ? (read.data?.primitives ?? []).map(({ name }) => name) : [],
+    names: (read.data?.primitives ?? []).map(({ name }) => name),
+    unreadable: (read.data?.skipped ?? []).filter(
+      ({ reason }) => reason === "unreadable",
+    ),
   };
 }
+
+const mayHold = (place: ScopeReading, name: string): boolean =>
+  place.state === "unknown" ||
+  (!place.names.includes(name) && unreadableCovers(place.unreadable, name));
 
 export function duplicateCheck({
   names,
@@ -41,7 +61,6 @@ export function duplicateCheck({
   otherScope: readonly ScopeReading[];
 }): DuplicateCheck {
   const newOnTarget = names.filter((name) => !onTarget.includes(name));
-  if (newOnTarget.length === 0) return { duplicates: [], unchecked: [] };
   return {
     duplicates: newOnTarget.flatMap((name) => {
       const places = otherScope
@@ -52,8 +71,11 @@ export function duplicateCheck({
         : [{ key: JSON.stringify([name, ...places]), name, places }];
     }),
     unchecked: otherScope
-      .filter((place) => place.state === "unknown")
+      .filter((place) => newOnTarget.some((name) => mayHold(place, name)))
       .map((place) => place.label),
+    uncheckedCount: newOnTarget.filter((name) =>
+      otherScope.some((place) => mayHold(place, name)),
+    ).length,
   };
 }
 

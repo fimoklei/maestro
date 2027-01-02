@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   duplicateCheck,
   type ScopeReading,
+  scopeReading,
   splitByDuplicate,
 } from "./duplicate-copies";
 
@@ -9,11 +10,13 @@ const read = (label: string, names: string[]): ScopeReading => ({
   label,
   state: "read",
   names,
+  unreadable: [],
 });
 const unknown = (label: string): ScopeReading => ({
   label,
   state: "unknown",
   names: [],
+  unreadable: [],
 });
 
 describe("duplicateCheck", () => {
@@ -70,6 +73,49 @@ describe("duplicateCheck", () => {
     expect(keyWith(read("alpha", ["tdd"]), read("beta", ["tdd"]))).not.toBe(
       keyWith(read("alpha", ["tdd"])),
     );
+  });
+});
+
+describe("duplicateCheck with an unreadable entry", () => {
+  const withUnreadable = (virtualPath: string | null) =>
+    duplicateCheck({
+      names: ["tdd", "review", "lint"],
+      onTarget: ["lint"],
+      otherScope: [
+        { ...read("Global", ["review"]), unreadable: [{ virtualPath }] },
+      ],
+    });
+
+  it("names the place when the entry is for a chosen skill", () => {
+    const { duplicates, unchecked, uncheckedCount } =
+      withUnreadable("skills/tdd");
+
+    expect(duplicates).toMatchObject([{ name: "review" }]);
+    expect(unchecked).toEqual(["Global"]);
+    expect(uncheckedCount).toBe(1);
+  });
+
+  it("names the place when the entry does not say which skill it is", () => {
+    expect(withUnreadable(null)).toMatchObject({
+      unchecked: ["Global"],
+      uncheckedCount: 1,
+    });
+  });
+
+  it("stays quiet when the entry is for another skill", () => {
+    expect(withUnreadable("skills/other").unchecked).toEqual([]);
+  });
+});
+
+describe("scopeReading", () => {
+  it("keeps what an earlier read found when a new read fails", () => {
+    expect(
+      scopeReading("Global", {
+        data: { primitives: [{ name: "tdd" }], skipped: [] },
+        isError: true,
+        isFetching: false,
+      }),
+    ).toMatchObject({ state: "unknown", names: ["tdd"] });
   });
 });
 

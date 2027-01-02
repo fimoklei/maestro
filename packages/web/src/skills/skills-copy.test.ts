@@ -108,23 +108,20 @@ const CATALOGUE: readonly CopyExample[] = [
     bulkDeployDescriptionWithDuplicates({
       count: 0,
       target: "maestro",
-      otherScope: "global",
     }),
   ],
   [
-    "Deploy skills description · one beside a copy in Global",
+    "Deploy skills description · one beside a skill left out",
     bulkDeployDescriptionWithDuplicates({
       count: 1,
       target: "maestro",
-      otherScope: "global",
     }),
   ],
   [
-    "Deploy skills description · several beside copies in repositories",
+    "Deploy skills description · several beside skills left out",
     bulkDeployDescriptionWithDuplicates({
       count: 3,
       target: "Global",
-      otherScope: "repos",
     }),
   ],
   ["Every skill left out", NO_SKILL_TO_DEPLOY],
