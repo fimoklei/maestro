@@ -265,14 +265,11 @@ describe("BulkDeployAction", () => {
 
     expect(row("grill")).toHaveTextContent(
       "Pinned per skill" +
-        "Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release." +
-        "This target holds skills from separate deployments.",
+        "Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release.",
     );
     expect(within(row("grill")).queryByRole("button")).toBeNull();
     expect(row("research")).toHaveTextContent(
-      "No supported tool" +
-        "Install Claude Code or Codex, then deploy again." +
-        "A global deploy puts skills into Claude Code or Codex.",
+      "No supported tool" + "Install Claude Code or Codex, then deploy again.",
     );
     // #748: the exact rm, not "delete the linked folder".
     expect(row("tdd")).toHaveTextContent(

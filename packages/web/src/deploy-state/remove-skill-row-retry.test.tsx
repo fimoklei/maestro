@@ -1,6 +1,9 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HttpError } from "../api/http";
 import { sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import { removeNotice } from "./removal-notice-copy";
 import {
   CONFIRM,
   clearToasts,
@@ -48,9 +51,10 @@ describe("removing a deployed skill from a row", () => {
     await openRemoveDialog();
     await userEvent.click(screen.getByRole("button", { name: CONFIRM }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /The removal ran but proved nothing/,
-    );
+    const reason = removeNotice(new HttpError(502, "", "remove-failed"), null);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(reason.label);
+    expect(alert).toHaveTextContent(plainText(reason.message));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(onRemoved).not.toHaveBeenCalled();
   });

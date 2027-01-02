@@ -279,7 +279,6 @@ Deleted from the pull request
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## Refusal · create · git-identity-missing
 
@@ -301,7 +300,6 @@ Deleted from the pull request
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Create pull request again.
-- Detail: Maestro proposes one change at a time.
 
 ## Refusal · create · no answer
 
@@ -369,7 +367,6 @@ Deleted from the pull request
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## Refusal · update · git-identity-missing
 
@@ -391,7 +388,6 @@ Deleted from the pull request
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Update pull request again.
-- Detail: Maestro proposes one change at a time.
 
 ## Refusal · update · no answer
 

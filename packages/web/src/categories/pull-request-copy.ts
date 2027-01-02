@@ -377,7 +377,6 @@ const headings = (
       label: "Different push remote",
       message:
         "Nothing was pushed. Point the clone's push remote at its origin.",
-      detail: "Maestro publishes only to the origin it reads from.",
     },
     "git-identity-missing": {
       ...gitAuthor,
@@ -395,7 +394,6 @@ const headings = (
       level: "error",
       label: HARNESS_BUSY,
       message: `Wait for that change to finish, then ${AGAIN}`,
-      detail: "Maestro proposes one change at a time.",
     },
   };
 };

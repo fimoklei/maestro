@@ -46,13 +46,11 @@ describe("connectNotice", () => {
       level: "error",
       label: "No folder at that path",
       message: "Check the spelling, or select Browse to choose the folder.",
-      detail: "Nothing is at that path now.",
     });
     expect(connectFor("not-a-directory")).toEqual({
       level: "error",
       label: "Not a folder",
       message: "Choose the folder that holds it.",
-      detail: "That path points at a file.",
     });
   });
 
@@ -62,7 +60,6 @@ describe("connectNotice", () => {
       label: "Not a GitHub URL",
       message:
         "Paste a GitHub repository URL, or type the path to a local Harness clone.",
-      detail: "Maestro clones over https or ssh.",
     });
     expect(connectFor("url-carries-credentials")).toEqual({
       level: "error",
@@ -80,8 +77,6 @@ describe("connectNotice", () => {
       level: "error",
       label: "No GitHub access",
       message: "Set up GitHub access in git, then connect again.",
-      detail:
-        "Maestro uses the local git credentials and stores none of its own.",
     });
     expect(connectFor("clone-unavailable")).toEqual({
       level: "error",
@@ -109,7 +104,6 @@ describe("connectNotice", () => {
       level: "error",
       label: "No default branch",
       message: "Set a default branch on the origin, or choose another clone.",
-      detail: "The origin doesn't say which branch is the default.",
     });
   });
 
@@ -139,7 +133,6 @@ describe("connectNotice", () => {
       label: "Harness scaffold available",
       message:
         "Scaffold the Harness, and Maestro pushes the first commit to the default branch.",
-      detail: "The folder is a git repository with no Harness in it.",
     });
   });
 
@@ -236,13 +229,11 @@ describe("scaffoldNotice", () => {
       level: "error",
       label: "Not a git repository",
       message: "Choose a clone of a GitHub repository.",
-      detail: "A Harness is scaffolded into one.",
     });
     expect(scaffoldFor("already-a-harness")).toEqual({
       level: "error",
       label: "Already a Harness",
       message: "Connect it as it is.",
-      detail: "The folder already holds an apm.yml.",
     });
     expect(scaffoldFor("path-occupied")).toEqual({
       level: "error",
@@ -255,13 +246,11 @@ describe("scaffoldNotice", () => {
       label: "No default branch",
       message:
         "Set a default branch on the origin, or choose another repository.",
-      detail: "The origin doesn't say which branch is the default.",
     });
     expect(scaffoldFor("not-on-default-branch")).toEqual({
       level: "error",
       label: "Not on the default branch",
       message: "Switch the clone to it, then scaffold again.",
-      detail: "The scaffold's first commit belongs on the default branch.",
     });
     expect(scaffoldFor("busy")).toEqual({
       level: "error",
@@ -294,7 +283,6 @@ describe("scaffoldNotice", () => {
       label: "Push refused",
       message:
         "The commit is safe in the clone. Get push access to the default branch.",
-      detail: "GitHub refused a push to that branch.",
     });
     expect(scaffoldFor("push-offline")).toEqual({
       level: "error",

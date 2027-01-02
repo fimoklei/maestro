@@ -187,14 +187,24 @@ describe("a removal from several targets", () => {
         );
       }
     }
-    expect(
-      plainText(
-        removalNoticeFor("manifest-not-recognised", null, "not-removed")
-          .detail ?? "",
-      ),
-    ).toBe(
-      `${plainText(removeNotice(refusal("manifest-not-recognised"), null).detail ?? "")} The skill is still there.`,
-    );
+    for (const [code, cause] of [
+      [
+        "lockfile-malformed",
+        "The file is present but doesn't parse, so nothing can name what to remove.",
+      ],
+      [
+        "ref-unresolvable",
+        "Its reference doesn't point at this skill the way a Maestro deploy would.",
+      ],
+      [
+        "manifest-not-recognised",
+        "Maestro edits that list only, and it found another shape.",
+      ],
+    ] as const) {
+      expect(
+        plainText(removalNoticeFor(code, null, "not-removed").detail ?? ""),
+      ).toBe(`${cause} The skill is still there.`);
+    }
   });
 
   it("never doubts a copy the probe found or proved gone", () => {
