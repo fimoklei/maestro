@@ -7,6 +7,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  COMPARED_WITH_NEXT_RELEASE,
+  CREATE_PULL_REQUEST_BODY,
+} from "../categories/pull-request-copy";
+import {
   expectSentenceCause,
   expectTooltipCause,
   jsonResponse,
@@ -43,12 +47,8 @@ describe("the row Propose to Harness", () => {
     const button = await createButton();
     expect(button).not.toHaveAttribute("aria-disabled");
     const region = await section();
-    expect(within(region).getByText("Propose to Harness")).toBeInTheDocument();
-    expect(
-      within(region).getByText(
-        "Propose your categories for the connected Harness. This creates a pull request for review.",
-      ),
-    ).toBeInTheDocument();
+    const name = within(region).getByText("Propose to Harness");
+    expect(name.parentElement?.children).toHaveLength(1);
     expect(within(region).queryByText(/Harness release/)).toBeNull();
   });
 
@@ -242,17 +242,19 @@ describe("the row Propose to Harness", () => {
   it("reads the row again with Re-read Categories", async () => {
     stubServer({ rows: [{ state: "unread" }, { state: "start" }] });
     renderPage();
-    await within(await section()).findByText(sentence(/couldn't read/));
+    const region = await section();
+    await within(region).findByText(sentence(/couldn't read/));
 
     await userEvent.click(
       screen.getByRole("button", { name: "Re-read Categories" }),
     );
 
-    expect(
-      await within(await section()).findByText(
-        "Propose your categories for the connected Harness. This creates a pull request for review.",
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(region).getByRole("button", { name: "Create pull request" }),
+      ).not.toHaveAttribute("aria-disabled"),
+    );
+    expect(within(region).queryByText(sentence(/couldn't read/))).toBeNull();
   });
 });
 
@@ -263,20 +265,22 @@ describe("the Create pull request dialog", () => {
 
     const dialog = await openDialog();
 
+    expect(dialog).toHaveAccessibleDescription(CREATE_PULL_REQUEST_BODY);
+    const changes = await within(dialog).findByRole("region", {
+      name: COMPARED_WITH_NEXT_RELEASE,
+    });
     expect(
-      within(dialog).getByText(
-        "This creates a pull request on GitHub that replaces the Harness categories with your list.",
-      ),
+      within(changes).getByRole("heading", {
+        level: 3,
+        name: COMPARED_WITH_NEXT_RELEASE,
+      }),
     ).toBeInTheDocument();
-    expect(
-      await within(dialog).findByText("Compared with the next release"),
-    ).toBeInTheDocument();
-    const added = within(dialog).getByRole("group", {
+    const added = within(changes).getByRole("group", {
       name: "Added to the Harness · 1",
     });
     expect(within(added).getByText("Planning")).toBeInTheDocument();
     expect(within(added).getByText("1 skill")).toBeInTheDocument();
-    const moved = within(dialog).getByRole("group", {
+    const moved = within(changes).getByRole("group", {
       name: "Moved to another category · 1",
     });
     expect(within(moved).getByText("notes")).toBeInTheDocument();
@@ -331,14 +335,12 @@ describe("the Create pull request dialog", () => {
 
     const dialog = await openDialog();
 
-    expect(
-      await within(dialog).findByText("Your categories match the next release"),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(
-        "A pull request would change nothing in the Harness.",
-      ),
-    ).toBeInTheDocument();
+    const heading = await within(dialog).findByText(
+      "Your categories match the next release",
+    );
+    expect(heading.closest('[role="status"]')).toHaveTextContent(
+      /^Your categories match the next release$/,
+    );
     expect(footerButtons(dialog)).toEqual(["Close"]);
   });
 

@@ -227,6 +227,20 @@ describe("Deploy-state pane — a failed retry", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a change already finished by its heading and that nothing changed", async () => {
+    stubRetries("deploy", [failed("nothing-to-retry")]);
+    renderDeployState();
+
+    const pane = await openPane(LABEL);
+    await userEvent.click(
+      within(pane).getByRole("button", { name: "Retry deploy" }),
+    );
+
+    expect((await within(pane).findByRole("alert")).textContent).toBe(
+      "✕Change already finishedNothing was changed.Retry deploy",
+    );
+  });
+
   it("states a failed retry in the target's pane, in place of the unfinished notice", async () => {
     const { movedIn } = watchNoticeIn();
     stubRetries("deploy", [failed("retry-incomplete")]);

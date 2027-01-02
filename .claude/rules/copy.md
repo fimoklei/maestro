@@ -136,7 +136,7 @@ Write copy one screen at a time, with every state of that screen in view.
 
 | Kind | Form | Example |
 |---|---|---|
-| Notice | A failure or a block. A band shows one notice: the one that blocks most. Notices with the same action become one notice that lists each part in `detail`. The heading names what the product could not do, or the step that fixes it. The body gives the next step available, and the cause when the reader needs it | `Couldn't read Harness categories` |
+| Notice | A failure or a block. A band shows one notice: the one that blocks most. Notices with the same action become one notice that lists each part in `detail`. The heading names what the product could not do, or the step that fixes it. The body gives the next step available, and the cause when the reader needs it. Leave the body out where the heading says it all | `Couldn't read Harness categories` |
 | Detail sentence | Useful cause or recovery context in one or two sentences | `Pull request #45 was closed without merging. Select Reopen proposal to continue it.` |
 | Status chip | The word `GLOSSARY.md` gives the reading. A new word is short, has no verb and enters `GLOSSARY.md` first | `Not yet proposed`, `Behind` |
 | Control label | Verb plus object, naming the result. One word where the row or dialog beside it names the object; the accessible name then carries the object. A control that acts on more than its own row says how far in words | `Create pull request`; `Copy` in the row `Copy Harness categories`; `Remove from all 3 targets` |

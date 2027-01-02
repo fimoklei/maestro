@@ -20,7 +20,6 @@ import {
   COPY_FROM_HARNESS,
   COPY_HARNESS_CATEGORIES,
   COPY_MODE_COPY,
-  COPY_ROW_SENTENCE,
   categoriesUnreadable,
   categoryNotSet,
   categoryNotSetAfterImport,
@@ -38,7 +37,6 @@ import {
   HARNESS_CATEGORIES,
   HARNESS_CATEGORIES_CHANGED,
   harnessCategoriesChanged,
-  harnessCategoriesCount,
   harnessCategoriesFaulty,
   LOADING_CATEGORIES,
   MANAGE_CATEGORIES,
@@ -54,8 +52,8 @@ import {
   RELEASE_UNREAD,
   RENAME_CATEGORY,
   REREAD_CATEGORIES,
+  renameBody,
   renameCategoryTitle,
-  renameHint,
   replaceWarning,
   setCategoryFor,
   spelledInYourList,
@@ -142,15 +140,12 @@ const CATALOGUE: readonly CopyExample[] = [
   ["No categories sentence", NO_CATEGORIES_SENTENCE],
   ["No categories · Harness categories to copy", NO_CATEGORIES_OR_COPY],
   ["Harness categories section", HARNESS_CATEGORIES],
-  ["Harness categories count · several", harnessCategoriesCount(6)],
-  ["Harness categories count · one", harnessCategoriesCount(1)],
   ["Harness categories faulty", harnessCategoriesFaulty("v1.5.0")],
   ["Harness categories changed · dot", HARNESS_CATEGORIES_CHANGED],
   ["Harness categories changed", harnessCategoriesChanged("v1.5.0")],
   ["New in release", newIn("v1.5.0")],
   ["Copy Harness categories", COPY_HARNESS_CATEGORIES],
   ["Copy from Harness", COPY_FROM_HARNESS],
-  ["Copy row sentence", COPY_ROW_SENTENCE],
   ["Copy categories", COPY_CATEGORIES],
   ["Copy intro · several", copyIntro("v1.5.0", 6)],
   ["Copy intro · one", copyIntro("v1.5.0", 1)],
@@ -245,8 +240,8 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Move to", MOVE_TO],
   ...CARRIED.map(
     ([skills, prompts]): CopyExample => [
-      `Rename hint · ${skills} skills · ${prompts} prompts`,
-      renameHint(skills, prompts) ?? "",
+      `Rename body · ${skills} skills · ${prompts} prompts`,
+      renameBody(skills, prompts) ?? "",
     ],
   ),
   ...CARRIED.map(
@@ -313,7 +308,7 @@ describe("Categories copy", () => {
     expect(Object.keys(CATEGORY_FIELD)).toEqual(["label"]);
   });
 
-  it("gives an empty category no rename hint", () => {
-    expect(renameHint(0, 0)).toBeUndefined();
+  it("gives an empty category no rename body", () => {
+    expect(renameBody(0, 0)).toBeNull();
   });
 });

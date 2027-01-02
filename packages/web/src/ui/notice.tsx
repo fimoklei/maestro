@@ -36,6 +36,10 @@ export type NoticeCopy = {
   answer?: object;
 };
 
+export type NoticeWords = Omit<NoticeCopy, "message"> & {
+  message: Copy | null;
+};
+
 export type Problem = NoticeCopy & {
   tone: Extract<StatusFamily, "failed" | "attention">;
   items?: never;
@@ -53,12 +57,15 @@ export type NoticeContent = NoticeBase & {
   action?: NoticeAction;
 };
 
+export type ShownNotice = Omit<NoticeContent, "message"> &
+  Pick<NoticeWords, "message">;
+
 const shownAnswers = new WeakSet<object>();
 
 const EARLIER_ANSWER = {};
 shownAnswers.add(EARLIER_ANSWER);
 
-export const answering = <T extends NoticeCopy | null>(
+export const answering = <T extends NoticeWords | null>(
   notice: T,
   answer: unknown,
 ): T =>
@@ -66,7 +73,7 @@ export const answering = <T extends NoticeCopy | null>(
     ? { ...notice, answer }
     : notice;
 
-export const answeredEarlier = <T extends NoticeCopy>(notice: T): T =>
+export const answeredEarlier = <T extends NoticeWords>(notice: T): T =>
   answering(notice, EARLIER_ANSWER);
 
 const PROBLEM_LEVELS: Record<Problem["tone"], NoticeLevel> = {
@@ -94,9 +101,10 @@ const ANSWERS: Record<NoticeTrigger | RowTrigger, boolean> = {
 };
 
 type NoticeBaseProps = {
-  notice: NoticeContent | null;
+  notice: ShownNotice | null;
   /** For a form field's aria-describedby. */
   id?: string;
+  headingHeardOnly?: boolean;
 };
 
 // Only the outcome of the reader's own action, stated in the panel, can be
@@ -117,7 +125,7 @@ export type NoticeProps = NoticeBaseProps &
       }
     | {
         trigger: RowTrigger;
-        notice: NoticeContent;
+        notice: ShownNotice;
         variant: "inline";
         onDismiss?: never;
       }
@@ -164,6 +172,7 @@ export function Notice({
   notice,
   variant = "block",
   id,
+  headingHeardOnly = false,
   onDismiss,
 }: NoticeProps) {
   const refusal = notice?.level === "warning" || notice?.level === "error";
@@ -184,6 +193,7 @@ export function Notice({
   const assertive = refusal && trigger === "user-action";
   const glyph = glyphs[level];
   const tokens = STATUS_TOKENS[FAMILIES[level]];
+  const shownWholeRun = variant === "inline" ? undefined : wholeRun;
 
   return (
     <div
@@ -207,15 +217,22 @@ export function Notice({
       )}
       {/* A path or command in the copy has no break point of its own. */}
       <div className="flex min-w-0 flex-col gap-tight wrap-anywhere">
-        <span className={`font-semibold font-ui text-meta ${tokens.ink}`}>
+        <span
+          className={
+            headingHeardOnly
+              ? "sr-only"
+              : `font-semibold font-ui text-meta ${tokens.ink}`
+          }
+        >
           {label}
         </span>
-        <span className="font-ui text-gray-12 text-meta">
-          {variant === "inline" || wholeRun === undefined
-            ? null
-            : `${wholeRun} `}
-          <PhraseText copy={message} />
-        </span>
+        {message === null && shownWholeRun === undefined ? null : (
+          <span className="font-ui text-gray-12 text-meta">
+            {shownWholeRun}
+            {message === null || shownWholeRun === undefined ? null : " "}
+            {message === null ? null : <PhraseText copy={message} />}
+          </span>
+        )}
         {items === undefined || items.length === 0 ? null : (
           <ul className="m-0 flex list-none flex-col gap-tight p-0">
             {items.map((item) => (

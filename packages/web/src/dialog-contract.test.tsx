@@ -19,7 +19,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORY_NOT_ADDED } from "./categories/categories-copy";
+import { CATEGORY_NOT_ADDED, renameBody } from "./categories/categories-copy";
 import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
 import { deployNoticeFor } from "./deploy-state/notice-copy";
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
@@ -2750,7 +2750,7 @@ const DESCRIPTIONS: {
   {
     file: "settings/rename-category-dialog.tsx",
     render: () => renameCategoryDialog("Design"),
-    description: null,
+    description: renameBody(3, 2),
   },
   {
     file: "settings/set-location-dialog.tsx",

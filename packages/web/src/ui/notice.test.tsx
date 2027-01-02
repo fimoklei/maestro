@@ -42,6 +42,63 @@ describe("Notice", () => {
     expect(within(region).getByText("v1.4.0")).toHaveClass("font-mono");
   });
 
+  describe("without a message", () => {
+    const emptyLines = (region: HTMLElement) =>
+      [...region.querySelectorAll("span")].filter(
+        (line) => line.textContent?.trim() === "",
+      );
+
+    it("shows its heading alone, without an empty line under it", () => {
+      render(
+        <Notice
+          trigger="load"
+          notice={{ level: "info", label: "Nothing to propose", message: null }}
+        />,
+      );
+
+      const region = screen.getByRole("status");
+      expect(region.textContent).toBe("Nothing to propose");
+      expect(emptyLines(region)).toEqual([]);
+    });
+
+    it("keeps the line on what the run left alone", () => {
+      render(
+        <Notice
+          trigger="user-action"
+          notice={{
+            level: "error",
+            label: "Already finished",
+            wholeRun: "No item landed.",
+            message: null,
+          }}
+        />,
+      );
+
+      const region = screen.getByRole("alert");
+      expect(region.textContent).toBe("✕Already finishedNo item landed.");
+      expect(emptyLines(region)).toEqual([]);
+    });
+
+    it("draws no empty line in a row, where the whole-run line stays out", () => {
+      render(
+        <Notice
+          trigger="user-action"
+          variant="inline"
+          notice={{
+            level: "error",
+            label: "Already finished",
+            wholeRun: "No item landed.",
+            message: null,
+          }}
+        />,
+      );
+
+      const region = screen.getByRole("alert");
+      expect(region.textContent).toBe("✕Already finished");
+      expect(emptyLines(region)).toEqual([]);
+    });
+  });
+
   it("renders no glyph for info, so nothing reads as a fault", () => {
     render(
       <Notice

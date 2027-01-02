@@ -28,10 +28,6 @@ Wait while Maestro checks GitHub for pull requests.
 
 Add or copy at least one category before creating a pull request.
 
-## Row sentence · start
-
-Propose your categories for the connected Harness. This creates a pull request for review.
-
 ## Row sentence · empty list
 
 Add or copy at least one category before creating a pull request.
@@ -156,10 +152,6 @@ Added to the Harness · 2
 
 Update pull request #45
 
-## Update pull request body
-
-This updates your open pull request #45 with your current categories.
-
 ## Comparing with the pull request
 
 Comparing with pull request #45…
@@ -212,7 +204,6 @@ Deleted from the pull request
 ## Same as the next release
 
 - Heading: Your categories match the next release
-- Body: A pull request would change nothing in the Harness.
 
 ## Next release unreadable
 
@@ -257,7 +248,6 @@ Deleted from the pull request
 ## Refusal · create · list-unchanged
 
 - Heading: Your categories match the next release
-- Body: A pull request would change nothing in the Harness.
 
 ## Refusal · create · proposed-by-other
 
@@ -267,7 +257,6 @@ Deleted from the pull request
 ## Refusal · create · request-unchanged
 
 - Heading: Your categories match the next release
-- Body: A pull request would change nothing in the Harness.
 
 ## Refusal · create · proposal-changed
 
@@ -343,7 +332,6 @@ Deleted from the pull request
 ## Refusal · update · list-unchanged
 
 - Heading: Your categories match the next release
-- Body: A pull request would change nothing in the Harness.
 
 ## Refusal · update · proposed-by-other
 

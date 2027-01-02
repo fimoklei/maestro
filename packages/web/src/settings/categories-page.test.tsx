@@ -8,6 +8,7 @@ import {
   CATEGORIES_READ_FAILED,
   CATEGORIES_SENTENCE,
   MANAGE_CATEGORIES,
+  renameBody,
 } from "../categories/categories-copy";
 import {
   expectTooltipCause,
@@ -707,9 +708,10 @@ describe("Settings › Categories, rename and delete", () => {
 
       expect(field).toHaveValue("Planning");
       await waitFor(() => expect(field).toHaveFocus());
-      expect(field).toHaveAccessibleDescription(
-        "Its 3 skills and 2 prompts show the new name.",
+      expect(dialog).toHaveAccessibleDescription(
+        renameBody(3, 2) ?? "no description",
       );
+      expect(field).not.toHaveAccessibleDescription();
       const rename = within(dialog).getByRole("button", {
         name: "Rename category",
       });

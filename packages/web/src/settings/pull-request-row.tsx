@@ -42,7 +42,9 @@ export function PullRequestRow({
         name={PULL_REQUEST_ROW}
         description={view.sentence ?? undefined}
         descriptionId={sentenceId}
-        heldSentence={skeleton ? "skeleton" : "blank"}
+        heldSentence={
+          row.state !== "reading" ? undefined : skeleton ? "skeleton" : "blank"
+        }
         busy={row.state === "reading"}
         detail={
           view.open === null ? undefined : (

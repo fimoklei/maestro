@@ -50,7 +50,7 @@
   "packages/web/src/api/query-client.ts": 2,
   "packages/web/src/app.test.tsx": 2,
   "packages/web/src/app.tsx": 2,
-  "packages/web/src/categories/categories-copy.ts": 37,
+  "packages/web/src/categories/categories-copy.ts": 36,
   "packages/web/src/categories/category-count-links.stories.tsx": 3,
   "packages/web/src/categories/category-count-links.tsx": 2,
   "packages/web/src/categories/category-field.stories.tsx": 6,

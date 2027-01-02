@@ -3,10 +3,8 @@ import type { ReactNode } from "react";
 import {
   COPY_FROM_HARNESS,
   COPY_HARNESS_CATEGORIES,
-  COPY_ROW_SENTENCE,
   HARNESS_CATEGORIES,
   harnessCategoriesChanged,
-  harnessCategoriesCount,
   harnessCategoriesFaulty,
 } from "../categories/categories-copy";
 import { Button } from "../ui/button";
@@ -30,11 +28,6 @@ export function HarnessCategoriesSection({
   return (
     <SettingsSection
       title={HARNESS_CATEGORIES}
-      description={
-        harness?.kind === "listed"
-          ? harnessCategoriesCount(harness.count)
-          : undefined
-      }
       notice={
         harness?.kind === "faulty" ? (
           <Notice
@@ -52,7 +45,6 @@ export function HarnessCategoriesSection({
       {harness?.kind === "listed" ? (
         <SettingsRow
           name={COPY_HARNESS_CATEGORIES}
-          description={COPY_ROW_SENTENCE}
           control={
             <Button variant="quiet" onClick={onCopy}>
               {COPY_FROM_HARNESS}

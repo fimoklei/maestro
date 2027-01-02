@@ -5,7 +5,6 @@ import {
   currentHead,
   type DeployStateRead,
 } from "../deploy-state/deployed-view";
-import type { DeployStateNotice } from "../deploy-state/notice-copy";
 import {
   deployAttentionNotice,
   deployNotice,
@@ -35,7 +34,7 @@ import { repoTargetName } from "../shell/target-name";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
 import { DEPLOY_AGAIN, deployAgainLabel } from "../ui/control-labels";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeWords, ShownNotice } from "../ui/notice";
 import type { ReportGroup, ReportRowAction } from "../ui/report";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
@@ -232,7 +231,7 @@ export function BulkDeployRun({
     }),
   });
 
-  const failures: Record<ReportPress, NoticeContent | null> = {
+  const failures: Record<ReportPress, ShownNotice | null> = {
     row: forceWrite.failure,
     again: againWrite.failure,
     retry:
@@ -419,9 +418,7 @@ export function BulkDeployRun({
   );
 }
 
-const retryFailure = (
-  notice: DeployStateNotice | null,
-): NoticeContent | null =>
+const retryFailure = (notice: NoticeWords | null): ShownNotice | null =>
   notice === null ? null : { ...notice, level: "error" };
 
 type Force = {

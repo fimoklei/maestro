@@ -206,7 +206,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry deploy · retry-in-progress
 
@@ -295,7 +294,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry removal · retry-in-progress
 
@@ -381,7 +379,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry update · retry-in-progress
 

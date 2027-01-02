@@ -604,22 +604,9 @@ describe("a Report's form", () => {
   });
 });
 
-const SR_ONLY = "sr-only";
-
 const wordsInSight = (element: Element): string => {
   const sight = htmlElement(element.cloneNode(true) as Element);
-  for (const part of [sight, ...sight.querySelectorAll("*")]) {
-    for (const token of part.classList) {
-      const inner = token.match(/^\[&(.+)\]:sr-only$/)?.[1];
-      if (inner === undefined) continue;
-      for (const hidden of part.querySelectorAll(
-        `:scope${inner.replaceAll("_", " ")}`,
-      )) {
-        hidden.classList.add(SR_ONLY);
-      }
-    }
-  }
-  for (const hidden of sight.querySelectorAll(`.${SR_ONLY}`)) hidden.remove();
+  for (const hidden of sight.querySelectorAll(".sr-only")) hidden.remove();
   return sight.textContent ?? "";
 };
 
