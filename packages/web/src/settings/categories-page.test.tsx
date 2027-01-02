@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORIES_READ_FAILED } from "../categories/categories-copy";
+import {
+  CATEGORIES_READ_FAILED,
+  CATEGORIES_SENTENCE,
+} from "../categories/categories-copy";
 import {
   expectTooltipCause,
   jsonResponse,
@@ -130,6 +133,20 @@ const rows = () =>
     "listitem",
   );
 
+const titleBandButtons = () =>
+  within(
+    screen
+      .getByRole("heading", { level: 1, name: "Categories" })
+      .closest<HTMLElement>("[data-band='1']") as HTMLElement,
+  )
+    .queryAllByRole("button")
+    .map((button) => button.getAttribute("aria-label"));
+
+const expectBefore = (first: HTMLElement, second: HTMLElement) =>
+  expect(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+
 const openAdd = async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: "Add category" }),
@@ -151,6 +168,114 @@ describe("Settings › Categories", () => {
     expect(
       await screen.findByText("Your categories are saved on this computer."),
     ).toBeInTheDocument();
+  });
+
+  it("names itself once, in the title band", async () => {
+    stubServer({ categories: [category("Planning")] });
+    renderPage();
+
+    await screen.findByText("Planning");
+    expect(
+      screen
+        .getAllByRole("heading")
+        .map((heading) => [heading.tagName, heading.textContent]),
+    ).toEqual([
+      ["H1", "Categories"],
+      ["H2", "Harness categories"],
+    ]);
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("holds Re-read Categories, then Add category, right of its title", async () => {
+    stubServer({ categories: [category("Planning")] });
+    renderPage();
+
+    await screen.findByText("Planning");
+    expect(titleBandButtons()).toEqual(["Re-read Categories", "Add category"]);
+  });
+
+  it("states where the categories are saved under the list", async () => {
+    stubServer({ categories: [category("Planning")] });
+    renderPage();
+
+    await screen.findByText("Planning");
+    expectBefore(
+      screen.getByRole("list", { name: "Categories" }),
+      screen.getByText(CATEGORIES_SENTENCE),
+    );
+  });
+
+  it("states where the categories are saved under the empty state, and skips no heading level", async () => {
+    stubServer();
+    renderPage();
+
+    const empty = await screen.findByRole("heading", {
+      level: 2,
+      name: "No categories yet",
+    });
+    expectBefore(empty, screen.getByText(CATEGORIES_SENTENCE));
+    expect(titleBandButtons()).toEqual(["Re-read Categories", "Add category"]);
+  });
+
+  it("reports on its region and on Re-read Categories that the list is being read", async () => {
+    let answer: (response: Response) => void = () => {};
+    stubServer({
+      read: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderPage();
+
+    const region = screen.getByRole("region", { name: "Categories" });
+    const reread = screen.getByRole("button", { name: "Re-read Categories" });
+    expect(region).toHaveAttribute("aria-busy", "true");
+    expect(reread).toHaveAttribute("aria-busy", "true");
+
+    await waitFor(() => {
+      answer(jsonResponse(list([category("Planning")])));
+      expect(region).not.toHaveAttribute("aria-busy");
+    });
+    expect(reread).not.toHaveAttribute("aria-busy");
+    expect(
+      within(region).getByRole("list", { name: "Categories" }),
+    ).toBeInTheDocument();
+  });
+
+  it("draws no empty list box while there is nothing read to show", async () => {
+    stubServer({ read: () => Promise.reject(new TypeError("offline")) });
+    renderPage();
+
+    await screen.findByText(CATEGORIES_READ_FAILED.label);
+    expect(
+      screen.getByRole("region", { name: "Categories" }).firstElementChild,
+    ).toHaveTextContent(CATEGORIES_SENTENCE);
+  });
+
+  it("keeps a failed read's notice at the top of the content, above the list", async () => {
+    let fail = false;
+    stubServer({
+      read: () =>
+        fail
+          ? Promise.reject(new TypeError("offline"))
+          : jsonResponse(list([category("Planning")])),
+    });
+    renderPage();
+
+    await screen.findByText("Planning");
+    fail = true;
+    const reread = screen.getByRole("button", { name: "Re-read Categories" });
+    await userEvent.click(reread);
+
+    const notice = await screen.findByText(CATEGORIES_READ_FAILED.label);
+    expect(screen.getByTestId("panel-content")).toContainElement(notice);
+    expectBefore(notice, screen.getByRole("region", { name: "Categories" }));
+    expect(rows()).toHaveLength(1);
+    expect(reread).toHaveFocus();
+    expectTooltipCause(
+      screen.getByRole("button", { name: "Add category" }),
+      CATEGORIES_READ_FAILED.label,
+    );
   });
 
   it("shows the empty state for a Harness with no categories", async () => {
@@ -747,6 +872,25 @@ describe("Settings › Categories, rename and delete", () => {
       await waitFor(() =>
         expect(
           screen.getByRole("button", { name: "Actions for Writing" }),
+        ).toHaveFocus(),
+      );
+    });
+
+    it("moves focus to Re-read Categories when the last category goes", async () => {
+      stubServer({ categories: [category("Planning")] });
+      renderPage();
+
+      const dialog = await openDelete("Planning");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Delete category" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: "No categories yet" }),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Re-read Categories" }),
         ).toHaveFocus(),
       );
     });

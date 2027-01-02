@@ -95,51 +95,55 @@ export function CategoriesPage() {
 
   return (
     <ScreenFocusContext.Provider value={refocus}>
-      <SettingsPanel title={SCREEN}>
+      <SettingsPanel
+        title={SCREEN}
+        action={
+          <>
+            <IconButton
+              ref={rereadRef}
+              label={REREAD_CATEGORIES}
+              busy={categories.isFetching}
+              onClick={() => {
+                status.press();
+                void categories.refetch();
+                void harnessCategories.refetch();
+                void proposal.refetch();
+              }}
+            >
+              <Icon of={RefreshCw} />
+            </IconButton>
+            <GatedButton
+              label={ADD_CATEGORY}
+              unavailable={
+                categories.isSuccess ? null : (readNotice?.label ?? null)
+              }
+              onClick={() => setAdding(true)}
+            />
+          </>
+        }
+      >
         <div ref={pageRef} className="contents">
           <ScreenStatusRegion status={status} />
           {/* Mounted before a failure is, so it is announced (#465). */}
           <Notice trigger={status.readTrigger} notice={readNotice} />
           <SettingsSection
-            title={SCREEN}
-            description={CATEGORIES_SENTENCE}
+            label={SCREEN}
+            footnote={CATEGORIES_SENTENCE}
             list={list.length > 0}
             busy={categories.isFetching}
-            action={
-              <>
-                <IconButton
-                  ref={rereadRef}
-                  label={REREAD_CATEGORIES}
-                  busy={categories.isFetching}
-                  onClick={() => {
-                    status.press();
-                    void categories.refetch();
-                    void harnessCategories.refetch();
-                    void proposal.refetch();
-                  }}
-                >
-                  <Icon of={RefreshCw} />
-                </IconButton>
-                <GatedButton
-                  label={ADD_CATEGORY}
-                  unavailable={
-                    categories.isSuccess ? null : (readNotice?.label ?? null)
-                  }
-                  onClick={() => setAdding(true)}
-                />
-              </>
-            }
           >
-            {categories.isSuccess && list.length === 0 ? (
-              <EmptyState
-                title={NO_CATEGORIES}
-                description={
-                  harnessCategories.data?.kind === "listed"
-                    ? NO_CATEGORIES_OR_COPY
-                    : NO_CATEGORIES_SENTENCE
-                }
-                headingLevel={3}
-              />
+            {list.length === 0 ? (
+              categories.isSuccess ? (
+                <EmptyState
+                  title={NO_CATEGORIES}
+                  description={
+                    harnessCategories.data?.kind === "listed"
+                      ? NO_CATEGORIES_OR_COPY
+                      : NO_CATEGORIES_SENTENCE
+                  }
+                  headingLevel={2}
+                />
+              ) : undefined
             ) : (
               list.map((category, index) => (
                 <SettingsRow
