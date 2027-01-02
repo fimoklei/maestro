@@ -100,6 +100,7 @@ element that passes it, or the fix you made.
 - Put the primary action in band 1, right of the title; Re-read, Filter and
   Display in band 2, icon-only; a row's actions in its ⋮ menu and at the foot
   of its detail pane; actions on a selection in the floating selection bar.
+- On a Settings page, put Re-read in band 1, left of the primary action.
 - Show each band 2 value whole or not at all, never cut. Rank each fact by how
   soon it may leave; `ui/fit-band.ts` holds the order. The status dot and the
   read age never go.
