@@ -173,6 +173,10 @@ Deploy dialog: a count the groups show, and a label that breaks the sentence
   Approved  Deploy skips the skills under Already deployed unless you check
             them.
 
+Skills status card: a skill with nothing to update
+  Rejected  No newer release changes this skill.
+  Approved  There's no newer version of this skill.
+
 Import report: an odd verb
   Rejected  The Harness now holds a skill with this name.
   Approved  The Harness already contains a skill with this name.
