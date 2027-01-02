@@ -53,6 +53,12 @@ const LINKED_DESTINATION_PHRASES = [
 
 const UNMANAGED_CONFLICT_PHRASE = "conflicts with unmanaged file";
 
+const RECEIPT_REFUSED =
+  /invalid local materialization evidence at .*?: the (?:home directory|project root) .*? appears to have been recreated/;
+
+const RECEIPT_FILE =
+  /Invalid local materialization evidence at .*?[\\/]deployment-receipts[\\/]([0-9a-f]{64}\.json): /;
+
 const UNINSTALL_LINKED_PHRASES = [
   "uninstall stopped: apm.lock.yaml records paths apm does not manage",
   SYMLINKED_PATH_COMPONENT_PHRASE,
@@ -163,7 +169,7 @@ export class ApmCliDriver implements ApmDriverPort {
     }
     const output = outputOf(outcome);
     if (!outcome.ok || !installSucceeded(output)) {
-      return { ok: false, reason: classifyInstallFailure(output) };
+      return classifyInstallFailure(output);
     }
     this.log({
       operation: "deploy-skill",
@@ -336,14 +342,23 @@ function claudeProfileEnv(profile: FormerClaudeProfile): NodeJS.ProcessEnv {
 
 function classifyInstallFailure(
   output: string,
-): "destination-symlinked" | "unmanaged-conflict" | "failed" {
+): Extract<DeploySkillDriverResult, { ok: false }> {
   const haystack = normalizeCommandOutput(output);
   if (LINKED_DESTINATION_PHRASES.some((phrase) => haystack.includes(phrase))) {
-    return "destination-symlinked";
+    return { ok: false, reason: "destination-symlinked" };
   }
-  return haystack.includes(UNMANAGED_CONFLICT_PHRASE)
-    ? "unmanaged-conflict"
-    : "failed";
+  if (haystack.includes(UNMANAGED_CONFLICT_PHRASE)) {
+    return { ok: false, reason: "unmanaged-conflict" };
+  }
+  if (!RECEIPT_REFUSED.test(haystack)) {
+    return { ok: false, reason: "failed" };
+  }
+  const deploymentReceipt = RECEIPT_FILE.exec(output)?.[1];
+  return {
+    ok: false,
+    reason: "deployment-receipt-refused",
+    ...(deploymentReceipt === undefined ? {} : { deploymentReceipt }),
+  };
 }
 
 function outputOf(outcome: ProcessOutcome): string {

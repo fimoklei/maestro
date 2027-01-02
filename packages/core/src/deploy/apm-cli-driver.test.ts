@@ -398,6 +398,71 @@ describe("ApmCliDriver.deploySkill", () => {
     );
   });
 
+  it.each([
+    ["Global", "apm-install-receipt-refused-global.txt"],
+    ["a repository", "apm-install-receipt-refused-repo.txt"],
+  ])(
+    "names the deployment receipt apm refused on %s, and nothing else of its output",
+    async (_case, name) => {
+      const stderr = fixture(name);
+      const file = /[0-9a-f]{64}\.json/.exec(stderr)?.[0];
+      const { run } = rejectingRun({ stderr });
+      const logged: unknown[] = [];
+      const driver = new ApmCliDriver({
+        run,
+        log: (entry) => logged.push(entry),
+      });
+
+      const result = await driver.deploySkill({
+        target: { kind: "repo", repoPath: "/repo" },
+        ref,
+      });
+
+      expect(file).toBeDefined();
+      expect(result).toEqual({
+        ok: false,
+        reason: "deployment-receipt-refused",
+        deploymentReceipt: file,
+      });
+      expect(logged).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["a shorter name", "abc123.json"],
+    ["a longer name", `${"a".repeat(65)}.json`],
+    ["another ending", `${"a".repeat(64)}.json.exe`],
+    ["a name with a token in it", "ghp_secret.json"],
+    [
+      "a name split over two lines",
+      `${"a".repeat(30)}\n${"a".repeat(34)}.json`,
+    ],
+  ])("leaves out a deployment receipt with %s", async (_case, name) => {
+    const stderr = fixture("apm-install-receipt-refused-repo.txt").replace(
+      /[0-9a-f]{64}\.json/g,
+      () => name,
+    );
+    const { run } = rejectingRun({ stderr });
+    const driver = new ApmCliDriver({ run });
+
+    await expect(
+      driver.deploySkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
+    ).resolves.toEqual({ ok: false, reason: "deployment-receipt-refused" });
+  });
+
+  it("calls a receipt apm finds invalid for another reason a failed install", async () => {
+    const stderr = fixture("apm-install-receipt-refused-repo.txt").replace(
+      /: the project root .* appears to have been recreated/,
+      ": the file is not valid JSON",
+    );
+    const { run } = rejectingRun({ stderr });
+    const driver = new ApmCliDriver({ run });
+
+    await expect(
+      driver.deploySkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
+    ).resolves.toEqual({ ok: false, reason: "failed" });
+  });
+
   it("does not leak raw apm output in the failure it reports", async () => {
     const tokenBearing = `${symlinkRefusalOutput}\nhttps://x-access-token:ghp_secret@github.com`;
     const { run } = rejectingRun({ stdout: tokenBearing });
@@ -485,6 +550,18 @@ describe("ApmCliDriver.removeSkill", () => {
       ).resolves.toEqual({ ok: false, reason: "destination-symlinked" });
     },
   );
+
+  it("never reports a refused deployment receipt for an uninstall that mentions one", async () => {
+    const { run } = rejectingRun({
+      stdout: uninstallRetainedEditOutput,
+      stderr: fixture("apm-install-receipt-refused-repo.txt"),
+    });
+    const driver = new ApmCliDriver({ run });
+
+    await expect(
+      driver.removeSkill({ target: { kind: "repo", repoPath: "/repo" }, ref }),
+    ).resolves.toEqual({ ok: false });
+  });
 
   it("fails closed when apm kept an edited file and aborted part-way", async () => {
     const { run } = fakeRun(uninstallRetainedEditOutput);

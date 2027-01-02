@@ -19,10 +19,13 @@ import {
   obtainRecording,
 } from "./apm-recording.mjs";
 
+const withoutReceiptNames = (text) =>
+  text.replace(/\b[0-9a-f]{64}\.json\b/g, "<receipt>.json");
+
 // A fixture with no reader may open with `#` notes and the `$` command line;
 // apm's own timings change on every run.
 const comparable = (text) => {
-  const lines = text
+  const lines = withoutReceiptNames(text)
     .replace(/ (in|after) \d+(\.\d+)?s\b/g, " $1 <t>s")
     .split("\n")
     .map((line) => line.trimEnd());

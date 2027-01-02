@@ -94,6 +94,23 @@ export async function readTargetSelection(deps: {
   };
 }
 
+export async function readRecordedRelease(
+  reader: {
+    readTarget(
+      target: DeployTarget,
+      origin: GitOrigin,
+    ): Promise<TargetSelection>;
+  },
+  target: DeployTarget,
+  origin: GitOrigin | undefined,
+): Promise<string | null> {
+  if (origin === undefined) {
+    return null;
+  }
+  const selection = await reader.readTarget(target, origin).catch(() => null);
+  return selection?.kind === "root" ? selection.release : null;
+}
+
 export function union(
   left: readonly string[],
   right: readonly string[],

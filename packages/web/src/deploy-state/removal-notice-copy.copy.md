@@ -130,6 +130,13 @@
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Remove skill again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
+## deployment-receipt-refused
+
+- Heading: Deployment receipt out of date
+- Whole run: Nothing was removed.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
+- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+
 ## no known code
 
 - Heading: Removal outcome unknown
@@ -162,6 +169,13 @@
 - Whole run: Nothing was removed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Remove skill again.
 - Detail: Maestro didn't create these folders, and they have the same names as skills that stay on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
+
+## deployment receipt named, copy still there
+
+- Heading: Deployment receipt out of date
+- Whole run: Nothing was removed.
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
+- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it. The skill is still there.
 
 ## local edits in a former Claude Code folder
 

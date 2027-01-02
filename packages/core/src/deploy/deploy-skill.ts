@@ -1,9 +1,14 @@
 import type { InventoryResult } from "../inventory/inventory-reader";
 import { once } from "../once";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
-import type { SelectionResult, SelectionWriter } from "./apply-selection";
+import {
+  deploymentReceiptField,
+  type SelectionFailure,
+  type SelectionWriter,
+} from "./apply-selection";
 import {
   handMadeRefusal,
+  INSTALL_ERRORS,
   linkedRefusal,
   ownCopyRefusal,
 } from "./copy-refusals";
@@ -41,7 +46,7 @@ import { isValidSkillSlug } from "./package-ref";
 import type { PlaceReader } from "./place-reading";
 import { SelectionWritePlan } from "./selection-write-plan";
 import { targetInForm } from "./target-in-form";
-import { union } from "./target-selection";
+import { readRecordedRelease, union } from "./target-selection";
 import {
   reportWrite,
   type WriteReport,
@@ -97,6 +102,7 @@ export type DeploySkillError =
   | "auth-required"
   | "destination-symlinked"
   | "hand-made-skill-folder"
+  | "deployment-receipt-refused"
   | "tag-check-timed-out"
   | "deploy-timed-out"
   | "deploy-failed"
@@ -113,6 +119,7 @@ export type DeploySkillResult =
       error: DeploySkillError;
       linked?: LinkedDestination;
       handMade?: readonly string[];
+      deploymentReceipt?: string;
       copyReceipt?: string;
       blockingCopies?: BlockingCopy[];
     };
@@ -140,6 +147,7 @@ type BulkFailure = {
   names: string[];
   linked?: LinkedDestination;
   handMade?: readonly string[];
+  deploymentReceipt?: string;
 };
 
 export type BulkDeployReport = {
@@ -153,6 +161,7 @@ export type BulkDeployReport = {
 
 type RunSink = {
   release?: string;
+  origin?: GitOrigin;
   tools?: readonly SupportedTool[];
   previous?: readonly string[];
   wrote?: readonly string[];
@@ -170,8 +179,6 @@ const ATTENTION: Partial<Record<DeploySkillError, { forceable: boolean }>> = {
   "manifest-legacy-entry": { forceable: false },
   "operation-unfinished": { forceable: false },
 };
-
-type SelectionError = Extract<SelectionResult, { ok: false }>["error"];
 
 const COPY_ERRORS: Record<CopyBlock, DeploySkillError> = {
   linked: "destination-symlinked",
@@ -304,12 +311,13 @@ export class DeploySkill {
         });
         continue;
       }
-      const key = `${result.error}\0${result.linked?.kind ?? ""}\0${result.linked?.path ?? ""}\0${(result.handMade ?? []).join("\0")}`;
+      const key = `${result.error}\0${result.linked?.kind ?? ""}\0${result.linked?.path ?? ""}\0${(result.handMade ?? []).join("\0")}\0${result.deploymentReceipt ?? ""}`;
       const line = failures.get(key) ?? {
         error: result.error,
         names: [],
         ...(result.linked ? { linked: result.linked } : {}),
         ...(result.handMade ? { handMade: result.handMade } : {}),
+        ...deploymentReceiptField(result),
       };
       line.names.push(name);
       failures.set(key, line);
@@ -354,9 +362,12 @@ export class DeploySkill {
         tools: sink.tools ?? SUPPORTED_TOOLS,
       })
       .catch(() => null);
-    return readings === null
-      ? undefined
-      : reportWrite({ readings, names, wrote, refused });
+    if (readings === null) {
+      return undefined;
+    }
+    const { selection } = this.deps;
+    const recorded = await readRecordedRelease(selection, target, sink.origin);
+    return reportWrite({ readings, recorded, names, wrote, refused });
   }
 
   private async run(
@@ -504,6 +515,7 @@ export class DeploySkill {
         tag = tagResult.tag;
       }
       sink.release = tag;
+      sink.origin = origin;
       await this.deps.syncHarness();
 
       const latest = once(() => this.latestTag(origin.ownerRepo));
@@ -618,7 +630,9 @@ export class DeploySkill {
             ...toolScope,
             consented,
           })
-          .catch((): SelectionResult => ({ ok: false, error: "apply-failed" }));
+          .catch(
+            (): SelectionFailure => ({ ok: false, error: "apply-failed" }),
+          );
         if (applied.ok || applied.error === "apply-incomplete") {
           sink.wrote = go;
         }
@@ -638,7 +652,7 @@ export class DeploySkill {
             results.set(
               name,
               await this.installRefusal(
-                applied.error,
+                applied,
                 lockKey,
                 target,
                 name,
@@ -748,13 +762,14 @@ export class DeploySkill {
   }
 
   private async installRefusal(
-    error: SelectionError,
+    failure: SelectionFailure,
     lockKey: string,
     target: DeployTarget,
     name: string,
     tools: readonly SupportedTool[] | undefined,
     desired: readonly string[],
   ): Promise<DeploySkillResult> {
+    const { error } = failure;
     if (error === "hand-made-skill-folder") {
       const met = await handMadeMet(this.copyGuard, {
         write: "deploy",
@@ -778,14 +793,8 @@ export class DeploySkill {
     }
     return {
       ok: false,
-      error:
-        error === "manifest-not-recognised" || error === "manifest-legacy-entry"
-          ? error
-          : error === "apply-incomplete"
-            ? "deploy-incomplete"
-            : error === "apply-timed-out"
-              ? "deploy-timed-out"
-              : await this.failureAt(lockKey),
+      error: INSTALL_ERRORS[error] ?? (await this.failureAt(lockKey)),
+      ...deploymentReceiptField(failure),
     };
   }
 }

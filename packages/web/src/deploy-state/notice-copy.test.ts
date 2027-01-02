@@ -60,6 +60,7 @@ const DEPLOY = codes<DeploySkillError>({
   "auth-required": true,
   "destination-symlinked": true,
   "hand-made-skill-folder": true,
+  "deployment-receipt-refused": true,
   "tag-check-timed-out": true,
   "deploy-timed-out": true,
   "deploy-failed": true,
@@ -70,6 +71,7 @@ const RETRY = codes<RetryTargetOperationError>({
   "repo-not-registered": true,
   "destination-symlinked": true,
   "hand-made-skill-folder": true,
+  "deployment-receipt-refused": true,
   "nothing-to-retry": true,
   "retry-in-progress": true,
   "deployed-diverged-from-lock": true,
@@ -120,6 +122,7 @@ const SURFACES: NoticeSurface[] = [
       "operation-unfinished": true,
       "destination-symlinked": true,
       "hand-made-skill-folder": true,
+      "deployment-receipt-refused": true,
     }),
     // "Removal outcome unknown" is both the fallback and remove-failed's label.
     fallbackCode: "remove-failed",

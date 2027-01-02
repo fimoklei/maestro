@@ -17,8 +17,10 @@ export type DeploySkillDriverResult =
       reason:
         | "destination-symlinked"
         | "unmanaged-conflict"
+        | "deployment-receipt-refused"
         | "timed-out"
         | "failed";
+      deploymentReceipt?: string;
     };
 
 export type RemoveSkillDriverResult =
