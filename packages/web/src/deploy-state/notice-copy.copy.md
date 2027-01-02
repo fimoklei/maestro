@@ -1,11 +1,5 @@
 # deploy-state/notice-copy.ts
 
-## Deploy · unsupported-primitive-type
-
-- Heading: Skills only
-- Whole run: Nothing was deployed.
-- Body: Maestro deploys skills only. Select a skill, then deploy again.
-
 ## Deploy · invalid-name
 
 - Heading: Unusable skill name
@@ -631,34 +625,50 @@
 - Whole run: Nothing was changed.
 - Body: Undo the edits in the deployed files, then select Retry update again.
 
+## Bulk deploy held · the row's own local edits
+
+- Heading: Local edits
+- Body: Select Overwrite and deploy to replace the local edits with the latest release.
+
+## Bulk deploy held · the row's own Edits in your clone
+
+- Heading: Edits in your clone
+- Body: Select Overwrite and deploy to replace the edits with the latest release.
+
+## Bulk deploy held · the row's own unverified copy
+
+- Heading: Local edits unverifiable
+- Body: Select Overwrite and deploy to replace this copy with the latest release.
+- Detail: This copy predates content tracking, so any change in it is invisible.
+
 ## Bulk deploy held · one edited skill
 
 - Heading: Local edits
-- Body: code-review has local edits. Select Deploy commit-message again to replace its edits with the latest release.
+- Body: code-review has local edits. Select Overwrite and deploy to replace its edits with the latest release.
 
 ## Bulk deploy held · several edited skills
 
 - Heading: Local edits
-- Body: code-review and docs have local edits. Select Deploy commit-message again to replace their edits with the latest release.
+- Body: code-review and docs have local edits. Select Overwrite and deploy to replace their edits with the latest release.
 
 ## Bulk deploy held · edited skills, the row's own among them
 
 - Heading: Local edits
-- Body: code-review and commit-message have local edits. Select Deploy commit-message again to replace their edits with the latest release.
+- Body: code-review and commit-message have local edits. Select Overwrite and deploy to replace their edits with the latest release.
 
 ## Bulk deploy held · one unverified skill
 
 - Heading: Local edits unverifiable
-- Body: code-review is unverified. Select Deploy commit-message again to replace its copy with the latest release.
+- Body: code-review is unverified. Select Overwrite and deploy to replace its copy with the latest release.
 - Detail: This copy predates content tracking, so any change in it is invisible.
 
 ## Bulk deploy held · several unverified skills
 
 - Heading: Local edits unverifiable
-- Body: code-review and docs are unverified. Select Deploy commit-message again to replace their copies with the latest release.
+- Body: code-review and docs are unverified. Select Overwrite and deploy to replace their copies with the latest release.
 - Detail: These copies predate content tracking, so any change in them is invisible.
 
 ## Bulk deploy held · edited and unverified skills
 
 - Heading: Local edits
-- Body: code-review has local edits. docs is unverified. Select Deploy commit-message again to replace their copies with the latest release.
+- Body: code-review has local edits. docs is unverified. Select Overwrite and deploy to replace their copies with the latest release.

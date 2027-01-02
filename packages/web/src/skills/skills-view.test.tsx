@@ -1214,7 +1214,9 @@ describe("SkillsView — detail pane", () => {
     await userEvent.click(
       await within(dialog).findByRole("button", { name: "Deploy skill" }),
     );
-    await within(dialog).findByRole("button", { name: "Deploy tdd again" });
+    await within(dialog).findByRole("button", {
+      name: "Overwrite and deploy tdd",
+    });
     // The footer's Close, after the header's ✕ of the same name.
     await userEvent.click(
       within(dialog)

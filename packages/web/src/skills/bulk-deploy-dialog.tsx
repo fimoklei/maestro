@@ -63,7 +63,7 @@ export function BulkDeployDialog({
   failure: NoticeContent | null;
   /**
    * The run's result. Once set, the dialog only reads and closes, or runs a
-   * row's Deploy again.
+   * row's own button.
    */
   report: {
     heading: string;
@@ -75,7 +75,7 @@ export function BulkDeployDialog({
     stoppedHalfway: boolean;
     /**
      * The footer's one write: Retry deploy where the run left its operation
-     * unfinished, Deploy again where local edits held it.
+     * unfinished, Overwrite and deploy where local edits held it.
      */
     action: { label: string; onRun: () => void } | null;
   } | null;

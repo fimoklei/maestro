@@ -7,7 +7,7 @@ import { HttpError } from "../api/http";
 import type { DeployStateNotice } from "../deploy-state/notice-copy";
 import { removalNoticeFor } from "../deploy-state/removal-notice-copy";
 import { targetRemoveState } from "../deploy-state/remove-ledger-rows";
-import { targetQueryKey } from "../inventory/use-deploy-skill";
+import { targetQueryKey } from "../inventory/deploy-target";
 import type { Problem } from "../ui/notice";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
 import { bulkRemoveReportHeading } from "./skills-copy";

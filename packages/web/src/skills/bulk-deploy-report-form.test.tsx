@@ -18,7 +18,6 @@ import {
 } from "../deploy-state/notice-copy";
 import type {
   BulkDeployAnswer,
-  DeployAnswer,
   RetryAnswer,
 } from "../server-answer-test-helpers";
 import {
@@ -40,9 +39,8 @@ afterEach(() => {
 const REPO = "/projects/alpha";
 
 type LaterWrites = {
-  "/api/deploy"?: DeployAnswer;
   "/api/deploy/retry"?: RetryAnswer;
-  "/api/deploy/again"?: BulkDeployAnswer;
+  "/api/deploy/again"?: BulkDeployAnswer | (() => BulkDeployAnswer);
 };
 
 const answering = (report: BulkDeployReport, later: LaterWrites) => () => ({
@@ -50,7 +48,9 @@ const answering = (report: BulkDeployReport, later: LaterWrites) => () => ({
   other: (url: string) => {
     if (url === "/api/deploy/bulk") return jsonResponse(report);
     const answer = later[url as keyof LaterWrites];
-    if (answer !== undefined) return stubResponse(answer);
+    if (answer !== undefined) {
+      return stubResponse(typeof answer === "function" ? answer() : answer);
+    }
     throw new Error(`Unexpected request: ${url}`);
   },
 });
@@ -240,11 +240,11 @@ describe("the Deploy skills Report: a bar or rows", () => {
       `review✕${inlineWords(deployNoticeFor(failure, null))}`,
     ]);
     expect(
-      within(dialog).getByRole("button", { name: "Deploy again" }),
+      within(dialog).getByRole("button", { name: "Overwrite and deploy" }),
     ).toBeVisible();
   });
 
-  it("keeps a row with its own Deploy again for each skill with local edits in a repository", async () => {
+  it("keeps a row with its own Overwrite and deploy for each skill with local edits in a repository", async () => {
     const dialog = await deployed({
       ...nothingLanded([]),
       target: { kind: "repo", repoPath: REPO },
@@ -253,14 +253,14 @@ describe("the Deploy skills Report: a bar or rows", () => {
 
     expect(within(dialog).queryByRole("alert")).toBeNull();
     expect(rowsOf(dialog, "Attention · 2")).toEqual([
-      expect.stringMatching(/^tddDeploy tdd again⚠Local edits/),
-      expect.stringMatching(/^reviewDeploy review again⚠Local edits/),
+      expect.stringMatching(/^tddOverwrite and deploy⚠Local edits/),
+      expect.stringMatching(/^reviewOverwrite and deploy⚠Local edits/),
     ]);
   });
 });
 
 describe("the Deploy skills Report: the notice of the last action", () => {
-  const ROW = "Deploy tdd again";
+  const ROW = "Overwrite and deploy tdd";
   const HELD = refused("tdd", "deployed-diverged-from-lock");
   const NOTHING_WRITTEN = [HELD, refused("review", "operation-unfinished")];
   const ALL_REFUSED = inFolders(NOTHING_WRITTEN, NOTHING_WRITTEN);
@@ -285,19 +285,12 @@ describe("the Deploy skills Report: the notice of the last action", () => {
       landed,
     },
   });
-  const ROW_ANSWER: DeployAnswer = {
-    body: { error: "auth-required" },
-    status: 409,
-  };
-  const ROW_REFUSED = barWords(
-    deployNoticeFor({ error: "auth-required", names: ["tdd"] }, null),
-  );
   const BODY_REFUSED = {
     error: "invalid-body",
     message: "Nothing was deployed.",
     detail: "The request carries a target.",
   } as const;
-  const AGAIN_REFUSED = barWords(
+  const ROW_REFUSED = barWords(
     deployNotice(
       new HttpError(
         400,
@@ -309,6 +302,7 @@ describe("the Deploy skills Report: the notice of the last action", () => {
       ["tdd"],
     ),
   );
+  const ROW_ANSWER: BulkDeployAnswer = { body: BODY_REFUSED, status: 400 };
   const RETRY_REFUSED = barWords(
     retryNotice(
       new HttpError(409, "refused", "retry-failed"),
@@ -324,9 +318,9 @@ describe("the Deploy skills Report: the notice of the last action", () => {
       .queryAllByRole("alert")
       .map((alert) => alert.textContent?.replace(/^✕/, ""));
 
-  it("shows a failed Retry deploy in place of a row's failed Deploy again, and the row's again after its next press", async () => {
+  it("shows a failed Retry deploy in place of a row's failed Overwrite and deploy, and the row's again after its next press", async () => {
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": ROW_ANSWER,
+      "/api/deploy/again": ROW_ANSWER,
       "/api/deploy/retry": { body: { error: "retry-failed" }, status: 409 },
     });
     await press(dialog, ROW);
@@ -339,10 +333,10 @@ describe("the Deploy skills Report: the notice of the last action", () => {
     await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
   });
 
-  it("drops a row's failed Deploy again once Retry deploy succeeds", async () => {
+  it("drops a row's failed Overwrite and deploy once Retry deploy succeeds", async () => {
     const landed: ReportSkill[] = [HELD, { name: "review", state: "written" }];
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": ROW_ANSWER,
+      "/api/deploy/again": ROW_ANSWER,
       "/api/deploy/retry": retried(inFolders(landed, landed), ["review"]),
     });
     await press(dialog, ROW);
@@ -358,19 +352,79 @@ describe("the Deploy skills Report: the notice of the last action", () => {
     expect(alerts(dialog)).toEqual([]);
   });
 
-  it("shows the footer's failed Deploy again in place of a row's failed Deploy again", async () => {
+  it("shows the footer's failed Overwrite and deploy in place of a row's failed one", async () => {
+    const unreachable = new TypeError("Failed to fetch");
+    const again = [ROW_ANSWER];
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": ROW_ANSWER,
       "/api/deploy/retry": retried(ALL_REFUSED, []),
-      "/api/deploy/again": { body: BODY_REFUSED, status: 400 },
+      "/api/deploy/again": () => {
+        const answer = again.shift();
+        if (answer === undefined) throw unreachable;
+        return answer;
+      },
     });
     await press(dialog, ROW);
     await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
     await press(dialog, "Retry deploy");
 
-    await press(dialog, "Deploy again");
+    await press(dialog, "Overwrite and deploy");
 
-    await waitFor(() => expect(alerts(dialog)).toContain(AGAIN_REFUSED));
+    const footerRefused = barWords(deployNotice(unreachable, null, ["tdd"]));
+    expect(footerRefused).not.toBe(ROW_REFUSED);
+    await waitFor(() => expect(alerts(dialog)).toContain(footerRefused));
     expect(alerts(dialog)).not.toContain(ROW_REFUSED);
+  });
+
+  it("drops a row's failed Overwrite and deploy once the footer's is refused, and lists the newest reason", async () => {
+    const again = [
+      ROW_ANSWER,
+      {
+        body: nothingLanded([{ error: "auth-required", names: ["tdd"] }]),
+      },
+    ];
+    const dialog = await deployed(STOPPED, {
+      "/api/deploy/retry": retried(ALL_REFUSED, []),
+      "/api/deploy/again": () => again.shift() as BulkDeployAnswer,
+    });
+    await press(dialog, ROW);
+    await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
+    await press(dialog, "Retry deploy");
+
+    await press(dialog, "Overwrite and deploy");
+
+    await waitFor(() => expect(alerts(dialog)).not.toContain(ROW_REFUSED));
+    expect(dialog).toHaveTextContent(
+      inlineWords(
+        deployNoticeFor({ error: "auth-required", names: ["tdd"] }, null),
+      ),
+    );
+  });
+
+  it("sends the newest receipt from the footer after a row was refused", async () => {
+    const sent: unknown[] = [];
+    const newest = { ...heldRow("tdd"), copyReceipt: "d".repeat(64) };
+    const dialog = await deployed(STOPPED, {
+      "/api/deploy/retry": retried(ALL_REFUSED, []),
+      "/api/deploy/again": () => ({
+        body: { ...nothingLanded([]), attention: [newest] },
+      }),
+    });
+    await press(dialog, ROW);
+    await within(dialog).findByRole("button", { name: ROW });
+    await press(dialog, "Retry deploy");
+    await press(dialog, "Overwrite and deploy");
+
+    for (const [url, init] of vi.mocked(fetch).mock.calls) {
+      if (url === "/api/deploy/again")
+        sent.push(JSON.parse(String(init?.body)));
+    }
+    expect(sent).toEqual([
+      expect.objectContaining({
+        held: [{ name: "tdd", confirmedCopyReceipt: "a".repeat(64) }],
+      }),
+      expect.objectContaining({
+        held: [{ name: "tdd", confirmedCopyReceipt: "d".repeat(64) }],
+      }),
+    ]);
   });
 });

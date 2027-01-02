@@ -9,7 +9,7 @@ import {
   type DeployTarget,
   invalidateTarget,
   sameTarget,
-} from "../inventory/use-deploy-skill";
+} from "../inventory/deploy-target";
 import type { NoticeWords } from "../ui/notice";
 import {
   type ScreenWrites,

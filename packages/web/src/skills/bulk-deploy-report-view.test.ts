@@ -11,7 +11,6 @@ const headingOf = (report: BulkDeployReport, skippedClean: string[]) => {
     report,
     globalFolders: [],
     skippedClean,
-    redeployed: [],
     latest: null,
     retryLanded: false,
     targetLabel: "Global",
@@ -94,7 +93,6 @@ describe("a skill only Written to names", () => {
       },
       globalFolders: [],
       skippedClean: ["docs"],
-      redeployed: [],
       latest: null,
       retryLanded: false,
       targetLabel: "Global",
@@ -163,12 +161,11 @@ describe("a skipped skill whose local edits held a Global run", () => {
     },
   };
 
-  it("reads as deployed once Deploy again wrote it", () => {
+  it("reads as deployed once Overwrite and deploy wrote it", () => {
     const view = bulkDeployReportView({
       report: deployedAgain,
       globalFolders: [],
       skippedClean: ["commit-message"],
-      redeployed: [],
       latest: null,
       retryLanded: false,
       targetLabel: "Global",

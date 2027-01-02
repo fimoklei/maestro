@@ -52,7 +52,7 @@ describe("a Global deploy held whole by local edits", () => {
       "0 of 2 skills deployed",
     ]);
     expect(plainText(view?.notice.items?.[0] ?? "")).toBe(
-      "Select Deploy again to replace those edits with the latest release and deploy these 2 skills.",
+      "Select Overwrite and deploy to replace those edits with the latest release and deploy these 2 skills.",
     );
     expect(view?.notice.detail).toBeDefined();
     expect(plainText(view?.notice.detail ?? "")).toBe(

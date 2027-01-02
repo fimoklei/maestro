@@ -12,6 +12,7 @@ import {
   linkedRefusal,
   ownCopyRefusal,
 } from "./copy-refusals";
+import type { ConsentedCopy } from "./copy-set-aside";
 import type {
   ApmDriverPort,
   DeployedContentPort,
@@ -68,15 +69,7 @@ export type {
   ResolveLatestTagResult,
 } from "./deploy-ports";
 
-type DeploySkillInput = {
-  type: string;
-  name: string;
-  target: DeployTarget;
-  confirmedCopyReceipt?: string;
-};
-
 export type DeploySkillError =
-  | "unsupported-primitive-type"
   | "invalid-name"
   | "unknown-skill"
   | "inventory-not-configured"
@@ -109,11 +102,7 @@ export type DeploySkillError =
   | "deploy-not-started";
 
 export type DeploySkillResult =
-  | {
-      ok: true;
-      deployed: { type: "skill"; name: string; version: string };
-      report?: WriteReport;
-    }
+  | { ok: true; version: string }
   | {
       ok: false;
       error: DeploySkillError;
@@ -125,13 +114,6 @@ export type DeploySkillResult =
     };
 
 export type HeldSkill = { name: string; confirmedCopyReceipt: string };
-
-type Consent = {
-  whole: string | undefined;
-  each: readonly HeldSkill[];
-};
-
-const NO_CONSENT: Consent = { whole: undefined, each: [] };
 
 type BatchDeployResult = { name: string; result: DeploySkillResult };
 
@@ -222,34 +204,11 @@ export class DeploySkill {
     this.plan = new SelectionWritePlan(this.copyGuard);
   }
 
-  async execute(input: DeploySkillInput): Promise<DeploySkillResult> {
-    if (input.type !== "skill") {
-      return { ok: false, error: "unsupported-primitive-type" };
-    }
-    const target = targetInForm(input.target, this.deps.platform);
-    const sink: RunSink = {};
-    const rows = await this.run(
-      [input.name],
-      target,
-      { whole: input.confirmedCopyReceipt, each: [] },
-      sink,
-    );
-    const result = rows[0]?.result ?? {
-      ok: false,
-      error: "deploy-not-started",
-    };
-    if (!result.ok) {
-      return result;
-    }
-    const report = await this.reportOf(target, rows, sink);
-    return report === undefined ? result : { ...result, report };
-  }
-
   async executeBatch(input: {
     names: readonly string[];
     target: DeployTarget;
   }): Promise<BulkDeployReport> {
-    return this.report(input.names, input.target, NO_CONSENT);
+    return this.report(input.names, input.target, []);
   }
 
   async deployAgain(input: {
@@ -259,14 +218,14 @@ export class DeploySkill {
     return this.report(
       input.held.map((row) => row.name),
       input.target,
-      { whole: undefined, each: input.held },
+      input.held,
     );
   }
 
   private async report(
     names: readonly string[],
     typedTarget: DeployTarget,
-    consent: Consent,
+    consent: readonly HeldSkill[],
   ): Promise<BulkDeployReport> {
     const target = targetInForm(typedTarget, this.deps.platform);
     let rows: BatchDeployResult[];
@@ -286,7 +245,7 @@ export class DeploySkill {
     const failures = new Map<string, BulkFailure>();
     for (const { name, result } of rows) {
       if (result.ok) {
-        deployed.push({ name, version: result.deployed.version });
+        deployed.push({ name, version: result.version });
         continue;
       }
       if (
@@ -373,7 +332,7 @@ export class DeploySkill {
   private async run(
     names: readonly string[],
     target: DeployTarget,
-    consent: Consent,
+    consent: readonly HeldSkill[],
     sink: RunSink,
   ): Promise<BatchDeployResult[]> {
     const results = new Map<string, DeploySkillResult>();
@@ -403,7 +362,7 @@ export class DeploySkill {
   private async locked(
     names: readonly string[],
     target: DeployTarget,
-    consent: Consent,
+    consent: readonly HeldSkill[],
     sink: RunSink,
   ): Promise<Map<string, DeploySkillResult>> {
     const every = (error: DeploySkillError) =>
@@ -433,7 +392,7 @@ export class DeploySkill {
     names: readonly string[],
     target: DeployTarget,
     lockKey: string,
-    consent: Consent,
+    consent: readonly HeldSkill[],
     sink: RunSink,
   ): Promise<Map<string, DeploySkillResult>> {
     const results = new Map<string, DeploySkillResult>();
@@ -574,7 +533,7 @@ export class DeploySkill {
       ) {
         check = await checkOver(candidates);
       }
-      const admitted = this.copyGuard.admits(scope, check, consent.whole);
+      const admitted = this.copyGuard.admits(scope, check);
       const linked = linkedIn(admitted);
       if (linked) {
         for (const name of candidates) {
@@ -591,11 +550,11 @@ export class DeploySkill {
       }
       let isBlocking: (finding: CopyFinding) => boolean = () => false;
       let held: string[] = [];
-      let consented = admitted.ok ? consentedCopies(check.findings) : [];
+      let consented: ConsentedCopy[] = [];
       if (!admitted.ok) {
         isBlocking = await this.blockingFilter(target, candidates);
         const consentedKeys = new Set<string>();
-        for (const row of consent.each) {
+        for (const row of consent) {
           if (!candidates.includes(row.name)) continue;
           const own = await checkOver([row.name]);
           if (this.copyGuard.admits(scope, own, row.confirmedCopyReceipt).ok) {
@@ -643,7 +602,7 @@ export class DeploySkill {
           for (const name of go) {
             results.set(name, {
               ok: true,
-              deployed: { type: "skill", name, version: tag },
+              version: tag,
             });
           }
           landed = desired;

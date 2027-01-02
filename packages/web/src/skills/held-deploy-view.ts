@@ -12,7 +12,7 @@ import { heldDeployNotice } from "./held-deploy-copy";
 export type HeldDeployView = {
   /** Every skill the hold kept back, a skipped one with the edits included. */
   names: string[];
-  /** The rows Deploy again sends, each with its own receipt. */
+  /** The rows the footer sends, each with its own receipt. */
   held: HeldSkill[];
   notice: NoticeContent;
   writtenTo: WrittenToRow[];
@@ -77,7 +77,7 @@ export function heldDeployView(
     ),
   ];
   // A skill the plan skipped as current by release, whose own edits hold the
-  // run: Deploy again replaces its copy too, so it is no up-to-date skill.
+  // run: the footer replaces its copy too, so it is no up-to-date skill.
   const names = [
     ...rows.map((row) => row.name),
     ...skipped.filter((name) => edited.includes(name)),

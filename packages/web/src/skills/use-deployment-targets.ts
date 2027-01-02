@@ -8,8 +8,8 @@ import { deployStateQueryOptions } from "../deploy-state/use-deploy-state";
 import { useGlobalDeployState } from "../deploy-state/use-global-deploy-state";
 import { driftViewModel } from "../drift/drift-view-model";
 import { driftQueryOptions, useGlobalDrift } from "../drift/use-drift";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { type Reading, targetReadings } from "../ui/freshness";
 import { globalTargets, repoTarget } from "./deployment-target-rows";
 

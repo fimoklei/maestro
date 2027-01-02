@@ -164,7 +164,7 @@ const lines = (dialog: HTMLElement) =>
     .map((line) => line.textContent);
 
 describe("Global deploy Report: held by local edits", () => {
-  it("keeps a timed-out skill in the count when Deploy again is refused", async () => {
+  it("keeps a timed-out skill in the count when Overwrite and deploy is refused", async () => {
     const places = (skills: ReportSkill[]) => ({
       release: "v1.0.0",
       places: (HELD.report?.places ?? []).map((place) => ({
@@ -201,7 +201,9 @@ describe("Global deploy Report: held by local edits", () => {
     );
     const dialog = await deployToGlobal();
 
-    const again = within(dialog).getByRole("button", { name: "Deploy again" });
+    const again = within(dialog).getByRole("button", {
+      name: "Overwrite and deploy",
+    });
     await userEvent.click(again);
     await waitFor(() => expect(again).not.toBeInTheDocument());
 
@@ -233,7 +235,7 @@ describe("Global deploy Report: held by local edits", () => {
             nothingDeployed: true,
           }).message,
         ) +
-        "Select Deploy again to replace those edits with the latest release and deploy these 2 skills." +
+        "Select Overwrite and deploy to replace those edits with the latest release and deploy these 2 skills." +
         "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
     );
     const heldSkills = within(dialog).getByRole("region", {
@@ -245,10 +247,10 @@ describe("Global deploy Report: held by local edits", () => {
         .map((row) => row.textContent),
     ).toEqual(["code-review", "commit-message"]);
     expect(
-      within(dialog).getAllByRole("button", { name: /again/ }),
+      within(dialog).getAllByRole("button", { name: /^Overwrite and deploy/ }),
     ).toHaveLength(1);
     expect(
-      within(dialog).getByRole("button", { name: "Deploy again" }),
+      within(dialog).getByRole("button", { name: "Overwrite and deploy" }),
     ).toBeVisible();
   });
 
@@ -257,7 +259,7 @@ describe("Global deploy Report: held by local edits", () => {
     const dialog = await deployToGlobal();
 
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Deploy again" }),
+      within(dialog).getByRole("button", { name: "Overwrite and deploy" }),
     );
 
     await waitFor(() =>
@@ -271,7 +273,7 @@ describe("Global deploy Report: held by local edits", () => {
     );
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("button", { name: "Deploy again" }),
+      within(dialog).queryByRole("button", { name: "Overwrite and deploy" }),
     ).not.toBeInTheDocument();
     const fetchMock = fetch as ReturnType<typeof vi.fn>;
     const [, init] = fetchMock.mock.calls.find(
@@ -289,10 +291,12 @@ describe("Global deploy Report: held by local edits", () => {
     });
   });
 
-  it("sends one deploy when Deploy again is pressed twice before the server answers", async () => {
+  it("sends one deploy when Overwrite and deploy is pressed twice before the server answers", async () => {
     stub("unanswered");
     const dialog = await deployToGlobal();
-    const again = within(dialog).getByRole("button", { name: "Deploy again" });
+    const again = within(dialog).getByRole("button", {
+      name: "Overwrite and deploy",
+    });
 
     await userEvent.click(again);
     expect(again).toBeInTheDocument();
@@ -304,7 +308,7 @@ describe("Global deploy Report: held by local edits", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("counts the skipped skill whose edits held the run in each folder once Deploy again ran", async () => {
+  it("counts the skipped skill whose edits held the run in each folder once Overwrite and deploy ran", async () => {
     // The install rewrites the whole Selection, so the folders are read over it.
     stub(
       {
@@ -319,7 +323,7 @@ describe("Global deploy Report: held by local edits", () => {
     const dialog = await deployToGlobal();
 
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Deploy again" }),
+      within(dialog).getByRole("button", { name: "Overwrite and deploy" }),
     );
 
     await within(dialog).findByText("Deployed 2 of 2 skills to Global.");

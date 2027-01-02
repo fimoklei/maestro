@@ -6,7 +6,7 @@ import { requestJson } from "../api/http";
 import {
   type DeployTarget,
   invalidateTarget,
-} from "../inventory/use-deploy-skill";
+} from "../inventory/deploy-target";
 
 type BulkDeployRequest = {
   names: string[];
@@ -18,7 +18,7 @@ type DeployAgainRequest = {
   held: HeldSkill[];
 };
 
-/** A held run's footer Deploy again: every held row with its own receipt. */
+/** Deploys held rows, each over the copies its own receipt covers. */
 export function useDeployAgain() {
   const queryClient = useQueryClient();
   return useMutation({

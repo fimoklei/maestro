@@ -1,11 +1,7 @@
 import { readFile } from "node:fs/promises";
-import {
-  ApmCliDriver,
-  type DeployTarget,
-  type LinkedDestination,
-  type WriteReport,
-} from "@maestro/core";
+import { ApmCliDriver, type DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, HOME, lockfilePath } from "../helpers/deploy-world";
 
 // The production composition over an in-memory disk and Harness; only apm and
@@ -22,41 +18,36 @@ const COPY = `${REPO}/.claude/skills/tdd/SKILL.md`;
 async function world(options: Parameters<typeof deployWorld>[0] = {}) {
   const w = deployWorld({ released: ["tdd"], ...options });
   await w.register(REPO);
-  const deploy = (body: Record<string, unknown>) =>
-    w.post("/api/deploy", { type: "skill", name: "tdd", ...body });
+  const deploy = (body: {
+    name?: string;
+    target: DeployTarget;
+    confirmedCopyReceipt?: string;
+  }) => deployOne(w, { name: "tdd", ...body });
   // A first deploy that lands, so a test can then change what it left.
   const deployed = async (target = repoTarget) => {
-    const response = await deploy({ target });
-    if (response.status !== 200) {
-      throw new Error(`the first deploy answered ${response.status}`);
+    const { refused } = await deploy({ target });
+    if (refused !== null) {
+      throw new Error(`the first deploy was refused: ${refused.error}`);
     }
     w.installs.length = 0;
   };
   return { ...w, deploy, deployed };
 }
 
-describe("deploy HTTP route", () => {
+describe("deploying one skill over HTTP", () => {
   it("deploys a skill into a registered repo at the latest tag", async () => {
     const w = await world();
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      deployed: unknown;
-      report: WriteReport;
-    };
-    expect(body.deployed).toEqual({
-      type: "skill",
-      name: "tdd",
-      version: "v0.5.1",
-    });
-    expect(body.report.places.map((place) => [place.tool, place.path])).toEqual(
-      [
-        ["claude", null],
-        ["codex", null],
-      ],
-    );
+    expect(res.refused).toBeNull();
+    expect(res.deployed).toEqual([{ name: "tdd", version: "v0.5.1" }]);
+    expect(
+      res.body.report?.places.map((place) => [place.tool, place.path]),
+    ).toEqual([
+      ["claude", null],
+      ["codex", null],
+    ]);
     expect(w.installs).toEqual([
       { target: repoTarget, ref: HARNESS_REF, skills: ["tdd"] },
     ]);
@@ -72,7 +63,7 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(200);
+    expect(res.refused).toBeNull();
     expect(w.harness.fetches).toBe(2);
   });
 
@@ -83,30 +74,24 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "deploy-incomplete" });
+    expect(res.refused).toEqual({ error: "deploy-incomplete" });
   });
 
   it("deploys a skill globally to the detected tools, with no repo registered", async () => {
     // Global crosses no client path, so it needs no registry entry.
     const w = deployWorld({ released: ["tdd"] });
 
-    const res = await w.post("/api/deploy", {
-      type: "skill",
-      name: "tdd",
-      target: globalTarget,
-    });
+    const { body } = await deployOne(w, { name: "tdd", target: globalTarget });
 
-    expect(res.status).toBe(200);
-    // What each folder got is proven in the core lane; the route carries it.
-    // Checked by the toEqual below before its folders are read.
-    const body = (await res.json()) as { report: WriteReport };
     expect(body).toEqual({
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      target: globalTarget,
+      deployed: [{ name: "tdd", version: "v0.5.1" }],
+      attention: [],
+      failed: [],
       report: { release: "v0.5.1", places: expect.any(Array) },
     });
     expect(
-      body.report.places.map((place) => `${place.path} ${place.detected}`),
+      body.report?.places.map((place) => `${place.path} ${place.detected}`),
     ).toEqual(["~/.claude/skills true", "~/.agents/skills true"]);
     expect(w.installs).toEqual([
       {
@@ -124,8 +109,7 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: globalTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: "no-supported-tool" });
+    expect(res.refused).toEqual({ error: "no-supported-tool" });
     expect(w.installs).toEqual([]);
   });
 
@@ -136,67 +120,48 @@ describe("deploy HTTP route", () => {
       target: { kind: "repo", repoPath: "/work/other" },
     });
 
-    expect(res.status).toBe(403);
+    expect(res.refused).toEqual({ error: "repo-not-registered" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 404 for a skill that is not in the inventory", async () => {
+  it("refuses a skill that is not in the inventory", async () => {
     const w = await world();
 
     const res = await w.deploy({ name: "nope", target: repoTarget });
 
-    expect(res.status).toBe(404);
+    expect(res.refused).toEqual({ error: "unknown-skill" });
   });
 
-  // A refusal is a code and a status; its sentence lives in `packages/web`.
-  it("answers a non-skill type with 422, its own code and no sentence", async () => {
-    const w = await world();
-
-    const res = await w.deploy({ type: "hook", target: repoTarget });
-
-    expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ error: "unsupported-primitive-type" });
-    expect(w.installs).toEqual([]);
-  });
-
-  it("returns 400 for an invalid body", async () => {
-    const w = await world();
-
-    expect((await w.post("/api/deploy", { name: "tdd" })).status).toBe(400);
-  });
-
-  it("returns 400 for a name that is not a strict slug", async () => {
+  it("refuses a name that is not a strict slug", async () => {
     const w = await world();
 
     const res = await w.deploy({ name: "../escape", target: repoTarget });
 
-    expect(res.status).toBe(400);
+    expect(res.refused).toEqual({ error: "invalid-name" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 422 when the latest tag does not contain the skill", async () => {
+  it("refuses when the latest tag does not contain the skill", async () => {
     const w = await world();
     w.answers.skillAtTag = false;
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ error: "no-published-tag" });
+    expect(res.refused).toEqual({ error: "no-published-tag" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 409 when the local skill diverges from the latest tag", async () => {
+  it("refuses when the local skill diverges from the latest tag", async () => {
     const w = await world();
     w.answers.divergedFromTag = true;
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: "local-diverged-from-tag" });
+    expect(res.refused).toEqual({ error: "local-diverged-from-tag" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 409 and a receipt when the deployed copy has local edits", async () => {
+  it("refuses with a receipt when the deployed copy has local edits", async () => {
     // Refuse rather than let a same-ref apm install silently reset a
     // locally-edited deployed subtree (#56).
     const w = await world();
@@ -205,8 +170,7 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({
+    expect(res.refused).toEqual({
       error: "deployed-diverged-from-lock",
       copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
@@ -218,14 +182,13 @@ describe("deploy HTTP route", () => {
     await w.deployed();
     w.disk.write(COPY, "# tdd, edited\n");
     const refused = await w.deploy({ target: repoTarget });
-    const { copyReceipt } = (await refused.json()) as { copyReceipt: string };
 
     const res = await w.deploy({
       target: repoTarget,
-      confirmedCopyReceipt: copyReceipt,
+      confirmedCopyReceipt: refused.body.attention[0]?.copyReceipt,
     });
 
-    expect(res.status).toBe(200);
+    expect(res.refused).toBeNull();
     expect(w.installs).toHaveLength(1);
   });
 
@@ -241,38 +204,35 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({
+    expect(res.refused).toEqual({
       error: "deployed-unverifiable",
       copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 
-  it("returns 409 with no receipt when the deployed copy cannot be read", async () => {
+  it("refuses with no receipt when the deployed copy cannot be read", async () => {
     const w = await world();
     await w.deployed();
     w.disk.setUnreadable(`${REPO}/.claude/skills/tdd`);
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: "deployed-unreadable" });
+    expect(res.refused).toEqual({ error: "deployed-unreadable" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 409 when the target lockfile cannot be parsed", async () => {
+  it("refuses when the target lockfile cannot be parsed", async () => {
     const w = await world();
     await w.deployed();
     w.disk.write(lockfilePath(repoTarget), "dependencies: not-a-list\n");
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: "lockfile-malformed" });
+    expect(res.refused).toEqual({ error: "lockfile-malformed" });
     expect(w.installs).toEqual([]);
   });
 
-  it("returns 409 for a concurrent deploy to the same repo", async () => {
+  it("refuses a concurrent deploy to the same repo", async () => {
     const w = await world();
     let release: () => void = () => undefined;
     w.answers.installHold = new Promise<void>((resolve) => {
@@ -284,66 +244,59 @@ describe("deploy HTTP route", () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     const second = await w.deploy({ target: repoTarget });
 
-    expect(second.status).toBe(409);
-    expect(await second.json()).toEqual({ error: "deploy-in-progress" });
+    expect(second.refused).toEqual({ error: "deploy-in-progress" });
     release();
-    expect((await first).status).toBe(200);
+    expect((await first).refused).toBeNull();
     expect(w.installs).toHaveLength(1);
   });
 
-  it("returns a sanitized 502 when apm fails, never leaking its output", async () => {
+  it("reports a failed deploy when apm fails, never leaking its output", async () => {
     const w = await world();
     w.answers.installRefusal = "throw";
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(502);
-    const body = await res.json();
-    expect(body).toEqual({ error: "deploy-failed" });
-    expect(JSON.stringify(body)).not.toContain("token in stderr");
+    expect(res.refused).toEqual({ error: "deploy-failed" });
+    expect(JSON.stringify(res.body)).not.toContain("token in stderr");
   });
 
-  it("answers a deploy that did not start with the same 502 as one that did not finish", async () => {
+  it("names a deploy that did not start apart from one that did not finish", async () => {
     const w = await world();
     w.answers.latestTag = { ok: false, reason: "failed" };
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "deploy-not-started" });
+    expect(res.refused).toEqual({ error: "deploy-not-started" });
   });
 
-  it("surfaces a timed-out install as a 504 of its own", async () => {
+  it("names a timed-out install", async () => {
     const w = await world();
     w.answers.installRefusal = { ok: false, reason: "timed-out" };
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(504);
-    expect(await res.json()).toEqual({ error: "deploy-timed-out" });
+    expect(res.refused).toEqual({ error: "deploy-timed-out" });
   });
 
-  it("surfaces a timed-out release lookup as a 504 of its own", async () => {
+  it("names a timed-out release lookup", async () => {
     const w = await world();
     w.answers.latestTag = { ok: false, reason: "timed-out" };
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(504);
-    expect(await res.json()).toEqual({ error: "tag-check-timed-out" });
+    expect(res.refused).toEqual({ error: "tag-check-timed-out" });
   });
 
-  it("surfaces missing GitHub auth as a distinct 502", async () => {
+  it("names missing GitHub auth", async () => {
     const w = await world();
     w.answers.latestTag = { ok: false, reason: "auth-required" };
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: "auth-required" });
+    expect(res.refused).toEqual({ error: "auth-required" });
   });
 
-  it("surfaces a symlinked destination as its own status", async () => {
+  it("names the link at a symlinked destination", async () => {
     const w = await world();
     w.disk.makeDir("/harness/.apm/skills/tdd");
     w.disk.symlink(`${REPO}/.claude/skills/tdd`, "/harness/.apm/skills/tdd");
@@ -366,18 +319,11 @@ describe("deploy HTTP route", () => {
 
     const res = await w.deploy({ target: repoTarget });
 
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as {
-      error: string;
-      linked?: LinkedDestination;
-    };
-    expect(body.error).toBe("destination-symlinked");
-    // The path is recomputed by Maestro, so the notice never forwards apm's prose (#748).
-    expect(body.linked).toEqual({
-      kind: "skill-folder",
-      path: `${REPO}/.claude/skills/tdd`,
+    expect(res.refused).toEqual({
+      error: "destination-symlinked",
+      linked: { kind: "skill-folder", path: `${REPO}/.claude/skills/tdd` },
     });
-    expect(JSON.stringify(body)).not.toContain("ghp_secret");
-    expect(JSON.stringify(body)).not.toContain("refusing to deploy");
+    expect(JSON.stringify(res.body)).not.toContain("ghp_secret");
+    expect(JSON.stringify(res.body)).not.toContain("refusing to deploy");
   });
 });

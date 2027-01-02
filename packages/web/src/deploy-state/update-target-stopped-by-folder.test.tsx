@@ -2,7 +2,7 @@ import type { ReportSkill, UpdatePreview, WriteReport } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type {
   RetryAnswer,
   RetryRefusal,

@@ -31,7 +31,6 @@ const PLAIN: Record<string, Record<string, string>> = {
     "`${name} still incomplete`": "notice heading",
     "`${name} outcome unknown`": "notice heading",
     "`${name} timed out`": "notice heading",
-    "`Select ${deployAgainLabel(row.name)}`": "button label",
   },
   "deploy-state/remove-ledger-rows.ts": {
     "`target:${target.name}`": "key",
@@ -80,7 +79,7 @@ const PLAIN: Record<string, Record<string, string>> = {
     "`${PUBLISH_RELEASE} for ${repoName}`": "dialog title",
   },
   "ui/control-labels.ts": {
-    "`Deploy ${name} again`": "button label",
+    "`${OVERWRITE_AND_DEPLOY} ${name}`": "accessible name",
   },
   "connect-gate/connect-gate-copy.ts": {
     "`Continue to ${FIRST_INVENTORY_VIEW.name}`": "button label",

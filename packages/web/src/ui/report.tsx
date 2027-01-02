@@ -46,6 +46,7 @@ type CalmRow = ReportItem & {
 
 export type ReportRowAction = {
   label: string;
+  accessibleName?: string;
   onClick: () => void;
   /** `busy`: this action runs; `locked`: another one does. */
   status?: "busy" | "locked";
@@ -312,6 +313,7 @@ function RowAction({ action }: { action?: ReportRowAction }) {
       variant="quiet"
       size="sm"
       className="shrink-0"
+      aria-label={action.accessibleName}
       busy={action.status === "busy"}
       aria-disabled={action.status !== undefined || undefined}
       onClick={action.status === undefined ? action.onClick : undefined}

@@ -45,4 +45,35 @@ describe("SettingsRow", () => {
       "font-mono",
     );
   });
+
+  it("keeps everything in its control together as one block", () => {
+    render(
+      <SettingsRow
+        name="Planning"
+        listItem
+        control={
+          <>
+            <a href="/prompts">1 prompt</a>
+            <button type="button">Actions for Planning</button>
+          </>
+        }
+      />,
+    );
+
+    const row = screen.getByRole("listitem");
+    const block = screen.getByRole("link", { name: "1 prompt" }).parentElement;
+    expect(block).not.toBe(row);
+    expect(block).toContainElement(
+      screen.getByRole("button", { name: "Actions for Planning" }),
+    );
+  });
+
+  it("keeps a list item's control on the line of its name, however long the name", () => {
+    render(
+      <SettingsRow name="Planning" listItem control={<Button>Go</Button>} />,
+    );
+
+    expect(screen.getByRole("listitem")).toHaveClass("flex-nowrap");
+    expect(screen.getByText("Planning")).toHaveClass("wrap-anywhere");
+  });
 });

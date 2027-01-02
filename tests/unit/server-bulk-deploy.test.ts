@@ -210,7 +210,7 @@ describe("bulk deploy HTTP route", () => {
   });
 });
 
-describe("Deploy again HTTP route", () => {
+describe("Overwrite and deploy HTTP route", () => {
   // tdd is on Global with local edits in the Claude Code folder.
   async function held() {
     const w = world();

@@ -10,7 +10,7 @@ import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import {
   CREATE_RELEASE,
   DEPLOY_SKILL,
-  deployAgainLabel,
+  OVERWRITE_AND_DEPLOY,
   REMOVE_SKILL,
   rereadLabel,
   UPDATE_TARGET,
@@ -90,12 +90,16 @@ export type DeployRecovery = { kind: "update-target"; label: string };
 
 const UPDATE_TO_LATEST = `Select ${UPDATE_TARGET} to update this target to the latest release.`;
 
-const REPLACE_EDITS: Record<EditedKind, string> = {
-  "local-edits":
-    "Deploy this skill again to replace the local edits with the latest release.",
-  "edits-in-harness":
-    "Deploy this skill again to replace the edits with the latest release.",
-};
+const DEPLOY_THIS_SKILL_AGAIN = "Deploy this skill again";
+const SELECT_OVERWRITE = `Select ${OVERWRITE_AND_DEPLOY}`;
+
+const replaceEdits = (step: string): Record<EditedKind, string> => ({
+  "local-edits": `${step} to replace the local edits with the latest release.`,
+  "edits-in-harness": `${step} to replace the edits with the latest release.`,
+});
+
+const replaceCopy = (step: string) =>
+  `${step} to replace this copy with the latest release.`;
 
 const UNDO_EDITS: Record<EditedKind, string> = {
   "local-edits": "Undo the local edits in the deployed files,",
@@ -110,10 +114,6 @@ const UPDATE_TARGET_RECOVERY: DeployRecovery = {
 // Kept apart from REASON because codes shared by deploy and removal state
 // their own way through (#684). Keyed by core's unions, so a new code fails typecheck.
 const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
-  "unsupported-primitive-type": {
-    wholeRun: NOTHING_DEPLOYED,
-    message: "Maestro deploys skills only. Select a skill, then deploy again.",
-  },
   "invalid-name": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Rename the skill in the Harness, then deploy again.",
@@ -153,11 +153,10 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     recovery: UPDATE_TARGET_RECOVERY,
   },
   "deployed-diverged-from-lock": {
-    message: REPLACE_EDITS["local-edits"],
+    message: replaceEdits(DEPLOY_THIS_SKILL_AGAIN)["local-edits"],
   },
   "deployed-unverifiable": {
-    message:
-      "Deploy this skill again to replace this copy with the latest release.",
+    message: replaceCopy(DEPLOY_THIS_SKILL_AGAIN),
     detail: COPY_PREDATES_TRACKING,
   },
   "deployed-unreadable": {
@@ -286,7 +285,7 @@ export function deployNoticeFor(
     const edited = editedKindOf(mark);
     return {
       label: SKILL_MARKS[edited].word,
-      message: REPLACE_EDITS[edited],
+      message: replaceEdits(DEPLOY_THIS_SKILL_AGAIN)[edited],
     };
   }
   if (code === "hand-made-skill-folder") {
@@ -316,19 +315,24 @@ export function deployRecoveryFor(
   return DEPLOY[code].recovery ?? null;
 }
 
-/** A held bulk deploy row, naming each skill whose copy its Deploy again replaces. */
+export type HeldRow = BulkDeployReport["attention"][number] &
+  Pick<DeployRefusal, "linked" | "handMade" | "deploymentReceipt">;
+
+/** Why one row of a bulk deploy was held, naming each skill whose copy its button replaces. */
 export function deployAttentionNotice(
-  row: BulkDeployReport["attention"][number],
+  row: HeldRow,
   mark: SkillMark | null,
 ): DeployStateNotice {
   const copies = row.blockingCopies ?? [];
   const own = copies.every((copy) => copy.name === row.name);
   const notice = deployNoticeFor(
-    { error: row.error, names: [row.name] },
+    { ...row, names: [row.name] },
     own ? mark : null,
   );
   if (own) {
-    return notice;
+    const message =
+      row.copyReceipt === undefined ? null : ownCopyStep(row.error, mark);
+    return message === null ? notice : { ...notice, message };
   }
   const edited = copies
     .filter((copy) => copy.verdict === "local-edits")
@@ -336,26 +340,37 @@ export function deployAttentionNotice(
   const unverified = copies
     .filter((copy) => copy.verdict === "unverified")
     .map((copy) => copy.name);
-  const select = `Select ${deployAgainLabel(row.name)}`;
   if (unverified.length === 0) {
     const one = edited.length === 1;
     return {
       ...notice,
-      message: phrase`${namedList(edited)} ${one ? "has" : "have"} local edits. ${select} to replace ${one ? "its" : "their"} edits with the latest release.`,
+      message: phrase`${namedList(edited)} ${one ? "has" : "have"} local edits. ${SELECT_OVERWRITE} to replace ${one ? "its" : "their"} edits with the latest release.`,
     };
   }
   if (edited.length === 0) {
     const one = unverified.length === 1;
     return {
       ...notice,
-      message: phrase`${namedList(unverified)} ${one ? "is" : "are"} unverified. ${select} to replace ${one ? "its copy" : "their copies"} with the latest release.`,
+      message: phrase`${namedList(unverified)} ${one ? "is" : "are"} unverified. ${SELECT_OVERWRITE} to replace ${one ? "its copy" : "their copies"} with the latest release.`,
       detail: one ? COPY_PREDATES_TRACKING : COPIES_PREDATE_TRACKING,
     };
   }
   return {
     ...notice,
-    message: phrase`${namedList(edited)} ${edited.length === 1 ? "has" : "have"} local edits. ${namedList(unverified)} ${unverified.length === 1 ? "is" : "are"} unverified. ${select} to replace their copies with the latest release.`,
+    message: phrase`${namedList(edited)} ${edited.length === 1 ? "has" : "have"} local edits. ${namedList(unverified)} ${unverified.length === 1 ? "is" : "are"} unverified. ${SELECT_OVERWRITE} to replace their copies with the latest release.`,
   };
+}
+
+function ownCopyStep(
+  error: DeploySkillError,
+  mark: SkillMark | null,
+): string | null {
+  if (error === "deployed-diverged-from-lock") {
+    return replaceEdits(SELECT_OVERWRITE)[editedKindOf(mark)];
+  }
+  return error === "deployed-unverifiable"
+    ? replaceCopy(SELECT_OVERWRITE)
+    : null;
 }
 
 /** The whole notice for a refused or failed deploy. */

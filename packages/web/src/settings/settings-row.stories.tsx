@@ -38,3 +38,28 @@ export const WithControl: Story = {
     control: <Button variant="quiet">Change Harness location</Button>,
   },
 };
+
+export const ListRowWithLongName: Story = {
+  args: {
+    name: "Planning and preparation of long running platform work",
+    value: undefined,
+    listItem: true,
+    control: (
+      <>
+        <span className="font-ui text-gray-11 text-row">
+          12 skills · 4 prompts
+        </span>
+        <Button variant="ghost" size="icon" aria-label="Actions">
+          ⋮
+        </Button>
+      </>
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <ul>
+        <Story />
+      </ul>
+    ),
+  ],
+};

@@ -128,7 +128,7 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
   skill name is rejected.
 - **Refuse a diverged deployed copy before the uninstall call**, as install
   and update do: apm refuses an edited file and keeps an added one. The
-  recovery the notice names is `Deploy again`, which resets the copy, then
+  recovery the notice names is `Deploy skill`, which resets the copy, then
   remove. An unverifiable copy (no recorded hashes) still warns and goes on
   consent.
 - Never narrow `targets:` in `apm.yml` to scope a removal — it scopes

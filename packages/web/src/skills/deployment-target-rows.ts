@@ -4,8 +4,8 @@ import { globalToolView, toDeployedView } from "../deploy-state/deployed-view";
 import { toolDisplayName } from "../deploy-state/tool-presentation";
 import type { GlobalDeployStateView } from "../deploy-state/use-global-deploy-state";
 import type { DriftViewModel } from "../drift/drift-view-model";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
 
 /** Global as one target row; none while no tool is detected. */
 export function globalTargets(

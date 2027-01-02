@@ -21,6 +21,12 @@ describe("POST body parsing", () => {
     detail:
       'The request carries a non-empty names array and a target: { kind: "repo", repoPath } or { kind: "global" }.',
   };
+  const AGAIN_SHAPE = {
+    message:
+      "Nothing was deployed. Reload the page, then stage the skills again.",
+    detail:
+      "The request carries a target and a non-empty held array of { name, confirmedCopyReceipt }.",
+  };
   const PROPOSAL_SHAPE = {
     message:
       "Maestro couldn't change the pull request. Reload the page, then try again.",
@@ -65,7 +71,7 @@ describe("POST body parsing", () => {
     { path: "/api/inventory/connect", shape: PATH_SHAPE },
     { path: "/api/folder-chooser", shape: PATH_SHAPE },
     { path: "/api/registry/repos", shape: PATH_SHAPE },
-    { path: "/api/deploy", shape: TARGET_SHAPE },
+    { path: "/api/deploy/again", shape: AGAIN_SHAPE },
     { path: "/api/deploy/remove", shape: TARGET_SHAPE },
     { path: "/api/deploy/remove/preflight", shape: TARGET_SHAPE },
     { path: "/api/deploy/bulk", shape: BULK_SHAPE },
