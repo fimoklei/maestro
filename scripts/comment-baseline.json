@@ -182,7 +182,7 @@
   "packages/web/src/harness/harness-dialog-facts.test.tsx": 2,
   "packages/web/src/harness/harness-discard-flow.test.tsx": 3,
   "packages/web/src/harness/harness-edit-prompt-flow.test.tsx": 4,
-  "packages/web/src/harness/harness-flow-fixture.tsx": 29,
+  "packages/web/src/harness/harness-flow-fixture.tsx": 28,
   "packages/web/src/harness/harness-freshness.test.tsx": 14,
   "packages/web/src/harness/harness-home-base.test.tsx": 50,
   "packages/web/src/harness/harness-import-checklist-flow.test.tsx": 1,

@@ -139,12 +139,14 @@ export {
 export {
   DeleteLocal,
   type DeleteLocalError,
+  type DeleteLocalResult,
   type DeletionCheckResult,
   type PrimitiveDeletionCheck,
 } from "./harness/delete-local";
 export {
   DiscardChange,
   type DiscardChangeError,
+  type DiscardChangeResult,
   type DiscardCheckResult,
   type DiscardEffect,
 } from "./harness/discard-change";
@@ -215,10 +217,12 @@ export type {
 export {
   Promote,
   type PromoteError,
+  type PromoteResult,
 } from "./harness/promote";
 export {
   PromoteDeletion,
   type PromoteDeletionError,
+  type PromoteDeletionResult,
 } from "./harness/promote-deletion";
 export {
   type ProposalActionError,
@@ -234,6 +238,7 @@ export type {
   BatchProposal,
   BatchReport,
   BatchRequest,
+  ProposeBatch,
   ProposeBatchError,
   RunEnd,
   RunningProposeRun,
@@ -243,6 +248,7 @@ export type { SemverStep } from "./harness/propose-release-version";
 export {
   PublishRelease,
   type PublishReleaseError,
+  type PublishReleaseResult,
 } from "./harness/publish-release";
 export {
   type CloneSync,
@@ -279,6 +285,7 @@ export type {
 export {
   Restore,
   type RestoreError,
+  type RestoreResult,
 } from "./harness/restore";
 export type { ManifestAdvisory } from "./harness/skill-manifest";
 export type { StructuralProblem } from "./harness/validate-skill-structure";
@@ -288,6 +295,7 @@ export type {
   ReleaseWithdrawal,
   WithdrawFromReleaseCheck,
   WithdrawFromReleaseError,
+  WithdrawFromReleaseResult,
 } from "./harness/withdraw-from-release";
 export {
   resolveApmGlobalRoot,
