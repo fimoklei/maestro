@@ -34,10 +34,6 @@ Before a code change, read `CODING_STANDARDS.md`.
 - Designing a screen: `.claude/rules/design.md`, and for a dialog also
   `.claude/rules/design-dialogs.md`. Drafting user-facing copy, in code, a spec or
   a ticket: `.claude/rules/copy.md`.
-- Before your first search in the code, and to pick the file to start a new
-  dialog, screen, route, error code or copy module from:
-  `docs/agents/codebase-map.md`. Your change makes a line there wrong: update it
-  in the same branch.
 - Before measuring anything: `head -n1 docs/research/*.md` lists each note's
   question.
 - A command, tool or test does something you did not expect, or you are about to

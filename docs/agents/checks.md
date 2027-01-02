@@ -28,7 +28,7 @@ removes a check updates its row here.
 | A source file stays under 800 lines | Biome in `pnpm lint` |
 | A module in the type-aware override passes Biome's type-aware rules | Biome override in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | A failure on a dialog row is an inline Notice with a heading and a message, and no row contains a bar; a new dialog fails until it is listed | `packages/web/src/dialog-contract.test.tsx`; the `ReportGroup` and `GroupedListGroup` types in `pnpm typecheck` |
-| A name in a sentence is a `phrase`, a server code has one approved reason, and only `shell/target-name.ts` shortens a target path | the contract tests in `packages/web/src/`; `docs/agents/codebase-map.md` → Contract tests |
+| A name in a sentence is a `phrase`, a server code has one approved reason, and only `shell/target-name.ts` shortens a target path | the contract tests in `packages/web/src/` |
 | Only `ScrollRegion` makes an element scroll | style-rules contract test (`packages/web/src/styles/style-rules.test.ts` → scroll regions) |
 | A table screen opens a row after a write only through the write (`opens`, `opensOnRefusal`), never from an effect or a write handler of its own | `packages/web/src/table-screen-open-contract.test.ts` |
 | Web product code moves focus only through `placeFocus` | `packages/web/src/focus-contract.test.ts` |
