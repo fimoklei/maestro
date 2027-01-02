@@ -12,9 +12,12 @@ const browserCheckWorkflow = readFileSync(
   ".github/workflows/browser-check.yml",
   "utf8",
 );
+const jobsSection = workflow.slice(workflow.indexOf("\njobs:\n"));
 const jobs = new Map<string, string>(
   [
-    ...workflow.matchAll(/\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g),
+    ...jobsSection.matchAll(
+      /\n {2}([\w-]+):\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/g,
+    ),
   ].map(([, name = "", body = ""]) => [name, body]),
 );
 const apmJob = jobs.get("apm");
@@ -90,6 +93,31 @@ describe("the CI workflow", () => {
     expect(scripts["test:related"]).not.toMatch(gitLane);
     expect(jobs.get("test")).toMatch(gitLane);
     expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest\b/);
+  });
+
+  it("stops every job at a time limit, with room in the apm job for two quota waits of an hour and the gate", () => {
+    const limits = [...jobs].map(([name, body]) => [
+      name,
+      body.match(/^ {4}timeout-minutes: (\d+)$/m)?.[1],
+    ]);
+
+    expect(limits).toContainEqual(["apm", "150"]);
+    expect(limits).toEqual(
+      [...jobs.keys()].map((name) => [name, name === "apm" ? "150" : "15"]),
+    );
+  });
+
+  it("has verify read the result of every job but the held-bump report", () => {
+    const verify = jobs.get("verify") ?? "";
+    const needed = verify.match(/needs: \[(.+)\]/)?.[1]?.split(", ") ?? [];
+
+    expect(needed.sort()).toEqual(
+      [...jobs.keys()]
+        .filter((name) => !["verify", "apm-held-bump"].includes(name))
+        .sort(),
+    );
+    for (const name of needed)
+      expect(verify).toContain(`{{ needs.${name}.result }}`);
   });
 
   it("runs apm in a job that names no secret and no token", () => {
