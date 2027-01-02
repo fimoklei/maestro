@@ -119,6 +119,18 @@ tasks could not show their worth: how to review a diff, which tests to run when,
 measured git facts and the screen rules, each shortened. `docs/agents/domain.md` is
 back unchanged: the Matt Pocock skills use it. `docs/agents/checks.md` stays.
 
+**Comments, counted after the verdict.** The score looks at the end result, and no
+run ended with more comment lines than it started with. The work on the way differed:
+
+| | A (6 runs) | B and C (12 runs) |
+| --- | --- | --- |
+| Comment lines written or reworded in a run | 0 to 4 | 5 to 24 in 11 runs, 0 in one |
+| Runs in which `comment-ratchet` went red | 0 | 11 |
+
+So the check holds the rule, and the text saves the detour. A also held other text,
+so `comments.md` is the likely cause, not a proven one. One line went back into
+`CODING_STANDARDS.md`. The count covers the Edit and Write calls, not shell edits.
+
 **Failures that came back.** All nine T2 runs left a file that git ignores in CRLF,
 and five missed the clone without a default branch.
 `tests/git/crlf-harness-import.test.ts` already guards both, so no check was added.
@@ -179,7 +191,7 @@ R restates code or another text. E can be enforced. J needs judgement.
 | CODING_STANDARDS.md | How a rule is added | J | deleted by the file rule: not reached by a task |
 | LEARNINGS.md | 11 active and 8 tentative entries on tool and platform faults | J | read at session start: no gain; #2496 already ended that. Entries kept |
 | CLAUDE.md | Points at AGENTS.md | R | keep: the loader needs it |
-| .claude/rules/comments.md | No comments; where reasons go | E | deleted: no gain |
+| .claude/rules/comments.md | No comments; where reasons go | E | one line put back in CODING_STANDARDS.md |
 | .claude/rules/comments.md | Never raise the baseline by hand | E | deleted: ratchet message |
 | .claude/rules/testing.md | Keep behavioural claims; layout is proven in a browser | J | kept: one line on weakening a test |
 | .claude/rules/testing.md | Lanes and where a test goes | R | deleted: no gain |

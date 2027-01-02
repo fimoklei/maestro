@@ -4,6 +4,8 @@
   that fits when its text is not in your context.
 - Before you mirror a derivation, type or resolver, give the invariant one owner:
   a shared type, a deep module or a named seam.
+- Write no comments, in product code, tests and scripts alike: say it with a name,
+  a type, a smaller function or a test name.
 
 ## Checks
 
