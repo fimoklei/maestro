@@ -13,7 +13,7 @@ export const receiptFallback = (
   again: string,
 ): Omit<NoticeCopy, "label" | "message"> & { message: string } => ({
   wholeRun: outcome,
-  message: `Move the file that names this target's folder as root out of ${FOLDER}, ${again}`,
+  message: `Move this target's deployment receipt out of ${FOLDER}, ${again}`,
   detail: FOLDER_RECREATED,
 });
 

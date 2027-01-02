@@ -134,7 +134,7 @@
 
 - Heading: Outdated apm file
 - Whole run: Nothing was removed.
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## no known code

@@ -41,7 +41,7 @@
 ## Update stopped, beside its report · deployment receipt, no file
 
 - Heading: Outdated apm file
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Update stopped, beside its report · timed out
@@ -267,7 +267,7 @@
 ## Update target · deployment-receipt-refused
 
 - Heading: Outdated apm file
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Update target · update-incomplete

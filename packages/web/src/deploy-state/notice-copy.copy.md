@@ -159,7 +159,7 @@
 
 - Heading: Outdated apm file
 - Whole run: Nothing was deployed.
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Deploy · tag-check-timed-out
@@ -213,7 +213,7 @@
 
 - Heading: Outdated apm file
 - Whole run: Nothing was changed.
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry deploy again.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy again.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry deploy · nothing-to-retry
@@ -309,7 +309,7 @@
 
 - Heading: Outdated apm file
 - Whole run: Nothing was changed.
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry removal again.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal again.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry removal · nothing-to-retry
@@ -401,7 +401,7 @@
 ## Retry update · deployment-receipt-refused
 
 - Heading: Outdated apm file
-- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update again.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update again.
 - Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry update · nothing-to-retry
