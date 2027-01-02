@@ -20,6 +20,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -45,6 +46,7 @@ jobs:
   # that read files from disk run here too, to spare a job.
   lint-windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - name: Use the default line endings of Git for Windows
         run: git config --global core.autocrlf true
@@ -82,6 +84,7 @@ jobs:
   test:
     name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -118,6 +121,7 @@ jobs:
   test-windows:
     name: test-windows (${{ matrix.shard }})
     runs-on: windows-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -135,6 +139,7 @@ jobs:
   test-windows-git:
     name: test-windows-git (${{ matrix.shard }})
     runs-on: windows-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -160,6 +165,7 @@ jobs:
   # here unless its branch has one open pull request in this repo.
   apm-scope:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
@@ -203,6 +209,7 @@ jobs:
     needs: apm-scope
     if: needs.apm-scope.outputs.run == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -304,6 +311,7 @@ jobs:
     needs: [apm-scope, apm]
     if: always() && needs.apm-scope.outputs.run == 'true' && needs.apm-scope.outputs.pr != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
@@ -365,6 +373,7 @@ jobs:
       github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       actions: write
@@ -439,6 +448,7 @@ jobs:
     needs: apm-scope
     if: needs.apm-scope.outputs.run == 'true' && needs.apm-scope.outputs.author == 'renovate[bot]' && needs.apm-scope.outputs.pr != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
@@ -473,6 +483,7 @@ jobs:
     needs: [checks, lint-windows, test, test-windows, test-windows-git, apm-scope, apm, apm-fixtures, apm-bot-commits]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Every job succeeded
         env:
