@@ -14,7 +14,6 @@
 
 - Heading: Folder already deleted
 - Body: Select Re-read Harness to see the skill as it is now.
-- Detail: Something removed the tdd folder from your clone after this dialog opened.
 
 ## Delete skill on the harness screen · no-answer
 
@@ -25,7 +24,6 @@
 
 - Heading: Confirmation out of date
 - Body: Nothing was deleted. The dialog now shows the folder as it is. Select Delete skill to delete it.
-- Detail: The tdd folder changed after this dialog opened.
 
 ## Delete skill on the harness screen · destination-unsafe
 
@@ -47,7 +45,6 @@
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete skill again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Delete skill on the harness screen · no answer from the server
 
@@ -68,7 +65,6 @@
 
 - Heading: Folder already deleted
 - Body: Select Harness to see the skill as it is now.
-- Detail: Something removed the tdd folder from your clone after this dialog opened.
 
 ## Delete skill on the skills screen · no-answer
 
@@ -79,7 +75,6 @@
 
 - Heading: Confirmation out of date
 - Body: Nothing was deleted. The dialog now shows the folder as it is. Select Delete skill to delete it.
-- Detail: The tdd folder changed after this dialog opened.
 
 ## Delete skill on the skills screen · destination-unsafe
 
@@ -101,7 +96,6 @@
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete skill again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Delete skill on the skills screen · no answer from the server
 
@@ -122,7 +116,6 @@
 
 - Heading: File already deleted
 - Body: Select Re-read Harness to see the prompt as it is now.
-- Detail: Something removed the pr-review file from your clone after this dialog opened.
 
 ## Delete prompt on the harness screen · no-answer
 
@@ -133,7 +126,6 @@
 
 - Heading: Confirmation out of date
 - Body: Nothing was deleted. The dialog now shows the file as it is. Select Delete prompt to delete it.
-- Detail: The pr-review file changed after this dialog opened.
 
 ## Delete prompt on the harness screen · destination-unsafe
 
@@ -155,7 +147,6 @@
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Delete prompt on the harness screen · no answer from the server
 
@@ -176,7 +167,6 @@
 
 - Heading: File already deleted
 - Body: Select Harness to see the prompt as it is now.
-- Detail: Something removed the pr-review file from your clone after this dialog opened.
 
 ## Delete prompt on the prompts screen · no-answer
 
@@ -187,7 +177,6 @@
 
 - Heading: Confirmation out of date
 - Body: Nothing was deleted. The dialog now shows the file as it is. Select Delete prompt to delete it.
-- Detail: The pr-review file changed after this dialog opened.
 
 ## Delete prompt on the prompts screen · destination-unsafe
 
@@ -209,7 +198,6 @@
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Delete prompt on the prompts screen · no answer from the server
 

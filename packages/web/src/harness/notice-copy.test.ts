@@ -20,7 +20,6 @@ import {
   releasePublishedNotice,
   restoredNotice,
   restoreNotice,
-  STALE_NEXT_RELEASE,
   stageReadNotice,
   staleStatusNotice,
 } from "./notice-copy";
@@ -101,8 +100,7 @@ const SURFACES: Surface[] = [
     ] as const
   ).map(([screen, type]) => ({
     name: `localDeletionNotice on ${screen} for ${type}`,
-    read: (error: unknown) =>
-      localDeletionNotice(error, { type, name: "tdd", screen }),
+    read: (error: unknown) => localDeletionNotice(error, { type, screen }),
     codes: DELETE_LOCAL_CODES,
   })),
   {
@@ -122,17 +120,12 @@ const SURFACES: Surface[] = [
       }),
     WITHDRAW_CODES,
   ),
-  ...byType(
-    "discardNotice",
-    (error, type) => discardNotice(error, { type, name: "tdd" }),
-    DISCARD_CHANGE_CODES,
-  ),
+  ...byType("discardNotice", discardNotice, DISCARD_CHANGE_CODES),
   ...byType(
     "releaseWithdrawalNotice",
     (error, type) =>
       releaseWithdrawalNotice(error, {
         type,
-        name: "tdd",
         openRequests: null,
         openByOther: false,
       }),
@@ -151,7 +144,6 @@ const RELEASE_READ = { known: true, version: "v1.4.0" } as const;
 
 const CATALOGUE: readonly CopyExample[] = [
   ["Nothing to release", NOTHING_TO_RELEASE],
-  ["Next release changed", STALE_NEXT_RELEASE],
   ...NOTICE_COPY_SURFACES.flatMap(({ name, read, codes }) =>
     refusalExamples(name, read, codes),
   ),
@@ -270,7 +262,7 @@ describe("a refusal that left the working tree as it was", () => {
   });
 });
 
-describe("the refused skill", () => {
+describe("a refusal over an item that changed", () => {
   it.each(
     TYPES.flatMap((type) => [
       [`discardNotice for ${type}`, ["already-proposed", "nothing-to-discard"]],
@@ -280,12 +272,12 @@ describe("the refused skill", () => {
         ["already-gone", "confirmation-stale"],
       ],
     ]),
-  )("%s names it where the detail speaks of it", (name, named) => {
-    for (const code of named) {
-      expect(surface(name).read(refusal(code))?.detail, code).toSatisfy(
-        (detail: NoticeContent["detail"]) =>
-          detail !== undefined && plainText(detail).includes("tdd"),
-      );
+  )("%s states a heading and a next step, and no detail", (name, refused) => {
+    for (const code of refused) {
+      const notice = readNotice(surface(name).read(refusal(code)));
+      expect(notice?.label, code).toBeTruthy();
+      expect(notice?.message, code).toMatch(/Select /);
+      expect(notice?.detail, code).toBeUndefined();
     }
   });
 });
@@ -296,7 +288,6 @@ describe("Delete skill on each screen", () => {
     const gone = (screen: "harness" | "skills") =>
       localDeletionNotice(refusal("already-gone"), {
         type: "skill",
-        name: "tdd",
         screen,
       })?.message;
 
@@ -428,7 +419,6 @@ describe("stageReadNotice", () => {
         level: "warning",
         label: "Stage label",
         message: cause?.message,
-        detail: cause?.detail,
         action: { label: "Re-read Harness", onClick: retry },
       });
     },
@@ -576,7 +566,7 @@ describe("withdrawal notices without an open pull request (#1639)", () => {
     }
   });
 
-  it("states only GitHub's refusal when the categories pull request stays open", () => {
+  it("states no clone change when the categories pull request stays open", () => {
     const categories = readNotice(
       withdrawNotice(refusal("close-failed"), {
         type: "categories",
@@ -584,10 +574,12 @@ describe("withdrawal notices without an open pull request (#1639)", () => {
         branch: "maestro/list.categories",
         number: 45,
       }),
-    )?.detail;
-    const skill = notice("close-failed")?.detail;
-    expect(categories).not.toEqual(skill);
-    expect(skill?.endsWith(` ${categories}`)).toBe(true);
+    );
+    const skill = notice("close-failed");
+    expect(categories?.label).toBe(skill?.label);
+    expect(categories?.message).toBe(skill?.message);
+    expect(skill?.detail).toBeDefined();
+    expect(categories?.detail).toBeUndefined();
   });
 });
 
@@ -632,7 +624,6 @@ describe("Withdraw from release while a proposal is open", () => {
     const read = readNotice(
       releaseWithdrawalNotice(refusal("proposal-open"), {
         ...item,
-        name: "review",
       }),
     );
     expect(read?.level).toBe("error");
@@ -646,7 +637,6 @@ describe("Withdraw from release refused on GitHub (#1729)", () => {
       readNotice(
         releaseWithdrawalNotice(refusal("clone-not-current"), {
           type,
-          name: type === "skill" ? "tdd" : "Categories",
           openRequests: [],
           openByOther: false,
         }),
@@ -655,19 +645,15 @@ describe("Withdraw from release refused on GitHub (#1729)", () => {
   });
 });
 
-// The author confirms against the next release, never a branch (#1731).
-describe("a confirmation the next release outran", () => {
+describe("an out-of-date confirmation", () => {
   it("says the same on Delete skill and on Discard change", () => {
     const deleting = readNotice(
       deletionNotice(refusal("confirmation-stale"), "skill"),
     );
     const discarding = readNotice(
-      discardNotice(refusal("confirmation-stale"), {
-        type: "skill",
-        name: "tdd",
-      }),
+      discardNotice(refusal("confirmation-stale"), "skill"),
     );
-    expect(deleting?.detail).toBeDefined();
-    expect(deleting?.detail).toEqual(discarding?.detail);
+    expect(deleting?.label).toBeDefined();
+    expect(deleting?.label).toEqual(discarding?.label);
   });
 });

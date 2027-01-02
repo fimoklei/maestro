@@ -1,16 +1,11 @@
 import { type ReactNode, useId } from "react";
 
-// A Settings section (#995): a heading with an optional action on its right,
-// then its rows in one bordered list.
-
 export interface SettingsSectionProps {
   title: string;
-  /** The controls beside the heading, acting on the rows below it. */
   action?: ReactNode;
-  /** One sentence under the heading. */
   description?: string;
-  /** The rows are a list, named by the heading. */
   list?: boolean;
+  listLabel?: string;
   /** The rows are being read again. */
   busy?: boolean;
   /** A notice about the section, between its heading and its rows. */
@@ -26,11 +21,16 @@ export function SettingsSection({
   action,
   description,
   list = false,
+  listLabel,
   busy = false,
   notice,
   children,
 }: SettingsSectionProps) {
   const headingId = useId();
+  const listName =
+    listLabel === undefined
+      ? { "aria-labelledby": headingId }
+      : { "aria-label": listLabel };
   return (
     <section
       aria-labelledby={headingId}
@@ -53,7 +53,7 @@ export function SettingsSection({
       </div>
       {notice}
       {children === undefined ? null : list ? (
-        <ul aria-labelledby={headingId} className={`m-0 list-none p-0 ${ROWS}`}>
+        <ul {...listName} className={`m-0 list-none p-0 ${ROWS}`}>
           {children}
         </ul>
       ) : (

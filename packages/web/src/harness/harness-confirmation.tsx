@@ -56,7 +56,23 @@ export function HarnessConfirmation({
       title={title}
       version={null}
       announce={false}
-      description={changes === null ? null : <PhraseText copy={changes} />}
+      description={
+        changes === null ? null : (
+          <>
+            <span>
+              <PhraseText copy={changes} />
+            </span>
+            {stays === null ? null : (
+              <>
+                {" "}
+                <span data-stays="">
+                  <PhraseText copy={stays} />
+                </span>
+              </>
+            )}
+          </>
+        )
+      }
       phase={running ? "running" : "idle"}
       action={{
         label: action.label,
@@ -70,11 +86,6 @@ export function HarnessConfirmation({
       band={null}
       below={
         <>
-          {stays === null ? null : (
-            <p className="m-0 text-gray-11">
-              <PhraseText copy={stays} />
-            </p>
-          )}
           {checking === null ? null : <StatusLine>{checking}</StatusLine>}
           <Notice trigger="load" notice={loadNotice} />
         </>

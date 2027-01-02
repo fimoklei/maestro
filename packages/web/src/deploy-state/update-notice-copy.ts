@@ -17,12 +17,9 @@ import {
   DELETE_PER_SKILL_DEPENDENCIES,
   DEPLOY_AGAIN,
   type DeployStateNotice,
-  FILES_MISSING,
-  MANIFEST_OTHER_SHAPE,
   noticeFor,
   PER_SKILL_DEPENDENCY,
   STOPPED_AFTER,
-  UNKNOWN_DETAIL,
 } from "./notice-copy";
 import { REASON } from "./reason-copy";
 import {
@@ -37,13 +34,11 @@ const UNKNOWN_UPDATE: DeployStateNotice = {
   label: "Preview outcome unknown",
   wholeRun: NOTHING_CHANGED,
   message: `Wait a moment, ${UPDATE_AGAIN}`,
-  detail: UNKNOWN_DETAIL,
 };
 
 const UNKNOWN_UPDATE_RUN: DeployStateNotice = {
   label: "Update outcome unknown",
   message: `Nothing confirmed the update. Check the target on the Deploy-state screen, ${UPDATE_AGAIN}`,
-  detail: UNKNOWN_DETAIL,
 };
 
 const UNKNOWN_GLOBAL_UPDATE_RUN: DeployStateNotice = {
@@ -65,13 +60,10 @@ const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {
   },
   "lockfile-malformed": {
     message: `Repair or delete apm.lock.yaml in the target, ${UPDATE_AGAIN}`,
-    detail:
-      "The file is present but doesn't parse, so the target's state is unknown.",
   },
   "deployed-unreadable": {
     wholeRun: NOTHING_CHANGED,
     message: `Make the deployed copy readable, ${UPDATE_AGAIN}`,
-    detail: "Its permissions or its shape blocked the check.",
   },
   "inventory-not-configured": {
     message: `${CHANGE_LOCATION_STEP}, ${UPDATE_AGAIN}`,
@@ -81,11 +73,9 @@ const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {
   },
   "no-published-tag": {
     message: `${CREATE_RELEASE_STEP}, ${UPDATE_AGAIN}`,
-    detail: "An update moves the target to a published tag.",
   },
   "inventory-origin-unavailable": {
     message: `Point your clone's origin at its GitHub repository, ${UPDATE_AGAIN}`,
-    detail: "An update takes the skill from a GitHub tag, over https or ssh.",
   },
   "ref-unresolvable": {
     wholeRun: NOTHING_CHANGED,
@@ -136,7 +126,6 @@ const UPDATE: Record<UpdateRunError, Body> = {
   "manifest-not-recognised": {
     wholeRun: NOTHING_CHANGED,
     message: `Leave one dependency on the Harness with a skills list in apm.yml, ${UPDATE_AGAIN}`,
-    detail: MANIFEST_OTHER_SHAPE,
   },
   "manifest-legacy-entry": {
     wholeRun: NOTHING_CHANGED,
@@ -145,7 +134,6 @@ const UPDATE: Record<UpdateRunError, Body> = {
   },
   "update-incomplete": {
     message: UPDATE_INCOMPLETE_SENTENCE,
-    detail: FILES_MISSING,
   },
   "update-timed-out": {
     message: `The update ${STOPPED_AFTER} Select ${RETRY_UPDATE} to run it again.`,

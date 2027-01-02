@@ -4,10 +4,6 @@
 
 Nothing to release
 
-## Next release changed
-
-The next release changed after this confirmation.
-
 ## harnessStateNotice · not-configured
 
 - Heading: No Harness connected
@@ -17,7 +13,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## harnessStateNotice · no answer from the server
 
@@ -33,7 +28,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## refreshNotice · no answer from the server
 
@@ -49,13 +43,11 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## releasePlanNotice · no-answer
 
 - Heading: GitHub didn't respond
 - Body: Select Re-read Harness, then select Create a release again.
-- Detail: A release plan is measured against what GitHub holds.
 
 ## releasePlanNotice · no answer from the server
 
@@ -71,7 +63,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## publishReleaseNotice · no-answer
 
@@ -97,7 +88,6 @@ The next release changed after this confirmation.
 
 - Heading: Release plan changed
 - Body: Nothing was published. Maestro rebuilt the plan, so check it, then select Publish release.
-- Detail: GitHub moved while this dialog was open.
 
 ## publishReleaseNotice · publish-failed
 
@@ -108,7 +98,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Wait for that release to finish, then select Create a release again.
-- Detail: Maestro publishes one release at a time.
 
 ## publishReleaseNotice · no answer from the server
 
@@ -124,7 +113,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## promoteNotice for skill · invalid-skill
 
@@ -151,7 +139,6 @@ The next release changed after this confirmation.
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## promoteNotice for skill · source-changed
 
@@ -167,19 +154,16 @@ The next release changed after this confirmation.
 
 - Heading: Multiple pull requests
 - Body: Nothing was pushed. Select a View pull request link to close the extras, then select Propose change again.
-- Detail: More than one open pull request matches this skill's branch.
 
 ## promoteNotice for skill · proposed-by-other
 
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Propose change again.
-- Detail: Only one contributor proposes to a skill at a time.
 
 ## promoteNotice for skill · git-identity-missing
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Propose change again.
-- Detail: Git needs a name and an email for every commit.
 
 ## promoteNotice for skill · commit-failed
 
@@ -195,7 +179,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Propose change again.
-- Detail: Maestro proposes one change at a time.
 
 ## promoteNotice for skill · no answer from the server
 
@@ -211,7 +194,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## promoteNotice for prompt · invalid-skill
 
@@ -238,7 +220,6 @@ The next release changed after this confirmation.
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## promoteNotice for prompt · source-changed
 
@@ -254,19 +235,16 @@ The next release changed after this confirmation.
 
 - Heading: Multiple pull requests
 - Body: Nothing was pushed. Select a View pull request link to close the extras, then select Propose change again.
-- Detail: More than one open pull request matches this prompt's branch.
 
 ## promoteNotice for prompt · proposed-by-other
 
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Propose change again.
-- Detail: Only one contributor proposes to a prompt at a time.
 
 ## promoteNotice for prompt · git-identity-missing
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Propose change again.
-- Detail: Git needs a name and an email for every commit.
 
 ## promoteNotice for prompt · commit-failed
 
@@ -282,7 +260,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Propose change again.
-- Detail: Maestro proposes one change at a time.
 
 ## promoteNotice for prompt · no answer from the server
 
@@ -298,7 +275,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## deletionNotice for skill · invalid-skill
 
@@ -314,37 +290,31 @@ The next release changed after this confirmation.
 
 - Heading: Confirmation out of date
 - Body: Nothing was pushed. Select Re-read Harness, then select Delete skill again.
-- Detail: The next release changed after this confirmation.
 
 ## deletionNotice for skill · not-deleted
 
 - Heading: Skill still in the Harness
 - Body: Delete the skill folder in your clone first.
-- Detail: A deletion publishes what the Harness working tree already says.
 
 ## deletionNotice for skill · sparse-checkout
 
 - Heading: Partial clone
 - Body: Nothing was pushed. Connect a complete clone to delete skills.
-- Detail: A missing folder in a partial clone isn't proof of a deletion.
 
 ## deletionNotice for skill · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was pushed. Finish or abort the merge, then select Delete skill again.
-- Detail: A half-merged working tree doesn't state what should go.
 
 ## deletionNotice for skill · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was pushed. Finish or abort the rebase, then select Delete skill again.
-- Detail: A half-rebased working tree doesn't state what should go.
 
 ## deletionNotice for skill · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was pushed. Resolve the conflicts, then select Delete skill again.
-- Detail: A conflicted working tree doesn't state what should go.
 
 ## deletionNotice for skill · unreadable
 
@@ -355,7 +325,6 @@ The next release changed after this confirmation.
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## deletionNotice for skill · source-changed
 
@@ -366,19 +335,16 @@ The next release changed after this confirmation.
 
 - Heading: Multiple pull requests
 - Body: Nothing was pushed. Select a View pull request link to close the extras, then select Delete skill again.
-- Detail: More than one open pull request matches this skill's branch.
 
 ## deletionNotice for skill · proposed-by-other
 
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Delete skill again.
-- Detail: Only one contributor proposes to a skill at a time.
 
 ## deletionNotice for skill · git-identity-missing
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Delete skill again.
-- Detail: Git needs a name and an email for every commit.
 
 ## deletionNotice for skill · commit-failed
 
@@ -394,7 +360,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete skill again.
-- Detail: Maestro proposes one change at a time.
 
 ## deletionNotice for skill · no answer from the server
 
@@ -410,7 +375,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## deletionNotice for prompt · invalid-skill
 
@@ -426,37 +390,31 @@ The next release changed after this confirmation.
 
 - Heading: Confirmation out of date
 - Body: Nothing was pushed. Select Re-read Harness, then select Delete prompt again.
-- Detail: The next release changed after this confirmation.
 
 ## deletionNotice for prompt · not-deleted
 
 - Heading: Prompt still in the Harness
 - Body: Delete the prompt file in your clone first.
-- Detail: A deletion publishes what the Harness working tree already says.
 
 ## deletionNotice for prompt · sparse-checkout
 
 - Heading: Partial clone
 - Body: Nothing was pushed. Connect a complete clone to delete prompts.
-- Detail: A missing file in a partial clone isn't proof of a deletion.
 
 ## deletionNotice for prompt · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was pushed. Finish or abort the merge, then select Delete prompt again.
-- Detail: A half-merged working tree doesn't state what should go.
 
 ## deletionNotice for prompt · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was pushed. Finish or abort the rebase, then select Delete prompt again.
-- Detail: A half-rebased working tree doesn't state what should go.
 
 ## deletionNotice for prompt · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was pushed. Resolve the conflicts, then select Delete prompt again.
-- Detail: A conflicted working tree doesn't state what should go.
 
 ## deletionNotice for prompt · unreadable
 
@@ -467,7 +425,6 @@ The next release changed after this confirmation.
 
 - Heading: Different push remote
 - Body: Nothing was pushed. Point the clone's push remote at its origin.
-- Detail: Maestro publishes only to the origin it reads from.
 
 ## deletionNotice for prompt · source-changed
 
@@ -478,19 +435,16 @@ The next release changed after this confirmation.
 
 - Heading: Multiple pull requests
 - Body: Nothing was pushed. Select a View pull request link to close the extras, then select Delete prompt again.
-- Detail: More than one open pull request matches this prompt's branch.
 
 ## deletionNotice for prompt · proposed-by-other
 
 - Heading: Another contributor's pull request is open
 - Body: Nothing was pushed. Wait until it is merged or closed, then select Delete prompt again.
-- Detail: Only one contributor proposes to a prompt at a time.
 
 ## deletionNotice for prompt · git-identity-missing
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Delete prompt again.
-- Detail: Git needs a name and an email for every commit.
 
 ## deletionNotice for prompt · commit-failed
 
@@ -506,7 +460,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Delete prompt again.
-- Detail: Maestro proposes one change at a time.
 
 ## deletionNotice for prompt · no answer from the server
 
@@ -522,7 +475,6 @@ The next release changed after this confirmation.
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## proposalNotice · invalid-skill
 
@@ -533,19 +485,16 @@ The next release changed after this confirmation.
 
 - Heading: GitHub didn't respond
 - Body: Nothing changed on GitHub. Select Re-read Harness.
-- Detail: Maestro couldn't read the branch this proposal is opened against.
 
 ## proposalNotice · review-unavailable
 
 - Heading: Review status unavailable
 - Body: Sign in with gh auth login, then select Re-read Harness.
-- Detail: Maestro reads pull requests through your own gh sign-in.
 
 ## proposalNotice · review-unknown
 
 - Heading: Review status unknown
 - Body: Select Re-read Harness to read GitHub again.
-- Detail: GitHub gave no answer Maestro can act on.
 
 ## proposalNotice · request-gone
 
@@ -556,25 +505,21 @@ The next release changed after this confirmation.
 
 - Heading: Multiple pull requests
 - Body: Select a View pull request link to close the extras, then select Re-read Harness.
-- Detail: More than one open pull request matches this skill's branch.
 
 ## proposalNotice · request-exists
 
 - Heading: Pull request already open
 - Body: Select Re-read Harness to read the open pull request.
-- Detail: GitHub already holds an open request over this skill's branch.
 
 ## proposalNotice · proposed-by-other
 
 - Heading: Another contributor's pull request
 - Body: Only its author can change it. Select Re-read Harness to read GitHub again.
-- Detail: Only one contributor proposes to a skill at a time.
 
 ## proposalNotice · action-failed
 
 - Heading: Pull request unchanged
 - Body: Open the pull request on GitHub and make the change there.
-- Detail: GitHub refused the change Maestro asked for.
 
 ## proposalNotice · no answer from the server
 
@@ -595,25 +540,21 @@ The next release changed after this confirmation.
 
 - Heading: Confirmation out of date
 - Body: Nothing was restored. Select Re-read Harness, then select Restore skill again.
-- Detail: Your clone's last commit moved after this confirmation.
 
 ## restoreNotice for skill · staged-changes
 
 - Heading: Skill has staged changes
 - Body: Nothing was restored. Unstage this skill in your Git tool, then select Restore skill again.
-- Detail: Maestro never changes what you staged.
 
 ## restoreNotice for skill · not-in-commit
 
 - Heading: Skill not in your last commit
 - Body: Nothing was restored. Recover the folder in your Git tool instead.
-- Detail: Maestro restores only what your last local commit holds.
 
 ## restoreNotice for skill · destination-exists
 
 - Heading: Folder already there
 - Body: Nothing was restored. Move the folder in your clone, then select Restore skill again.
-- Detail: Something already sits where this skill folder belongs.
 
 ## restoreNotice for skill · destination-unsafe
 
@@ -625,7 +566,6 @@ The next release changed after this confirmation.
 
 - Heading: Couldn't read the skills folder
 - Body: Nothing was restored. Put the .apm/skills folder back in your clone, then select Restore skill again.
-- Detail: Maestro couldn't read the Harness .apm/skills folder.
 
 ## restoreNotice for skill · source-unreadable
 
@@ -636,25 +576,21 @@ The next release changed after this confirmation.
 
 - Heading: Partial clone
 - Body: Nothing was restored. Connect a complete clone to restore skills.
-- Detail: A missing folder in a partial clone isn't proof of a deletion.
 
 ## restoreNotice for skill · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was restored. Finish or abort the merge, then select Restore skill again.
-- Detail: A half-merged working tree doesn't state what is missing.
 
 ## restoreNotice for skill · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was restored. Finish or abort the rebase, then select Restore skill again.
-- Detail: A half-rebased working tree doesn't state what is missing.
 
 ## restoreNotice for skill · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was restored. Resolve the conflicts, then select Restore skill again.
-- Detail: A conflicted working tree doesn't state what is missing.
 
 ## restoreNotice for skill · unreadable
 
@@ -665,7 +601,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Nothing was restored. Wait for that change to finish, then select Restore skill again.
-- Detail: Maestro changes one Harness at a time.
 
 ## restoreNotice for skill · restore-failed
 
@@ -691,25 +626,21 @@ The next release changed after this confirmation.
 
 - Heading: Confirmation out of date
 - Body: Nothing was restored. Select Re-read Harness, then select Restore prompt again.
-- Detail: Your clone's last commit moved after this confirmation.
 
 ## restoreNotice for prompt · staged-changes
 
 - Heading: Prompt has staged changes
 - Body: Nothing was restored. Unstage this prompt in your Git tool, then select Restore prompt again.
-- Detail: Maestro never changes what you staged.
 
 ## restoreNotice for prompt · not-in-commit
 
 - Heading: Prompt not in your last commit
 - Body: Nothing was restored. Recover the file in your Git tool instead.
-- Detail: Maestro restores only what your last local commit holds.
 
 ## restoreNotice for prompt · destination-exists
 
 - Heading: File already there
 - Body: Nothing was restored. Move the file in your clone, then select Restore prompt again.
-- Detail: Something already sits where this prompt file belongs.
 
 ## restoreNotice for prompt · destination-unsafe
 
@@ -721,7 +652,6 @@ The next release changed after this confirmation.
 
 - Heading: Couldn't read the prompts folder
 - Body: Nothing was restored. Put the .maestro/prompts folder back in your clone, then select Restore prompt again.
-- Detail: Maestro couldn't read the Harness .maestro/prompts folder.
 
 ## restoreNotice for prompt · source-unreadable
 
@@ -732,25 +662,21 @@ The next release changed after this confirmation.
 
 - Heading: Partial clone
 - Body: Nothing was restored. Connect a complete clone to restore prompts.
-- Detail: A missing file in a partial clone isn't proof of a deletion.
 
 ## restoreNotice for prompt · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was restored. Finish or abort the merge, then select Restore prompt again.
-- Detail: A half-merged working tree doesn't state what is missing.
 
 ## restoreNotice for prompt · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was restored. Finish or abort the rebase, then select Restore prompt again.
-- Detail: A half-rebased working tree doesn't state what is missing.
 
 ## restoreNotice for prompt · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was restored. Resolve the conflicts, then select Restore prompt again.
-- Detail: A conflicted working tree doesn't state what is missing.
 
 ## restoreNotice for prompt · unreadable
 
@@ -761,7 +687,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Nothing was restored. Wait for that change to finish, then select Restore prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## restoreNotice for prompt · restore-failed
 
@@ -787,25 +712,21 @@ The next release changed after this confirmation.
 
 - Heading: Partial clone
 - Body: Nothing was discarded. Connect a complete clone to discard changes.
-- Detail: A partial clone doesn't hold every file of the Harness.
 
 ## discardNotice for skill · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was discarded. Finish or abort the merge, then select Discard change again.
-- Detail: A half-merged working tree doesn't state what changed.
 
 ## discardNotice for skill · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was discarded. Finish or abort the rebase, then select Discard change again.
-- Detail: A half-rebased working tree doesn't state what changed.
 
 ## discardNotice for skill · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was discarded. Resolve the conflicts, then select Discard change again.
-- Detail: A conflicted working tree doesn't state what changed.
 
 ## discardNotice for skill · unreadable
 
@@ -821,19 +742,16 @@ The next release changed after this confirmation.
 
 - Heading: Change already proposed
 - Body: Nothing was discarded. Select Re-read Harness to see the skill as it is now.
-- Detail: tdd now has a proposal branch or pull request.
 
 ## discardNotice for skill · nothing-to-discard
 
 - Heading: Nothing to discard
 - Body: Nothing was discarded. Select Re-read Harness to see the skill as it is now.
-- Detail: tdd has no change that waits for a proposal.
 
 ## discardNotice for skill · confirmation-stale
 
 - Heading: Confirmation out of date
 - Body: Nothing was discarded. Select Re-read Harness, then select Discard change again.
-- Detail: The next release changed after this confirmation.
 
 ## discardNotice for skill · destination-unsafe
 
@@ -850,7 +768,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Nothing was discarded. Wait for that change to finish, then select Discard change again.
-- Detail: Maestro changes one Harness at a time.
 
 ## discardNotice for skill · discard-failed
 
@@ -876,25 +793,21 @@ The next release changed after this confirmation.
 
 - Heading: Partial clone
 - Body: Nothing was discarded. Connect a complete clone to discard changes.
-- Detail: A partial clone doesn't hold every file of the Harness.
 
 ## discardNotice for prompt · merge-in-progress
 
 - Heading: Unfinished merge
 - Body: Nothing was discarded. Finish or abort the merge, then select Discard change again.
-- Detail: A half-merged working tree doesn't state what changed.
 
 ## discardNotice for prompt · rebase-in-progress
 
 - Heading: Unfinished rebase
 - Body: Nothing was discarded. Finish or abort the rebase, then select Discard change again.
-- Detail: A half-rebased working tree doesn't state what changed.
 
 ## discardNotice for prompt · unresolved-conflicts
 
 - Heading: Unresolved conflicts
 - Body: Nothing was discarded. Resolve the conflicts, then select Discard change again.
-- Detail: A conflicted working tree doesn't state what changed.
 
 ## discardNotice for prompt · unreadable
 
@@ -910,19 +823,16 @@ The next release changed after this confirmation.
 
 - Heading: Change already proposed
 - Body: Nothing was discarded. Select Re-read Harness to see the prompt as it is now.
-- Detail: tdd now has a proposal branch or pull request.
 
 ## discardNotice for prompt · nothing-to-discard
 
 - Heading: Nothing to discard
 - Body: Nothing was discarded. Select Re-read Harness to see the prompt as it is now.
-- Detail: tdd has no change that waits for a proposal.
 
 ## discardNotice for prompt · confirmation-stale
 
 - Heading: Confirmation out of date
 - Body: Nothing was discarded. Select Re-read Harness, then select Discard change again.
-- Detail: The next release changed after this confirmation.
 
 ## discardNotice for prompt · destination-unsafe
 
@@ -939,7 +849,6 @@ The next release changed after this confirmation.
 
 - Heading: Harness busy
 - Body: Nothing was discarded. Wait for that change to finish, then select Discard change again.
-- Detail: Maestro changes one Harness at a time.
 
 ## discardNotice for prompt · discard-failed
 
@@ -972,19 +881,16 @@ The next release changed after this confirmation.
 
 - Heading: Read 5 minutes ago
 - Body: Sign in with gh auth login, then select Re-read Harness.
-- Detail: Maestro reads pull requests through your own gh sign-in.
 
 ## Stage not read · unknown
 
 - Heading: Read 5 minutes ago
 - Body: Select Re-read Harness to read GitHub again.
-- Detail: GitHub gave no answer Maestro can act on.
 
 ## Release published, Inventory not read
 
 - Heading: Release published
 - Body: Maestro tagged v1.5.0, but Inventory wasn't read. Select Re-read Skills to see the published skills.
-- Detail: A release can't change after publication.
 
 ## Restored, status out of date · skill · proposal open
 
@@ -996,7 +902,6 @@ The next release changed after this confirmation.
 
 - Heading: Skill restored
 - Body: The skill folder is back, but the status is out of date. Select Re-read Harness to read GitHub again.
-- Detail: Maestro couldn't read GitHub after the restore.
 
 ## Restored, status out of date · prompt · proposal open
 
@@ -1008,4 +913,3 @@ The next release changed after this confirmation.
 
 - Heading: Prompt restored
 - Body: The prompt file is back, but the status is out of date. Select Re-read Harness to read GitHub again.
-- Detail: Maestro couldn't read GitHub after the restore.

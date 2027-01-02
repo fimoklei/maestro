@@ -228,25 +228,21 @@ Maestro couldn't confirm every skill reached v0.3.4.
 
 - Heading: Not confirmed
 - Body: Check its state on the Deploy-state screen.
-- Detail: Maestro couldn't confirm the state of this skill.
 
 ## Outcome · not-confirmed · one skill · no retry
 
 - Heading: Not confirmed
 - Body: Check its state on the Deploy-state screen.
-- Detail: Maestro couldn't confirm the state of this skill.
 
 ## Outcome · not-confirmed · several skills · retry offered
 
 - Heading: Not confirmed
 - Body: Check their state on the Deploy-state screen.
-- Detail: Maestro couldn't confirm the state of these skills.
 
 ## Outcome · not-confirmed · several skills · no retry
 
 - Heading: Not confirmed
 - Body: Check their state on the Deploy-state screen.
-- Detail: Maestro couldn't confirm the state of these skills.
 
 ## Outcome · not-updated · earlier release unknown
 

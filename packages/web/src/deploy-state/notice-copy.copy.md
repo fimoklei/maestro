@@ -5,7 +5,6 @@
 - Heading: Skills only
 - Whole run: Nothing was deployed.
 - Body: Maestro deploys skills only. Select a skill, then deploy again.
-- Detail: Hooks and MCP servers stay in the Harness.
 
 ## Deploy · invalid-name
 
@@ -43,21 +42,18 @@
 - Heading: No GitHub origin
 - Whole run: Nothing was deployed.
 - Body: Point your clone's origin at its GitHub repository, then deploy again.
-- Detail: A deploy takes the skill from a GitHub tag, over https or ssh.
 
 ## Deploy · no-published-tag
 
 - Heading: Not in any release
 - Whole run: Nothing was deployed.
 - Body: Select Create a release on the Harness screen, then deploy again.
-- Detail: A deploy takes the skill from a published tag.
 
 ## Deploy · local-diverged-from-tag
 
 - Heading: Harness copy unreleased
 - Whole run: Nothing was deployed.
 - Body: Select Create a release on the Harness screen, then deploy again.
-- Detail: A deploy takes the latest release, not the Harness copy.
 
 ## Deploy · target-behind-release
 
@@ -80,14 +76,12 @@
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was deployed.
 - Body: Make the deployed copy readable, then deploy again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Deploy · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
 - Whole run: Nothing was deployed.
 - Body: Repair or delete apm.lock.yaml in the target, then deploy again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Deploy · deploy-in-progress
 
@@ -112,14 +106,12 @@
 - Heading: Pinned per skill
 - Whole run: Nothing was deployed.
 - Body: Select Remove skill for each skill on the Deploy-state screen. Then select Deploy skill to put them on one release.
-- Detail: This target holds skills from separate deployments.
 
 ## Deploy · manifest-not-recognised
 
 - Heading: Manifest not recognised
 - Whole run: Nothing was deployed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## Deploy · manifest-legacy-entry
 
@@ -133,27 +125,23 @@
 - Heading: Unfinished operation
 - Whole run: Nothing was deployed.
 - Body: Open the target on the Deploy-state screen and finish the earlier change, then deploy again.
-- Detail: An earlier change on this target didn't finish.
 
 ## Deploy · deploy-incomplete
 
 - Heading: Deploy incomplete
 - Body: Some deployed skills are missing from the target. Open the target on the Deploy-state screen and select Retry deploy.
-- Detail: apm reported success, but some files are missing.
 
 ## Deploy · no-supported-tool
 
 - Heading: No supported tool
 - Whole run: Nothing was deployed.
 - Body: Install Claude Code or Codex, then deploy again.
-- Detail: A global deploy puts skills into Claude Code or Codex.
 
 ## Deploy · auth-required
 
 - Heading: No GitHub access
 - Whole run: Nothing was deployed.
 - Body: Set up GitHub access in git, then deploy again.
-- Detail: GitHub refused the download.
 
 ## Deploy · destination-symlinked
 
@@ -172,7 +160,6 @@
 - Heading: Release check timed out
 - Whole run: Nothing was deployed.
 - Body: Check your network connection, then deploy again.
-- Detail: The latest release didn't load within 1 minute.
 
 ## Deploy · deploy-timed-out
 
@@ -196,7 +183,6 @@
 
 - Heading: Deploy outcome unknown
 - Body: Nothing confirmed the deploy. Deploy to this target again to re-check it.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Retry deploy · repo-not-registered
 
@@ -246,21 +232,18 @@
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was changed.
 - Body: Make the deployed copy readable, then select Retry deploy again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Retry deploy · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
 - Whole run: Nothing was changed.
 - Body: Repair or delete apm.lock.yaml in the target, then select Retry deploy again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry deploy · manifest-not-recognised
 
 - Heading: Manifest not recognised
 - Whole run: Nothing was changed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry deploy again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry deploy · manifest-legacy-entry
 
@@ -273,7 +256,6 @@
 
 - Heading: Deploy still incomplete
 - Body: Some deployed skills are missing from the target. Select Retry deploy to deploy release v0.3.4 again.
-- Detail: apm reported success, but some files are missing.
 
 ## Retry deploy · retry-timed-out
 
@@ -289,7 +271,6 @@
 
 - Heading: Deploy outcome unknown
 - Body: Nothing proved the deploy finished. Select Retry deploy to run it again.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Retry removal · repo-not-registered
 
@@ -340,21 +321,18 @@
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was changed.
 - Body: Make the deployed copy readable, then select Retry removal again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Retry removal · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
 - Whole run: Nothing was changed.
 - Body: Repair or delete apm.lock.yaml in the target, then select Retry removal again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry removal · manifest-not-recognised
 
 - Heading: Manifest not recognised
 - Whole run: Nothing was changed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry removal again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry removal · manifest-legacy-entry
 
@@ -367,7 +345,6 @@
 
 - Heading: Removal still incomplete
 - Body: The skill's files are still in the target. Select Retry removal to run the same removal again.
-- Detail: apm reported success, but some files are missing.
 
 ## Retry removal · retry-timed-out
 
@@ -383,7 +360,6 @@
 
 - Heading: Removal outcome unknown
 - Body: Nothing proved the removal finished. Select Retry removal to run it again.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Retry update · repo-not-registered
 
@@ -400,7 +376,6 @@
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Retry update · nothing-to-retry
 
@@ -432,21 +407,18 @@
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was changed.
 - Body: Make the deployed copy readable, then select Retry update again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Retry update · lockfile-malformed
 
 - Heading: Couldn't read the deployment record
 - Whole run: Nothing was changed.
 - Body: Repair or delete apm.lock.yaml in the target, then select Retry update again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Retry update · manifest-not-recognised
 
 - Heading: Manifest not recognised
 - Whole run: Nothing was changed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Retry update again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## Retry update · manifest-legacy-entry
 
@@ -459,7 +431,6 @@
 
 - Heading: Update still incomplete
 - Body: The update is incomplete. Select Retry update to run the same release again.
-- Detail: apm reported success, but some files are missing.
 
 ## Retry update · retry-timed-out
 
@@ -475,7 +446,6 @@
 
 - Heading: Update outcome unknown
 - Body: Nothing proved the update finished. Select Retry update to run it again.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Deploy · linked tool-folder
 
@@ -496,7 +466,6 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was deployed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then deploy again.
-- Detail: This folder has the same name as the skill.
 
 ## Deploy · hand-made skill folders named
 
@@ -577,13 +546,11 @@
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry update again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Retry update · hand-made skill folders named
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
-- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Any surface · malformed request
 

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import {
   installHarnessHooks,
   ON_DISK,
@@ -14,6 +15,8 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import { deletionNotice } from "./notice-copy";
+import { refusal } from "./server-codes-fixture";
 import { pullRequest } from "./stage-row-fixture";
 
 installHarnessHooks();
@@ -293,7 +296,17 @@ describe("Harness deletion proposal", () => {
     );
 
     expect(
-      await within(dialog).findByText(/a half-merged working tree/i),
+      await within(dialog).findByText("Unfinished merge"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        sentence(
+          plainText(
+            deletionNotice(refusal("merge-in-progress"), "skill")?.message ??
+              "",
+          ),
+        ),
+      ),
     ).toBeInTheDocument();
   });
 

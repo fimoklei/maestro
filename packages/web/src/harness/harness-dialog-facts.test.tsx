@@ -3,6 +3,9 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectDescription, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
+import { DELETION_COPY, deleteFromHarness } from "./deletion-copy";
+import { releaseWithdrawalStays } from "./dialog-copy";
 import {
   installHarnessHooks,
   ON_DISK,
@@ -165,7 +168,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt proposes this deletion to the Harness for review.",
+        `Delete prompt proposes this deletion to the Harness for review. ${plainText(DELETION_COPY.prompt.keeps("notes"))}`,
       );
     });
 
@@ -189,7 +192,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt proposes this deletion to the Harness for review.",
+        `Delete prompt proposes this deletion to the Harness for review. ${plainText(DELETION_COPY.prompt.keeps("notes"))}`,
       );
     });
 
@@ -207,7 +210,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "Delete prompt removes the notes file from your clone of the Harness. The prompt stays in the Harness.",
+        `Delete prompt removes the notes file from your clone of the Harness. The prompt stays in the Harness. ${plainText(deleteFromHarness("harness"))}`,
       );
     });
 
@@ -245,6 +248,16 @@ describe("Harness confirmation facts", () => {
             ],
           }),
         },
+        releaseWithdrawalCheck: {
+          body: {
+            withdrawal: {
+              type: "prompt",
+              effect: "reverts",
+              pendingProposal: null,
+            },
+            confirmation: "token-1",
+          },
+        },
       });
       renderHarness();
       return press(/^withdraw from release$/i, "Pending release");
@@ -264,7 +277,7 @@ describe("Harness confirmation facts", () => {
 
       expectDescription(
         dialog,
-        "This takes the edit to notes out of the next release on GitHub.",
+        `This takes the edit to notes out of the next release on GitHub. ${plainText(releaseWithdrawalStays("prompt", null))}`,
       );
     });
   });

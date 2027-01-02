@@ -4,7 +4,6 @@ import { rereadLabel } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeContent } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { named, phrase } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
 import {
   harnessHeadings,
@@ -16,7 +15,6 @@ import {
 /** Delete skill and Delete prompt open from the Harness view and from their Inventory views. */
 export type LocalDeletionContext = {
   type: HarnessPrimitiveType;
-  name: string;
   screen: "harness" | "skills" | "prompts";
 };
 
@@ -31,7 +29,6 @@ const SEE_IT_NOW: Record<LocalDeletionContext["screen"], string> = {
 // (#798).
 const localDeletionHeadings = ({
   type,
-  name,
   screen,
 }: LocalDeletionContext): NoticeTable<DeleteLocalError> => {
   const w = ITEM_WORDS[type];
@@ -42,13 +39,11 @@ const localDeletionHeadings = ({
       level: "error",
       label: `${w.Holder} already deleted`,
       message: `${SEE_IT_NOW[screen]} ${w.noun} as it is now.`,
-      detail: phrase`Something removed the ${named(name)} ${w.holder} from your clone after this dialog opened.`,
     },
     "confirmation-stale": {
       level: "error",
       label: "Confirmation out of date",
       message: `Nothing was deleted. The dialog now shows the ${w.holder} as it is. Select ${w.deleteLabel} to delete it.`,
-      detail: phrase`The ${named(name)} ${w.holder} changed after this dialog opened.`,
     },
     "no-answer": {
       level: "error",
@@ -72,7 +67,6 @@ const localDeletionHeadings = ({
       level: "error",
       label: HARNESS_BUSY,
       message: `Wait for that change to finish, then select ${w.deleteLabel} again.`,
-      detail: "Maestro changes one Harness at a time.",
     },
   };
 };

@@ -178,7 +178,6 @@ Checking for changes not yet proposed…
 
 - Heading: Couldn't check your clone
 - Body: Select Re-read Harness, then select Withdraw proposal again.
-- Detail: Maestro couldn't compare your clone with the proposal branch.
 
 ## Withdraw categories proposal body · pull request open
 

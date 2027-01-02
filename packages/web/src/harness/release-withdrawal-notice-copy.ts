@@ -8,7 +8,6 @@ import {
 import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import { noticeFromTable } from "../ui/notice-table";
-import { named, phrase } from "../ui/phrase";
 import { CATEGORIES_NAME, rowWords } from "./item-words";
 import {
   deletionHeadings,
@@ -21,14 +20,8 @@ import {
 
 type WithdrawalItem = Pick<
   HarnessStageRow,
-  "type" | "name" | "openRequests" | "openByOther"
+  "type" | "openRequests" | "openByOther"
 >;
-
-// The list has no name of its own and every change to it goes at once.
-const notPendingDetail = ({ type, name }: WithdrawalItem) =>
-  type === "categories"
-    ? "No categories change is under Pending release now."
-    : phrase`${named(name)} is no longer under Pending release.`;
 
 const unknownOpenDetail = (item: WithdrawalItem) =>
   item.type === "categories"
@@ -38,8 +31,6 @@ const unknownOpenDetail = (item: WithdrawalItem) =>
 const notWithdrawn = (item: WithdrawalItem) =>
   `${item.type === "categories" ? CATEGORIES_NAME : rowWords(item.type).Noun} not withdrawn`;
 
-// Takes the item: a refusal names the one that left Pending release, and the
-// pull requests a read found open.
 const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
   const known = item.openRequests === null ? null : openProposalCause(item);
   const w = rowWords(item.type);
@@ -61,13 +52,11 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
       level: "error",
       label: "Couldn't read the Harness",
       message: `Select ${rereadLabel("Harness")}, then ${again}`,
-      detail: "Maestro couldn't read your clone or the latest release.",
     },
     "not-pending-release": {
       level: "error",
       label: "Not under Pending release",
       message: `Select ${rereadLabel("Harness")} to see the ${noun} ${asItIs} now.`,
-      detail: notPendingDetail(item),
     },
     "proposal-open":
       known === null
@@ -82,20 +71,16 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
       level: "error",
       label: "Confirmation out of date",
       message: `Select ${rereadLabel("Harness")}, then ${again}`,
-      detail: "GitHub changed after this confirmation.",
     },
     "clone-not-current": {
       level: "error",
       label: "Clone not up to date",
       message: `Check out the default branch and pull it in your Git tool, then ${again}`,
-      detail:
-        "Your clone's last commit isn't the latest one on the default branch.",
     },
     "push-refused": {
       level: "error",
       label: "Direct push refused",
       message: `Allow direct pushes to the default branch on GitHub, then ${again}`,
-      detail: "A rule on GitHub blocked the push.",
     },
     offline: {
       level: "error",
@@ -110,7 +95,6 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
       level: "error",
       label: HARNESS_BUSY,
       message: `Wait for that change to finish, then ${again}`,
-      detail: "Maestro changes one Harness at a time.",
     },
     "withdraw-failed": {
       level: "error",
@@ -120,22 +104,18 @@ const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
     "sparse-checkout": {
       ...deletion["sparse-checkout"],
       message: "Connect a complete clone to withdraw changes from release.",
-      detail: "A partial clone doesn't hold every file of the Harness.",
     },
     "merge-in-progress": {
       ...deletion["merge-in-progress"],
       message: `Finish or abort the merge, then ${again}`,
-      detail: "A half-merged working tree doesn't state what changed.",
     },
     "rebase-in-progress": {
       ...deletion["rebase-in-progress"],
       message: `Finish or abort the rebase, then ${again}`,
-      detail: "A half-rebased working tree doesn't state what changed.",
     },
     "unresolved-conflicts": {
       ...deletion["unresolved-conflicts"],
       message: `Resolve the conflicts, then ${again}`,
-      detail: "A conflicted working tree doesn't state what changed.",
     },
     unreadable: {
       ...deletion.unreadable,

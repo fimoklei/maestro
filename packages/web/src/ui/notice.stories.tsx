@@ -123,7 +123,6 @@ export const Dismissible: Story = {
       level: "success",
       label: "Release published",
       message: "Maestro tagged v1.3.0 and re-read Inventory.",
-      detail: "A release can't change after publication.",
     },
     onDismiss: () => {},
   },

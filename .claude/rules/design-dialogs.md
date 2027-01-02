@@ -25,7 +25,8 @@ which actions get a confirmation.
   the order of the body: 560px wide, top-aligned at 96px. Scroll only the body,
   never sideways.
 - Keep the description to one or two sentences: what changes, and the run's
-  next step when it has one. State each fact once per dialog. Give a form a
+  next step when it has one. A confirmation adds what stays, in the same
+  paragraph. State each fact once per dialog. Give a form a
   description only when it states what the title and field leave out.
 - Drop what only describes the copy, such as files left out or file counts.
   Put what the reader must act on in the new row's detail pane.

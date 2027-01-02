@@ -864,9 +864,6 @@ describe("proposing several changes from the selection bar", () => {
     expect(
       within(dialog).getByText("Select Close, then select Re-read Harness."),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Maestro restarted and couldn't read GitHub."),
-    ).toBeInTheDocument();
     expect(dialog).not.toHaveAccessibleDescription(/^Proposed \d/);
     const footer = within(dialog).getAllByRole("button", { name: "Close" });
     await userEvent.click(footer[footer.length - 1] as HTMLElement);

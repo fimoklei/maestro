@@ -251,9 +251,6 @@ describe("Withdraw from release on the Categories row", () => {
     expect(dialog).toHaveTextContent(
       "Select Re-read Harness to see the categories as they are now.",
     );
-    expect(dialog).toHaveTextContent(
-      "No categories change is under Pending release now.",
-    );
   });
 
   it("states a check blocked by an unknown pull request read", async () => {

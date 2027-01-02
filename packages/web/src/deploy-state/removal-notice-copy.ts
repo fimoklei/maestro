@@ -4,7 +4,6 @@ import type {
 } from "@maestro/core";
 import { HttpError } from "../api/http";
 import { REMOVE_SKILL, rereadLabel } from "../ui/control-labels";
-import type { NoticeCopy } from "../ui/notice";
 import { phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
@@ -18,11 +17,9 @@ import {
   type Body,
   DELETE_PER_SKILL_DEPENDENCIES,
   type DeployStateNotice,
-  MANIFEST_OTHER_SHAPE,
   noticeFor,
   PER_SKILL_DEPENDENCY,
   STOPPED_AFTER,
-  UNKNOWN_DETAIL,
 } from "./notice-copy";
 import { REASON } from "./reason-copy";
 import { RETRY_REMOVAL } from "./release-head-copy";
@@ -44,8 +41,6 @@ const RETRY_ON_DEPLOY_STATE = `On the Deploy-state screen, select ${RETRY_REMOVA
 const TIMED_OUT = `The removal ${STOPPED_AFTER} ${RETRY_ON_DEPLOY_STATE}`;
 
 const TIMED_OUT_UNRECORDED = `The removal ${STOPPED_AFTER} Select ${REMOVE_SKILL} to start it again.`;
-
-const FILES_REMAIN = "apm reported success, but some files remain.";
 
 const FILES_MAY_REMAIN =
   "Some of the skill's files may still be in the target.";
@@ -80,14 +75,10 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   },
   "lockfile-malformed": {
     message: "Repair or delete apm.lock.yaml in the target, then remove again.",
-    detail:
-      "The file is present but doesn't parse, so nothing can name what to remove.",
   },
   "ref-unresolvable": {
     message:
       "A removal could delete the wrong package. Deploy the skill again to restore a readable entry.",
-    detail:
-      "Its reference doesn't point at this skill the way a Maestro deploy would.",
   },
   "deployed-unreadable": {
     message:
@@ -105,7 +96,6 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
     wholeRun: NOTHING_REMOVED,
     message:
       "Leave one dependency on the Harness with a skills list in apm.yml, then remove the skill again.",
-    detail: MANIFEST_OTHER_SHAPE,
   },
   "manifest-legacy-entry": {
     wholeRun: NOTHING_REMOVED,
@@ -126,7 +116,6 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   ),
   "remove-incomplete": {
     message: `The skill's files are still in the target. Select ${RETRY_REMOVAL} to run the same removal again.`,
-    detail: FILES_REMAIN,
   },
   "remove-timed-out": {
     message: TIMED_OUT,
@@ -139,7 +128,6 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
   "remove-failed": {
     message:
       "The copy may be gone or may still be there. Confirm the removal again to delete whatever is left.",
-    detail: "The removal ran but proved nothing.",
   },
   "preflight-failed": {
     message: "Make the deployed copy readable, then start the removal again.",
@@ -150,7 +138,6 @@ const UNKNOWN_REMOVE: DeployStateNotice = {
   label: "Removal outcome unknown",
   message:
     "Nothing confirmed the removal. Check the target on the Deploy-state screen to see whether the skill is still deployed.",
-  detail: UNKNOWN_DETAIL,
 };
 
 const isRemoveCode = (code: string): code is RemoveCode =>
@@ -201,28 +188,29 @@ const FOUND: Record<Exclude<RemoveTargetState, "unknown">, string> = {
   "not-removed": "The skill is still there.",
 };
 
-type ProvenBody = Pick<NoticeCopy, "message" | "detail">;
+const CAUSE_BESIDE_FOUND: Partial<Record<RemoveCode, string>> = {
+  "lockfile-malformed":
+    "The file is present but doesn't parse, so nothing can name what to remove.",
+  "ref-unresolvable":
+    "Its reference doesn't point at this skill the way a Maestro deploy would.",
+  "manifest-not-recognised":
+    "Maestro edits that list only, and it found another shape.",
+};
 
-const PROVEN: Record<
+const STEP_EITHER_WAY: Partial<Record<RemoveCode, string>> = {
+  "remove-incomplete": RETRY_ON_DEPLOY_STATE,
+  "remove-timed-out": TIMED_OUT,
+  "remove-timed-out-unrecorded": TIMED_OUT_UNRECORDED,
+};
+
+const PROVEN_STEP: Record<
   Exclude<RemoveTargetState, "unknown">,
-  Partial<Record<RemoveCode, ProvenBody>>
+  Partial<Record<RemoveCode, string>>
 > = {
-  removed: {
-    "remove-failed": { message: READ_LIST_AGAIN },
-    "remove-incomplete": { message: RETRY_ON_DEPLOY_STATE },
-    "remove-timed-out": { message: TIMED_OUT },
-    "remove-timed-out-unrecorded": { message: TIMED_OUT_UNRECORDED },
-  },
+  removed: { ...STEP_EITHER_WAY, "remove-failed": READ_LIST_AGAIN },
   "not-removed": {
-    "remove-incomplete": {
-      message: RETRY_ON_DEPLOY_STATE,
-      detail: FILES_REMAIN,
-    },
-    "remove-failed": {
-      message: `Select ${REMOVE_SKILL} on the Deploy-state screen to start the removal again.`,
-    },
-    "remove-timed-out": { message: TIMED_OUT },
-    "remove-timed-out-unrecorded": { message: TIMED_OUT_UNRECORDED },
+    ...STEP_EITHER_WAY,
+    "remove-failed": `Select ${REMOVE_SKILL} on the Deploy-state screen to start the removal again.`,
   },
 };
 
@@ -236,9 +224,11 @@ export function removalNoticeFor(
   }
   const notice = noticeForCode(code, mark);
   if (found === "unknown") return notice;
-  const proven = PROVEN[found][code];
-  const stated =
-    proven === undefined ? notice : { label: notice.label, ...proven };
+  const provenStep = PROVEN_STEP[found][code];
+  const stated: DeployStateNotice =
+    provenStep === undefined
+      ? { detail: CAUSE_BESIDE_FOUND[code], ...notice }
+      : { label: notice.label, message: provenStep };
   return code === "remove-incomplete" && found === "not-removed"
     ? stated
     : {

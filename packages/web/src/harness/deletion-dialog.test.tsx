@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { expectDescription, expectTooltipCause, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
+import { targetsKeepSkills } from "./deletion-copy";
 import { DeletionDialog, type DeletionMode } from "./deletion-dialog";
 import { deletionCheckNotice } from "./local-deletion-copy";
 
@@ -145,16 +146,13 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("keeps the sentence about proposing the deletion as its description", () => {
+    it("describes itself by the proposed deletion, then by what the targets keep", () => {
       renderDialog({ mode: OVER_OPEN_REQUEST });
 
       expectDescription(
         screen.getByRole("dialog"),
-        "Delete skill proposes this deletion to the Harness for review.",
+        `Delete skill proposes this deletion to the Harness for review. ${targetsKeepSkills(1)}`,
       );
-      expect(
-        screen.getByText(/^Your targets keep the skill until/),
-      ).toBeInTheDocument();
     });
   });
 
@@ -227,7 +225,6 @@ describe("DeletionDialog", () => {
         mode: { ...LOCAL, check: "failed" },
         deleteError: deletionCheckNotice("no-answer", {
           type: "skill",
-          name: "research",
           screen: "harness",
         }),
       });
@@ -240,7 +237,6 @@ describe("DeletionDialog", () => {
         mode: { ...LOCAL, check: "not-in-clone" },
         deleteError: deletionCheckNotice("already-gone", {
           type: "skill",
-          name: "research",
           screen: "harness",
         }),
       });
@@ -426,7 +422,6 @@ describe("DeletionDialog", () => {
         mode: { ...PROMPT_IN_CLONE, check: "not-in-clone" },
         deleteError: deletionCheckNotice("already-gone", {
           type: "prompt",
-          name: "pr-review",
           screen: "prompts",
         }),
       });

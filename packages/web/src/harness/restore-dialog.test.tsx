@@ -75,20 +75,13 @@ describe("RestoreDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("describes itself by what changes, and closes on the open proposal after the facts", () => {
+  it("describes itself by what changes, then by the open proposal that stays", () => {
     renderDialog({ hasRequest: true });
 
     expectDescription(
       screen.getByRole("dialog"),
-      "This brings back the skill folder from your clone's last commit. Changes made after that commit don't come back.",
+      "This brings back the skill folder from your clone's last commit. Changes made after that commit don't come back. Your proposal remains unchanged.",
     );
-    expect(
-      screen
-        .getByText(COMMIT)
-        .compareDocumentPosition(
-          screen.getByText("Your proposal remains unchanged."),
-        ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("carries no proposal sentence on a row with no request", () => {

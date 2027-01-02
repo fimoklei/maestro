@@ -22,7 +22,7 @@ export function LocalDeletionDialog({
   onClose: () => void;
 }) {
   const check = useDeletionCheck();
-  const context = { type, name, screen };
+  const context = { type, screen };
   const folder = folderInClone(check.data?.[type][name]);
   const seenWorkingTree = folder?.workingTree ?? null;
   const checkFailure = check.isError

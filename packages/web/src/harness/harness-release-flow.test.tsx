@@ -18,6 +18,8 @@ import {
   withStages,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
+import { publishReleaseNotice } from "./notice-copy";
+import { refusal } from "./server-codes-fixture";
 
 const chosenStep = () => screen.getByRole("radio", { checked: true });
 const chosenStepLoaded = async () => {
@@ -495,9 +497,6 @@ describe("Harness release", () => {
         ),
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("A release can't change after publication."),
-    ).toBeInTheDocument();
 
     // The action is the way back: it reads the Inventory again.
     await userEvent.click(
@@ -688,8 +687,15 @@ describe("Harness release", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText(
-        /GitHub moved while this dialog was open/i,
+      await within(dialog).findByText("Release plan changed"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        sentence(
+          plainText(
+            publishReleaseNotice(refusal("plan-changed"))?.message ?? "",
+          ),
+        ),
       ),
     ).toBeInTheDocument();
     // The numbers the refusal replaced them with, and none of the old ones.

@@ -1,10 +1,13 @@
 import { focusManager } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SERVER_BROKE } from "../deploy-state/deploy-state-test-helpers";
+import type { GlobalDeployStateAnswer } from "../server-answer-test-helpers";
 import { AppRoutes } from "../shell/app-router";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import { jsonResponse, renderWithQuery, stubResponse } from "../test-utils";
+import { SOME_TARGETS_NOT_READ } from "./skills-copy";
 
 // Every read the Skills rows show, as the cockpit requests them.
 const ROW_READS = [
@@ -21,8 +24,12 @@ const ROW_READS = [
 // Answers every read at once, and records each request in order.
 function stubServer({
   hang = () => false,
+  globalDeployState = {
+    body: { primitives: [], folders: [], skipped: [], otherOrigins: [] },
+  },
 }: {
   hang?: (url: string) => boolean;
+  globalDeployState?: GlobalDeployStateAnswer;
 } = {}) {
   const requests: string[] = [];
   vi.stubGlobal(
@@ -41,7 +48,7 @@ function stubServer({
       if (url.startsWith("/api/registry"))
         return jsonResponse({ repos: [{ path: "/projects/alpha" }] });
       if (url.startsWith("/api/deploy-state/global"))
-        return jsonResponse({ primitives: [], folders: [], skipped: [] });
+        return stubResponse(globalDeployState);
       if (url.startsWith("/api/deploy-state"))
         return jsonResponse({ primitives: [], skipped: [] });
       if (url.startsWith("/api/drift")) return jsonResponse({ behind: [] });
@@ -116,6 +123,20 @@ describe("Skills reads", () => {
       "aria-busy",
       "true",
     );
+  });
+
+  it("says in the detail pane that a target couldn't be read when the Global read fails", async () => {
+    const requests = stubServer({ globalDeployState: SERVER_BROKE });
+    await renderAt("/inventory", requests, ROW_READS);
+
+    await userEvent.click(await screen.findByText("tdd"));
+
+    const pane = await screen.findByRole("complementary", {
+      name: "tdd detail",
+    });
+    expect(
+      await within(pane).findByText(SOME_TARGETS_NOT_READ),
+    ).toBeInTheDocument();
   });
 
   it("does not re-read on tab return", async () => {

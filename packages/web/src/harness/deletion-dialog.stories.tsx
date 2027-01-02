@@ -109,7 +109,6 @@ export const ConfirmationRefused: Story = {
       label: "Confirmation out of date",
       message:
         "Nothing was pushed. Select Re-read Harness, then Delete skill again.",
-      detail: "The next release changed after this confirmation.",
     },
   },
 };
@@ -123,7 +122,6 @@ export const WorkingTreeAmbiguous: Story = {
       label: "Unfinished merge",
       message:
         "Nothing was pushed. Finish or abort the merge, then Delete skill again.",
-      detail: "A half-merged working tree doesn't state what should go.",
     },
   },
 };

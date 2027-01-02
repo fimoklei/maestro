@@ -38,13 +38,11 @@ const repoPathHeadings: NoticeTable<
     level: "error",
     label: "No folder at that path",
     message: "Check the spelling, or select Browse to choose the folder.",
-    detail: "Nothing is at that path now.",
   },
   "not-a-directory": {
     level: "error",
     label: "Not a folder",
     message: "Choose the folder that holds it.",
-    detail: "That path points at a file.",
   },
 };
 
@@ -64,7 +62,6 @@ const connectHeadings: NoticeTable<
     label: "Not a GitHub URL",
     message:
       "Paste a GitHub repository URL, or type the path to a local Harness clone.",
-    detail: "Maestro clones over https or ssh.",
   },
   "url-carries-credentials": {
     level: "error",
@@ -82,8 +79,6 @@ const connectHeadings: NoticeTable<
     level: "error",
     label: "No GitHub access",
     message: "Set up GitHub access in git, then connect again.",
-    detail:
-      "Maestro uses the local git credentials and stores none of its own.",
   },
   "clone-unavailable": {
     level: "error",
@@ -108,14 +103,11 @@ const connectHeadings: NoticeTable<
       "Choose a folder that holds a Harness, or paste the GitHub URL of one.",
     detail: "The folder has no apm.yml.",
   },
-  // An offer, not a fault: the heading names what is on offer, and the caller
-  // replaces the detail with the folder it would scaffold into.
   scaffoldable: {
     level: "info",
     label: "Harness scaffold available",
     message:
       "Scaffold the Harness, and Maestro pushes the first commit to the default branch.",
-    detail: "The folder is a git repository with no Harness in it.",
   },
   "no-usable-origin": {
     level: "error",
@@ -128,7 +120,6 @@ const connectHeadings: NoticeTable<
     level: "error",
     label: "No default branch",
     message: "Set a default branch on the origin, or choose another clone.",
-    detail: "The origin doesn't say which branch is the default.",
   },
 };
 
@@ -145,13 +136,11 @@ const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
     level: "error",
     label: "Not a git repository",
     message: "Choose a clone of a GitHub repository.",
-    detail: "A Harness is scaffolded into one.",
   },
   "already-a-harness": {
     level: "error",
     label: "Already a Harness",
     message: "Connect it as it is.",
-    detail: "The folder already holds an apm.yml.",
   },
   "path-occupied": {
     level: "error",
@@ -164,13 +153,11 @@ const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
     label: "No default branch",
     message:
       "Set a default branch on the origin, or choose another repository.",
-    detail: "The origin doesn't say which branch is the default.",
   },
   "not-on-default-branch": {
     level: "error",
     label: "Not on the default branch",
     message: "Switch the clone to it, then scaffold again.",
-    detail: "The scaffold's first commit belongs on the default branch.",
   },
   busy: {
     level: "error",
@@ -200,7 +187,6 @@ const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
     label: "Push refused",
     message:
       "The commit is safe in the clone. Get push access to the default branch.",
-    detail: "GitHub refused a push to that branch.",
   },
   "push-offline": {
     level: "error",
