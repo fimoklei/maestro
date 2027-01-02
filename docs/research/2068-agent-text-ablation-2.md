@@ -201,7 +201,7 @@ R restates code or another text. E can be enforced. J needs judgement.
 | CODING_STANDARDS.md | Table of 46 checks | R | deleted: the failures say it |
 | CODING_STANDARDS.md | Which checks to run when | J | put back, condensed |
 | CODING_STANDARDS.md | How a rule is added | J | put back in AGENTS.md, condensed |
-| LEARNINGS.md | 11 active and 8 tentative entries on tool and platform faults | J | read at session start: no gain; #2496 already ended that. Entries kept |
+| LEARNINGS.md | 11 active and 8 tentative entries on tool and platform faults | J | read at session start: no gain; #2496 already ended that. Two deleted: `CODING_STANDARDS.md` and the commit skill hold them. Rest kept |
 | CLAUDE.md | Points at AGENTS.md | R | keep: the loader needs it |
 | .claude/rules/comments.md | No comments; where reasons go | E | one line put back in CODING_STANDARDS.md |
 | .claude/rules/comments.md | Never raise the baseline by hand | E | deleted: ratchet message |
