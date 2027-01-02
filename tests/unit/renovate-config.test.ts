@@ -26,6 +26,12 @@ const isApmRule = (rule: Rule) =>
   rule.matchDepNames?.includes("apm-cli") === true;
 const apmRule = config.packageRules.find(isApmRule);
 const notes = (rule: Rule) => rule.prBodyNotes ?? [];
+const rulesSaying = (text: RegExp) =>
+  [
+    config.lockFileMaintenance,
+    config.vulnerabilityAlerts,
+    ...config.packageRules,
+  ].filter((rule) => notes(rule).some((note) => text.test(note)));
 
 describe("the Renovate config", () => {
   it("keeps automerge off for every dependency but the apm bump", () => {
@@ -45,6 +51,24 @@ describe("the Renovate config", () => {
       automergeStrategy: "squash",
       rebaseWhen: "behind-base-branch",
     });
+  });
+
+  it("rebases a pull request only on a conflict, except the apm bump", () => {
+    expect(config.rebaseWhen).toBe("conflicted");
+    expect(config.lockFileMaintenance.rebaseWhen).toBeUndefined();
+    expect(config.vulnerabilityAlerts.rebaseWhen).toBeUndefined();
+    const overriding = config.packageRules.filter(
+      (rule) => rule.rebaseWhen !== undefined,
+    );
+    expect(overriding).toEqual([apmRule]);
+  });
+
+  it("tells every pull request a human merges, a security fix and an apm bump with someone else's commit included, to update the branch first", () => {
+    expect(rulesSaying(/behind `main`, press \*\*Update branch\*\*/)).toEqual([
+      config.vulnerabilityAlerts,
+      expect.objectContaining({ matchManagers: ["!custom.regex"] }),
+      apmRule,
+    ]);
   });
 
   it("raises the newest supported apm in the range file and the readme, in one bump", () => {
@@ -70,10 +94,7 @@ describe("the Renovate config", () => {
     const off = /Auto-merge is off/;
     expect(notes(config).some((note) => off.test(note))).toBe(false);
     expect(notes(apmRule ?? {}).some((note) => off.test(note))).toBe(false);
-    const offRules = config.packageRules.filter((rule) =>
-      notes(rule).some((note) => off.test(note)),
-    );
-    expect(offRules).toEqual([
+    expect(rulesSaying(off)).toEqual([
       expect.objectContaining({ matchManagers: ["!custom.regex"] }),
     ]);
     expect(notes(apmRule ?? {}).join(" ")).toMatch(
@@ -82,10 +103,9 @@ describe("the Renovate config", () => {
   });
 
   it("labels every pull request that asks for a browser check, so the browser-check check fails until the label goes", () => {
-    const asking = config.packageRules.filter((rule) =>
-      notes(rule).some((note) => /Browser verification required/.test(note)),
-    );
-    expect(asking.length).toBeGreaterThan(0);
+    const asking = rulesSaying(/Browser verification required/);
+    expect(asking).toContain(config.lockFileMaintenance);
+    expect(asking.length).toBeGreaterThan(1);
     for (const rule of asking)
       expect(rule.addLabels).toContain("needs-browser-check");
   });

@@ -94,6 +94,8 @@ export function BulkDeployAction({
   );
 }
 
+type ReportPress = "row" | "again" | "retry";
+
 // A repo's value is its absolute path, so it can never collide with this literal.
 const GLOBAL_VALUE = "global";
 
@@ -106,6 +108,7 @@ export function BulkDeployRun({
 }: BulkDeployProps & { onClose: (reported: boolean) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [run, setRun] = useState<BulkDeployRunState>({ phase: "choosing" });
+  const [lastPress, setLastPress] = useState<ReportPress | null>(null);
   const bulk = useBulkDeploy();
   // Reuses the single-deploy path with the row's own receipt (#66).
   const forceDeploy = useDeploySkill();
@@ -229,6 +232,13 @@ export function BulkDeployRun({
     }),
   });
 
+  const failures: Record<ReportPress, NoticeContent | null> = {
+    row: forceWrite.failure,
+    again: againWrite.failure,
+    retry:
+      chosenRun === null ? null : retryFailure(retry.failure(chosenRun.target)),
+  };
+
   const onDeploy = () => {
     if (chosenRun === null || preview === null) return;
     startOver(ranWith(preview));
@@ -346,25 +356,31 @@ export function BulkDeployRun({
                 view.hold !== null
                   ? {
                       label: DEPLOY_AGAIN,
-                      onRun: () =>
+                      onRun: () => {
+                        setLastPress("again");
                         againWrite.run(
                           {
                             target: chosenRun.target,
                             held: view.hold?.held ?? [],
                           },
                           { onSuccess: readBack },
-                        ),
+                        );
+                      },
                     }
                   : view.retry
                     ? {
                         label: RETRY_DEPLOY,
-                        onRun: () => retry.run(chosenRun.target, readBack),
+                        onRun: () => {
+                          setLastPress("retry");
+                          retry.run(chosenRun.target, readBack);
+                        },
                       }
                     : null,
               groups: bulkDeployReportGroups({
                 view,
                 force: {
-                  run: (name, confirmedCopyReceipt) =>
+                  run: (name, confirmedCopyReceipt) => {
+                    setLastPress("row");
                     forceWrite.run(
                       {
                         type: "skill",
@@ -385,7 +401,8 @@ export function BulkDeployRun({
                             ),
                           ),
                       },
-                    ),
+                    );
+                  },
                   running: forceDeploy.isPending
                     ? forceDeploy.variables.name
                     : null,
@@ -395,13 +412,7 @@ export function BulkDeployRun({
               }),
             }
       }
-      reportFailure={
-        forceWrite.failure ??
-        againWrite.failure ??
-        (chosenRun === null
-          ? null
-          : retryFailure(retry.failure(chosenRun.target)))
-      }
+      reportFailure={lastPress === null ? null : failures[lastPress]}
       onDeploy={onDeploy}
       onClose={close}
     />

@@ -55,8 +55,11 @@ element that passes it, or the fix you made.
 - Give each value its own element and space them in the layout: a heading and
   its count, a path and its state. The browser tab title alone may join them
   with a character.
-- Open a section with its heading alone: no small label above it, no number
-  before it.
+- Let the layout explain. Before you add a second line to a section heading or
+  row, try a clearer name, a better group or a closer place. Add the line only
+  for a consequence, cause or limit the layout can't show.
+  Put no text beside or under a screen title, and no small label or number
+  before a heading.
 - Mark a search match in a Name, Description or Category cell with
   `MarkedText`: weight and gray 12, no colour or background. A row that matched
   only in a hidden column shows no mark.
