@@ -12,8 +12,8 @@ import {
   type LockfileEntry,
   type LockfileReading,
   parseLockfile,
-  unreadableCovers,
 } from "../lockfile/lockfile";
+import { unreadableCovers } from "../lockfile/unreadable-entry";
 import {
   compareSkillTrees,
   equalsWorkingSkill,

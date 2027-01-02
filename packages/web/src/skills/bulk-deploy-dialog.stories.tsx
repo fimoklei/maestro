@@ -13,7 +13,15 @@ import {
 } from "../deploy-state/written-to-copy";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { heldDeployNotice } from "./held-deploy-copy";
-import { bulkDeployDescription } from "./skills-copy";
+import {
+  bulkDeployDescription,
+  bulkDeployDescriptionWithDuplicates,
+  DEPLOYED_ELSEWHERE,
+  deployedElsewhereLegend,
+  leftOutNote,
+  NO_SKILL_TO_DEPLOY,
+  scopeNotCheckedNotice,
+} from "./skills-copy";
 
 const meta = {
   title: "Skills/BulkDeployDialog",
@@ -77,6 +85,114 @@ export const TargetChosen: Story = {
         rows: [{ key: "wayfinder", name: "wayfinder" }],
       },
     ],
+  },
+};
+
+const DUPLICATES = {
+  tone: "attention" as const,
+  legend: deployedElsewhereLegend(2),
+  rows: [
+    { key: "wayfinder", name: "wayfinder", sentence: "Deployed to maestro" },
+    {
+      key: "long",
+      name: "writing-release-notes-for-enterprise-customers",
+      sentence:
+        "Deployed to …/customer-success-platform/onboarding-workflows, maestro and web-app",
+    },
+  ],
+};
+
+export const DuplicatesLeftOut: Story = {
+  args: {
+    count: 3,
+    selected: "global",
+    description: bulkDeployDescriptionWithDuplicates({
+      count: 1,
+      target: "Global",
+    }),
+    skills: [
+      {
+        tone: "neutral",
+        boxes: "none",
+        legend: "To deploy · 1",
+        rows: [{ key: "grilling", name: "grilling" }],
+      },
+      DUPLICATES,
+    ],
+    duplicates: { deployCount: 1, checked: new Set(), onToggle: () => {} },
+  },
+};
+
+export const EveryDuplicateLeftOut: Story = {
+  args: {
+    ...DuplicatesLeftOut.args,
+    count: 2,
+    unavailable: NO_SKILL_TO_DEPLOY,
+    description: bulkDeployDescriptionWithDuplicates({
+      count: 0,
+      target: "Global",
+    }),
+    skills: [DUPLICATES],
+    duplicates: { deployCount: 0, checked: new Set(), onToggle: () => {} },
+  },
+};
+
+export const DuplicateKept: Story = {
+  args: {
+    ...DuplicatesLeftOut.args,
+    description: bulkDeployDescriptionWithDuplicates({
+      count: 2,
+      target: "Global",
+    }),
+    duplicates: {
+      deployCount: 2,
+      checked: new Set(["wayfinder"]),
+      onToggle: () => {},
+    },
+  },
+};
+
+export const ScopeNotChecked: Story = {
+  args: {
+    ...TargetChosen.args,
+    selected: "global",
+    description: bulkDeployDescription(2, "Global"),
+    unchecked: {
+      level: "warning",
+      ...scopeNotCheckedNotice(
+        ["maestro", "…/customer-success-platform/onboarding-workflows"],
+        3,
+      ),
+    },
+  },
+};
+
+export const ReportWithDuplicatesLeftOut: Story = {
+  args: {
+    count: 3,
+    selected: "/Users/m/Projects/maestro",
+    report: {
+      heading: "Deployed 1 of 1 skill to maestro",
+      writtenTo: null,
+      notice: null,
+      stoppedHalfway: false,
+      action: null,
+      groups: [
+        {
+          tone: "neutral",
+          label: DEPLOYED_ELSEWHERE,
+          landed: false,
+          rows: [{ name: "wayfinder" }, { name: "prototype" }],
+          note: leftOutNote(2),
+        },
+        {
+          tone: "good",
+          label: "Deployed",
+          landed: true,
+          rows: [{ name: "grilling", version: "v1.2.0" }],
+        },
+      ],
+    },
   },
 };
 
