@@ -93,7 +93,7 @@ function stubServer(options: {
   edit?: PromptEditAnswer;
   /** The prompt's category before the edit; none by default. */
   category?: string;
-  assign?: CategoryAssignAnswer;
+  assign?: CategoryAssignAnswer | "unanswered";
 }) {
   const reads: unknown[] = [];
   const edits: unknown[] = [];
@@ -133,6 +133,9 @@ function stubServer(options: {
       if (url === "/api/categories/assign") {
         const body = JSON.parse(String(init?.body));
         assigns.push(body);
+        if (options.assign === "unanswered") {
+          return new Promise<Response>(() => {});
+        }
         if (options.assign !== undefined) return stubResponse(options.assign);
         assignments = [
           ...assignments.filter((each) => each.name !== body.items[0].name),
@@ -812,6 +815,25 @@ describe("Prompts — Edit prompt's Category field", () => {
     await waitFor(() =>
       expect(region()).toHaveTextContent("Category set for pr-review."),
     );
+  });
+
+  it("sends a category change once when Edit prompt is pressed twice before the server answers", async () => {
+    const { assigns } = stubServer({
+      category: "Planning",
+      assign: "unanswered",
+    });
+    renderPrompts();
+    const dialog = await editFromMenu();
+    await pickCategory(dialog, "Planning", "Docs");
+    const confirm = confirmOf(dialog);
+
+    await userEvent.click(confirm);
+    expect(confirm).toBeInTheDocument();
+    await userEvent.click(confirm);
+
+    expect(assigns).toEqual([
+      { items: [{ type: "prompt", name: "pr-review" }], category: "Docs" },
+    ]);
   });
 
   it("writes the text to the Harness, then assigns the category", async () => {

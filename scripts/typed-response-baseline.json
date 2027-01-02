@@ -42,7 +42,7 @@
   "packages/web/src/skills/bulk-remove-skill-action.test.tsx": 6,
   "packages/web/src/skills/skills-panel.test.tsx": 21,
   "packages/web/src/skills/skills-proposed-deletion.test.tsx": 3,
-  "packages/web/src/skills/skills-reads.test.tsx": 8,
+  "packages/web/src/skills/skills-reads.test.tsx": 7,
   "packages/web/src/skills/skills-set-category.test.tsx": 1,
   "packages/web/src/skills/skills-view.test.tsx": 8,
   "packages/web/src/table-screen-contract.test.tsx": 7,
