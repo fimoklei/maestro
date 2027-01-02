@@ -49,7 +49,7 @@ A Model Context Protocol server declared as a primitive so it can be deployed in
 _Avoid_: integration, connector.
 
 **Central inventory**:
-The collection of primitives in the latest published release of the connected **Harness**. It holds every primitive type; each **Inventory view** shows one type of it.
+The collection of primitives in the latest published release of the **Active Harness**. It holds every primitive type; each **Inventory view** shows one type of it.
 _Avoid_: skills repo, library, catalog (a catalog is passive; the inventory is the governed source).
 
 **Inventory view**:
@@ -59,6 +59,14 @@ _Avoid_: sub-inventory, skills inventory.
 **Harness**:
 The Git repository the team writes primitives into — the same repository the **Central inventory** names, seen from the author's side instead of the consumer's. Skills live at `.apm/skills/<name>` and prompts at `.maestro/prompts/<name>.md`, and a repository counts as a harness when `apm.yml` sits in its root (ADR-0021).
 _Avoid_: harness in APM's sense (there it means the agent platform — Claude, Copilot, Cursor — the end primitives *arrive* at, not depart from), skills repo.
+
+**Connected Harness**:
+A **Harness** in the list Maestro keeps, identified by its GitHub repository, whichever folder its clone is in. Several can be connected at once (ADR-0043).
+_Avoid_: configured Harness, added Harness; "the connected Harness" for the one in use (that is the **Active Harness**).
+
+**Active Harness**:
+The one **Connected Harness** the operator works in now. Every screen shows it, and a new action runs in it (ADR-0043).
+_Avoid_: current Harness, selected Harness, default Harness.
 
 **Working harness**:
 The harness as it stands right now, uncommitted edits included. The only state Maestro writes into, and the one that carries no quality promise (ADR-0021).
@@ -262,7 +270,7 @@ details may name the exact APM mechanism or file.
 | Consuming repo | **Repository** | Write it out in a sentence; *repo* stays only inside a control label. |
 | Consuming-repo registry | **Repositories** | The screen that lists the registered repositories and registers a new one; the plural of **Repository**, and the third item in the cockpit's first navigation block (#991). |
 | Register a consuming repo | **Register repository** | The one control that registers a repository, in band 1 of **Repositories**. It opens *Register a repository*: one **Folder path** field, one folder per registration, every refusal under the field (#991, #1009). |
-| The sidebar's Harness button | **Harness menu** | The accessible name of the button naming the connected Harness and its release. It opens the menu that holds **Settings** (#991, #995, #1503). |
+| The sidebar's Harness button | **Harness menu** | The accessible name of the button naming the **Active Harness** and its release. It opens the menu that holds **Settings** (#991, #995, #1503). |
 | Withdraw a registration | **Unregister** | Maestro stops tracking a registered repository; the folder and everything deployed in it stay as they are. Never *Remove* (a deployed primitive) or *Delete* (a Harness skill). The row's menu item is **Unregister**, the dialog reads *Unregister {name}* and confirms with **Unregister repository** (#1009). |
 | Repositories row reading | **Ready** / **Folder missing** / **Not a Git repository** | The **Status** column on **Repositories**, beside **Repository**, **Folder path** and **GitHub**, read from the folder alone: *Ready* means the folder is there and is a Git repository. A release, a status and a skill count belong to **Deploy-state** (#1009), where a missing folder reads **Folder missing** too (#1934). |
 | Harness, as the author's block | **Author** | The heading over the navigation block that holds the **Harness** screen. A heading only; the screen keeps the name **Harness**. |
@@ -285,8 +293,8 @@ details may name the exact APM mechanism or file.
 | Half-landed Update | **Update incomplete** | A target whose files sit partly on the **Chosen release** after an Update stopped; its badge and its notice read **Update incomplete**, and its control is **Retry update**, which runs the **Chosen release** again. *Mixed releases* is retired. Never a target that still holds per-skill dependencies, which reads **Pinned per skill**. |
 | Per-skill dependencies | **Pinned per skill** | The status of a target whose skills were deployed one at a time, before it followed one release: a neutral Status with the line `3 skills at v0.3.1` and **Release not adopted** in its detail pane. It has no **Update target**; the way to one release is **Remove skill** for each skill, then **Deploy skill**. Deploy refuses such a target with the notice **Pinned per skill** (#933, #753). |
 | Add to a selection | **Deploy skill** | From Skills, adds a skill to a target's selection at the target's release; an empty target pins the latest release. From a skill's detail pane it opens the bulk deploy dialog with that skill alone. **Update target** on a behind target's row in that pane prices the move with the skill — a second entrance to the same Update, never a second flow (#937, #1065). Bulk deploy never moves a release. |
-| Manifest shape Maestro cannot edit | **Manifest not recognised** | The notice when the consumer's `apm.yml` holds anything other than one dependency on the connected Harness with a `skills:` list; nothing deploys until the reader fixes it by hand (ADR-0031). |
-| Per-skill dependency beside the Harness dependency | **Per-skill dependencies in apm.yml** | The notice when a target's `apm.yml` holds the connected Harness's dependency and also a dependency on a single skill of that Harness (a path through `.apm/skills/`). apm refuses the pair, so Deploy, Remove, **Update target** and every retry refuse before any write; the reader deletes the per-skill dependencies by hand (#1974). A target with per-skill dependencies only reads **Pinned per skill**. |
+| Manifest shape Maestro cannot edit | **Manifest not recognised** | The notice when the consumer's `apm.yml` holds anything other than one dependency on the **Active Harness** with a `skills:` list; nothing deploys until the reader fixes it by hand (ADR-0031). |
+| Per-skill dependency beside the Harness dependency | **Per-skill dependencies in apm.yml** | The notice when a target's `apm.yml` holds the **Active Harness**'s dependency and also a dependency on a single skill of that Harness (a path through `.apm/skills/`). apm refuses the pair, so Deploy, Remove, **Update target** and every retry refuse before any write; the reader deletes the per-skill dependencies by hand (#1974). A target with per-skill dependencies only reads **Pinned per skill**. |
 | Files outside the selection | **Extra files** | The fact in a target's detail pane when the deployment record holds files that belong to no selected skill; a fact to know, not an action to take (ADR-0031). |
 | An operation that never finished | **Unfinished operation** | The durable record of what a Deploy, Remove or Update set out to do — target, Harness, operation, chosen release, previous and desired **Selection**, affected tools — written before the first mutation and cleared only once disk, the manifest and the deployment record agree with it. A matching tag alone never clears it, and it survives a restart. Its notices are **Deploy incomplete** with **Retry deploy**, **Removal incomplete** with **Retry removal** and **Update incomplete** with **Retry update**; a retry re-runs the saved release and Selection, and asks for local-copy consent afresh (ADR-0031, #951). |
 | The last skill leaving a target | named uninstall | Removing the last selected skill empties the target through a named `apm uninstall` of the Harness dependency, never an empty `skills:` list, which apm refuses. Every other dependency and every hand-placed file survives it (#957). On Global it deletes the copies in every folder the lockfile records, an undetected tool's folder included (#1803). |
