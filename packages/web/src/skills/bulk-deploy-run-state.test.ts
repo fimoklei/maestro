@@ -88,6 +88,35 @@ describe("bulk deploy run state", () => {
     ]);
   });
 
+  it("reads the folders back when a row's deploy timed out, for it may have written some", () => {
+    const unconfirmed: WriteReport = {
+      release: "v1.0.0",
+      places: [
+        {
+          tool: "claude",
+          path: null,
+          detected: true,
+          skills: [
+            {
+              name: "tdd",
+              state: "not-confirmed",
+            },
+          ],
+        },
+      ],
+    };
+    const run = rowAnsweredIn(
+      ranWith(plan),
+      "tdd",
+      answer({
+        failed: [{ error: "deploy-timed-out", names: ["tdd"] }],
+        report: unconfirmed,
+      }),
+    );
+
+    expect(run).toMatchObject({ latest: unconfirmed });
+  });
+
   it("drops a row's refusal once the footer's deploy answered", () => {
     const refused = rowAnsweredIn(
       ranWith(plan),

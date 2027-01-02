@@ -352,6 +352,29 @@ describe("the Deploy skills Report: the notice of the last action", () => {
     expect(alerts(dialog)).toEqual([]);
   });
 
+  it("shows the footer's failed Overwrite and deploy in place of a row's failed one", async () => {
+    const unreachable = new TypeError("Failed to fetch");
+    const again = [ROW_ANSWER];
+    const dialog = await deployed(STOPPED, {
+      "/api/deploy/retry": retried(ALL_REFUSED, []),
+      "/api/deploy/again": () => {
+        const answer = again.shift();
+        if (answer === undefined) throw unreachable;
+        return answer;
+      },
+    });
+    await press(dialog, ROW);
+    await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
+    await press(dialog, "Retry deploy");
+
+    await press(dialog, "Overwrite and deploy");
+
+    const footerRefused = barWords(deployNotice(unreachable, null, ["tdd"]));
+    expect(footerRefused).not.toBe(ROW_REFUSED);
+    await waitFor(() => expect(alerts(dialog)).toContain(footerRefused));
+    expect(alerts(dialog)).not.toContain(ROW_REFUSED);
+  });
+
   it("drops a row's failed Overwrite and deploy once the footer's is refused, and lists the newest reason", async () => {
     const again = [
       ROW_ANSWER,

@@ -87,6 +87,11 @@ function rowAnswer(name: string, answer: BulkDeployReport): RowAnswer {
   return { name, kind: "refused", why };
 }
 
+const mayHaveWritten = (name: string, report: WriteReport | undefined) =>
+  report?.places.some(({ skills }) =>
+    skills.some((row) => row.name === name && row.state === "not-confirmed"),
+  ) ?? false;
+
 export function rowAnsweredIn(
   run: BulkDeployRunState,
   name: string,
@@ -95,7 +100,9 @@ export function rowAnsweredIn(
   if (run.phase !== "ran") return run;
   const newest = rowAnswer(name, answer);
   return {
-    ...(newest.kind === "refused" ? run : readBackIn(run, answer.report)),
+    ...(newest.kind === "refused" && !mayHaveWritten(name, answer.report)
+      ? run
+      : readBackIn(run, answer.report)),
     rowAnswers: [
       ...run.rowAnswers.filter((earlier) => earlier.name !== name),
       newest,
