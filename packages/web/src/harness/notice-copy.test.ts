@@ -262,7 +262,7 @@ describe("a refusal that left the working tree as it was", () => {
   });
 });
 
-describe("the refused skill", () => {
+describe("a refusal over an item that changed", () => {
   it.each(
     TYPES.flatMap((type) => [
       [`discardNotice for ${type}`, ["already-proposed", "nothing-to-discard"]],
@@ -419,7 +419,6 @@ describe("stageReadNotice", () => {
         level: "warning",
         label: "Stage label",
         message: cause?.message,
-        detail: cause?.detail,
         action: { label: "Re-read Harness", onClick: retry },
       });
     },
@@ -646,8 +645,7 @@ describe("Withdraw from release refused on GitHub (#1729)", () => {
   });
 });
 
-// The author confirms against the next release, never a branch (#1731).
-describe("a confirmation the next release outran", () => {
+describe("an out-of-date confirmation", () => {
   it("says the same on Delete skill and on Discard change", () => {
     const deleting = readNotice(
       deletionNotice(refusal("confirmation-stale"), "skill"),

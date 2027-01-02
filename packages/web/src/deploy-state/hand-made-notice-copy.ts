@@ -71,11 +71,10 @@ export function handMadeNotice(
       rest.length === 0
         ? phrase`Rename or move the folder ${machine(only)}, ${again}`
         : phrase`Rename or move the folders ${machineList([only, ...rest])}, ${again}`,
-    detail: {
-      deploy: deployDetail([only, ...rest], refused),
-      update: undefined,
-      remove: removalDetail(rest.length > 0),
-    }[write],
+    ...(write === "deploy"
+      ? { detail: deployDetail([only, ...rest], refused) }
+      : {}),
+    ...(write === "remove" ? { detail: removalDetail(rest.length > 0) } : {}),
   };
 }
 
