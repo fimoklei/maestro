@@ -9,6 +9,7 @@ import {
   sentence,
   shownCard,
 } from "../test-utils";
+import { formerFolderNote, notWrittenNote } from "./deploy-state-copy";
 import {
   cellsOf,
   factValue,
@@ -587,13 +588,34 @@ describe("Deploy-state pane — Global folders", () => {
     expect(within(pane).queryByText(/differs from/)).toBeNull();
   });
 
-  it("leaves a folder Global does not write out of the pane", async () => {
-    stubServer(() => ({ global: globalAnswer({ claude: [skill("tdd")] }) }));
+  it("lists each folder Global does not write with its note, a former Claude Code folder too", async () => {
+    const answer = globalAnswer({ claude: [skill("tdd")] });
+    const [claude, agents] = answer.folders;
+    stubServer(() => ({
+      global: {
+        ...answer,
+        folders: [
+          { ...claude, path: "~/.claude-work/skills" },
+          agents,
+          { ...claude, detected: false, former: true },
+        ],
+      },
+    }));
     renderDeployState();
     const pane = await openPane("Global");
 
-    expect(within(pane).queryByText("~/.agents/skills")).toBeNull();
-    expect(within(pane).queryByText(/Codex/)).toBeNull();
+    const folders = within(pane).getByRole("list", { name: "Global folders" });
+    expect(
+      within(folders)
+        .getAllByRole("listitem")
+        .slice(1)
+        .map((item) => item.textContent),
+    ).toEqual([
+      `~/.agents/skills${notWrittenNote("Codex")}`,
+      `~/.claude/skills${formerFolderNote(1)}`,
+    ]);
+    expect(grid()).toHaveTextContent("~/.claude-work/skills");
+    expect(grid()).not.toHaveTextContent("~/.claude/skills");
   });
 });
 

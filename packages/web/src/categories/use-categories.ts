@@ -128,7 +128,13 @@ export function useCreatePullRequest() {
 // The row's empty state follows the list, so it is read again.
 const listChanged = (queryClient: QueryClient, list: CategoryList) => {
   queryClient.setQueryData(CATEGORIES_KEY, list);
-  void queryClient.invalidateQueries({ queryKey: PROPOSAL_KEY, exact: true });
+  void rereadProposal(queryClient);
+};
+
+const rereadProposal = async (queryClient: QueryClient) => {
+  const proposal = { queryKey: PROPOSAL_KEY, exact: true };
+  await queryClient.cancelQueries(proposal);
+  await queryClient.invalidateQueries(proposal);
 };
 
 /** The dot's condition: a release changed the Harness categories. */

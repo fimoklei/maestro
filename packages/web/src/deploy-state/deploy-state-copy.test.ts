@@ -5,6 +5,7 @@ import {
   CHANGED_FACT,
   CHECKING_LOCAL_EDITS,
   COMPARED_FACT,
+  copiesDifferNote,
   DEPLOYED_SKILLS,
   deployStateNotRead,
   deviatingFoldersValue,
@@ -12,6 +13,7 @@ import {
   FOLDER_MISSING_LINE,
   FOLDER_MISSING_REASON,
   FORMER_CLAUDE_FOLDER,
+  folderCountsLine,
   folderMetaLine,
   formerCopiesLine,
   formerFolderNote,
@@ -133,6 +135,41 @@ const CATALOGUE: readonly CopyExample[] = [
       { missing: 0, notUpdated: 3, localEdits: 0 },
     ),
   ],
+  [
+    "Folder counts · local edits · one",
+    folderCountsLine({ ...CLEAN, localEdits: 1 }) ?? "",
+  ],
+  [
+    "Folder counts · local edits · two",
+    folderCountsLine({ ...CLEAN, localEdits: 2 }) ?? "",
+  ],
+  [
+    "Folder counts · missing · one",
+    folderCountsLine({ ...CLEAN, missing: 1 }) ?? "",
+  ],
+  [
+    "Folder counts · missing · two",
+    folderCountsLine({ ...CLEAN, missing: 2 }) ?? "",
+  ],
+  [
+    "Folder counts · not updated · one",
+    folderCountsLine({ ...CLEAN, notUpdated: 1 }) ?? "",
+  ],
+  [
+    "Folder counts · not updated · two",
+    folderCountsLine({ ...CLEAN, notUpdated: 2 }) ?? "",
+  ],
+  [
+    "Folder counts · every count",
+    folderCountsLine({ ...CLEAN, localEdits: 2, missing: 1, notUpdated: 1 }) ??
+      "",
+  ],
+  [
+    "Folder counts · missing and not updated",
+    folderCountsLine({ ...CLEAN, missing: 2, notUpdated: 3 }) ?? "",
+  ],
+  ["Copies differ note · one", copiesDifferNote("Codex", 1)],
+  ["Copies differ note · two", copiesDifferNote("Codex", 2)],
   ["Deviating folders · one", deviatingFoldersValue([AGENTS], 2).text],
   ["Deviating folders · some", deviatingFoldersValue([AGENTS, CLAUDE], 3).text],
   ["Deviating folders · both", deviatingFoldersValue([AGENTS, CLAUDE], 2).text],
@@ -241,6 +278,10 @@ describe("Deploy-state copy", () => {
   it("sets apart one deviating folder's path, never a count", () => {
     expect(deviatingFoldersValue([AGENTS], 2).machine).toBe(true);
     expect(deviatingFoldersValue([AGENTS, CLAUDE], 3).machine).toBe(false);
+  });
+
+  it("gives a folder without a deviating skill no counts line", () => {
+    expect(folderCountsLine(CLEAN)).toBeNull();
   });
 
   it("names no copy where none is still at another release", () => {

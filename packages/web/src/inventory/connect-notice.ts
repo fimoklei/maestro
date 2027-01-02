@@ -7,6 +7,7 @@ import {
   cloneDiffersFromGitHub,
   destinationOccupied,
 } from "../connect-gate/connect-gate-copy";
+import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import {
   type NoticeExtras,
@@ -131,6 +132,8 @@ const connectHeadings: NoticeTable<
   },
 };
 
+const gitAuthor = gitAuthorNotSet("scaffold again.");
+
 const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
   ...repoPathHeadings,
   "not-offered": {
@@ -174,6 +177,10 @@ const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
     label: "Scaffold already running",
     message: "Wait for the first attempt to finish.",
   },
+  "git-identity-missing": {
+    ...gitAuthor,
+    message: phrase`Nothing was written. ${gitAuthor.message}`,
+  },
   "write-failed": {
     level: "error",
     label: "Nothing written",
@@ -185,8 +192,8 @@ const scaffoldHeadings: NoticeTable<ScaffoldHarnessError> = {
     level: "error",
     label: "Nothing committed",
     message:
-      "The Harness files are in the clone. Set a git author identity, then scaffold again.",
-    detail: "The repository has no author identity configured.",
+      "The repository is as it was. Check that git can commit in the clone, then scaffold again.",
+    detail: "Maestro removed the files it had already written.",
   },
   "push-rejected": {
     level: "error",

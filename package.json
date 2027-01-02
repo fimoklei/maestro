@@ -12,6 +12,7 @@
     "smoke": "node scripts/dev.mjs --smoke",
     "smoke:ready": "node scripts/smoke-ready.mjs",
     "smoke:check": "node scripts/smoke-ready.mjs --check",
+    "smoke:fit": "node scripts/smoke-ready.mjs --fit",
     "smoke:release": "node scripts/smoke-ready.mjs --release",
     "smoke:stop": "node scripts/dev.mjs --stop",
     "smoke:dialogs": "node scripts/smoke-dialogs.mjs",

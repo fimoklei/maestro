@@ -67,6 +67,7 @@ const BY_TARGET = {
   groups: {
     key: (row: TargetTableRow) => row.group,
     order: [GLOBAL, REPOSITORIES],
+    withoutHeading: [GLOBAL],
   },
 };
 const COLUMN_OPTIONS = [

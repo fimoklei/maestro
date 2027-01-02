@@ -249,6 +249,16 @@ export function expectTooltipCause(
   expect(control).toHaveAccessibleDescription(cause);
 }
 
+export function expectSentenceCause(control: HTMLElement, text: string): void {
+  if (control.getAttribute("aria-disabled") !== "true") {
+    throw new Error("The control isn't blocked: no aria-disabled.");
+  }
+  if (control.hasAttribute("aria-description")) {
+    throw new Error("The cause is said twice: aria-description.");
+  }
+  expectDescription(control, text);
+}
+
 /**
  * Fails unless `element`'s computed accessible description reads `text` as a
  * browser reads it. happy-dom pads a name set apart before its punctuation.

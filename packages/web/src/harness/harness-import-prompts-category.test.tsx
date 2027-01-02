@@ -26,6 +26,7 @@ import {
   RELEASED,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
+import { IMPORT_ANOTHER_PROMPT } from "./import-prompts-copy";
 
 // Each row's Category in Import prompts, over a server that keeps its own
 // category list and lands every prompt it is sent.
@@ -108,6 +109,14 @@ const promptFile = (fileName: string, category: string | null = null) =>
     fileName,
   );
 
+function fileInput() {
+  const input = screen
+    .getByRole("dialog", { name: "Import prompts" })
+    .querySelector('input[type="file"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error("no file input");
+  return input;
+}
+
 async function openWithFiles(
   user: ReturnType<typeof userEvent.setup>,
   files: File[],
@@ -119,9 +128,7 @@ async function openWithFiles(
   );
   const dialog = await screen.findByRole("dialog", { name: "Import prompts" });
   await chooseFilesSource(user, dialog);
-  const input = dialog.querySelector('input[type="file"]');
-  if (!(input instanceof HTMLInputElement)) throw new Error("no file input");
-  await user.upload(input, files);
+  await user.upload(fileInput(), files);
   await within(dialog).findAllByRole("checkbox");
   return within(dialog);
 }
@@ -335,6 +342,52 @@ describe("Import prompts' Category per row", () => {
     await user.keyboard("{Escape}");
     await dialog.findByText(CATEGORY_NOT_ADDED.label);
     expect(movedIn()).toBe(0);
+  });
+
+  it("starts another import without the category picked for the same file before", async () => {
+    stubServer({});
+    const user = userEvent.setup();
+    const dialog = await openWithFiles(user, [promptFile("standup.md")]);
+    await user.click(categoryOf(dialog, "standup"));
+    await user.click(screen.getByRole("option", { name: "Docs" }));
+    expect(categoryOf(dialog, "standup")).toHaveTextContent("Docs");
+    await user.click(dialog.getByRole("button", { name: "Import prompt" }));
+    await user.click(
+      await dialog.findByRole("button", { name: IMPORT_ANOTHER_PROMPT }),
+    );
+
+    await user.upload(fileInput(), [promptFile("standup.md")]);
+
+    await dialog.findByRole("checkbox", { name: "standup" });
+    expect(categoryOf(dialog, "standup")).toHaveTextContent("No category");
+  });
+
+  it("starts another import without the refused category add of the one before", async () => {
+    stubServer({ add: async () => new Response(null, { status: 500 }) });
+    const user = userEvent.setup();
+    const dialog = await openWithFiles(user, [promptFile("standup.md")]);
+    await user.click(categoryOf(dialog, "standup"));
+    await user.type(
+      screen.getByRole("combobox", { name: "Search categories" }),
+      "Rituals",
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Add category Rituals" }),
+    );
+    await user.pointer({
+      keys: "[MouseLeft]",
+      target: document.documentElement,
+    });
+    await dialog.findByText(CATEGORY_NOT_ADDED.label);
+    await user.click(dialog.getByRole("button", { name: "Import prompt" }));
+    await user.click(
+      await dialog.findByRole("button", { name: IMPORT_ANOTHER_PROMPT }),
+    );
+
+    await user.upload(fileInput(), [promptFile("standup.md")]);
+
+    await dialog.findByRole("checkbox", { name: "standup" });
+    expect(dialog.queryByText(CATEGORY_NOT_ADDED.label)).toBeNull();
   });
 
   it("shows no category menu on a row that cannot be imported", async () => {

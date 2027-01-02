@@ -15,6 +15,9 @@ paths:
   claim only when the user approves a requirement change, the issue or spec
   records it, or another test already proves it; name that in the handoff.
   Deleting assertions or loosening matchers never fixes production code.
+- **Before removing a test as a duplicate,** break each claim it asserts with
+  `node scripts/mutate.mjs <plan.json> --all`; a remaining test goes red for
+  every one.
 - **Layout is proven in a browser, not happy-dom.** Verify a CSS or layout
   change with an `agent-browser` measurement.
 - Repeat the mutation audit only after a bug reaches `main` that the suite
@@ -47,6 +50,10 @@ paths:
 - `[test queue] Waiting for a test slot` means other runs use the memory: let
   the run wait, and never start a second one. `The queue stayed full` in a
   blocked commit means no test failed: retry the commit.
+- Coverage: run `pnpm test:coverage` whole. With `--project` the report is empty
+  (`Unknown% ( 0/0 )`) without a warning.
+- `vitest run` hides the `console.log` of a passing test: add
+  `--reporter=verbose` when the printed output is the point.
 - Types: `pnpm typecheck`.
 
 ## When to write which test
@@ -55,6 +62,9 @@ paths:
 - New multi-module behaviour → integration test.
 - A job whose value is the chain (register then read it back) → one
   integration test carrying the whole chain.
+- New test green before the fix → drop to the unit that owns the behaviour, and
+  build a git fixture from `git init` plus `remote add`, since `git clone`
+  already writes tracking config. Never bend the environment to force RED.
 - Bug fix → reproduce first, in the layer where the bug lives. When in doubt: pure.
 
 ## What a test proves

@@ -49,6 +49,8 @@ paths:
 
 - Use only the colour utilities `styles/theme.css` maps (`bg-gray-1` … `bg-gray-12`, plus the blue, green, amber and red steps it lists). happy-dom renders without CSS, so an invalid utility such as `bg-app` passes every test.
 - **shadcn/ui components are owned:** copied into the repo and restyled to our tokens.
+- Import an SVG that `<use>` references with `?no-inline`, and check the mark in
+  a browser: Chrome draws an inlined one empty while component tests pass.
 - New components land with a Storybook story.
 - Styled UI lands in one pass *after* working behaviour — do not style ahead.
 

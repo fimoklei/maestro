@@ -42,6 +42,28 @@ export const FileWithAnError: Story = {
   args: { harness: { kind: "faulty", tag: "v1.5.0" } },
 };
 
+export const FirstReadRunning: Story = {
+  args: {
+    children: (
+      <PullRequestRow
+        row={{ state: "reading", listEmpty: false }}
+        report={() => {}}
+      />
+    ),
+  },
+};
+
+export const FirstReadRunningWithEmptyOwnList: Story = {
+  args: {
+    children: (
+      <PullRequestRow
+        row={{ state: "reading", listEmpty: true }}
+        report={() => {}}
+      />
+    ),
+  },
+};
+
 export const EmptyOwnList: Story = {
   args: {
     children: <PullRequestRow row={{ state: "empty" }} report={() => {}} />,

@@ -93,6 +93,7 @@ export function useImportChecklist<Source, Refusal>(
    * list; null where the rows take no Category or no such row is listed.
    */
   categoryField: (key: string) => CategoryFieldState | null;
+  clear: () => void;
 } {
   const [stored, setStored] = useState(() => blank(source));
   const marks = Object.is(stored.source, source) ? stored : blank(source);
@@ -203,6 +204,11 @@ export function useImportChecklist<Source, Refusal>(
       };
     },
     categoryAdd,
+    clear: () => {
+      setStored(blank(source));
+      addingFor.current = null;
+      categoryAdd.reset();
+    },
     saveCategories: async (landed) => {
       if (type === null) return [];
       // Keyed by category; null takes the items out of every category.

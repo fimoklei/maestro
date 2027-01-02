@@ -47,7 +47,7 @@ description: "What success is for Maestro and for each of its parts, and the pro
   | --- | --- |
   | **Can cost work** (deploy, remove, push) | A test that fails first, on a real clone or real APM |
   | **Changes a status or other behaviour** | A test that fails first |
-  | **Changes looks only** | Before/after screenshots, no new test |
+  | **Changes looks only** | A test that fails first; after screenshots of every changed state, judged against the approved design; one before screenshot of the reported case, reused when it exists |
   | **Changes nothing for the user** | The existing tests pass |
 
 - `CODING_STANDARDS.md` owns when a failing test must come first. Where it asks
@@ -63,8 +63,8 @@ description: "What success is for Maestro and for each of its parts, and the pro
 
 ## 5. Autonomy threshold
 
-- The operator approves every merge. The one exception is the apm bump
-  (`renovate.json`).
+- The operator approves every merge. The one exception is the apm bump, which
+  `docs/agents/checks.md` owns.
 - After **10 merges in a row** without a correction in work that changes nothing
   for the user, propose to merge that kind unattended. Count from the merged pull
   requests when proposing. A correction is a requested change at the merge stop, a

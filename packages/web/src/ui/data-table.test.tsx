@@ -451,6 +451,59 @@ describe("DataTable", () => {
     expect(screen.queryByText("Yellow")).not.toBeInTheDocument();
   });
 
+  it("stands a group named without a heading on its rows alone", () => {
+    renderTable({
+      groups: {
+        ...unfolded,
+        key: (fruit) => (fruit.colour.includes("red") ? "Red" : "Green"),
+        order: ["Red", "Green"],
+        withoutHeading: ["Red"],
+      },
+    });
+
+    const [, apple, cherry, greenHeader, pear, ...rest] = within(
+      grid(),
+    ).getAllByRole("row");
+    expect(apple).toHaveTextContent("apple");
+    expect(cherry).toHaveTextContent("cherry");
+    expect(greenHeader).toHaveTextContent(/^Green 1$/);
+    expect(pear).toHaveTextContent("pear");
+    expect(rest).toEqual([]);
+  });
+
+  it("gives a group named without a heading its heading while it holds only a message", () => {
+    renderTable({
+      data: [],
+      groups: {
+        ...unfolded,
+        key: (fruit) => fruit.colour,
+        order: ["Blue"],
+        withoutHeading: ["Blue"],
+        message: () => "No blue fruit yet.",
+        messageText: () => "No blue fruit yet.",
+      },
+    });
+
+    const [, heading, message] = within(grid()).getAllByRole("row");
+    expect(heading).toHaveTextContent(/^Blue$/);
+    expect(message).toHaveTextContent("No blue fruit yet.");
+  });
+
+  it("never folds away the rows of a group named without a heading", () => {
+    renderTable({
+      groups: {
+        ...unfolded,
+        collapsed: new Set(["Red", "Green"]),
+        key: (fruit) => (fruit.colour.includes("red") ? "Red" : "Green"),
+        order: ["Red", "Green"],
+        withoutHeading: ["Red"],
+      },
+    });
+
+    expect(screen.getByText("apple")).toBeInTheDocument();
+    expect(screen.queryByText("pear")).not.toBeInTheDocument();
+  });
+
   it("draws its message groups when no row is shown", () => {
     renderTable({
       data: [],
@@ -510,7 +563,7 @@ describe("DataTable", () => {
         fruit.name === "pear"
           ? [
               { id: "skin", cells: { name: "skin", colour: "speckled" } },
-              { id: "core", cells: { name: "core" }, muted: true },
+              { id: "core", cells: { name: "core" } },
             ]
           : [],
     });

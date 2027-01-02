@@ -1,32 +1,40 @@
+import { cn } from "../ui/cn";
 import type { DataTableSubRow } from "../ui/data-table-sub-row";
 import { MachineValue } from "../ui/machine-value";
-import { StatusMark } from "../ui/status-mark";
+import { StatusSkeleton } from "../ui/status-skeleton";
 import type { TargetRow } from "./target-rows";
 
-/** Global's folders under its row: the path and the word its pane row shows, read-only. */
 export function folderSubRows(
   row: Pick<TargetRow, "id" | "folders">,
 ): DataTableSubRow[] {
-  return (row.folders ?? []).map((folder) => ({
-    id: `${row.id}:${folder.path}`,
-    muted: !folder.detected,
-    cells: {
-      name: (
-        // Indented under its target's name.
-        <span className="flex min-w-0 items-baseline gap-x-1 pl-6">
-          <span className="max-w-full shrink-0 truncate">
-            <MachineValue>{folder.path}</MachineValue>
-          </span>
-          {folder.note === null ? null : (
-            <>
-              {" "}
-              <span className="min-w-0 truncate">{folder.note}</span>
-            </>
-          )}
-        </span>
-      ),
-      status:
-        folder.word === null ? null : <StatusMark reading={folder.word} />,
-    },
-  }));
+  return (row.folders ?? []).flatMap((folder) =>
+    folder.line.kind === "no-row"
+      ? []
+      : [
+          {
+            id: `${row.id}:${folder.path}`,
+            cells: {
+              name: (
+                <span className="flex min-w-0 items-center pl-4">
+                  <span className="max-w-1/2 shrink-0 truncate pr-inline text-gray-11">
+                    <MachineValue>{folder.path}</MachineValue>
+                  </span>{" "}
+                  {folder.line.kind === "reading" ? (
+                    <StatusSkeleton />
+                  ) : (
+                    <span
+                      className={cn(
+                        "min-w-0 truncate text-meta",
+                        folder.line.muted && "text-gray-11",
+                      )}
+                    >
+                      {folder.line.text}
+                    </span>
+                  )}
+                </span>
+              ),
+            },
+          },
+        ],
+  );
 }

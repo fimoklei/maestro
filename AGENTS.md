@@ -26,7 +26,7 @@ above it (ADR-0001).
 ## Rules and their checks
 
 When the operator corrects the same mistake twice, propose its rule here with
-what enforces it; a code rule goes to `CODING_STANDARDS.md` → Adding a rule. When a
+what enforces it; a code rule goes to `docs/agents/checks.md`. When a
 mistake comes back under a rule that nothing enforces, propose a check. Add
 either in the same change once the operator approves.
 
@@ -48,16 +48,17 @@ either in the same change once the operator approves.
 - Designing a screen or use case → read `.claude/rules/design.md` whole; a
   dialog → `.claude/rules/design-dialogs.md` whole as well. Drafting
   user-facing copy, in code, a spec, a ticket or a grill option → `.claude/rules/copy.md`; follow its Write a screen steps.
-- Where code lives, and which file to start a new dialog, screen, route or
-  copy module from → `docs/agents/codebase-map.md`. Before measuring anything
-  → `docs/research/`; `head -n1 docs/research/*.md` lists each note's
+- Before your first search in the code, and to pick the file to start a new
+  dialog, screen, route, error code or copy module from → read
+  `docs/agents/codebase-map.md` whole. Before measuring anything →
+  `docs/research/`; `head -n1 docs/research/*.md` lists each note's
   question. Domain terms → look each term up in `GLOSSARY.md`; decisions →
-  `docs/adr/` (lookup commands: `docs/agents/domain.md`). Read `LEARNINGS.md`
-  at session start.
-- Building a ticket whose code you have not located yet → before you read code,
-  send one Explore agent to find it. Ask for file paths with line ranges and
-  one line on each, without code. Then read those ranges yourself. Skip this
-  when the ticket already names the files and lines.
+  `docs/adr/` (lookup commands: `docs/agents/domain.md`).
+- A command, tool or test does something you did not expect, or you are about to
+  start a heavy background run → read `LEARNINGS.md` before the next attempt.
+- Your change makes a line in `docs/agents/codebase-map.md` wrong, or adds a
+  feature folder, a port or a contract test → update the map in the same
+  branch. `pnpm lint` catches only a file the map names that is gone.
 - Briefing a sub-agent that works in its own worktree → paste the block in
   `docs/agents/worktree-brief.md`.
 - Cutting or repairing a release → `~/.claude/skills/generate-release/SKILL.md`.

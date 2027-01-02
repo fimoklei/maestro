@@ -1,36 +1,49 @@
-import type { CategoriesProposalRow } from "@maestro/core";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   PULL_REQUEST_LABEL,
   PULL_REQUEST_ROW,
+  type PullRequestRowState,
   pullRequestRow,
   VIEW_ON_HARNESS,
 } from "../categories/pull-request-copy";
 import { GatedButton } from "../ui/gated-button";
 import { StatusBadge } from "../ui/status-badge";
 import { TextLink } from "../ui/text-link";
+import { useReadSkeleton } from "../ui/use-read-skeleton";
 import { CreatePullRequest } from "./create-pull-request";
 import { SettingsRow } from "./settings-row";
 
 // The row Propose to Harness (#1910): where the operator's
 // categories pull request stands, and Create or Update pull request.
 export function PullRequestRow({
-  row,
+  row: latest,
   report,
 }: {
-  /** Undefined while the first read runs. */
-  row: CategoriesProposalRow | undefined;
+  row: PullRequestRowState;
   /** The screen's status region, for the busy label and the done sentence. */
   report: (write: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  if (row === undefined) return null;
+  const sentenceId = useId();
+  const { visible: skeleton } = useReadSkeleton(
+    latest.state === "reading" && !latest.listEmpty,
+  );
+  const row: PullRequestRowState = skeleton
+    ? { state: "reading", listEmpty: false }
+    : latest;
   const view = pullRequestRow(row);
+  const unavailable =
+    view.blocked?.statedIn === "sentence"
+      ? { statedBy: sentenceId }
+      : (view.blocked?.cause ?? null);
   return (
     <>
       <SettingsRow
         name={PULL_REQUEST_ROW}
-        description={view.sentence}
+        description={view.sentence ?? undefined}
+        descriptionId={sentenceId}
+        heldSentence={skeleton ? "skeleton" : "blank"}
+        busy={row.state === "reading"}
         detail={
           view.open === null ? undefined : (
             <>
@@ -43,7 +56,7 @@ export function PullRequestRow({
           <GatedButton
             variant="quiet"
             label={PULL_REQUEST_LABEL[view.mode]}
-            unavailable={view.blocked}
+            unavailable={unavailable}
             onClick={() => setOpen(true)}
           />
         }

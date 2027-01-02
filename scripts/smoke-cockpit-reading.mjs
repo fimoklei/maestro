@@ -258,5 +258,17 @@ export function readGlobalCockpit({ deployState, drift }) {
         { word: folderWord(status), counts },
       ]),
     ),
+    unwritten: Object.fromEntries(
+      folders
+        .filter((folder) => !folder.detected)
+        .map(({ path, former = false, primitives: held, strayCopies = [] }) => [
+          path,
+          {
+            former,
+            copies: former ? held.length : strayCopies.length,
+            differing: strayCopies.filter((copy) => !copy.atRelease).length,
+          },
+        ]),
+    ),
   };
 }

@@ -40,10 +40,6 @@ No prompts match the filters
 
 Clear filters to show the prompts.
 
-## Finding label
-
-Finding
-
 ## Name not valid
 
 Name not valid

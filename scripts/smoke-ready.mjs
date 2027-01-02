@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { browserSession } from "./browser-check.mjs";
+import { browserFailure, browserSession } from "./browser-check.mjs";
 import { cockpitPorts, cockpitUrls } from "./cockpit-ports.mjs";
 import { requestFailure } from "./lib/request-failure.mjs";
 import {
@@ -15,6 +15,7 @@ import {
 } from "./lib/windows-processes.mjs";
 import { pidsOnPort } from "./port-holders.mjs";
 import { MARKER_FILE, processStartOf, seededPaths } from "./seed-sandbox.mjs";
+import { cockpitResult, couldNotRun, fitResult } from "./smoke-result.mjs";
 import {
   parseReleaseArg,
   parseScenarioArg,
@@ -267,27 +268,29 @@ async function requestJson(path, body, method = "POST") {
   };
 }
 
-function requireOwnership(repoRoot, label, refusal) {
-  const identity = identifySmokeInstance({
+const identityOf = (repoRoot) =>
+  identifySmokeInstance({
     marker: readSmokeMarker(join(repoRoot, ".maestro-sandbox")),
     holders: cockpitHolders(),
     ...processesWhenAsked(runningProcesses),
   });
-  if (identity.ok) return;
 
-  console.error(
-    `[${label}] ${refusal}: ${identity.reason}.\n` +
-      "Only a cockpit started by `pnpm smoke` from this checkout counts.",
-  );
+function requireOwnership(repoRoot, label, refusal) {
+  const cockpit = cockpitResult(identityOf(repoRoot));
+  if (cockpit.outcome === "passed") return;
+
+  console.error(`[${label}] ${refusal}: ${cockpit.reason}`);
   process.exit(1);
 }
 
-/** Asks ownership, then measures table and band 2 fit; it seeds nothing, so it can be re-asked. */
-function check(repoRoot) {
-  requireOwnership(repoRoot, "smoke:check", "the cockpit is not yours");
-  console.log(
-    `[smoke:check] ${WEB_ORIGIN} (ports ${COCKPIT_PORTS.join(" and ")}) still belongs to this checkout's \`pnpm smoke\` run.`,
-  );
+function report(tag, { outcome, exitCode, reason }) {
+  console.log(`[${tag}] ${outcome}: ${reason}`);
+  process.exitCode = exitCode;
+}
+
+function measureFit(identity) {
+  const cockpit = cockpitResult(identity);
+  if (cockpit.outcome !== "passed") return cockpit;
 
   let fit;
   try {
@@ -296,23 +299,17 @@ function check(repoRoot) {
       browser: browserSession("table-fit"),
     });
   } catch (failure) {
-    console.error(
-      `[smoke:check] could not measure table fit with agent-browser: ${failure.message}`,
+    return couldNotRun(
+      `agent-browser did not measure: ${browserFailure(failure)}`,
     );
-    process.exit(1);
   }
-  if (fit.skipped.length > 0)
-    console.log(
-      `[smoke:check] no rows, so not measured: ${fit.skipped.join(", ")}.`,
-    );
   console.log(
-    `[smoke:check] selection bar measured on: ${fit.bars.join(", ") || "no screen"}.`,
+    `[smoke:fit] selection bar measured on: ${fit.bars.join(", ") || "no screen"}.`,
   );
-  for (const failure of fit.failures) console.error(`[smoke:check] ${failure}`);
-  if (fit.failures.length > 0) process.exit(1);
-  console.log(
-    `[smoke:check] every table fits its scroll container, band 2 shows each value whole, an open pane stays in its panel and the selection bar's buttons share one height (${fit.measured} measurements).`,
-  );
+  for (const gap of fit.unmeasured)
+    console.log(`[smoke:fit] not measured: ${gap}`);
+  for (const fault of fit.failures) console.log(`[smoke:fit] fault: ${fault}`);
+  return fitResult(fit);
 }
 
 // Throws on any refusal, unless the caller expects one and reads the status.
@@ -331,7 +328,10 @@ const scenarioApi = {
 
 async function main() {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-  if (process.argv.includes("--check")) return check(repoRoot);
+  if (process.argv.includes("--check"))
+    return report("smoke:check", cockpitResult(identityOf(repoRoot)));
+  if (process.argv.includes("--fit"))
+    return report("smoke:fit", measureFit(identityOf(repoRoot)));
   if (process.argv.includes("--list")) return listScenarios();
 
   let scenarios;

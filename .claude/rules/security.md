@@ -23,4 +23,4 @@ Treat every input as hostile.
 - The Origin/Host guard (`packages/server/src/origin-host-guard.ts`) matches hostname only, not port: revisit if a fixed web origin ever exists.
 - Don't log raw `apm` or `gh` output (may contain tokens); don't persist credentials. APM and `gh` own their credentials, not Maestro.
 - Never put `apm`, `gh` or `git` prose in an HTTP response — a failure is stated from the server's own message table, never from what the binary printed. A named field derived from their output may cross only with a shape check where that output is first read, and a cell failing it fails the whole read (`parseOutdated` and the `gh` adapter's Zod schema are the precedents).
-- `ApmCliDriver` passes only ambient env to apm, bar `CLAUDE_CONFIG_DIR` on a Remove retry (ADR-0019 §9), and `GhCliAdapter` only ambient env to `gh`. Sole exception: the dev smoke harness (sandbox only).
+- `ApmCliDriver` passes only ambient env to apm, bar `CLAUDE_CONFIG_DIR` on a Remove retry (ADR-0019 §9) and `COLUMNS` on `apm outdated`. `GhCliAdapter` passes only ambient env to `gh`, bar `GH_PROMPT_DISABLED` and `NO_COLOR`. Sole exception: the dev smoke harness (sandbox only).

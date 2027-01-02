@@ -69,8 +69,6 @@ import {
   type RowAction,
 } from "./prompts-columns";
 import {
-  FINDING_LABEL,
-  NAME_NOT_VALID,
   NO_FILTER_MATCH,
   NO_RELEASED_PROMPTS,
   NO_SEARCH_MATCH,
@@ -279,23 +277,12 @@ export function PromptsView({
     };
   });
 
-  const byCategory = categoryView({
-    names: categoryNames,
-    of: (row: PromptRow) => row.category,
-    rows,
-  });
   const view = useViewOptions(rows, {
-    ...byCategory,
-    oneOf: [
-      ...byCategory.oneOf,
-      {
-        label: FINDING_LABEL,
-        param: "finding",
-        options: [{ value: "name-not-valid", label: NAME_NOT_VALID }],
-        of: (row) => (row.nameValid ? "" : "name-not-valid"),
-        initial: "all",
-      },
-    ],
+    ...categoryView({
+      names: categoryNames,
+      of: (row) => row.category,
+      rows,
+    }),
     status: null,
     columns: DISPLAY_OPTIONS,
   });

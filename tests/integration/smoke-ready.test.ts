@@ -523,7 +523,7 @@ describe("identifySmokeInstance", () => {
 });
 
 // `--check` runs before each screenshot, so it must skip the wait (#453).
-describe("smoke-ready --check", () => {
+describe("smoke-ready --check and --fit", () => {
   const script = join(
     dirname(fileURLToPath(import.meta.url)),
     "..",
@@ -538,23 +538,25 @@ describe("smoke-ready --check", () => {
     vi.unstubAllEnvs();
   });
 
-  const runCheckWithoutCockpit = () => {
+  const runWithoutCockpit = (flag: string) => {
     vi.stubEnv("PORT", "1");
     vi.stubEnv("WEB_PORT", "2");
-    return spawnSync(process.execPath, [script, "--check"], {
+    return spawnSync(process.execPath, [script, flag], {
       encoding: "utf8",
       timeout: budgetMs,
     });
   };
 
-  it(
-    "refuses without waiting out the cockpit deadline when no cockpit runs",
-    () => {
-      const result = runCheckWithoutCockpit();
+  it.each(["--check", "--fit"])(
+    "%s could not run, without waiting out the cockpit deadline when no cockpit runs",
+    (flag) => {
+      const result = runWithoutCockpit(flag);
 
       expect(result.signal).toBeNull();
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain("the cockpit is not yours");
+      expect(result.status).toBe(2);
+      expect(result.stdout.trim().split("\n").at(-1)).toMatch(
+        new RegExp(`^\\[smoke:${flag.slice(2)}\\] could not run: `),
+      );
     },
     budgetMs * 2,
   );

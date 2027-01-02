@@ -6,8 +6,8 @@
 
 ## Rule files by task
 
-When a rule file's text is not in your context, read it before starting the
-task.
+The rule files are in `.claude/rules/`. When a rule file's text is not in your
+context, read it before starting the task.
 
 - Designing a module, port or interface → the `codebase-design` skill and
   Architecture below
@@ -21,7 +21,7 @@ task.
 - Driving `gh` or parsing its output → `gh-driver.md`
 - Driving `git`, or building a git test remote → `git-driver.md`
 - Writing a script in `scripts/` → `scripts.md`
-- Testing a motion → `.claude/rules/motion-testing.md`
+- Testing a motion → `motion-testing.md`
 
 **Reviewing a diff:** run `git fetch origin`, then diff against
 `git merge-base origin/main HEAD`, working tree included, so the diff holds
@@ -71,14 +71,15 @@ Direction: `web` → HTTP → `server` → `core`. Never the reverse. `core` dep
 
 ### Function signatures
 
+- Before you mirror a derivation, type or resolver, give the invariant one owner: a shared type, a deep module or a named seam.
 - Scrutinise every optional parameter. A caller that omits it gets the default silently; prefer a required parameter over backwards compatibility.
 
 ## Checks
 
-`pnpm lint`, `pnpm typecheck` and the tests hold every mechanical rule, and a
-failure names its fix. Fix the cause; only the operator raises a baseline. What
-is checked: `scripts/lint.mjs`, `biome.json`, `biome-plugins/`, the contract
-tests in `packages/web/src/`, and `tests/unit/`.
+`pnpm lint`, `pnpm typecheck`, the tests and CI hold the mechanical rules. When a
+check goes red, fix the cause. Adding, changing or removing a check, or
+reviewing such a change → read `docs/agents/checks.md`, which lists each rule
+with what enforces it.
 
 Run from the repo root:
 
@@ -103,7 +104,7 @@ Run from the repo root:
 When the operator corrects the same mistake in code twice, propose its rule here
 or in its rule file, and add it once the operator approves. For a rule a linter, a script or a test can check, propose that check
 (`scripts/comment-guard.mjs` is the model), add it once the owner approves, and
-write its fix into the failure message. A contract test that reads source files is such a check
+list it in `docs/agents/checks.md`. A contract test that reads source files is such a check
 when the rule binds source to rendered behaviour (`dialog-contract.test.tsx` is
 the model); review it as a check, not a breach. A rule file holds only
 judgement calls. Scope a new rule file with `paths:`.

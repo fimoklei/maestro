@@ -22,12 +22,12 @@ import {
 } from "../test-utils";
 import {
   findBandImport,
-  harnessRegion,
   RELEASED,
   row,
   withStages,
 } from "./harness-flow-fixture";
 import { HarnessView } from "./harness-view";
+import { IMPORT_ANOTHER_PROMPT } from "./import-prompts-copy";
 
 // Paste text in Import prompts, over a server that keeps its own category list
 // and lands every prompt it is sent.
@@ -148,14 +148,8 @@ const field = (dialog: HTMLElement, name: string) =>
 const importOne = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: "Import prompt" });
 
-async function importedOnTheRow() {
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  await waitFor(() =>
-    expect(harnessRegion()).toHaveTextContent("Imported review-pr."),
-  );
-}
+const reported = (dialog: HTMLElement) =>
+  within(dialog).findByRole("region", { name: "Imported · 1" });
 
 async function fillPrompt(
   user: ReturnType<typeof userEvent.setup>,
@@ -195,7 +189,7 @@ describe("Import prompts — Paste text", () => {
     await user.type(text, "Be brief.");
     await user.click(importOne(dialog));
 
-    await importedOnTheRow();
+    await reported(dialog);
     expect(imports).toEqual([
       [
         {
@@ -210,7 +204,7 @@ describe("Import prompts — Paste text", () => {
     ]);
   });
 
-  it("closes once a pasted prompt lands and says it on its row on the Harness screen", async () => {
+  it("reports a pasted prompt that landed, and Close leaves every row shut", async () => {
     stubServer();
     const user = userEvent.setup();
     const dialog = await openPasteText(user);
@@ -218,10 +212,60 @@ describe("Import prompts — Paste text", () => {
 
     await user.click(importOne(dialog));
 
-    await importedOnTheRow();
     expect(
-      screen.getByRole("complementary", { name: "review-pr detail" }),
+      within(await reported(dialog)).getByText("review-pr"),
     ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("complementary", { name: "review-pr detail" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("starts another import from the Report, with every field empty, and sends only the second prompt", async () => {
+    const { imports, assigned } = stubServer();
+    const user = userEvent.setup();
+    const dialog = await openPasteText(user);
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: "Category No category",
+      }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Docs" }));
+    await fillPrompt(user, dialog, "review-pr");
+    await user.click(importOne(dialog));
+
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: IMPORT_ANOTHER_PROMPT,
+      }),
+    );
+
+    expect(sourceOf(dialog, "Paste text")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    for (const name of ["Name", "Description", "Prompt text"]) {
+      expect(field(dialog, name)).toHaveValue("");
+      expect(field(dialog, name)).not.toHaveAccessibleDescription();
+    }
+    expect(field(dialog, "Name")).toHaveFocus();
+    expect(
+      within(dialog).getByRole("button", { name: "Category No category" }),
+    ).toBeInTheDocument();
+
+    await fillPrompt(user, dialog, "write-notes");
+    await user.click(importOne(dialog));
+    expect(
+      within(await reported(dialog)).getByText("write-notes"),
+    ).toBeInTheDocument();
+    expect(imports.map((sent) => sent.map(({ name }) => name))).toEqual([
+      ["review-pr"],
+      ["write-notes"],
+    ]);
+    expect(assigned).toHaveLength(1);
   });
 
   it("stays open and states a pasted prompt the import refused", async () => {
@@ -318,7 +362,7 @@ describe("Import prompts — Paste text", () => {
     await fillPrompt(user, dialog, "review-pr");
     await user.click(importOne(dialog));
 
-    await importedOnTheRow();
+    await reported(dialog);
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -339,7 +383,7 @@ describe("Import prompts — Paste text", () => {
     await user.type(field(dialog, "Name"), "review-pr");
     await user.click(importOne(dialog));
 
-    await importedOnTheRow();
+    await reported(dialog);
     expect(assigned).toEqual([
       { items: [{ type: "prompt", name: "review-pr" }], category: "Docs" },
     ]);
@@ -383,7 +427,7 @@ describe("Import prompts — Paste text", () => {
     await user.click(box);
     await user.click(importOne(dialog));
 
-    await importedOnTheRow();
+    await reported(dialog);
     expect(imports.map((prompts) => prompts.map((p) => p.replace))).toEqual([
       [true],
     ]);

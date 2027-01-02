@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { reading } from "../ui/status-reading";
-import { folderMetaLine } from "./deploy-state-copy";
+import { folderMetaLine, strayCopiesNote } from "./deploy-state-copy";
 import { GlobalFolders } from "./global-folders";
 import type { FolderRow } from "./target-rows";
 import { readByOf } from "./tool-presentation";
@@ -19,7 +19,7 @@ const folder = (
     notUpdated: 0,
     localEdits: 0,
   }),
-  note: null,
+  line: { kind: "text", text: "Up to date", muted: true },
   notUpdated: null,
   missing: null,
   strayCopies: null,
@@ -49,7 +49,8 @@ export const OneUndetected: Story = {
         detected: false,
         status: null,
         word: null,
-        note: "Codex not detected",
+        meta: strayCopiesNote("Codex", 2),
+        line: { kind: "no-row" },
       },
     ],
   },

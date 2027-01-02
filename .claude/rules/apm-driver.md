@@ -25,13 +25,13 @@ paths:
 
 Imperatives for driving `apm` or parsing its lockfile/output — rules only.
 The observed behavior behind every rule lives in `docs/apm-behavior.md`
-(describes one apm version; check its header).
+(the apm versions it covers are in `apm-range.json`).
 
 ## Grounding
 
 - Never guess apm behavior — read `docs/apm-behavior.md`, or measure it and
-  record it there. If the installed apm version differs from that doc's
-  header, run `docs/agents/apm-upgrade.md` before relying on either.
+  record it there. If the installed apm version is newer than the `ceiling` in
+  `apm-range.json`, run `docs/agents/apm-upgrade.md` before relying on either.
 - Read `docs/apm-behavior.md` by section: `grep -n '^## ' docs/apm-behavior.md`
   lists them.
 - Build fixtures from real captures, never retyped; every capture command is
@@ -47,10 +47,17 @@ The observed behavior behind every rule lives in `docs/apm-behavior.md`
 
 ## Invocation
 
-- Deploy refs are tag-pinned
-  `github.com/<owner>/<repo>/.apm/skills/<name>#vX.Y.Z` only. Build the
-  subpath with `harnessSkillSubpath`: apm reads a ref's subpath literally, so
-  a hand-written `skills/<name>` fails `Subdirectory … not found`.
+- Deploy the root package by its tag-pinned ref,
+  `github.com/<owner>/<repo>#vX.Y.Z`, built with `buildHarnessPackageRef`.
+  Never deploy a new skill by a subpath ref.
+- Only a legacy per-skill entry carries a subpath. Build it with
+  `harnessSkillSubpath`: apm reads a ref's subpath literally, so a
+  hand-written `skills/<name>` fails `Subdirectory … not found`.
+- Keep every folder apm deploys into a real directory. apm's answer to a
+  symlinked tool or skill folder flips between versions, so refuse a linked tool
+  folder before every write and never rely on apm's exit code for it
+  (`docs/apm-behavior.md` § Install signals). A skill apm does not manage may
+  still be a leaf symlink.
 - Run global (`-g`) installs from a neutral cwd — apm edits the cwd's
   `.gitignore`.
 

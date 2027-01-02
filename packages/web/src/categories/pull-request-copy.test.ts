@@ -40,6 +40,8 @@ type Row = Parameters<typeof pullRequestRow>[0];
 const OWN_LISTS = ["same", "differs", "empty", "over-limits"] as const;
 
 const ROWS: readonly [string, Row][] = [
+  ["first read running", { state: "reading", listEmpty: false }],
+  ["first read running · empty list", { state: "reading", listEmpty: true }],
   ["start", { state: "start" }],
   ["empty list", { state: "empty" }],
   ["list over the limits", { state: "over-limits" }],
@@ -122,6 +124,7 @@ const CODES: readonly CategoriesProposalError[] = [
   "request-unchanged",
   "proposal-changed",
   "push-elsewhere",
+  "git-identity-missing",
   "promote-failed",
   "push-failed-after-delete",
   "promote-in-progress",
@@ -142,10 +145,12 @@ const CATALOGUE: readonly CopyExample[] = [
   ...ROWS.flatMap(([variant, row]): CopyExample[] => {
     const { sentence, blocked } = pullRequestRow(row);
     return [
-      [`Row sentence · ${variant}`, sentence],
-      ...(blocked === null
+      ...(sentence === null
         ? []
-        : [[`Row blocked · ${variant}`, blocked] as CopyExample]),
+        : [[`Row sentence · ${variant}`, sentence] as CopyExample]),
+      ...(blocked?.statedIn === "tooltip"
+        ? [[`Row blocked · ${variant}`, blocked.cause] as CopyExample]
+        : []),
     ];
   }),
   ["Create pull request body", CREATE_PULL_REQUEST_BODY],
@@ -264,6 +269,7 @@ describe("Categories pull request copy", () => {
     "request-unchanged",
     "proposal-changed",
     "push-elsewhere",
+    "git-identity-missing",
     "promote-failed",
     // Shares the heading of promote-failed; its detail differs.
     "push-failed-after-delete",
@@ -291,6 +297,7 @@ describe("Categories pull request copy", () => {
       "request-unchanged",
       "proposal-changed",
       "push-elsewhere",
+      "git-identity-missing",
       "promote-failed",
       "promote-in-progress",
     ];
