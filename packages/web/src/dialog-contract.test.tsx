@@ -72,7 +72,7 @@ import { SetLocationDialog } from "./settings/set-location-dialog";
 import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
 import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
 import { heldDeployNotice } from "./skills/held-deploy-copy";
-import { bulkDeployDescription } from "./skills/skills-copy";
+import { nothingToDeployLine } from "./skills/skills-copy";
 import { sourceFileNames } from "./source-file-names";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
 import type { NoticeContent, Problem } from "./ui/notice";
@@ -2789,7 +2789,7 @@ const DESCRIPTIONS: {
         selected="maestro"
         skills={[]}
         writesTo={null}
-        description={bulkDeployDescription(2, "maestro")}
+        description={nothingToDeployLine("maestro")}
         onSelect={vi.fn()}
         unavailable={null}
         fieldsChanged={true}
@@ -2801,8 +2801,7 @@ const DESCRIPTIONS: {
         onClose={vi.fn()}
       />
     ),
-    description:
-      "Deploys 2 skills to maestro. Deploy skips skills that are already up to date.",
+    description: plainText(nothingToDeployLine("maestro")),
   },
   {
     file: "deploy-state/update-target-dialog.tsx",

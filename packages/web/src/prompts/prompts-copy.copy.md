@@ -28,17 +28,9 @@ Select Import prompts on the Harness screen to add prompts to the Harness.
 
 No prompts match the search
 
-## Empty table · no search match · description
-
-Clear the search box to see every prompt.
-
 ## Empty table · no filter match · title
 
 No prompts match the filters
-
-## Empty table · no filter match · description
-
-Clear filters to show the prompts.
 
 ## Name not valid
 

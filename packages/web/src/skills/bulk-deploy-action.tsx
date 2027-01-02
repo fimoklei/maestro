@@ -52,11 +52,11 @@ import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
 import { globalToolTargets, repoTarget } from "./deployment-target-rows";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
-  bulkDeployDescription,
   bulkDeployDidNotRun,
   DEPLOY_SKILLS,
   globalOptionLabel,
   NO_TARGET_CHOSEN,
+  nothingToDeployLine,
   TARGETS_LOADING,
 } from "./skills-copy";
 import { useBulkDeploy, useDeployAgain } from "./use-bulk-deploy";
@@ -305,9 +305,9 @@ export function BulkDeployRun({
       selected={selected}
       skills={bulkDeploySkillGroups(stagedNames, preview)}
       description={
-        preview === null || chosenRun === null
-          ? null
-          : bulkDeployDescription(preview.toDeploy.length, chosenRun.label)
+        preview?.toDeploy.length === 0 && chosenRun !== null
+          ? nothingToDeployLine(chosenRun.label)
+          : null
       }
       writesTo={
         isGlobal && globalDeployState.data

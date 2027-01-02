@@ -28,7 +28,6 @@ import {
   NO_SKILL_QUALIFIES,
   NOT_IMPORTED,
   NOTHING_CHECKED,
-  noLocalEditsLine,
   OWN_CHANGE_LINE,
   ownChangeLegend,
   ownChangeUndoesLine,
@@ -325,11 +324,7 @@ export function ImportLocalEditsDialog({
           <StatusLine>{CHECKING_LOCAL_EDITS}</StatusLine>
         ) : null
       ) : empty ? (
-        <EmptyState
-          title={NO_LOCAL_EDITS}
-          description={noLocalEditsLine(targetName)}
-          headingLevel={3}
-        />
+        <EmptyState title={NO_LOCAL_EDITS} headingLevel={3} />
       ) : null}
     </Dialog>
   );

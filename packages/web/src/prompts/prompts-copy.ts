@@ -1,7 +1,6 @@
 import type { PromptPart } from "@maestro/core/prompt-file";
 import { COPY_PROMPT, IMPORT_PROMPTS } from "../ui/control-labels";
 import { named, phrase } from "../ui/phrase";
-import { CLEAR_FILTERS } from "../ui/view-options-copy";
 
 // The Prompts band 2 and table (#1598).
 export const SEARCH_LABEL = "Search Prompts";
@@ -15,14 +14,8 @@ export const NO_RELEASED_PROMPTS = {
   title: "No released prompts yet",
   description: `Select ${IMPORT_PROMPTS} on the Harness screen to add prompts to the Harness.`,
 };
-export const NO_SEARCH_MATCH = {
-  title: "No prompts match the search",
-  description: "Clear the search box to see every prompt.",
-};
-export const NO_FILTER_MATCH = {
-  title: "No prompts match the filters",
-  description: `${CLEAR_FILTERS} to show the prompts.`,
-};
+export const NO_SEARCH_MATCH = { title: "No prompts match the search" };
+export const NO_FILTER_MATCH = { title: "No prompts match the filters" };
 
 // The finding on a badly named prompt file: the hover card and the pane's
 // warning (#1590).

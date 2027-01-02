@@ -1010,15 +1010,13 @@ describe("Deploy-state — rows and their menu", () => {
     );
     await userEvent.keyboard("{Escape}");
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 2,
-        name: "No targets match the filters",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Clear filters to show the targets."),
-    ).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "No targets match the filters",
+    });
+    expect(heading.parentElement).toHaveTextContent(
+      /^No targets match the filters\s*Clear filters$/,
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: "Clear filters" }),

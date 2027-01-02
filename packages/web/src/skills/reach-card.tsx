@@ -5,8 +5,8 @@ import { MachineValue } from "../ui/machine-value";
 import { PhraseText } from "../ui/phrase-text";
 import { StatusBadge } from "../ui/status-badge";
 import {
-  deployedToLine,
   moreTargetsLine,
+  NOT_DEPLOYED_TO_ANY_TARGET,
   SOME_TARGETS_NOT_READ,
   skillStateLine,
 } from "./skills-copy";
@@ -31,8 +31,6 @@ export function ReachCard({
   unreadable: boolean;
 }) {
   const more = deployments.length - SHOWN;
-  const sentenceCountsTargets =
-    state?.kind === "local-edits" || state?.kind === "behind";
   return (
     <>
       {state === null ? null : (
@@ -40,13 +38,13 @@ export function ReachCard({
           <PhraseText copy={skillStateLine(state)} />
         </p>
       )}
-      {sentenceCountsTargets ? null : (
+      {count === 0 ? (
         <p className={cn("m-0 text-gray-12", state !== null && "mt-inline")}>
-          {deployedToLine(count)}
+          {NOT_DEPLOYED_TO_ANY_TARGET}
         </p>
-      )}
+      ) : null}
       {deployments.length > 0 ? (
-        <ul className="m-0 mt-inline grid list-none grid-cols-[minmax(0,1fr)_auto_auto] gap-x-inline p-0">
+        <ul className="m-0 mt-inline grid list-none grid-cols-[minmax(0,1fr)_auto_auto] gap-x-inline p-0 first:mt-0">
           {deployments.slice(0, SHOWN).map((deployment) => (
             <TargetReadingRow key={deployment.label} deployment={deployment} />
           ))}
