@@ -7,7 +7,9 @@ repos and tools, built on top of [APM](https://microsoft.github.io/apm/).
 
 Checks, from the repo root: `pnpm lint`, `pnpm typecheck`, and
 `./node_modules/.bin/vitest run <path>` for a test file. CI runs the full suite.
-Before a code change, read `CODING_STANDARDS.md`.
+Before a code change, read `CODING_STANDARDS.md`. In Claude Code, open that file,
+`LEARNINGS.md` and every `.claude/rules/` file, also in the home folder, with the
+Read tool.
 
 ## Always
 

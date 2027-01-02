@@ -91,7 +91,7 @@ describe("Harness restore", () => {
           freshness: { outcome: "offline", lastFetchedAt: null },
         },
       },
-      refresh: { body: {}, rejects: true },
+      refresh: { rejects: true },
     });
     renderHarness();
 

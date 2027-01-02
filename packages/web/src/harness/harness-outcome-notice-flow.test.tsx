@@ -104,8 +104,14 @@ describe("Harness outcome notices", () => {
 
   it("shows only the notice that blocks most", async () => {
     stubHarnessServer({
-      read: { body: STALE_AND_UNREADABLE, afterWriteStatus: 500 },
-      refresh: { body: STALE_AND_UNREADABLE, retry: { body: {}, status: 500 } },
+      read: {
+        body: STALE_AND_UNREADABLE,
+        brokenAfterPromote: { brokenBody: {}, status: 500 },
+      },
+      refresh: {
+        body: STALE_AND_UNREADABLE,
+        retry: { brokenBody: {}, status: 500 },
+      },
       restore: { body: { name: "old-skill", commit: "local-head" } },
     });
     renderHarness();
@@ -201,7 +207,7 @@ describe("Harness outcome notices", () => {
       refresh: { body: DELETED_ROW },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
-      inventory: { afterPublish: { body: {}, status: 500 } },
+      inventory: { afterPublish: { brokenBody: {}, status: 500 } },
     });
     renderHarness();
 
@@ -248,7 +254,7 @@ describe("Harness outcome notices", () => {
       restore: { body: { name: "old-skill", commit: "local-head" } },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
-      inventory: { afterPublish: { body: {}, status: 500 } },
+      inventory: { afterPublish: { brokenBody: {}, status: 500 } },
     });
     renderHarness();
     await restore();

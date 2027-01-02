@@ -1,20 +1,55 @@
 import type {
   BatchRequest,
+  DeleteLocalResult,
+  DeletionCheckResult,
+  DiscardChangeResult,
+  DiscardCheckResult,
   HarnessStageRow,
   HarnessState,
+  HarnessStateError,
+  InventoryResult,
+  PromoteDeletionResult,
+  PromoteResult,
+  ProposalActionResult,
+  ProposeBatch,
+  ProposeBatchError,
+  PublishReleaseError,
+  PublishReleaseResult,
   PullRequestsBefore,
+  ReadPromptError,
   ReleasePlan,
+  ReleasePlanError,
   RestartReport,
+  RestoreResult,
+  RunningProposeRun,
   RunProgress,
+  WithdrawCheckResult,
+  WithdrawError,
+  WithdrawFromReleaseCheck,
+  WithdrawFromReleaseResult,
 } from "@maestro/core";
+import type { PromptFile } from "@maestro/core/prompt-file";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { toast } from "sonner";
 import { afterEach, beforeEach, vi } from "vitest";
+import type { OkAnswer } from "../api/http";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
-import { htmlElement, jsonResponse, renderWithQuery } from "../test-utils";
+import {
+  type BrokenAnswer,
+  type ErrorCode,
+  htmlElement,
+  jsonResponse,
+  type Refusal,
+  type RefusedAnswer,
+  type ResultAnswer,
+  renderWithQuery,
+  type StubAnswer,
+  stubResponse,
+  UNSTUBBED,
+} from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { HarnessView } from "./harness-view";
 import { rowWords } from "./item-words";
@@ -78,18 +113,49 @@ export const BATCH_RUN_ID = "0b6d7c1e-2f3a-4b5c-8d9e-1f2a3b4c5d6e";
 
 export const NONE_BEFORE: PullRequestsBefore = { outcome: "read", known: [] };
 
+type Held = { heldUntil?: Promise<void> };
+
+type StateAnswer = StubAnswer<HarnessState, Refusal<HarnessStateError>>;
+
+type HarnessRead = StateAnswer & {
+  afterPublish?: HarnessState;
+  afterPromote?: HarnessState;
+  brokenAfterPromote?: BrokenAnswer;
+};
+
+type WithdrawCheckAnswer = ResultAnswer<WithdrawCheckResult> & Held;
+
+type ProposalAnswer = StubAnswer<
+  Extract<ProposalActionResult, { ok: true }>,
+  Refusal<WithdrawError>
+>;
+
+type PublishAnswer = StubAnswer<
+  OkAnswer<PublishReleaseResult>,
+  Refusal<PublishReleaseError> & { plan?: ReleasePlan }
+>;
+
+type DeletionCheckAnswer = StubAnswer<
+  Extract<DeletionCheckResult, { ok: true }>["checks"],
+  Refusal<ErrorCode<DeletionCheckResult>>
+>;
+
+type UnknownRun = Exclude<ReturnType<ProposeBatch["read"]>, RunProgress>;
+
 type ProgressAnswer =
-  | { body: RunProgress; status?: number }
-  | { status: number; body: unknown }
-  | "fails"
-  | "hangs";
+  StubAnswer<RunProgress, Refusal<UnknownRun>> | "fails" | "hangs";
+
+type BatchStart =
+  | { body?: undefined; status?: undefined }
+  | RefusedAnswer<Refusal<ProposeBatchError>>
+  | BrokenAnswer;
 
 function progressAnswer(
   answer: ProgressAnswer | undefined,
   signal: AbortSignal | null | undefined,
 ): Promise<Response> {
   if (answer === undefined) {
-    return Promise.resolve(jsonResponse({}, 500));
+    return Promise.resolve(stubResponse(UNSTUBBED));
   }
   if (answer === "fails") {
     return Promise.reject(new TypeError("Failed to fetch"));
@@ -101,101 +167,67 @@ function progressAnswer(
       );
     });
   }
-  return Promise.resolve(jsonResponse(answer.body, answer.status));
+  return Promise.resolve(stubResponse(answer));
 }
 
 export function stubHarnessServer(options: {
-  read: {
-    body: unknown;
-    status?: number;
-    heldUntil?: Promise<void>;
-    afterPublish?: unknown;
-    afterPromote?: unknown;
-    /** The status every read answers once a write has landed. */
-    afterWriteStatus?: number;
-  };
+  read: HarnessRead & Held;
   // `retry` answers every check after the open-time one, so a test can move
   // the picture under a dialog that is already open.
-  refresh?: {
-    body: unknown;
-    status?: number;
-    rejects?: boolean;
-    heldUntil?: Promise<void>;
-    afterPublish?: unknown;
-    retry?: { body: unknown; status?: number };
-  };
+  refresh?:
+    | { rejects: true }
+    | (StateAnswer &
+        Held & { afterPublish?: HarnessState; retry?: StateAnswer });
   // One entry per plan request, so a test can hold the second one and read
   // what the reopened dialog shows while it is still in flight.
-  plan?: {
-    body: unknown;
-    status?: number;
+  plan?: StubAnswer<ReleasePlan, Refusal<ReleasePlanError>> & {
     holds?: (Promise<void> | undefined)[];
   };
   // `afterPublish` on either route is what it answers once a publish has gone
   // through. `retry` answers every call after the first.
-  publish?: {
-    body: unknown;
-    status?: number;
-    retry?: { body: unknown; status?: number };
-  };
-  promote?: { body: unknown; status?: number };
+  publish?: PublishAnswer & { retry?: PublishAnswer };
+  promote?: ResultAnswer<PromoteResult>;
   promoteHeldUntil?: Promise<void>;
-  promptRead?: { body: unknown; status?: number; heldUntil?: Promise<void> };
+  promptRead?: StubAnswer<PromptFile, Refusal<ReadPromptError>> & Held;
   promotions?: Record<string, unknown>[];
-  batch?: {
-    status?: number;
-    body?: unknown;
-    heldUntil?: Promise<void>;
-    progress?: ProgressAnswer[];
-    running?: RunProgress;
-    restartReport?: { body: RestartReport } | { status: number; body: unknown };
-  };
+  batch?: BatchStart &
+    Held & {
+      progress?: ProgressAnswer[];
+      running?: RunProgress;
+      restartReport?: { body: RestartReport; status?: 200 } | BrokenAnswer;
+    };
   restartReports?: Record<string, unknown>[];
   batches?: Record<string, unknown>[];
   // `retry` answers every call after the first.
-  deletion?: {
-    body: unknown;
-    status?: number;
-    heldUntil?: Promise<void>;
-    retry?: { body: unknown; status?: number };
-  };
+  deletion?: ResultAnswer<PromoteDeletionResult> &
+    Held & { retry?: ResultAnswer<PromoteDeletionResult> };
   deletions?: Record<string, unknown>[];
   // `retry` answers every call after the first.
-  localDeletion?: {
-    body: unknown;
-    status?: number;
-    retry?: { body: unknown; status?: number };
+  localDeletion?: ResultAnswer<DeleteLocalResult> & {
+    retry?: ResultAnswer<DeleteLocalResult>;
   };
   // One entry per Delete skill check; the last one answers every later check.
-  deletionChecks?: {
-    body: unknown;
-    status?: number;
-    heldUntil?: Promise<void>;
-  }[];
+  deletionChecks?: (DeletionCheckAnswer & Held)[];
   localDeletions?: Record<string, unknown>[];
-  restore?: { body: unknown; status?: number };
+  restore?: ResultAnswer<RestoreResult>;
   restores?: Record<string, unknown>[];
-  discard?: { body: unknown; status?: number };
+  discard?: ResultAnswer<DiscardChangeResult>;
   discards?: Record<string, unknown>[];
-  discardCheck?: { body: unknown; status?: number };
-  proposal?: { body: unknown; status?: number };
+  discardCheck?: ResultAnswer<DiscardCheckResult>;
+  proposal?: ProposalAnswer;
   proposals?: { action: string; body: Record<string, unknown> }[];
   // Withdraw proposal's file check; no files by default.
-  withdrawCheck?: { body: unknown; status?: number; heldUntil?: Promise<void> };
+  withdrawCheck?: WithdrawCheckAnswer;
   confirmations?: Record<string, unknown>[];
   // Withdraw from release's check; one token by default.
-  releaseWithdrawalCheck?: {
-    body: unknown;
-    status?: number;
-    heldUntil?: Promise<void>;
-  };
+  releaseWithdrawalCheck?: ResultAnswer<WithdrawFromReleaseCheck> & Held;
   // `thenRead` answers every Harness read after this answer, refusal or not.
-  releaseWithdrawal?: { body: unknown; status?: number; thenRead?: unknown };
+  releaseWithdrawal?: ResultAnswer<WithdrawFromReleaseResult> & {
+    thenRead?: HarnessState;
+  };
   releaseWithdrawals?: Record<string, unknown>[];
   inventory?: {
-    body?: unknown;
-    status?: number;
-    afterPublish?: { body?: unknown; status?: number };
+    afterPublish?: ResultAnswer<InventoryResult>;
   };
 }) {
   const calls: string[] = [];
@@ -208,18 +240,17 @@ export function stubHarnessServer(options: {
   let progressReads = 0;
   let published = false;
   let promoted = false;
-  let thenRead: { body: unknown } | null = null;
-  const answer = (route: {
-    body: unknown;
-    afterPublish?: unknown;
-    afterPromote?: unknown;
-  }) => {
-    if (published && "afterPublish" in route) {
-      return route.afterPublish;
+  let thenRead: HarnessState | undefined;
+  const stateAnswer = (route: HarnessRead): StateAnswer => {
+    if (promoted && route.brokenAfterPromote !== undefined) {
+      return route.brokenAfterPromote;
     }
-    return promoted && "afterPromote" in route
-      ? route.afterPromote
-      : route.body;
+    if (published && route.afterPublish !== undefined) {
+      return { body: route.afterPublish };
+    }
+    return promoted && route.afterPromote !== undefined
+      ? { body: route.afterPromote }
+      : route;
   };
   vi.stubGlobal(
     "fetch",
@@ -227,10 +258,10 @@ export function stubHarnessServer(options: {
       const url = String(input);
       calls.push(`${init?.method ?? "GET"} ${url}`);
       if (url.startsWith("/api/harness/release-plan")) {
-        const plan = options.plan ?? { body: {}, status: 500 };
+        const plan = options.plan ?? UNSTUBBED;
         await ("holds" in plan ? plan.holds?.[planCalls] : undefined);
         planCalls += 1;
-        return jsonResponse(plan.body, plan.status);
+        return stubResponse(plan);
       }
       if (url === "/api/harness/release/withdraw/check") {
         const categories = JSON.parse(String(init?.body)).type === "categories";
@@ -243,88 +274,86 @@ export function stubHarnessServer(options: {
           } satisfies ReleaseWithdrawalChecked,
         };
         await check.heldUntil;
-        return jsonResponse(check.body, check.status);
+        return stubResponse(check);
       }
       if (url === "/api/harness/release/withdraw") {
         options.releaseWithdrawals?.push(JSON.parse(String(init?.body)));
-        const back = options.releaseWithdrawal ?? { body: {}, status: 500 };
+        const back = options.releaseWithdrawal ?? UNSTUBBED;
         if ((back.status ?? 200) < 400) {
           promoted = true;
         }
-        if (back.thenRead !== undefined) {
-          thenRead = { body: back.thenRead };
+        if ("thenRead" in back) {
+          thenRead = back.thenRead;
         }
-        return jsonResponse(back.body, back.status);
+        return stubResponse(back);
       }
       if (url === "/api/harness/proposal/withdraw/check") {
-        const check = options.withdrawCheck ?? {
+        const check: WithdrawCheckAnswer = options.withdrawCheck ?? {
           body: { files: [], effect: "replaced" },
         };
         await check.heldUntil;
-        return jsonResponse(check.body, check.status);
+        return stubResponse(check);
       }
       if (url.startsWith("/api/harness/proposal/")) {
         options.proposals?.push({
           action: url.slice("/api/harness/proposal/".length),
           body: JSON.parse(String(init?.body)),
         });
-        const act = options.proposal ?? { body: { ok: true } };
+        const act: ProposalAnswer = options.proposal ?? { body: { ok: true } };
         if ((act.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(act.body, act.status);
+        return stubResponse(act);
       }
       if (url === "/api/harness/promote/deletion") {
         options.deletions?.push(JSON.parse(String(init?.body)));
-        const first = options.deletion ?? { body: {}, status: 500 };
-        const answered =
-          deletionCalls > 0 && first.retry !== undefined ? first.retry : first;
+        const retry = deletionCalls > 0 ? options.deletion?.retry : undefined;
+        const answered = retry ?? options.deletion ?? UNSTUBBED;
         deletionCalls += 1;
-        await ("heldUntil" in answered ? answered.heldUntil : undefined);
+        await (retry === undefined ? options.deletion?.heldUntil : undefined);
         if ((answered.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(answered.body, answered.status);
+        return stubResponse(answered);
       }
       if (url === "/api/harness/primitive/delete/check") {
-        const checks = options.deletionChecks ?? [{ body: {}, status: 500 }];
+        const checks = options.deletionChecks ?? [];
         const check = checks[Math.min(checkCalls, checks.length - 1)];
         checkCalls += 1;
         await check?.heldUntil;
-        return jsonResponse(check?.body, check?.status);
+        return stubResponse(check ?? UNSTUBBED);
       }
       if (url === "/api/harness/primitive/delete") {
         options.localDeletions?.push(JSON.parse(String(init?.body)));
-        const first = options.localDeletion ?? { body: {}, status: 500 };
-        const gone =
-          localDeletionCalls > 0 && first.retry !== undefined
-            ? first.retry
-            : first;
+        const retry =
+          localDeletionCalls > 0 ? options.localDeletion?.retry : undefined;
+        const gone = retry ?? options.localDeletion ?? UNSTUBBED;
         localDeletionCalls += 1;
         if ((gone.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(gone.body, gone.status);
+        return stubResponse(gone);
       }
       if (url === "/api/harness/primitive/restore") {
         options.restores?.push(JSON.parse(String(init?.body)));
-        const back = options.restore ?? { body: {}, status: 500 };
+        const back = options.restore ?? UNSTUBBED;
         if ((back.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(back.body, back.status);
+        return stubResponse(back);
       }
       if (url === "/api/harness/primitive/discard/check") {
-        const check = options.discardCheck ?? { body: { effect: "replaced" } };
-        return jsonResponse(check.body, check.status);
+        const check: ResultAnswer<DiscardCheckResult> =
+          options.discardCheck ?? { body: { effect: "replaced" } };
+        return stubResponse(check);
       }
       if (url === "/api/harness/primitive/discard") {
         options.discards?.push(JSON.parse(String(init?.body)));
-        const back = options.discard ?? { body: {}, status: 500 };
+        const back = options.discard ?? UNSTUBBED;
         if ((back.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(back.body, back.status);
+        return stubResponse(back);
       }
       if (url === "/api/harness/promote/batch" && init?.method !== "POST") {
         const running = options.batch?.running;
@@ -333,29 +362,21 @@ export function stubHarnessServer(options: {
             running === undefined
               ? null
               : { runId: BATCH_RUN_ID, progress: running },
-        });
+        } satisfies { running: RunningProposeRun | null });
       }
       if (url === "/api/harness/promote/batch/restart-report") {
         options.restartReports?.push(JSON.parse(String(init?.body)));
-        const report = options.batch?.restartReport ?? {
-          body: {},
-          status: 500,
-        };
-        return jsonResponse(
-          report.body,
-          "status" in report ? report.status : 200,
-        );
+        return stubResponse(options.batch?.restartReport ?? UNSTUBBED);
       }
       if (url === "/api/harness/promote/batch") {
         const sent = JSON.parse(String(init?.body)) as {
           items: BatchRequest[];
         };
         options.batches?.push(sent);
-        const batch = options.batch ?? { body: {}, status: 500 };
-        await batch.heldUntil;
-        const status = batch.status ?? 202;
-        if (status >= 400) {
-          return jsonResponse(batch.body, status);
+        const batch = options.batch ?? UNSTUBBED;
+        await options.batch?.heldUntil;
+        if (batch.status !== undefined) {
+          return stubResponse(batch);
         }
         promoted = true;
         const progress: RunProgress = {
@@ -365,7 +386,10 @@ export function stubHarnessServer(options: {
           before: NONE_BEFORE,
           end: null,
         };
-        return jsonResponse({ runId: BATCH_RUN_ID, progress }, status);
+        return jsonResponse(
+          { runId: BATCH_RUN_ID, progress } satisfies RunningProposeRun,
+          202,
+        );
       }
       if (url === `/api/harness/promote/batch/${BATCH_RUN_ID}`) {
         const answers = options.batch?.progress ?? [];
@@ -374,39 +398,37 @@ export function stubHarnessServer(options: {
         return progressAnswer(progress, init?.signal);
       }
       if (url === "/api/harness/prompt/read") {
-        const read = options.promptRead ?? { body: {}, status: 500 };
+        const read = options.promptRead ?? UNSTUBBED;
         await ("heldUntil" in read ? read.heldUntil : undefined);
-        return jsonResponse(read.body, read.status);
+        return stubResponse(read);
       }
       if (url === "/api/harness/promote") {
         options.promotions?.push(JSON.parse(String(init?.body)));
         await options.promoteHeldUntil;
-        const push = options.promote ?? { body: {}, status: 500 };
+        const push = options.promote ?? UNSTUBBED;
         if ((push.status ?? 200) < 400) {
           promoted = true;
         }
-        return jsonResponse(push.body, push.status);
+        return stubResponse(push);
       }
       if (url === "/api/harness/release") {
         options.confirmations?.push(JSON.parse(String(init?.body)));
-        const first = options.publish ?? { body: {}, status: 500 };
-        const pub =
-          publishCalls > 0 && first.retry !== undefined ? first.retry : first;
+        const retry = publishCalls > 0 ? options.publish?.retry : undefined;
+        const pub = retry ?? options.publish ?? UNSTUBBED;
         publishCalls += 1;
         if ((pub.status ?? 200) < 400) {
           published = true;
         }
-        return jsonResponse(pub.body, pub.status);
+        return stubResponse(pub);
       }
       if (url.startsWith("/api/inventory/primitives")) {
-        const inventory = options.inventory ?? {};
-        const answered =
-          published && inventory.afterPublish !== undefined
-            ? inventory.afterPublish
-            : inventory;
-        return jsonResponse(
-          answered.body ?? { primitives: [] },
-          answered.status,
+        return stubResponse(
+          (published ? options.inventory?.afterPublish : undefined) ?? {
+            body: {
+              primitives: [],
+              unreadTypes: [],
+            } satisfies OkAnswer<InventoryResult>,
+          },
         );
       }
       if (url.startsWith("/api/harness/refresh")) {
@@ -416,20 +438,17 @@ export function stubHarnessServer(options: {
             ? first.retry
             : first;
         refreshCalls += 1;
-        if ("rejects" in refresh && refresh.rejects === true) {
+        if ("rejects" in refresh) {
           throw new TypeError("Failed to fetch");
         }
         await ("heldUntil" in refresh ? refresh.heldUntil : undefined);
-        return jsonResponse(answer(refresh), refresh.status);
+        return stubResponse(stateAnswer(refresh));
       }
       // Held by the test rather than by a timer, so the race is decided by
       // hand and not by the clock.
       await options.read.heldUntil;
-      return jsonResponse(
-        thenRead?.body ?? answer(options.read),
-        promoted && options.read.afterWriteStatus !== undefined
-          ? options.read.afterWriteStatus
-          : options.read.status,
+      return stubResponse(
+        thenRead === undefined ? stateAnswer(options.read) : { body: thenRead },
       );
     }),
   );
