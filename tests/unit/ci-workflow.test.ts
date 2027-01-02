@@ -306,7 +306,7 @@ describe("the CI workflow", () => {
       expect(gitTests).toContain("fail-fast: false");
       expect(gitTests).toContain("shard: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]\n");
       expect(gitTests).toMatch(
-        /\n\s+run: pnpm test --project git --shard \$\{\{ matrix\.shard \}\}\n/,
+        /\n\s+run: pnpm test:sampled --project git --shard \$\{\{ matrix\.shard \}\}\n/,
       );
     });
 
