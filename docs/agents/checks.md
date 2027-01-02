@@ -59,3 +59,4 @@ removes a check updates its row here.
 | No file gains a lint or type suppression | `suppression-ratchet` in `pnpm lint` |
 | Claude Code never runs a bare `apm uninstall -g`, nor `apm compile` outside a dry run | `scripts/apm-command-guard.mjs`, a hook in `.claude/settings.json` |
 | In Claude Code's Bash calls, a failed command anywhere in a pipe sets the exit code; a script started with `bash` keeps its own setting | `scripts/session-pipefail.mjs`, a `SessionStart` hook in `.claude/settings.json` |
+| A test, lint or typecheck that Claude Code runs in the background keeps its exit code: no command after it hides a failure | `scripts/background-check-guard.mjs`, a hook in `.claude/settings.json` |
