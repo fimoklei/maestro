@@ -37,7 +37,7 @@ foreach ($process in $held) {
 }
 `;
 
-const inSystem32 = (...parts) =>
+export const inSystem32 = (...parts) =>
   join(process.env.SystemRoot ?? "C:\\Windows", "System32", ...parts);
 
 const powershell = (script, env = {}) =>
