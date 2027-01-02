@@ -7,14 +7,12 @@ import {
   runRatchet,
   writeBaseline,
 } from "./lib/count-ratchet.mjs";
+import { isShippedSource, TEST_FILE_NAMES } from "./lib/shipped-source.mjs";
 import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-separator-baseline.json";
 
 const SEPARATOR = /[·•¶§]|\s[|—–]\s/;
-const SOURCE = /\.tsx?$/;
-const NOT_PRODUCT =
-  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\.|\.d\.ts$/;
 const BROWSER_TAB_TITLE = "packages/web/src/shell/document-title.ts";
 
 const holdsText = (node) =>
@@ -52,10 +50,7 @@ function separatorsIn(file, text) {
 export function separatorsInCopy(root) {
   return sourceFiles(root, {
     under: ["packages/web/src"],
-    match: (file) =>
-      SOURCE.test(file) &&
-      !NOT_PRODUCT.test(file) &&
-      file !== BROWSER_TAB_TITLE,
+    match: (file) => isShippedSource(file) && file !== BROWSER_TAB_TITLE,
   }).flatMap(({ file, text }) => separatorsIn(file, text));
 }
 
@@ -89,8 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runRatchet({
     argv: args,
     name: "copy-separator-ratchet",
-    grownMessage:
-      "a text joins words with a separator character. Give each part its own element and space them in the layout.",
+    grownMessage: `a text joins words with a separator character. Give each part its own element and space them in the layout. ${TEST_FILE_NAMES}`,
     check: () => checkRatchet(root),
     update: () =>
       writeBaseline(root, BASELINE, countPerFile(separatorsInCopy(root))),

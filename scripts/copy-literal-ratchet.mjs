@@ -7,6 +7,7 @@ import {
   runRatchet,
   writeBaseline,
 } from "./lib/count-ratchet.mjs";
+import { isShippedSource, TEST_FILE_NAMES } from "./lib/shipped-source.mjs";
 import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/copy-literal-baseline.json";
@@ -23,9 +24,6 @@ const COPY_PROPS = new Set([
   "detail",
 ]);
 const HAS_LETTER = /[A-Za-z]/;
-const SOURCE = /\.tsx?$/;
-const NOT_PRODUCT =
-  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\.|\.d\.ts$/;
 const COPY_MODULE = /-copy[^/]*\.ts$|(?:^|\/)ui\/control-labels\.ts$/;
 
 const propName = (name) =>
@@ -78,8 +76,7 @@ function stringsIn(path, text) {
 export function hardCodedCopy(root) {
   return sourceFiles(root, {
     under: ["packages/web/src"],
-    match: (file) =>
-      SOURCE.test(file) && !NOT_PRODUCT.test(file) && !COPY_MODULE.test(file),
+    match: (file) => isShippedSource(file) && !COPY_MODULE.test(file),
   }).flatMap(({ file, text: source }) =>
     stringsIn(file, source).map(({ line, text }) => ({ file, line, text })),
   );
@@ -115,8 +112,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runRatchet({
     argv: args,
     name: "copy-literal-ratchet",
-    grownMessage:
-      "a component spells out a label, heading or text. Export it from the feature's copy module and import it.",
+    grownMessage: `a component spells out a label, heading or text. Export it from the feature's copy module and import it. ${TEST_FILE_NAMES}`,
     check: () => checkRatchet(root),
     update: () =>
       writeBaseline(root, BASELINE, countStrings(hardCodedCopy(root))),
