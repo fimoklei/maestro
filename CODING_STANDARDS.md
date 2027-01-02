@@ -24,12 +24,12 @@ with what enforces it.
 
 - While building: `pnpm test:affected`. The commit gate runs the same tests, so
   after the last commit push and read CI.
-- Leave `pnpm test` and `pnpm verify` to CI unless the operator asks. Green CI
+- Leave `pnpm test` and `pnpm verify` without `--affected` to CI unless the operator asks. Green CI
   meets an acceptance criterion that names them. Repeat this in a sub-agent brief.
 - The git lane runs only in CI. After a change to code that runs git, run the
   matching files in `tests/git/` by name.
-- A branch that merged other branches: merge `origin/main`, then run `pnpm lint`,
-  `pnpm typecheck` and `pnpm test:affected --since origin/main` before the push.
+- A branch that merged other branches: merge `origin/main`, then run
+  `pnpm verify --affected --since origin/main` before the push.
 
 ## Reviewing a diff
 

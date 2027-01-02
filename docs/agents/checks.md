@@ -5,7 +5,7 @@ removes a check updates its row here.
 
 | Rule | Enforced by |
 | --- | --- |
-| Typecheck, lint and affected tests pass before a commit | commit gate (`~/.claude/hooks/commit-gate.py`); `verify` in CI |
+| Typecheck, lint and affected tests pass before a commit; staged contents that already passed are not checked again | commit gate (`~/.claude/hooks/commit-gate.py`); `verify` in CI |
 | A commit that removes a test case says why (`Tests-removed:`) | commit gate |
 | Code comments cite no ADR, story ID, home path or workshop document | `comment-guard` in `pnpm lint` |
 | No file gains a comment line; a drop is locked into the baseline | `comment-ratchet` in `pnpm lint` |
