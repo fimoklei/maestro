@@ -63,18 +63,20 @@ describe("Deploy-state pane — Global folder rows", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          claude,
-          {
-            ...agents,
-            missing: ["show-me"],
-            notUpdated: {
-              targetRelease: "v0.4.1",
-              copies: [{ name: "tdd", stillAt: "v0.4.0" }],
+        body: {
+          ...answer,
+          folders: [
+            claude,
+            {
+              ...agents,
+              missing: ["show-me"],
+              notUpdated: {
+                targetRelease: "v0.4.1",
+                copies: [{ name: "tdd", stillAt: "v0.4.0" }],
+              },
             },
-          },
-        ],
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -99,18 +101,20 @@ describe("Deploy-state pane — Global folder rows", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          claude,
-          {
-            ...agents,
-            missing: ["show-me"],
-            notUpdated: {
-              targetRelease: "v0.4.1",
-              copies: [{ name: "tdd", stillAt: "v0.4.0" }],
+        body: {
+          ...answer,
+          folders: [
+            claude,
+            {
+              ...agents,
+              missing: ["show-me"],
+              notUpdated: {
+                targetRelease: "v0.4.1",
+                copies: [{ name: "tdd", stillAt: "v0.4.0" }],
+              },
             },
-          },
-        ],
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -127,10 +131,12 @@ describe("Deploy-state pane — Global folder rows", () => {
 
   it("reads a clean folder as Up to date, with its readers alone", async () => {
     stubServer(() => ({
-      global: globalAnswer(
-        { claude: [skill("tdd")], codex: [skill("tdd")] },
-        { releaseHead: head("v0.4.1") },
-      ),
+      global: {
+        body: globalAnswer(
+          { claude: [skill("tdd")], codex: [skill("tdd")] },
+          { releaseHead: head("v0.4.1") },
+        ),
+      },
     }));
     renderDeployState();
     const rows = await folderRows();
@@ -151,16 +157,18 @@ describe("Deploy-state pane — Global folder rows", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          claude,
-          {
-            ...agents,
-            primitives: [skill("tdd", "local-edits")],
-            missing: ["tdd"],
-            strayCopies: [{ name: "tdd", atRelease: false }],
-          },
-        ],
+        body: {
+          ...answer,
+          folders: [
+            claude,
+            {
+              ...agents,
+              primitives: [skill("tdd", "local-edits")],
+              missing: ["tdd"],
+              strayCopies: [{ name: "tdd", atRelease: false }],
+            },
+          ],
+        },
       },
     }));
     renderDeployState();

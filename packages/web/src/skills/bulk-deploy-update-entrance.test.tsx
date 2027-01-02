@@ -1,5 +1,6 @@
 // The Skills second entrance into the Update preview (#955): a deploy the
 // target's release cannot serve, answered from the Report.
+import type { DeploySkillError, UpdatePreview } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PREVIEW = {
+const PREVIEW: UpdatePreview = {
   release: "v0.3.2",
   chosenRelease: "v0.3.4",
   counts: { changed: 1, removed: 0, unchanged: 1 },
@@ -34,7 +35,7 @@ const PREVIEW = {
 
 // One stub for the whole journey: the reads, the refused run, the preview it
 // routes into, and the confirm. `sent` keeps every body for the assertions.
-function stubServer(attentionError: string) {
+function stubServer(attentionError: DeploySkillError) {
   const sent: { url: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -84,7 +85,7 @@ function stubServer(attentionError: string) {
 }
 
 async function refusedDeploy(
-  attentionError = "not-at-target-release",
+  attentionError: DeploySkillError = "not-at-target-release",
   onSelectionSpent = () => {},
 ) {
   const sent = stubServer(attentionError);

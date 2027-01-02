@@ -1,14 +1,19 @@
 import type {
   BulkDeployReport,
   DeployedPrimitive,
-  DeploySkillError,
+  ReadDriftEntry,
   SkippedEntry,
+  SupportedTool,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
 import { deployNoticeFor } from "../deploy-state/notice-copy";
+import type {
+  BulkDeployAnswer,
+  DeployRefusal,
+} from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
   expectDescription,
@@ -16,21 +21,26 @@ import {
   findReportSummary,
   jsonResponse,
   renderWithQuery,
+  stubResponse,
 } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { ToastHost } from "../ui/toast";
 import { ScreenWritesContext } from "../ui/use-write-action";
 import { BulkDeployAction } from "./bulk-deploy-action";
 
+type ToolCopies = { tool: SupportedTool; primitives: DeployedPrimitive[] };
+
+const NOTHING_RAN: BulkDeployReport = {
+  target: { kind: "global" },
+  deployed: [],
+  attention: [],
+  failed: [],
+};
+
 // The Global read from the tools it detects, each with its folder's copies.
-const globalOf = (tools: { tool: string; primitives: unknown[] }[]) =>
+const globalOf = (tools: ToolCopies[]) =>
   globalAnswer(
-    Object.fromEntries(
-      tools.map(({ tool, primitives }) => [
-        tool,
-        primitives as { name: string }[],
-      ]),
-    ),
+    Object.fromEntries(tools.map(({ tool, primitives }) => [tool, primitives])),
   );
 
 afterEach(() => {
@@ -40,7 +50,7 @@ afterEach(() => {
 // Stubs the reads (drift up to date; each tool holds the skills `deployed`
 // names, nothing by default); the bulk route returns the test's `bulkReport`.
 function stubReads(
-  bulkReport: unknown,
+  bulkReport: BulkDeployReport,
   deployed: string[] = [],
   read: { copy?: DeployedPrimitive["copy"]; behind?: string[] } = {},
 ) {
@@ -73,7 +83,7 @@ function stubReads(
         });
       }
       if (url === "/api/deploy/bulk") {
-        return jsonResponse(bulkReport);
+        return stubResponse({ body: bulkReport } satisfies BulkDeployAnswer);
       }
       if (url === "/api/deploy") {
         return jsonResponse({
@@ -197,7 +207,7 @@ describe("BulkDeployAction", () => {
   });
 
   it("says every skill is already up to date when the run sends none", async () => {
-    stubReads({}, ["tdd", "review"]);
+    stubReads(NOTHING_RAN, ["tdd", "review"]);
     renderWithQuery(
       <BulkDeployAction
         stagedNames={["tdd", "review"]}
@@ -502,15 +512,15 @@ describe("BulkDeployAction", () => {
       failed: [],
     });
     const reads = fetch;
-    const refusal = {
+    const refusal: DeployRefusal = {
       error: "hand-made-skill-folder",
       handMade: ["/Users/dev/.claude/skills/review"],
-    } satisfies { error: DeploySkillError; handMade: string[] };
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
         String(input) === "/api/deploy"
-          ? jsonResponse(refusal, 409)
+          ? stubResponse({ body: refusal, status: 409 })
           : reads(input, init),
       ),
     );
@@ -547,7 +557,7 @@ describe("BulkDeployAction", () => {
   });
 
   it("holds Deploy again busy, every other one locked and the dialog open while it runs", async () => {
-    const diverged = (name: string) => ({
+    const diverged = (name: string): BulkDeployReport["attention"][number] => ({
       name,
       error: "deployed-diverged-from-lock",
       forceable: true,
@@ -614,7 +624,7 @@ describe("BulkDeployAction", () => {
   });
 
   it("names why it cannot deploy while the registry has not answered", async () => {
-    stubReads({});
+    stubReads(NOTHING_RAN);
     renderWithQuery(
       <BulkDeployAction
         stagedNames={["tdd"]}
@@ -941,7 +951,7 @@ describe("BulkDeployAction", () => {
   });
 
   describe("spending the selection", () => {
-    const report = {
+    const report: BulkDeployReport = {
       target: { kind: "global" },
       deployed: [{ name: "tdd", version: "v1.0.0" }],
       attention: [],
@@ -1071,7 +1081,7 @@ describe("BulkDeployAction", () => {
 describe("BulkDeployAction — the target it deploys to", () => {
   const twoRepos = [{ path: "/projects/alpha" }, { path: "/projects/beta" }];
 
-  function stubTools(tools: { tool: string; primitives: unknown[] }[]) {
+  function stubTools(tools: ToolCopies[]) {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith("/api/deploy-state/global")) {
@@ -1197,7 +1207,7 @@ describe("BulkDeployAction — the target it deploys to", () => {
   });
 
   it("names why the deploy cannot run when the chosen Global loses its last tool", async () => {
-    let tools = [{ tool: "claude", primitives: [] as unknown[] }];
+    let tools: ToolCopies[] = [{ tool: "claude", primitives: [] }];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -1274,7 +1284,7 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
     name,
     version: "v1.0.0",
   });
-  const behindEntry = (name: string, reading: string) => ({
+  const behindEntry = (name: string, reading: ReadDriftEntry["reading"]) => ({
     name,
     current: "v1.0.0",
     latest: "v1.2.0",
@@ -1286,10 +1296,10 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
   // `changedInRelease`, when set, gives every target a Release head naming them.
   function stubWorld(
     world: {
-      tools?: Record<string, string[]>;
+      tools?: Partial<Record<SupportedTool, string[]>>;
       repos?: Record<string, string[]>;
       behind?: string[];
-      reading?: string;
+      reading?: ReadDriftEntry["reading"];
       changedInRelease?: string[];
       skipped?: SkippedEntry[];
       globalStateHangs?: boolean;
@@ -1623,7 +1633,7 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
     ).toBeVisible();
   });
 
-  it.each(["behind", "no-longer-released"])(
+  it.each(["behind", "no-longer-released"] as const)(
     "deploys a skill whose drift reads %s rather than skipping it",
     async (reading) => {
       stubWorld({

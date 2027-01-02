@@ -1,12 +1,15 @@
-import type { LocalEditsSkill } from "@maestro/core";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localEditsProblem } from "../harness/import-notice-copy";
+import type {
+  ImportAnswer,
+  ImportCheckAnswer,
+  RepoDeployState,
+} from "../server-answer-test-helpers";
 import {
   describedWords,
   expectTooltipCause,
-  jsonResponse,
   sentence,
   shownWords,
 } from "../test-utils";
@@ -15,6 +18,7 @@ import {
   importRoutes,
   landed,
   openPane,
+  registered,
   renderDeployState,
   stubServer,
 } from "./deploy-state-test-helpers";
@@ -27,7 +31,7 @@ const REPO = "/Users/me/project";
 const ROW = "…/me/project";
 const TARGET = { kind: "repo", repoPath: REPO };
 
-const edited = (...names: string[]) => ({
+const edited = (...names: string[]): RepoDeployState => ({
   primitives: names.map((name) => ({
     type: "skill",
     name,
@@ -40,14 +44,15 @@ const edited = (...names: string[]) => ({
 // The check answers `skills`; the run answers `run`, and every body sent is kept.
 function stubImport(
   names: string[],
-  run: (names: string[]) => Response | Promise<Response>,
-  check: () => Response | Promise<Response> = () =>
-    jsonResponse({ skills: names.map((name) => ({ name, refusal: null })) }),
+  run: (names: string[]) => ImportAnswer | Promise<ImportAnswer>,
+  check: () => ImportCheckAnswer | Promise<ImportCheckAnswer> = () => ({
+    body: { skills: names.map((name) => ({ name, refusal: null })) },
+  }),
 ) {
   const { sent, other } = importRoutes(check, run);
   stubServer(() => ({
-    repos: [REPO],
-    repo: { [REPO]: edited(...names) },
+    repos: registered(REPO),
+    repo: { [REPO]: { body: edited(...names) } },
     other,
   }));
   return sent;
@@ -81,7 +86,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("states the check while it runs", async () => {
-    stubImport(["tdd"], landed, () => new Promise<Response>(() => {}));
+    stubImport(["tdd"], landed, () => new Promise<never>(() => {}));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -180,7 +185,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("locks every close route while the import runs", async () => {
-    stubImport(["tdd"], () => new Promise<Response>(() => {}));
+    stubImport(["tdd"], () => new Promise<never>(() => {}));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -199,14 +204,14 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("lists a refused skill disabled with its reason and leaves it out of the run", async () => {
-    const sent = stubImport(["code-review", "tdd"], landed, () =>
-      jsonResponse({
+    const sent = stubImport(["code-review", "tdd"], landed, () => ({
+      body: {
         skills: [
           { name: "code-review", refusal: null },
           { name: "tdd", refusal: "deployed-copy" },
         ],
-      }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -240,14 +245,14 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("lists a skill that undoes newer Harness changes unchecked, and sends it only once checked", async () => {
-    const sent = stubImport(["code-review", "tdd"], landed, () =>
-      jsonResponse({
+    const sent = stubImport(["code-review", "tdd"], landed, () => ({
+      body: {
         skills: [
           { name: "code-review", refusal: null },
           { name: "tdd", refusal: null, undoesNewerSince: "v0.3.5" },
         ],
-      }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -289,14 +294,14 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("lists a skill over an own change unchecked in its own group, and sends it for replacing only once checked", async () => {
-    const sent = stubImport(["code-review", "tdd"], landed, () =>
-      jsonResponse({
+    const sent = stubImport(["code-review", "tdd"], landed, () => ({
+      body: {
         skills: [
           { name: "code-review", refusal: null },
           { name: "tdd", refusal: null, ownChange: true },
         ],
-      } satisfies { skills: LocalEditsSkill[] }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -327,8 +332,8 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("names both risks for an own change that also undoes newer Harness changes, and sends both consents once checked", async () => {
-    const sent = stubImport(["tdd"], landed, () =>
-      jsonResponse({
+    const sent = stubImport(["tdd"], landed, () => ({
+      body: {
         skills: [
           {
             name: "tdd",
@@ -337,8 +342,8 @@ describe("Deploy-state — Import local edits on a repository", () => {
             ownChange: true,
           },
         ],
-      } satisfies { skills: LocalEditsSkill[] }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -373,14 +378,14 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("leaves a skill over an own change out of the import while unchecked", async () => {
-    const sent = stubImport(["code-review", "tdd"], landed, () =>
-      jsonResponse({
+    const sent = stubImport(["code-review", "tdd"], landed, () => ({
+      body: {
         skills: [
           { name: "code-review", refusal: null },
           { name: "tdd", refusal: null, ownChange: true },
         ],
-      } satisfies { skills: LocalEditsSkill[] }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -401,9 +406,9 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("blocks the confirm when no skill qualifies", async () => {
-    stubImport(["tdd"], landed, () =>
-      jsonResponse({ skills: [{ name: "tdd", refusal: "unverified" }] }),
-    );
+    stubImport(["tdd"], landed, () => ({
+      body: { skills: [{ name: "tdd", refusal: "unverified" }] },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -419,7 +424,7 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("states no local edits when the check lists no skill", async () => {
-    stubImport(["tdd"], landed, () => jsonResponse({ skills: [] }));
+    stubImport(["tdd"], landed, () => ({ body: { skills: [] } }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -434,7 +439,10 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("states a failed check as nothing imported", async () => {
-    stubImport(["tdd"], landed, () => jsonResponse({ error: "internal" }, 500));
+    stubImport(["tdd"], landed, () => ({
+      brokenBody: { error: "internal" },
+      status: 500,
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -450,14 +458,14 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("stays open with a Report naming each refused skill's reason", async () => {
-    stubImport(["code-review", "tdd"], () =>
-      jsonResponse({
+    stubImport(["code-review", "tdd"], () => ({
+      body: {
         outcomes: [
           { name: "code-review", refusal: null },
           { name: "tdd", refusal: "replaces-own-change" },
         ],
-      }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();
@@ -507,9 +515,10 @@ describe("Deploy-state — Import local edits on a repository", () => {
   });
 
   it("states a held Harness lock and imports nothing", async () => {
-    stubImport(["tdd"], () =>
-      jsonResponse({ error: "import-in-progress" }, 409),
-    );
+    stubImport(["tdd"], () => ({
+      body: { error: "import-in-progress" },
+      status: 409,
+    }));
     renderDeployState();
 
     const dialog = await openDialog();

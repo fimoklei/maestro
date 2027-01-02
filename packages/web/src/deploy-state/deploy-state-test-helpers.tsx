@@ -1,56 +1,58 @@
-import type {
-  DeployedPrimitive,
-  GlobalFolderState,
-  GlobalTargetState,
-  PendingOperation,
-  SkippedEntry,
-} from "@maestro/core";
+import type { DeployedPrimitive, GlobalFolderState } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useSearchParams } from "react-router";
 import { vi } from "vitest";
 import { inventoryPathFor } from "../inventory/inventory-views";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import type {
+  DriftAnswer,
+  GlobalDeployState,
+  GlobalDeployStateAnswer,
+  Held,
+  ImportAnswer,
+  ImportCheckAnswer,
+  RegistryAnswer,
+  RepoDeployStateAnswer,
+} from "../server-answer-test-helpers";
+import {
+  type BrokenAnswer,
+  renderWithQuery,
+  stubResponse,
+} from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { openRowLink } from "../ui/use-table-screen";
 import { DeployStateView } from "./deploy-state-view";
 
-// Answered by URL. A body is served with 200; `{ status, body }` sets the status.
-type Answer = unknown | { status: number; body: unknown };
-
 export type ServerState = {
-  repos?: string[] | Answer;
-  global?: GlobalAnswer | { status: number; body: unknown } | Promise<Response>;
-  repo?: Record<string, Answer>;
+  repos?: RegistryAnswer;
+  global?: GlobalDeployStateAnswer & Held;
+  repo?: Record<string, RepoDeployStateAnswer & Held>;
   // "global" or a repo path; defaults to nothing behind.
-  drift?: Record<string, Answer>;
+  drift?: Record<string, DriftAnswer & Held>;
   other?: (url: string, init?: RequestInit) => Response | Promise<Response>;
 };
 
-const isStatus = (
-  answer: Answer,
-): answer is { status: number; body: unknown } =>
-  typeof answer === "object" &&
-  answer !== null &&
-  "status" in answer &&
-  "body" in answer;
+async function respond(
+  answer: Parameters<typeof stubResponse>[0] & Held,
+): Promise<Response> {
+  await answer.heldUntil;
+  return stubResponse(answer);
+}
 
-// A pending promise stands for a read that never answers.
-const respond = (answer: Answer): Response | Promise<Response> =>
-  answer instanceof Promise
-    ? answer
-    : isStatus(answer)
-      ? jsonResponse(answer.body, answer.status)
-      : jsonResponse(answer, 200);
-
-const EMPTY_TARGET = { primitives: [], skipped: [] };
-
-/** The Global read as the server answers it. */
-export type GlobalAnswer = GlobalTargetState & {
-  skipped: SkippedEntry[];
-  otherOrigins: string[];
-  pendingOperation?: PendingOperation;
+const EMPTY_TARGET: RepoDeployStateAnswer = {
+  body: { primitives: [], skipped: [] },
 };
+const NOTHING_BEHIND: DriftAnswer = { body: { behind: [] } };
+
+export const NEVER = new Promise<void>(() => {});
+export const SERVER_BROKE: BrokenAnswer = {
+  brokenBody: { message: "boom" },
+  status: 500,
+};
+
+export const registered = (...paths: string[]): RegistryAnswer => ({
+  body: { repos: paths.map((path) => ({ path, status: "ready" })) },
+});
 
 /**
  * One target with its folders. A tool left out of `copies` is not detected;
@@ -58,8 +60,8 @@ export type GlobalAnswer = GlobalTargetState & {
  */
 export function globalAnswer(
   copies: { claude?: DeployedPrimitive[]; codex?: DeployedPrimitive[] },
-  extra: Partial<Omit<GlobalAnswer, "primitives" | "folders">> = {},
-): GlobalAnswer & { folders: [GlobalFolderState, GlobalFolderState] } {
+  extra: Partial<Omit<GlobalDeployState, "primitives" | "folders">> = {},
+): GlobalDeployState & { folders: [GlobalFolderState, GlobalFolderState] } {
   const folder = (
     path: string,
     tool: "claude" | "codex",
@@ -91,24 +93,21 @@ export function stubServer(read: () => ServerState) {
       const url = String(input);
       const state = read();
       if (url === "/api/registry/repos") {
-        const repos = state.repos ?? [];
-        return Array.isArray(repos)
-          ? jsonResponse({ repos: repos.map((path) => ({ path })) })
-          : respond(repos);
+        return respond(state.repos ?? registered());
       }
       if (url === "/api/deploy-state/global") {
-        return respond(state.global ?? globalAnswer({}));
+        return respond(state.global ?? { body: globalAnswer({}) });
       }
       if (url.startsWith("/api/deploy-state?repo=")) {
         const repo = decodeURIComponent(url.split("repo=")[1] ?? "");
         return respond(state.repo?.[repo] ?? EMPTY_TARGET);
       }
       if (url === "/api/drift/global") {
-        return respond(state.drift?.global ?? { behind: [] });
+        return respond(state.drift?.global ?? NOTHING_BEHIND);
       }
       if (url.startsWith("/api/drift?repo=")) {
         const repo = decodeURIComponent(url.split("repo=")[1] ?? "");
-        return respond(state.drift?.[repo] ?? { behind: [] });
+        return respond(state.drift?.[repo] ?? NOTHING_BEHIND);
       }
       if (state.other) {
         return state.other(url, init);
@@ -122,26 +121,27 @@ export function stubServer(read: () => ServerState) {
 
 // The import's two routes: `check` answers the check; every run body is kept.
 export function importRoutes(
-  check: () => Response | Promise<Response>,
-  run: (names: string[]) => Response | Promise<Response>,
+  check: () => ImportCheckAnswer | Promise<ImportCheckAnswer>,
+  run: (names: string[]) => ImportAnswer | Promise<ImportAnswer>,
 ) {
   const sent: unknown[] = [];
-  const other: NonNullable<ServerState["other"]> = (url, init) => {
+  const other: NonNullable<ServerState["other"]> = async (url, init) => {
     if (url === "/api/deploy/import-local-edits/check") {
-      return check();
+      return stubResponse(await check());
     }
     if (url === "/api/deploy/import-local-edits") {
       const body = JSON.parse(String(init?.body)) as { names: string[] };
       sent.push(body);
-      return run(body.names);
+      return stubResponse(await run(body.names));
     }
     throw new Error(`unexpected request ${url}`);
   };
   return { sent, other };
 }
 
-export const landed = (names: string[]) =>
-  jsonResponse({ outcomes: names.map((name) => ({ name, refusal: null })) });
+export const landed = (names: string[]): ImportAnswer => ({
+  body: { outcomes: names.map((name) => ({ name, refusal: null })) },
+});
 
 // Stands in for the Harness screen: shows which skill it was asked to open.
 function HarnessProbe() {

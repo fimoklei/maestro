@@ -98,6 +98,37 @@ describe("typed response ratchet", () => {
       'it.each([{ failure: { error: "a" } }] satisfies Row[])("x", ({ failure }) => {\n  jsonResponse(failure);\n});',
       0,
     ],
+    [
+      "a body written into stubResponse",
+      'stubResponse({ body: { error: "stagged" }, status: 409 });',
+      1,
+    ],
+    [
+      "a body variable handed to stubResponse",
+      'const body = { error: "stagged" };\nstubResponse({ body, status: 409 });',
+      1,
+    ],
+    [
+      "a stubResponse answer frozen with as const",
+      "stubResponse({ body: { repos: [] } } as const);",
+      1,
+    ],
+    [
+      "a stubResponse body typed with satisfies",
+      "stubResponse({ body: { repos: [] } satisfies Registry });",
+      0,
+    ],
+    [
+      "a stubResponse answer typed with satisfies",
+      "stubResponse({ body: { repos: [] } } satisfies RegistryAnswer);",
+      0,
+    ],
+    [
+      "a broken answer handed to stubResponse",
+      "stubResponse({ brokenBody: { repos: 7 }, status: 200 });",
+      0,
+    ],
+    ["a named answer handed to stubResponse", "stubResponse(answer);", 0],
   ])("counts the untyped responses in %s", (_kind, call, expected) => {
     expect(untypedResponses(FILE, call)).toBe(expected);
   });

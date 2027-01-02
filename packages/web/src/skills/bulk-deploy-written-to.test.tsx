@@ -1,10 +1,4 @@
-import type {
-  BulkDeployReport,
-  DeploySkillResult,
-  ReportSkill,
-  RetryTargetOperationResult,
-  WriteReport,
-} from "@maestro/core";
+import type { BulkDeployReport, ReportSkill, WriteReport } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,11 +7,13 @@ import {
   type FolderReport,
   writtenToLine,
 } from "../deploy-state/written-to-copy";
+import type { DeployAnswer, RetryAnswer } from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
   findReportSummary,
   jsonResponse,
   renderWithQuery,
+  stubResponse,
 } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { BulkDeployAction } from "./bulk-deploy-action";
@@ -92,27 +88,29 @@ const HELD_BESIDE_DEPLOYED: BulkDeployReport = {
   ),
 };
 
-type DeployAnswer = Omit<Extract<DeploySkillResult, { ok: true }>, "ok">;
-
 const retryAnswer = (report: WriteReport, landed: string[]) =>
-  jsonResponse({
-    completed: {
-      kind: "deploy",
-      release: "v1.0.0",
-      desired: ["code-review", "commit-message"],
+  stubResponse({
+    body: {
+      completed: {
+        kind: "deploy",
+        release: "v1.0.0",
+        desired: ["code-review", "commit-message"],
+      },
+      report,
+      landed,
     },
-    report,
-    landed,
-  } satisfies Omit<Extract<RetryTargetOperationResult, { ok: true }>, "ok">);
+  } satisfies RetryAnswer);
 
 function stub(
   report: BulkDeployReport,
   retry: () => Response = () =>
     retryAnswer(BOTH_WRITTEN, ["code-review", "commit-message"]),
   again: () => Response = () =>
-    jsonResponse({
-      deployed: { type: "skill", name: "commit-message", version: "v1.0.0" },
-      report: BOTH_WRITTEN,
+    stubResponse({
+      body: {
+        deployed: { type: "skill", name: "commit-message", version: "v1.0.0" },
+        report: BOTH_WRITTEN,
+      },
     } satisfies DeployAnswer),
 ) {
   vi.stubGlobal(
@@ -459,11 +457,13 @@ describe("Global deploy Report: Written to", () => {
       [
         "returns no report",
         () =>
-          jsonResponse({
-            deployed: {
-              type: "skill",
-              name: "commit-message",
-              version: "v1.0.0",
+          stubResponse({
+            body: {
+              deployed: {
+                type: "skill",
+                name: "commit-message",
+                version: "v1.0.0",
+              },
             },
           } satisfies DeployAnswer),
       ],

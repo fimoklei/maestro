@@ -2,7 +2,6 @@ import type {
   InventorySkill,
   ReadDriftEntry,
   ReleaseHead,
-  RemovePreflightError,
 } from "@maestro/core";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,6 +12,7 @@ import { driftViewModel } from "../drift/drift-view-model";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
 import { INVENTORY_VIEWS } from "../inventory/inventory-views";
 import type { SkillState } from "../inventory/skill-status";
+import type { RemoveCheckAnswer } from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
   expectTooltipCause,
@@ -29,6 +29,7 @@ import {
   sentence,
   stubBandWidths,
   stubResizeObserver,
+  stubResponse,
 } from "../test-utils";
 import { ofTotal } from "../ui/band-copy";
 import { plainText } from "../ui/phrase";
@@ -2018,12 +2019,10 @@ describe("SkillsView — a target row in the pane", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) =>
         String(input) === "/api/deploy/remove/preflight"
-          ? jsonResponse(
-              {
-                error: "deployed-diverged-from-lock",
-              } satisfies { error: RemovePreflightError },
-              409,
-            )
+          ? stubResponse({
+              body: { error: "deployed-diverged-from-lock" },
+              status: 409,
+            } satisfies RemoveCheckAnswer)
           : new Promise<Response>(() => {}),
       ),
     );

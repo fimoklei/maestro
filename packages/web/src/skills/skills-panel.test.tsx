@@ -1,15 +1,24 @@
-import type { GlobalTargetState } from "@maestro/core";
+import type {
+  GlobalTargetState,
+  InventoryPrimitive,
+  RegistryEntry,
+} from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InventoryArrival } from "../inventory/inventory-views";
+import type {
+  InventoryAnswer,
+  RegistryAnswer,
+} from "../server-answer-test-helpers";
 import { useRereadInventory } from "../shell/use-reread-inventory";
 import {
   expectTooltipCause,
   jsonResponse,
   noCategories,
   renderWithQuery,
+  stubResponse,
   watchNoticeIn,
 } from "../test-utils";
 import { SkillsPanel } from "./skills-panel";
@@ -65,7 +74,7 @@ const withoutHarness = (input: RequestInfo | URL): Response | null =>
 
 // Routes by URL: inventory, registry (deploy repo choice), and each target's
 // deploy-state (deployed-column roll-up). Returns the real shape with `skipped`.
-function stubApi(primitives: unknown[], repos: unknown[]) {
+function stubApi(primitives: InventoryPrimitive[], repos: RegistryEntry[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -73,7 +82,7 @@ function stubApi(primitives: unknown[], repos: unknown[]) {
       const none = noCategories(input);
       if (none) return none;
       if (url.startsWith("/api/registry")) {
-        return jsonResponse({ repos }, 200);
+        return stubResponse({ body: { repos } } satisfies RegistryAnswer);
       }
       if (url.startsWith("/api/deploy-state")) {
         return jsonResponse({ primitives: [], skipped: [] }, 200);
@@ -81,7 +90,9 @@ function stubApi(primitives: unknown[], repos: unknown[]) {
       return (
         noCategories(input) ??
         withoutHarness(input) ??
-        jsonResponse({ primitives, unreadTypes: [] }, 200)
+        stubResponse({
+          body: { primitives, unreadTypes: [] },
+        } satisfies InventoryAnswer)
       );
     }),
   );
@@ -145,6 +156,7 @@ describe("SkillsPanel", () => {
           type: "skill",
           name: "tdd",
           description: "TDD loop",
+          path: ".apm/skills/tdd",
           pendingRelease: null,
         },
       ],
@@ -167,12 +179,14 @@ describe("SkillsPanel", () => {
           type: "skill",
           name: "tdd",
           description: "TDD loop",
+          path: ".apm/skills/tdd",
           pendingRelease: null,
         },
         {
           type: "skill",
           name: "diagnose",
           description: "Diagnosis loop",
+          path: ".apm/skills/diagnose",
           pendingRelease: null,
         },
       ],
@@ -194,12 +208,14 @@ describe("SkillsPanel", () => {
           type: "skill",
           name: "tdd",
           description: "TDD loop",
+          path: ".apm/skills/tdd",
           pendingRelease: null,
         },
         {
           type: "skill",
           name: "diagnose",
           description: "Diagnosis loop",
+          path: ".apm/skills/diagnose",
           pendingRelease: null,
         },
       ],
@@ -219,10 +235,11 @@ describe("SkillsPanel", () => {
           type: "skill",
           name: "tdd",
           description: "TDD loop",
+          path: ".apm/skills/tdd",
           pendingRelease: null,
         },
       ],
-      [{ path: "/projects/alpha" }],
+      [{ path: "/projects/alpha", status: "ready" }],
     );
     renderPanel();
 
@@ -257,6 +274,7 @@ describe("SkillsPanel", () => {
                       type: "skill",
                       name: "tdd",
                       description: "TDD loop",
+                      path: ".apm/skills/tdd",
                       pendingRelease: null,
                     },
                   ],
@@ -295,6 +313,7 @@ describe("SkillsPanel", () => {
                       type: "skill",
                       name: "tdd",
                       description: "TDD loop",
+                      path: ".apm/skills/tdd",
                       pendingRelease: null,
                     },
                   ],
@@ -327,6 +346,7 @@ describe("SkillsPanel", () => {
                       type: "skill",
                       name: "tdd",
                       description: "TDD loop",
+                      path: ".apm/skills/tdd",
                       pendingRelease: null,
                     },
                   ],
@@ -424,6 +444,7 @@ describe("SkillsPanel", () => {
                   type: "skill",
                   name: "tdd",
                   description: "TDD loop",
+                  path: ".apm/skills/tdd",
                   pendingRelease: null,
                 },
               ],
@@ -498,6 +519,7 @@ describe("SkillsPanel", () => {
                   type: "skill",
                   name: "tdd",
                   description: "TDD loop",
+                  path: ".apm/skills/tdd",
                   pendingRelease: null,
                 },
               ],
@@ -611,6 +633,7 @@ describe("SkillsPanel", () => {
               type: "skill",
               name: "tdd",
               description: "TDD loop",
+              path: ".apm/skills/tdd",
               pendingRelease: null,
             },
           ],

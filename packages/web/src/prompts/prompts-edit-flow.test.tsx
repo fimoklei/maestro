@@ -2,7 +2,6 @@ import type {
   CategoryList,
   HarnessState,
   InventoryPrimitive,
-  PrimitiveDeletionCheck,
 } from "@maestro/core";
 import type { PromptFile } from "@maestro/core/prompt-file";
 import {
@@ -17,12 +16,19 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
+import type {
+  CategoryAssignAnswer,
+  DeletionChecks,
+  PromptEditAnswer,
+  PromptReadAnswer,
+} from "../server-answer-test-helpers";
 import {
   jsonResponse,
   noRunningProposeRun,
   openFootMenu,
   renderWithQuery,
   sentence,
+  stubResponse,
 } from "../test-utils";
 import { NOT_COPIED } from "./prompts-copy";
 import { PromptsPanel } from "./prompts-panel";
@@ -47,7 +53,7 @@ const WORKING: PromptFile = {
   example: "",
 };
 
-const IN_CLONE = {
+const IN_CLONE: DeletionChecks = {
   skill: {},
   prompt: {
     "pr-review": {
@@ -58,7 +64,7 @@ const IN_CLONE = {
       localOnly: false,
     },
   },
-} satisfies Record<"skill" | "prompt", Record<string, PrimitiveDeletionCheck>>;
+};
 
 const editedRow = (change: "edit" | "addition"): HarnessState =>
   withStages(RELEASED, {
@@ -72,22 +78,22 @@ const editedRow = (change: "edit" | "addition"): HarnessState =>
     ],
   });
 
+const PROMPT_MISSING: PromptReadAnswer = {
+  body: { error: "prompt-missing" },
+  status: 404,
+};
+
 function stubServer(options: {
-  read?: PromptFile;
+  read?: PromptReadAnswer;
   /** The Harness read once the edit landed. */
   edited?: HarnessState;
   /** The Harness read before any edit. */
   harness?: HarnessState;
   prompts?: InventoryPrimitive[];
-  /** The read's refusal code, with its HTTP status. */
-  readRefusal?: [string, number];
-  editRefusal?: [string, number];
-  /** The name the edit answers with: another one is a rename. */
-  editedName?: string;
+  edit?: PromptEditAnswer;
   /** The prompt's category before the edit; none by default. */
   category?: string;
-  /** The assign route's refusal code, with its HTTP status. */
-  assignRefusal?: [string, number];
+  assign?: CategoryAssignAnswer;
 }) {
   const reads: unknown[] = [];
   const edits: unknown[] = [];
@@ -122,22 +128,12 @@ function stubServer(options: {
       }
       if (url === "/api/harness/prompt/read") {
         reads.push(JSON.parse(String(init?.body)));
-        return options.readRefusal === undefined
-          ? jsonResponse(options.read ?? WORKING)
-          : jsonResponse(
-              { error: options.readRefusal[0] },
-              options.readRefusal[1],
-            );
+        return stubResponse(options.read ?? { body: WORKING });
       }
       if (url === "/api/categories/assign") {
         const body = JSON.parse(String(init?.body));
         assigns.push(body);
-        if (options.assignRefusal !== undefined) {
-          return jsonResponse(
-            { error: options.assignRefusal[0] },
-            options.assignRefusal[1],
-          );
-        }
+        if (options.assign !== undefined) return stubResponse(options.assign);
         assignments = [
           ...assignments.filter((each) => each.name !== body.items[0].name),
           ...(body.category === null
@@ -151,12 +147,7 @@ function stubServer(options: {
       }
       if (url === "/api/harness/prompt/edit") {
         edits.push(JSON.parse(String(init?.body)));
-        return options.editRefusal === undefined
-          ? jsonResponse({ name: options.editedName ?? "pr-review" })
-          : jsonResponse(
-              { error: options.editRefusal[0] },
-              options.editRefusal[1],
-            );
+        return stubResponse(options.edit ?? { body: { name: "pr-review" } });
       }
       if (url.startsWith("/api/harness")) {
         return jsonResponse(
@@ -292,9 +283,11 @@ describe("Prompts — Edit prompt", () => {
   it("counts a CRLF file as unchanged until a field changes", async () => {
     stubServer({
       read: {
-        description: "Review it.",
-        text: "Line one.\r\nLine two.\r\n",
-        example: "",
+        body: {
+          description: "Review it.",
+          text: "Line one.\r\nLine two.\r\n",
+          example: "",
+        },
       },
     });
     renderPrompts();
@@ -493,7 +486,7 @@ describe("Prompts — the notice of the last refused action", () => {
     async (_, first, second) => {
       userEvent.setup();
       blockClipboard();
-      stubServer({ readRefusal: ["prompt-missing", 404] });
+      stubServer({ read: PROMPT_MISSING });
       renderPrompts();
       await press(first.item);
       await expectOnlyNotice(first.label);
@@ -568,7 +561,7 @@ describe("Prompts — the notice of the last refused action", () => {
     const copied = vi
       .spyOn(navigator.clipboard, "writeText")
       .mockResolvedValue();
-    stubServer({ readRefusal: ["prompt-missing", 404] });
+    stubServer({ read: PROMPT_MISSING });
     renderPrompts();
     await press(EDIT.item);
     await expectOnlyNotice(EDIT.label);
@@ -586,7 +579,7 @@ describe("Prompts — the notice of the last refused action", () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    stubServer({ readRefusal: ["prompt-missing", 404] });
+    stubServer({ read: PROMPT_MISSING });
     const served = globalThis.fetch;
     vi.stubGlobal(
       "fetch",
@@ -610,7 +603,7 @@ describe("Prompts — Edit prompt refusals", () => {
   it("states a local deletion instead of opening the dialog", async () => {
     stubServer({
       harness: DELETED_HERE,
-      readRefusal: ["prompt-missing", 404],
+      read: PROMPT_MISSING,
     });
     renderPrompts();
     await screen.findByText("acme/harness");
@@ -626,7 +619,7 @@ describe("Prompts — Edit prompt refusals", () => {
   });
 
   it("states a clone that is behind instead of opening the dialog", async () => {
-    stubServer({ readRefusal: ["prompt-missing", 404] });
+    stubServer({ read: PROMPT_MISSING });
     renderPrompts();
     await screen.findByText("acme/harness");
     const pane = await openPane();
@@ -699,7 +692,7 @@ describe("Prompts — Edit prompt refusals", () => {
   it.each([
     [
       "the file changed",
-      ["prompt-changed", 409],
+      { body: { error: "prompt-changed" }, status: 409 },
       {
         label: "Prompt out of date",
         message:
@@ -709,7 +702,7 @@ describe("Prompts — Edit prompt refusals", () => {
     ],
     [
       "the file is gone",
-      ["prompt-missing", 404],
+      { body: { error: "prompt-missing" }, status: 404 },
       {
         label: "Prompt not in your clone",
         message: "Nothing changed. Select Harness, then select Restore prompt.",
@@ -719,7 +712,7 @@ describe("Prompts — Edit prompt refusals", () => {
     ],
     [
       "another Harness write runs",
-      ["import-in-progress", 409],
+      { body: { error: "import-in-progress" }, status: 409 },
       {
         label: "Harness busy",
         message:
@@ -730,7 +723,7 @@ describe("Prompts — Edit prompt refusals", () => {
   ] as const)(
     "keeps the typed text and states it when %s",
     async (_, refusal, notice) => {
-      stubServer({ editRefusal: [...refusal] });
+      stubServer({ edit: refusal });
       renderPrompts();
       const dialog = await editFromMenu();
 
@@ -851,7 +844,7 @@ describe("Prompts — Edit prompt's Category field", () => {
   it("keeps the category under the name the edit answers with", async () => {
     const { assigns } = stubServer({
       category: "Planning",
-      editedName: "review-pr",
+      edit: { body: { name: "review-pr" } },
     });
     renderPrompts();
     const dialog = await editFromMenu();
@@ -870,7 +863,13 @@ describe("Prompts — Edit prompt's Category field", () => {
 
   it("keeps the edit and says the category was not set when the assign fails", async () => {
     const { edits } = stubServer({
-      assignRefusal: ["categories-unreadable", 500],
+      assign: {
+        body: {
+          error: "categories-unreadable",
+          configPath: "~/.maestro/config.json",
+        },
+        status: 500,
+      },
     });
     renderPrompts();
     const dialog = await editFromMenu();
@@ -924,7 +923,7 @@ describe("Prompts — Edit prompt's Example", () => {
   };
 
   it("opens on Prompt text, with the current example loaded under Example", async () => {
-    stubServer({ read: WITH_EXAMPLE });
+    stubServer({ read: { body: WITH_EXAMPLE } });
     renderPrompts();
     const dialog = await editFromMenu();
 
@@ -948,7 +947,7 @@ describe("Prompts — Edit prompt's Example", () => {
   });
 
   it("states what an edit changes as the dialog's description", async () => {
-    stubServer({ read: WITH_EXAMPLE });
+    stubServer({ read: { body: WITH_EXAMPLE } });
     renderPrompts();
     const dialog = await editFromMenu();
 
@@ -958,7 +957,7 @@ describe("Prompts — Edit prompt's Example", () => {
   });
 
   it("keeps both texts while switching", async () => {
-    stubServer({ read: WITH_EXAMPLE });
+    stubServer({ read: { body: WITH_EXAMPLE } });
     renderPrompts();
     const dialog = await editFromMenu();
     await userEvent.type(
@@ -1011,7 +1010,7 @@ describe("Prompts — Edit prompt's Example", () => {
   });
 
   it("sends an emptied example as none", async () => {
-    const { edits } = stubServer({ read: WITH_EXAMPLE });
+    const { edits } = stubServer({ read: { body: WITH_EXAMPLE } });
     renderPrompts();
     const dialog = await editFromMenu();
     await showExample(dialog);
@@ -1057,7 +1056,7 @@ describe("Prompts — Edit prompt's Example", () => {
   });
 
   it("selects Prompt text on a refused submit, showing its error", async () => {
-    const { edits } = stubServer({ read: WITH_EXAMPLE });
+    const { edits } = stubServer({ read: { body: WITH_EXAMPLE } });
     renderPrompts();
     const dialog = await editFromMenu();
     await userEvent.clear(

@@ -74,14 +74,16 @@ function stubGlobal(
   const answer = globalAnswer(copies, target);
   stubServer(() => ({
     global: {
-      ...answer,
-      folders: [
-        ...answer.folders.map((folder) => ({
-          ...folder,
-          ...facts[folder.path],
-        })),
-        ...extraFolders,
-      ],
+      body: {
+        ...answer,
+        folders: [
+          ...answer.folders.map((folder) => ({
+            ...folder,
+            ...facts[folder.path],
+          })),
+          ...extraFolders,
+        ],
+      },
     },
   }));
 }

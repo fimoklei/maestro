@@ -1,22 +1,22 @@
-import type {
-  ReportSkill,
-  UpdatePreview,
-  UpdateRunResult,
-  WriteReport,
-} from "@maestro/core";
+import type { ReportSkill, UpdatePreview, WriteReport } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
-import { jsonResponse, renderWithQuery } from "../test-utils";
+import type {
+  RetryAnswer,
+  RetryRefusal,
+  UpdateAnswer,
+  UpdatePreviewAnswer,
+  UpdateRefusal,
+} from "../server-answer-test-helpers";
+import { renderWithQuery, stubResponse } from "../test-utils";
 import { ScreenWritesContext } from "../ui/use-write-action";
 import { UpdateTargetAction } from "./update-target-action";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-type Refusal = Omit<Extract<UpdateRunResult, { ok: false }>, "ok">;
 
 const PREVIEW: UpdatePreview = {
   release: "v0.3.4",
@@ -40,11 +40,11 @@ const PATH = "/Users/me/.claude/skills/tdd";
 const LINKED = {
   error: "destination-symlinked",
   linked: { kind: "skill-folder", path: PATH },
-} satisfies Refusal;
+} satisfies UpdateRefusal & RetryRefusal;
 const HAND_MADE = {
   error: "hand-made-skill-folder",
   handMade: [PATH],
-} satisfies Refusal;
+} satisfies UpdateRefusal & RetryRefusal;
 
 const notUpdated = (name: string): ReportSkill => ({
   name,
@@ -67,20 +67,28 @@ const TARGETS: { on: string; target: DeployTarget; path: string | null }[] = [
 
 async function updateRefused(
   target: DeployTarget,
-  refusal: Refusal,
-  retryRefusal: Refusal = LINKED,
+  refusal: UpdateRefusal,
+  retryRefusal: RetryRefusal = LINKED,
 ) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "/api/deploy/update/preflight") {
-        return jsonResponse({ preview: PREVIEW } satisfies {
-          preview: UpdatePreview;
-        });
+        return stubResponse({
+          body: { preview: PREVIEW },
+        } satisfies UpdatePreviewAnswer);
       }
-      if (url === "/api/deploy/update") return jsonResponse(refusal, 409);
-      if (url === "/api/deploy/retry") return jsonResponse(retryRefusal, 409);
+      if (url === "/api/deploy/update")
+        return stubResponse({
+          body: refusal,
+          status: 409,
+        } satisfies UpdateAnswer);
+      if (url === "/api/deploy/retry")
+        return stubResponse({
+          body: retryRefusal,
+          status: 409,
+        } satisfies RetryAnswer);
       throw new Error(`unexpected request ${url}`);
     }),
   );

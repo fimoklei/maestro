@@ -16,10 +16,13 @@ import {
   findRow,
   globalAnswer,
   grid,
+  NEVER,
   openPane,
   RECENT,
+  registered,
   renderDeployState,
   rowOf,
+  SERVER_BROKE,
   stubServer,
 } from "./deploy-state-test-helpers";
 
@@ -54,8 +57,8 @@ const TWO_TOOLS = globalAnswer({
 describe("Deploy-state — one table of every target", () => {
   it("stands Global without a heading above the Repositories heading", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
-      global: TWO_TOOLS,
+      repos: registered("/Users/me/a", "/Users/me/b"),
+      global: { body: TWO_TOOLS },
     }));
     renderDeployState();
 
@@ -84,8 +87,8 @@ describe("Deploy-state — one table of every target", () => {
 
   it("counts the targets once both reads have landed", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
-      global: TWO_TOOLS,
+      repos: registered("/Users/me/a", "/Users/me/b"),
+      global: { body: TWO_TOOLS },
     }));
     renderDeployState();
 
@@ -108,7 +111,10 @@ describe("Deploy-state — one table of every target", () => {
   });
 
   it("states plainly that nothing is deployed on a cold start", async () => {
-    stubServer(() => ({ repos: [], global: globalAnswer({}) }));
+    stubServer(() => ({
+      repos: registered(),
+      global: { body: globalAnswer({}) },
+    }));
     renderDeployState();
 
     expect(
@@ -130,7 +136,7 @@ describe("Deploy-state — one table of every target", () => {
   });
 
   it("names where repositories come from in the empty Repositories group, as information only", async () => {
-    stubServer(() => ({ repos: [], global: TWO_TOOLS }));
+    stubServer(() => ({ repos: registered(), global: { body: TWO_TOOLS } }));
     renderDeployState();
 
     await findRow("Global");
@@ -145,7 +151,7 @@ describe("Deploy-state — one table of every target", () => {
   });
 
   it("drops that hint once a repository is registered", async () => {
-    stubServer(() => ({ repos: ["/Users/me/a"] }));
+    stubServer(() => ({ repos: registered("/Users/me/a") }));
     renderDeployState();
 
     expect(await findRow("…/me/a")).toBeInTheDocument();
@@ -160,7 +166,9 @@ describe("Deploy-state — Global and its folders", () => {
 
   it("reads Global as one row, with a read-only row per folder: its path and why it needs attention", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
+      global: {
+        body: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
+      },
     }));
     renderDeployState();
 
@@ -197,7 +205,9 @@ describe("Deploy-state — Global and its folders", () => {
   });
 
   it("leaves the folder of a tool not detected out of the table", async () => {
-    stubServer(() => ({ global: globalAnswer({ claude: [skill("tdd")] }) }));
+    stubServer(() => ({
+      global: { body: globalAnswer({ claude: [skill("tdd")] }) },
+    }));
     renderDeployState();
 
     await findRow("~/.claude/skills");
@@ -209,8 +219,10 @@ describe("Deploy-state — Global and its folders", () => {
     fakeTimeouts();
     try {
       stubServer(() => ({
-        global: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
-        drift: { global: new Promise<Response>(() => {}) },
+        global: {
+          body: globalAnswer({ claude: [skill("tdd")], codex: [edited] }),
+        },
+        drift: { global: { body: { behind: [] }, heldUntil: NEVER } },
       }));
       renderDeployState();
 
@@ -230,7 +242,9 @@ describe("Deploy-state — Global and its folders", () => {
 
   it("reads a clean folder Up to date under a Global that reads In sync, the word its pane row shows", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [skill("tdd")], codex: [skill("tdd")] }),
+      global: {
+        body: globalAnswer({ claude: [skill("tdd")], codex: [skill("tdd")] }),
+      },
     }));
     renderDeployState();
 
@@ -253,7 +267,7 @@ describe("Deploy-state — Global and its folders", () => {
   });
 
   it("names no tool and no ~/.apm path in the table", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
 
     await findRow("~/.agents/skills");
@@ -264,17 +278,21 @@ describe("Deploy-state — Global and its folders", () => {
 describe("Deploy-state — Release, Status and Skills", () => {
   it("states the release, or the pair when a newer one exists", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
+      repos: registered("/Users/me/a", "/Users/me/b"),
       repo: {
         "/Users/me/a": {
-          primitives: [skill("tdd", "v0.3.2")],
-          skipped: [],
-          releaseHead: head("v0.3.2", "v0.3.4"),
+          body: {
+            primitives: [skill("tdd", "v0.3.2")],
+            skipped: [],
+            releaseHead: head("v0.3.2", "v0.3.4"),
+          },
         },
         "/Users/me/b": {
-          primitives: [skill("tdd", "v0.3.4")],
-          skipped: [],
-          releaseHead: head("v0.3.4", "v0.3.4", 0),
+          body: {
+            primitives: [skill("tdd", "v0.3.4")],
+            skipped: [],
+            releaseHead: head("v0.3.4", "v0.3.4", 0),
+          },
         },
       },
     }));
@@ -302,7 +320,7 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads an empty target as Empty, with a dash for its release and skills", async () => {
     stubServer(() => ({
-      global: globalAnswer({ codex: [] }),
+      global: { body: globalAnswer({ codex: [] }) },
     }));
     renderDeployState();
 
@@ -315,17 +333,19 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("never reads a target holding only an unsupported entry as empty", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
         "/Users/me/project": {
-          primitives: [],
-          skipped: [
-            {
-              reason: "unsupported-type",
-              virtualPath: "hooks/format",
-              packageType: "claude_hook",
-            },
-          ],
+          body: {
+            primitives: [],
+            skipped: [
+              {
+                reason: "unsupported-type",
+                virtualPath: "hooks/format",
+                packageType: "claude_hook",
+              },
+            ],
+          },
         },
       },
     }));
@@ -338,17 +358,19 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads a target holding an invalid record as Attention, never In sync", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
         "/Users/me/project": {
-          primitives: [],
-          skipped: [
-            {
-              reason: "invalid-package",
-              virtualPath: "skills/tdd",
-              packageType: "invalid",
-            },
-          ],
+          body: {
+            primitives: [],
+            skipped: [
+              {
+                reason: "invalid-package",
+                virtualPath: "skills/tdd",
+                packageType: "invalid",
+              },
+            ],
+          },
         },
       },
     }));
@@ -360,18 +382,20 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads every Global folder as Attention while a global record needs it", async () => {
     stubServer(() => ({
-      global: globalAnswer(
-        { claude: [], codex: [] },
-        {
-          skipped: [
-            {
-              reason: "invalid-package",
-              virtualPath: "skills/tdd",
-              packageType: "invalid",
-            },
-          ],
-        },
-      ),
+      global: {
+        body: globalAnswer(
+          { claude: [], codex: [] },
+          {
+            skipped: [
+              {
+                reason: "invalid-package",
+                virtualPath: "skills/tdd",
+                packageType: "invalid",
+              },
+            ],
+          },
+        ),
+      },
     }));
     renderDeployState();
 
@@ -383,17 +407,19 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads a target with a no-longer-released skill as Attention", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [skill("tdd")] }),
+      global: { body: globalAnswer({ claude: [skill("tdd")] }) },
       drift: {
         global: {
-          behind: [
-            {
-              name: "tdd",
-              current: "v0.5.0",
-              latest: "v0.5.1",
-              reading: "no-longer-released",
-            },
-          ],
+          body: {
+            behind: [
+              {
+                name: "tdd",
+                current: "v0.5.0",
+                latest: "v0.5.1",
+                reading: "no-longer-released",
+              },
+            ],
+          },
         },
       },
     }));
@@ -405,7 +431,9 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("names another origin instead of calling a target empty (#655)", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
+      global: {
+        body: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
+      },
     }));
     renderDeployState();
 
@@ -415,15 +443,17 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads a target pinned per skill as a fact, with the release most skills sit on", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
         "/Users/me/project": {
-          primitives: [skill("tdd", "v0.3.1"), skill("jobs", "v0.3.0")],
-          skipped: [],
-          pinnedPerSkill: [
-            { release: "v0.3.1", skills: 1 },
-            { release: "v0.3.0", skills: 1 },
-          ],
+          body: {
+            primitives: [skill("tdd", "v0.3.1"), skill("jobs", "v0.3.0")],
+            skipped: [],
+            pinnedPerSkill: [
+              { release: "v0.3.1", skills: 1 },
+              { release: "v0.3.0", skills: 1 },
+            ],
+          },
         },
       },
     }));
@@ -441,17 +471,19 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("maps the global drift onto the folder where the skill is deployed only", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [skill("tdd")], codex: [] }),
+      global: { body: globalAnswer({ claude: [skill("tdd")], codex: [] }) },
       drift: {
         global: {
-          behind: [
-            {
-              name: "tdd",
-              current: "v0.5.0",
-              latest: "v0.5.1",
-              reading: "behind",
-            },
-          ],
+          body: {
+            behind: [
+              {
+                name: "tdd",
+                current: "v0.5.0",
+                latest: "v0.5.1",
+                reading: "behind",
+              },
+            ],
+          },
         },
       },
     }));
@@ -468,20 +500,24 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("does not read Behind when the only behind skill is not deployed here", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
-        "/Users/me/project": { primitives: [skill("tdd")], skipped: [] },
+        "/Users/me/project": {
+          body: { primitives: [skill("tdd")], skipped: [] },
+        },
       },
       drift: {
         "/Users/me/project": {
-          behind: [
-            {
-              name: "foo",
-              current: "v1.0.0",
-              latest: "v1.1.0",
-              reading: "behind",
-            },
-          ],
+          body: {
+            behind: [
+              {
+                name: "foo",
+                current: "v1.0.0",
+                latest: "v1.1.0",
+                reading: "behind",
+              },
+            ],
+          },
         },
       },
     }));
@@ -493,11 +529,13 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("reads a check that could not run as Unknown, never In sync", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
-        "/Users/me/project": { primitives: [skill("tdd")], skipped: [] },
+        "/Users/me/project": {
+          body: { primitives: [skill("tdd")], skipped: [] },
+        },
       },
-      drift: { "/Users/me/project": { ok: false } },
+      drift: { "/Users/me/project": { body: { ok: false } } },
     }));
     renderDeployState();
 
@@ -507,18 +545,20 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("claims no reading for a repository whose deploy-state was not read", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
-      repo: { "/Users/me/project": { status: 500, body: { message: "boom" } } },
+      repos: registered("/Users/me/project"),
+      repo: { "/Users/me/project": SERVER_BROKE },
       drift: {
         "/Users/me/project": {
-          behind: [
-            {
-              name: "tdd",
-              current: "v0.5.0",
-              latest: "v0.5.1",
-              reading: "behind",
-            },
-          ],
+          body: {
+            behind: [
+              {
+                name: "tdd",
+                current: "v0.5.0",
+                latest: "v0.5.1",
+                reading: "behind",
+              },
+            ],
+          },
         },
       },
     }));
@@ -530,12 +570,14 @@ describe("Deploy-state — Release, Status and Skills", () => {
 
   it("holds one reason and the read age in the status hover card", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a"],
+      repos: registered("/Users/me/a"),
       repo: {
         "/Users/me/a": {
-          primitives: [skill("tdd", "v0.3.2")],
-          skipped: [],
-          releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+          body: {
+            primitives: [skill("tdd", "v0.3.2")],
+            skipped: [],
+            releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+          },
         },
       },
     }));
@@ -562,20 +604,24 @@ describe("Deploy-state — Release, Status and Skills", () => {
   it("dates the status hover card by the same oldest reading as band 2", async () => {
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
+      repos: registered("/Users/me/a", "/Users/me/b"),
       repo: {
         "/Users/me/a": {
-          primitives: [skill("tdd", "v0.3.2")],
-          skipped: [],
-          releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+          body: {
+            primitives: [skill("tdd", "v0.3.2")],
+            skipped: [],
+            releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+          },
         },
         "/Users/me/b": {
-          primitives: [skill("tdd", "v0.3.2")],
-          skipped: [],
-          releaseHead: {
-            ...head("v0.3.2", "v0.3.4", 2),
-            selected: 5,
-            comparedAt: hourAgo,
+          body: {
+            primitives: [skill("tdd", "v0.3.2")],
+            skipped: [],
+            releaseHead: {
+              ...head("v0.3.2", "v0.3.4", 2),
+              selected: 5,
+              comparedAt: hourAgo,
+            },
           },
         },
       },
@@ -629,7 +675,7 @@ describe("Deploy-state — failed reads", () => {
   });
 
   it("states a failed registry read, never the register hint", async () => {
-    stubServer(() => ({ repos: { status: 500, body: { message: "boom" } } }));
+    stubServer(() => ({ repos: SERVER_BROKE }));
     renderDeployState();
 
     expect(
@@ -645,7 +691,7 @@ describe("Deploy-state — failed reads", () => {
   // #1393: the failures share Re-read Deploy-state, so the band shows one.
   it("merges several failed reads into one notice that names each part", async () => {
     stubServer(() => ({
-      repos: { status: 500, body: { message: "boom" } },
+      repos: SERVER_BROKE,
       global: { status: 422, body: { error: "malformed" } },
     }));
     renderDeployState();
@@ -662,7 +708,7 @@ describe("Deploy-state — failed reads", () => {
   });
 
   it("states a missing tool in the Global group, never in the band", async () => {
-    stubServer(() => ({ repos: ["/Users/me/a"] }));
+    stubServer(() => ({ repos: registered("/Users/me/a") }));
     renderDeployState();
 
     await findRow("…/me/a");
@@ -685,14 +731,16 @@ describe("Deploy-state — failed reads", () => {
   it("shows an install hint when no supported tool is detected, skipped entries still named", async () => {
     stubServer(() => ({
       global: {
-        ...globalAnswer({}),
-        skipped: [
-          {
-            reason: "unsupported-type",
-            virtualPath: "hooks/pre-commit",
-            packageType: "claude_hook",
-          },
-        ],
+        body: {
+          ...globalAnswer({}),
+          skipped: [
+            {
+              reason: "unsupported-type",
+              virtualPath: "hooks/pre-commit",
+              packageType: "claude_hook",
+            },
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -707,14 +755,16 @@ describe("Deploy-state — failed reads", () => {
   it("gives Filter and Display the first group line when there are no targets", async () => {
     stubServer(() => ({
       global: {
-        ...globalAnswer({}),
-        skipped: [
-          {
-            reason: "unsupported-type",
-            virtualPath: "hooks/pre-commit",
-            packageType: "claude_hook",
-          },
-        ],
+        body: {
+          ...globalAnswer({}),
+          skipped: [
+            {
+              reason: "unsupported-type",
+              virtualPath: "hooks/pre-commit",
+              packageType: "claude_hook",
+            },
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -729,7 +779,10 @@ describe("Deploy-state — failed reads", () => {
   });
 
   it("gives Filter and Display the empty state's heading on a cold start", async () => {
-    stubServer(() => ({ repos: [], global: globalAnswer({}) }));
+    stubServer(() => ({
+      repos: registered(),
+      global: { body: globalAnswer({}) },
+    }));
     renderDeployState();
 
     await screen.findByRole("heading", { level: 2, name: "No targets yet" });
@@ -745,8 +798,8 @@ describe("Deploy-state — failed reads", () => {
 describe("Deploy-state — Re-read and freshness", () => {
   it("keeps the rows on screen while the slow Behind check still runs", async () => {
     stubServer(() => ({
-      global: TWO_TOOLS,
-      drift: { global: new Promise(() => {}) },
+      global: { body: TWO_TOOLS },
+      drift: { global: { body: { behind: [] }, heldUntil: NEVER } },
     }));
     fakeTimeouts();
     renderDeployState();
@@ -760,8 +813,8 @@ describe("Deploy-state — Re-read and freshness", () => {
 
   it("re-reads every target and bypasses the 5-minute Behind cache", async () => {
     const fetchMock = stubServer(() => ({
-      repos: ["/Users/me/a"],
-      global: TWO_TOOLS,
+      repos: registered("/Users/me/a"),
+      global: { body: TWO_TOOLS },
     }));
     renderDeployState();
     await findRow("…/me/a");
@@ -780,7 +833,7 @@ describe("Deploy-state — Re-read and freshness", () => {
   });
 
   it("dates the oldest reading in band 2, after the Targets fact and before Re-read", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
 
     const read = await screen.findByText("just now");
@@ -797,12 +850,14 @@ describe("Deploy-state — Re-read and freshness", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const fetchMock = stubServer(() => ({
-        repos: ["/Users/me/a"],
+        repos: registered("/Users/me/a"),
         repo: {
           "/Users/me/a": {
-            primitives: [skill("tdd", "v0.3.2")],
-            skipped: [],
-            releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+            body: {
+              primitives: [skill("tdd", "v0.3.2")],
+              skipped: [],
+              releaseHead: { ...head("v0.3.2", "v0.3.4", 2), selected: 5 },
+            },
           },
         },
       }));
@@ -834,7 +889,7 @@ describe("Deploy-state — Re-read and freshness", () => {
 
 describe("Deploy-state — rows and their menu", () => {
   it("opens the pane of the target another screen asked for", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState("global");
 
     expect(
@@ -844,8 +899,8 @@ describe("Deploy-state — rows and their menu", () => {
 
   it("opens the pane of a repository another screen asked for", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
-      global: TWO_TOOLS,
+      repos: registered("/Users/me/a", "/Users/me/b"),
+      global: { body: TWO_TOOLS },
     }));
     renderDeployState("repo:/Users/me/b");
 
@@ -855,7 +910,10 @@ describe("Deploy-state — rows and their menu", () => {
   });
 
   it("opens no pane and states nothing for a repository it does not list", async () => {
-    stubServer(() => ({ repos: ["/Users/me/a"], global: TWO_TOOLS }));
+    stubServer(() => ({
+      repos: registered("/Users/me/a"),
+      global: { body: TWO_TOOLS },
+    }));
     renderDeployState("repo:/Users/me/gone");
 
     await findRow("…/me/a");
@@ -864,7 +922,7 @@ describe("Deploy-state — rows and their menu", () => {
   });
 
   it("opens Deploy skill from a row's menu in the Inventory", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
 
     await userEvent.click(
@@ -880,7 +938,7 @@ describe("Deploy-state — rows and their menu", () => {
   });
 
   it("keeps rows free of buttons other than the ⋮ menu", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
 
     const row = await findRow("Global");
@@ -892,7 +950,7 @@ describe("Deploy-state — rows and their menu", () => {
   });
 
   it("names the Global/Repository split Target in Filter and Display", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
     await findRow("Global");
 
@@ -910,11 +968,13 @@ describe("Deploy-state — rows and their menu", () => {
 
   it("offers Status in Display and groups an unread target under Not read yet", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/a", "/Users/me/b"],
-      global: TWO_TOOLS,
-      repo: { "/Users/me/a": { primitives: [skill("tdd")], skipped: [] } },
+      repos: registered("/Users/me/a", "/Users/me/b"),
+      global: { body: TWO_TOOLS },
+      repo: {
+        "/Users/me/a": { body: { primitives: [skill("tdd")], skipped: [] } },
+      },
       // A Behind check that never answers: no skeleton waits on it.
-      drift: { "/Users/me/a": new Promise(() => {}) },
+      drift: { "/Users/me/a": { body: { behind: [] }, heldUntil: NEVER } },
     }));
     renderDeployState();
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("In sync"));
@@ -939,7 +999,7 @@ describe("Deploy-state — rows and their menu", () => {
   });
 
   it("filters the table by status and says why no row shows", async () => {
-    stubServer(() => ({ global: TWO_TOOLS }));
+    stubServer(() => ({ global: { body: TWO_TOOLS } }));
     renderDeployState();
     await findRow("Global");
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("In sync"));
