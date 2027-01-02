@@ -34,7 +34,7 @@
   "packages/web/src/harness/harness-discard-flow.test.tsx": 2,
   "packages/web/src/harness/harness-edit-prompt-flow.test.tsx": 4,
   "packages/web/src/harness/harness-freshness.test.tsx": 5,
-  "packages/web/src/harness/harness-home-base.test.tsx": 6,
+  "packages/web/src/harness/harness-home-base.test.tsx": 5,
   "packages/web/src/harness/harness-import-prompts-category.test.tsx": 3,
   "packages/web/src/harness/harness-import-prompts-flow.test.tsx": 8,
   "packages/web/src/harness/harness-import-prompts-paste.test.tsx": 4,

@@ -304,9 +304,9 @@ describe("Harness freshness and failed reads", () => {
     });
     renderHarness();
 
-    expect(
-      within(await stageHeader("Pending proposal")).getByText("Status unknown"),
-    ).toBeInTheDocument();
+    expect(await stageHeader("Pending proposal")).toHaveTextContent(
+      /^Pending proposal$/,
+    );
     expect(
       within(await stageHeader("Pending review")).getByText(
         "Review status unavailable",

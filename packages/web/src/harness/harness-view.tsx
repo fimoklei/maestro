@@ -373,6 +373,7 @@ export function HarnessView({
       groups={{
         key: (row) => row.group,
         order: sections.map((section) => section.title),
+        tooltip: (key) => byTitle(key)?.comparedWith ?? null,
         meta: (key) => groupMeta(byTitle(key)),
         message: (key) => groupMessage(byTitle(key), reread),
         messageText: (key) => {
@@ -541,14 +542,12 @@ const isSelectable = (
   row.stage === "pending-proposal" && row.type !== "categories";
 
 function groupMeta(section: StageSection | undefined) {
-  if (section === undefined) return null;
+  if (section === undefined || section.meta === null) return null;
   return section.read.outcome === "read" ? (
-    section.meta === null ? null : (
-      <PhraseText copy={section.meta} />
-    )
+    <PhraseText copy={section.meta} />
   ) : (
     <StatusBadge
-      reading={reading(plainText(section.meta ?? ""), "unknown")}
+      reading={reading(plainText(section.meta), "unknown")}
       busy={false}
     />
   );
@@ -557,7 +556,7 @@ function groupMeta(section: StageSection | undefined) {
 // Unknown is never drawn as empty (#848, #866).
 function groupNotice(section: StageSection | undefined, reread: () => void) {
   if (section === undefined || section.read.outcome === "read") return null;
-  return stageReadNotice(section.read, plainText(section.meta ?? ""), reread);
+  return stageReadNotice(section.read, section.title, reread);
 }
 
 function groupMessage(section: StageSection | undefined, reread: () => void) {

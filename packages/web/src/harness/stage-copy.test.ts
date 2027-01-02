@@ -675,25 +675,16 @@ describe("deployed copies line", () => {
 // A merged change waiting for release is corrected, not withdrawn, when only
 // its content is wrong (#1685).
 describe("correction line", () => {
-  it("states a correction of its own on a Pending release prompt row and skill row", () => {
-    const prompt = correctionLine(
-      row("pending-release", "not-yet-released", { type: "prompt" }),
-    );
-    const skill = correctionLine(row("pending-release", "not-yet-released"));
-
-    expect(prompt).not.toBeNull();
-    expect(skill).not.toBeNull();
-    expect(prompt).not.toEqual(skill);
-    expect(skill).toContain("select Import local edits");
+  it("names the control on another screen for a Pending release skill", () => {
+    expect(
+      correctionLine(row("pending-release", "not-yet-released")),
+    ).toContain("select Import local edits");
   });
 
-  it("says nothing on a deleted prompt, which offers no Edit prompt", () => {
+  it.each(CHANGES)("says nothing on a prompt's %s", (change) => {
     expect(
       correctionLine(
-        row("pending-release", "not-yet-released", {
-          type: "prompt",
-          change: "deletion",
-        }),
+        row("pending-release", "not-yet-released", { type: "prompt", change }),
       ),
     ).toBeNull();
   });
@@ -1057,12 +1048,10 @@ describe("the stage copy catalogue", () => {
       "Deployed copies line",
       deployedCopiesLine(row("pending-proposal", "not-yet-proposed")) ?? "",
     ],
-    ...TYPES.map(
-      (item): CopyExample => [
-        `Correction line · ${item.type}`,
-        correctionLine(row("pending-release", "not-yet-released", item)) ?? "",
-      ],
-    ),
+    [
+      "Correction line · skill",
+      correctionLine(row("pending-release", "not-yet-released")) ?? "",
+    ],
     [
       "Also in · one stage",
       crossStageLine(

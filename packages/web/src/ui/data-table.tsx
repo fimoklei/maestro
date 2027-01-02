@@ -44,6 +44,7 @@ import { GroupHeader } from "./group-header";
 import { HOVER_TRANSITION } from "./hover-transition";
 import { MarkedText } from "./marked-text";
 import { rowArriveMark, rowSettleMark, useMotionCue } from "./motion";
+import type { Copy } from "./phrase";
 import {
   ACTIONS_COLUMN_ID,
   type RowMenuControl,
@@ -107,6 +108,7 @@ export type RowGroups<T> = {
   key: (row: T) => string;
   order?: readonly string[];
   withoutHeading?: readonly string[];
+  tooltip?: (key: string) => Copy | null;
   meta?: (key: string) => ReactNode;
 } & (
   | { message?: never; messageText?: never }
@@ -330,10 +332,7 @@ export function DataTable<T extends RowData>({
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
     setKeyboardFocus(true);
-    if (!showRows) return;
-    const target = targetInside(event);
-    if (target === null) return;
-    if (target !== event.currentTarget && target.closest(INTERACTIVE)) return;
+    if (!showRows || event.target !== event.currentTarget) return;
 
     const move = (next: number) => {
       event.preventDefault();
@@ -680,6 +679,7 @@ export function DataTable<T extends RowData>({
                         count={
                           block.all.length === 0 ? undefined : block.all.length
                         }
+                        tooltip={groups.tooltip?.(block.key)}
                         meta={groups.meta?.(block.key)}
                         columnCount={spanCount}
                         collapsed={
