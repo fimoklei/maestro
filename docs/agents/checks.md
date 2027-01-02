@@ -37,6 +37,7 @@ removes a check updates its row here.
 | Product code in `packages/` imports Node's path module only in `packages/core/src/folder-chooser/windows-folder-chooser.ts` | Biome `noRestrictedImports` overrides in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | `knip` starts only through `scripts/knip.mjs` | `tests/unit/lint-memory.test.ts` |
 | A script in `scripts/` starts `agent-browser` only through `scripts/lib/agent-browser.mjs` | `tests/unit/agent-browser-start.test.ts` |
+| A script in `scripts/` starts PowerShell only through `scripts/lib/windows-processes.mjs` | `tests/unit/powershell-start.test.ts` |
 | Only `packages/web/src/ui/search-rows.ts` imports `fuse.js` | Biome `noRestrictedImports` in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | A script in `scripts/` and an apm canary test give apm a sandbox home only through `sandboxHomeEnv` | `tests/unit/test-isolation.test.ts` |
