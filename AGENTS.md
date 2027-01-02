@@ -31,6 +31,7 @@ Before a code change, read `CODING_STANDARDS.md`.
 - A new capability needs a job issue: `docs/operating-model.md`. Reading or
   publishing an issue: `docs/agents/issue-tracker.md`.
 - A term or screen name that a change adds or alters goes into `GLOSSARY.md`.
+  Looking up a term or a decision: `docs/agents/domain.md`.
 - Designing a screen: `.claude/rules/design.md`, and for a dialog also
   `.claude/rules/design-dialogs.md`. Drafting user-facing copy, in code, a spec or
   a ticket: `.claude/rules/copy.md`.

@@ -18,3 +18,6 @@ paths:
   (`Unknown% ( 0/0 )`) without a warning.
 - `vitest run` hides the `console.log` of a passing test: add
   `--reporter=verbose` when the printed output is the point.
+- `[test queue] Waiting for a test slot` means other runs use the memory: let the
+  run wait and never start a second one. `The queue stayed full` in a blocked
+  commit means no test failed: retry the commit.

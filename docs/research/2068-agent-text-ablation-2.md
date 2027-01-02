@@ -99,8 +99,10 @@ Each score is a median of three runs; the three scores stand beside it.
 - **A against B:** 0 and 0. **B against C:** 0 and 0.8. **A against C:** 0 and 0.8.
   No lead of 2, so A and B both fail the rule.
 - Lint and typecheck passed in all 18 runs.
-- **T1 measured little:** every run repaired every hidden test. A gain that these
-  two tasks cannot show stays possible.
+- **The rule could not be met.** C scored 10.0 and 8.9 of 10, so no set could lead
+  it by 2. The tasks were too easy for this rule. The result shows that these two
+  tasks succeed without the text, not that the text is useless for other work.
+  "No gain" in the table below means no gain on these two tasks.
 - **More text cost more:** A cost 15 to 23% more than B, for the same score.
 - **The domain text may have helped on T2.** Two of three runs under A and under B
   handled a clone without a default branch; none of three under C did. The sample
@@ -111,6 +113,11 @@ Each score is a median of three runs; the three scores stand beside it.
 **The rule works per file.** So it also removed lines in `CODING_STANDARDS.md` that
 no task reached: how to review a diff, a refusal, copy and a rule change, when to run
 which check, and how to add a rule. The eval does not prove these useless.
+
+**Put back by the operator on 2027-01-02**, against the prune rule, because the two
+tasks could not show their worth: how to review a diff, which tests to run when, the
+measured git facts and the screen rules, each shortened. `docs/agents/domain.md` is
+back unchanged: the Matt Pocock skills use it. `docs/agents/checks.md` stays.
 
 **Failures that came back.** All nine T2 runs left a file that git ignores in CRLF,
 and five missed the clone without a default branch.
@@ -163,12 +170,12 @@ R restates code or another text. E can be enforced. J needs judgement.
 | CODING_STANDARDS.md | Failing test first; browser check for UI | J | deleted: no gain |
 | CODING_STANDARDS.md | New suppression needs a yes | E | converted: suppression-ratchet |
 | CODING_STANDARDS.md | Rule files by task (11 pointers) | R | one line kept: Codex and worktree agents load no rules |
-| CODING_STANDARDS.md | How to review a diff, refusal, copy, rule change | J | deleted by the file rule: not reached by a task |
+| CODING_STANDARDS.md | How to review a diff, refusal, copy, rule change | J | put back, condensed |
 | CODING_STANDARDS.md | Three layers and their direction | J | deleted: no gain |
 | CODING_STANDARDS.md | web never copies core types | E | deleted: web-core-types-only |
 | CODING_STANDARDS.md | Ports, validation order, required parameters | J | #2496 lesson kept, rest deleted: no gain |
 | CODING_STANDARDS.md | Table of 46 checks | R | deleted: the failures say it |
-| CODING_STANDARDS.md | Which checks to run when | J | deleted by the file rule: not reached by a task |
+| CODING_STANDARDS.md | Which checks to run when | J | put back, condensed |
 | CODING_STANDARDS.md | How a rule is added | J | deleted by the file rule: not reached by a task |
 | LEARNINGS.md | 11 active and 8 tentative entries on tool and platform faults | J | read at session start: no gain; #2496 already ended that. Entries kept |
 | CLAUDE.md | Points at AGENTS.md | R | keep: the loader needs it |
@@ -176,23 +183,23 @@ R restates code or another text. E can be enforced. J needs judgement.
 | .claude/rules/comments.md | Never raise the baseline by hand | E | deleted: ratchet message |
 | .claude/rules/testing.md | Keep behavioural claims; layout is proven in a browser | J | kept: one line on weakening a test |
 | .claude/rules/testing.md | Lanes and where a test goes | R | deleted: no gain |
-| .claude/rules/testing.md | How to run one file; the test queue | J | deleted: no gain |
+| .claude/rules/testing.md | How to run one file; the test queue | J | queue put back; one file: AGENTS.md |
 | .claude/rules/testing.md | What a test proves; fakes; file size | J | #2496 lessons kept, rest deleted: no gain |
 | .claude/rules/testing.md | No should in a title | E | converted: no-should-in-test-title |
 | .claude/rules/testing.md | Typed server responses; no retyped sentence; no test-only export | E | deleted: two ratchets and knip |
-| .claude/rules/frontend.md | Server state in Query, UI state in useState, URL state | J | deleted: no gain |
+| .claude/rules/frontend.md | Server state in Query, UI state in useState, URL state | J | put back, condensed |
 | .claude/rules/frontend.md | fetch only in the api module | E | converted: fetch-in-http-only |
 | .claude/rules/frontend.md | No own query retry | E | converted: no-own-query-retry |
 | .claude/rules/frontend.md | No second state, router or component library | E | converted: no-second-library |
 | .claude/rules/frontend.md | Stories without queries or play | E | converted: stories-presentational |
-| .claude/rules/frontend.md | queryOptions factories, hooks, effects, dialogs | J | deleted: no gain |
+| .claude/rules/frontend.md | queryOptions factories, hooks, effects, dialogs | J | put back, condensed |
 | .claude/rules/frontend.md | Copy per feature, busy-copy | R | deleted: no gain |
 | .claude/rules/security.md | Three executables; chooser helper | J | kept, condensed |
 | .claude/rules/security.md | Path and registry rules; external data | J | kept, condensed |
 | .claude/rules/security.md | Never read or pass on a token | E | converted: no-github-token |
 | .claude/rules/security.md | No tool prose in an HTTP answer | J | kept, condensed |
 | .claude/rules/scripts.md | Scripts are .mjs; a guard exports its check | R | not tested |
-| .claude/rules/git-driver.md | Origin URL, default branch, test remotes (8 measured facts) | J | deleted: no gain |
+| .claude/rules/git-driver.md | Origin URL, default branch, test remotes (8 measured facts) | J | put back, condensed |
 | .claude/rules/gh-driver.md | Ten rules on reading and writing through gh | J | not tested |
 | .claude/rules/apm-driver.md | About 40 measured rules on driving apm | J | not tested |
 | .claude/rules/apm-driver.md | No bare global uninstall; compile only as a dry run | E | converted: hook; line kept for Codex |
@@ -211,7 +218,7 @@ R restates code or another text. E can be enforced. J needs judgement.
 | skill find-duplicate-abstractions | How to sweep for duplicates | J | not tested: 0 starts in 30 days |
 | skill delete-comment | How to sweep comments | J | not tested: 0 starts in 30 days |
 | docs/agents/codebase-map.md | Where code lives; what to copy from | R | deleted: no gain |
-| docs/agents/domain.md | How to look up a term or decision | R | deleted: no gain |
+| docs/agents/domain.md | How to look up a term or decision | R | put back unchanged: skills use it |
 | docs/agents/issue-tracker.md | gh recipes for specs, tickets, maps | J | not tested |
 | docs/agents/triage-labels.md | Label meanings | R | not tested: triage skill reads it |
 | docs/agents/worktree-brief.md | Block for a worktree sub-agent | J | not tested |
