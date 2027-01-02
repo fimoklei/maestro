@@ -4,7 +4,6 @@ import type {
 } from "@maestro/core";
 import { HttpError } from "../api/http";
 import { REMOVE_SKILL, rereadLabel } from "../ui/control-labels";
-import type { NoticeCopy } from "../ui/notice";
 import { phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
@@ -198,27 +197,20 @@ const CAUSE_BESIDE_FOUND: Partial<Record<RemoveCode, string>> = {
     "Maestro edits that list only, and it found another shape.",
 };
 
-type ProvenBody = Pick<NoticeCopy, "message">;
+const STEP_EITHER_WAY: Partial<Record<RemoveCode, string>> = {
+  "remove-incomplete": RETRY_ON_DEPLOY_STATE,
+  "remove-timed-out": TIMED_OUT,
+  "remove-timed-out-unrecorded": TIMED_OUT_UNRECORDED,
+};
 
-const PROVEN: Record<
+const PROVEN_STEP: Record<
   Exclude<RemoveTargetState, "unknown">,
-  Partial<Record<RemoveCode, ProvenBody>>
+  Partial<Record<RemoveCode, string>>
 > = {
-  removed: {
-    "remove-failed": { message: READ_LIST_AGAIN },
-    "remove-incomplete": { message: RETRY_ON_DEPLOY_STATE },
-    "remove-timed-out": { message: TIMED_OUT },
-    "remove-timed-out-unrecorded": { message: TIMED_OUT_UNRECORDED },
-  },
+  removed: { ...STEP_EITHER_WAY, "remove-failed": READ_LIST_AGAIN },
   "not-removed": {
-    "remove-incomplete": {
-      message: RETRY_ON_DEPLOY_STATE,
-    },
-    "remove-failed": {
-      message: `Select ${REMOVE_SKILL} on the Deploy-state screen to start the removal again.`,
-    },
-    "remove-timed-out": { message: TIMED_OUT },
-    "remove-timed-out-unrecorded": { message: TIMED_OUT_UNRECORDED },
+    ...STEP_EITHER_WAY,
+    "remove-failed": `Select ${REMOVE_SKILL} on the Deploy-state screen to start the removal again.`,
   },
 };
 
@@ -232,11 +224,11 @@ export function removalNoticeFor(
   }
   const notice = noticeForCode(code, mark);
   if (found === "unknown") return notice;
-  const proven = PROVEN[found][code];
+  const provenStep = PROVEN_STEP[found][code];
   const stated: DeployStateNotice =
-    proven === undefined
+    provenStep === undefined
       ? { detail: CAUSE_BESIDE_FOUND[code], ...notice }
-      : { label: notice.label, ...proven };
+      : { label: notice.label, message: provenStep };
   return code === "remove-incomplete" && found === "not-removed"
     ? stated
     : {

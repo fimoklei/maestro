@@ -175,12 +175,13 @@ describe("a removal from several targets", () => {
 
   it("adds what the probe found to the cause, once", () => {
     for (const code of CODES) {
-      const cause = plainText(removeNotice(refusal(code), null).detail ?? "");
       const found = (state: "removed" | "not-removed") =>
         plainText(removalNoticeFor(code, null, state).detail ?? "");
       expect(found("removed"), code).toMatch(/The skill is gone\.$/);
       if (code === "remove-incomplete") {
-        expect(found("not-removed")).toBe(cause);
+        expect(
+          removalNoticeFor(code, null, "not-removed").detail,
+        ).toBeUndefined();
       } else {
         expect(found("not-removed"), code).toMatch(
           /The skill is still there\.$/,

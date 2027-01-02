@@ -219,12 +219,13 @@ describe("Settings › Categories", () => {
 
   it("reports on its region and on Re-read Categories that the list is being read", async () => {
     let answer: (response: Response) => void = () => {};
-    stubServer({
-      read: () =>
+    const read = vi.fn(
+      () =>
         new Promise<Response>((resolve) => {
           answer = resolve;
         }),
-    });
+    );
+    stubServer({ read });
     renderPage();
 
     const region = screen.getByRole("region", { name: "Categories" });
@@ -232,10 +233,9 @@ describe("Settings › Categories", () => {
     expect(region).toHaveAttribute("aria-busy", "true");
     expect(reread).toHaveAttribute("aria-busy", "true");
 
-    await waitFor(() => {
-      answer(jsonResponse(list([category("Planning")])));
-      expect(region).not.toHaveAttribute("aria-busy");
-    });
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    answer(jsonResponse(list([category("Planning")])));
+    await waitFor(() => expect(region).not.toHaveAttribute("aria-busy"));
     expect(reread).not.toHaveAttribute("aria-busy");
     expect(
       within(region).getByRole("list", { name: "Categories" }),
@@ -535,6 +535,23 @@ describe("Settings › Categories", () => {
 
     expect(await screen.findByText("Docs")).toBeInTheDocument();
     expect(rows()).toHaveLength(2);
+  });
+
+  it("keeps focus on Re-read Categories after a successful re-read", async () => {
+    let held = [category("Planning")];
+    stubServer({ read: () => jsonResponse(list(held)) });
+    renderPage();
+
+    await screen.findByText("Planning");
+    held = [category("Docs"), category("Planning")];
+    await userEvent.click(
+      screen.getByRole("button", { name: "Re-read Categories" }),
+    );
+
+    await screen.findByText("Docs");
+    const reread = screen.getByRole("button", { name: "Re-read Categories" });
+    await waitFor(() => expect(reread).not.toHaveAttribute("aria-busy"));
+    expect(reread).toHaveFocus();
   });
 
   it("moves a failed read's notice in after a pressed Re-read Categories", async () => {

@@ -103,8 +103,6 @@ const connectHeadings: NoticeTable<
       "Choose a folder that holds a Harness, or paste the GitHub URL of one.",
     detail: "The folder has no apm.yml.",
   },
-  // An offer, not a fault: the heading names what is on offer, and the caller
-  // adds the folder it would scaffold into.
   scaffoldable: {
     level: "info",
     label: "Harness scaffold available",

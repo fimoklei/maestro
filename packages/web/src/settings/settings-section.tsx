@@ -1,15 +1,10 @@
 import { type ReactNode, useId } from "react";
 
-// A Settings section (#995): a heading with an optional action on its right,
-// then its rows in one bordered list.
-
 type SettingsSectionHeading =
   | {
       title: string;
       label?: undefined;
-      /** The controls beside the heading, acting on the rows below it. */
       action?: ReactNode;
-      /** One sentence under the heading. */
       description?: string;
     }
   | {
@@ -20,7 +15,6 @@ type SettingsSectionHeading =
     };
 
 export type SettingsSectionProps = SettingsSectionHeading & {
-  /** The rows are a list, named as the section is. */
   list?: boolean;
   /** The rows are being read again. */
   busy?: boolean;

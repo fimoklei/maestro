@@ -31,7 +31,6 @@ const unknownOpenDetail = (item: WithdrawalItem) =>
 const notWithdrawn = (item: WithdrawalItem) =>
   `${item.type === "categories" ? CATEGORIES_NAME : rowWords(item.type).Noun} not withdrawn`;
 
-// Takes the item: a refusal names the pull requests a read found open.
 const releaseWithdrawalHeadings = (item: WithdrawalItem) => {
   const known = item.openRequests === null ? null : openProposalCause(item);
   const w = rowWords(item.type);

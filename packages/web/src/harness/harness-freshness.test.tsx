@@ -312,7 +312,6 @@ describe("Harness freshness and failed reads", () => {
         "Review status unavailable",
       ),
     ).toBeInTheDocument();
-    // The way through, without first attempting a mutation.
     expect(
       screen.getByText("Select Re-read Harness to read GitHub again."),
     ).toBeInTheDocument();

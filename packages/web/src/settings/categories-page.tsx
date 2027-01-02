@@ -91,6 +91,17 @@ export function CategoriesPage() {
   };
 
   const list = categories.data?.categories ?? [];
+  const emptyState = categories.isSuccess ? (
+    <EmptyState
+      title={NO_CATEGORIES}
+      description={
+        harnessCategories.data?.kind === "listed"
+          ? NO_CATEGORIES_OR_COPY
+          : NO_CATEGORIES_SENTENCE
+      }
+      headingLevel={2}
+    />
+  ) : undefined;
   const rereadingUnread = proposal.isPending && proposal.isFetchedAfterMount;
 
   return (
@@ -132,50 +143,40 @@ export function CategoriesPage() {
             list={list.length > 0}
             busy={categories.isFetching}
           >
-            {list.length === 0 ? (
-              categories.isSuccess ? (
-                <EmptyState
-                  title={NO_CATEGORIES}
-                  description={
-                    harnessCategories.data?.kind === "listed"
-                      ? NO_CATEGORIES_OR_COPY
-                      : NO_CATEGORIES_SENTENCE
-                  }
-                  headingLevel={2}
-                />
-              ) : undefined
-            ) : (
-              list.map((category, index) => (
-                <SettingsRow
-                  key={category.name}
-                  name={category.name}
-                  listItem
-                  selected={category.name === selected}
-                  rowRef={category.name === selected ? selectedRef : undefined}
-                  control={
-                    <>
-                      <CategoryCountLinks
-                        name={category.name}
-                        skills={category.skills}
-                        prompts={category.prompts}
-                      />
-                      <RowMenu
-                        label={rowActionsLabel(category.name)}
-                        tabStop
-                        busy={false}
-                        items={edits.items(category).map((item) => ({
-                          ...item,
-                          onSelect: () => {
-                            deletedAt.current = index;
-                            item.onSelect?.();
-                          },
-                        }))}
-                      />
-                    </>
-                  }
-                />
-              ))
-            )}
+            {list.length === 0
+              ? emptyState
+              : list.map((category, index) => (
+                  <SettingsRow
+                    key={category.name}
+                    name={category.name}
+                    listItem
+                    selected={category.name === selected}
+                    rowRef={
+                      category.name === selected ? selectedRef : undefined
+                    }
+                    control={
+                      <>
+                        <CategoryCountLinks
+                          name={category.name}
+                          skills={category.skills}
+                          prompts={category.prompts}
+                        />
+                        <RowMenu
+                          label={rowActionsLabel(category.name)}
+                          tabStop
+                          busy={false}
+                          items={edits.items(category).map((item) => ({
+                            ...item,
+                            onSelect: () => {
+                              deletedAt.current = index;
+                              item.onSelect?.();
+                            },
+                          }))}
+                        />
+                      </>
+                    }
+                  />
+                ))}
           </SettingsSection>
           <HarnessCategoriesSection
             harness={harnessCategories.data}

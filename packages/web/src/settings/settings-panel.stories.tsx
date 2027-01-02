@@ -38,47 +38,29 @@ export const WithSection: Story = {
   },
 };
 
-export const WithActions: Story = {
-  args: {
-    title: "Categories",
-    action: (
-      <>
-        <IconButton label="Re-read Categories">
-          <Icon of={RefreshCw} />
-        </IconButton>
-        <Button>Add category</Button>
-      </>
-    ),
-    children: (
-      <SettingsSection label="Categories" list footnote={CATEGORIES_SENTENCE}>
-        <SettingsRow name="Code review" listItem />
-        <SettingsRow name="Planning" listItem />
-      </SettingsSection>
-    ),
-  },
-};
+const categoriesArgs = (busy: boolean): Story["args"] => ({
+  title: "Categories",
+  action: (
+    <>
+      <IconButton label="Re-read Categories" busy={busy}>
+        <Icon of={RefreshCw} />
+      </IconButton>
+      <Button>Add category</Button>
+    </>
+  ),
+  children: (
+    <SettingsSection
+      label="Categories"
+      list
+      busy={busy}
+      footnote={CATEGORIES_SENTENCE}
+    >
+      <SettingsRow name="Code review" listItem />
+      <SettingsRow name="Planning" listItem />
+    </SettingsSection>
+  ),
+});
 
-export const ReadingWithActions: Story = {
-  args: {
-    title: "Categories",
-    action: (
-      <>
-        <IconButton label="Re-read Categories" busy>
-          <Icon of={RefreshCw} />
-        </IconButton>
-        <Button>Add category</Button>
-      </>
-    ),
-    children: (
-      <SettingsSection
-        label="Categories"
-        list
-        busy
-        footnote={CATEGORIES_SENTENCE}
-      >
-        <SettingsRow name="Code review" listItem />
-        <SettingsRow name="Planning" listItem />
-      </SettingsSection>
-    ),
-  },
-};
+export const WithActions: Story = { args: categoriesArgs(false) };
+
+export const ReadingWithActions: Story = { args: categoriesArgs(true) };
