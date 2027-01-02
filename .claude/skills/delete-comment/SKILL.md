@@ -1,6 +1,7 @@
 ---
 name: delete-comment
 description: Sweep the code comments out of one folder or file list of the Maestro repo — classify each one, delete it, file an issue for a hack it excused, move a real decision into an ADR — then lower the comment-ratchet baseline. Use in the Maestro repo when the user asks, in any language, to delete, sweep or burn down code comments, or names /delete-comment.
+disable-model-invocation: true
 ---
 
 # Delete comments
