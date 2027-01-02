@@ -52,9 +52,6 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 
 ## 4. Decide or ask
 
-- **Before proposing any solution:** answer the abstraction question, "What
-  higher-level abstraction would make this entire problem disappear?" Give the
-  answer with the proposal, unasked; "none" needs its reason.
 - **Reversible choice:** decide with this skill, log which principle won in one
   line on the issue (`Principle: <name>`), and keep building.
 - **Irreversible choice:** stop and ask before a merge to `main`, a release, or
