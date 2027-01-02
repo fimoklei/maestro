@@ -14,6 +14,7 @@ import {
   type Copy,
   machine,
   named,
+  namedList,
   type Phrase,
   phrase,
   plainText,
@@ -44,13 +45,43 @@ export const BULK_DEPLOY_NO_ANSWER =
   "The Maestro server didn't respond. Deploy to this target again.";
 export const TARGETS_LOADING = "Loading targets…";
 export const NO_TARGET_CHOSEN = "Choose a target.";
-export const toDeployLegend = (count: number): string => `To deploy · ${count}`;
+const countedLegend = (label: string, count: number): string =>
+  `${label} · ${count}`;
+export const toDeployLegend = (count: number): string =>
+  countedLegend("To deploy", count);
 export const upToDateLegend = (count: number): string =>
-  `Already up to date · ${count}`;
+  countedLegend("Already up to date", count);
 const everySkillUpToDate = (target: string): Phrase =>
   phrase`Every skill is already up to date on ${named(target)}`;
 export const nothingToDeployLine = (target: string): Phrase =>
   phrase`${everySkillUpToDate(target)}.`;
+
+export const NO_SKILL_TO_DEPLOY = "Check a skill to deploy it.";
+export const DEPLOYED_ELSEWHERE = "Already deployed elsewhere";
+export const deployedElsewhereLegend = (count: number): string =>
+  countedLegend(DEPLOYED_ELSEWHERE, count);
+export const deployedToPlacesLine = (places: readonly string[]): Copy =>
+  phrase`Deployed to ${namedList(places)}`;
+export const bulkDeployDescriptionWithDuplicates = (input: {
+  count: number;
+  target: string;
+}): Copy => {
+  const skills =
+    input.count === 0
+      ? "no skills"
+      : `${input.count} ${input.count === 1 ? "skill" : "skills"}`;
+  return phrase`Deploys ${skills} to ${named(input.target)}. Deploy skips the skills under ${DEPLOYED_ELSEWHERE} unless you check them.`;
+};
+export const scopeNotCheckedNotice = (
+  places: readonly string[],
+  count: number,
+): NoticeCopy => ({
+  label: `Couldn't check ${plainText(namedList(places))}`,
+  message: `${count === 1 ? "This skill" : "These skills"} may already be deployed there.`,
+});
+export const leftOutNote = (count: number): string =>
+  `Deploy skipped ${count === 1 ? "this skill" : "these skills"}.`;
+
 export const bulkDeployReportHeading = (
   deployed: number,
   tried: number,

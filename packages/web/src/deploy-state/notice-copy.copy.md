@@ -155,6 +155,13 @@
 - Whole run: Nothing was deployed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then deploy again.
 
+## Deploy · deployment-receipt-refused
+
+- Heading: Outdated apm file
+- Whole run: Nothing was deployed.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
 ## Deploy · tag-check-timed-out
 
 - Heading: Release check timed out
@@ -201,6 +208,13 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry deploy again.
+
+## Retry deploy · deployment-receipt-refused
+
+- Heading: Outdated apm file
+- Whole run: Nothing was changed.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry deploy · nothing-to-retry
 
@@ -290,6 +304,13 @@
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry removal again.
 - Detail: Maestro didn't create this folder, and it has the same name as a skill that stays on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
+## Retry removal · deployment-receipt-refused
+
+- Heading: Outdated apm file
+- Whole run: Nothing was changed.
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
 ## Retry removal · nothing-to-retry
 
 - Heading: Change already finished
@@ -374,6 +395,12 @@
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update again.
+
+## Retry update · deployment-receipt-refused
+
+- Heading: Outdated apm file
+- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry update · nothing-to-retry
 
@@ -471,6 +498,13 @@
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then deploy again.
 - Detail: A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.
 
+## Deploy · deployment receipt named
+
+- Heading: Outdated apm file
+- Whole run: Nothing was deployed.
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
 ## Retry deploy · linked tool-folder
 
 - Heading: Linked tool folder
@@ -498,6 +532,13 @@
 - Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry deploy again.
 - Detail: A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.
+
+## Retry deploy · deployment receipt named
+
+- Heading: Outdated apm file
+- Whole run: Nothing was changed.
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry deploy again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry removal · linked tool-folder
 
@@ -527,6 +568,13 @@
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry removal again.
 - Detail: Maestro didn't create these folders, and they have the same names as skills that stay on this target. Removing a skill reinstalls the others, so a folder named after any of them blocks the removal.
 
+## Retry removal · deployment receipt named
+
+- Heading: Outdated apm file
+- Whole run: Nothing was changed.
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry removal again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
+
 ## Retry update · linked tool-folder
 
 - Heading: Linked tool folder
@@ -548,6 +596,12 @@
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Retry update again.
+
+## Retry update · deployment receipt named
+
+- Heading: Outdated apm file
+- Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Any surface · malformed request
 

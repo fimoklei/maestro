@@ -1,0 +1,8 @@
+[*] Validating 1 package...
+[+] fimoklei/maestro-test-harness#v0.6.0 (already in apm.yml)
+[>] Installing 1 new package...
+[i] Targets: claude, codex  (source: --target flag)
+[i] 1 local edit(s) to managed files; run 'apm export-patch' to export the local edits as upstream patches
+[x] Failed to install APM dependencies: Failed to resolve APM dependencies: Invalid local materialization evidence at /Users/dev/.apm/deployment-receipts/5a01c299d82fc4361ecb92e4f2092c179549dc40f12ea232b6096e9be3d87606.json: installation binding does not match. Preserve local skill edits, then remove the invalid receipt file and retry. Existing files without trustworthy evidence will not be overwritten.
+[i] Run with --verbose for detailed diagnostics
+[x] Install failed after 0.2s.

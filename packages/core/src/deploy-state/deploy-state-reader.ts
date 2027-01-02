@@ -14,8 +14,8 @@ import {
   type LockfileReading,
   parseLockfile,
   readPackage,
-  type UnreadableEntry,
 } from "../lockfile/lockfile";
+import type { UnreadableEntry } from "../lockfile/unreadable-entry";
 import type { FileSystemPort } from "../registry/file-system";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
 import {

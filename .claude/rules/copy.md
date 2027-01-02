@@ -247,4 +247,12 @@ Notice: slang for a changed status, and the same fact again as detail
             this skill.
   Approved  Pull request changed on GitHub / Select Re-read Harness to see
             its current status.
+
+Notice: apm's own term for a file the reader has never heard of
+  Rejected  Deployment receipt out of date / The home or project folder seems
+            to have been recreated since the last deploy, so this receipt no
+            longer matches it.
+  Approved  Outdated apm file / apm uses this file to recognize your home or
+            project folder. That folder seems to have been recreated since
+            the last deploy.
 ```

@@ -379,7 +379,6 @@
   "packages/web/src/skills/bulk-deploy-dialog.tsx": 21,
   "packages/web/src/skills/bulk-deploy-held.test.tsx": 3,
   "packages/web/src/skills/bulk-deploy-run-state.ts": 6,
-  "packages/web/src/skills/bulk-deploy-skill-groups.ts": 3,
   "packages/web/src/skills/bulk-deploy-update-entrance.test.tsx": 4,
   "packages/web/src/skills/bulk-deploy-written-to.test.tsx": 2,
   "packages/web/src/skills/bulk-remove-dialog-view.ts": 11,

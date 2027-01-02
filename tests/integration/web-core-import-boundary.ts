@@ -15,6 +15,7 @@ const RUNTIME_CORE_SUBPATHS = new Set([
   "@maestro/core/category-name",
   "@maestro/core/reading-order",
   "@maestro/core/path-form",
+  "@maestro/core/unreadable-entry",
 ]);
 
 const reachesCore = (

@@ -1,0 +1,7 @@
+[i] Installing to user scope (/Users/dev\.apm/)
+[*] Validating 1 package...
+[+] fimoklei/maestro-test-harness#v0.6.0 (already in apm.yml)
+[>] Installing 1 new package...
+[x] Failed to install APM dependencies: Failed to resolve APM dependencies: Invalid local materialization evidence at /Users/dev\.apm\deployment-receipts\e33a33536db291b4f076dc189509b56eb333b8477eda4d797d11f3d9a473806d.json: the home directory /Users/dev appears to have been recreated (for example a container started from a rebuilt image): its inode or creation time changed while its path, scope and installation identity still match, and not every file it records still holds the bytes APM wrote there, so this receipt no longer binds. Move locally edited files aside and remove /Users/dev\.apm\deployment-receipts\e33a33536db291b4f076dc189509b56eb333b8477eda4d797d11f3d9a473806d.json, then run 'apm install -g' to write new receipts for this root. Existing files without trustworthy evidence will not be overwritten.
+[i] Run with --verbose for detailed diagnostics
+[x] Install failed after 2.5s.

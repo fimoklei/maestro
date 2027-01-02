@@ -1,6 +1,7 @@
 import { parse } from "yaml";
 import { z } from "zod";
 import { fromSystem, nameOf } from "../filesystem/path-form";
+import type { UnreadableEntry } from "./unreadable-entry";
 
 const lockfileEntrySchema = z.object({
   resolved_ref: z.string(),
@@ -28,8 +29,6 @@ export type DeploymentRow = z.infer<typeof deploymentRowSchema>;
 const namedEntrySchema = z.object({ virtual_path: z.string() });
 
 export type LockfileEntry = z.infer<typeof lockfileEntrySchema>;
-
-export type UnreadableEntry = { virtualPath: string | null };
 
 type LockfileParseResult =
   | {
@@ -109,15 +108,6 @@ function namesItself(entry: LockfileEntry): boolean {
   return (
     entry.virtual_path !== undefined ||
     classifyPackageType(entry.package_type) === "package"
-  );
-}
-
-export function unreadableCovers(
-  unreadable: readonly UnreadableEntry[],
-  name: string,
-): boolean {
-  return unreadable.some(
-    (entry) => entry.virtualPath === null || nameOf(entry.virtualPath) === name,
   );
 }
 

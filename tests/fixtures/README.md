@@ -127,6 +127,8 @@ row's mark below. `--only <fixture>…` re-runs just the named rows.
 | `apm-uninstall-selected-profile-retry.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR` unset (#1973) | 0 | out+err |
 | `apm-uninstall-selected-profile-only-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | neutral cwd, installed once with and once without `CLAUDE_CONFIG_DIR=$HOME/.claude-work`; the uninstall with it unset (#1973) | 0 | out+err |
 | `apm-uninstall-selected-profile-retry-reverse.txt` ✓= | `apm uninstall microsoft/apm-sample-package#v1.0.0 -g` | same sandbox, right after the row above, with `CLAUDE_CONFIG_DIR=$HOME/.claude-work` (#1973) | 0 | out+err |
+| `apm-install-receipt-refused-global.txt` ✚ | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill tdd -g -t claude,codex` | `COLUMNS=200`, neutral cwd, the same install run first, one line added to `.claude/skills/tdd/SKILL.md` and 1 added to the second number of `root_identity` in the deployment receipt (#2474) | 1 | out+err |
+| `apm-install-receipt-refused-repo.txt` ✚ | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 --skill tdd -t claude,codex` | `COLUMNS=200`, the same install run first, one line added to `.claude/skills/tdd/SKILL.md` and 1 added to the second number of `root_identity` in the deployment receipt (#2474) | 1 | out+err |
 | `apm-install-lockfile-upgraded.txt` ✓= | `apm install github.com/fimoklei/maestro-test-harness#v0.6.0 --skill 47 -g -t claude,codex` | by hand, not in the script: neutral cwd, `COLUMNS=200`, the same install run first with apm 0.32.0 | 0 | out+err |
 
 The five uninstall fixtures came from one scripted run against a throwaway
@@ -196,6 +198,11 @@ capture. `FIVE` below is `--skill alpha --skill beta --skill gamma --skill
 delta --skill epsilon`; `FOUR` drops `epsilon`. "ref edit" means the
 `ref: v1.0.0` line in the manifest was changed to `v2.0.0` by hand before a
 bare install. Global runs used `-t claude,codex` from a neutral cwd.
+
+The two `apm-0.39.1-install-receipt-refused-*` files are the captures of the two
+`apm-install-receipt-refused-*` rows that CI's gate took on apm 0.39.1 on Linux
+(run 53317215007, 2027-01-02). That version words the refusal differently. The
+capture script does not re-run them under these names.
 
 `apm-spike-833-view-versions.txt` opens with the two-line
 `A new version of APM is available` banner: the update check prints it to

@@ -96,6 +96,56 @@ Already up to date · 1
 
 Every skill is already up to date on maestro.
 
+## Already deployed elsewhere legend
+
+Already deployed elsewhere · 1
+
+## Already deployed elsewhere · one place
+
+Deployed to Global
+
+## Already deployed elsewhere · several places
+
+Deployed to maestro, …/clients/acme/a-repository-with-a-very-long-name and web-app
+
+## Deploy skills description · every skill left out
+
+Deploys no skills to maestro. Deploy skips the skills under Already deployed elsewhere unless you check them.
+
+## Deploy skills description · one beside a skill left out
+
+Deploys 1 skill to maestro. Deploy skips the skills under Already deployed elsewhere unless you check them.
+
+## Deploy skills description · several beside skills left out
+
+Deploys 3 skills to Global. Deploy skips the skills under Already deployed elsewhere unless you check them.
+
+## Every skill left out
+
+Check a skill to deploy it.
+
+## Other scope not checked · one skill
+
+- Heading: Couldn't check Global
+- Body: This skill may already be deployed there.
+
+## Other scope not checked · several
+
+- Heading: Couldn't check maestro and …/clients/acme/a-repository-with-a-very-long-name
+- Body: These skills may already be deployed there.
+
+## Report group of skills left out
+
+Already deployed elsewhere
+
+## Report note · one skill left out
+
+Deploy skipped this skill.
+
+## Report note · several skills left out
+
+Deploy skipped these skills.
+
 ## Deploy did not run
 
 Deploy to Global didn't run

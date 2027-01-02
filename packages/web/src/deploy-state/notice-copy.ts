@@ -20,6 +20,11 @@ import { requestShapeNotice } from "../ui/notice-table";
 import { namedList, phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
+  receiptFallback,
+  receiptNotice,
+  receiptOf,
+} from "./deployment-receipt-notice-copy";
+import {
   handMadeFallback,
   handMadeNotice,
   handMadeOf,
@@ -48,6 +53,12 @@ const reasonOf = (code: ReasonCode): string =>
 
 const [NOTHING_DEPLOYED] = WRITE_REFUSAL_STEPS.deploy;
 const [NOTHING_CHANGED] = WRITE_REFUSAL_STEPS.update;
+
+export const RETRY_ON_DEPLOY_STATE: Record<PendingOperation["kind"], string> = {
+  deploy: `then select ${RETRY_LABELS.deploy} on the Deploy-state screen.`,
+  remove: `then select ${RETRY_LABELS.remove} on the Deploy-state screen.`,
+  update: `then select ${RETRY_LABELS.update} on the Deploy-state screen.`,
+};
 
 const RECHECK_TARGET = "Deploy to this target again to re-check it.";
 
@@ -210,6 +221,10 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     "deploy",
     ...WRITE_REFUSAL_STEPS.deploy,
   ),
+  "deployment-receipt-refused": receiptFallback(
+    NOTHING_DEPLOYED,
+    RETRY_ON_DEPLOY_STATE.deploy,
+  ),
   "tag-check-timed-out": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Check your network connection, then deploy again.",
@@ -262,7 +277,7 @@ type DeployRefusal = BulkDeployReport["failed"][number];
 
 /** The whole notice for one deploy code, as a bulk run reports it. */
 export function deployNoticeFor(
-  { error: code, names, linked, handMade }: DeployRefusal,
+  { error: code, names, linked, handMade, deploymentReceipt }: DeployRefusal,
   mark: SkillMark | null,
 ): DeployStateNotice {
   const { recovery: _recovery, ...body } = DEPLOY[code];
@@ -280,6 +295,13 @@ export function deployNoticeFor(
       handMade,
       names,
       ...WRITE_REFUSAL_STEPS.deploy,
+    );
+  }
+  if (code === "deployment-receipt-refused") {
+    return receiptNotice(
+      deploymentReceipt,
+      NOTHING_DEPLOYED,
+      RETRY_ON_DEPLOY_STATE.deploy,
     );
   }
   return code === "destination-symlinked" && linked !== undefined
@@ -350,6 +372,7 @@ export function deployNotice(
           names,
           linked: linkedOf(error),
           handMade: handMadeOf(error),
+          deploymentReceipt: receiptOf(error),
         },
         mark,
       )
@@ -442,6 +465,11 @@ function retryCopy(
       message: `${DELETE_PER_SKILL_DEPENDENCIES} ${again}`,
       detail: PER_SKILL_DEPENDENCY,
     },
+    "deployment-receipt-refused": receiptNotice(
+      receiptOf(error),
+      folderOutcome,
+      again,
+    ),
     "retry-incomplete": {
       label: `${name} still incomplete`,
       message:

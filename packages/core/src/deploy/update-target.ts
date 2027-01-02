@@ -2,7 +2,11 @@ import type { ReleaseHeadGitPort } from "../deploy-state/release-head";
 import type { ReadLatestRelease } from "../harness/latest-release";
 import type { HarnessSkillTree } from "../harness/released-content";
 import type { ToolPresencePort } from "../tools/tool-presence-port";
-import type { SelectionWriter } from "./apply-selection";
+import {
+  deploymentReceiptField,
+  type SelectionError,
+  type SelectionWriter,
+} from "./apply-selection";
 import type {
   DeployedCleanupPort,
   DeployedContentPort,
@@ -31,11 +35,12 @@ import {
 } from "./selection-write-plan";
 import { ConsentSigner } from "./signed-consent";
 import { targetInForm } from "./target-in-form";
-import type { TargetSelection } from "./target-selection";
+import { readRecordedRelease, type TargetSelection } from "./target-selection";
 import {
   type ReportSkill,
   reportWrite,
   type WriteReport,
+  whereRecorded,
 } from "./write-report";
 
 export type UpdateSkillRow = { name: string; url: string | null };
@@ -104,6 +109,7 @@ export type UpdateRunError =
   | "deployed-unverifiable"
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
+  | "deployment-receipt-refused"
   | "update-incomplete"
   | "update-timed-out"
   | "update-failed";
@@ -115,6 +121,7 @@ export type UpdateRunResult =
       error: UpdateRunError;
       linked?: LinkedDestination;
       handMade?: readonly string[];
+      deploymentReceipt?: string;
       report?: WriteReport;
       copyReceipt?: string;
     };
@@ -126,6 +133,17 @@ const COPY_ERRORS: Record<CopyBlock, UpdateRunError> = {
   unverified: "deployed-unverifiable",
   unreadable: "deployed-unreadable",
   "lockfile-malformed": "lockfile-malformed",
+};
+
+const RUN_ERRORS: Record<SelectionError, UpdateRunError> = {
+  "manifest-not-recognised": "manifest-not-recognised",
+  "manifest-legacy-entry": "manifest-legacy-entry",
+  "destination-symlinked": "destination-symlinked",
+  "hand-made-skill-folder": "update-failed",
+  "deployment-receipt-refused": "deployment-receipt-refused",
+  "apply-incomplete": "update-incomplete",
+  "apply-timed-out": "update-timed-out",
+  "apply-failed": "update-failed",
 };
 
 type RepoState = Exclude<
@@ -295,6 +313,11 @@ export class UpdateTarget {
       ) {
         return { ok: false, error: applied.error };
       }
+      const recorded = await readRecordedRelease(
+        this.deps.selection,
+        input.target,
+        origin,
+      );
       const report =
         input.target.kind === "global"
           ? reportWrite({
@@ -304,11 +327,12 @@ export class UpdateTarget {
                 names: scope.desired,
                 tools: scope.tools,
               }),
+              recorded,
               names: scope.desired,
               wrote: new Set(scope.desired),
               refused: new Map(),
             })
-          : await this.repoReport(scope, origin);
+          : await this.repoReport(scope, recorded);
       if (applied.ok) {
         return { ok: true, release: scope.chosenRelease, report };
       }
@@ -332,12 +356,8 @@ export class UpdateTarget {
       }
       return {
         ok: false,
-        error:
-          applied.error === "apply-incomplete"
-            ? "update-incomplete"
-            : applied.error === "apply-timed-out"
-              ? "update-timed-out"
-              : "update-failed",
+        error: RUN_ERRORS[applied.error],
+        ...deploymentReceiptField(applied),
         report,
       };
     } catch {
@@ -347,16 +367,9 @@ export class UpdateTarget {
 
   private async repoReport(
     scope: UpdateScope,
-    origin: GitOrigin,
+    recorded: string | null,
   ): Promise<WriteReport> {
     const kept = new Set(scope.desired);
-    const landed = await this.deps.selection
-      .readTarget(scope.target, origin)
-      .catch(() => null);
-    const onRelease =
-      landed === null || landed.kind !== "root"
-        ? null
-        : landed.release === scope.chosenRelease;
     const lockfile = await this.deps.deployedContent.readLockfile(scope.target);
     const names = [...new Set([...scope.current, ...scope.desired])];
     const places: WriteReport["places"] = [];
@@ -376,7 +389,9 @@ export class UpdateTarget {
           reportSkill(
             name,
             kept.has(name)
-              ? whereRecorded(KEPT[state], onRelease)
+              ? KEPT[state] === "written"
+                ? whereRecorded("written", scope.chosenRelease, recorded)
+                : KEPT[state]
               : DROPPED[state],
           ),
         );
@@ -571,13 +586,6 @@ const changeOf = (scope: UpdateScope): SelectionChange => ({
   release: scope.chosenRelease,
   ...(scope.tools.length === 0 ? {} : { tools: scope.tools }),
 });
-
-function whereRecorded(state: RepoState, onRelease: boolean | null): RepoState {
-  if (state !== "written" || onRelease === true) {
-    return state;
-  }
-  return onRelease === null ? "not-confirmed" : "not-updated";
-}
 
 const reportSkill = (name: string, state: RepoState): ReportSkill =>
   state === "not-updated" ? { name, state, stillAt: null } : { name, state };

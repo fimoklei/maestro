@@ -54,6 +54,7 @@ type GroupBase = {
   legend: string | null;
   /** For a dialog that reads the group out with its question. */
   id?: string;
+  boxes?: "none";
 };
 
 export type GroupedListGroup = GroupBase &
@@ -118,7 +119,7 @@ export function GroupedList(
               // biome-ignore lint/suspicious/noArrayIndexKey: groups keep their order and a legend may be null
               key={index}
               group={group}
-              checklist={props.checklist}
+              checklist={group.boxes === "none" ? null : props.checklist}
               takesFocus={index === 0}
             />
           ))

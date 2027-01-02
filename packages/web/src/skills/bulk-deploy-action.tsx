@@ -1,4 +1,5 @@
 import type { BulkDeployReport, WriteReport } from "@maestro/core";
+import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
 import {
@@ -15,7 +16,10 @@ import { RETRY_DEPLOY } from "../deploy-state/release-head-copy";
 import { editedCopyMark } from "../deploy-state/removal-reading";
 import type { SkillMark } from "../deploy-state/skill-mark";
 import { UpdateTargetAction } from "../deploy-state/update-target-action";
-import { useDeployState } from "../deploy-state/use-deploy-state";
+import {
+  deployStateQueryOptions,
+  useDeployState,
+} from "../deploy-state/use-deploy-state";
 import {
   type GlobalDeployStateView,
   useGlobalDeployState,
@@ -50,13 +54,23 @@ import {
 } from "./bulk-deploy-run-state";
 import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
 import { globalToolTargets, repoTarget } from "./deployment-target-rows";
+import {
+  duplicateCheck,
+  scopeReading,
+  splitByDuplicate,
+} from "./duplicate-copies";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
+  bulkDeployDescriptionWithDuplicates,
   bulkDeployDidNotRun,
   DEPLOY_SKILLS,
+  DEPLOYED_ELSEWHERE,
   globalOptionLabel,
+  leftOutNote,
+  NO_SKILL_TO_DEPLOY,
   NO_TARGET_CHOSEN,
   nothingToDeployLine,
+  scopeNotCheckedNotice,
   TARGETS_LOADING,
 } from "./skills-copy";
 import { useBulkDeploy, useDeployAgain } from "./use-bulk-deploy";
@@ -107,6 +121,7 @@ export function BulkDeployRun({
 }: BulkDeployProps & { onClose: (reported: boolean) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [run, setRun] = useState<BulkDeployRunState>({ phase: "choosing" });
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [lastPress, setLastPress] = useState<ReportPress | null>(null);
   const bulk = useBulkDeploy();
   // Reuses the single-deploy path with the row's own receipt (#66).
@@ -166,6 +181,12 @@ export function BulkDeployRun({
     registryReady && repoSelected,
   );
   const globalDeployState = useGlobalDeployState(registryReady);
+  const otherRepoReads = useQueries({
+    queries: repoPaths.map((path) => ({
+      ...deployStateQueryOptions(path),
+      enabled: registryReady && isGlobal,
+    })),
+  });
   const repoDrift = useDrift(
     repoSelected ? selected : "",
     registryReady && repoSelected,
@@ -180,6 +201,25 @@ export function BulkDeployRun({
     chosenRun !== null &&
     registryReady &&
     (deployState.data === undefined || rawDrift.isPending);
+
+  const otherReads =
+    chosenRun === null
+      ? []
+      : isGlobal
+        ? otherRepoReads.map((read, index) => ({
+            label: repoTargetName(repoPaths[index] ?? "", repoPaths),
+            read,
+          }))
+        : [{ label: GLOBAL, read: globalDeployState }];
+  const otherScope = otherReads.map(({ label, read }) =>
+    scopeReading(label, read),
+  );
+  const otherScopeLoading = otherScope.some(({ state }) => state === "reading");
+  const rereading =
+    chosenRun !== null &&
+    [deployState, ...otherReads.map(({ read }) => read)].some(
+      (read) => read.isFetching,
+    );
 
   const globalTools = globalDeployState.data?.detectedTools;
   const globalDisabled = globalTools !== undefined && globalTools.length === 0;
@@ -196,8 +236,20 @@ export function BulkDeployRun({
           drift,
         });
   // The one plan the dialog shows and the run follows, so they cannot disagree.
+  const plan =
+    runTargets === null || otherScopeLoading
+      ? null
+      : planBulkDeploy(stagedNames, runTargets);
+  const { duplicates, unchecked, uncheckedCount } = duplicateCheck({
+    names: plan === null ? [] : stagedNames,
+    onTarget: (deployState.data?.primitives ?? []).map(({ name }) => name),
+    otherScope,
+  });
+  const split = splitByDuplicate(plan?.toDeploy ?? [], duplicates, kept);
   const preview =
-    runTargets === null ? null : planBulkDeploy(stagedNames, runTargets);
+    plan === null
+      ? null
+      : { ...plan, toDeploy: split.sent, leftOut: split.leftOut };
   const markOf = (names: readonly string[] | null): SkillMark =>
     editedCopyMark(
       (runTargets ?? []).flatMap((each) =>
@@ -303,11 +355,44 @@ export function BulkDeployRun({
         })),
       ]}
       selected={selected}
-      skills={bulkDeploySkillGroups(stagedNames, preview)}
+      skills={bulkDeploySkillGroups(
+        stagedNames,
+        plan === null
+          ? null
+          : {
+              toDeploy: split.plain,
+              duplicates,
+              skippedClean: plan.skippedClean,
+            },
+      )}
+      duplicates={
+        duplicates.length === 0
+          ? null
+          : {
+              deployCount: split.sent.length,
+              checked: kept,
+              onToggle: (key) => setKept(toggled(kept, key)),
+            }
+      }
+      unchecked={
+        unchecked.length === 0
+          ? null
+          : {
+              level: "warning",
+              ...scopeNotCheckedNotice(unchecked, uncheckedCount),
+            }
+      }
       description={
-        preview?.toDeploy.length === 0 && chosenRun !== null
-          ? nothingToDeployLine(chosenRun.label)
-          : null
+        preview === null || chosenRun === null
+          ? null
+          : duplicates.length > 0
+            ? bulkDeployDescriptionWithDuplicates({
+                count: preview.toDeploy.length,
+                target: chosenRun.label,
+              })
+            : preview.toDeploy.length === 0
+              ? nothingToDeployLine(chosenRun.label)
+              : null
       }
       writesTo={
         isGlobal && globalDeployState.data
@@ -316,16 +401,19 @@ export function BulkDeployRun({
       }
       onSelect={(value) => {
         startOver({ phase: "choosing" });
+        setKept(new Set());
         setChosen(value);
       }}
       unavailable={
-        !registryReady || targetLoading
+        !registryReady || targetLoading || rereading
           ? TARGETS_LOADING
           : selected === null
             ? NO_TARGET_CHOSEN
             : isGlobal && globalDisabled
               ? NO_TOOL_DETECTED
-              : null
+              : duplicates.length > 0 && split.sent.length === 0
+                ? NO_SKILL_TO_DEPLOY
+                : null
       }
       fieldsChanged={chosen !== null}
       busy={
@@ -377,6 +465,7 @@ export function BulkDeployRun({
                     : null,
               groups: bulkDeployReportGroups({
                 view,
+                leftOut: run.phase === "ran" ? (run.plan.leftOut ?? []) : [],
                 force: {
                   run: (name, confirmedCopyReceipt) => {
                     setLastPress("row");
@@ -418,6 +507,12 @@ export function BulkDeployRun({
   );
 }
 
+const toggled = (kept: ReadonlySet<string>, key: string) => {
+  const next = new Set(kept);
+  if (!next.delete(key)) next.add(key);
+  return next;
+};
+
 const retryFailure = (notice: NoticeWords | null): ShownNotice | null =>
   notice === null ? null : { ...notice, level: "error" };
 
@@ -457,12 +552,13 @@ function recoveryAction(
 /** The run folded into the Report's groups. Empty groups are not drawn. */
 function bulkDeployReportGroups(input: {
   view: Extract<BulkDeployReportView, { tone: "ran" }>;
+  leftOut: readonly string[];
   force: Force;
   /** Update target priced with this skill: the release move the deploy lacked (#955). */
   onUpdate?: (name: string) => void;
   markOf: (names: readonly string[]) => SkillMark;
 }): ReportGroup[] {
-  const { view, force, onUpdate, markOf } = input;
+  const { view, leftOut, force, onUpdate, markOf } = input;
   return [
     {
       tone: "failed",
@@ -496,6 +592,13 @@ function bulkDeployReportGroups(input: {
                 ? deployAgain(row.name, row.copyReceipt, force)
                 : recoveryAction(row, onUpdate),
             })),
+    },
+    {
+      tone: "neutral",
+      label: DEPLOYED_ELSEWHERE,
+      landed: false,
+      rows: leftOut.map((name) => ({ name })),
+      note: leftOutNote(leftOut.length),
     },
     {
       tone: "neutral",

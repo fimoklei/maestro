@@ -9,7 +9,7 @@
   "packages/web/src/harness/propose-batch-view.ts": 1,
   "packages/web/src/skills/bulk-remove-dialog-view.ts": 1,
   "packages/web/src/skills/bulk-remove-dialog.tsx": 2,
-  "packages/web/src/skills/skills-copy.ts": 3,
+  "packages/web/src/skills/skills-copy.ts": 2,
   "packages/web/src/ui/dialog-group-heading.tsx": 2,
   "packages/web/src/ui/freshness.ts": 2,
   "packages/web/src/ui/report.tsx": 1,

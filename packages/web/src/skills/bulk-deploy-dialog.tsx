@@ -3,7 +3,7 @@ import { ACTIONS } from "../ui/busy-copy";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
-import type { NoticeContent, ShownNotice } from "../ui/notice";
+import { Notice, type NoticeContent, type ShownNotice } from "../ui/notice";
 import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
@@ -25,6 +25,8 @@ export function BulkDeployDialog({
   selected,
   skills,
   writesTo,
+  duplicates = null,
+  unchecked = null,
   description,
   onSelect,
   unavailable,
@@ -44,6 +46,12 @@ export function BulkDeployDialog({
   skills: readonly GroupedListGroup[];
   /** The folders a Global deploy writes; null for a repository or before a choice. */
   writesTo: GroupedListGroup | null;
+  duplicates?: {
+    deployCount: number;
+    checked: ReadonlySet<string>;
+    onToggle: (key: string) => void;
+  } | null;
+  unchecked?: NoticeContent | null;
   description: Copy | null;
   onSelect: (value: string) => void;
   /** The sentence that says why no deploy can run; `null` when it can. */
@@ -77,11 +85,12 @@ export function BulkDeployDialog({
   onClose: () => void;
 }) {
   const labelId = useId();
+  const listed = duplicates?.deployCount || count;
   const run = dialogRun({
     source:
       report === null
         ? {
-            label: count === 1 ? DEPLOY_SKILL : DEPLOY_SKILLS,
+            label: listed === 1 ? DEPLOY_SKILL : DEPLOY_SKILLS,
             verb: "deploy",
             tone: "primary",
             unavailable,
@@ -120,8 +129,21 @@ export function BulkDeployDialog({
       band={
         report === null ? (
           <GroupedList
-            groups={writesTo === null ? skills : [...skills, writesTo]}
-            checklist={null}
+            groups={
+              writesTo === null
+                ? skills
+                : [...skills, { ...writesTo, boxes: "none" }]
+            }
+            checklist={
+              duplicates === null
+                ? null
+                : {
+                    checked: duplicates.checked,
+                    onToggle: duplicates.onToggle,
+                    isRunning: busy,
+                    firstBox: null,
+                  }
+            }
             live={null}
           />
         ) : (
@@ -154,6 +176,9 @@ export function BulkDeployDialog({
             onValueChange={onSelect}
           />
         </div>
+      ) : null}
+      {report === null && unchecked !== null ? (
+        <Notice trigger="load" notice={unchecked} />
       ) : null}
     </Dialog>
   );

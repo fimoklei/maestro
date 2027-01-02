@@ -2,7 +2,13 @@ import type { UpdatePreviewError, UpdateRunError } from "@maestro/core";
 import { HttpError } from "../api/http";
 import { CHANGE_LOCATION_STEP } from "../settings/settings-copy";
 import { DEPLOY_SKILL, rereadLabel, UPDATE_TARGET } from "../ui/control-labels";
+import { answering } from "../ui/notice";
 import { REGISTER_STEP } from "./deploy-state-copy";
+import {
+  receiptFallback,
+  receiptNotice,
+  receiptOf,
+} from "./deployment-receipt-notice-copy";
 import {
   handMadeFallback,
   handMadeNotice,
@@ -19,9 +25,11 @@ import {
   type DeployStateNotice,
   noticeFor,
   PER_SKILL_DEPENDENCY,
+  RETRY_ON_DEPLOY_STATE,
   STOPPED_AFTER,
 } from "./notice-copy";
 import { REASON } from "./reason-copy";
+import type { UpdateCause } from "./update-outcome-report";
 import {
   RETRY_UPDATE,
   UPDATE_AGAIN,
@@ -131,6 +139,10 @@ const UPDATE: Record<UpdateRunError, Body> = {
     message: `${DELETE_PER_SKILL_DEPENDENCIES} ${UPDATE_AGAIN}`,
     detail: PER_SKILL_DEPENDENCY,
   },
+  "deployment-receipt-refused": receiptFallback(
+    undefined,
+    RETRY_ON_DEPLOY_STATE.update,
+  ),
   "update-incomplete": {
     message: UPDATE_INCOMPLETE_SENTENCE,
   },
@@ -166,17 +178,59 @@ const withFolders = (
 ): DeployStateNotice =>
   folderNotice(error, ...WRITE_REFUSAL_STEPS.update) ?? notice;
 
-export const updateStoppedByFolder = (
-  error: unknown,
-): DeployStateNotice | null =>
-  folderNotice(error, undefined, `then select ${RETRY_UPDATE}.`);
+const hasCode = (error: unknown, code: UpdateRunError): boolean =>
+  error instanceof HttpError && error.code === code;
+
+const receiptRefused = (error: unknown): boolean =>
+  hasCode(error, "deployment-receipt-refused");
+
+export const knownUpdateCause = (error: unknown): DeployStateNotice | null => {
+  const again = `then select ${RETRY_UPDATE}.`;
+  return receiptRefused(error)
+    ? receiptNotice(receiptOf(error), undefined, again)
+    : folderNotice(error, undefined, again);
+};
+
+const UNPROVEN: Body = {
+  message: `Nothing proved the update finished. Select ${RETRY_UPDATE} to run it again.`,
+};
+
+const BESIDE_REPORT: Partial<Record<UpdateRunError, Body>> = {
+  "update-incomplete": {
+    message: `Select ${RETRY_UPDATE} to run the same release again.`,
+  },
+};
+
+export function updateCause(error: unknown): UpdateCause | null {
+  if (error === null) {
+    return null;
+  }
+  return (
+    answering(
+      hasCode(error, "update-timed-out")
+        ? updateNotice(error)
+        : knownUpdateCause(error),
+      error,
+    ) ?? {
+      fallback: answering(
+        noticeFor(BESIDE_REPORT, error, {
+          label: REASON["update-failed"],
+          ...UNPROVEN,
+        }),
+        error,
+      ),
+    }
+  );
+}
 
 export function updatePreviewNotice(error: unknown): DeployStateNotice {
   return withFolders(noticeFor(UPDATE_PREVIEW, error, UNKNOWN_UPDATE), error);
 }
 
 export function updateNotice(error: unknown): DeployStateNotice {
-  return withFolders(noticeFor(UPDATE, error, UNKNOWN_UPDATE_RUN), error);
+  return receiptRefused(error)
+    ? receiptNotice(receiptOf(error), undefined, RETRY_ON_DEPLOY_STATE.update)
+    : withFolders(noticeFor(UPDATE, error, UNKNOWN_UPDATE_RUN), error);
 }
 
 export function globalUpdateNotice(error: unknown): {

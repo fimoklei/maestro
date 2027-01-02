@@ -4,8 +4,8 @@ import {
   claudeSkillName,
   type LockfileEntry,
   parseLockfile,
-  unreadableCovers,
 } from "../lockfile/lockfile";
+import { unreadableCovers } from "../lockfile/unreadable-entry";
 import type { FileSystemPort } from "../registry/file-system";
 import type { DeployTarget } from "./deploy-skill";
 import type { DeployedLocation } from "./deployed-location";

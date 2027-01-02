@@ -1,5 +1,9 @@
 import type { ToolPresencePort } from "../tools/tool-presence-port";
-import type { SelectionWriter } from "./apply-selection";
+import {
+  deploymentReceiptField,
+  type SelectionError,
+  type SelectionWriter,
+} from "./apply-selection";
 import type { ConsentedCopy } from "./copy-set-aside";
 import type {
   ApmDriverPort,
@@ -74,6 +78,7 @@ export type RemoveDeployedSkillError =
   | "operation-unfinished"
   | "destination-symlinked"
   | "hand-made-skill-folder"
+  | "deployment-receipt-refused"
   | "remove-incomplete"
   | "remove-timed-out"
   | "remove-timed-out-unrecorded"
@@ -83,6 +88,22 @@ const GUARD_REFUSALS: Partial<Record<CopyVerdict, RemoveDeployedSkillError>> = {
   "local-edits": "deployed-diverged-from-lock",
   unreadable: "deployed-unreadable",
   "lockfile-malformed": "lockfile-malformed",
+};
+
+const NARROW_ERRORS: Record<SelectionError, RemoveDeployedSkillError> = {
+  "manifest-not-recognised": "manifest-not-recognised",
+  "manifest-legacy-entry": "manifest-legacy-entry",
+  "destination-symlinked": "destination-symlinked",
+  "hand-made-skill-folder": "hand-made-skill-folder",
+  "deployment-receipt-refused": "deployment-receipt-refused",
+  "apply-incomplete": "remove-incomplete",
+  "apply-timed-out": "remove-timed-out",
+  "apply-failed": "remove-failed",
+};
+
+type RemovalFailure = {
+  error: RemoveDeployedSkillError;
+  deploymentReceipt?: string;
 };
 
 type RootSelection = { release: string; previous: readonly string[] };
@@ -136,6 +157,7 @@ export type RemoveDeployedSkillResult =
       error: RemoveDeployedSkillError;
       linked?: LinkedDestination;
       handMade?: readonly string[];
+      deploymentReceipt?: string;
       report?: WriteReport;
       check?: RemoveCheck;
       receipt?: string;
@@ -168,6 +190,7 @@ type BulkRemoveRefusedRow = {
 type BulkRemoveFailedRow = {
   target: DeployTarget;
   reason: RemoveDeployedSkillError;
+  deploymentReceipt?: string;
   report?: WriteReport;
 };
 
@@ -473,6 +496,7 @@ export class RemoveDeployedSkill {
         report.failed.push({
           target,
           reason: result.error,
+          ...deploymentReceiptField(result),
           ...(result.report ? { report: result.report } : {}),
         });
       }
@@ -636,7 +660,7 @@ export class RemoveDeployedSkill {
         };
       }
 
-      const failure =
+      const failed =
         plan.kind === "root"
           ? await this.narrowSelection(
               plan,
@@ -646,6 +670,7 @@ export class RemoveDeployedSkill {
               consentedCopies(priced.copies.findings),
             )
           : await this.uninstallPackage(target, plan.ref);
+      const failure = failed?.error ?? null;
       if (failure === "destination-symlinked") {
         const linked = await this.deps.deployedContent.linkedDestination({
           target,
@@ -675,6 +700,7 @@ export class RemoveDeployedSkill {
             failure === "hand-made-skill-folder"
               ? "remove-failed"
               : failure,
+          ...deploymentReceiptField(failed ?? {}),
           report: await probeReport(
             this.deps,
             target,
@@ -722,7 +748,7 @@ export class RemoveDeployedSkill {
     lockKey: string,
     detected: readonly SupportedTool[] | undefined,
     consented: readonly ConsentedCopy[],
-  ): Promise<RemoveDeployedSkillError | null> {
+  ): Promise<RemovalFailure | null> {
     const applied = await plan.selection.apply({
       target: input.target,
       key: lockKey,
@@ -737,30 +763,27 @@ export class RemoveDeployedSkill {
     if (applied.ok) {
       return null;
     }
-    return applied.error === "manifest-not-recognised" ||
-      applied.error === "manifest-legacy-entry" ||
-      applied.error === "destination-symlinked" ||
-      applied.error === "hand-made-skill-folder"
-      ? applied.error
-      : applied.error === "apply-incomplete"
-        ? "remove-incomplete"
-        : applied.error === "apply-timed-out"
-          ? "remove-timed-out"
-          : "remove-failed";
+    return {
+      error: NARROW_ERRORS[applied.error],
+      ...deploymentReceiptField(applied),
+    };
   }
 
   private async uninstallPackage(
     target: DeployTarget,
     ref: string,
-  ): Promise<RemoveDeployedSkillError | null> {
+  ): Promise<RemovalFailure | null> {
     const removed = await this.deps.apm.removeSkill({ target, ref });
     if (removed.ok) {
       return null;
     }
-    return removed.reason === "timed-out"
-      ? "remove-timed-out-unrecorded"
-      : removed.reason === "destination-symlinked"
-        ? "destination-symlinked"
-        : "remove-failed";
+    return {
+      error:
+        removed.reason === "timed-out"
+          ? "remove-timed-out-unrecorded"
+          : removed.reason === "destination-symlinked"
+            ? "destination-symlinked"
+            : "remove-failed",
+    };
   }
 }

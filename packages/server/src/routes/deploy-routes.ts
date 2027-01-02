@@ -41,9 +41,13 @@ const refusalBody = (result: {
   copyReceipt?: string;
   linked?: LinkedDestination;
   handMade?: readonly string[];
+  deploymentReceipt?: string;
 }) => ({
   ...(result.linked ? { linked: result.linked } : {}),
   ...(result.handMade ? { handMade: result.handMade } : {}),
+  ...(result.deploymentReceipt
+    ? { deploymentReceipt: result.deploymentReceipt }
+    : {}),
   ...(result.copyReceipt ? { copyReceipt: result.copyReceipt } : {}),
 });
 

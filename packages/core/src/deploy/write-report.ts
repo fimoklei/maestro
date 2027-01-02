@@ -35,8 +35,20 @@ const OUTCOME_UNKNOWN: ReadonlySet<DeploySkillError> = new Set([
   "deploy-failed",
 ]);
 
+export function whereRecorded<State extends ReportSkillState>(
+  state: State,
+  release: string | null,
+  recorded: string | null,
+): State | "not-updated" | "not-confirmed" {
+  if (recorded === null) {
+    return "not-confirmed";
+  }
+  return recorded === release ? state : "not-updated";
+}
+
 export function reportWrite(input: {
   readings: PlaceReadings;
+  recorded: string | null;
   names: readonly string[];
   wrote: ReadonlySet<string>;
   refused: ReadonlyMap<string, DeploySkillError>;
@@ -44,11 +56,16 @@ export function reportWrite(input: {
   const { wrote, refused } = input;
   const stateOf = (reading: SkillReading): ReportSkill => {
     switch (reading.reading) {
-      case "at-release":
-        return {
-          name: reading.name,
-          state: wrote.has(reading.name) ? "written" : "already-at-release",
-        };
+      case "at-release": {
+        const state = whereRecorded(
+          wrote.has(reading.name) ? "written" : "already-at-release",
+          input.readings.release,
+          input.recorded,
+        );
+        return state === "not-updated"
+          ? { name: reading.name, state, stillAt: null }
+          : { name: reading.name, state };
+      }
       case "not-updated":
         return {
           name: reading.name,

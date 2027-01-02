@@ -7,6 +7,11 @@ import { REMOVE_SKILL, rereadLabel } from "../ui/control-labels";
 import { phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import {
+  receiptFallback,
+  receiptNotice,
+  receiptOf,
+} from "./deployment-receipt-notice-copy";
+import {
   handMadeFallback,
   handMadeNotice,
   handMadeOf,
@@ -19,6 +24,7 @@ import {
   type DeployStateNotice,
   noticeFor,
   PER_SKILL_DEPENDENCY,
+  RETRY_ON_DEPLOY_STATE,
   STOPPED_AFTER,
 } from "./notice-copy";
 import { REASON } from "./reason-copy";
@@ -36,9 +42,9 @@ const [NOTHING_REMOVED, REMOVE_AGAIN] = WRITE_REFUSAL_STEPS.remove;
 
 const READ_LIST_AGAIN = `Select ${rereadLabel("Deploy-state")} on the Deploy-state screen to read the list again.`;
 
-const RETRY_ON_DEPLOY_STATE = `On the Deploy-state screen, select ${RETRY_REMOVAL}.`;
+const RETRY_REMOVAL_STEP = `On the Deploy-state screen, select ${RETRY_REMOVAL}.`;
 
-const TIMED_OUT = `The removal ${STOPPED_AFTER} ${RETRY_ON_DEPLOY_STATE}`;
+const TIMED_OUT = `The removal ${STOPPED_AFTER} ${RETRY_REMOVAL_STEP}`;
 
 const TIMED_OUT_UNRECORDED = `The removal ${STOPPED_AFTER} Select ${REMOVE_SKILL} to start it again.`;
 
@@ -114,6 +120,10 @@ const REMOVE: Record<Exclude<RemoveCode, LocalEditsCode>, Body> = {
     "remove",
     ...WRITE_REFUSAL_STEPS.remove,
   ),
+  "deployment-receipt-refused": receiptFallback(
+    NOTHING_REMOVED,
+    RETRY_ON_DEPLOY_STATE.remove,
+  ),
   "remove-incomplete": {
     message: `The skill's files are still in the target. Select ${RETRY_REMOVAL} to run the same removal again.`,
   },
@@ -146,7 +156,15 @@ const isRemoveCode = (code: string): code is RemoveCode =>
 function noticeForCode(
   code: RemoveCode,
   mark: SkillMark | null,
+  deploymentReceipt: string | undefined,
 ): DeployStateNotice {
+  if (code === "deployment-receipt-refused") {
+    return receiptNotice(
+      deploymentReceipt,
+      NOTHING_REMOVED,
+      RETRY_ON_DEPLOY_STATE.remove,
+    );
+  }
   if (isLocalEditsCode(code)) {
     const { word, step } = removalReading(code, mark);
     return { label: word, wholeRun: NOT_REMOVED[code], message: step };
@@ -179,7 +197,7 @@ export function removeNotice(
     );
   }
   return isRemoveCode(code)
-    ? noticeForCode(code, mark)
+    ? noticeForCode(code, mark, receiptOf(error))
     : noticeFor(REMOVE, error, UNKNOWN_REMOVE);
 }
 
@@ -198,7 +216,7 @@ const CAUSE_BESIDE_FOUND: Partial<Record<RemoveCode, string>> = {
 };
 
 const STEP_EITHER_WAY: Partial<Record<RemoveCode, string>> = {
-  "remove-incomplete": RETRY_ON_DEPLOY_STATE,
+  "remove-incomplete": RETRY_REMOVAL_STEP,
   "remove-timed-out": TIMED_OUT,
   "remove-timed-out-unrecorded": TIMED_OUT_UNRECORDED,
 };
@@ -218,11 +236,12 @@ export function removalNoticeFor(
   code: RemoveCode,
   mark: SkillMark | null,
   found: RemoveTargetState,
+  deploymentReceipt?: string,
 ): DeployStateNotice {
   if (!isRemoveCode(code)) {
     return { ...UNKNOWN_REMOVE, label: code };
   }
-  const notice = noticeForCode(code, mark);
+  const notice = noticeForCode(code, mark, deploymentReceipt);
   if (found === "unknown") return notice;
   const provenStep = PROVEN_STEP[found][code];
   const stated: DeployStateNotice =

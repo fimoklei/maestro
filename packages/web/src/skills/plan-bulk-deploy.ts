@@ -9,6 +9,7 @@ export type BulkDeployPlan = {
   // Names to send to the target, in the caller's order.
   toDeploy: string[];
   skippedClean: string[];
+  leftOut?: string[];
 };
 
 function deployedOn(deployed: DeployedView, name: string): boolean {
