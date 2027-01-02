@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import ts from "typescript-6";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { touchesApm } from "../../scripts/apm-lane.mjs";
 import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
 
@@ -95,24 +96,13 @@ describe("the CI workflow", () => {
     expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest\b/);
   });
 
-  it("stops every job at a time limit, with room in the apm job for two quota waits of an hour and the gate", () => {
-    const limits = [...jobs].map(([name, body]) => [
-      name,
-      body.match(/^ {4}timeout-minutes: (\d+)$/m)?.[1],
-    ]);
-
-    expect(limits).toContainEqual(["apm", "150"]);
-    expect(limits).toEqual(
-      [...jobs.keys()].map((name) => [name, name === "apm" ? "150" : "15"]),
-    );
-  });
-
   it("has verify read the result of every job but the held-bump report", () => {
     const verify = jobs.get("verify") ?? "";
-    const needed = verify.match(/needs: \[(.+)\]/)?.[1]?.split(", ") ?? [];
+    const parsedJobs = parse(workflow).jobs;
+    const needed: string[] = parsedJobs.verify.needs;
 
-    expect(needed.sort()).toEqual(
-      [...jobs.keys()]
+    expect(needed.toSorted()).toEqual(
+      Object.keys(parsedJobs)
         .filter((name) => !["verify", "apm-held-bump"].includes(name))
         .sort(),
     );
@@ -420,6 +410,31 @@ describe("the browser-check workflow", () => {
       /if \[ "\$NEEDS_CHECK" = true \]; then\n[^\n]*\n\s+exit 1/,
     );
     expect(browserCheckWorkflow).not.toMatch(token);
+  });
+});
+
+describe("every workflow's jobs", () => {
+  const ORDINARY_MINUTES = 15;
+  const LONGER_MINUTES: Record<string, number> = {
+    "ci.yml apm": 150,
+    "apm-agent.yml agent": 60,
+    "macos-suite.yml macos": 30,
+  };
+  const limits = Object.fromEntries(
+    readdirSync(".github/workflows").flatMap((file) =>
+      Object.entries<{ "timeout-minutes"?: number }>(
+        parse(readFileSync(`.github/workflows/${file}`, "utf8")).jobs,
+      ).map(([name, job]) => [`${file} ${name}`, job["timeout-minutes"]]),
+    ),
+  );
+
+  it("stop at a time limit, longer only for a job that needs it", () => {
+    expect(limits).toEqual({
+      ...Object.fromEntries(
+        Object.keys(limits).map((job) => [job, ORDINARY_MINUTES]),
+      ),
+      ...LONGER_MINUTES,
+    });
   });
 });
 
