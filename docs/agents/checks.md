@@ -58,6 +58,7 @@ removes a check updates its row here.
 | In `web`, only the `api` module calls `fetch`, no query sets its own `retry`, no second state, router or component library is imported, and a story holds no query or `play` | `fetch-in-http-only`, `no-own-query-retry`, `no-second-library` and `stories-presentational` in `biome-plugins/` |
 | Product code names no GitHub token variable | `no-github-token` in `biome-plugins/` |
 | No test title says `should` | `no-should-in-test-title` in `biome-plugins/` |
+| No `not.toHaveTextContent` takes a pattern that must match the whole text (`/^…$/`) | `no-whole-text-absence` in `biome-plugins/` |
 | No file gains a lint or type suppression | `suppression-ratchet` in `pnpm lint` |
 | Claude Code never runs a bare `apm uninstall -g`, nor `apm compile` outside a dry run | `scripts/apm-command-guard.mjs`, a hook in `.claude/settings.json` |
 | In Claude Code's Bash calls, a failed command anywhere in a pipe sets the exit code; a script started with `bash` keeps its own setting | `scripts/session-pipefail.mjs`, a `SessionStart` hook in `.claude/settings.json` |

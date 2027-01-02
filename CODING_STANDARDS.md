@@ -22,7 +22,8 @@ check goes red, fix the cause. Adding, changing or removing a check, or
 reviewing such a change → read `docs/agents/checks.md`, which lists each rule
 with what enforces it.
 
-- While building: `pnpm test:affected`. The commit gate runs the same tests, so
+- While building, and just before a commit: run only the test files the change
+  touches, by name. The commit gate runs lint, typecheck and `pnpm test:affected`;
   after the last commit push and read CI.
 - Leave `pnpm test` and `pnpm verify` without `--affected` to CI unless the operator asks. Green CI
   meets an acceptance criterion that names them. Repeat this in a sub-agent brief.
