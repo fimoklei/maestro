@@ -1,5 +1,6 @@
 import type {
   RemoveCheck,
+  RemoveDeployedSkillResult,
   RemoveToolCheck,
   RemoveWarning,
   WriteReport,
@@ -8,12 +9,18 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  RemovalRefusal,
+  RemoveAnswer,
+  RemoveCheckAnswer,
+  TargetCheckRefusal,
+} from "../server-answer-test-helpers";
 import {
   expectTooltipCause,
   htmlElement,
-  jsonResponse,
   renderAtUrl,
   sentence,
+  stubResponse,
 } from "../test-utils";
 import { RemoveSkillFlow } from "./remove-skill-flow";
 import { ScreenHost } from "./remove-skill-row-test-helpers";
@@ -28,7 +35,12 @@ afterEach(() => {
 });
 
 type Target = Parameters<typeof RemoveSkillFlow>[0]["target"];
-type Answer = () => Response | Promise<Response>;
+type CheckAnswer = () => RemoveCheckAnswer | Promise<never>;
+type RemovalAnswer = () => RemoveAnswer | Promise<never>;
+type RemovedScope = Extract<
+  RemoveDeployedSkillResult,
+  { ok: true }
+>["removed"]["scope"];
 
 const REPO_TARGET: Target = {
   kind: "repo",
@@ -47,18 +59,18 @@ const GLOBAL_TARGET: Target = {
 const ONE_TOOL: Target = { kind: "global", folders: [CLAUDE_PATH] };
 const RECEIPT = "b".repeat(64);
 
-const never: Answer = () => new Promise<Response>(() => {});
+const never = () => new Promise<never>(() => {});
 const removed =
-  (fields: Record<string, unknown> = {}): Answer =>
-  () =>
-    jsonResponse({
-      removed: { type: "skill", name: "tdd", version: "v0.5.0", ...fields },
-    });
+  (scope: RemovedScope = { kind: "repo" }): RemovalAnswer =>
+  () => ({
+    body: {
+      removed: { type: "skill", name: "tdd", version: "v0.5.0", scope },
+    },
+  });
 
 const answer =
-  (check: RemoveCheck): Answer =>
-  () =>
-    jsonResponse({ check, receipt: RECEIPT });
+  (check: RemoveCheck): CheckAnswer =>
+  () => ({ body: { check, receipt: RECEIPT } });
 const repoCheck = (warning: RemoveWarning | null = null) =>
   answer({ scope: "repo", warning });
 const toolChecks = (
@@ -81,12 +93,14 @@ const toolChecks = (
   });
 const cleanTools = (...tools: RemoveToolCheck["tool"][]) =>
   toolChecks(Object.fromEntries(tools.map((tool) => [tool, null])));
+const refusedCheck =
+  (body: TargetCheckRefusal, status: number): CheckAnswer =>
+  () => ({ body, status });
 const failedWith =
-  (body: unknown, status: number): Answer =>
-  () =>
-    jsonResponse(body, status);
-const REFUSED = failedWith({ error: "repo-not-registered" }, 403);
-const CHECK_FAILED = failedWith({ error: "preflight-failed" }, 502);
+  (body: RemovalRefusal, status: number): RemovalAnswer =>
+  () => ({ body, status });
+const REFUSED = refusedCheck({ error: "repo-not-registered" }, 403);
+const CHECK_FAILED = refusedCheck({ error: "preflight-failed" }, 502);
 const REMOVE_FAILED = failedWith({ error: "remove-failed" }, 502);
 const MAY_LOSE: RemoveWarning = "cannot-verify-local-edits";
 
@@ -94,17 +108,23 @@ function renderFlow({
   target = REPO_TARGET,
   version = "v0.5.0" as string | null,
   preflight = repoCheck(),
-  remove = removed(),
+  remove = removed(
+    target.kind === "repo"
+      ? { kind: "repo" }
+      : { kind: "global", tools: ["claude", "codex"] },
+  ),
   mark = null as SkillMark | null,
 }: {
   target?: Target;
   version?: string | null;
-  preflight?: Answer;
-  remove?: Answer;
+  preflight?: CheckAnswer;
+  remove?: RemovalAnswer;
   mark?: SkillMark | null;
 } = {}) {
   const fetchMock = vi.fn(async (path: string) =>
-    path === "/api/deploy/remove/preflight" ? preflight() : remove(),
+    stubResponse(
+      await (path === "/api/deploy/remove/preflight" ? preflight() : remove()),
+    ),
   );
   vi.stubGlobal("fetch", fetchMock);
   const onCancel = vi.fn();
@@ -363,10 +383,10 @@ describe("RemoveSkillFlow", () => {
 
     it("wears danger with a glyph and its own label, whatever the server said", async () => {
       renderFlow({
-        remove: failedWith(
-          { error: "remove-failed", message: "apm printed this" },
-          502,
-        ),
+        remove: () => ({
+          brokenBody: { error: "remove-failed", message: "apm printed this" },
+          status: 502,
+        }),
       });
 
       const alert = await fail();
@@ -393,7 +413,7 @@ describe("RemoveSkillFlow", () => {
   });
 
   describe("what the failed removal came off, target by target", () => {
-    const partial = removalIn([
+    const partial = validRemoval([
       { tool: "claude", path: "~/.claude/skills", state: "removed" },
       { tool: "codex", path: "~/.agents/skills", state: "not-removed" },
     ]);
@@ -517,7 +537,10 @@ describe("RemoveSkillFlow", () => {
       ];
       for (const report of reports) {
         const { unmount } = renderFlow({
-          remove: failedWith({ error: "remove-failed", report }, 502),
+          remove: () => ({
+            brokenBody: { error: "remove-failed", report },
+            status: 502,
+          }),
         });
 
         expect(await fail()).toHaveTextContent("Removal outcome unknown");
@@ -539,20 +562,22 @@ describe("RemoveSkillFlow", () => {
   });
 
   describe("when the copy changed since the check", () => {
-    const restating = (body: Record<string, unknown>) => {
+    const restating = (first: RemoveAnswer): RemovalAnswer => {
       let attempts = 0;
       return () => {
         attempts += 1;
-        return attempts === 1
-          ? jsonResponse({ error: "cost-not-acknowledged", ...body }, 409)
-          : removed()();
+        return attempts === 1 ? first : removed()();
       };
     };
     // A fresh counter per test: each one's first attempt is refused.
     const restated = () =>
       restating({
-        check: { scope: "repo", warning: MAY_LOSE },
-        receipt: "c".repeat(64),
+        body: {
+          error: "cost-not-acknowledged",
+          check: { scope: "repo", warning: MAY_LOSE },
+          receipt: "c".repeat(64),
+        },
+        status: 409,
       });
 
     it("wears the amber of a cost, never the danger of a failure", async () => {
@@ -610,7 +635,12 @@ describe("RemoveSkillFlow", () => {
           receipt: "c".repeat(64),
         },
       ]) {
-        const { unmount } = renderFlow({ remove: restating(body) });
+        const { unmount } = renderFlow({
+          remove: restating({
+            brokenBody: { error: "cost-not-acknowledged", ...body },
+            status: 409,
+          }),
+        });
 
         const alert = await fail();
         expect(alert.className).toContain("-red-");
@@ -671,19 +701,18 @@ describe("RemoveSkillFlow", () => {
           warning: null,
           keptUnverified: [{ name: "prototype", folders: [] }],
         }),
-        remove: () =>
-          jsonResponse(
-            {
-              error: "cost-not-acknowledged",
-              check: {
-                scope: "repo",
-                warning: MAY_LOSE,
-                keptUnverified: [{ name: "prototype", folders: [] }],
-              },
-              receipt: "c".repeat(64),
+        remove: () => ({
+          body: {
+            error: "cost-not-acknowledged",
+            check: {
+              scope: "repo",
+              warning: MAY_LOSE,
+              keptUnverified: [{ name: "prototype", folders: [] }],
             },
-            409,
-          ),
+            receipt: "c".repeat(64),
+          },
+          status: 409,
+        }),
       });
       await answered();
       await userEvent.click(
@@ -818,13 +847,13 @@ describe("RemoveSkillFlow", () => {
 
   describe("its voice", () => {
     it("addresses nobody as 'you' or 'we', in any state", async () => {
-      const states: [Answer, () => Promise<unknown>][] = [
+      const states: [CheckAnswer, () => Promise<unknown>][] = [
         [never, async () => undefined],
         [CHECK_FAILED, answered],
         ...([null, MAY_LOSE, "check-did-not-run"] as const).map(
           (warning) =>
             [toolChecks({ claude: warning, codex: warning }), answered] as [
-              Answer,
+              CheckAnswer,
               () => Promise<unknown>,
             ],
         ),
@@ -898,11 +927,11 @@ describe("RemoveSkillFlow", () => {
   });
 
   describe("when the check refused over local edits", () => {
-    const LOCAL_EDITS = failedWith(
+    const LOCAL_EDITS = refusedCheck(
       { error: "deployed-diverged-from-lock" },
       409,
     );
-    const OTHER_SKILLS = failedWith(
+    const OTHER_SKILLS = refusedCheck(
       { error: "kept-diverged-from-lock", blockingCopies: [] },
       409,
     );
@@ -943,7 +972,7 @@ describe("RemoveSkillFlow", () => {
 
     it("names the same reading when the removal itself is refused", async () => {
       renderFlow({
-        remove: LOCAL_EDITS,
+        remove: failedWith({ error: "deployed-diverged-from-lock" }, 409),
         mark: SKILL_MARKS["edits-in-harness"],
       });
 
@@ -1069,7 +1098,7 @@ describe("RemoveSkillFlow", () => {
     it("states the folder's local edits as the bulk dialog does: its reading and one step", async () => {
       renderFlow({
         target: ONE_TOOL,
-        preflight: failedWith(
+        preflight: refusedCheck(
           {
             error: "deployed-diverged-from-lock",
             folders: [AGENTS_PATH],
@@ -1089,7 +1118,7 @@ describe("RemoveSkillFlow", () => {
     it("gives a next step that works for a folder Global does not write", async () => {
       renderFlow({
         target: ONE_TOOL,
-        preflight: failedWith(
+        preflight: refusedCheck(
           {
             error: "deployed-diverged-from-lock",
             folders: [AGENTS_PATH],

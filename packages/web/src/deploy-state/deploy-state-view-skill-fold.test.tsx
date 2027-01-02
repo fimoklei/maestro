@@ -6,6 +6,7 @@ import {
   globalAnswer,
   openPane,
   RECENT,
+  registered,
   renderDeployState,
   stubServer,
 } from "./deploy-state-test-helpers";
@@ -91,7 +92,7 @@ const shownSkills = (list: HTMLElement) =>
 
 describe("Deploy-state pane — Deployed skills fold", () => {
   it("folds only the rows Up to date in every folder into one closed group", async () => {
-    stubServer(() => ({ global: fourteen() }));
+    stubServer(() => ({ global: { body: fourteen() } }));
     renderDeployState(undefined, { fits: false });
     const pane = await openPane("Global");
 
@@ -105,7 +106,7 @@ describe("Deploy-state pane — Deployed skills fold", () => {
   });
 
   it("opens the group by keyboard, its rows inside the same list under a heading that counts all 14", async () => {
-    stubServer(() => ({ global: fourteen() }));
+    stubServer(() => ({ global: { body: fourteen() } }));
     renderDeployState(undefined, { fits: false });
     const pane = await openPane("Global");
     const group = await within(pane).findByRole("button", {
@@ -127,7 +128,7 @@ describe("Deploy-state pane — Deployed skills fold", () => {
   });
 
   it("keeps an opened group open across a Re-read", async () => {
-    stubServer(() => ({ global: fourteen() }));
+    stubServer(() => ({ global: { body: fourteen() } }));
     const { queryClient } = renderDeployState(undefined, { fits: false });
     const pane = await openPane("Global");
     const group = await within(pane).findByRole("button", {
@@ -149,15 +150,17 @@ describe("Deploy-state pane — Deployed skills fold", () => {
 
   it("folds a repository's clean rows the same way", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
         "/Users/me/project": {
-          primitives: [
-            skill("tdd"),
-            skill("ship", "local-edits"),
-            skill("jobs"),
-          ],
-          skipped: [],
+          body: {
+            primitives: [
+              skill("tdd"),
+              skill("ship", "local-edits"),
+              skill("jobs"),
+            ],
+            skipped: [],
+          },
         },
       },
     }));

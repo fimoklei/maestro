@@ -3,12 +3,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localEditsProblem } from "../harness/import-notice-copy";
-import {
-  expectTooltipCause,
-  jsonResponse,
-  sentence,
-  shownWords,
-} from "../test-utils";
+import type { ImportAnswer } from "../server-answer-test-helpers";
+import { expectTooltipCause, sentence, shownWords } from "../test-utils";
 import {
   globalAnswer,
   importRoutes,
@@ -34,7 +30,7 @@ const edited = (name: string): DeployedPrimitive => ({
 
 // code-review's two Global copies carry local edits and differ; tdd's do not.
 function stubDifferingCopies(
-  run: (names: string[]) => Response | Promise<Response> = landed,
+  run: (names: string[]) => ImportAnswer | Promise<ImportAnswer> = landed,
 ) {
   const skills = [
     {
@@ -44,12 +40,14 @@ function stubDifferingCopies(
     },
     { name: "tdd", refusal: null },
   ] satisfies LocalEditsSkill[];
-  const { sent, other } = importRoutes(() => jsonResponse({ skills }), run);
+  const { sent, other } = importRoutes(() => ({ body: { skills } }), run);
   const copies = [edited("code-review"), edited("tdd")];
   stubServer(() => ({
     global: {
-      ...globalAnswer({ claude: copies, codex: copies }),
-      skipped: [],
+      body: {
+        ...globalAnswer({ claude: copies, codex: copies }),
+        skipped: [],
+      },
     },
     other,
   }));
@@ -135,14 +133,14 @@ describe("Deploy-state — Import local edits where Global copies differ", () =>
   });
 
   it("states a selection the copies no longer match in the Report", async () => {
-    stubDifferingCopies(() =>
-      jsonResponse({
+    stubDifferingCopies(() => ({
+      body: {
         outcomes: [
           { name: "code-review", refusal: "copy-not-offered" },
           { name: "tdd", refusal: null },
         ],
-      }),
-    );
+      },
+    }));
     renderDeployState();
 
     const dialog = await openDialog();

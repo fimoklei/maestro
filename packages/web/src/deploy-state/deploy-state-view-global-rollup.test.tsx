@@ -98,7 +98,7 @@ describe("Deploy-state — Global roll-up", () => {
   it.each(COMBINATIONS)(
     "reads Local edits where a copy holds work (missing $missing, not updated $notUpdated, behind $behind)",
     async (deviations) => {
-      stubServer(() => ({ global: globalWith(deviations) }));
+      stubServer(() => ({ global: { body: globalWith(deviations) } }));
       renderDeployState();
       await findRow("Global");
 
@@ -114,7 +114,9 @@ describe("Deploy-state — Global roll-up", () => {
 describe("Deploy-state — band with a Global that reads Local edits", () => {
   it("counts Global's top reading only, so no Skills missing chip shows", async () => {
     stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: true, behind: true }),
+      global: {
+        body: globalWith({ missing: true, notUpdated: true, behind: true }),
+      },
     }));
     renderDeployState();
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Local edits"));
@@ -128,7 +130,9 @@ describe("Deploy-state — band with a Global that reads Local edits", () => {
 
   it("leaves Global out of the Skills missing status filter", async () => {
     stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: false, behind: false }),
+      global: {
+        body: globalWith({ missing: true, notUpdated: false, behind: false }),
+      },
     }));
     renderDeployState();
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Local edits"));
@@ -165,7 +169,9 @@ const KEEP_THEM =
 describe("Deploy-state — Global pane paragraph", () => {
   it("says to import before you update where Global is behind, naming no folder or skill", async () => {
     stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: true, behind: true }),
+      global: {
+        body: globalWith({ missing: true, notUpdated: true, behind: true }),
+      },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -180,7 +186,9 @@ describe("Deploy-state — Global pane paragraph", () => {
 
   it("says to import to keep them where Global is not behind", async () => {
     stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: true, behind: false }),
+      global: {
+        body: globalWith({ missing: true, notUpdated: true, behind: false }),
+      },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -198,8 +206,10 @@ describe("Deploy-state — Global pane paragraph", () => {
     });
     stubServer(() => ({
       global: {
-        ...answer,
-        releaseHead: { ...head("v0.4.1"), latestRelease: null },
+        body: {
+          ...answer,
+          releaseHead: { ...head("v0.4.1"), latestRelease: null },
+        },
       },
     }));
     renderDeployState();
@@ -212,10 +222,12 @@ describe("Deploy-state — Global pane paragraph", () => {
 
   it("shows the Behind line and no primary in the foot where no copy holds local edits", async () => {
     stubServer(() => ({
-      global: globalWith(
-        { missing: true, notUpdated: true, behind: true },
-        false,
-      ),
+      global: {
+        body: globalWith(
+          { missing: true, notUpdated: true, behind: true },
+          false,
+        ),
+      },
     }));
     renderDeployState();
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Skills missing"));
@@ -245,10 +257,12 @@ describe("Deploy-state — Global pane paragraph", () => {
 
   it("shows no paragraph on a Global that is not behind and holds no local edits", async () => {
     stubServer(() => ({
-      global: globalWith(
-        { missing: true, notUpdated: true, behind: false },
-        false,
-      ),
+      global: {
+        body: globalWith(
+          { missing: true, notUpdated: true, behind: false },
+          false,
+        ),
+      },
     }));
     renderDeployState();
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Skills missing"));
@@ -275,7 +289,9 @@ async function statusCardLines(word: string) {
 describe("Deploy-state — Global's Status hover card while behind", () => {
   it("names the newer release to import before, where Local edits wins", async () => {
     stubServer(() => ({
-      global: globalWith({ missing: true, notUpdated: false, behind: true }),
+      global: {
+        body: globalWith({ missing: true, notUpdated: false, behind: true }),
+      },
     }));
     renderDeployState();
 
@@ -287,10 +303,12 @@ describe("Deploy-state — Global's Status hover card while behind", () => {
 
   it("adds that Global is behind, where Skills missing wins", async () => {
     stubServer(() => ({
-      global: globalWith(
-        { missing: true, notUpdated: false, behind: true },
-        false,
-      ),
+      global: {
+        body: globalWith(
+          { missing: true, notUpdated: false, behind: true },
+          false,
+        ),
+      },
     }));
     renderDeployState();
 
@@ -302,10 +320,12 @@ describe("Deploy-state — Global's Status hover card while behind", () => {
 
   it("adds that Global is behind, where Not updated wins", async () => {
     stubServer(() => ({
-      global: globalWith(
-        { missing: false, notUpdated: true, behind: true },
-        false,
-      ),
+      global: {
+        body: globalWith(
+          { missing: false, notUpdated: true, behind: true },
+          false,
+        ),
+      },
     }));
     renderDeployState();
 
@@ -319,10 +339,12 @@ describe("Deploy-state — Global's Status hover card while behind", () => {
 describe("Deploy-state — Global's Status hover card while not behind", () => {
   it("shows only the Not updated reason", async () => {
     stubServer(() => ({
-      global: globalWith(
-        { missing: false, notUpdated: true, behind: false },
-        false,
-      ),
+      global: {
+        body: globalWith(
+          { missing: false, notUpdated: true, behind: false },
+          false,
+        ),
+      },
     }));
     renderDeployState();
 
@@ -339,7 +361,7 @@ describe("Deploy-state — Global's Status hover card with no release head", () 
       { missing: false, notUpdated: true, behind: false, head: false },
       false,
     );
-    stubServer(() => ({ global }));
+    stubServer(() => ({ global: { body: global } }));
     renderDeployState();
 
     expect(await statusCardLines("Not updated")).toEqual([

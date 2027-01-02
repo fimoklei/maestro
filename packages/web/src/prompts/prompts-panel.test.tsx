@@ -3,7 +3,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import { INVENTORY_VIEWS } from "../inventory/inventory-views";
+import type {
+  DeletionCheckAnswer,
+  InventoryAnswer,
+} from "../server-answer-test-helpers";
 import {
   expectTooltipCause,
   floatHolding,
@@ -14,6 +19,7 @@ import {
   rowNamed,
   searchMarks,
   sentence,
+  stubResponse,
   watchNoticeIn,
 } from "../test-utils";
 import { NOT_RELEASED_YET, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
@@ -72,11 +78,12 @@ const BADLY_NAMED = {
   nameValid: false,
 } satisfies InventoryPrimitive;
 
-const HARNESS = {
+const HARNESS: HarnessState = {
+  ...RELEASED,
   origin: "github.com/acme/harness",
   github: { kind: "link", url: "https://github.com/acme/harness" },
   latestRelease: { known: true, version: "v1.4.0" },
-} satisfies Partial<HarnessState>;
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -85,10 +92,10 @@ afterEach(() => {
 // `failing` names the reads that answer 503; `unreadTypes` the types the
 // Inventory read could not read.
 function stubApi(
-  primitives: readonly InventoryPrimitive[],
+  primitives: InventoryPrimitive[],
   failing: readonly string[] = [],
-  unreadTypes: readonly InventoryPrimitive["type"][] = [],
-  harness: Partial<HarnessState> = HARNESS,
+  unreadTypes: InventoryPrimitive["type"][] = [],
+  harness: HarnessState = HARNESS,
 ) {
   vi.stubGlobal(
     "fetch",
@@ -97,12 +104,19 @@ function stubApi(
       const none = noCategories(input);
       if (none) return none;
       if (failing.some((path) => url.startsWith(path)))
-        return jsonResponse({ error: "unreadable" }, 503);
+        return stubResponse({
+          body: { error: "unreadable" },
+          status: 503,
+        } satisfies InventoryAnswer);
       if (url === "/api/harness") return jsonResponse(harness);
       // No prompt in the clone, so Delete prompt stays out of these tests.
       if (url === "/api/harness/primitive/delete/check")
-        return jsonResponse({ skill: {}, prompt: {} });
-      return jsonResponse({ primitives, unreadTypes });
+        return stubResponse({
+          body: { skill: {}, prompt: {} },
+        } satisfies DeletionCheckAnswer);
+      return stubResponse({
+        body: { primitives, unreadTypes },
+      } satisfies InventoryAnswer);
     }),
   );
 }

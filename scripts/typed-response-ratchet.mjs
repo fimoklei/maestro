@@ -6,7 +6,7 @@ import { sourceFiles } from "./lib/source-files.mjs";
 
 export const BASELINE = "scripts/typed-response-baseline.json";
 
-const MAY_CALL_JSON_RESPONSE = /jsonResponse|\\u/;
+const MAY_BUILD_RESPONSE = /jsonResponse|stubResponse|\\u/;
 
 function isConstAssertion(node) {
   return (
@@ -17,10 +17,14 @@ function isConstAssertion(node) {
   );
 }
 
+function unwrapped(node) {
+  return isConstAssertion(node) || ts.isParenthesizedExpression(node)
+    ? unwrapped(node.expression)
+    : node;
+}
+
 function isUntypedLiteral(node) {
-  if (isConstAssertion(node) || ts.isParenthesizedExpression(node))
-    return isUntypedLiteral(node.expression);
-  return ts.isObjectLiteralExpression(node);
+  return ts.isObjectLiteralExpression(unwrapped(node));
 }
 
 function testTable(callback) {
@@ -95,8 +99,26 @@ function isUntypedVariable(use) {
   return false;
 }
 
+function stubbedBody(argument) {
+  const answer = unwrapped(argument);
+  if (!ts.isObjectLiteralExpression(answer)) return;
+  for (const property of answer.properties) {
+    if (property.name?.getText() !== "body") continue;
+    if (ts.isShorthandPropertyAssignment(property)) return property.name;
+    if (ts.isPropertyAssignment(property)) return property.initializer;
+  }
+}
+
+function handBuiltBody(node) {
+  if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return;
+  const [argument] = node.arguments;
+  if (argument === undefined) return;
+  if (node.expression.text === "jsonResponse") return argument;
+  if (node.expression.text === "stubResponse") return stubbedBody(argument);
+}
+
 export function untypedResponses(path, text) {
-  if (!MAY_CALL_JSON_RESPONSE.test(text)) return 0;
+  if (!MAY_BUILD_RESPONSE.test(text)) return 0;
   const source = ts.createSourceFile(
     path,
     text,
@@ -106,18 +128,12 @@ export function untypedResponses(path, text) {
   );
   let count = 0;
   const visit = (node) => {
+    const body = handBuiltBody(node);
     if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "jsonResponse" &&
-      node.arguments.length > 0
-    ) {
-      const [body] = node.arguments;
-      if (
-        ts.isIdentifier(body) ? isUntypedVariable(body) : isUntypedLiteral(body)
-      )
-        count += 1;
-    }
+      body !== undefined &&
+      (ts.isIdentifier(body) ? isUntypedVariable(body) : isUntypedLiteral(body))
+    )
+      count += 1;
     ts.forEachChild(node, visit);
   };
   visit(source);
