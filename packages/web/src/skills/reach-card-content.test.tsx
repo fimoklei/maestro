@@ -7,7 +7,7 @@ import { DataTable } from "../ui/data-table";
 import { plainText } from "../ui/phrase";
 import { reading } from "../ui/status-reading";
 import { type SkillRow, skillsColumns } from "./skills-columns";
-import { deployedToLine } from "./skills-copy";
+import { NOT_DEPLOYED_TO_ANY_TARGET } from "./skills-copy";
 
 const TDD: SkillRow = {
   type: "skill",
@@ -54,7 +54,7 @@ function openCard(row: SkillRow) {
     />,
   );
   focusByKeyboard(screen.getByRole("grid"));
-  return floatHolding(screen.getByText(deployedToLine(0)));
+  return floatHolding(screen.getByText(NOT_DEPLOYED_TO_ANY_TARGET));
 }
 
 const cardFacts = (card: HTMLElement) => {
@@ -84,7 +84,7 @@ describe("the Skills Status hover card", () => {
         ["Change", "Deletion"],
       ]);
       const next = within(card).getByText(sentence(plainText(line)));
-      const targets = within(card).getByText(deployedToLine(0));
+      const targets = within(card).getByText(NOT_DEPLOYED_TO_ANY_TARGET);
       expect(
         next.compareDocumentPosition(targets) &
           Node.DOCUMENT_POSITION_FOLLOWING,

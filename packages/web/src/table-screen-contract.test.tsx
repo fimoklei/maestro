@@ -28,6 +28,7 @@ import {
   renderRepositories,
   stubRegistry,
 } from "./registry/repositories-test-helpers";
+import { skillStateLine } from "./skills/skills-copy";
 import { SkillsPanel } from "./skills/skills-panel";
 import { SkillsView } from "./skills/skills-view";
 import { sourceFileNames } from "./source-file-names";
@@ -45,6 +46,7 @@ import {
   renderWithQuery,
   shownFloats,
 } from "./test-utils";
+import { plainText } from "./ui/phrase";
 
 // Proves each table screen runs on `TableScreen`, not the module itself, and
 // that its Status card, name cell and row actions follow the shared rules.
@@ -629,7 +631,7 @@ const ON_TABLE_SCREEN: Row[] = [
       render: renderSkillsRow,
       name: "tdd",
       badge: "Up to date",
-      body: "Deployed to 1 target.",
+      body: plainText(skillStateLine({ kind: "up-to-date" })),
       readAge: null,
     },
     reading: {

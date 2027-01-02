@@ -13,7 +13,6 @@ import {
 } from "../deploy-state/written-to-copy";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { heldDeployNotice } from "./held-deploy-copy";
-import { bulkDeployDescription } from "./skills-copy";
 
 const meta = {
   title: "Skills/BulkDeployDialog",
@@ -61,7 +60,6 @@ export const PickTarget: Story = {
 export const TargetChosen: Story = {
   args: {
     selected: "/Users/m/Projects/maestro",
-    description: bulkDeployDescription(2, "maestro"),
     skills: [
       {
         tone: "neutral",
@@ -84,7 +82,6 @@ export const TargetChosen: Story = {
 export const GlobalChosen: Story = {
   args: {
     selected: "global",
-    description: bulkDeployDescription(3, "Global"),
     writesTo: {
       tone: "neutral",
       legend: "Writes to",
@@ -496,7 +493,6 @@ export const GlobalReportHeldBesideATimeout: Story = {
 export const LongList: Story = {
   args: {
     selected: "/Users/m/Projects/maestro",
-    description: bulkDeployDescription(12, "maestro"),
     skills: [
       {
         tone: "neutral",

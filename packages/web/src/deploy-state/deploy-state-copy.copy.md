@@ -52,10 +52,6 @@ No repositories yet. Select Register repository on the Repositories screen.
 
 No targets match the filters
 
-## No filter match · description
-
-Clear filters to show the targets.
-
 ## No tool detected
 
 Install Claude Code or Codex and start it once to deploy skills globally.

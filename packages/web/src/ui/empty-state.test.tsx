@@ -20,6 +20,21 @@ describe("EmptyState", () => {
     expect(screen.getByText("Repositories appear here.")).toBeInTheDocument();
   });
 
+  it("states its heading alone when it has no description", () => {
+    const { container } = render(
+      <EmptyState headingLevel={2} title="No repositories match the filters" />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "No repositories match the filters",
+      }),
+    ).toBeInTheDocument();
+    expect(container).toHaveTextContent(/^No repositories match the filters$/);
+    expect(screen.queryByRole("paragraph")).toBeNull();
+  });
+
   it("repeats the screen's action where the reader is looking", async () => {
     const onClick = vi.fn();
     render(

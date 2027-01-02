@@ -14,8 +14,9 @@ import { skillState } from "../inventory/skill-status";
 import { expectDescription, openFootMenu, sentence } from "../test-utils";
 import { releaseVersion, UNKNOWN_FACT_VALUE } from "../ui/band-copy";
 import type { FootItem } from "../ui/foot-actions";
+import { plainText } from "../ui/phrase";
 import { SkillDetailPane } from "./skill-detail-pane";
-import { deployedToLine } from "./skills-copy";
+import { NOT_DEPLOYED_TO_ANY_TARGET, skillStateLine } from "./skills-copy";
 
 const tdd: InventorySkill = {
   type: "skill",
@@ -318,9 +319,24 @@ describe("SkillDetailPane", () => {
 
     expect(fact("Status")).toBe("Unknown");
     expect(
-      screen.queryByText(opening("No newer release changes this skill.")),
+      screen.queryByText(
+        opening(plainText(skillStateLine({ kind: "up-to-date" }))),
+      ),
     ).toBeNull();
     expect(screen.getByText("Test-driven development.")).toBeInTheDocument();
+  });
+
+  it("leaves an up-to-date skill's state to its Status", () => {
+    renderPane({
+      deployments: [dep("Claude Code", "v1.4.0", "up-to-date")],
+    });
+
+    expect(fact("Status")).toBe("Up to date");
+    expect(
+      screen.queryByText(
+        opening(plainText(skillStateLine({ kind: "up-to-date" }))),
+      ),
+    ).toBeNull();
   });
 
   it("claims no Targets count before every read has answered", () => {
@@ -414,14 +430,14 @@ describe("SkillDetailPane", () => {
     }
   });
 
-  it("states the skill is deployed nowhere when it has no targets", () => {
+  it("leaves a skill without targets to its Status and the empty list's count", () => {
     renderPane({ deployments: [] });
 
+    expect(fact("Status")).toBe("Not deployed");
     expect(
-      screen.getByText(
-        "Not deployed to any target. Deploy it to a repository or to Global.",
-      ),
+      screen.getByRole("heading", { name: /^Deployed to\s*0$/ }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Not deployed to any target/)).toBeNull();
   });
 
   it.each(["pending-proposal", "pending-review", "pending-release"] as const)(
@@ -438,7 +454,7 @@ describe("SkillDetailPane", () => {
         },
       });
 
-      expect(screen.getByText(sentence(deployedToLine(0)))).toBeInTheDocument();
+      expect(screen.getByText(NOT_DEPLOYED_TO_ANY_TARGET)).toBeInTheDocument();
     },
   );
 

@@ -82,6 +82,26 @@ describe("Set category on Prompts", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows one heading and Clear filters when no prompt has the chosen category", async () => {
+    stubServer({});
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "standup" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Planning" }),
+    );
+    await userEvent.keyboard("{Escape}");
+
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "No prompts match the filters",
+    });
+    expect(heading.parentElement).toHaveTextContent(
+      /^No prompts match the filters\s*Clear filters$/,
+    );
+  });
+
   it("marks the matched category name in the Category cell", async () => {
     stubServer({
       assignments: [{ type: "prompt", name: "standup", category: "Planning" }],

@@ -78,7 +78,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Register step", REGISTER_STEP],
   ["No repositories", NO_REPOSITORIES],
   ["No filter match · title", NO_FILTER_MATCH.title],
-  ["No filter match · description", NO_FILTER_MATCH.description],
   ["No tool detected", NO_TOOL_DETECTED],
   ["Re-read after a tool starts", REREAD_AFTER_TOOL_START],
   ["No targets · title", NO_TARGETS.title],

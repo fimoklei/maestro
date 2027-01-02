@@ -7,7 +7,6 @@ import {
   BEHIND_FACT,
   BULK_DEPLOY_NO_ANSWER,
   BULK_DEPLOY_TARGET,
-  bulkDeployDescription,
   bulkDeployDidNotRun,
   bulkDeployReportHeading,
   bulkDeployTitle,
@@ -16,7 +15,6 @@ import {
   CHOOSE_A_TARGET,
   checkingTargetsLine,
   DEPLOY_SKILLS,
-  deployedToLine,
   globalOptionLabel,
   moreTargetsLine,
   NO_FILTER_MATCH,
@@ -24,7 +22,8 @@ import {
   NO_SEARCH_MATCH,
   NO_TARGET_CHOSEN,
   NO_TARGET_REMOVABLE,
-  NOT_DEPLOYED_ANYWHERE,
+  NOT_DEPLOYED_TO_ANY_TARGET,
+  nothingToDeployLine,
   REMOVE_FROM_TARGET,
   removeFromAllLabel,
   removeFromCountLabel,
@@ -58,9 +57,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["No released skills · title", NO_RELEASED_SKILLS.title],
   ["No released skills · description", NO_RELEASED_SKILLS.description],
   ["No search match · title", NO_SEARCH_MATCH.title],
-  ["No search match · description", NO_SEARCH_MATCH.description],
   ["No filter match · title", NO_FILTER_MATCH.title],
-  ["No filter match · description", NO_FILTER_MATCH.description],
   ["Search label", SEARCH_LABEL],
   ["Select skills column", SELECT_SKILLS],
   ["Select one skill", selectSkillLabel("tdd")],
@@ -82,13 +79,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Already up to date legend", upToDateLegend(1)],
   [
     "Deploy skills description · every skill up to date",
-    bulkDeployDescription(0, "maestro"),
-  ],
-  ["Deploy skills description · one", bulkDeployDescription(1, "maestro")],
-  ["Deploy skills description · several", bulkDeployDescription(2, "maestro")],
-  [
-    "Deploy skills description · long target name",
-    bulkDeployDescription(2, LONG_TARGET),
+    nothingToDeployLine("maestro"),
   ],
   ["Deploy did not run", bulkDeployDidNotRun("Global")],
   ["Deploy got no answer", BULK_DEPLOY_NO_ANSWER],
@@ -122,9 +113,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Targets without local edits · several", targetsWithoutLocalEditsNotice(3)],
   ["Remove from count · one", removeFromCountLabel(1)],
   ["Remove from count · several", removeFromCountLabel(3)],
-  ["Deployed to · no target", deployedToLine(0)],
-  ["Deployed to · one target", deployedToLine(1)],
-  ["Deployed to · several targets", deployedToLine(3)],
+  ["Deployed to · no target", NOT_DEPLOYED_TO_ANY_TARGET],
   ["More targets", moreTargetsLine(2)],
   ["Some targets not read", SOME_TARGETS_NOT_READ],
   ["Status fact", STATUS_FACT],
@@ -160,7 +149,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ],
   ["Skill state · unknown", skillStateLine({ kind: "unknown" })],
   ["Skill state · up to date", skillStateLine({ kind: "up-to-date" })],
-  ["Not deployed anywhere", NOT_DEPLOYED_ANYWHERE],
   ["Remove from target", REMOVE_FROM_TARGET],
   ["Remove from all targets", removeFromAllLabel(3)],
   ["No target removable", NO_TARGET_REMOVABLE],
@@ -174,11 +162,8 @@ describe("Skills copy", () => {
 
 describe("the Deploy skills description", () => {
   it("sets the target whole, as a name", () => {
-    for (const [count, target] of [
-      [0, "maestro"],
-      [2, LONG_TARGET],
-    ] as const) {
-      expect(bulkDeployDescription(count, target)).toEqual(
+    for (const target of ["maestro", LONG_TARGET]) {
+      expect(nothingToDeployLine(target)).toEqual(
         expect.objectContaining({
           parts: expect.arrayContaining([{ kind: "name", text: target }]),
         }),
@@ -190,7 +175,7 @@ describe("the Deploy skills description", () => {
 describe("the Deploy skills Report heading", () => {
   it("says what the dialog said when the run tried no skill", () => {
     expect(`${bulkDeployReportHeading(0, 0, "maestro")}.`).toBe(
-      plainText(bulkDeployDescription(0, "maestro")),
+      plainText(nothingToDeployLine("maestro")),
     );
   });
 });

@@ -95,7 +95,8 @@ export function BulkRemoveDialog({
               level: "error",
               label: failure.label,
               message: failure.message,
-              detail: failure.detail,
+              detail:
+                failure.kind === "outcome-unknown" ? failure.detail : undefined,
             }
       }
       fieldsChanged={false}

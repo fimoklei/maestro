@@ -14,7 +14,7 @@ import {
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeContent } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { machine, named, type Phrase, phrase } from "../ui/phrase";
+import { machine, type Phrase, phrase } from "../ui/phrase";
 import { LIST_TOKENS } from "../ui/status-family";
 import { REGISTER_STEP } from "./deploy-state-copy";
 import { REASON } from "./reason-copy";
@@ -61,9 +61,6 @@ export const NO_SKILL_QUALIFIES = "You can't import any of these skills.";
 export const NOTHING_CHECKED = "Check at least one skill.";
 
 export const NO_LOCAL_EDITS = "No local edits";
-
-export const noLocalEditsLine = (target: string): Phrase =>
-  phrase`No skill on ${named(target)} changed after deployment.`;
 
 export const undoesNewerLegend = (count: number): string =>
   `${LIST_TOKENS.attention.glyph} Undoes newer Harness changes · ${count}`;

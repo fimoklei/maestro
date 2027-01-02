@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
 import { DeletionDialog } from "./harness/deletion-dialog";
 import { ReleaseDialog } from "./harness/release-dialog";
+import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
+import { nothingToDeployLine } from "./skills/skills-copy";
 import { sourceFileNames } from "./source-file-names";
 
 // A name inside a visible sentence is set apart from the words around it, so
@@ -392,22 +393,25 @@ const SURFACES: {
   render: () => ReactElement;
 }[] = [
   {
-    surface: "Import local edits: an empty target",
-    names: ["…/me/project"],
+    surface: "Deploy skills: every skill up to date",
+    names: ["maestro"],
     render: () => (
-      <ImportLocalEditsDialog
-        targetName="…/me/project"
+      <BulkDeployDialog
+        count={2}
+        targets={[{ value: "maestro", label: "maestro" }]}
+        selected="maestro"
         skills={[]}
-        checked={new Set()}
-        checksChanged={false}
-        onToggle={vi.fn()}
-        selections={new Map()}
+        writesTo={null}
+        description={nothingToDeployLine("maestro")}
         onSelect={vi.fn()}
-        isRunning={false}
-        outcomes={null}
+        unavailable={null}
+        fieldsChanged
+        busy={false}
         failure={null}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
+        report={null}
+        reportFailure={null}
+        onDeploy={vi.fn()}
+        onClose={vi.fn()}
       />
     ),
   },
