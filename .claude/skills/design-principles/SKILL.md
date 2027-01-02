@@ -43,12 +43,12 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 - **No single-spot fix** while the same fault sits elsewhere.
 - **No silent fallbacks.**
 - **No changed, skipped or mocked-out failing tests.** Fix what the test
-  caught; `.claude/rules/testing.md` → Hard rules owns the exceptions.
-- **No excuse comments** (`.claude/rules/comments.md`).
+  caught; `.claude/rules/testing.md` owns the exceptions.
+- **No excuse comments.**
 - **No new check** without its waiting time stated.
 - When the operator corrects the same mistake twice, convert it into a lint
-  rule or an invariant line here, after the operator's yes. `AGENTS.md` → Rules
-  and their checks says where other rules go.
+  rule or an invariant line here, after the operator's yes. `docs/agents/checks.md`
+  lists the code checks.
 
 ## 4. Decide or ask
 

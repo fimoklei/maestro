@@ -6,7 +6,7 @@ import { holdTestSlot, testQueue } from "./scripts/lib/test-slots.mjs";
 import { currentMaxWorkers } from "./scripts/lib/test-workers.mjs";
 import { TimedShardSequencer } from "./scripts/lib/timed-shard-sequencer.mjs";
 
-// One runner, four lanes (see .claude/rules/testing.md): pure/unit, integration,
+// One runner, four lanes: pure/unit, integration,
 // the web component lane (happy-dom, its own config for the React plugin), and git.
 // The first three encode an architectural boundary; `git` encodes cost — a file
 // that spawns a real repository lands there and stays out of the coding loop.
@@ -52,8 +52,7 @@ export default defineConfig({
     // globs match nothing: measure a single lane with its own config file.
     coverage: {
       include: ["packages/*/src/**/*.{ts,tsx}"],
-      // `main.tsx` and `server.ts` are composition roots: no test imports them
-      // (see .claude/rules/testing.md).
+      // `main.tsx` and `server.ts` are composition roots: no test imports them.
       exclude: [
         "**/*.test.*",
         "**/*.stories.tsx",

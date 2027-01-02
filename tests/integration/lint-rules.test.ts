@@ -350,4 +350,120 @@ describe("lint rules", () => {
       ),
     ).not.toContain("Test through the module's real collaborators");
   });
+
+  it("lets only the http module of web call fetch", () => {
+    const message = "Request the server through api/http.ts";
+    const source = 'export const load = () => fetch("/api/health");\n';
+
+    expect(lint("packages/web/src/skills/probe.tsx", source)).toContain(
+      message,
+    );
+    expect(lint("packages/web/src/api/http.ts", source)).not.toContain(message);
+    expect(
+      lint("packages/web/src/skills/probe.test.tsx", source),
+    ).not.toContain(message);
+  });
+
+  it("refuses a retry on one query or mutation and allows a field of that name", () => {
+    const message = "Leave retry to the query client";
+
+    for (const source of [
+      'export const o = queryOptions({ queryKey: ["a"], retry: 3 });\n',
+      'export const o = () => useQuery({ queryKey: ["a"], retry: true });\n',
+      "export const o = () => useMutation({ retry: 1 });\n",
+    ]) {
+      expect(lint("packages/web/src/skills/probe.ts", source)).toContain(
+        message,
+      );
+    }
+    expect(
+      lint(
+        "packages/web/src/skills/probe.ts",
+        "export const row = { retry: true };\n",
+      ),
+    ).not.toContain(message);
+  });
+
+  it("keeps queries and interaction steps out of a story", () => {
+    const query = "A story takes its server data through args";
+    const play = "A story documents a state; test the interaction";
+
+    expect(
+      lint(
+        "packages/web/src/ui/probe.stories.tsx",
+        'import { useQuery } from "@tanstack/react-query";\nexport const q = useQuery;\n',
+      ),
+    ).toContain(query);
+    expect(
+      lint(
+        "packages/web/src/ui/probe.stories.tsx",
+        "export const Open = { play: async () => {} };\n",
+      ),
+    ).toContain(play);
+    expect(
+      lint(
+        "packages/web/src/ui/probe.stories.tsx",
+        "export const Open = { args: { open: true } };\n",
+      ),
+    ).not.toContain(play);
+  });
+
+  it("refuses a second state, router or component library in web", () => {
+    const message = "Web already has TanStack Query, react-router and ui/";
+
+    for (const library of [
+      "zustand",
+      "@reduxjs/toolkit",
+      "@mui/material",
+      "@mantine/core",
+      "wouter",
+    ]) {
+      expect(
+        lint(
+          "packages/web/src/ui/probe.ts",
+          `import { a } from "${library}";\nexport const b = a;\n`,
+        ),
+      ).toContain(message);
+    }
+    expect(
+      lint(
+        "packages/web/src/ui/probe.ts",
+        'import { Link } from "react-router";\nexport const b = Link;\n',
+      ),
+    ).not.toContain(message);
+  });
+
+  it("refuses a GitHub token name in product code and allows it in a test", () => {
+    const message = "Maestro never reads or passes on a GitHub token";
+
+    for (const source of [
+      "export const t = process.env.GITHUB_TOKEN;\n",
+      'export const t = process.env["GH_TOKEN"];\n',
+      'export const env = { GITHUB_APM_PAT: "x" };\n',
+    ]) {
+      expect(lint("packages/core/src/deploy/probe.ts", source)).toContain(
+        message,
+      );
+      expect(
+        lint("packages/core/src/deploy/probe.test.ts", source),
+      ).not.toContain(message);
+    }
+  });
+
+  it("refuses a test title that starts with should", () => {
+    const message = "State the behaviour: drop should from the title";
+
+    expect(
+      lint(
+        "packages/core/src/probe.test.ts",
+        'import { it } from "vitest";\nit("should refuse a link", () => {});\n',
+      ),
+    ).toContain(message);
+    expect(
+      lint(
+        "packages/core/src/probe.test.ts",
+        'import { it } from "vitest";\nit("names what a pane should have", () => {});\n',
+      ),
+    ).not.toContain(message);
+  });
 });

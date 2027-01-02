@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsStaticMemberExpression(member=$name) as $use,
+  JsComputedMemberExpression(member=$name) as $use,
+  JsPropertyObjectMember(name=$name) as $use
+} where {
+  $name <: r"[\"']?(?:GITHUB_TOKEN|GH_TOKEN|GITHUB_APM_PAT)[\"']?",
+  register_diagnostic(span=$use, message="Maestro never reads or passes on a GitHub token: apm and gh own their credentials.")
+}

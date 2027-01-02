@@ -1,0 +1,12 @@
+language js
+
+or {
+  `import $_ from $source` as $import where {
+    $source <: r"[\"']@tanstack/react-query[\"']",
+    register_diagnostic(span=$import, message="A story takes its server data through args, never through a query.")
+  },
+  JsPropertyObjectMember(name=$name) as $member where {
+    $name <: r"play",
+    register_diagnostic(span=$member, message="A story documents a state; test the interaction in the sibling test.")
+  }
+}

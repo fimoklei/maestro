@@ -10,6 +10,7 @@ import { findOffenders as copyGuard } from "../../scripts/copy-guard.mjs";
 import { checkRatchet as copyLiteralRatchet } from "../../scripts/copy-literal-ratchet.mjs";
 import { checkRatchet as copySeparatorRatchet } from "../../scripts/copy-separator-ratchet.mjs";
 import { findOffenders as designGuard } from "../../scripts/design-guard.mjs";
+import { checkRatchet as suppressionRatchet } from "../../scripts/suppression-ratchet.mjs";
 import { checkRatchet as typedResponseRatchet } from "../../scripts/typed-response-ratchet.mjs";
 import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
@@ -37,6 +38,12 @@ it.each([
     check: commentRatchet,
     file: "a.ts",
     offence: "// one\n",
+  },
+  {
+    name: "suppression-ratchet",
+    check: suppressionRatchet,
+    file: "a.ts",
+    offence: "// @ts-ignore\n",
   },
   {
     name: "copy-guard",
