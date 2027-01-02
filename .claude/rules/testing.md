@@ -11,6 +11,12 @@ paths:
 - Never delete or weaken an assertion to get green. Drop a claim only when the
   user approves it, the issue or spec records it, or another test proves it; name
   that in the handoff.
+- Test behaviour through the public interface, so the test survives a refactor.
+  Never test a private function or the count or order of internal calls.
+- Bug fix: reproduce it first in a test, in the layer where the bug lives, and see
+  that test go red.
+- Start a new test in `composeUseCases` over the in-memory adapters (`*.fake.ts`,
+  `tests/helpers/in-memory-app.ts`). Fake outside-world ports only.
 - New test green before the fix → drop to the unit that owns the behaviour, and
   build a git fixture from `git init` plus `remote add`, since `git clone`
   already writes tracking config. Never bend the environment to force RED.

@@ -131,6 +131,10 @@ So the check holds the rule, and the text saves the detour. A also held other te
 so `comments.md` is the likely cause, not a proven one. One line went back into
 `CODING_STANDARDS.md`. The count covers the Edit and Write calls, not shell edits.
 
+**Three test rules went back too**, condensed: test through the public interface,
+reproduce a bug first, start from the in-memory adapters. The hidden tests score the
+fix, not the tests a run wrote, so the eval says little about them.
+
 **Failures that came back.** All nine T2 runs left a file that git ignores in CRLF,
 and five missed the clone without a default branch.
 `tests/git/crlf-harness-import.test.ts` already guards both, so no check was added.
@@ -196,7 +200,7 @@ R restates code or another text. E can be enforced. J needs judgement.
 | .claude/rules/testing.md | Keep behavioural claims; layout is proven in a browser | J | kept: one line on weakening a test |
 | .claude/rules/testing.md | Lanes and where a test goes | R | deleted: no gain |
 | .claude/rules/testing.md | How to run one file; the test queue | J | queue put back; one file: AGENTS.md |
-| .claude/rules/testing.md | What a test proves; fakes; file size | J | #2496 lessons kept, rest deleted: no gain |
+| .claude/rules/testing.md | What a test proves; fakes; file size | J | #2496 lessons kept; three rules put back, condensed; rest deleted: no gain |
 | .claude/rules/testing.md | No should in a title | E | converted: no-should-in-test-title |
 | .claude/rules/testing.md | Typed server responses; no retyped sentence; no test-only export | E | deleted: two ratchets and knip |
 | .claude/rules/frontend.md | Server state in Query, UI state in useState, URL state | J | put back, condensed |
