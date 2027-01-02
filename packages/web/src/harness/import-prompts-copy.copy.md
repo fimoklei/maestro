@@ -20,10 +20,6 @@ Choose files
 
 Prompt files
 
-## Prompt files hint
-
-Use .md or .txt files of 100 KB or less.
-
 ## Confirm · nothing checked
 
 Import prompts

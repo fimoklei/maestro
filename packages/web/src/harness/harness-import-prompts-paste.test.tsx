@@ -506,7 +506,7 @@ describe("Import prompts — Paste text", () => {
     await user.click(
       within(
         within(dialog).getByRole("group", { name: "Prompt text or example" }),
-      ).getByRole("button", { name: "Example" }),
+      ).getByRole("button", { name: "Example (optional)" }),
     );
     const name = field(dialog, "Name");
     expect(name).toBeValid();
@@ -606,7 +606,7 @@ describe("Import prompts — Paste text", () => {
     const { imports } = stubServer();
     const user = userEvent.setup();
     const dialog = await openPasteText(user);
-    const show = (part: "Prompt text" | "Example") =>
+    const show = (part: "Prompt text" | "Example (optional)") =>
       user.click(
         within(
           within(dialog).getByRole("group", { name: "Prompt text or example" }),
@@ -616,12 +616,12 @@ describe("Import prompts — Paste text", () => {
     await user.paste(
       "---\ndescription: Review a pull request\nexample: |\n  Review #12.\n---\nReview $1.\n",
     );
-    await show("Example");
-    expect(field(dialog, "Example")).toHaveAccessibleDescription(
-      "Add an example of the prompt, or leave empty.",
-    );
-    expect(field(dialog, "Example")).toHaveValue("Review #12.\n");
-    await user.type(field(dialog, "Example"), "Start at sync.ts.");
+    await show("Example (optional)");
+    expect(
+      field(dialog, "Example (optional)"),
+    ).not.toHaveAccessibleDescription();
+    expect(field(dialog, "Example (optional)")).toHaveValue("Review #12.\n");
+    await user.type(field(dialog, "Example (optional)"), "Start at sync.ts.");
     await show("Prompt text");
     expect(field(dialog, "Prompt text")).toHaveValue("Review $1.\n");
 
@@ -642,12 +642,12 @@ describe("Import prompts — Paste text", () => {
     await user.click(
       within(
         within(dialog).getByRole("group", { name: "Prompt text or example" }),
-      ).getByRole("button", { name: "Example" }),
+      ).getByRole("button", { name: "Example (optional)" }),
     );
-    await user.click(field(dialog, "Example"));
+    await user.click(field(dialog, "Example (optional)"));
     await user.paste(PASTED);
 
-    expect(field(dialog, "Example")).toHaveValue(PASTED);
+    expect(field(dialog, "Example (optional)")).toHaveValue(PASTED);
     expect(field(dialog, "Description")).toHaveValue("");
   });
 

@@ -4,10 +4,6 @@
 
 Copies the skills into your clone, under Pending proposal.
 
-## Folder path hint
-
-Choose a skill folder, or a folder of skill folders.
-
 ## Folder path placeholder
 
 /path/to/skills

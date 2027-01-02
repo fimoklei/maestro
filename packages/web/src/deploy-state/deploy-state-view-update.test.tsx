@@ -681,7 +681,6 @@ describe("Deploy-state — Update target on the global target", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Update outcome unknown" +
-        "Maestro couldn't confirm that the update finished." +
         "Some folders may have changed. Check them on the Deploy-state screen, then select Update target again.",
     );
     expect(writtenToLines(dialog)).toEqual([

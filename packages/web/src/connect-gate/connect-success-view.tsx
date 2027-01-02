@@ -12,7 +12,6 @@ import {
   CONNECTED_TITLE,
   CONTINUE_TO_FIRST_VIEW,
   CONTINUE_TO_HARNESS,
-  COPY_LATER_HINT,
   CREATED_TITLE,
   connectedMessage,
   NO_SKILLS_YET,
@@ -52,14 +51,14 @@ function completionCopy(
     case "found":
       return {
         title: CONNECTED_TITLE,
-        message: connectedMessage(primitiveCount),
+        message: connectedMessage(primitiveCount) ?? "",
         continueLabel: CONTINUE_TO_FIRST_VIEW,
       };
     case "joined":
       // Only a clone can be someone else's private repository.
       return {
         title: CONNECTED_TITLE,
-        message: connectedMessage(primitiveCount),
+        message: connectedMessage(primitiveCount) ?? "",
         detail: PRIVATE_HARNESS_ACCESS,
         continueLabel: CONTINUE_TO_FIRST_VIEW,
       };
@@ -110,7 +109,6 @@ export function ConnectSuccessView({
         {copyOffer === null ? null : (
           <CheckboxField
             label={COPY_HARNESS_CATEGORIES}
-            hint={COPY_LATER_HINT}
             checked={copyOffer.checked}
             onChange={copyOffer.onCheckedChange}
             disabled={copying}

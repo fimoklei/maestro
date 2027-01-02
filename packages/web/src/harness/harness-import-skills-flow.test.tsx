@@ -655,7 +655,7 @@ describe("Harness import of several skills", () => {
     );
   });
 
-  it("asks for a skill folder, or a folder of skill folders, and says so when the folder is neither", async () => {
+  it("says which folder to choose only once the chosen folder holds no skills", async () => {
     stubServer({
       scan: { folderBlocker: null, folder: FOLDER, folders: [] },
     });
@@ -666,10 +666,9 @@ describe("Harness import of several skills", () => {
       await screen.findByRole("menuitem", { name: "Import skills" }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Import skills" });
-    expectDescription(
+    expect(
       within(dialog).getByRole("textbox", { name: "Folder path" }),
-      "Choose a skill folder, or a folder of skill folders.",
-    );
+    ).not.toHaveAccessibleDescription();
 
     await user.click(within(dialog).getByRole("button", { name: "Browse" }));
 

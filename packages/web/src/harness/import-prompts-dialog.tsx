@@ -21,7 +21,6 @@ import {
   importPromptsReportHeading,
   NO_PROMPT_QUALIFIES,
   NOTHING_CHECKED,
-  PROMPT_FILES_HINT,
   PROMPT_FILES_LABEL,
   PROMPT_SOURCE_LABEL,
   PROMPT_SOURCES,
@@ -48,7 +47,6 @@ export function ImportPromptsDialog({
   close,
 }: ImportPromptsFlow) {
   const labelId = useId();
-  const hintId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const { rows, checked, toggle } = checklist;
   const ready = (rows ?? []).filter((row) => row.refusal === null);
@@ -96,7 +94,7 @@ export function ImportPromptsDialog({
       }
       {...run}
       failure={report === null ? (pasted.failure ?? failure) : null}
-      // Every field states its own hint and its own refusal beside it.
+      // Every field states its own refusal beside it.
       fieldsChanged={source === "paste" ? pasted.changed : rows !== null}
       band={
         report === null ? (
@@ -179,9 +177,6 @@ export function ImportPromptsDialog({
               <span id={labelId} className="font-medium text-row">
                 {PROMPT_FILES_LABEL}
               </span>
-              <span id={hintId} className="font-ui text-gray-11 text-meta">
-                {PROMPT_FILES_HINT}
-              </span>
               <input
                 ref={fileInput}
                 type="file"
@@ -199,7 +194,7 @@ export function ImportPromptsDialog({
                 type="button"
                 variant="quiet"
                 className="mt-tight self-start"
-                aria-describedby={`${labelId} ${hintId}`}
+                aria-describedby={labelId}
                 disabled={running}
                 onClick={() => fileInput.current?.click()}
               >

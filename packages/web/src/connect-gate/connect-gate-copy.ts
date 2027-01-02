@@ -49,10 +49,6 @@ export const PRIVATE_HARNESS_ACCESS =
   "Teammates need their own GitHub and APM access to a private Harness.";
 export const NO_SKILLS_YET = "It has no skills yet.";
 
-/** The hint under the Copy Harness categories checkbox. */
-export const COPY_LATER_HINT =
-  "You can also copy them later in Categories in Settings.";
-
 /** Why the copy on Continue to Skills did not land, stated on Skills after the move; Skills offers no control for any cause, so each points to Settings. */
 export const connectCopyFailed = (code: string | null): NoticeContent => ({
   level: "error",
@@ -66,7 +62,7 @@ export const connectCopyFailed = (code: string | null): NoticeContent => ({
 });
 
 // Null is a count that could not be read: left out, never shown as zero (#841).
-export function connectedMessage(count: number | null): string {
-  if (count === null) return "The Harness is ready in the Inventory.";
+export function connectedMessage(count: number | null): string | null {
+  if (count === null) return null;
   return `${primitiveCountLabel(count)} ${count === 1 ? "is" : "are"} ready in the Inventory.`;
 }

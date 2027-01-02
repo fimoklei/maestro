@@ -220,7 +220,7 @@ describe("Deploy-state — Global pane paragraph", () => {
     );
   });
 
-  it("shows the Behind line and no primary in the foot where no copy holds local edits", async () => {
+  it("shows no paragraph, and Update target in the foot, where Global is behind and no copy holds local edits", async () => {
     stubServer(() => ({
       global: {
         body: globalWith(
@@ -233,9 +233,7 @@ describe("Deploy-state — Global pane paragraph", () => {
     await waitFor(() => expect(cellsOf("Global")[1]).toBe("Skills missing"));
     const pane = await openPane("Global");
 
-    const behindLine =
-      "A deployed skill changed in v0.4.3. Select Update target.";
-    expect(paragraphLines(pane, behindLine)).toEqual([behindLine]);
+    expect(within(pane).queryByRole("paragraph")).toBeNull();
     // #1813: Update target is the foot's primary, never beside a fact.
     const foot = within(pane)
       .getByRole("button", { name: "Actions for Global" })

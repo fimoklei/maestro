@@ -21,8 +21,6 @@ import { harnessHeadings } from "./notice-copy";
 
 export const IMPORT_SKILLS_DESCRIPTION =
   "Copies the skills into your clone, under Pending proposal.";
-export const IMPORT_SKILLS_HINT =
-  "Choose a skill folder, or a folder of skill folders.";
 export const IMPORT_SKILLS_PLACEHOLDER = "/path/to/skills";
 export const SKILLS_FOLDER_MISSING =
   "Enter the absolute path of the folder that contains your skills.";
@@ -30,7 +28,8 @@ export const READING_FOLDER = "Reading the folder…";
 
 export const NO_SKILL_FOLDERS: NoticeCopy = {
   label: "No skills in this folder",
-  message: `A skill folder holds a SKILL.md. ${IMPORT_SKILLS_HINT}`,
+  message:
+    "A skill folder holds a SKILL.md. Choose a skill folder, or a folder of skill folders.",
 };
 
 export const IMPORT_ANOTHER_SKILL = "Import another skill";

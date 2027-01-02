@@ -15,9 +15,9 @@ import { ago, NOT_READ_YET } from "../ui/freshness";
 import { type Copy, machine, type Phrase, phrase } from "../ui/phrase";
 import {
   RETRY_UPDATE,
+  RETRY_UPDATE_SENTENCE,
   UPDATE_INCOMPLETE,
   UPDATE_INCOMPLETE_REASON,
-  UPDATE_INCOMPLETE_SENTENCE,
 } from "./update-target-copy";
 
 // A behind target's reason.
@@ -29,12 +29,8 @@ const countedChanges: ChangesIn = (changed, selected, latest) =>
     ? phrase`None of the ${selected} deployed skills changed in ${latest}.`
     : phrase`${changed} of ${selected} deployed skills changed in ${latest}.`;
 
-const uncountedChanges: ChangesIn = (changed, _selected, latest) =>
-  changed === 0
-    ? phrase`No deployed skill changed in ${latest}.`
-    : changed === 1
-      ? phrase`A deployed skill changed in ${latest}.`
-      : phrase`Deployed skills changed in ${latest}.`;
+const nothingChanged: ChangesIn = (_changed, _selected, latest) =>
+  phrase`No deployed skill changed in ${latest}.`;
 
 function reasonFrom(head: ReleaseHead, changesIn: ChangesIn): Copy {
   if (head.latestRelease === null) return LATEST_RELEASE_UNKNOWN;
@@ -56,8 +52,10 @@ function behindThen(
     : phrase`${reason} ${step(machine(head.latestRelease))}`;
 }
 
-export const behindLine = (head: ReleaseHead): Copy =>
-  behindThen(head, uncountedChanges, () => `Select ${UPDATE_TARGET}.`);
+export const behindLine = (head: ReleaseHead): Copy | null =>
+  head.latestRelease !== null && head.changed
+    ? null
+    : behindThen(head, nothingChanged, () => `Select ${UPDATE_TARGET}.`);
 
 // The reason, then the control that moves the target (design.md → Disclosure).
 export const behindCardLine = (head: ReleaseHead): Copy =>
@@ -127,7 +125,7 @@ export function unfinishedOperationNotice(
     return {
       level: "warning",
       label: UNFINISHED_HEADINGS.update,
-      message: UPDATE_INCOMPLETE_SENTENCE,
+      message: RETRY_UPDATE_SENTENCE,
       ...(desired.length === 0
         ? {}
         : {

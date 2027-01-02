@@ -1,13 +1,5 @@
 # deploy-state/release-head-copy.ts
 
-## Behind line · many skills changed
-
-Deployed skills changed in v0.3.4. Select Update target.
-
-## Behind line · one skill changed
-
-A deployed skill changed in v0.3.4. Select Update target.
-
 ## Behind line · no skill changed
 
 No deployed skill changed in v0.3.4. Select Update target.
@@ -101,13 +93,13 @@ The update is incomplete.
 ## Unfinished operation notice · update
 
 - Heading: Update incomplete
-- Body: The update is incomplete. Select Retry update to run the same release again.
+- Body: Select Retry update to run the same release again.
 - Detail: Update to v0.3.4 incomplete: 1 of 2 skills now use this release.
 
 ## Unfinished operation notice · update · no skills named
 
 - Heading: Update incomplete
-- Body: The update is incomplete. Select Retry update to run the same release again.
+- Body: Select Retry update to run the same release again.
 
 ## Extra files fact · one
 

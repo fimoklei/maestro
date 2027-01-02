@@ -3,7 +3,6 @@ import { Dialog } from "../ui/dialog";
 import { PathField } from "../ui/path-field";
 import type { FolderChooser } from "../ui/use-folder-chooser";
 import {
-  FOLDER_HINT,
   FOLDER_LABEL,
   REGISTER_TITLE,
   WRITE_PROMISE,
@@ -54,7 +53,6 @@ export function RegisterRepositoryDialog({
     >
       <PathField
         label={FOLDER_LABEL}
-        hint={FOLDER_HINT}
         value={path}
         onChange={onPathChange}
         onPicked={onPicked}

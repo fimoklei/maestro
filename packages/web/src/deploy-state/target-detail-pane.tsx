@@ -103,6 +103,9 @@ export function TargetDetailPane({
   const edited = editedSkills(row.primitives);
   // Its sentence names Import local edits, which an operation withholds.
   const importable = edited.length > 0 && row.pending === undefined;
+  const plainBehind =
+    row.behind && edited.length === 0 && !row.pending && !row.pinned;
+  const behind = head && plainBehind ? behindLine(head) : null;
   const why = [
     ...(row.pending ? [] : undetectedFolderLines(row)),
     // Global's rows name each skill and folder; its paragraph counts only.
@@ -113,10 +116,7 @@ export function TargetDetailPane({
             : localEditsLine(edited, row.behind),
         ]
       : []),
-    // A plain behind target still says why, and which control moves it.
-    ...(head && row.behind && edited.length === 0 && !row.pending && !row.pinned
-      ? [behindLine(head)]
-      : []),
+    ...(behind === null ? [] : [behind]),
     ...(row.pinned ? [pinnedTagsLine(row.pinned), RELEASE_NOT_ADOPTED] : []),
     ...(row.primitives.length === 0 && row.otherOrigins.length > 0
       ? [otherOriginLine(row.otherOrigins)]
