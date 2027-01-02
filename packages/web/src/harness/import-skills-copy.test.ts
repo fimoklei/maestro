@@ -11,7 +11,6 @@ import {
   folderBlockerNotice,
   IMPORT_ANOTHER_SKILL,
   IMPORT_SKILLS_DESCRIPTION,
-  IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
   importSkillsNotice,
   importSkillsScanNotice,
@@ -62,7 +61,6 @@ const BATCH_ERRORS = codes<ImportSkillsError>({
 
 const CATALOGUE: readonly CopyExample[] = [
   ["Import skills description", IMPORT_SKILLS_DESCRIPTION],
-  ["Folder path hint", IMPORT_SKILLS_HINT],
   ["Folder path placeholder", IMPORT_SKILLS_PLACEHOLDER],
   ["Folder path missing", SKILLS_FOLDER_MISSING],
   ["Reading the folder", READING_FOLDER],

@@ -24,10 +24,6 @@ Status
 
 Folder path
 
-## Folder field hint
-
-Must be a Git repository.
-
 ## Empty title
 
 No repositories yet

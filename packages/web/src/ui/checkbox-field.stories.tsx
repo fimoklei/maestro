@@ -6,7 +6,6 @@ const meta = {
   component: CheckboxField,
   args: {
     label: "Copy Harness categories",
-    hint: "You can also copy them later in Categories in Settings.",
     checked: true,
     onChange: () => {},
   },

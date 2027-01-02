@@ -49,7 +49,7 @@ describe("ConnectSuccessView", () => {
   );
 
   // Null is an unread count, never stated as zero (#841).
-  it("names no count when the released count could not be read", () => {
+  it("shows its heading alone when the released count could not be read", () => {
     render(
       <ConnectSuccessView
         outcome="found"
@@ -61,11 +61,9 @@ describe("ConnectSuccessView", () => {
       />,
     );
 
-    expect(screen.getByText("Harness connected")).toBeInTheDocument();
-    expect(
-      screen.getByText("The Harness is ready in the Inventory."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/items/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /^✓?\s*Harness connected$/,
+    );
   });
 
   it.each(["found", "joined", "scaffolded"] as const)(

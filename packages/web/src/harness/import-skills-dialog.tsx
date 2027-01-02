@@ -27,7 +27,6 @@ import {
   folderBlockerNotice,
   IMPORT_ANOTHER_SKILL,
   IMPORT_SKILLS_DESCRIPTION,
-  IMPORT_SKILLS_HINT,
   IMPORT_SKILLS_PLACEHOLDER,
   NO_SKILL_FOLDERS,
   READING_FOLDER,
@@ -225,7 +224,6 @@ export function ImportSkillsDialog({
             {/* Scanned right after a pick, and once a typed path is left. */}
             <PathField
               label="Folder path"
-              hint={IMPORT_SKILLS_HINT}
               placeholder={IMPORT_SKILLS_PLACEHOLDER}
               className="placeholder:text-gray-11"
               value={sourceText}

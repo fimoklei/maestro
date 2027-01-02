@@ -25,7 +25,7 @@ const confirm = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: REGISTER });
 
 describe("Register repository", () => {
-  it("opens a dialog with one folder field, its rule stated before the pick", async () => {
+  it("opens a dialog with one folder field, described by nothing until it is refused", async () => {
     stubRegistry({ repos: [] });
     renderRepositories();
 
@@ -37,9 +37,7 @@ describe("Register repository", () => {
         name: "Register a repository",
       }),
     ).toBeInTheDocument();
-    expect(field()).toHaveAccessibleDescription(
-      expect.stringContaining("Must be a Git repository."),
-    );
+    expect(field()).not.toHaveAccessibleDescription();
     expect(
       await within(dialog).findByRole("button", { name: "Browse" }),
     ).toBeInTheDocument();
