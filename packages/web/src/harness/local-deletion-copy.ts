@@ -15,7 +15,6 @@ import {
 /** Delete skill and Delete prompt open from the Harness view and from their Inventory views. */
 export type LocalDeletionContext = {
   type: HarnessPrimitiveType;
-  name: string;
   screen: "harness" | "skills" | "prompts";
 };
 

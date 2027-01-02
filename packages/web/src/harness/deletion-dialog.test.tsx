@@ -227,7 +227,6 @@ describe("DeletionDialog", () => {
         mode: { ...LOCAL, check: "failed" },
         deleteError: deletionCheckNotice("no-answer", {
           type: "skill",
-          name: "research",
           screen: "harness",
         }),
       });
@@ -240,7 +239,6 @@ describe("DeletionDialog", () => {
         mode: { ...LOCAL, check: "not-in-clone" },
         deleteError: deletionCheckNotice("already-gone", {
           type: "skill",
-          name: "research",
           screen: "harness",
         }),
       });
@@ -426,7 +424,6 @@ describe("DeletionDialog", () => {
         mode: { ...PROMPT_IN_CLONE, check: "not-in-clone" },
         deleteError: deletionCheckNotice("already-gone", {
           type: "prompt",
-          name: "pr-review",
           screen: "prompts",
         }),
       });

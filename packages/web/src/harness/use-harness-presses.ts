@@ -120,7 +120,6 @@ export function useHarnessPresses(
     failure: (error) =>
       localDeletionNotice(error, {
         type: deleteLocal.variables?.type ?? "skill",
-        name: deleteLocal.variables?.name ?? "",
         screen: "harness",
       }),
   });

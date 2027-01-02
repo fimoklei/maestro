@@ -262,7 +262,6 @@ describe("Harness local deletion", () => {
     const dialog = await checkedOpen();
     const stale = localDeletionNotice(refusal("confirmation-stale"), {
       type: "skill",
-      name: "old-skill",
       screen: "harness",
     });
 

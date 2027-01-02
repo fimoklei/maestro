@@ -100,8 +100,7 @@ const SURFACES: Surface[] = [
     ] as const
   ).map(([screen, type]) => ({
     name: `localDeletionNotice on ${screen} for ${type}`,
-    read: (error: unknown) =>
-      localDeletionNotice(error, { type, name: "tdd", screen }),
+    read: (error: unknown) => localDeletionNotice(error, { type, screen }),
     codes: DELETE_LOCAL_CODES,
   })),
   {
@@ -289,7 +288,6 @@ describe("Delete skill on each screen", () => {
     const gone = (screen: "harness" | "skills") =>
       localDeletionNotice(refusal("already-gone"), {
         type: "skill",
-        name: "tdd",
         screen,
       })?.message;
 
