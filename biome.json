@@ -132,7 +132,8 @@
       "includes": ["**/*.test.ts", "**/*.test.tsx"],
       "plugins": [
         "./biome-plugins/no-mock-of-own-module.grit",
-        "./biome-plugins/no-should-in-test-title.grit"
+        "./biome-plugins/no-should-in-test-title.grit",
+        "./biome-plugins/no-whole-text-absence.grit"
       ]
     },
     {

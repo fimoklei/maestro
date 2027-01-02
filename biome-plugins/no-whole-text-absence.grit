@@ -1,0 +1,7 @@
+language js
+
+JsCallExpression(callee=$callee, arguments=$arguments) as $call where {
+  $callee <: r"[\s\S]*\.not\s*\.toHaveTextContent",
+  $arguments <: r"\(\s*/\^[\s\S]*\$/[a-z]*\s*,?\s*\)",
+  register_diagnostic(span=$arguments, message="This check passes while the words are on screen: drop ^ and $, or compare textContent.")
+}
