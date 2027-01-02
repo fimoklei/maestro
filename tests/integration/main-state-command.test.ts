@@ -5,8 +5,8 @@ import { ghThatAnswers } from "../helpers/fake-gh";
 const UNREADABLE =
   "main:state could not read GitHub, so the state of main is not known";
 
-const mainStateWith = (env: Record<string, string>) =>
-  spawnSync(process.execPath, ["scripts/main-state.mjs"], {
+const mainStateWith = (env: Record<string, string>, ...options: string[]) =>
+  spawnSync(process.execPath, ["scripts/main-state.mjs", ...options], {
     encoding: "utf8",
     env: { ...process.env, ...env },
   });
@@ -16,6 +16,24 @@ describe("pnpm main:state", () => {
     const { status, stderr, stdout } = mainStateWith({ PATH: "", Path: "" });
 
     expect(stderr).toContain(UNREADABLE);
+    expect(stdout).toBe("");
+    expect(status).toBe(2);
+  });
+
+  it("takes --merge, and still exits with 2 when GitHub cannot be read", () => {
+    const { status, stderr } = mainStateWith({ PATH: "", Path: "" }, "--merge");
+
+    expect(stderr).toContain(UNREADABLE);
+    expect(status).toBe(2);
+  });
+
+  it("refuses an option it does not know, so a typing error never answers for a release", () => {
+    const { status, stderr, stdout } = mainStateWith(
+      { PATH: "", Path: "" },
+      "--merg",
+    );
+
+    expect(stderr).toBe("usage: pnpm main:state [--merge]\n");
     expect(stdout).toBe("");
     expect(status).toBe(2);
   });
