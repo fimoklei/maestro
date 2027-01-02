@@ -36,6 +36,10 @@ with what enforces it.
 - Run `git fetch origin` and diff against `git merge-base origin/main HEAD`,
   working tree included. Review against this file and every rule file whose
   `paths:` matches a changed file. Cite the file and the rule.
+- A diff of only agent documents (Markdown in `.claude/` or `docs/agents/`,
+  `AGENTS.md`, `CLAUDE.md`, this file, `LEARNINGS.md`): `code-review` starts one
+  sub-agent, which reviews both Standards and Spec and reports each under its own
+  heading.
 - A finding: a change to what `packages/web` renders with no browser check in a
   commit body on the branch.
 - A finding: a new refusal that the usual flow hits. Name the normal path to it.
