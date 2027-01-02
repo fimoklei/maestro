@@ -1,4 +1,3 @@
-import type { HarnessStageRow } from "@maestro/core";
 import type { ComponentProps } from "react";
 import type { ActionKey } from "../ui/busy-copy";
 import { Card } from "../ui/card";
@@ -8,9 +7,7 @@ import { Notice, type NoticeContent } from "../ui/notice";
 import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { StatusLine } from "../ui/status-line";
-import { rowWords } from "./item-words";
 
-/** A fact the card shows after the item's own name. */
 type ConfirmationFact = Omit<ComponentProps<typeof Fact>, "wrap">;
 
 /** The danger action a Harness confirmation runs. */
@@ -25,8 +22,6 @@ type ConfirmationAction = {
 
 /** The one layout every Harness confirmation shares. */
 export function HarnessConfirmation({
-  type,
-  name,
   title,
   action,
   running,
@@ -38,8 +33,6 @@ export function HarnessConfirmation({
   loadNotice,
   onClose,
 }: {
-  type: HarnessStageRow["type"];
-  name: string;
   title: string;
   action: ConfirmationAction;
   running: boolean;
@@ -94,7 +87,6 @@ export function HarnessConfirmation({
     >
       <Card padded>
         <dl className="flex flex-wrap gap-x-panel gap-y-cell">
-          <Fact label={rowWords(type).Noun} value={name} wrap machine={false} />
           {facts.map((fact) => (
             <Fact key={fact.label} {...fact} wrap />
           ))}

@@ -67,7 +67,7 @@ async function openEdit(user: ReturnType<typeof userEvent.setup>) {
 }
 
 const box = (dialog: HTMLElement, name: string) =>
-  within(dialog).getByRole("textbox", { name: new RegExp(`^${name}`) });
+  within(dialog).getByRole("textbox", { name });
 
 const showPart = (
   user: ReturnType<typeof userEvent.setup>,

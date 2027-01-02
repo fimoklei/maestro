@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { skillMark } from "../deploy-state/skill-mark";
 import { type DriftStatus, driftViewModel } from "../drift/drift-view-model";
 import { skillDeployments } from "../inventory/skill-deployments";
-import { sentence } from "../test-utils";
 import { ReachCard } from "./reach-card";
 
 type Deployment = ComponentProps<typeof ReachCard>["deployments"][number];
@@ -29,9 +28,7 @@ describe("ReachCard", () => {
       />,
     );
 
-    expect(
-      screen.getByText(sentence("Deployed to 2 targets.")),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Deployed to/)).toBeNull();
     const [global, maestro] = screen.getAllByRole("listitem");
     expect(global).toHaveTextContent("Global");
     expect(global).toHaveTextContent("v1.4.0");
@@ -153,7 +150,6 @@ describe("ReachCard", () => {
     );
 
     for (const line of [
-      screen.getByText(sentence("Deployed to 5 targets.")).closest("p"),
       screen.getByText("And 2 more."),
       screen.getByText("Some targets couldn't be read."),
     ]) {

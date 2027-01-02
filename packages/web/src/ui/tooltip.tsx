@@ -13,13 +13,18 @@ export function Tooltip({
   label,
   detail,
   children,
-}: {
-  /** The trigger's accessible name, or the whole of its shortened text. */
-  label: string;
-  /** A reason under the label; the trigger's description, said once. */
-  detail?: Copy;
-  children: ReactNode;
-}) {
+}: { children: ReactNode } & (
+  | {
+      /** The trigger's accessible name, or the whole of its shortened text. */
+      label: string;
+      /** A reason under the label; the trigger's description, said once. */
+      detail?: Copy;
+    }
+  | {
+      label?: never;
+      detail: Copy;
+    }
+)) {
   const contentId = useId();
   return (
     <TooltipPrimitive.Provider delayDuration={400} skipDelayDuration={150}>
@@ -50,7 +55,11 @@ export function Tooltip({
           >
             {label}
             {detail === undefined ? null : (
-              <span className="block text-gray-11">
+              <span
+                className={
+                  label === undefined ? undefined : "block text-gray-11"
+                }
+              >
                 <PhraseText copy={withoutLinks(detail)} />
               </span>
             )}

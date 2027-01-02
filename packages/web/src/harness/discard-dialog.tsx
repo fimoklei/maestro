@@ -1,12 +1,7 @@
 import type { DiscardEffect, HarnessPrimitiveType } from "@maestro/core";
 import { DISCARD_CHANGE } from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
-import {
-  CLONE_CHECKING,
-  DISCARD_HINT,
-  discardBody,
-  discardTitle,
-} from "./dialog-copy";
+import { CLONE_CHECKING, discardBody, discardTitle } from "./dialog-copy";
 import { HarnessConfirmation } from "./harness-confirmation";
 import { ITEM_WORDS } from "./item-words";
 
@@ -38,8 +33,6 @@ export function DiscardDialog({
 }) {
   return (
     <HarnessConfirmation
-      type={type}
-      name={name}
       title={discardTitle(name)}
       action={{
         label: DISCARD_CHANGE,
@@ -52,10 +45,7 @@ export function DiscardDialog({
       {...(check.kind === "read"
         ? discardBody(type, check.effect)
         : { changes: null, stays: null })}
-      facts={[
-        // The guarantee: a discard puts back only the copy this dialog read.
-        { label: ITEM_WORDS[type].Holder, value: path, hint: DISCARD_HINT },
-      ]}
+      facts={[{ label: ITEM_WORDS[type].Holder, value: path }]}
       checking={check.kind === "checking" ? CLONE_CHECKING : null}
       loadNotice={null}
       onClose={onClose}

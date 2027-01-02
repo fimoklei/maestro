@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn";
+import { FOCUS_RING } from "./focus-ring";
 import { Tooltip } from "./tooltip";
 
 export function FactList({
@@ -19,6 +20,20 @@ export function FactList({
     >
       {children}
     </dl>
+  );
+}
+
+export function FocusableText({
+  className,
+  ...trigger
+}: ComponentProps<"span">) {
+  return (
+    <span
+      {...trigger}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a tooltip trigger, so its text opens from the keyboard too (#1123)
+      tabIndex={0}
+      className={cn("rounded-control", FOCUS_RING, className)}
+    />
   );
 }
 
@@ -46,13 +61,7 @@ export function FactRow({
       children
     ) : (
       <Tooltip label={fullValue}>
-        <span
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a tooltip trigger, so the whole value opens from the keyboard too (#1123)
-          tabIndex={0}
-          className="block truncate rounded-control focus-visible:outline-2 focus-visible:outline-blue-9 focus-visible:outline-offset-2"
-        >
-          {children}
-        </span>
+        <FocusableText className="block truncate">{children}</FocusableText>
       </Tooltip>
     );
   return (

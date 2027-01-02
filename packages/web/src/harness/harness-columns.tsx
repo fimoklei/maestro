@@ -13,6 +13,7 @@ import { pullRequestCard } from "./pull-request-card";
 import { PullRequestLinks } from "./pull-request-links";
 import {
   alsoInWords,
+  changeCardSentence,
   changeSentence,
   crossStageLine,
   detailSentence,
@@ -41,9 +42,8 @@ export const rowId = (row: Pick<HarnessStageRow, "stage" | "type" | "name">) =>
 const rowMenuLabel = (row: HarnessStageRow) =>
   `Actions for ${row.name} ${rowWords(row.type).noun} in ${STAGE_NAMES[row.stage]}`;
 
-// The Status cell's hover card: the row's sentences in short, and in full in
-// the pane (#994). The keyboard opens this card alone, so it also says what
-// the Change card says (#1399).
+// The keyboard opens this card alone, so it also says what the change does
+// (#1399).
 const statusCardContent =
   (context: StageContext, freshness: string | null) =>
   (row: HarnessTableRow): DataTableCardContent => ({
@@ -109,10 +109,10 @@ export const harnessColumns = ({
       // Pointer only: the Status card carries the same sentence (#1399).
       card: {
         keyboard: false,
-        content: (row) => ({
-          body: [changeSentence(row, context)],
-          readAge: null,
-        }),
+        content: (row) => {
+          const sentence = changeCardSentence(row, context);
+          return sentence === null ? null : { body: [sentence], readAge: null };
+        },
       },
     },
     {

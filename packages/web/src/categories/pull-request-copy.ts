@@ -15,7 +15,7 @@ import {
 } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import { gitAuthorNotSet } from "../ui/git-author-copy";
-import type { NoticeContent, NoticeCopy } from "../ui/notice";
+import type { NoticeContent, NoticeCopy, ShownNotice } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { type Copy, machine, named, namedList, phrase } from "../ui/phrase";
 import type { StatusReading } from "../ui/status-reading";
@@ -112,8 +112,7 @@ export function pullRequestRow(row: PullRequestRowState): PullRequestRowView {
           };
     case "start":
       return {
-        sentence:
-          "Propose your categories for the connected Harness. This creates a pull request for review.",
+        sentence: null,
         blocked: null,
         open: null,
         mode: "create",
@@ -219,9 +218,6 @@ export const MOVED_TO_ANOTHER_CATEGORY = "Moved to another category";
 export const updatePullRequestTitle = (number: number) =>
   `${UPDATE_PULL_REQUEST} #${number}`;
 
-export const updatePullRequestBody = (number: number) =>
-  `This updates your open pull request #${number} with your current categories.`;
-
 /** Heard while the difference against the pull request is read. */
 export const comparingWithPullRequest = (number: number) =>
   `Comparing with pull request #${number}…`;
@@ -285,8 +281,8 @@ export const pullRequestDeletes = (
 export const SAME_AS_NEXT_RELEASE = {
   level: "info",
   label: "Your categories match the next release",
-  message: "A pull request would change nothing in the Harness.",
-} as const satisfies NoticeContent;
+  message: null,
+} as const satisfies ShownNotice;
 
 export const NEXT_RELEASE_UNREADABLE = {
   level: "warning",
@@ -311,7 +307,7 @@ export const PULL_REQUEST_NOT_OPENED = {
 const headings = (
   update: number | null,
   closed: number | null,
-): NoticeTable<CategoriesProposalError> => {
+): NoticeTable<CategoriesProposalError, Copy | null> => {
   const mode: PullRequestMode = update === null ? "create" : "update";
   const AGAIN = `select ${PULL_REQUEST_LABEL[mode]} again.`;
   const gitAuthor = gitAuthorNotSet(AGAIN);
@@ -319,7 +315,7 @@ const headings = (
     level: "error",
     label: SAME_AS_NEXT_RELEASE.label,
     message: SAME_AS_NEXT_RELEASE.message,
-  } as const satisfies NoticeContent;
+  } as const satisfies ShownNotice;
   const notCreated = {
     level: "error",
     label:
@@ -412,7 +408,7 @@ export const pullRequestPreviewNotice = (
   error: unknown,
   update: number | null,
   closed: number | null,
-): NoticeContent | null =>
+): ShownNotice | null =>
   noticeFromTable(
     headings(update, closed),
     error,
@@ -426,7 +422,7 @@ export const pullRequestNotice = (
   update: number | null,
   /** The closed pull request a Create pull request replaces; null for none. */
   closed: number | null,
-): NoticeContent | null =>
+): ShownNotice | null =>
   noticeFromTable(
     headings(update, closed),
     error,

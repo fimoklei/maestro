@@ -12,7 +12,6 @@ import {
   CONNECTED_TITLE,
   CONTINUE_TO_FIRST_VIEW,
   CONTINUE_TO_HARNESS,
-  COPY_LATER_HINT,
   CREATED_TITLE,
   connectedMessage,
   NO_SKILLS_YET,
@@ -39,7 +38,7 @@ export type ConnectSuccessViewProps = {
 
 type CompletionCopy = {
   title: string;
-  message: string;
+  message: string | null;
   detail?: string;
   continueLabel: string;
 };
@@ -110,7 +109,6 @@ export function ConnectSuccessView({
         {copyOffer === null ? null : (
           <CheckboxField
             label={COPY_HARNESS_CATEGORIES}
-            hint={COPY_LATER_HINT}
             checked={copyOffer.checked}
             onChange={copyOffer.onCheckedChange}
             disabled={copying}

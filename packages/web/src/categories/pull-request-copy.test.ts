@@ -28,7 +28,6 @@ import {
   pullRequestUnreadable,
   SAME_AS_NEXT_RELEASE,
   sameAsPullRequest,
-  updatePullRequestBody,
   updatePullRequestTitle,
   VIEW_ON_HARNESS,
 } from "./pull-request-copy";
@@ -169,7 +168,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Moved to another category", MOVED_TO_ANOTHER_CATEGORY],
   ["Group legend", groupLegend(ADDED_TO_HARNESS, 2)],
   ["Update pull request title", updatePullRequestTitle(45)],
-  ["Update pull request body", updatePullRequestBody(45)],
   ["Comparing with the pull request", comparingWithPullRequest(45)],
   ["Compared with the pull request", comparedWithPullRequest(45)],
   ["Added to the pull request", ADDED_TO_PULL_REQUEST],

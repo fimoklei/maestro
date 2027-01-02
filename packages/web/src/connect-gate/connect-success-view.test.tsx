@@ -49,24 +49,23 @@ describe("ConnectSuccessView", () => {
   );
 
   // Null is an unread count, never stated as zero (#841).
-  it("names no count when the released count could not be read", () => {
-    render(
-      <ConnectSuccessView
-        outcome="found"
-        primitiveCount={null}
-        inventoryPath="/home/me/harness"
-        copyOffer={null}
-        copying={false}
-        onContinue={vi.fn()}
-      />,
-    );
+  it.each([
+    ["found", "✓Harness connected"],
+    ["joined", `✓Harness connected${PRIVATE_ACCESS}`],
+  ] as const)(
+    "shows no message, and no empty line for it, when the released count could not be read for %s",
+    (outcome, shown) => {
+      renderSuccess(outcome, vi.fn(), null);
 
-    expect(screen.getByText("Harness connected")).toBeInTheDocument();
-    expect(
-      screen.getByText("The Harness is ready in the Inventory."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/items/i)).not.toBeInTheDocument();
-  });
+      const notice = screen.getByRole("status");
+      expect(notice.textContent).toBe(shown);
+      expect(
+        [...notice.querySelectorAll("span")].filter(
+          (line) => line.textContent === "",
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it.each(["found", "joined", "scaffolded"] as const)(
     "shows the whole path of the clone as wrapping text for %s",
@@ -147,11 +146,15 @@ function success({ copying }: { copying: boolean }) {
   );
 }
 
-function renderSuccess(outcome: ConnectOutcome, onContinue = vi.fn()) {
+function renderSuccess(
+  outcome: ConnectOutcome,
+  onContinue = vi.fn(),
+  primitiveCount: number | null = 7,
+) {
   return render(
     <ConnectSuccessView
       outcome={outcome}
-      primitiveCount={7}
+      primitiveCount={primitiveCount}
       inventoryPath="/home/me/harness"
       copyOffer={null}
       copying={false}

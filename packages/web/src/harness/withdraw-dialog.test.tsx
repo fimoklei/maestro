@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WithdrawDialog } from "./withdraw-dialog";
 
 describe("WithdrawDialog", () => {
-  it("sets the skill name in the UI font, not mono", () => {
+  it("states the branch and the pull request, and not the name its title gives", () => {
     render(
       <WithdrawDialog
         type="skill"
@@ -18,8 +18,8 @@ describe("WithdrawDialog", () => {
       />,
     );
 
-    const name = screen.getByText("research", { selector: "dd" });
-    expect(name).toHaveClass("font-ui");
-    expect(name).not.toHaveClass("font-mono");
+    expect(
+      screen.getAllByRole("definition").map((fact) => fact.textContent),
+    ).toEqual(["maestro/research", "#45"]);
   });
 });

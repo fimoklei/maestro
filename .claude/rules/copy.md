@@ -104,7 +104,8 @@ Write copy one screen at a time, with every state of that screen in view.
   screen. Where the control sits beside the sentence, say what the reader can
   do and let the control name itself.
 - A failure notice is the exception. Its body names the control that recovers,
-  as `Select {label}`, also when that control is the notice's own button.
+  as `Select {label}`, also when that control is the notice's own button. Where
+  nothing is left to recover, the heading stands alone.
 - A detail pane's paragraph is the other exception. It names the foot control
   that takes the next step as `Select {label}.`, never `You can …`.
 - Name the external place when the cockpit has no control for the next action
@@ -136,13 +137,13 @@ Write copy one screen at a time, with every state of that screen in view.
 
 | Kind | Form | Example |
 |---|---|---|
-| Notice | A failure or a block. A band shows one notice: the one that blocks most. Notices with the same action become one notice that lists each part in `detail`. The heading names what the product could not do, or the step that fixes it. The body gives the next step available, and the cause when the reader needs it | `Couldn't read Harness categories` |
+| Notice | A failure or a block. A band shows one notice: the one that blocks most. Notices with the same action become one notice that lists each part in `detail`. The heading names what the product could not do, or the step that fixes it. The body gives the next step available, and the cause when the reader needs it. Leave the body out where the heading says it all | `Couldn't read Harness categories` |
 | Detail sentence | Useful cause or recovery context in one or two sentences | `Pull request #45 was closed without merging. Select Reopen proposal to continue it.` |
 | Status chip | The word `GLOSSARY.md` gives the reading. A new word is short, has no verb and enters `GLOSSARY.md` first | `Not yet proposed`, `Behind` |
 | Control label | Verb plus object, naming the result. One word where the row or dialog beside it names the object; the accessible name then carries the object. A control that acts on more than its own row says how far in words | `Create pull request`; `Copy` in the row `Copy Harness categories`; `Remove from all 3 targets` |
 | Row sentence | Only when the row's name and control leave out a consequence, cause or limit: one or two sentences that state it | `Your list stays as it is when the Harness changes.` |
 | Blocked control | A button keeps its plain label and says once what to do first: in the row sentence where one sits beside the button, otherwise in its tooltip. A menu item keeps its plain label and no cause | `Create pull request`, beside it `Add or copy at least one category before creating a pull request.`; without a row sentence, tooltip `Add a category.` |
-| Group header meta | The fact, no routine read age | `Compared with the next release` |
+| Group header meta | The fact, no routine read age. What the group is compared with is a tooltip on its name | `Not released yet`; tooltip `Compared with v2.0.0` |
 | Empty state | `No {things} yet`, then one short sentence that says how to begin. It names the first step, and leaves out a route that applies only under a condition | `Add a category or copy categories from the Harness.` |
 | Tooltip cause | The tooltip and description of a blocked button without a row sentence: one short command that says what to do first, or the cause when the reader can do nothing | `Add a category.`; `Wait for pull request #46.` |
 | Dialog | Title and confirm button share a verb with the control that opens the dialog. A dialog that acts on a subject the reader already chose titles `{Verb} {name}`, or `{Verb} {object} for {name}` where the verb carries its own object; where the control label ends in a phrase, wrap the name inside it: `Withdraw {name} from release`. A dialog that asks the reader to choose the subject titles `{Verb} a {thing}`. Confirm button `{Verb} {thing}`. The description states what changes in at most two sentences, then what stays. Put no loose sentence below the facts | `Delete {skill}` / `Delete skill`; `Withdraw proposal for {skill}` / `Withdraw proposal`; `Withdraw {skill} from release` / `Withdraw from release`; `Add a category` / `Add category`; `Your targets keep the skill until you update them.` |
@@ -165,6 +166,16 @@ Register dialog: a tail that tells the reader what they see
 Deploy dialog: a stilted verb
   Rejected  Deploy leaves these skills as they are.
   Approved  Deploy skips these skills.
+
+Deploy dialog: a count the groups show, and a label that breaks the sentence
+  Rejected  Deploys 1 skill to Global. Deploy skips the skills under Already
+            deployed elsewhere unless you check them.
+  Approved  Deploy skips the skills under Already deployed unless you check
+            them.
+
+Skills status card: a skill with nothing to update
+  Rejected  No newer release changes this skill.
+  Approved  There's no newer version of this skill.
 
 Import report: an odd verb
   Rejected  The Harness now holds a skill with this name.

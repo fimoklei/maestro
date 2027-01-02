@@ -27,7 +27,7 @@ import {
   renderWithQuery,
   stubResponse,
 } from "../test-utils";
-import type { NoticeCopy } from "../ui/notice";
+import type { NoticeWords } from "../ui/notice";
 import { plainText } from "../ui/phrase";
 import { BulkDeployAction } from "./bulk-deploy-action";
 import { heldDeployNotice } from "./held-deploy-copy";
@@ -91,11 +91,11 @@ const rowsOf = (dialog: HTMLElement, group: string) =>
     .getAllByRole("listitem")
     .map((row) => row.textContent);
 
-const inlineWords = ({ label, message, detail }: NoticeCopy) =>
-  `${label}${plainText(message)}${plainText(detail ?? "")}`;
+const inlineWords = ({ label, message, detail }: NoticeWords) =>
+  `${label}${plainText(message ?? "")}${plainText(detail ?? "")}`;
 
-const barWords = ({ label, wholeRun, message, detail }: NoticeCopy) =>
-  `${label}${wholeRun === undefined ? "" : `${wholeRun} `}${plainText(message)}${plainText(detail ?? "")}`;
+const barWords = ({ label, wholeRun, message, detail }: NoticeWords) =>
+  `${label}${wholeRun === undefined ? "" : `${wholeRun} `}${plainText(message ?? "")}${plainText(detail ?? "")}`;
 
 const refused = (name: string, reason: DeploySkillError): ReportSkill => ({
   name,

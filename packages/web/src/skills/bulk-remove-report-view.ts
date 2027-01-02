@@ -37,7 +37,7 @@ export type BulkRemoveReportView =
     }
   // The server answered before the walk began, so nothing was removed and the
   // same attempt can simply be made again.
-  | { kind: "never-started"; label: string; message: string; detail: string }
+  | { kind: "never-started"; label: string; message: string }
   | { kind: "outcome-unknown"; label: string; message: string; detail: string };
 
 // The dialog's title names the skill, so the heading carries only the result.
@@ -54,7 +54,6 @@ export function bulkRemoveReportView(input: {
           kind: "never-started",
           label: "Run not started",
           message: "Nothing was removed anywhere. Confirm the removal again.",
-          detail: "The Maestro server refused the request.",
         }
       : {
           kind: "outcome-unknown",

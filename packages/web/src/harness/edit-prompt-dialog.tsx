@@ -3,14 +3,12 @@ import { CategoryField } from "../categories/category-field";
 import type { HeldCategoryAdd } from "../categories/use-held-category-add";
 import { EDIT_PROMPT } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
-import { Fact } from "../ui/fact";
 import type { NoticeContent } from "../ui/notice";
 import type { PasteTarget } from "./pasted-prompt-file";
 import { PromptBodyFields } from "./prompt-body-fields";
 import { EDIT_CHANGES, editPromptTitle } from "./prompt-copy";
 import type { PromptFieldErrors } from "./prompt-field-errors";
 
-// A prompt the reader chose: its name is a fact, its fields come filled.
 export function EditPromptDialog({
   draft,
   fieldErrors,
@@ -80,9 +78,6 @@ export function EditPromptDialog({
       below={null}
       onClose={close}
     >
-      <dl className="m-0">
-        <Fact label="Name" value={draft.name} wrap machine={false} />
-      </dl>
       <PromptBodyFields
         draft={draft}
         fieldErrors={fieldErrors}

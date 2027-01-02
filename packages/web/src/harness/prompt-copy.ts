@@ -11,9 +11,6 @@ import { plainText } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
 import { harnessHeadings, invalidNameHeading } from "./notice-copy";
 
-/** The one hint the prompt box shows, under Example. */
-export const EXAMPLE_HINT = "Add an example of the prompt, or leave empty.";
-
 /** The accessible name of the Prompt text / Example switch. */
 export const PROMPT_BOX_LABEL = "Prompt text or example";
 

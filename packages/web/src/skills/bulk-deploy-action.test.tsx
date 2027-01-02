@@ -21,7 +21,6 @@ import type {
 } from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
-  expectDescription,
   expectTooltipCause,
   findReportSummary,
   jsonResponse,
@@ -1583,10 +1582,7 @@ describe("BulkDeployAction — no target until the reader chooses", () => {
       name: "Already up to date · 1",
     });
     expect(within(stays).getByText("tdd")).toBeVisible();
-    expectDescription(
-      dialog,
-      "Deploys 2 skills to Global. Deploy skips skills that are already up to date.",
-    );
+    expect(dialog).not.toHaveAccessibleDescription();
     expect(within(stays).queryByText(/skips/)).not.toBeInTheDocument();
     const changes = groupNamed(dialog, "To deploy · 2");
     expect(

@@ -16,7 +16,6 @@ import {
   phrase,
 } from "../ui/phrase";
 import type { SubListValue } from "../ui/sub-list-row";
-import { CLEAR_FILTERS } from "../ui/view-options-copy";
 import type { FolderCounts } from "./global-skill-readings";
 import { joinNames } from "./join-names";
 
@@ -45,10 +44,7 @@ export const REGISTER_STEP = `Select ${REGISTER_REPOSITORY} on the Repositories 
 // Information, never a control.
 export const NO_REPOSITORIES = `No repositories yet. ${REGISTER_STEP}.`;
 
-export const NO_FILTER_MATCH = {
-  title: "No targets match the filters",
-  description: `${CLEAR_FILTERS} to show the targets.`,
-};
+export const NO_FILTER_MATCH = { title: "No targets match the filters" };
 
 // The Global group's line while no supported tool is detected.
 const TOOL_START_STEP =

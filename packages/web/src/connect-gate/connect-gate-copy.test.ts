@@ -8,7 +8,6 @@ import {
   CONNECTED_TITLE,
   CONTINUE_TO_FIRST_VIEW,
   CONTINUE_TO_HARNESS,
-  COPY_LATER_HINT,
   CREATED_TITLE,
   cloneDiffersFromGitHub,
   connectCopyFailed,
@@ -43,12 +42,10 @@ const CATALOGUE: readonly CopyExample[] = [
   ["Continue to the first view", CONTINUE_TO_FIRST_VIEW],
   ["Created title", CREATED_TITLE],
   ["Continue to Harness", CONTINUE_TO_HARNESS],
-  ["Connected message · several items", connectedMessage(7)],
-  ["Connected message · one item", connectedMessage(1)],
-  ["Connected message · count unread", connectedMessage(null)],
+  ["Connected message · several items", connectedMessage(7) ?? ""],
+  ["Connected message · one item", connectedMessage(1) ?? ""],
   ["Private Harness access", PRIVATE_HARNESS_ACCESS],
   ["No skills yet", NO_SKILLS_YET],
-  ["Copy categories later hint", COPY_LATER_HINT],
   ...COPY_FAILURES.map(
     (code): CopyExample => [
       `Copy failed · ${code ?? "other cause"}`,

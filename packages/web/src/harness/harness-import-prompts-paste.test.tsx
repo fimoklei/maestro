@@ -617,9 +617,7 @@ describe("Import prompts — Paste text", () => {
       "---\ndescription: Review a pull request\nexample: |\n  Review #12.\n---\nReview $1.\n",
     );
     await show("Example");
-    expect(field(dialog, "Example")).toHaveAccessibleDescription(
-      "Add an example of the prompt, or leave empty.",
-    );
+    expect(field(dialog, "Example")).not.toHaveAccessibleDescription();
     expect(field(dialog, "Example")).toHaveValue("Review #12.\n");
     await user.type(field(dialog, "Example"), "Start at sync.ts.");
     await show("Prompt text");

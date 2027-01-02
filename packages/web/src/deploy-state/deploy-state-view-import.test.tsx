@@ -429,12 +429,11 @@ describe("Deploy-state — Import local edits on a repository", () => {
 
     const dialog = await openDialog();
 
-    expect(await within(dialog).findByText("No local edits")).toBeVisible();
-    expect(
-      within(dialog).getByText(
-        sentence(`No skill on ${ROW} changed after deployment.`),
-      ),
-    ).toBeInTheDocument();
+    const heading = await within(dialog).findByRole("heading", {
+      name: "No local edits",
+    });
+    expect(heading).toBeVisible();
+    expect(heading.parentElement).toHaveTextContent(/^No local edits$/);
     expect(within(dialog).queryByRole("checkbox")).toBeNull();
   });
 

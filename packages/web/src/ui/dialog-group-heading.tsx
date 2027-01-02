@@ -13,6 +13,7 @@ export function DialogGroupHeading({
   dot,
   note,
   fold,
+  headsGroups = false,
 }: {
   as: "legend" | "h3" | "h4";
   label: string;
@@ -20,6 +21,7 @@ export function DialogGroupHeading({
   dot: StatusFamily | null;
   note: string | null;
   fold: GroupFold | null;
+  headsGroups?: boolean;
 }) {
   const name = (
     <span className="flex min-w-0 items-center gap-inline">
@@ -36,7 +38,12 @@ export function DialogGroupHeading({
     </span>
   );
   return (
-    <Tag className="m-0 flex h-row w-full items-end px-dialog pb-tight font-medium font-ui text-gray-11 text-meta">
+    <Tag
+      className={cn(
+        "m-0 flex h-row w-full items-end px-dialog pb-tight font-medium font-ui text-meta",
+        headsGroups ? "text-gray-12" : "text-gray-11",
+      )}
+    >
       {fold === null ? (
         name
       ) : (

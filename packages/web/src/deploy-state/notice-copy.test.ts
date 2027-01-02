@@ -330,7 +330,7 @@ describe("a deploy's sentence about the whole run", () => {
           ? undefined
           : "Nothing was changed.",
       );
-      expect(plainText(message), code).not.toMatch(/Nothing was/);
+      expect(plainText(message ?? ""), code).not.toMatch(/Nothing was/);
     }
   });
 });
@@ -471,7 +471,9 @@ describe("a retry", () => {
       "retry-timed-out",
     ]) {
       expect(
-        plainText(retryNotice(refusal(code), pending(kind), null).message),
+        plainText(
+          retryNotice(refusal(code), pending(kind), null).message ?? "",
+        ),
         code,
       ).toMatch(new RegExp(`[Ss]elect ${RETRY_CONTROLS[kind]}`));
     }
@@ -494,7 +496,7 @@ describe("a retry", () => {
     expect(
       machineValues(
         retryNotice(refusal("retry-incomplete"), pending("deploy"), null)
-          .message,
+          .message ?? "",
       ),
     ).toEqual(["v0.3.4"]);
   });

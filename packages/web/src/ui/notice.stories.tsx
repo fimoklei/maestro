@@ -104,6 +104,27 @@ export const WholeRun: Story = {
   },
 };
 
+export const HeadingAlone: Story = {
+  args: {
+    notice: {
+      level: "info",
+      label: "Your categories match the next release",
+      message: null,
+    },
+  },
+};
+
+export const WholeRunWithoutMessage: Story = {
+  args: {
+    notice: {
+      level: "error",
+      label: "Change already finished",
+      wholeRun: "Nothing was changed.",
+      message: null,
+    },
+  },
+};
+
 export const WithAction: Story = {
   args: {
     notice: {

@@ -7,14 +7,13 @@ import { Dialog, dialogRun } from "../ui/dialog";
 import { DialogFold } from "../ui/dialog-fold";
 import { DIALOG_LIST, DialogRow } from "../ui/dialog-row";
 import { GitHubMarkLink } from "../ui/github-mark-link";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeContent, NoticeWords, ShownNotice } from "../ui/notice";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
 import { StatusBadge } from "../ui/status-badge";
 import { StatusLine } from "../ui/status-line";
 import { reading } from "../ui/status-reading";
 import { WrittenTo, type WrittenToRow } from "../ui/written-to";
-import type { DeployStateNotice } from "./notice-copy";
 import { toolDisplayName } from "./tool-presentation";
 import {
   type UpdateRunView,
@@ -208,7 +207,7 @@ export function UpdateTargetDialog({
   // Null while loading and after a refusal: never price from a missing reading.
   preview: UpdatePreview | null;
   isLoading: boolean;
-  error: DeployStateNotice | null;
+  error: NoticeWords | null;
   /** No update can be priced; the failure notice states why. */
   blocked: boolean;
   outcome?: UpdateRunView | null;
@@ -250,7 +249,7 @@ export function UpdateTargetDialog({
       keys.includes(key) ? keys.filter((held) => held !== key) : [...keys, key],
     );
 
-  const failure: NoticeContent | null = error && { ...error, level: "error" };
+  const failure: ShownNotice | null = error && { ...error, level: "error" };
   // The caller states why in `error`; without it the action still stays blocked.
   const unavailable = blocked
     ? (failure?.label ?? "")

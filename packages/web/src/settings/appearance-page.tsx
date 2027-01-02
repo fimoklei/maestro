@@ -8,7 +8,6 @@ import {
 import {
   INTERFACE_THEME,
   INTERFACE_THEME_LABELS,
-  INTERFACE_THEME_SENTENCE,
   THEME,
 } from "./settings-copy";
 import { APPEARANCE_PAGE } from "./settings-pages";
@@ -38,7 +37,6 @@ export function AppearancePage() {
         <SettingsRow
           name={INTERFACE_THEME}
           nameId={nameId}
-          description={INTERFACE_THEME_SENTENCE}
           control={
             <Select
               labelledBy={nameId}

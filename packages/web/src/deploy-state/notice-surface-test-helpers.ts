@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import type { CopyExample } from "../copy-catalogue";
 import { machineValues, readNotice, unselectedControls } from "../test-utils";
+import type { NoticeWords } from "../ui/notice";
 import { plainText } from "../ui/phrase";
-import { type DeployStateNotice, deployNotice } from "./notice-copy";
+import { deployNotice } from "./notice-copy";
 
 export const codes = <Code extends string>(all: Record<Code, true>) =>
   Object.keys(all) as Code[];
@@ -12,7 +13,7 @@ export const refusal = (code: string) => new HttpError(422, "unused", code);
 
 export type NoticeSurface = {
   name: string;
-  read: (error: unknown) => DeployStateNotice;
+  read: (error: unknown) => NoticeWords;
   codes: readonly string[];
   fallbackCode?: string;
 };
@@ -142,10 +143,10 @@ export function describeNoticeSurfaces(surfaces: readonly NoticeSurface[]) {
     it("sets apart the path the server read", () => {
       const { read } = each;
       const [tool, skill] = LINKED;
-      expect(machineValues(read(linkedRefusal(tool)).message)).toEqual([
+      expect(machineValues(read(linkedRefusal(tool)).message ?? "")).toEqual([
         tool.path,
       ]);
-      expect(machineValues(read(linkedRefusal(skill)).message)).toEqual([
+      expect(machineValues(read(linkedRefusal(skill)).message ?? "")).toEqual([
         `rm ${skill.path}`,
       ]);
     });
@@ -155,11 +156,11 @@ export function describeNoticeSurfaces(surfaces: readonly NoticeSurface[]) {
       () => {
         const { message, detail } = each.read(receiptRefusal);
 
-        expect(machineValues(message)).toEqual([
+        expect(machineValues(message ?? "")).toEqual([
           RECEIPT_FILE,
           "~/.apm/deployment-receipts",
         ]);
-        expect(plainText(message)).toMatch(
+        expect(plainText(message ?? "")).toMatch(
           /^Move .* out of .*, then select Retry (deploy|removal|update)/,
         );
         expect(plainText(detail ?? "")).not.toMatch(/retry/i);
@@ -168,10 +169,10 @@ export function describeNoticeSurfaces(surfaces: readonly NoticeSurface[]) {
 
     it("sets apart every folder the server named", () => {
       const { read } = each;
-      expect(machineValues(read(handMadeRefusal).message)).toEqual(
+      expect(machineValues(read(handMadeRefusal).message ?? "")).toEqual(
         HAND_MADE.slice(0, 1),
       );
-      expect(machineValues(read(handMadeTwoRefusal).message)).toEqual(
+      expect(machineValues(read(handMadeTwoRefusal).message ?? "")).toEqual(
         HAND_MADE,
       );
     });

@@ -19,7 +19,6 @@ import {
   phrase,
   plainText,
 } from "../ui/phrase";
-import { CLEAR_FILTERS } from "../ui/view-options-copy";
 
 // Empty is an offer, not a failure: the action is the one step that fills the list.
 export const NO_RELEASED_SKILLS = {
@@ -54,27 +53,16 @@ export const upToDateLegend = (count: number): string =>
   countedLegend("Already up to date", count);
 const everySkillUpToDate = (target: string): Phrase =>
   phrase`Every skill is already up to date on ${named(target)}`;
-export const bulkDeployDescription = (count: number, target: string): Copy =>
-  count === 0
-    ? phrase`${everySkillUpToDate(target)}.`
-    : phrase`Deploys ${count} ${count === 1 ? "skill" : "skills"} to ${named(target)}. Deploy skips skills that are already up to date.`;
+export const nothingToDeployLine = (target: string): Phrase =>
+  phrase`${everySkillUpToDate(target)}.`;
 
 export const NO_SKILL_TO_DEPLOY = "Check a skill to deploy it.";
-export const DEPLOYED_ELSEWHERE = "Already deployed elsewhere";
-export const deployedElsewhereLegend = (count: number): string =>
-  countedLegend(DEPLOYED_ELSEWHERE, count);
+export const ALREADY_DEPLOYED = "Already deployed";
+export const alreadyDeployedLegend = (count: number): string =>
+  countedLegend(ALREADY_DEPLOYED, count);
 export const deployedToPlacesLine = (places: readonly string[]): Copy =>
   phrase`Deployed to ${namedList(places)}`;
-export const bulkDeployDescriptionWithDuplicates = (input: {
-  count: number;
-  target: string;
-}): Copy => {
-  const skills =
-    input.count === 0
-      ? "no skills"
-      : `${input.count} ${input.count === 1 ? "skill" : "skills"}`;
-  return phrase`Deploys ${skills} to ${named(input.target)}. Deploy skips the skills under ${DEPLOYED_ELSEWHERE} unless you check them.`;
-};
+export const LEFT_OUT_UNLESS_CHECKED = `Deploy skips the skills under ${ALREADY_DEPLOYED} unless you check them.`;
 export const scopeNotCheckedNotice = (
   places: readonly string[],
   count: number,
@@ -124,14 +112,8 @@ export const removeFromCountLabel = (count: number): string =>
 export const globalOptionLabel = (tools: readonly string[] | undefined) =>
   tools?.length === 0 ? "Global (no tool detected)" : GLOBAL;
 
-export const NO_SEARCH_MATCH = {
-  title: "No skills match the search",
-  description: "Clear the search box to see every skill.",
-};
-export const NO_FILTER_MATCH = {
-  title: "No skills match the filters",
-  description: `${CLEAR_FILTERS} to show the skills.`,
-};
+export const NO_SEARCH_MATCH = { title: "No skills match the search" };
+export const NO_FILTER_MATCH = { title: "No skills match the filters" };
 
 // Band 2's count of skills (#1480).
 export const SKILLS_FACT = "Skills";
@@ -140,10 +122,7 @@ export const skillsFactValue = (shown: number, total: number): string =>
   shown === total ? `${total}` : ofTotal(shown, total);
 
 // The row's hover card and detail pane (#1041).
-export const deployedToLine = (count: number): string =>
-  count === 0
-    ? "Not deployed to any target."
-    : `Deployed to ${count} ${count === 1 ? "target" : "targets"}.`;
+export const NOT_DEPLOYED_TO_ANY_TARGET = "Not deployed to any target.";
 export const moreTargetsLine = (more: number): string => `And ${more} more.`;
 export const SOME_TARGETS_NOT_READ = "Some targets couldn't be read.";
 
@@ -177,11 +156,9 @@ export function skillStateLine(state: SkillState): Copy {
     case "unknown":
       return `Some targets couldn't be checked. Select ${rereadLabel("Skills")} to try again.`;
     case "up-to-date":
-      return "No newer release changes this skill.";
+      return "There's no newer version of this skill.";
   }
 }
-export const NOT_DEPLOYED_ANYWHERE =
-  "Not deployed to any target. Deploy it to a repository or to Global.";
 
 // A target row's ⋮ in the pane, and the foot's removal (#1065). The count is
 // the targets the removal covers: global is one, whatever its tools (#1436).

@@ -51,8 +51,7 @@ const UNKNOWN_UPDATE_RUN: DeployStateNotice = {
 
 const UNKNOWN_GLOBAL_UPDATE_RUN: DeployStateNotice = {
   label: UNKNOWN_UPDATE_RUN.label,
-  message: "Maestro couldn't confirm that the update finished.",
-  detail: `Some folders may have changed. Check them on the Deploy-state screen, ${UPDATE_AGAIN}`,
+  message: `Some folders may have changed. Check them on the Deploy-state screen, ${UPDATE_AGAIN}`,
 };
 
 const UPDATE_PREVIEW: Record<UpdatePreviewError, Body> = {

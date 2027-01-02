@@ -1,9 +1,7 @@
 import type { TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 import { FieldFrame, type FieldLabel } from "./field-frame";
-import type { Copy } from "./phrase";
 
-// Field's multi-line twin: the same label, hint and error slots.
 export interface TextAreaFieldProps
   extends Omit<
     TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -11,8 +9,6 @@ export interface TextAreaFieldProps
   > {
   /** Visible, always — a placeholder is not a label. */
   label: FieldLabel;
-  /** What the reader must know before acting, in one sentence. */
-  hint?: Copy;
   /** One sentence, shown once the field has been judged. */
   error?: string;
   value: string;
@@ -21,7 +17,6 @@ export interface TextAreaFieldProps
 
 export function TextAreaField({
   label,
-  hint,
   error,
   value,
   onChange,
@@ -31,7 +26,7 @@ export function TextAreaField({
   return (
     <FieldFrame
       label={label}
-      hint={hint}
+      hint={undefined}
       error={error}
       describedBy={undefined}
       invalid={false}

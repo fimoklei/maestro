@@ -3,7 +3,7 @@ import { ACTIONS } from "../ui/busy-copy";
 import { DEPLOY_SKILL } from "../ui/control-labels";
 import { Dialog, dialogRun } from "../ui/dialog";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
-import { Notice, type NoticeContent } from "../ui/notice";
+import { Notice, type NoticeContent, type ShownNotice } from "../ui/notice";
 import type { Copy } from "../ui/phrase";
 import { PhraseText } from "../ui/phrase-text";
 import { Report, type ReportGroup } from "../ui/report";
@@ -80,7 +80,7 @@ export function BulkDeployDialog({
     action: { label: string; onRun: () => void } | null;
   } | null;
   /** A reinstall from the Report that was refused: it changed nothing. */
-  reportFailure: NoticeContent | null;
+  reportFailure: ShownNotice | null;
   onDeploy: () => void;
   onClose: () => void;
 }) {

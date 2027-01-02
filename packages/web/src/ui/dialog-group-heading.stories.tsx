@@ -27,6 +27,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Plain: Story = {};
 
+export const OverGroups: Story = {
+  args: { label: "Compared with v2.0.0", count: null, headsGroups: true },
+};
+
 export const WithStatusDot: Story = {
   args: { label: "Not proposed", count: 1, dot: "failed" },
 };

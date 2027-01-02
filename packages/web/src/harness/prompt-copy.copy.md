@@ -36,10 +36,6 @@ Prompt text
 
 Example
 
-## Example hint
-
-Add an example of the prompt, or leave empty.
-
 ## Edit prompt label
 
 Edit prompt

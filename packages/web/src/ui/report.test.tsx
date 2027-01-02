@@ -616,6 +616,51 @@ describe("a Report's form", () => {
   });
 });
 
+const wordsInSight = (element: Element): string => {
+  const sight = htmlElement(element.cloneNode(true) as Element);
+  for (const hidden of sight.querySelectorAll(".sr-only")) hidden.remove();
+  return sight.textContent ?? "";
+};
+
+describe("a cause that heads its group", () => {
+  const held = (names: readonly string[], problem: typeof HELD) =>
+    names.map((name, index) => ({
+      name,
+      problem: { ...problem, detail: `Copy ${index + 1}.` },
+    }));
+
+  it("shows once, on the group, and is still heard with each row", () => {
+    report([
+      { ...attention(held(["tdd", "review"], HELD)), label: HELD.label },
+    ]);
+
+    expect(headings()).toEqual([`${HELD.label} · 2`]);
+    expect(screen.getAllByRole("listitem").map(wordsInSight)).toEqual([
+      `tdd⚠${HELD.message}Copy 1.`,
+      `review⚠${HELD.message}Copy 2.`,
+    ]);
+    expect(rows()).toEqual([
+      `tdd⚠${HELD.label}${HELD.message}Copy 1.`,
+      `review⚠${HELD.label}${HELD.message}Copy 2.`,
+    ]);
+  });
+
+  it("stays on each row of a group with several causes", () => {
+    const other = { ...HELD, label: "Not checked" };
+    report([
+      {
+        ...attention([...held(["tdd"], HELD), ...held(["review"], other)]),
+        label: HELD.label,
+      },
+    ]);
+
+    expect(screen.getAllByRole("listitem").map(wordsInSight)).toEqual([
+      `tdd⚠${HELD.label}${HELD.message}Copy 1.`,
+      `review⚠${other.label}${other.message}Copy 1.`,
+    ]);
+  });
+});
+
 describe("the rows a Report takes", () => {
   type Group<Tone extends string, Row> = {
     tone: Tone;

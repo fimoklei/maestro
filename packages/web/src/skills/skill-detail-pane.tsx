@@ -29,8 +29,7 @@ import { SubListHeading } from "../ui/sub-list-heading";
 import { SubListRow, SubListSkeleton } from "../ui/sub-list-row";
 import {
   BEHIND_FACT,
-  deployedToLine,
-  NOT_DEPLOYED_ANYWHERE,
+  NOT_DEPLOYED_TO_ANY_TARGET,
   SOME_TARGETS_NOT_READ,
   STATUS_FACT,
   skillStateLine,
@@ -129,7 +128,9 @@ export function SkillDetailPane({
       // opens on ask.
       paragraph={[
         ...(waitingCopy === null ? [] : [waitingCopy.line]),
-        ...(state === null ? [] : [skillStateLine(state)]),
+        ...(state === null || state.kind === "up-to-date"
+          ? []
+          : [skillStateLine(state)]),
         primitive.description,
       ]}
       clampParagraph
@@ -172,13 +173,11 @@ export function SkillDetailPane({
             >
               {SOME_TARGETS_NOT_READ}
             </p>
-          ) : listed ? null : (
+          ) : !listed && deletionWaits(waiting) ? (
             <p className="m-0 text-gray-11 text-meta">
-              {deletionWaits(waiting)
-                ? deployedToLine(0)
-                : NOT_DEPLOYED_ANYWHERE}
+              {NOT_DEPLOYED_TO_ANY_TARGET}
             </p>
-          )}
+          ) : null}
         </section>
       }
     />

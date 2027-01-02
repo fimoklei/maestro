@@ -24,17 +24,15 @@ afterEach(() => {
 });
 
 describe("AppearancePage", () => {
-  it("shows the Interface theme row under the Theme section", () => {
+  it("shows the Interface theme row under the Theme section, by its name alone", () => {
     render(<AppearancePage />);
 
     const section = screen.getByRole("region", { name: "Theme" });
     expect(
       within(section).getByRole("heading", { level: 2, name: "Theme" }),
     ).toBeInTheDocument();
-    expect(within(section).getByText("Interface theme")).toBeInTheDocument();
-    expect(
-      within(section).getByText("System follows your operating system."),
-    ).toBeInTheDocument();
+    const name = within(section).getByText("Interface theme");
+    expect(name.parentElement?.children).toHaveLength(1);
   });
 
   it("shows System when nothing is stored", () => {

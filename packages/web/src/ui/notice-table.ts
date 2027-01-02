@@ -9,15 +9,18 @@ import type { Copy } from "./phrase";
 
 // A row carries its own sentence: the server sends only the code and status.
 // A warning is written at its call site, never in a table.
-type TableRow = {
+type TableRow<TMessage extends Copy | null> = {
   level: Exclude<NoticeLevel, "warning">;
   label: string;
-  message: Copy;
+  message: TMessage;
   // A call site that knows more replaces it; the two are never both shown.
   detail?: Copy;
 };
 
-export type NoticeTable<TCode extends string> = Record<TCode, TableRow>;
+export type NoticeTable<
+  TCode extends string,
+  TMessage extends Copy | null = Copy,
+> = Record<TCode, TableRow<TMessage>>;
 
 export type NoticeExtras = { action?: NoticeAction; detail?: Copy };
 
@@ -34,13 +37,16 @@ export function requestShapeNotice(error: unknown): NoticeContent | null {
   };
 }
 
-export function noticeFromTable<TCode extends string>(
-  table: NoticeTable<TCode>,
+export function noticeFromTable<
+  TCode extends string,
+  TMessage extends Copy | null = Copy,
+>(
+  table: NoticeTable<TCode, TMessage>,
   error: unknown,
   /** The caller's own words for a failure no row in its table covers. */
   fallback: NoticeCopy,
   extras: NoticeExtras = {},
-): NoticeContent | null {
+): (Omit<NoticeContent, "message"> & { message: TMessage | Copy }) | null {
   if (!error) {
     return null;
   }
@@ -51,7 +57,9 @@ export function noticeFromTable<TCode extends string>(
   const row =
     error instanceof HttpError
       ? // Indexed by any code; an unknown one reads undefined.
-        (table as Record<string, TableRow | undefined>)[error.code ?? ""]
+        (table as Record<string, TableRow<TMessage> | undefined>)[
+          error.code ?? ""
+        ]
       : undefined;
   // The error's own text never reaches the screen, so neither does apm prose.
   const chosen = row ?? { level: "error" as const, ...fallback };

@@ -1,9 +1,15 @@
 import type { HarnessState } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { sentence } from "../test-utils";
+import { describe, expect, it, vi } from "vitest";
 import {
+  expectDescription,
+  hoverOpen,
+  sentence,
+  shownTooltip,
+} from "../test-utils";
+import {
+  HARNESS_NOW,
   harnessRegion,
   installHarnessHooks,
   ON_DISK,
@@ -98,7 +104,44 @@ describe("Harness stage headers", () => {
     ).toBeInTheDocument();
   });
 
-  it("names the release Pending release was compared with, as a machine value", async () => {
+  it.each([
+    ["proposal", "Pending proposal"],
+    ["release", "Pending release"],
+  ] as const)(
+    "says on the header that an unread %s stage is unknown",
+    async (stage, title) => {
+      stubHarnessServer({
+        read: {
+          body: {
+            ...FETCHED,
+            stages: { ...FETCHED.stages, [stage]: { outcome: "unknown" } },
+          },
+        },
+      });
+      renderHarness();
+
+      expect(await metaOf(title, "Status unknown")).toBeInTheDocument();
+    },
+  );
+
+  it("says so where Pending release was read and the latest release is unknown", async () => {
+    stubHarnessServer({
+      read: {
+        body: withStages(
+          { ...FETCHED, latestRelease: { known: false } },
+          { release: [row("pending-release", "tdd", "not-yet-released")] },
+        ),
+      },
+    });
+    renderHarness();
+
+    expect(
+      await metaOf("Pending release", "Status unknown"),
+    ).toBeInTheDocument();
+  });
+
+  it("names the release Pending release was compared with in a tooltip on the group name", async () => {
+    vi.useFakeTimers({ now: HARNESS_NOW, shouldAdvanceTime: true });
     stubHarnessServer({
       read: {
         body: withStages(FETCHED, {
@@ -108,8 +151,18 @@ describe("Harness stage headers", () => {
     });
     renderHarness();
 
-    const meta = await metaOf("Pending release", "Compared with v1.4.0");
-    expect(within(meta).getByText("v1.4.0")).toHaveClass("font-mono");
+    const header = await stageHeader("Pending release");
+    expect(header).toHaveTextContent(/^Pending release 1$/);
+    const name = within(header).getByText("Pending release");
+    expectDescription(name, "Compared with v1.4.0");
+
+    await hoverOpen(name);
+
+    const tooltip = await shownTooltip();
+    expect(
+      within(tooltip).getByText(sentence("Compared with v1.4.0")),
+    ).toBeInTheDocument();
+    expect(within(tooltip).getByText("v1.4.0")).toHaveClass("font-mono");
   });
 
   it("states a Harness with no release in the release words of every screen", async () => {

@@ -2,7 +2,7 @@ import type { GroupedListGroup } from "../ui/grouped-list";
 import { PhraseText } from "../ui/phrase-text";
 import type { DuplicateCopy } from "./duplicate-copies";
 import {
-  deployedElsewhereLegend,
+  alreadyDeployedLegend,
   deployedToPlacesLine,
   toDeployLegend,
   upToDateLegend,
@@ -37,7 +37,7 @@ export function bulkDeploySkillGroups(
     },
     {
       tone: "attention",
-      legend: deployedElsewhereLegend(plan.duplicates.length),
+      legend: alreadyDeployedLegend(plan.duplicates.length),
       rows: plan.duplicates.map(({ key, name, places }) => ({
         key,
         name,

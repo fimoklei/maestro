@@ -112,9 +112,7 @@ describe("the Connect gate's Harness categories offer", () => {
       name: "Copy Harness categories",
     });
     expect(box).toBeChecked();
-    expect(box).toHaveAccessibleDescription(
-      "You can also copy them later in Categories in Settings.",
-    );
+    expect(box).not.toHaveAccessibleDescription();
     await continueToSkills();
 
     await landedOnSkills();

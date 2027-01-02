@@ -122,18 +122,15 @@ const groupNames = (dialog: ReturnType<typeof within>, legend: RegExp) =>
     .map((item) => item.textContent);
 
 describe("Copy Harness categories", () => {
-  it("offers the copy under Harness categories with the approved row sentence", async () => {
+  it("offers the copy under Harness categories by its row name alone", async () => {
     stubServer();
     renderPage();
 
     const section = await screen.findByRole("region", {
       name: "Harness categories",
     });
-    expect(
-      await within(section).findByText(
-        "Copies the Harness categories into your list.",
-      ),
-    ).toBeInTheDocument();
+    const name = await within(section).findByText("Copy Harness categories");
+    expect(name.parentElement?.children).toHaveLength(1);
     expect(
       within(section).getByRole("button", { name: "Copy from Harness" }),
     ).toHaveTextContent(/^Copy from Harness$/);

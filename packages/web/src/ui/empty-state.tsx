@@ -6,7 +6,7 @@ import { PhraseText } from "./phrase-text";
 export interface EmptyStateProps {
   /** `No {things} yet`. */
   title: string;
-  description: Copy;
+  description?: Copy;
   /** The heading's rank in the screen's outline. */
   headingLevel: 2 | 3;
   /** A 16px Lucide icon; decorative. */
@@ -36,9 +36,11 @@ export function EmptyState({
       <Heading className="m-0 font-semibold font-ui text-gray-12 text-heading tracking-heading">
         {title}
       </Heading>
-      <p className="m-0 max-w-empty-state font-ui text-gray-11 text-prose">
-        <PhraseText copy={description} />
-      </p>
+      {description === undefined ? null : (
+        <p className="m-0 max-w-empty-state font-ui text-gray-11 text-prose">
+          <PhraseText copy={description} />
+        </p>
+      )}
       {action ? <div className="mt-inline">{action}</div> : null}
     </div>
   );

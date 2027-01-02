@@ -33,7 +33,7 @@ import {
 } from "../test-utils";
 import { ofTotal } from "../ui/band-copy";
 import { plainText } from "../ui/phrase";
-import { deployedToLine, skillStateLine } from "./skills-copy";
+import { NOT_DEPLOYED_TO_ANY_TARGET, skillStateLine } from "./skills-copy";
 import { SkillsView } from "./skills-view";
 
 const grid = () => screen.getByRole("grid", { name: "Skills table" });
@@ -367,15 +367,13 @@ describe("SkillsView — band 2", () => {
       "zzz",
     );
 
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "No skills match the search",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Clear the search box to see every skill."),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "No skills match the search",
+    });
+    expect(heading.parentElement).toHaveTextContent(
+      /^No skills match the search$/,
+    );
     expect(screen.getByText("0 of 2")).toBeInTheDocument();
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
   });
@@ -462,15 +460,13 @@ describe("SkillsView — band 2", () => {
     );
     await userEvent.keyboard("{Escape}");
 
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: "No skills match the filters",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Clear filters to show the skills."),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "No skills match the filters",
+    });
+    expect(heading.parentElement).toHaveTextContent(
+      /^No skills match the filters\s*Clear filters$/,
+    );
     expect(screen.getByText("0 of 2")).toBeInTheDocument();
 
     // #1436: the empty state carries the way back to every skill.
@@ -1542,7 +1538,7 @@ describe("SkillsView — bulk remove entry point (#422)", () => {
     ).toBeNull();
   });
 
-  it("keeps today's line, and no section, when the skill is deployed nowhere", async () => {
+  it("lists no target and offers no removal when the skill is deployed nowhere", async () => {
     viewWith([onTarget({ kind: "global" }, ["caveman"])]);
 
     await openRow("tdd");
@@ -1550,8 +1546,9 @@ describe("SkillsView — bulk remove entry point (#422)", () => {
     // The press focuses the grid, so the row's card is open beside the pane.
     const pane = screen.getByRole("complementary", { name: "tdd detail" });
     expect(
-      within(pane).getByText(/Not deployed to any target\./i),
+      within(pane).getByRole("heading", { name: /^Deployed to\s*0$/ }),
     ).toBeInTheDocument();
+    expect(within(pane).queryByRole("listitem")).toBeNull();
     const menu = await openFootMenu(pane, "tdd");
     expect(
       menu.queryByRole("menuitem", { name: /remove from all/i }),
@@ -2174,8 +2171,7 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("Up to date"));
 
-    const reach = await screen.findByText(sentence("Deployed to 1 target."));
-    const card = floatHolding(reach);
+    const card = floatHolding(await screen.findByRole("listitem"));
     expect(within(card).queryByText(/^Read |Not read yet/)).toBeNull();
   });
 
@@ -2190,9 +2186,7 @@ describe("SkillsView — hover card", () => {
 
     act(() => grid().focus());
 
-    expect(
-      await screen.findAllByText(sentence("Deployed to 1 target.")),
-    ).toHaveLength(1);
+    expect(await screen.findAllByRole("listitem")).toHaveLength(1);
   });
 
   it("expands the Targets number into its targets on hover", async () => {
@@ -2206,9 +2200,10 @@ describe("SkillsView — hover card", () => {
 
     await hoverOpen(within(grid()).getByText("2"));
 
-    expect(
-      await screen.findByText(sentence("Deployed to 2 targets.")),
-    ).toBeInTheDocument();
+    const [first] = await screen.findAllByRole("listitem");
+    const card = floatHolding(htmlElement(first));
+    expect(listedTargets(card)).toEqual(["alpha", "beta"]);
+    expect(within(card).queryByText(/Deployed to/)).toBeNull();
   });
 
   it("opens the Status cell's card for the keyboard's row while Status and Targets both show", async () => {
@@ -2227,7 +2222,7 @@ describe("SkillsView — hover card", () => {
     };
 
     act(() => grid().focus());
-    await screen.findByText(sentence("Deployed to 1 target."));
+    await screen.findByRole("listitem");
 
     const triggerOf = (column: string) =>
       cellOf(column).querySelector("[data-state]");
@@ -2374,20 +2369,6 @@ describe("SkillsView — the hover card's sentence", () => {
         updatable: true,
       },
     ],
-  ])(
-    "under %s, says the pane's sentence in place of the target count",
-    async (badge, targets, state) => {
-      stubPendingFetch();
-      renderView({ targets });
-
-      const card = await openStatusCard(badge);
-
-      expect(within(card).getByText(sentenceOf(state))).toBeInTheDocument();
-      expect(within(card).queryByText(sentence(deployedToLine(2)))).toBeNull();
-    },
-  );
-
-  it.each<[string, DeploymentTarget[], SkillState]>([
     [
       "Edits in your clone",
       [copied(current("/p/alpha"), "edits-in-harness"), current("/p/beta")],
@@ -2400,18 +2381,16 @@ describe("SkillsView — the hover card's sentence", () => {
       { kind: "up-to-date" },
     ],
   ])(
-    "under %s, says the pane's sentence above the target count",
+    "under %s, states the row's state and lists the targets without counting them",
     async (badge, targets, state) => {
       stubPendingFetch();
       renderView({ targets });
 
       const card = await openStatusCard(badge);
 
-      const line = within(card).getByText(sentenceOf(state));
-      const count = within(card).getByText(sentence(deployedToLine(2)));
-      expect(
-        line.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).not.toBe(0);
+      expect(within(card).getByText(sentenceOf(state))).toBeInTheDocument();
+      expect(listedTargets(card)).toHaveLength(2);
+      expect(within(card).queryByText(/Deployed to/)).toBeNull();
     },
   );
 
@@ -2423,7 +2402,7 @@ describe("SkillsView — the hover card's sentence", () => {
     await hoverOpen(htmlElement(badge));
 
     expect(
-      await screen.findByText(sentence(deployedToLine(0))),
+      await screen.findByText(NOT_DEPLOYED_TO_ANY_TARGET),
     ).toBeInTheDocument();
   });
 
@@ -2452,9 +2431,7 @@ describe("SkillsView — the hover card's sentence", () => {
         sentenceOf({ kind: "local-edits", count: 1, total: 1 }),
       ),
     ).toBeNull();
-    expect(
-      within(card).getByText(sentence(deployedToLine(1))),
-    ).toBeInTheDocument();
+    expect(listedTargets(card)).toEqual(["alpha"]);
   });
 });
 

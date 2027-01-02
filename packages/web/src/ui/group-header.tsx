@@ -1,12 +1,16 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { CountedLabel } from "./counted-label";
+import { FocusableText } from "./fact-list";
 import { Icon } from "./icon";
+import type { Copy } from "./phrase";
+import { Tooltip } from "./tooltip";
 
 // Never a stop for the grid's cursor.
 export function GroupHeader({
   label,
   count,
+  tooltip = null,
   meta,
   columnCount,
   collapsed,
@@ -16,6 +20,7 @@ export function GroupHeader({
   label: string;
   /** Left out where the group holds no rows, so a zero never reads as unread. */
   count?: number;
+  tooltip?: Copy | null;
   meta?: ReactNode;
   /** Every column of the table, so the header spans the row. */
   columnCount: number;
@@ -26,6 +31,7 @@ export function GroupHeader({
   check?: ReactNode;
 }) {
   const Chevron = collapsed ? ChevronRight : ChevronDown;
+  const name = <CountedLabel label={label} count={count ?? null} />;
   return (
     <tr className="h-row border-divider border-b bg-gray-2">
       {check === undefined ? null : (
@@ -50,9 +56,15 @@ export function GroupHeader({
               <Icon of={Chevron} />
             </button>
           )}
-          <span className="flex-none">
-            <CountedLabel label={label} count={count ?? null} />
-          </span>
+          {tooltip === null ? (
+            <span className="flex-none">{name}</span>
+          ) : (
+            <Tooltip detail={tooltip}>
+              <FocusableText className="flex-none leading-6">
+                {name}
+              </FocusableText>
+            </Tooltip>
+          )}
           {meta ? (
             <span className="ml-auto min-w-0 truncate">{meta}</span>
           ) : null}

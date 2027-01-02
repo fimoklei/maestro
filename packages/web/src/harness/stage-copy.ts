@@ -1,7 +1,6 @@
 // One row per status, so a new status fails typecheck until it has copy.
 import type {
   HarnessChange,
-  HarnessPrimitiveType,
   HarnessStage,
   HarnessStageRow,
   RequestedReviewer,
@@ -116,7 +115,6 @@ export type StageContext = {
   origin: string;
 };
 
-// The Change cell's hover card: what merging does to the Harness, never why.
 export function changeSentence(
   row: HarnessStageRow,
   { origin }: StageContext,
@@ -139,6 +137,16 @@ export function changeSentence(
         : phrase`This change renames ${named(row.previousName)} to ${skill} in ${harness}.`;
   }
 }
+
+export const changeCardSentence = (
+  row: HarnessStageRow,
+  context: StageContext,
+): Copy | null =>
+  row.change === "deletion" ||
+  (row.type === "categories" && row.change !== "addition") ||
+  (row.change === "rename" && row.previousName !== null)
+    ? changeSentence(row, context)
+    : null;
 
 // The file is replaced whole, so an edit names no item inside it.
 const listChangeSentence = (
@@ -454,27 +462,17 @@ export const deployedCopiesLine = (row: HarnessStageRow): string | null =>
     ? `Deployed copies change only after a release and ${UPDATE_TARGET}.`
     : null;
 
-// A merged change that is only wrong is corrected, not withdrawn (#1685).
-const CORRECTION: Record<HarnessPrimitiveType, string> = {
-  prompt: "To correct this change, edit the prompt.",
-  skill: `To correct this change, edit the deployed copy. Then select ${IMPORT_LOCAL_EDITS} on Deploy-state.`,
-};
-
-// A deleted prompt offers no Edit prompt; an added skill has no deployed copy.
-const NO_CORRECTION: Record<HarnessPrimitiveType, HarnessChange> = {
-  prompt: "deletion",
-  skill: "addition",
-};
+// A merged change that is only wrong is corrected, not withdrawn (#1685); an
+// added skill has no deployed copy to correct.
+const SKILL_CORRECTION = `To correct this change, edit the deployed copy. Then select ${IMPORT_LOCAL_EDITS} on Deploy-state.`;
 
 export const correctionLine = ({
   stage,
   type,
   change,
 }: HarnessStageRow): string | null =>
-  stage === "pending-release" &&
-  type !== "categories" &&
-  change !== NO_CORRECTION[type]
-    ? CORRECTION[type]
+  stage === "pending-release" && type === "skill" && change !== "addition"
+    ? SKILL_CORRECTION
     : null;
 
 // Suppressed where any membership is unknown: "only here" is a claim, and an

@@ -4,7 +4,6 @@ import type { NoticeContent } from "../ui/notice";
 import {
   RESTORE_KEEPS_PROPOSAL,
   RESTORED_FROM_FACT,
-  RESTORED_FROM_HINT,
   restoreBody,
   restoreTitle,
 } from "./dialog-copy";
@@ -36,8 +35,6 @@ export function RestoreDialog({
 }) {
   return (
     <HarnessConfirmation
-      type={type}
-      name={name}
       title={restoreTitle(name)}
       action={{
         label: RESTORE_LABEL[type],
@@ -53,7 +50,7 @@ export function RestoreDialog({
         { label: ITEM_WORDS[type].Holder, value: path },
         // The whole hash: the one commit the confirmation is given against,
         // re-read at the press.
-        { label: RESTORED_FROM_FACT, value: commit, hint: RESTORED_FROM_HINT },
+        { label: RESTORED_FROM_FACT, value: commit },
       ]}
       checking={null}
       loadNotice={null}

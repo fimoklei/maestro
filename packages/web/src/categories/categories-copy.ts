@@ -20,10 +20,6 @@ export const NO_CATEGORIES_OR_COPY =
 /** The section of the categories the latest Harness release contains. */
 export const HARNESS_CATEGORIES = "Harness categories";
 
-/** Stated only for a release with categories (#1904). */
-export const harnessCategoriesCount = (count: number) =>
-  `The latest Harness release contains ${count} ${count === 1 ? "category" : "categories"}.`;
-
 const HARNESS_CATEGORIES_NOT_READ = "Couldn't read Harness categories";
 
 /** A file with an error never reads as no categories; the own list works on. */
@@ -52,8 +48,6 @@ export const newIn = (tag: string): Phrase => phrase`New in ${machine(tag)}`;
 export const COPY_HARNESS_CATEGORIES = "Copy Harness categories";
 /** The row's button. */
 export const COPY_FROM_HARNESS = "Copy from Harness";
-export const COPY_ROW_SENTENCE =
-  "Copies the Harness categories into your list.";
 export const COPY_CATEGORIES = "Copy categories";
 
 export const copyIntro = (tag: string, count: number): Phrase =>
@@ -345,12 +339,8 @@ function carried(skills: number, prompts: number): string {
 
 const one = (skills: number, prompts: number) => skills + prompts === 1;
 
-/** Rename category's field hint; an empty category has none. */
-export function renameHint(
-  skills: number,
-  prompts: number,
-): string | undefined {
-  if (skills + prompts === 0) return undefined;
+export function renameBody(skills: number, prompts: number): string | null {
+  if (skills + prompts === 0) return null;
   const verb = one(skills, prompts) ? "shows" : "show";
   return `Its ${carried(skills, prompts)} ${verb} the new name.`;
 }

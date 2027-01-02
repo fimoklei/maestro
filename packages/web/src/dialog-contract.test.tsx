@@ -19,7 +19,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CATEGORY_NOT_ADDED } from "./categories/categories-copy";
+import { CATEGORY_NOT_ADDED, renameBody } from "./categories/categories-copy";
 import { ImportLocalEditsDialog } from "./deploy-state/import-local-edits-dialog";
 import { deployNoticeFor } from "./deploy-state/notice-copy";
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
@@ -72,7 +72,7 @@ import { SetLocationDialog } from "./settings/set-location-dialog";
 import { BulkDeployDialog } from "./skills/bulk-deploy-dialog";
 import { BulkRemoveDialog } from "./skills/bulk-remove-dialog";
 import { heldDeployNotice } from "./skills/held-deploy-copy";
-import { bulkDeployDescription } from "./skills/skills-copy";
+import { nothingToDeployLine } from "./skills/skills-copy";
 import { sourceFileNames } from "./source-file-names";
 import { expectTooltipCause, htmlElement, idleCategoryAdd } from "./test-utils";
 import type { NoticeContent, Problem } from "./ui/notice";
@@ -2187,6 +2187,20 @@ describe("every dialog", () => {
       },
     );
 
+    it("states each fact as a label and a value, and none its title names", () => {
+      render(row.render({ running: false, onClose: vi.fn() }));
+
+      const titleWords = row.heading.split(" ");
+      for (const list of screen.getByRole("dialog").querySelectorAll("dl")) {
+        const textOfAll = (selector: string) =>
+          [...list.querySelectorAll(selector)].map((part) => part.textContent);
+        expect(list.textContent).toBe(textOfAll("dt, dd").join(""));
+        for (const value of textOfAll("dd")) {
+          expect(titleWords).not.toContain(value);
+        }
+      }
+    });
+
     it("closes on Escape while idle", async () => {
       const onClose = vi.fn();
       render(row.render({ running: false, onClose }));
@@ -2736,7 +2750,7 @@ const DESCRIPTIONS: {
   {
     file: "settings/rename-category-dialog.tsx",
     render: () => renameCategoryDialog("Design"),
-    description: null,
+    description: renameBody(3, 2),
   },
   {
     file: "settings/set-location-dialog.tsx",
@@ -2775,7 +2789,7 @@ const DESCRIPTIONS: {
         selected="maestro"
         skills={[]}
         writesTo={null}
-        description={bulkDeployDescription(2, "maestro")}
+        description={nothingToDeployLine("maestro")}
         onSelect={vi.fn()}
         unavailable={null}
         fieldsChanged={true}
@@ -2787,8 +2801,7 @@ const DESCRIPTIONS: {
         onClose={vi.fn()}
       />
     ),
-    description:
-      "Deploys 2 skills to maestro. Deploy skips skills that are already up to date.",
+    description: plainText(nothingToDeployLine("maestro")),
   },
   {
     file: "deploy-state/update-target-dialog.tsx",

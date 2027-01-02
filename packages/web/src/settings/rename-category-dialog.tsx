@@ -3,8 +3,8 @@ import {
   CATEGORY_NAME_LABEL,
   CHANGE_THE_NAME,
   RENAME_CATEGORY,
+  renameBody,
   renameCategoryTitle,
-  renameHint,
 } from "../categories/categories-copy";
 import { Dialog } from "../ui/dialog";
 import { Field } from "../ui/field";
@@ -41,7 +41,7 @@ export function RenameCategoryDialog({
       title={renameCategoryTitle(category.name)}
       version={null}
       announce={false}
-      description={null}
+      description={renameBody(category.skills, category.prompts)}
       phase={busy ? "running" : "idle"}
       action={{
         label: RENAME_CATEGORY,
@@ -58,7 +58,6 @@ export function RenameCategoryDialog({
     >
       <Field
         label={CATEGORY_NAME_LABEL}
-        hint={renameHint(category.skills, category.prompts)}
         error={error}
         value={name}
         onChange={onNameChange}

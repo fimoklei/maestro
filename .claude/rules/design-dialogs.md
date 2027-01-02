@@ -39,7 +39,8 @@ which actions get a confirmation.
   Pending release table runs full-bleed on the panel below it.
 - Build a row with `DialogRow`: at most one trailing value (a badge, a link or
   a `meta` text). Rows with two or more values each are a `DialogTable`. Give
-  a list no column headers. Head a group with `DialogGroupHeading`.
+  a list no column headers. Head a group with `DialogGroupHeading`, in gray 11.
+  A heading over several groups passes `headsGroups` and is gray 12.
 - Build a consent, an item that runs at a cost, with `Consent`: under its row,
   or right under the one field that causes it.
 - Offer a choice among a few steps that each produce a value, such as Publish

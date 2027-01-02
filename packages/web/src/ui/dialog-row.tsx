@@ -11,6 +11,7 @@ export type RowProblem = {
   notice: Problem;
   trigger: RowTrigger;
   id: string | undefined;
+  causeOnGroup?: boolean;
 };
 
 export function DialogRow({
@@ -61,6 +62,7 @@ export function DialogRow({
               trigger={problem.trigger}
               variant="inline"
               notice={problemNotice(problem.notice)}
+              headingHeardOnly={problem.causeOnGroup}
             />
           </div>
         )}

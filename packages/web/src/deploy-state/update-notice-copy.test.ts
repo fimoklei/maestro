@@ -147,7 +147,7 @@ describe("an update's sentence about the whole run", () => {
       for (const code of codes) {
         const { wholeRun, message, detail } = read(refusal(code));
         expect(wholeRun, code).toBe(wholeRunOf(code as UpdateRunError));
-        expect(plainText(message), code).not.toMatch(/Nothing was/);
+        expect(plainText(message ?? ""), code).not.toMatch(/Nothing was/);
         expect(plainText(detail ?? ""), code).not.toMatch(/Nothing was/);
       }
     }

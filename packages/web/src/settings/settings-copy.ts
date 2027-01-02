@@ -39,7 +39,6 @@ export function setLocationMessage(code: string | null): string | undefined {
 // The Appearance page (#996).
 export const THEME = "Theme";
 export const INTERFACE_THEME = "Interface theme";
-export const INTERFACE_THEME_SENTENCE = "System follows your operating system.";
 export const INTERFACE_THEME_LABELS = {
   system: "System",
   light: "Light",

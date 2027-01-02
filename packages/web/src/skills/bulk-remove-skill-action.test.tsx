@@ -480,7 +480,7 @@ describe("BulkRemoveRun", () => {
     expect(alert).toHaveTextContent(
       "Nothing was removed anywhere. Confirm the removal again.",
     );
-    expect(alert).toHaveTextContent("The Maestro server refused the request.");
+    expect(alert).not.toHaveTextContent(/refused/);
     expect(screen.queryByText(/^Removed from/)).toBeNull();
     expect(
       screen.getByText("1 target without local edits"),

@@ -5,7 +5,6 @@ import { SegmentedControl } from "../ui/segmented-control";
 import { TextAreaField } from "../ui/text-area-field";
 import type { PasteTarget } from "./pasted-prompt-file";
 import {
-  EXAMPLE_HINT,
   PROMPT_BOX_LABEL,
   PROMPT_BOX_PARTS,
   PROMPT_BOX_WORDS,
@@ -68,7 +67,6 @@ export function PromptBodyFields({
             />
           ),
         }}
-        hint={part === "example" ? EXAMPLE_HINT : undefined}
         error={part === "text" ? fieldErrors.text : undefined}
         value={draft[part]}
         onChange={(value) => edit({ [part]: value })}

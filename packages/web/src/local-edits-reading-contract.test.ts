@@ -1,11 +1,7 @@
 import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "./api/http";
-import {
-  type DeployStateNotice,
-  deployNotice,
-  retryNotice,
-} from "./deploy-state/notice-copy";
+import { deployNotice, retryNotice } from "./deploy-state/notice-copy";
 import { removeNotice } from "./deploy-state/removal-notice-copy";
 import { editedCopyMark } from "./deploy-state/removal-reading";
 import type { RemovePreflightView } from "./deploy-state/remove-preflight-view";
@@ -13,6 +9,7 @@ import { SKILL_MARKS, type SkillMark } from "./deploy-state/skill-mark";
 import { updateNotice } from "./deploy-state/update-notice-copy";
 import { bulkRemoveDialogView } from "./skills/bulk-remove-dialog-view";
 import { bulkRemoveReportView } from "./skills/bulk-remove-report-view";
+import type { NoticeWords } from "./ui/notice";
 import { plainText } from "./ui/phrase";
 
 type RefusalCode = Extract<RemovePreflightView, { kind: "refused" }>["code"];
@@ -78,9 +75,9 @@ const label = "/dev/acme-web";
 const stepIn = (message: string): string | null =>
   [RESTORE, OTHER, PINNED].find((step) => message === step) ?? null;
 
-const read = ({ label: word, message }: DeployStateNotice): Shown => ({
+const read = ({ label: word, message }: NoticeWords): Shown => ({
   word,
-  step: stepIn(plainText(message)),
+  step: stepIn(plainText(message ?? "")),
 });
 
 function bulkRemoveDialog({ code, mark }: Case): Shown | undefined {
@@ -147,7 +144,7 @@ describe("one word and one next step per local-edits reading", () => {
 
 describe("a Deploy-state notice names a local-edits refusal by its reading's word", () => {
   const refusal = (code: string) => new HttpError(409, "unused", code);
-  const NOTICES: [string, DeployStateNotice, Shown][] = [
+  const NOTICES: [string, NoticeWords, Shown][] = [
     [
       "removal",
       removeNotice(refusal("deployed-diverged-from-lock"), null),

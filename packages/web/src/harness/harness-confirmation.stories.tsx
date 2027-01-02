@@ -5,8 +5,6 @@ const meta = {
   title: "Harness/HarnessConfirmation",
   component: HarnessConfirmation,
   args: {
-    type: "skill",
-    name: "code-review",
     title: "Withdraw code-review from release",
     action: {
       label: "Withdraw from release",

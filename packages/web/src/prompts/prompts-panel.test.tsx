@@ -660,6 +660,26 @@ describe("PromptsPanel — search", () => {
     expect(factValue("Prompts")).toBe("1 of 2");
   });
 
+  it("shows one heading when no prompt matches the search", async () => {
+    const user = userEvent.setup();
+    stubApi([PR_REVIEW, STANDUP]);
+    renderPanel();
+    await screen.findByRole("gridcell", { name: "pr-review" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Prompts" }),
+      "zzz",
+    );
+
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "No prompts match the search",
+    });
+    expect(heading.parentElement).toHaveTextContent(
+      /^No prompts match the search$/,
+    );
+  });
+
   it("marks the matched text in Name and Description", async () => {
     const user = userEvent.setup();
     stubApi([PR_REVIEW, STANDUP]);

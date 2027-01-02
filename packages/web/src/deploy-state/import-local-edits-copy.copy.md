@@ -104,10 +104,6 @@ Check at least one skill.
 
 No local edits
 
-## No local edits line
-
-No skill on …/me/project changed after deployment.
-
 ## Undoes newer changes line
 
 Deployed from release v1.4.0.

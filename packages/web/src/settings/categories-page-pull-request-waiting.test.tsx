@@ -60,7 +60,11 @@ const skeleton = (region: HTMLElement) =>
   region.querySelector(".skeleton-shimmer");
 
 const emptyRow = pullRequestRow({ state: "empty" });
-const startRow = pullRequestRow({ state: "start" });
+const BRANCH_PUSHED = {
+  state: "pull-request-missing",
+  list: "ready",
+} satisfies CategoriesProposalRow;
+const pushedRow = pullRequestRow(BRANCH_PUSHED);
 const waiting = pullRequestRow({ state: "reading", listEmpty: false }).blocked;
 const WAITING_CAUSE = waiting?.statedIn === "tooltip" ? waiting.cause : "";
 
@@ -101,7 +105,7 @@ describe("the row Propose to Harness while its first read runs", () => {
     await screen.findByText("Planning");
     passTime(1400);
 
-    await proposal.answer({ state: "start" });
+    await proposal.answer(BRANCH_PUSHED);
     await act(() => vi.advanceTimersByTimeAsync(10));
 
     expect(skeleton(region)).not.toBeNull();
@@ -109,7 +113,7 @@ describe("the row Propose to Harness while its first read runs", () => {
     passTime(500);
     expect(skeleton(region)).toBeNull();
     expect(
-      within(region).getByText(String(startRow.sentence)),
+      within(region).getByText(String(pushedRow.sentence)),
     ).toBeInTheDocument();
     expect(button(region)).not.toHaveAttribute("aria-disabled");
   });
@@ -151,8 +155,8 @@ describe("the row Propose to Harness while its first read runs", () => {
         .closest("[aria-busy='true']");
 
     expect(busy()).not.toBeNull();
-    await proposal.answer({ state: "start" });
-    await within(region).findByText(String(startRow.sentence));
+    await proposal.answer(BRANCH_PUSHED);
+    await within(region).findByText(String(pushedRow.sentence));
     expect(busy()).toBeNull();
   });
 });
@@ -170,7 +174,7 @@ describe("the row Propose to Harness when the own list changes during its first 
       reads += 1;
       return reads === 1 ? EMPTY_LIST() : jsonResponse(filled);
     };
-    const region = await open([stale.read, { state: "start" }], own);
+    const region = await open([stale.read, BRANCH_PUSHED], own);
     await within(region).findByText(String(emptyRow.sentence));
 
     await userEvent.click(screen.getByRole("button", { name: "Add category" }));
@@ -182,7 +186,7 @@ describe("the row Propose to Harness when the own list changes during its first 
     await stale.answer({ state: "empty" });
 
     expect(
-      await within(region).findByText(String(startRow.sentence)),
+      await within(region).findByText(String(pushedRow.sentence)),
     ).toBeInTheDocument();
     expect(button(region)).not.toHaveAttribute("aria-disabled");
   });
@@ -212,9 +216,9 @@ describe("the row Propose to Harness while Re-read Categories runs", () => {
     );
 
     expect(within(region).getByText(previous)).toBeInTheDocument();
-    await again.answer({ state: "start" });
+    await again.answer(BRANCH_PUSHED);
     expect(
-      await within(region).findByText(String(startRow.sentence)),
+      await within(region).findByText(String(pushedRow.sentence)),
     ).toBeInTheDocument();
   });
 });

@@ -6,7 +6,6 @@ import {
   currentHead,
   type DeployStateRead,
 } from "../deploy-state/deployed-view";
-import type { DeployStateNotice } from "../deploy-state/notice-copy";
 import {
   deployAttentionNotice,
   deployNotice,
@@ -39,7 +38,7 @@ import {
   OVERWRITE_AND_DEPLOY,
   overwriteAndDeployName,
 } from "../ui/control-labels";
-import type { NoticeContent } from "../ui/notice";
+import type { NoticeWords, ShownNotice } from "../ui/notice";
 import type { ReportGroup, ReportRowAction } from "../ui/report";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
@@ -65,15 +64,15 @@ import {
 } from "./duplicate-copies";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
-  bulkDeployDescription,
-  bulkDeployDescriptionWithDuplicates,
+  ALREADY_DEPLOYED,
   bulkDeployDidNotRun,
   DEPLOY_SKILLS,
-  DEPLOYED_ELSEWHERE,
   globalOptionLabel,
+  LEFT_OUT_UNLESS_CHECKED,
   leftOutNote,
   NO_SKILL_TO_DEPLOY,
   NO_TARGET_CHOSEN,
+  nothingToDeployLine,
   scopeNotCheckedNotice,
   TARGETS_LOADING,
 } from "./skills-copy";
@@ -283,7 +282,7 @@ export function BulkDeployRun({
     }),
   });
 
-  const failures: Record<ReportPress, NoticeContent | null> = {
+  const failures: Record<ReportPress, ShownNotice | null> = {
     row: rowWrite.failure,
     again: againWrite.failure,
     retry:
@@ -387,12 +386,11 @@ export function BulkDeployRun({
       description={
         preview === null || chosenRun === null
           ? null
-          : duplicates.length === 0
-            ? bulkDeployDescription(preview.toDeploy.length, chosenRun.label)
-            : bulkDeployDescriptionWithDuplicates({
-                count: preview.toDeploy.length,
-                target: chosenRun.label,
-              })
+          : duplicates.length > 0
+            ? LEFT_OUT_UNLESS_CHECKED
+            : preview.toDeploy.length === 0
+              ? nothingToDeployLine(chosenRun.label)
+              : null
       }
       writesTo={
         isGlobal && globalDeployState.data
@@ -506,9 +504,7 @@ const toggled = (kept: ReadonlySet<string>, key: string) => {
   return next;
 };
 
-const retryFailure = (
-  notice: DeployStateNotice | null,
-): NoticeContent | null =>
+const retryFailure = (notice: NoticeWords | null): ShownNotice | null =>
   notice === null ? null : { ...notice, level: "error" };
 
 type Overwrite = {
@@ -591,7 +587,7 @@ function bulkDeployReportGroups(input: {
     },
     {
       tone: "neutral",
-      label: DEPLOYED_ELSEWHERE,
+      label: ALREADY_DEPLOYED,
       landed: false,
       rows: leftOut.map((name) => ({ name })),
       note: leftOutNote(leftOut.length),

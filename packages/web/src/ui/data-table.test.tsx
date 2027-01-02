@@ -616,6 +616,26 @@ describe("DataTable", () => {
     expect(activeRowName()).toBe("pear");
   });
 
+  it("keeps the rows' keys off a group name that holds a tooltip", async () => {
+    const onRowOpen = vi.fn();
+    renderTable({
+      onRowOpen,
+      groups: {
+        ...unfolded,
+        key: (fruit) => (fruit.colour.includes("red") ? "Red" : "Green"),
+        order: ["Red", "Green"],
+        tooltip: (key) => (key === "Red" ? "Picked today" : null),
+      },
+    });
+    const name = within(grid()).getByText("Red");
+    act(() => name.focus());
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+
+    expect(name).toHaveFocus();
+    expect(onRowOpen).not.toHaveBeenCalled();
+  });
+
   it("reports the rows in the order it shows them, after a sort", async () => {
     const onRowOrderChange = vi.fn();
     renderTable({ onRowOrderChange });

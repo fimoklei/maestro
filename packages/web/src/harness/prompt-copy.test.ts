@@ -6,7 +6,6 @@ import { EDIT_PROMPT } from "../ui/control-labels";
 import {
   EDIT_CHANGES,
   type EditScreen,
-  EXAMPLE_HINT,
   editPromptNotice,
   editPromptTitle,
   harnessPromptReadNotice,
@@ -50,7 +49,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ...PROMPT_BOX_PARTS.map(
     ({ value, label }): CopyExample => [`Prompt box part · ${value}`, label],
   ),
-  ["Example hint", EXAMPLE_HINT],
   ["Edit prompt label", EDIT_PROMPT],
   ["Edit prompt title", editPromptTitle("pr-review")],
   ["What an edit changes", EDIT_CHANGES],

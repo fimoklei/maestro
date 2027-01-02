@@ -214,7 +214,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry deploy · retry-in-progress
 
@@ -310,7 +309,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry removal · retry-in-progress
 
@@ -402,7 +400,6 @@
 
 - Heading: Change already finished
 - Whole run: Nothing was changed.
-- Body: The earlier change on this target already finished.
 
 ## Retry update · retry-in-progress
 
@@ -451,7 +448,7 @@
 ## Retry update · retry-incomplete
 
 - Heading: Update still incomplete
-- Body: The update is incomplete. Select Retry update to run the same release again.
+- Body: Select Retry update to run the same release again.
 
 ## Retry update · retry-timed-out
 

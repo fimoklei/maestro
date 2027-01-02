@@ -246,8 +246,9 @@ describe("Prompts — Edit prompt", () => {
 
     const dialog = within(await editFromMenu());
 
-    expect(dialog.getByText("Name")).toBeInTheDocument();
-    expect(dialog.getByText("pr-review")).toBeInTheDocument();
+    expect(
+      dialog.getByRole("heading", { name: "Edit pr-review" }),
+    ).toBeVisible();
     expect(dialog.queryByRole("textbox", { name: /^Name/ })).toBeNull();
     expect(dialog.queryByRole("radiogroup")).toBeNull();
     expect(dialog.queryByText("Paste text")).toBeNull();
@@ -951,11 +952,11 @@ describe("Prompts — Edit prompt's Example", () => {
 
     await showExample(dialog);
 
-    const example = within(dialog).getByRole("textbox", { name: "Example" });
+    const example = within(dialog).getByRole("textbox", {
+      name: "Example",
+    });
     expect(example).toHaveValue(WITH_EXAMPLE.example);
-    expect(example).toHaveAccessibleDescription(
-      "Add an example of the prompt, or leave empty.",
-    );
+    expect(example).not.toHaveAccessibleDescription();
     expect(
       within(dialog).queryByRole("textbox", { name: "Prompt text" }),
     ).toBeNull();

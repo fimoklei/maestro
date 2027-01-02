@@ -12,7 +12,6 @@ import {
   GITHUB_REPOSITORY,
   INTERFACE_THEME,
   INTERFACE_THEME_LABELS,
-  INTERFACE_THEME_SENTENCE,
   LATEST_RELEASE,
   LOCAL_CLONE,
   LOCATION,
@@ -47,7 +46,6 @@ const CATALOGUE: readonly CopyExample[] = [
   ),
   ["Theme section", THEME],
   ["Interface theme row", INTERFACE_THEME],
-  ["Interface theme sentence", INTERFACE_THEME_SENTENCE],
   ...Object.entries(INTERFACE_THEME_LABELS).map(
     ([theme, label]): CopyExample => [`Interface theme · ${theme}`, label],
   ),

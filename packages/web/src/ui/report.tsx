@@ -205,6 +205,9 @@ function Group({
   rows: readonly DrawnRow[];
 }) {
   const count = group.rows.length;
+  const causeOnGroup = rows.every(
+    ({ problem }) => problem === null || problem.label === group.label,
+  );
   return (
     <section
       aria-label={`${group.label} · ${count}`}
@@ -249,6 +252,7 @@ function Group({
                     notice: row.problem,
                     trigger: "silent-answer",
                     id: undefined,
+                    causeOnGroup,
                   }
             }
             under={null}
