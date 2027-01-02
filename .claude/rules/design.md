@@ -19,7 +19,7 @@ A rule below settles the case it names. Where no rule speaks, or two pull
 apart, these tests decide, and the earlier test wins. Accessibility holds over
 all four.
 
-1. **Squint.** Blur the screenshot: the state or action the operator must deal
+1. **Squint.** Blur the screen: the state or action the operator must deal
    with still stands out first.
 2. **One next step.** Each area shows at most one primary, and it is the step
    the state calls for.
@@ -28,8 +28,11 @@ all four.
 4. **Subtraction.** Take each element away in turn: it stays only when an
    operator would decide differently without it.
 
-Run them on a screenshot of every changed state. Done when each test names the
-element that passes it, or the fix you made.
+- **Built screen** (code in `packages/web`): run them on a screenshot of every
+  changed state. Done when each test names the element that passes it, or the
+  fix you made.
+- **Mock** (a canvas, prototype or drawing): apply them while you draw, then hand
+  it over unrendered. The operator's look at it is the check.
 
 ## Sources
 

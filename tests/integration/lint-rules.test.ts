@@ -466,4 +466,19 @@ describe("lint rules", () => {
       ),
     ).not.toContain(message);
   });
+
+  it("refuses an absence check whose pattern must match the whole text", () => {
+    const message = "This check passes while the words are on screen";
+    const absence = (pattern: string, matcher = "not.toHaveTextContent") =>
+      lint(
+        "packages/web/src/probe.test.tsx",
+        `import { expect } from "vitest";\nexpect(\n  document.body,\n).${matcher}(\n  ${pattern},\n);\n`,
+      );
+
+    expect(absence("/^deploy it again$/i")).toContain(message);
+    expect(absence("/^Deploy it again$/")).toContain(message);
+    expect(absence("/deploy it again/i")).not.toContain(message);
+    expect(absence("/^Deploy/")).not.toContain(message);
+    expect(absence("/^Deployed$/", "toHaveTextContent")).not.toContain(message);
+  });
 });
