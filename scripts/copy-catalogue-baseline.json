@@ -76,7 +76,7 @@
   "packages/web/src/settings/settings-row.test.tsx": 2,
   "packages/web/src/shell/harness-categories-signal.test.tsx": 2,
   "packages/web/src/shell/sidebar-counters.test.tsx": 3,
-  "packages/web/src/skills/bulk-deploy-action.test.tsx": 14,
+  "packages/web/src/skills/bulk-deploy-action.test.tsx": 12,
   "packages/web/src/skills/bulk-deploy-held.test.tsx": 2,
   "packages/web/src/skills/bulk-deploy-written-to.test.tsx": 1,
   "packages/web/src/skills/bulk-remove-skill-action.test.tsx": 5,

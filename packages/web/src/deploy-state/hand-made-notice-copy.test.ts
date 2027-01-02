@@ -36,9 +36,6 @@ const CATALOGUE: readonly CopyExample[] = WRITES.flatMap((write) =>
   ),
 );
 
-const ONLY_THIS_SKILL = "This folder has the same name as the skill.";
-const ONLY_THIS_SKILL_FOLDERS =
-  "These folders have the same name as the skill.";
 const WHOLE_DEPLOY =
   "A deploy reinstalls every skill on this target, so a folder with the same name as a skill blocks the whole deploy.";
 
@@ -47,9 +44,9 @@ const POSIX = "/Users/dev/.claude/skills/tdd";
 
 describe("The cause of a deploy refused over a hand-made skill folder", () => {
   it.each([
-    ["Windows", [WINDOWS], ["tdd"], ONLY_THIS_SKILL],
-    ["POSIX", [POSIX], ["tdd"], ONLY_THIS_SKILL],
-    ["two folders", [WINDOWS, POSIX], ["tdd"], ONLY_THIS_SKILL_FOLDERS],
+    ["Windows", [WINDOWS], ["tdd"], undefined],
+    ["POSIX", [POSIX], ["tdd"], undefined],
+    ["two folders", [WINDOWS, POSIX], ["tdd"], undefined],
     ["Windows, another skill's folder", [WINDOWS], ["docs"], WHOLE_DEPLOY],
     ["POSIX, another skill's folder", [POSIX], ["docs"], WHOLE_DEPLOY],
     [
