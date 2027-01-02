@@ -306,7 +306,7 @@ describe("RemoveDeployedSkill refusing a copy with local edits", () => {
     expect(world.calls).toEqual([]);
   });
 
-  it("keeps the Deploy again refusal on a target following one release", async () => {
+  it("keeps the local-edits refusal on a target following one release", async () => {
     const { world, remove } = buildUseCase("diverged");
     world.seed({ release: "v0.6.0", skills: ["tdd"] });
 

@@ -41,7 +41,12 @@ export function DialogRow({
         problem?.notice.tone !== tone && LIST_TOKENS[tone].fill,
       )}
     >
-      <div className="flex min-h-dialog-row min-w-0 flex-col justify-center gap-y-tight px-dialog py-tight">
+      <div
+        className={cn(
+          "flex min-h-dialog-row min-w-0 flex-col justify-center gap-y-tight px-dialog pt-tight",
+          problem === null ? "pb-tight" : "pb-inline",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-x-inline">
           {lead}
           <span className="min-w-0 flex-1 font-medium font-ui text-gray-12 text-row wrap-break-word">

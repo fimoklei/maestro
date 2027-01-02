@@ -1,10 +1,7 @@
 import { SKILL_MARK_WORDS, type SkillMark } from "../deploy-state/skill-mark";
+import { type DeployTarget, targetQueryKey } from "../inventory/deploy-target";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
 import { skillDeployments } from "../inventory/skill-deployments";
-import {
-  type DeployTarget,
-  targetQueryKey,
-} from "../inventory/use-deploy-skill";
 
 export type BulkRemoveCandidate = {
   target: DeployTarget;

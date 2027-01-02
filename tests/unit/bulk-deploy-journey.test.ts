@@ -2,6 +2,7 @@
 // apm and the inventory clone's git are faked.
 import type { BulkDeployReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, HOME } from "../helpers/deploy-world";
 
 const SKILLS = ["tdd", "review", "docs"];
@@ -35,12 +36,11 @@ describe("bulk deploy journey", () => {
 
     w.disk.remove(`${HOME}/.claude/skills/docs`);
     w.disk.write(`${HOME}/.claude/skills/my-docs/SKILL.md`, "hand-written\n");
-    const single = await w.post("/api/deploy", {
-      type: "skill",
+    const single = await deployOne(w, {
       name: "docs",
       target: { kind: "global" },
     });
-    expect(single.status).toBe(200);
+    expect(single.refused).toBeNull();
 
     const state = await w.app.request("/api/deploy-state/global");
     const { primitives } = (await state.json()) as {

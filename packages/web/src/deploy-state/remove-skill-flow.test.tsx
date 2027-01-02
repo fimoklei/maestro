@@ -885,7 +885,7 @@ describe("RemoveSkillFlow", () => {
       await answered();
 
       expect(screen.getByRole("dialog")).not.toHaveTextContent(
-        /deploy it again/i,
+        /^overwrite and deploy it$/i,
       );
     });
   });
@@ -1014,7 +1014,7 @@ describe("RemoveSkillFlow", () => {
       expect(screen.queryAllByRole("listitem")).toEqual([]);
       expect(screen.queryByText(/^Targets ·/)).toBeNull();
       expect(dialog).not.toHaveTextContent(/couldn't check this copy/i);
-      expect(dialog).not.toHaveTextContent(/deploy it again/i);
+      expect(dialog).not.toHaveTextContent(/^overwrite and deploy it$/i);
     });
 
     it("leaves exactly one control in the footer, and it closes", async () => {

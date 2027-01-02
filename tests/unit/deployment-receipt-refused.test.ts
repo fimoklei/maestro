@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { DeployTarget, WriteReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { ApmCliDriver } from "../../packages/core/src/deploy/apm-cli-driver";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld } from "../helpers/deploy-world";
 
 const REPO = "/work/app";
@@ -115,14 +116,9 @@ describe.each(cases)(
       const w = await deployedWorld(target);
       w.answers.deploySkill = refusedInstall(output);
 
-      const one = await w.post("/api/deploy", {
-        type: "skill",
-        name: "docs",
-        target,
-      });
+      const one = await deployOne(w, { name: "docs", target });
 
-      expect(one.status).toBe(409);
-      expect(await one.json()).toMatchObject(refused);
+      expect(one.refused).toEqual(refused);
     });
 
     it("is the one cause of every skill in a failed bulk deploy", async () => {

@@ -9,8 +9,8 @@ import type {
   SkippedEntry,
 } from "@maestro/core";
 import type { DriftViewModel } from "../drift/drift-view-model";
+import type { DeployTarget } from "../inventory/deploy-target";
 import { UP_TO_DATE } from "../inventory/skill-status";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
 import type { Copy } from "../ui/phrase";
 import type { StatusReading } from "../ui/status-reading";
 import {

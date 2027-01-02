@@ -86,36 +86,13 @@ const CASES: Case[] = [
 type Answer = {
   outcome: string;
   copyReceipt?: string;
-  blockingCopies?: unknown;
-  report?: unknown;
 };
-type Press = (
+
+async function press(
   deploy: DeploySkill,
   target: DeployTarget,
   confirmedCopyReceipt: string,
-) => Promise<Answer>;
-
-const throughExecute: Press = async (deploy, target, confirmedCopyReceipt) => {
-  const result = await deploy.execute({
-    type: "skill",
-    name: "tdd",
-    target,
-    confirmedCopyReceipt,
-  });
-  return result.ok
-    ? { outcome: "deployed", report: result.report }
-    : {
-        outcome: result.error,
-        copyReceipt: result.copyReceipt,
-        blockingCopies: result.blockingCopies,
-      };
-};
-
-const throughDeployAgain: Press = async (
-  deploy,
-  target,
-  confirmedCopyReceipt,
-) => {
+): Promise<Answer> {
   const report = await deploy.deployAgain({
     target,
     held: [{ name: "tdd", confirmedCopyReceipt }],
@@ -123,13 +100,9 @@ const throughDeployAgain: Press = async (
   expect(report.failed).toEqual([]);
   const [row] = report.attention;
   return row === undefined
-    ? { outcome: "deployed", report: report.report }
-    : {
-        outcome: row.error,
-        copyReceipt: row.copyReceipt,
-        blockingCopies: row.blockingCopies,
-      };
-};
+    ? { outcome: "deployed" }
+    : { outcome: row.error, copyReceipt: row.copyReceipt };
+}
 
 function heldTarget(target: DeployTarget, input: Case) {
   const fake = deployedCopies(
@@ -198,51 +171,32 @@ function heldTarget(target: DeployTarget, input: Case) {
   return { deploy, editAgain, installs: () => world.calls };
 }
 
-async function pressed(target: DeployTarget, input: Case, press: Press) {
-  const { deploy, editAgain, installs } = heldTarget(target, input);
-  const held = await deploy.executeBatch({ names: ["tdd"], target });
-  const opened = held.attention[0]?.copyReceipt ?? "";
-  expect(opened).toMatch(/^[0-9a-f]{64}$/);
-  if (input.press === "changed-after-receipt") editAgain();
-
-  const first = await press(
-    deploy,
-    target,
-    input.press === "wrong-receipt" ? "a".repeat(64) : opened,
-  );
-  const installsAfterFirst = [...installs()];
-  const next =
-    first.copyReceipt === undefined
-      ? null
-      : await press(deploy, target, first.copyReceipt);
-  const answer = ({ copyReceipt, ...rest }: Answer) => ({
-    ...rest,
-    newReceipt: copyReceipt !== undefined && copyReceipt !== opened,
-  });
-  return {
-    first: answer(first),
-    installsAfterFirst,
-    next: next === null ? null : answer(next),
-    installsAfterNext: [...installs()],
-  };
-}
-
 describe.each([
   { place: "a repository", target: REPO },
   { place: "Global", target: GLOBAL },
 ])("one held skill on $place", ({ target }) => {
   it.each(CASES)(
-    "is admitted or refused alike on both paths: $label",
+    "overwrites only what its receipt covers: $label",
     async (input) => {
-      const single = await pressed(target, input, throughExecute);
-      const again = await pressed(target, input, throughDeployAgain);
+      const { deploy, editAgain, installs } = heldTarget(target, input);
+      const held = await deploy.executeBatch({ names: ["tdd"], target });
+      const opened = held.attention[0]?.copyReceipt ?? "";
+      expect(opened).toMatch(/^[0-9a-f]{64}$/);
+      if (input.press === "changed-after-receipt") editAgain();
 
-      expect(again).toEqual(single);
-      expect(again.first.outcome).toBe(input.outcome);
-      const refused = input.outcome !== "deployed";
-      expect(again.installsAfterFirst).toHaveLength(refused ? 0 : 1);
-      expect(again.next?.outcome ?? null).toBe(refused ? "deployed" : null);
-      expect(again.installsAfterNext).toHaveLength(1);
+      const first = await press(
+        deploy,
+        target,
+        input.press === "wrong-receipt" ? "a".repeat(64) : opened,
+      );
+
+      expect(first.outcome).toBe(input.outcome);
+      if (input.outcome !== "deployed") {
+        expect(installs()).toHaveLength(0);
+        const next = await press(deploy, target, first.copyReceipt ?? "");
+        expect(next.outcome).toBe("deployed");
+      }
+      expect(installs()).toHaveLength(1);
     },
   );
 });

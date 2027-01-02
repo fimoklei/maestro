@@ -1,8 +1,19 @@
-import type { WriteReport } from "@maestro/core";
+import type { BulkDeployReport, WriteReport } from "@maestro/core";
+import type { HeldRow } from "../deploy-state/notice-copy";
 import type { BulkDeployPlan } from "./plan-bulk-deploy";
 
 /** A skill at the release a run deployed. */
 export type SkillRelease = { name: string; version: string };
+
+export type CurrentReport = Omit<BulkDeployReport, "attention"> & {
+  attention: HeldRow[];
+};
+
+type RowAnswer = { name: string } & (
+  | { kind: "landed"; version: string; unfinished: boolean }
+  | { kind: "halfway" }
+  | { kind: "refused"; why: Omit<HeldRow, "name" | "forceable"> }
+);
 
 /** Where Deploy skills stands once a target is chosen. */
 export type BulkDeployRunState =
@@ -10,8 +21,8 @@ export type BulkDeployRunState =
   | {
       phase: "ran";
       plan: BulkDeployPlan;
-      /** The Attention rows Deploy again has since deployed: they read as Deployed. */
-      redeployed: SkillRelease[];
+      /** The newest answer to each row's own button. */
+      rowAnswers: RowAnswer[];
       /** The Global folders, each skill as the last write that covers it read it. */
       latest: WriteReport | null;
     }
@@ -24,7 +35,7 @@ export type BulkDeployRunState =
 export const ranWith = (plan: BulkDeployPlan): BulkDeployRunState => ({
   phase: "ran",
   plan,
-  redeployed: [],
+  rowAnswers: [],
   latest: null,
 });
 
@@ -52,15 +63,99 @@ function readOver(before: WriteReport | null, report: WriteReport) {
   };
 }
 
-// A row's Deploy again that lands once the run is left changes nothing.
-export function redeployedIn(
+function rowAnswer(name: string, answer: BulkDeployReport): RowAnswer {
+  const landed = answer.deployed.find((row) => row.name === name);
+  if (landed !== undefined) {
+    return {
+      name,
+      kind: "landed",
+      version: landed.version,
+      unfinished: answer.unfinished === true,
+    };
+  }
+  const held = answer.attention.find((row) => row.name === name);
+  if (held !== undefined) {
+    const { name: _name, forceable: _forceable, ...why } = held;
+    return { name, kind: "refused", why };
+  }
+  const line = answer.failed.find(({ names }) => names.includes(name));
+  if (line?.error === "deploy-incomplete") return { name, kind: "halfway" };
+  const { names: _names, ...why } = line ?? {
+    names: [],
+    error: "deploy-not-started" as const,
+  };
+  return { name, kind: "refused", why };
+}
+
+export function rowAnsweredIn(
   run: BulkDeployRunState,
-  row: SkillRelease,
-  report: WriteReport | undefined,
+  name: string,
+  answer: BulkDeployReport,
 ): BulkDeployRunState {
   if (run.phase !== "ran") return run;
+  const newest = rowAnswer(name, answer);
   return {
-    ...readBackIn(run, report),
-    redeployed: [...run.redeployed, row],
+    ...(newest.kind === "refused" ? run : readBackIn(run, answer.report)),
+    rowAnswers: [
+      ...run.rowAnswers.filter((earlier) => earlier.name !== name),
+      newest,
+    ],
+  };
+}
+
+export function footerAnsweredIn(
+  run: BulkDeployRunState,
+  answer: BulkDeployReport,
+): BulkDeployRunState {
+  const read = readBackIn(run, answer.report);
+  return read.phase === "ran"
+    ? {
+        ...read,
+        rowAnswers: read.rowAnswers.filter(({ kind }) => kind !== "refused"),
+      }
+    : read;
+}
+
+export function reportSince(
+  report: BulkDeployReport,
+  run: BulkDeployRunState,
+): CurrentReport {
+  return run.phase === "ran"
+    ? run.rowAnswers.reduce(withAnswer, report)
+    : report;
+}
+
+function withAnswer(report: CurrentReport, answer: RowAnswer): CurrentReport {
+  const { name } = answer;
+  if (answer.kind === "refused") {
+    return {
+      ...report,
+      attention: report.attention.map((row) =>
+        row.name === name
+          ? {
+              ...answer.why,
+              name,
+              forceable: row.forceable,
+              copyReceipt: answer.why.copyReceipt ?? row.copyReceipt,
+            }
+          : row,
+      ),
+    };
+  }
+  const moved = {
+    ...report,
+    attention: report.attention.filter((row) => row.name !== name),
+  };
+  if (answer.kind === "halfway") {
+    return {
+      ...moved,
+      failed: [...report.failed, { error: "deploy-incomplete", names: [name] }],
+      unfinished: true,
+    };
+  }
+  return {
+    ...moved,
+    deployed: [...report.deployed, { name, version: answer.version }],
+    ...(answer.unfinished ? { unfinished: true } : {}),
   };
 }

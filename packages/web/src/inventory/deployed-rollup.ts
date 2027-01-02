@@ -9,7 +9,7 @@ import type {
 import { type EditedKind, holdsEdits } from "@maestro/core/reading-order";
 import type { DeployedView } from "../deploy-state/deployed-view";
 import type { DriftViewModel } from "../drift/drift-view-model";
-import type { DeployTarget } from "./use-deploy-skill";
+import type { DeployTarget } from "./deploy-target";
 
 // The count reads `deployed` + `drift`; the detail pane reads `label` +
 // `primitives`, meaningful only when status is "ready".

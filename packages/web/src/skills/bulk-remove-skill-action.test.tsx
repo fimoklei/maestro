@@ -11,7 +11,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeployStateView } from "../deploy-state/deploy-state-view";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type {
   BulkRemoveAnswer,
   RemoveCheckAnswer,

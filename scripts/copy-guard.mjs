@@ -41,6 +41,7 @@ const RETIRED = [
   /\bpicker\b/i,
   /\bReinstall fresh\b/i,
   /\bRe-?deploy\b/i,
+  /\bDeploy (?:[a-z0-9-]+ )?again\b/,
   /\bUp-to-date\b/i,
   /\bcolou?r scheme\b/i,
   /\bStaged for bulk deploy\b/i,

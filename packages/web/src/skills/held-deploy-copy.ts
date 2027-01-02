@@ -1,7 +1,7 @@
 // The Local edits block of a Global deploy that local edits held whole: one
 // install writes every Global skill, so one edited copy holds them all.
 import { LOCAL_EDITS } from "../deploy-state/target-status";
-import { DEPLOY_AGAIN } from "../ui/control-labels";
+import { OVERWRITE_AND_DEPLOY } from "../ui/control-labels";
 import type { NoticeCopy } from "../ui/notice";
 import { type Copy, named, namedList, phrase } from "../ui/phrase";
 
@@ -25,7 +25,7 @@ export function heldDeployNotice(input: {
       ? phrase`Nothing was deployed, because ${cause}`
       : cause,
     items: [
-      phrase`Select ${DEPLOY_AGAIN} to replace those edits with the latest release and deploy ${deployed(held)}.`,
+      phrase`Select ${OVERWRITE_AND_DEPLOY} to replace those edits with the latest release and deploy ${deployed(held)}.`,
     ],
     ...(waiting.length === 0
       ? {}

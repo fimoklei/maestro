@@ -6,7 +6,7 @@ import {
   removePreflightView,
 } from "../deploy-state/remove-preflight-view";
 import { removePreflightQueryOptions } from "../deploy-state/use-remove-preflight";
-import { invalidateTarget } from "../inventory/use-deploy-skill";
+import { invalidateTarget } from "../inventory/deploy-target";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { BulkRemoveDialog } from "./bulk-remove-dialog";
 import { bulkRemoveDialogView } from "./bulk-remove-dialog-view";

@@ -336,9 +336,13 @@ export const PartialReport: Story = {
                 tone: "attention",
                 label: "Local edits",
                 message:
-                  "Deploy this skill again to replace the local edits with the latest release.",
+                  "Select Overwrite and deploy to replace the local edits with the latest release.",
               },
-              action: { label: "Deploy tdd again", onClick: () => {} },
+              action: {
+                label: "Overwrite and deploy",
+                accessibleName: "Overwrite and deploy tdd",
+                onClick: () => {},
+              },
             },
           ],
         },
@@ -385,7 +389,11 @@ export const AttentionEditsInTheHarness: Story = {
                   SKILL_MARKS["edits-in-harness"],
                 ),
               },
-              action: { label: "Deploy tdd again", onClick: () => {} },
+              action: {
+                label: "Overwrite and deploy",
+                accessibleName: "Overwrite and deploy tdd",
+                onClick: () => {},
+              },
             },
           ],
         },
@@ -534,7 +542,7 @@ export const GlobalReportHeldByLocalEdits: Story = {
         message:
           "Nothing was deployed, because commit-message has local edits.",
         items: [
-          "Select Deploy again to replace those edits with the latest release and deploy these 2 skills.",
+          "Select Overwrite and deploy to replace those edits with the latest release and deploy these 2 skills.",
         ],
         detail:
           "Global skills deploy together, so local edits to commit-message also prevented code-review from being deployed.",
@@ -543,7 +551,7 @@ export const GlobalReportHeldByLocalEdits: Story = {
         heldLine(2, 0),
       ),
       stoppedHalfway: false,
-      action: { label: "Deploy again", onRun: () => {} },
+      action: { label: "Overwrite and deploy", onRun: () => {} },
       groups: [
         {
           tone: "attention",
@@ -576,7 +584,7 @@ export const GlobalReportHeldBesideATimeout: Story = {
         heldLine(1, 1),
       ),
       stoppedHalfway: false,
-      action: { label: "Deploy again", onRun: () => {} },
+      action: { label: "Overwrite and deploy", onRun: () => {} },
       groups: [
         {
           tone: "failed",

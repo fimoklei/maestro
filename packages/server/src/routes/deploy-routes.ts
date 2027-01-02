@@ -2,7 +2,6 @@ import type { BlockingCopy, LinkedDestination } from "@maestro/core";
 import type { Hono } from "hono";
 import type { AppDeps } from "../app-deps";
 import {
-  deployErrorResponses,
   importLocalEditsErrorResponses,
   removeErrorResponses,
   removePreflightErrorResponses,
@@ -20,7 +19,6 @@ import {
   bulkRemoveBodySchema,
   DEPLOY_AGAIN_BODY,
   deployAgainBodySchema,
-  deployBodySchema,
   IMPORT_LOCAL_EDITS_BODY,
   IMPORT_LOCAL_EDITS_CHECK_BODY,
   importLocalEditsBodySchema,
@@ -123,23 +121,6 @@ export function registerDeployRoutes(app: Hono, deps: Deps) {
       ...(result.pendingOperation
         ? { pendingOperation: result.pendingOperation }
         : {}),
-    });
-  });
-
-  app.post("/api/deploy", async (c) => {
-    const body = await parseBody(c, deployBodySchema, TARGET_BODY);
-    if (!body.ok) {
-      return body.response;
-    }
-
-    const result = await deps.deploy.execute(body.data);
-    if (!result.ok) {
-      const { status } = deployErrorResponses[result.error];
-      return c.json({ error: result.error, ...refusalBody(result) }, status);
-    }
-    return c.json({
-      deployed: result.deployed,
-      ...reportField(result.report),
     });
   });
 

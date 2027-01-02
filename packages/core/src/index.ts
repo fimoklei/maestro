@@ -35,7 +35,6 @@ export {
   type DeployedContentState,
   DeploySkill,
   type DeploySkillError,
-  type DeploySkillResult,
   type DeployTarget,
   type HeldSkill,
   type LinkedDestination,

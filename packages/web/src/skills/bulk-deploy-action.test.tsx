@@ -9,10 +9,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { globalAnswer } from "../deploy-state/deploy-state-test-helpers";
-import { deployNoticeFor } from "../deploy-state/notice-copy";
+import {
+  deployAttentionNotice,
+  deployNoticeFor,
+} from "../deploy-state/notice-copy";
+import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import type {
   BulkDeployAnswer,
-  DeployRefusal,
+  DriftCheck,
+  RepoDeployState,
 } from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
@@ -85,10 +90,15 @@ function stubReads(
       if (url === "/api/deploy/bulk") {
         return stubResponse({ body: bulkReport } satisfies BulkDeployAnswer);
       }
-      if (url === "/api/deploy") {
-        return jsonResponse({
-          deployed: { type: "skill", name: "review", version: "v1.0.0" },
-        });
+      if (url === "/api/deploy/again") {
+        return stubResponse({
+          body: {
+            target: { kind: "global" },
+            deployed: [{ name: "review", version: "v1.0.0" }],
+            attention: [],
+            failed: [],
+          },
+        } satisfies BulkDeployAnswer);
       }
       throw new Error(`Unexpected request: ${url}`);
     }),
@@ -314,7 +324,7 @@ describe("BulkDeployAction", () => {
     expect(dialog).not.toHaveTextContent(/Nothing was/);
   });
 
-  it("names in a held row the skill whose copy its Deploy again replaces", async () => {
+  it("names in a held row the skill whose copy its Overwrite and deploy replaces", async () => {
     const held = (name: string, holder: string) => ({
       name,
       error: "deployed-diverged-from-lock" as const,
@@ -325,7 +335,7 @@ describe("BulkDeployAction", () => {
       ],
     });
     // grill deployed, so the run was not held whole: each held row keeps its
-    // own Deploy again (a whole hold: bulk-deploy-held.test.tsx).
+    // own Overwrite and deploy (a whole hold: bulk-deploy-held.test.tsx).
     stubReads({
       target: { kind: "global" },
       deployed: [{ name: "grill", version: "v1.0.0" }],
@@ -346,26 +356,25 @@ describe("BulkDeployAction", () => {
     const [tdd, review] = within(dialog).getAllByRole("listitem");
 
     expect(tdd).toHaveTextContent(
-      "docs has local edits. Select Deploy tdd again to replace its edits with the latest release.",
+      "docs has local edits. Select Overwrite and deploy to replace its edits with the latest release.",
     );
     expect(review).toHaveTextContent(
-      "Deploy this skill again to replace the local edits with the latest release.",
+      "Select Overwrite and deploy to replace the local edits with the latest release.",
     );
   });
 
   it("names a held row by the skill's Edits in your clone", async () => {
+    const edited: BulkDeployReport["attention"][number] = {
+      name: "review",
+      error: "deployed-diverged-from-lock",
+      forceable: true,
+      copyReceipt: "b".repeat(64),
+    };
     stubReads(
       {
         target: { kind: "global" },
         deployed: [],
-        attention: [
-          {
-            name: "review",
-            error: "deployed-diverged-from-lock",
-            forceable: true,
-            copyReceipt: "b".repeat(64),
-          },
-        ],
+        attention: [edited],
         failed: [],
       } satisfies BulkDeployReport,
       ["review"],
@@ -386,11 +395,13 @@ describe("BulkDeployAction", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
 
+    const { label, message } = deployAttentionNotice(
+      edited,
+      SKILL_MARKS["edits-in-harness"],
+    );
+    expect(label).toBe("Edits in your clone");
     expect(review).toEqual([
-      "review" +
-        "Deploy review again" +
-        "⚠Edits in your clone" +
-        "Deploy this skill again to replace the edits with the latest release.",
+      `reviewOverwrite and deploy⚠${label}${plainText(message)}`,
     ]);
   });
 
@@ -420,19 +431,18 @@ describe("BulkDeployAction", () => {
 
     await deploy();
     await userEvent.click(
-      await screen.findByRole("button", { name: /deploy review again/i }),
+      await screen.findByRole("button", {
+        name: /^overwrite and deploy review$/i,
+      }),
     );
 
     const fetchMock = fetch as ReturnType<typeof vi.fn>;
     const forceCall = fetchMock.mock.calls.find(
-      ([url]) => url === "/api/deploy",
+      ([url]) => url === "/api/deploy/again",
     ) as unknown as [string, RequestInit];
     expect(JSON.parse(forceCall[1].body as string)).toEqual({
-      type: "skill",
-      name: "review",
       target: { kind: "global" },
-      confirmedCopyReceipt:
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      held: [{ name: "review", confirmedCopyReceipt: "b".repeat(64) }],
     });
   });
 
@@ -472,7 +482,7 @@ describe("BulkDeployAction", () => {
     const dialog = await deploy();
     await userEvent.click(
       await within(dialog).findByRole("button", {
-        name: "Deploy review again",
+        name: "Overwrite and deploy review",
       }),
     );
 
@@ -484,7 +494,9 @@ describe("BulkDeployAction", () => {
       within(dialog).queryByRole("region", { name: /^Attention/ }),
     ).toBeNull();
     expect(
-      within(dialog).queryByRole("button", { name: "Deploy review again" }),
+      within(dialog).queryByRole("button", {
+        name: "Overwrite and deploy review",
+      }),
     ).toBeNull();
     expect(
       within(dialog).getByText("Deployed 2 of 2 skills to Global."),
@@ -494,66 +506,167 @@ describe("BulkDeployAction", () => {
     expect(region.at(-1)).toBe("");
   });
 
-  it("states a refused reinstall in the dialog, with the sentence that nothing was deployed", async () => {
-    stubReads({
-      target: { kind: "global" },
-      deployed: [],
-      attention: [
-        {
-          name: "review",
-          error: "deployed-diverged-from-lock",
-          forceable: true,
-          copyReceipt: "b".repeat(64),
-        },
-      ],
-      failed: [],
-    });
-    const reads = fetch;
-    const refusal: DeployRefusal = {
-      error: "hand-made-skill-folder",
-      handMade: ["/Users/dev/.claude/skills/review"],
-    };
+  const DIVERGED = (
+    name: string,
+    receipt: string,
+  ): BulkDeployReport["attention"][number] => ({
+    name,
+    error: "deployed-diverged-from-lock",
+    forceable: true,
+    copyReceipt: receipt.repeat(64),
+    blockingCopies: [{ name, verdict: "local-edits", folders: [] }],
+  });
+  const REPO_TARGET = { kind: "repo" as const, repoPath: "/projects/alpha" };
+  const inRepo = (outcome: Partial<BulkDeployReport>): BulkDeployReport => ({
+    target: REPO_TARGET,
+    deployed: [],
+    attention: [],
+    failed: [],
+    ...outcome,
+  });
+
+  async function pressing(answers: BulkDeployReport[]) {
+    const sent: unknown[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
-        String(input) === "/api/deploy"
-          ? stubResponse({ body: refusal, status: 409 })
-          : reads(input, init),
-      ),
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith("/api/deploy-state/global")) {
+          return jsonResponse(globalAnswer({ claude: [], codex: [] }));
+        }
+        if (url.startsWith("/api/deploy-state?repo=")) {
+          return jsonResponse({
+            primitives: [],
+            skipped: [],
+          } satisfies RepoDeployState);
+        }
+        if (url.startsWith("/api/drift")) {
+          return jsonResponse({ behind: [] } satisfies DriftCheck);
+        }
+        if (url === "/api/deploy/bulk") {
+          return jsonResponse(
+            inRepo({
+              deployed: [{ name: "grill", version: "v1.0.0" }],
+              attention: [DIVERGED("review", "a"), DIVERGED("tdd", "b")],
+              failed: [{ error: "deployed-unreadable", names: ["docs"] }],
+            }),
+          );
+        }
+        if (url === "/api/deploy/again") {
+          sent.push(JSON.parse(String(init?.body)));
+          const body = answers.shift();
+          if (body === undefined) throw new Error("No answer left");
+          return stubResponse({ body } satisfies BulkDeployAnswer);
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
     );
     renderWithQuery(
       <BulkDeployAction
-        stagedNames={["review"]}
-        repos={[]}
+        stagedNames={["review", "tdd", "docs", "grill"]}
+        repos={[{ path: REPO_TARGET.repoPath }]}
         registryReady
         onSelectionSpent={() => {}}
       />,
     );
+    const dialog = await deploy(/alpha$/);
+    await findReportSummary(dialog);
+    const press = async () => {
+      const button = within(dialog).getByRole("button", {
+        name: "Overwrite and deploy review",
+      });
+      await userEvent.click(button);
+      await waitFor(() =>
+        expect(
+          within(dialog).queryByRole("button", { name: "Deploying…" }),
+        ).toBeNull(),
+      );
+    };
+    const rows = () =>
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent ?? "");
+    return { dialog, press, rows, sent };
+  }
 
-    const dialog = await deploy();
-    await userEvent.click(
-      await within(dialog).findByRole("button", {
-        name: /deploy review again/i,
-      }),
-    );
+  it("shows a copy that changed after the Report opened on its row, and sends the new receipt on the next press", async () => {
+    const unverified: BulkDeployReport["attention"][number] = {
+      ...DIVERGED("review", "c"),
+      error: "deployed-unverifiable",
+      blockingCopies: [{ name: "review", verdict: "unverified", folders: [] }],
+    };
+    const { press, rows, sent } = await pressing([
+      inRepo({ attention: [unverified] }),
+      inRepo({ deployed: [{ name: "review", version: "v1.0.0" }] }),
+    ]);
+    const before = rows();
 
-    const { label, wholeRun, message, detail } = deployNoticeFor(
-      { ...refusal, names: ["review"] },
-      null,
-    );
-    expect(wholeRun).toMatch(/^Nothing was/);
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      `${label}${wholeRun} ${plainText(message)}${plainText(detail ?? "")}`,
-    );
-    expect(
-      within(dialog).getByRole("region", { name: /^Attention/ }),
-    ).toBeVisible();
-    expect(
-      within(dialog).getByRole("button", { name: "Deploy review again" }),
-    ).not.toHaveAttribute("aria-disabled");
+    await press();
+
+    const refused = rows();
+    const { label, message } = deployAttentionNotice(unverified, null);
+    expect(refused[1]).toContain(`${label}${plainText(message)}`);
+    expect(refused.toSpliced(1, 1)).toEqual(before.toSpliced(1, 1));
+
+    await press();
+
+    expect(sent).toEqual([
+      {
+        target: REPO_TARGET,
+        held: [{ name: "review", confirmedCopyReceipt: "a".repeat(64) }],
+      },
+      {
+        target: REPO_TARGET,
+        held: [{ name: "review", confirmedCopyReceipt: "c".repeat(64) }],
+      },
+    ]);
   });
 
-  it("holds Deploy again busy, every other one locked and the dialog open while it runs", async () => {
+  it("keeps a row refused for another cause, with that cause, its button and its last receipt", async () => {
+    const line = {
+      error: "hand-made-skill-folder" as const,
+      names: ["review"],
+      handMade: ["/projects/alpha/.claude/skills/review"],
+    };
+    const { dialog, press, rows, sent } = await pressing([
+      inRepo({ failed: [line] }),
+      inRepo({ deployed: [{ name: "review", version: "v1.0.0" }] }),
+    ]);
+
+    await press();
+
+    const { label, message } = deployNoticeFor(line, null);
+    expect(rows()[1]).toContain(`${label}${plainText(message)}`);
+    expect(
+      within(dialog).getByRole("region", { name: "Attention · 2" }),
+    ).toBeVisible();
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+
+    await press();
+
+    expect(sent[1]).toEqual(sent[0]);
+    expect(
+      within(dialog).getByRole("region", { name: "Deployed · 2" }),
+    ).toHaveTextContent("review");
+  });
+
+  it("moves a row whose deploy stopped halfway to Failed", async () => {
+    const line = { error: "deploy-incomplete" as const, names: ["review"] };
+    const { dialog, press } = await pressing([
+      inRepo({ failed: [line], unfinished: true }),
+    ]);
+
+    await press();
+
+    expect(
+      within(dialog).getByRole("region", { name: "Failed · 2" }),
+    ).toHaveTextContent(plainText(deployNoticeFor(line, null).message));
+    expect(
+      within(dialog).getByRole("region", { name: "Attention · 1" }),
+    ).toBeVisible();
+  });
+
+  it("holds Overwrite and deploy busy, every other one locked and the dialog open while it runs", async () => {
     const diverged = (name: string): BulkDeployReport["attention"][number] => ({
       name,
       error: "deployed-diverged-from-lock",
@@ -572,7 +685,7 @@ describe("BulkDeployAction", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        if (String(input) !== "/api/deploy") return reads(input, init);
+        if (String(input) !== "/api/deploy/again") return reads(input, init);
         deployCalls();
         await new Promise<void>((resolve) => {
           answer = resolve;
@@ -591,7 +704,7 @@ describe("BulkDeployAction", () => {
 
     const dialog = await deploy();
     const again = await within(dialog).findByRole("button", {
-      name: /deploy review again/i,
+      name: /^overwrite and deploy review$/i,
     });
     await userEvent.click(again);
 
@@ -599,7 +712,7 @@ describe("BulkDeployAction", () => {
     expect(again).toHaveAttribute("aria-busy", "true");
     expect(again).toHaveAttribute("aria-disabled", "true");
     const other = within(dialog).getByRole("button", {
-      name: "Deploy tdd again",
+      name: "Overwrite and deploy tdd",
     });
     expect(other).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(again);
@@ -616,7 +729,7 @@ describe("BulkDeployAction", () => {
     // The deployed row leaves Attention; the lock lifts from the rest.
     await vi.waitFor(() => expect(again).not.toBeInTheDocument());
     expect(
-      within(dialog).getByRole("button", { name: "Deploy tdd again" }),
+      within(dialog).getByRole("button", { name: "Overwrite and deploy tdd" }),
     ).not.toHaveAttribute("aria-disabled");
   });
 
