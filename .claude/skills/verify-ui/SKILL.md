@@ -28,6 +28,11 @@ and zoom the change touches, and each state you could not reach.
    ids: `<url>/index.json`).
 4. Read changed copy at a narrow width (`ab set viewport 390 844`) and at 200%
    zoom (`ab set viewport 720 450 2`: a 1440×900 window at 200%), in one theme.
+   At 390px on the real screen, also give each changed row its longest realistic
+   value, such as a name or the folder path
+   `~/Library/Application Support/claude-work/skills`. Every other text in that
+   row stays readable. Where no scenario seeds a long value, stub the read
+   (**Reach a state**).
 5. Compare against the design source (`design.md` → Sources), run its four
    tests, then judge density, alignment and consistency. Fix each mismatch
    and screenshot again; done
