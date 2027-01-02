@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findOffenders } from "../../scripts/impeccable-guard.mjs";
@@ -44,6 +44,21 @@ process.exitCode = 2;
   return process.execPath;
 }
 
+function plantInstalledLauncher(): string {
+  plantLauncherReportingEveryFile();
+  plant(
+    "my skills/impeccable",
+    '#!/bin/sh\nexec node "$(dirname "$0")/../detect" "$@"\n',
+  );
+  plant(
+    "my skills/impeccable.cmd",
+    '@echo off\r\nnode "%~dp0..\\detect" %*\r\n',
+  );
+  const planted = join(root, "my skills/impeccable");
+  chmodSync(planted, 0o755);
+  return planted;
+}
+
 const GRAY_ON_COLOR =
   'export const A = () => <p className="text-gray-500 bg-blue-500">a</p>;\n';
 
@@ -66,6 +81,14 @@ describe("impeccable guard", () => {
     ).toEqual([
       "packages/web/src/added.tsx:1: [gray-on-color] text-gray-500",
       "packages/web/src/tracked.tsx:1: [gray-on-color] text-gray-500",
+    ]);
+  });
+
+  it("starts the installed launcher from a folder with a space", () => {
+    plant("packages/web/src/a.tsx", GRAY_ON_COLOR);
+
+    expect(findOffenders(root, plantInstalledLauncher())).toEqual([
+      "packages/web/src/a.tsx:1: [gray-on-color] text-gray-500",
     ]);
   });
 

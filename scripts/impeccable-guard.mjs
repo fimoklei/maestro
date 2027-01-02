@@ -20,12 +20,23 @@ const isFinding = (item) =>
   Number.isInteger(item.line) &&
   typeof item.snippet === "string";
 
+function runLauncher(launcher, args, options) {
+  const windowsLauncher = `${launcher}.cmd`;
+  if (process.platform !== "win32" || !existsSync(windowsLauncher))
+    return spawnSync(launcher, args, options);
+  return spawnSync(
+    "cmd.exe",
+    ["/d", "/c", "call", windowsLauncher, ...args],
+    options,
+  );
+}
+
 /** The findings as `file:line: [rule] snippet`, or null where impeccable is missing. */
 export function findOffenders(given, launcher) {
   if (!existsSync(launcher)) return null;
   // Impeccable matches its ignores against resolved paths; macOS's tmpdir is a symlink.
   const root = realpathSync(given);
-  const run = spawnSync(
+  const run = runLauncher(
     launcher,
     ["detect", "--json", join(root, "packages", "web", "src")],
     { cwd: root, encoding: "utf8" },
