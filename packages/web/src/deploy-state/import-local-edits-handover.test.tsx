@@ -10,12 +10,17 @@ import {
   withStages,
 } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
-import { jsonResponse, renderWithQuery, sentence } from "../test-utils";
+import type {
+  ImportAnswer,
+  RepoDeployState,
+} from "../server-answer-test-helpers";
+import { renderWithQuery, sentence, stubResponse } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import {
   importRoutes,
   landed,
   openPane,
+  registered,
   stubServer,
 } from "./deploy-state-test-helpers";
 import { DeployStateView } from "./deploy-state-view";
@@ -31,7 +36,7 @@ afterEach(() => {
 const REPO = "/Users/me/project";
 const ROW = "…/me/project";
 
-const edited = (names: string[]) => ({
+const edited = (names: string[]): RepoDeployState => ({
   primitives: names.map((name) => ({
     type: "skill",
     name,
@@ -51,21 +56,22 @@ const proposed = (names: string[]): HarnessState =>
 // Harness answers every read once `harnessRead` resolves.
 function stubImport(
   names: string[],
-  run: (names: string[]) => Response | Promise<Response>,
+  run: (names: string[]) => ImportAnswer | Promise<ImportAnswer>,
   harnessRead: Promise<void> = Promise.resolve(),
 ) {
   const { other } = importRoutes(
-    () =>
-      jsonResponse({ skills: names.map((name) => ({ name, refusal: null })) }),
+    () => ({
+      body: { skills: names.map((name) => ({ name, refusal: null })) },
+    }),
     run,
   );
   stubServer(() => ({
-    repos: [REPO],
-    repo: { [REPO]: edited(names) },
+    repos: registered(REPO),
+    repo: { [REPO]: { body: edited(names) } },
     other: async (url, init) => {
       if (url === "/api/harness" || url === "/api/harness/refresh") {
         await harnessRead;
-        return jsonResponse(proposed(names));
+        return stubResponse({ body: proposed(names) });
       }
       return other(url, init);
     },

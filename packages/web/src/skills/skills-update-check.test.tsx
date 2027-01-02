@@ -1,23 +1,21 @@
-import type {
-  DeployedPrimitive,
-  GlobalTargetState,
-  InventoryResult,
-  RegistryEntry,
-  ReleaseHead,
-  SkippedEntry,
-} from "@maestro/core";
+import type { DeployedPrimitive, ReleaseHead } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DriftResponse } from "../drift/use-drift";
-import { jsonResponse, noCategories, renderWithQuery } from "../test-utils";
+import type {
+  DriftAnswer,
+  DriftCheck,
+  GlobalDeployStateAnswer,
+  HarnessAnswer,
+  InventoryAnswer,
+  RegistryAnswer,
+} from "../server-answer-test-helpers";
+import { noCategories, renderWithQuery, stubResponse } from "../test-utils";
 import { SkillsPanel } from "./skills-panel";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-type InventoryAnswer = Omit<Extract<InventoryResult, { ok: true }>, "ok">;
 
 const deployed = ["tdd", "grill"].map(
   (name): DeployedPrimitive => ({ type: "skill", name, version: "v1.0.0" }),
@@ -34,56 +32,60 @@ const HEAD: ReleaseHead = {
   comparedAt: "2026-12-29T10:00:00.000Z",
 };
 
-function renderSkills(check: DriftResponse | "running" | "request failed") {
+function renderSkills(check: DriftCheck | "running" | "request failed") {
   let checked = false;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith("/api/registry"))
-        return jsonResponse({ repos: [] } satisfies { repos: RegistryEntry[] });
+        return stubResponse({ body: { repos: [] } } satisfies RegistryAnswer);
       if (url.startsWith("/api/deploy-state")) {
-        return jsonResponse({
-          primitives: deployed,
-          folders: [
-            {
-              path: "~/.claude/skills",
-              tool: "claude",
-              detected: true,
-              primitives: deployed,
-            },
-          ],
-          skipped: [],
-          releaseHead: HEAD,
-        } satisfies GlobalTargetState & { skipped: SkippedEntry[] });
+        return stubResponse({
+          body: {
+            primitives: deployed,
+            folders: [
+              {
+                path: "~/.claude/skills",
+                tool: "claude",
+                detected: true,
+                primitives: deployed,
+              },
+            ],
+            skipped: [],
+            otherOrigins: [],
+            releaseHead: HEAD,
+          },
+        } satisfies GlobalDeployStateAnswer);
       }
       if (url.startsWith("/api/drift")) {
         checked = true;
         if (check === "running") return new Promise<Response>(() => {});
-        return check === "request failed"
-          ? jsonResponse(
-              { error: "check-failed" } satisfies { error: string },
-              500,
-            )
-          : jsonResponse(check);
+        return stubResponse(
+          (check === "request failed"
+            ? { brokenBody: { error: "check-failed" }, status: 500 }
+            : { body: check }) satisfies DriftAnswer,
+        );
       }
       if (url.startsWith("/api/harness")) {
-        return jsonResponse(
-          { error: "not-configured" } satisfies { error: string },
-          409,
-        );
+        return stubResponse({
+          body: { error: "not-configured" },
+          status: 409,
+        } satisfies HarnessAnswer);
       }
       return (
         noCategories(input) ??
-        jsonResponse({
-          primitives: deployed.map(({ name }) => ({
-            type: "skill" as const,
-            name,
-            path: `.apm/skills/${name}`,
-            description: `About ${name}`,
-            pendingRelease: null,
-          })),
-          unreadTypes: [],
+        stubResponse({
+          body: {
+            primitives: deployed.map(({ name }) => ({
+              type: "skill" as const,
+              name,
+              path: `.apm/skills/${name}`,
+              description: `About ${name}`,
+              pendingRelease: null,
+            })),
+            unreadTypes: [],
+          },
         } satisfies InventoryAnswer)
       );
     }),

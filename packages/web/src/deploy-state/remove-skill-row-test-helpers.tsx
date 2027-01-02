@@ -1,11 +1,20 @@
-import type { DeployedPrimitive } from "@maestro/core";
+import type {
+  DeployedPrimitive,
+  DeployTarget,
+  RemoveCheck,
+  RemoveWarning,
+} from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useMemo } from "react";
 import { toast } from "sonner";
 import { vi } from "vitest";
 import { driftViewModel } from "../drift/drift-view-model";
-import { jsonResponse, renderAtUrl } from "../test-utils";
+import type {
+  RemoveAnswer,
+  RemoveCheckAnswer,
+} from "../server-answer-test-helpers";
+import { jsonResponse, renderAtUrl, stubResponse } from "../test-utils";
 import { ToastHost } from "../ui/toast";
 import { useTableScreen } from "../ui/use-table-screen";
 import { ScreenWritesContext } from "../ui/use-write-action";
@@ -55,7 +64,10 @@ export const preflightCalls = (fetchMock: { mock: { calls: unknown[][] } }) =>
     ([path]) => path === "/api/deploy/remove/preflight",
   );
 
-export function checkFor(warning: string | null, init: RequestInit) {
+export function checkFor(
+  warning: RemoveWarning | null,
+  init: RequestInit,
+): RemoveCheck {
   const { target } = JSON.parse(String(init.body)) as {
     target: { kind: string };
   };
@@ -72,24 +84,34 @@ export function checkFor(warning: string | null, init: RequestInit) {
 
 export const RECEIPT = "b".repeat(64);
 
+function removedFrom(init: RequestInit): RemoveAnswer {
+  const { target } = JSON.parse(String(init.body)) as { target: DeployTarget };
+  return {
+    body: {
+      removed: {
+        type: "skill",
+        name: "tdd",
+        version: "v0.5.0",
+        scope:
+          target.kind === "repo"
+            ? { kind: "repo" }
+            : { kind: "global", tools: ["claude", "codex"] },
+      },
+    },
+  };
+}
+
 export function stubFetch(
-  warning: string | null,
-  onRemove: () => Response | Promise<Response> = () =>
-    jsonResponse(
-      { removed: { type: "skill", name: "tdd", version: "v0.5.0" } },
-      200,
-    ),
+  warning: RemoveWarning | null,
+  onRemove: (init: RequestInit) => Response | Promise<Response> = (init) =>
+    stubResponse(removedFrom(init)),
 ) {
   const fetchMock = vi.fn(async (path: string, init: RequestInit) =>
     path === "/api/deploy/remove/preflight"
-      ? jsonResponse(
-          {
-            check: checkFor(warning, init),
-            receipt: RECEIPT,
-          },
-          200,
-        )
-      : onRemove(),
+      ? stubResponse({
+          body: { check: checkFor(warning, init), receipt: RECEIPT },
+        } satisfies RemoveCheckAnswer)
+      : onRemove(init),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;

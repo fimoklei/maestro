@@ -2,7 +2,6 @@ import type {
   BulkDeployReport,
   DeploySkillError,
   ReportSkill,
-  RetryTargetOperationError,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,12 +11,22 @@ import {
   globalAnswer,
   stubServer,
 } from "../deploy-state/deploy-state-test-helpers";
-import { deployNoticeFor, retryNotice } from "../deploy-state/notice-copy";
+import {
+  deployNotice,
+  deployNoticeFor,
+  retryNotice,
+} from "../deploy-state/notice-copy";
+import type {
+  BulkDeployAnswer,
+  DeployAnswer,
+  RetryAnswer,
+} from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
   findReportSummary,
   jsonResponse,
   renderWithQuery,
+  stubResponse,
 } from "../test-utils";
 import type { NoticeCopy } from "../ui/notice";
 import { plainText } from "../ui/phrase";
@@ -30,14 +39,18 @@ afterEach(() => {
 
 const REPO = "/projects/alpha";
 
-type LaterWrites = Record<string, () => Response>;
+type LaterWrites = {
+  "/api/deploy"?: DeployAnswer;
+  "/api/deploy/retry"?: RetryAnswer;
+  "/api/deploy/again"?: BulkDeployAnswer;
+};
 
 const answering = (report: BulkDeployReport, later: LaterWrites) => () => ({
-  global: globalAnswer({ claude: [], codex: [] }),
+  global: { body: globalAnswer({ claude: [], codex: [] }) },
   other: (url: string) => {
     if (url === "/api/deploy/bulk") return jsonResponse(report);
-    const answer = later[url];
-    if (answer !== undefined) return answer();
+    const answer = later[url as keyof LaterWrites];
+    if (answer !== undefined) return stubResponse(answer);
     throw new Error(`Unexpected request: ${url}`);
   },
 });
@@ -262,21 +275,39 @@ describe("the Deploy skills Report: the notice of the last action", () => {
     ),
   };
 
-  const refusing =
-    (error: DeploySkillError | RetryTargetOperationError) => () =>
-      jsonResponse(
-        { error } satisfies {
-          error: DeploySkillError | RetryTargetOperationError;
-        },
-        409,
-      );
-  const retried = (report: BulkDeployReport["report"]) => () =>
-    jsonResponse({ report } satisfies Pick<BulkDeployReport, "report">);
+  const retried = (
+    report: BulkDeployReport["report"],
+    landed: string[],
+  ): RetryAnswer => ({
+    body: {
+      completed: { kind: "deploy", release: "v1.0.0", desired: ["review"] },
+      report,
+      landed,
+    },
+  });
+  const ROW_ANSWER: DeployAnswer = {
+    body: { error: "auth-required" },
+    status: 409,
+  };
   const ROW_REFUSED = barWords(
     deployNoticeFor({ error: "auth-required", names: ["tdd"] }, null),
   );
+  const BODY_REFUSED = {
+    error: "invalid-body",
+    message: "Nothing was deployed.",
+    detail: "The request carries a target.",
+  } as const;
   const AGAIN_REFUSED = barWords(
-    deployNoticeFor({ error: "deployed-unreadable", names: ["tdd"] }, null),
+    deployNotice(
+      new HttpError(
+        400,
+        BODY_REFUSED.message,
+        BODY_REFUSED.error,
+        BODY_REFUSED,
+      ),
+      null,
+      ["tdd"],
+    ),
   );
   const RETRY_REFUSED = barWords(
     retryNotice(
@@ -295,8 +326,8 @@ describe("the Deploy skills Report: the notice of the last action", () => {
 
   it("shows a failed Retry deploy in place of a row's failed Deploy again, and the row's again after its next press", async () => {
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": refusing("auth-required"),
-      "/api/deploy/retry": refusing("retry-failed"),
+      "/api/deploy": ROW_ANSWER,
+      "/api/deploy/retry": { body: { error: "retry-failed" }, status: 409 },
     });
     await press(dialog, ROW);
     await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
@@ -311,8 +342,8 @@ describe("the Deploy skills Report: the notice of the last action", () => {
   it("drops a row's failed Deploy again once Retry deploy succeeds", async () => {
     const landed: ReportSkill[] = [HELD, { name: "review", state: "written" }];
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": refusing("auth-required"),
-      "/api/deploy/retry": retried(inFolders(landed, landed)),
+      "/api/deploy": ROW_ANSWER,
+      "/api/deploy/retry": retried(inFolders(landed, landed), ["review"]),
     });
     await press(dialog, ROW);
     await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));
@@ -329,9 +360,9 @@ describe("the Deploy skills Report: the notice of the last action", () => {
 
   it("shows the footer's failed Deploy again in place of a row's failed Deploy again", async () => {
     const dialog = await deployed(STOPPED, {
-      "/api/deploy": refusing("auth-required"),
-      "/api/deploy/retry": retried(ALL_REFUSED),
-      "/api/deploy/again": refusing("deployed-unreadable"),
+      "/api/deploy": ROW_ANSWER,
+      "/api/deploy/retry": retried(ALL_REFUSED, []),
+      "/api/deploy/again": { body: BODY_REFUSED, status: 400 },
     });
     await press(dialog, ROW);
     await waitFor(() => expect(alerts(dialog)).toEqual([ROW_REFUSED]));

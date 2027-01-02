@@ -7,12 +7,18 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RELEASED } from "../harness/harness-flow-fixture";
 import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
+import type {
+  DeletionCheckAnswer,
+  HarnessAnswer,
+  InventoryAnswer,
+} from "../server-answer-test-helpers";
 import {
-  jsonResponse,
   noCategories,
   renderWithQuery,
   sentence,
+  stubResponse,
 } from "../test-utils";
 import { PromptsPanel } from "./prompts-panel";
 
@@ -31,10 +37,11 @@ const prompt = (
     nameValid: true,
   }) satisfies InventoryPrimitive;
 
-const HARNESS = {
+const HARNESS: HarnessState = {
+  ...RELEASED,
   origin: "github.com/acme/harness",
   latestRelease: { known: true, version: "v1.4.0" },
-} satisfies Partial<HarnessState>;
+};
 
 const waitingOf = (
   primitives: readonly InventoryPrimitive[],
@@ -57,7 +64,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPanel(primitives: readonly InventoryPrimitive[]) {
+function renderPanel(primitives: InventoryPrimitive[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -65,10 +72,16 @@ function renderPanel(primitives: readonly InventoryPrimitive[]) {
       const none = noCategories(input);
       if (none) return none;
       if (url === "/api/harness")
-        return jsonResponse({ ...HARNESS, waiting: waitingOf(primitives) });
+        return stubResponse({
+          body: { ...HARNESS, waiting: waitingOf(primitives) },
+        } satisfies HarnessAnswer);
       if (url === "/api/harness/primitive/delete/check")
-        return jsonResponse({ skill: {}, prompt: {} });
-      return jsonResponse({ primitives, unreadTypes: [] });
+        return stubResponse({
+          body: { skill: {}, prompt: {} },
+        } satisfies DeletionCheckAnswer);
+      return stubResponse({
+        body: { primitives, unreadTypes: [] },
+      } satisfies InventoryAnswer);
     }),
   );
   return renderWithQuery(

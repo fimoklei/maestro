@@ -1,7 +1,7 @@
 import type {
   BulkRemoveReport,
   RemoveCheck,
-  RemovePreflightError,
+  RemoveToolCheck,
   WriteReport,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -12,12 +12,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeployStateView } from "../deploy-state/deploy-state-view";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type {
+  BulkRemoveAnswer,
+  RemoveCheckAnswer,
+  TargetCheck,
+} from "../server-answer-test-helpers";
 import {
   expectTooltipCause,
   findReportSummary,
   htmlElement,
   jsonResponse,
   renderWithQuery,
+  stubResponse,
 } from "../test-utils";
 import { BulkRemoveRun } from "./bulk-remove-skill-action";
 import type { BulkRemoveCandidate } from "./bulk-remove-targets";
@@ -49,7 +55,7 @@ const ACME_WEB = TARGETS[1] as BulkRemoveCandidate;
 const receiptFor = (target: DeployTarget) =>
   target.kind === "global" ? "g".repeat(64) : "r".repeat(64);
 
-const answerFor = (target: DeployTarget) => ({
+const answerFor = (target: DeployTarget): TargetCheck => ({
   check: { scope: "repo", warning: null },
   receipt: receiptFor(target),
 });
@@ -78,13 +84,12 @@ const LEGACY: BulkRemoveCandidate = {
 };
 
 // A copy with nothing recorded to check it against.
-const costly = {
+const costly: TargetCheck = {
   check: { scope: "repo", warning: "cannot-verify-local-edits" },
-} satisfies { check: RemoveCheck };
+  receipt: receiptFor(ACME_WEB.target),
+};
 
-const never = () => new Promise<Response>(() => {});
-
-const targetOf = (body: unknown) => (body as { target: DeployTarget }).target;
+const never = () => new Promise<never>(() => {});
 
 const LOCAL_CHANGES_NEXT =
   "First select Deploy skill to restore the released files.";
@@ -96,8 +101,8 @@ const PINNED_NEXT =
 // One mock for both routes: the preflight answers, the bulk run reports.
 function stubServer(
   overrides: {
-    preflight?: (body: unknown) => Response | Promise<Response>;
-    report?: (body: unknown) => Response | Promise<Response>;
+    preflight?: (target: DeployTarget) => RemoveCheckAnswer | Promise<never>;
+    report?: () => BulkRemoveAnswer | Promise<never>;
   } = {},
 ) {
   const calls: { url: string; body: unknown }[] = [];
@@ -107,14 +112,14 @@ function stubServer(
       body: init?.body === undefined ? null : JSON.parse(String(init.body)),
     });
     if (url.endsWith("/remove/preflight")) {
-      const body = JSON.parse(String(init?.body)) as { target: DeployTarget };
-      return (
-        overrides.preflight?.(body) ?? jsonResponse(answerFor(body.target))
+      const { target } = JSON.parse(String(init?.body)) as {
+        target: DeployTarget;
+      };
+      return stubResponse(
+        await (overrides.preflight?.(target) ?? { body: answerFor(target) }),
       );
     }
-    const body =
-      init?.body === undefined ? null : JSON.parse(String(init.body));
-    return overrides.report?.(body) ?? jsonResponse(emptyReport);
+    return stubResponse(await (overrides.report?.() ?? { body: emptyReport }));
   });
   vi.stubGlobal("fetch", fetchMock);
   return calls;
@@ -199,8 +204,8 @@ describe("BulkRemoveRun", () => {
 
   it("sends one request for the whole run, and reports what it did", async () => {
     const calls = stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: TARGETS.map((candidate) => ({
             target: candidate.target,
@@ -208,7 +213,8 @@ describe("BulkRemoveRun", () => {
           })),
           refused: [],
           failed: [],
-        }),
+        },
+      }),
     });
     renderAction();
     await openDialog();
@@ -246,13 +252,13 @@ describe("BulkRemoveRun", () => {
     // A refusal is an answer: the run is told, the other target still goes, and
     // the confirm counts only what it will walk (#423).
     const calls = stubServer({
-      preflight: (body) =>
-        (body as { target: { kind: string } }).target.kind === "repo"
-          ? jsonResponse(
-              { error: "repo-not-registered", message: "Not registered." },
-              404,
-            )
-          : jsonResponse(preflightAnswer),
+      preflight: (target) =>
+        target.kind === "repo"
+          ? {
+              body: { error: "repo-not-registered" },
+              status: 403,
+            }
+          : { body: preflightAnswer },
     });
     renderAction();
     await openDialog();
@@ -282,13 +288,13 @@ describe("BulkRemoveRun", () => {
 
   it("names what cannot be removed, in a group of its own", async () => {
     stubServer({
-      preflight: (body) =>
-        (body as { target: { kind: string } }).target.kind === "repo"
-          ? jsonResponse(
-              { error: "repo-not-registered", message: "Not registered." },
-              404,
-            )
-          : jsonResponse(preflightAnswer),
+      preflight: (target) =>
+        target.kind === "repo"
+          ? {
+              body: { error: "repo-not-registered" },
+              status: 403,
+            }
+          : { body: preflightAnswer },
     });
     renderAction();
     await openDialog();
@@ -452,11 +458,14 @@ describe("BulkRemoveRun", () => {
   it("says Run not started when the server refuses the request", async () => {
     // Nothing was walked, so the same attempt is still on offer.
     stubServer({
-      report: () =>
-        jsonResponse(
-          { error: "invalid-body", message: "Malformed request." },
-          400,
-        ),
+      report: () => ({
+        body: {
+          error: "invalid-body",
+          message: "Malformed request.",
+          detail: "The request carries a skill name.",
+        },
+        status: 400,
+      }),
     });
     renderAction([ACME_WEB]);
     await userEvent.click(screen.getByRole("button", { name: "Open removal" }));
@@ -483,7 +492,9 @@ describe("BulkRemoveRun", () => {
 
   it("says Outcome unknown, with no result, when the server broke rather than refused", async () => {
     // A server that broke may have broken part-way through its own walk.
-    stubServer({ report: () => jsonResponse({ error: "boom" }, 500) });
+    stubServer({
+      report: () => ({ brokenBody: { error: "boom" }, status: 500 }),
+    });
     renderAction([ACME_WEB]);
     await openDialog();
     await userEvent.click(await answered("Remove from 1 target"));
@@ -496,13 +507,14 @@ describe("BulkRemoveRun", () => {
 
   it("names every target the run left behind, worst class first, with its reason", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [{ target: GLOBAL.target, version: "v1.0.0" }],
           refused: [{ target: LEGACY.target, reason: "repo-not-registered" }],
           failed: [{ target: ACME_API.target, reason: "remove-in-progress" }],
-        }),
+        },
+      }),
     });
     renderAction([GLOBAL, ACME_API, LEGACY]);
     await openDialog();
@@ -546,8 +558,8 @@ describe("BulkRemoveRun", () => {
 
   it("names no Failed or Refused group after a fully clean run", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [
             { target: GLOBAL.target, version: "v1.0.0" },
@@ -555,7 +567,8 @@ describe("BulkRemoveRun", () => {
           ],
           refused: [],
           failed: [],
-        }),
+        },
+      }),
     });
     renderAction();
     await openDialog();
@@ -572,13 +585,14 @@ describe("BulkRemoveRun", () => {
 
   it("heads a one-target run in the singular", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [{ target: ACME_WEB.target, version: "v1.0.0" }],
           refused: [],
           failed: [],
-        }),
+        },
+      }),
     });
     renderAction([ACME_WEB]);
     await openDialog();
@@ -592,14 +606,17 @@ describe("BulkRemoveRun", () => {
   // A failed removal can still have taken the copy off disk: "go and look" and
   // "nothing left to do" are opposite instructions.
   it("adds what the probe proved about each failed target's copy", async () => {
-    const failed = (target: DeployTarget, report: unknown) => ({
+    const failed = (
+      target: DeployTarget,
+      report: WriteReport,
+    ): BulkRemoveReport["failed"][number] => ({
       target,
       reason: "remove-failed",
       report,
     });
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [],
           refused: [],
@@ -621,7 +638,8 @@ describe("BulkRemoveRun", () => {
             failed(ACME_API.target, repoRemoval("not-removed")),
             failed(LEGACY.target, repoRemoval("not-confirmed")),
           ],
-        }),
+        },
+      }),
     });
     renderAction([GLOBAL, ACME_WEB, ACME_API, LEGACY]);
     await openDialog();
@@ -645,8 +663,8 @@ describe("BulkRemoveRun", () => {
 
   it("names a reason or a target it does not know by the server's own words", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        brokenBody: {
           name: "tdd",
           removed: [],
           refused: [],
@@ -657,7 +675,9 @@ describe("BulkRemoveRun", () => {
               reason: "not-deployed",
             },
           ],
-        }),
+        },
+        status: 200,
+      }),
     });
     renderAction([GLOBAL]);
     await openDialog();
@@ -672,8 +692,8 @@ describe("BulkRemoveRun", () => {
   // #1436: the Report names the way out for a target left alone with local changes.
   it("names the next step in the Report for each group that holds local changes", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [{ target: GLOBAL.target, version: "v1.0.0" }],
           refused: [
@@ -685,7 +705,8 @@ describe("BulkRemoveRun", () => {
               reason: "deployed-diverged-pinned-per-skill",
             },
           ],
-        }),
+        },
+      }),
     });
     renderAction([GLOBAL, ACME_WEB, ACME_API]);
     await openDialog();
@@ -702,8 +723,8 @@ describe("BulkRemoveRun", () => {
 
   it("puts left-alone targets of one reading in one row, with its step once", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [],
           refused: [
@@ -712,7 +733,8 @@ describe("BulkRemoveRun", () => {
             { target: ACME_API.target, reason: "deployed-diverged-from-lock" },
           ],
           failed: [],
-        } satisfies BulkRemoveReport),
+        },
+      }),
     });
     renderAction([ACME_WEB, GLOBAL, ACME_API]);
     await openDialog();
@@ -726,8 +748,8 @@ describe("BulkRemoveRun", () => {
 
   it("names each left-alone row in the Report with the dialog's words", async () => {
     stubServer({
-      report: () =>
-        jsonResponse({
+      report: () => ({
+        body: {
           name: "tdd",
           removed: [],
           refused: [
@@ -737,7 +759,8 @@ describe("BulkRemoveRun", () => {
           failed: [
             { target: ACME_API.target, reason: "deployed-diverged-from-lock" },
           ],
-        } satisfies BulkRemoveReport),
+        },
+      }),
     });
     renderAction([
       GLOBAL,
@@ -758,10 +781,9 @@ describe("BulkRemoveRun", () => {
 describe("BulkRemoveRun — while the checks run", () => {
   it("says how many checks have answered and holds the confirm until all have", async () => {
     const calls = stubServer({
-      preflight: (body) => {
-        const target = targetOf(body);
+      preflight: (target) => {
         return target.kind === "repo" && target.repoPath === "/dev/acme-web"
-          ? jsonResponse(answerFor(target))
+          ? { body: answerFor(target) }
           : never();
       },
     });
@@ -806,10 +828,10 @@ describe("BulkRemoveRun — while the checks run", () => {
   // Both say something about their target, so neither holds the panel.
   it("counts a refusal and a failed check as answered", async () => {
     stubServer({
-      preflight: (body) =>
-        targetOf(body).kind === "global"
-          ? jsonResponse({ error: "no-supported-tool" }, 409)
-          : jsonResponse({ error: "preflight-failed" }, 502),
+      preflight: (target) =>
+        target.kind === "global"
+          ? { body: { error: "no-supported-tool" }, status: 409 }
+          : { body: { error: "preflight-failed" }, status: 502 },
     });
     renderAction();
     await openDialog();
@@ -854,17 +876,16 @@ describe("BulkRemoveRun — once the checks answer", () => {
   // never ran are both priced as a possible loss.
   it("weighs each target on its own, refusals apart and the cost on the confirm", async () => {
     const calls = stubServer({
-      preflight: (body) => {
-        const target = targetOf(body);
+      preflight: (target) => {
         const path = target.kind === "repo" ? target.repoPath : "global";
-        if (path === "/dev/acme-web") return jsonResponse(costly);
+        if (path === "/dev/acme-web") return { body: costly };
         if (path === "/dev/acme-api") {
-          return jsonResponse({ error: "preflight-failed" }, 502);
+          return { body: { error: "preflight-failed" }, status: 502 };
         }
         if (path === "/dev/legacy-etl") {
-          return jsonResponse({ error: "repo-not-registered" }, 404);
+          return { body: { error: "repo-not-registered" }, status: 403 };
         }
-        return jsonResponse(preflightAnswer);
+        return { body: preflightAnswer };
       },
     });
     renderAction([GLOBAL, ACME_WEB, ACME_API, LEGACY]);
@@ -901,7 +922,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
   });
 
   it("renders no clean line when nothing is clean", async () => {
-    stubServer({ preflight: () => jsonResponse(costly) });
+    stubServer({ preflight: () => ({ body: costly }) });
     renderAction([ACME_WEB]);
     await openDialog();
 
@@ -911,7 +932,10 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   it("holds the confirm when every target refused, saying why", async () => {
     stubServer({
-      preflight: () => jsonResponse({ error: "repo-not-registered" }, 404),
+      preflight: () => ({
+        body: { error: "repo-not-registered" },
+        status: 403,
+      }),
     });
     renderAction([LEGACY]);
     await openDialog();
@@ -924,7 +948,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   // One removal covers every tool, so Global states the most certain loss among them.
   it("prices Global on the worst answer any of its tools gave", async () => {
-    const cases: [unknown[], string | null][] = [
+    const cases: [RemoveToolCheck[], string | null][] = [
       [
         [
           {
@@ -964,7 +988,12 @@ describe("BulkRemoveRun — once the checks answer", () => {
     ];
     for (const [tools, cost] of cases) {
       stubServer({
-        preflight: () => jsonResponse({ check: { scope: "global", tools } }),
+        preflight: () => ({
+          body: {
+            check: { scope: "global", tools },
+            receipt: receiptFor(GLOBAL.target),
+          },
+        }),
       });
       const { unmount } = renderWithQuery(<Opener targets={[GLOBAL]} />);
       await openDialog();
@@ -992,7 +1021,7 @@ describe("BulkRemoveRun — once the checks answer", () => {
       { name: "prototype", folders: [] },
       { name: "caveman", folders: [] },
     ];
-    const cases: [unknown, string][] = [
+    const cases: [RemoveCheck, string][] = [
       [
         { scope: "repo", warning: null, keptUnverified: kept },
         "Overwrites 2 unverified skills",
@@ -1007,7 +1036,11 @@ describe("BulkRemoveRun — once the checks answer", () => {
       ],
     ];
     for (const [check, cost] of cases) {
-      stubServer({ preflight: () => jsonResponse({ check }) });
+      stubServer({
+        preflight: () => ({
+          body: { check, receipt: receiptFor(LEGACY.target) },
+        }),
+      });
       const { unmount } = renderWithQuery(<Opener targets={[LEGACY]} />);
       await openDialog();
       await waitFor(() =>
@@ -1026,18 +1059,17 @@ describe("BulkRemoveRun — once the checks answer", () => {
   // #1436: a target left alone with local changes names its way out.
   it("names refused edited copies Local edits, with each next step under them", async () => {
     stubServer({
-      preflight: (body) => {
-        const target = targetOf(body);
-        if (target.kind === "global") return jsonResponse(preflightAnswer);
-        return jsonResponse(
-          {
+      preflight: (target) => {
+        if (target.kind === "global") return { body: preflightAnswer };
+        return {
+          body: {
             error:
               target.repoPath === "/dev/acme-web"
                 ? "deployed-diverged-from-lock"
                 : "deployed-diverged-pinned-per-skill",
           },
-          409,
-        );
+          status: 409,
+        };
       },
     });
     renderAction([
@@ -1057,17 +1089,16 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   it("puts refused rows of one reading together, each with its step", async () => {
     stubServer({
-      preflight: (body) => {
-        const target = targetOf(body);
-        return jsonResponse(
-          {
+      preflight: (target) => {
+        return {
+          body: {
             error:
               target.kind === "global"
                 ? "kept-diverged-from-lock"
                 : "deployed-diverged-from-lock",
-          } satisfies { error: RemovePreflightError },
-          409,
-        );
+          },
+          status: 409,
+        };
       },
     });
     renderAction([ACME_WEB, GLOBAL, ACME_API]);
@@ -1083,13 +1114,12 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   it("names a refused copy Edits in your clone where the detail pane does", async () => {
     stubServer({
-      preflight: () =>
-        jsonResponse(
-          {
-            error: "deployed-diverged-from-lock",
-          } satisfies { error: RemovePreflightError },
-          409,
-        ),
+      preflight: () => ({
+        body: {
+          error: "deployed-diverged-from-lock",
+        },
+        status: 409,
+      }),
     });
     renderAction([{ ...ACME_WEB, mark: SKILL_MARKS["edits-in-harness"] }]);
     await openDialog();
@@ -1103,10 +1133,10 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   it("names the way out when other skills on a target have local edits", async () => {
     stubServer({
-      preflight: (body) =>
-        targetOf(body).kind === "global"
-          ? jsonResponse({ error: "kept-diverged-from-lock" }, 409)
-          : jsonResponse(preflightAnswer),
+      preflight: (target) =>
+        target.kind === "global"
+          ? { body: { error: "kept-diverged-from-lock" }, status: 409 }
+          : { body: preflightAnswer },
     });
     renderAction([
       { ...GLOBAL, label: "Global", mark: SKILL_MARKS["up-to-date"] },
@@ -1126,10 +1156,8 @@ describe("BulkRemoveRun — once the checks answer", () => {
 
   it("keeps what it weighed in view while the confirm says Removing…", async () => {
     stubServer({
-      preflight: (body) =>
-        targetOf(body).kind === "repo"
-          ? jsonResponse(costly)
-          : jsonResponse(preflightAnswer),
+      preflight: (target) =>
+        target.kind === "repo" ? { body: costly } : { body: preflightAnswer },
       report: never,
     });
     renderAction();

@@ -1,19 +1,20 @@
-import type { DeployedPrimitive } from "@maestro/core";
+import type {
+  DeployedPrimitive,
+  LocalEditsSkill,
+  PendingOperation,
+} from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { localEditsProblem } from "../harness/import-notice-copy";
-import {
-  describedWords,
-  expectTooltipCause,
-  jsonResponse,
-  shownWords,
-} from "../test-utils";
+import type { RepoDeployState } from "../server-answer-test-helpers";
+import { describedWords, expectTooltipCause, shownWords } from "../test-utils";
 import {
   globalAnswer,
   importRoutes,
   landed,
   openPane,
+  registered,
   renderDeployState,
   type ServerState,
   stubServer,
@@ -36,7 +37,11 @@ const skill = (
   ...(copy ? { copy } : {}),
 });
 
-const PENDING = { kind: "update", release: "v0.3.5", desired: ["tdd"] };
+const PENDING: PendingOperation = {
+  kind: "update",
+  release: "v0.3.5",
+  desired: ["tdd"],
+};
 
 async function openSkillMenu(pane: HTMLElement, name: string) {
   await userEvent.click(
@@ -47,11 +52,15 @@ async function openSkillMenu(pane: HTMLElement, name: string) {
   );
 }
 
-function stubRepo(target: object, other?: ServerState["other"]) {
-  stubServer(() => ({ repos: [REPO], repo: { [REPO]: target }, other }));
+function stubRepo(target: RepoDeployState, other?: ServerState["other"]) {
+  stubServer(() => ({
+    repos: registered(REPO),
+    repo: { [REPO]: { body: target } },
+    other,
+  }));
 }
 
-const TWO_EDITED = {
+const TWO_EDITED: RepoDeployState = {
   primitives: [
     skill("code-review", "local-edits"),
     skill("tdd", "local-edits"),
@@ -60,9 +69,8 @@ const TWO_EDITED = {
 };
 
 const checked =
-  (...skills: object[]) =>
-  () =>
-    jsonResponse({ skills });
+  (...skills: LocalEditsSkill[]) =>
+  () => ({ body: { skills } });
 
 // A repository with two edited skills, its pane open.
 async function openEditedPane(other: ServerState["other"]) {
@@ -189,10 +197,11 @@ describe("Deploy-state — Import local edits on a skill row", () => {
   it("stays open with its Report when the import refuses the skill", async () => {
     const { other } = importRoutes(
       checked({ name: "tdd", refusal: null }),
-      () =>
-        jsonResponse({
+      () => ({
+        body: {
           outcomes: [{ name: "tdd", refusal: "replaces-own-change" }],
-        }),
+        },
+      }),
     );
     const pane = await openEditedPane(other);
 
@@ -221,8 +230,10 @@ describe("Deploy-state — Import local edits on a skill row", () => {
     );
     stubServer(() => ({
       global: {
-        ...globalAnswer({ claude: TWO_EDITED.primitives }),
-        skipped: [],
+        body: {
+          ...globalAnswer({ claude: TWO_EDITED.primitives }),
+          skipped: [],
+        },
       },
       other,
     }));

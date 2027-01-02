@@ -8,6 +8,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   globalAnswer,
+  NEVER,
+  registered,
   renderDeployState,
   stubServer,
 } from "./deploy-state/deploy-state-test-helpers";
@@ -93,7 +95,7 @@ const deployStateLeaves = (): RowLeaves => {
   let repos = ["/Users/me/a", "/Users/me/b"];
   return {
     render: () => {
-      stubServer(() => ({ repos }));
+      stubServer(() => ({ repos: registered(...repos) }));
       return renderDeployState();
     },
     first: "…/me/a",
@@ -273,19 +275,21 @@ const holdWrites = () => {
 // A target behind its latest release: its Status card and its Update target.
 const renderBehindTarget = () => {
   stubServer(() => ({
-    repos: ["/Users/me/a"],
+    repos: registered("/Users/me/a"),
     repo: {
       "/Users/me/a": {
-        primitives: [{ type: "skill", name: "tdd", version: "v0.3.2" }],
-        skipped: [],
-        releaseHead: {
-          release: "v0.3.2",
-          latestRelease: "v0.3.4",
-          changed: 2,
-          changedSkills: ["tdd"],
-          selection: ["tdd"],
-          selected: 5,
-          comparedAt: new Date().toISOString(),
+        body: {
+          primitives: [{ type: "skill", name: "tdd", version: "v0.3.2" }],
+          skipped: [],
+          releaseHead: {
+            release: "v0.3.2",
+            latestRelease: "v0.3.4",
+            changed: 2,
+            changedSkills: ["tdd"],
+            selection: ["tdd"],
+            selected: 5,
+            comparedAt: new Date().toISOString(),
+          },
         },
       },
     },
@@ -352,21 +356,23 @@ const PANE_SUB_LISTS: PaneSubList[] = [
     file: "deploy-state/deploy-state-view.tsx",
     render: () => {
       stubServer(() => ({
-        repos: ["/Users/me/a"],
+        repos: registered("/Users/me/a"),
         repo: {
           "/Users/me/a": {
-            primitives: [
-              {
-                type: "skill",
-                name: "tdd",
-                version: "v0.3.2",
-                github: {
-                  kind: "link",
-                  url: "https://github.com/acme/harness/tree/v0.3.2/skills/tdd",
+            body: {
+              primitives: [
+                {
+                  type: "skill",
+                  name: "tdd",
+                  version: "v0.3.2",
+                  github: {
+                    kind: "link",
+                    url: "https://github.com/acme/harness/tree/v0.3.2/skills/tdd",
+                  },
                 },
-              },
-            ],
-            skipped: [],
+              ],
+              skipped: [],
+            },
           },
         },
       }));
@@ -409,12 +415,15 @@ const ON_TABLE_SCREEN: Row[] = [
     name: "Deploy-state",
     leaves: deployStateLeaves(),
     render: () => {
-      stubServer(() => ({ repos: ["/Users/me/a"] }));
+      stubServer(() => ({ repos: registered("/Users/me/a") }));
       renderDeployState();
     },
     empty: {
       render: () => {
-        stubServer(() => ({ repos: [], global: globalAnswer({}) }));
+        stubServer(() => ({
+          repos: registered(),
+          global: { body: globalAnswer({}) },
+        }));
         renderDeployState();
       },
       title: "No targets yet",
@@ -429,10 +438,12 @@ const ON_TABLE_SCREEN: Row[] = [
     reading: {
       render: () => {
         stubServer(() => ({
-          global: globalAnswer({
-            claude: [{ type: "skill", name: "tdd", version: "v1" }],
-          }),
-          drift: { global: new Promise(() => {}) },
+          global: {
+            body: globalAnswer({
+              claude: [{ type: "skill", name: "tdd", version: "v1" }],
+            }),
+          },
+          drift: { global: { body: { behind: [] }, heldUntil: NEVER } },
         }));
         renderDeployState();
       },
@@ -450,15 +461,19 @@ const ON_TABLE_SCREEN: Row[] = [
       write: {
         render: () => {
           stubServer(() => ({
-            repos: ["/Users/me/a"],
+            repos: registered("/Users/me/a"),
             repo: {
               "/Users/me/a": {
-                primitives: [{ type: "skill", name: "tdd", version: "v0.3.2" }],
-                skipped: [],
-                pendingOperation: {
-                  kind: "deploy",
-                  release: "v0.3.4",
-                  desired: ["tdd"],
+                body: {
+                  primitives: [
+                    { type: "skill", name: "tdd", version: "v0.3.2" },
+                  ],
+                  skipped: [],
+                  pendingOperation: {
+                    kind: "deploy",
+                    release: "v0.3.4",
+                    desired: ["tdd"],
+                  },
                 },
               },
             },

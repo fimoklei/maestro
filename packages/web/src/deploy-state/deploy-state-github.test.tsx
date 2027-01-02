@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { RepoDeployState } from "../server-answer-test-helpers";
 import {
   floatHolding,
   hoverOpen,
@@ -14,6 +15,7 @@ import {
   GITHUB_CELL,
   globalAnswer,
   openPane,
+  registered,
   renderDeployState,
   rowOf,
   stubServer,
@@ -33,15 +35,17 @@ const TOOLS = {
   skipped: [],
 };
 
-const serve = (github?: unknown) =>
+const serve = (github?: RepoDeployState["github"]) =>
   stubServer(() => ({
-    repos: [REPO],
-    global: TOOLS,
+    repos: registered(REPO),
+    global: { body: TOOLS },
     repo: {
       [REPO]: {
-        primitives: [],
-        skipped: [],
-        ...(github === undefined ? {} : { github }),
+        body: {
+          primitives: [],
+          skipped: [],
+          ...(github === undefined ? {} : { github }),
+        },
       },
     },
   }));

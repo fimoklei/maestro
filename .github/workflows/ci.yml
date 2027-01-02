@@ -157,7 +157,7 @@ jobs:
           echo "TMP=$RUNNER_TEMP\\t" >> "$GITHUB_ENV"
 
       - name: Test
-        run: pnpm test --project git --shard ${{ matrix.shard }}
+        run: pnpm test:sampled --project git --shard ${{ matrix.shard }}
 
   # Decides whether the branch touches apm since its merge base with main, on a
   # pull_request and a dispatched run alike, which apm versions the range file

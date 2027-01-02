@@ -120,7 +120,7 @@ type ResolvedScope =
 type RemovedScope =
   { kind: "repo" } | { kind: "global"; tools: readonly SupportedTool[] };
 
-type RemoveDeployedSkillResult =
+export type RemoveDeployedSkillResult =
   | {
       ok: true;
       removed: {
@@ -142,7 +142,7 @@ type RemoveDeployedSkillResult =
       blockingCopies?: BlockingCopy[];
     } & EditedFolders);
 
-type RemovePreflightResult =
+export type RemovePreflightResult =
   | {
       ok: true;
       check: RemoveCheck;
