@@ -906,7 +906,7 @@ describe("Deploy-state pane — an unfinished operation", () => {
     expect(within(pane).getByText("Update incomplete")).toBeInTheDocument();
     expect(
       within(pane).getByText(
-        "The update is incomplete. Select Retry update to run the same release again.",
+        "Select Retry update to run the same release again.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -1134,16 +1134,27 @@ describe("Deploy-state pane — where each action sits", () => {
     ).toBeNull();
   });
 
-  it("explains a plain behind target and names the control that moves it", async () => {
+  it("explains a plain behind target by its facts and Update target, without a sentence", async () => {
     repoWith({ primitives: [skill("tdd", "v0.3.2")], releaseHead: BEHIND });
     renderDeployState();
 
     const pane = await openPane(LABEL);
-    expect(
-      within(pane).getByText(
-        sentence("Deployed skills changed in v0.3.4. Select Update target."),
-      ),
-    ).toBeInTheDocument();
+    expect(within(pane).queryByRole("paragraph")).toBeNull();
+    expect(fact(pane, "Latest release")).toBe("v0.3.4");
+    expect(footLabels(pane)).toEqual(["Update target", "⋯"]);
+  });
+
+  it("names Update target in a sentence where the newer release changed no deployed skill", async () => {
+    repoWith({
+      primitives: [skill("tdd", "v0.3.2")],
+      releaseHead: { ...BEHIND, changed: 0 },
+    });
+    renderDeployState();
+
+    const pane = await openPane(LABEL);
+    expect(within(pane).getByRole("paragraph")).toHaveTextContent(
+      /Select Update target\.$/,
+    );
   });
 
   it("makes Import local edits the primary at the foot when the target is not behind", async () => {

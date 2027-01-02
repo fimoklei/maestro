@@ -34,11 +34,7 @@ Prompt text
 
 ## Prompt box part · example
 
-Example
-
-## Example hint
-
-Add an example of the prompt, or leave empty.
+Example (optional)
 
 ## Edit prompt label
 

@@ -7,7 +7,6 @@ const meta = {
   component: TextAreaField,
   args: {
     label: "Prompt text",
-    hint: "Saved exactly as you enter it.",
     value: "Review $ARGUMENTS.\nList the risks first.\n",
     onChange: () => {},
   },

@@ -23,7 +23,6 @@ export const IMPORT_PROMPTS_DESCRIPTION =
   "Adds the prompts to your clone, under Pending proposal.";
 
 export const PROMPT_FILES_LABEL = "Prompt files";
-export const PROMPT_FILES_HINT = "Use .md or .txt files of 100 KB or less.";
 export const CHOOSE_FILES = "Choose files";
 
 /** Where the prompts come from: the dialog's two sources. */

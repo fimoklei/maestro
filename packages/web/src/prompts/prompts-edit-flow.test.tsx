@@ -378,7 +378,9 @@ describe("Prompts — Edit prompt", () => {
     const toggle = within(
       within(first).getByRole("group", { name: "Prompt text or example" }),
     );
-    await userEvent.click(toggle.getByRole("button", { name: "Example" }));
+    await userEvent.click(
+      toggle.getByRole("button", { name: "Example (optional)" }),
+    );
     await userEvent.click(
       within(first).getByRole("button", { name: "Cancel" }),
     );
@@ -926,7 +928,9 @@ describe("Prompts — Edit prompt's Example", () => {
     );
 
   const showExample = (dialog: HTMLElement) =>
-    userEvent.click(toggleOf(dialog).getByRole("button", { name: "Example" }));
+    userEvent.click(
+      toggleOf(dialog).getByRole("button", { name: "Example (optional)" }),
+    );
 
   // Radix registers its outside listener on the next tick, and dismisses on
   // pointerdown.
@@ -952,11 +956,11 @@ describe("Prompts — Edit prompt's Example", () => {
 
     await showExample(dialog);
 
-    const example = within(dialog).getByRole("textbox", { name: "Example" });
+    const example = within(dialog).getByRole("textbox", {
+      name: "Example (optional)",
+    });
     expect(example).toHaveValue(WITH_EXAMPLE.example);
-    expect(example).toHaveAccessibleDescription(
-      "Add an example of the prompt, or leave empty.",
-    );
+    expect(example).not.toHaveAccessibleDescription();
     expect(
       within(dialog).queryByRole("textbox", { name: "Prompt text" }),
     ).toBeNull();
@@ -982,7 +986,7 @@ describe("Prompts — Edit prompt's Example", () => {
     );
     await showExample(dialog);
     await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
       "Be brief.",
     );
 
@@ -994,7 +998,7 @@ describe("Prompts — Edit prompt's Example", () => {
     ).toHaveValue(`${WORKING.text} Be brief.`);
     await showExample(dialog);
     expect(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
     ).toHaveValue(`${WITH_EXAMPLE.example}Be brief.`);
   });
 
@@ -1004,7 +1008,7 @@ describe("Prompts — Edit prompt's Example", () => {
     const dialog = await editFromMenu();
     await showExample(dialog);
     await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
       "Review #12.",
     );
 
@@ -1031,7 +1035,7 @@ describe("Prompts — Edit prompt's Example", () => {
     const dialog = await editFromMenu();
     await showExample(dialog);
     await userEvent.clear(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
     );
     await userEvent.click(confirmOf(dialog));
 
@@ -1048,7 +1052,7 @@ describe("Prompts — Edit prompt's Example", () => {
     const dialog = await editFromMenu();
     await showExample(dialog);
     await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
       "Review #12.",
     );
 
@@ -1064,7 +1068,7 @@ describe("Prompts — Edit prompt's Example", () => {
     const dialog = await editFromMenu();
     await showExample(dialog);
     await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Example" }),
+      within(dialog).getByRole("textbox", { name: "Example (optional)" }),
       "  {Enter}{Enter} ",
     );
 

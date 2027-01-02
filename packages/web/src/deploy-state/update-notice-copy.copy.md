@@ -312,5 +312,4 @@
 ## Global update · no known code
 
 - Heading: Update outcome unknown
-- Body: Maestro couldn't confirm that the update finished.
-- Detail: Some folders may have changed. Check them on the Deploy-state screen, then select Update target again.
+- Body: Some folders may have changed. Check them on the Deploy-state screen, then select Update target again.

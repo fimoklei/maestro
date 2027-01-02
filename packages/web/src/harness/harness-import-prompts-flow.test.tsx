@@ -114,6 +114,15 @@ async function openImportPrompts(user: ReturnType<typeof userEvent.setup>) {
   return dialog;
 }
 
+// The source switch has a Choose files segment too; it carries aria-pressed.
+function chooseFilesButton(dialog: HTMLElement) {
+  const button = within(dialog)
+    .getAllByRole("button", { name: "Choose files" })
+    .find((each) => !each.hasAttribute("aria-pressed"));
+  if (button === undefined) throw new Error("no Choose files button");
+  return button;
+}
+
 // The browser's file input sits hidden behind Choose files; it has no role.
 async function chooseFiles(
   user: ReturnType<typeof userEvent.setup>,
@@ -124,12 +133,7 @@ async function chooseFiles(
   if (!(input instanceof HTMLInputElement)) throw new Error("no file input");
   expect(input).toHaveAttribute("multiple");
   expect(input).toHaveAttribute("accept", ".md,.txt");
-  // The source switch has a Choose files segment too; it carries aria-pressed.
-  const button = within(dialog)
-    .getAllByRole("button", { name: "Choose files" })
-    .find((each) => !each.hasAttribute("aria-pressed"));
-  if (button === undefined) throw new Error("no Choose files button");
-  await user.click(button);
+  await user.click(chooseFilesButton(dialog));
   await user.upload(input, files);
 }
 
@@ -409,6 +413,17 @@ describe("Harness import prompts flow", () => {
 
     const again = await openImportPrompts(user);
     expect(within(again).queryAllByRole("checkbox")).toEqual([]);
+  });
+
+  it("describes Choose files by its visible label alone", async () => {
+    stubServer({});
+    const user = userEvent.setup();
+    renderAtUrl(<HarnessView written={null} />, "/harness");
+    const dialog = await openImportPrompts(user);
+
+    expect(chooseFilesButton(dialog)).toHaveAccessibleDescription(
+      "Prompt files",
+    );
   });
 
   it("blocks the import until a file is chosen and checked", async () => {
