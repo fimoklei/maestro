@@ -706,6 +706,8 @@ describe("textAndExitCode", () => {
         "  Every merged pull request is tested.",
         "macos: works at bb66f0ad",
         "  Every merged pull request is tested.",
+        "Merge: no system is broken.",
+        "Release: ready.",
       ].join("\n"),
       exitCode: 0,
     });
@@ -729,9 +731,19 @@ describe("textAndExitCode", () => {
         "  Failing tests:",
         `  - ${LINT_TEST}`,
         "  Every merged pull request is tested.",
+        "Merge: macos is broken, so the operator decides.",
+        "Release: not ready, so this command exits with 1.",
       ].join("\n"),
       exitCode: 1,
     });
+  });
+
+  it("names each broken system beside the merge", () => {
+    const broken = { ...works, state: "broken" as const };
+
+    expect(textAndExitCode({ windows: broken, macos: broken }).text).toContain(
+      "\nMerge: windows and macos are broken, so the operator decides.\n",
+    );
   });
 
   it("allows no release while Windows does not work or has a merge untested", () => {
@@ -778,6 +790,8 @@ describe("textAndExitCode", () => {
         "windows: unknown, last tested at bb66f0ad",
         "  Every merged pull request is tested.",
         "macos: unknown, no commit tested yet",
+        "Merge: no system is broken.",
+        "Release: not ready, so this command exits with 1.",
       ].join("\n"),
     );
     expect(exitCode).toBe(1);
