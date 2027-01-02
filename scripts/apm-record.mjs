@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -31,6 +32,23 @@ const REF47 = `github.com/${HARNESS}/.apm/skills/47`;
 const ROOT = `github.com/${HARNESS}#v0.6.0`;
 const SAMPLE = "microsoft/apm-sample-package#v1.0.0";
 const claudeWork = (s) => ({ CLAUDE_CONFIG_DIR: join(s.home, ".claude-work") });
+
+const BOTH_SKILLS = ["install", ROOT, "--skill", "47", "--skill", "tdd"];
+
+const recreateRoot = (s, root) => {
+  appendFileSync(join(root, ".claude/skills/tdd/SKILL.md"), "edit\n");
+  const folder = join(s.home, ".apm/deployment-receipts");
+  for (const name of readdirSync(folder)) {
+    const receipt = join(folder, name);
+    const text = readFileSync(receipt, "utf8");
+    const moved = text.replace(
+      /("root_identity":\s*\[\s*\d+,\s*)(\d+)/,
+      (_match, head, inode) => `${head}${BigInt(inode) + 1n}`,
+    );
+    if (moved === text) throw new Error(`no root_identity in ${name}`);
+    writeFileSync(receipt, moved);
+  }
+};
 
 const cases = [
   {
@@ -176,6 +194,25 @@ const cases = [
       "-t",
       "claude,codex",
     ],
+    columns: 200,
+  },
+  {
+    name: "apm-install-receipt-refused-global.txt",
+    cwd: "neutral",
+    setup: async (s) => {
+      await s.apm([...BOTH_SKILLS, "-g", "-t", "claude,codex"]);
+      recreateRoot(s, s.home);
+    },
+    capture: [...BOTH_SKILLS, "-g", "-t", "claude,codex"],
+    columns: 200,
+  },
+  {
+    name: "apm-install-receipt-refused-repo.txt",
+    setup: async (s) => {
+      await s.apm([...BOTH_SKILLS, "-t", "claude,codex"]);
+      recreateRoot(s, s.repo);
+    },
+    capture: [...BOTH_SKILLS, "-t", "claude,codex"],
     columns: 200,
   },
   {

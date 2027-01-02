@@ -14,7 +14,6 @@ import {
   outcomeDescription,
   outcomeProblem,
   outcomeRowName,
-  UPDATE_INCOMPLETE_REASON,
   UPDATE_INCOMPLETE_SENTENCE,
 } from "./update-target-copy";
 import {
@@ -31,12 +30,13 @@ export type UpdateRow = {
   state: ReportSkillState;
 };
 
-export type FolderCause = DeployStateNotice | "in-failure";
+export type UpdateCause =
+  DeployStateNotice | { fallback: DeployStateNotice } | "in-failure";
 
 type ReadBack = (
   | { kind: "skills"; rows: readonly UpdateRow[] }
   | { kind: "folders"; report: WriteReport }
-) & { cause: FolderCause | null };
+) & { cause: UpdateCause | null };
 
 /** What the dialog shows once an update ran. */
 export type UpdateRunView =
@@ -93,7 +93,7 @@ export function updateOutcomeReport({
       ? [...read, ...unreadRemovals(removed, read)]
       : read;
   const unlanded = skills.filter(isUnlanded);
-  const { cause } = outcome;
+  const { rowCause, bar } = causeOf(outcome.cause);
   const rows = unlanded.map((skill) => ({
     name: outcomeRowName(skill.name, skill.place),
     problem: outcomeProblem({
@@ -109,11 +109,11 @@ export function updateOutcomeReport({
     .map((row) => ({
       ...row,
       problem:
-        cause === null
+        rowCause === null
           ? row.problem
-          : cause === "in-failure"
+          : rowCause === "in-failure"
             ? ("in-bar" as const)
-            : { ...cause, tone: "failed" as const },
+            : { ...rowCause, tone: "failed" as const },
     }));
   const unconfirmed = rows.filter((row) => row.problem.tone === "attention");
   const names = new Set(unlanded.map((skill) => skill.name));
@@ -124,15 +124,12 @@ export function updateOutcomeReport({
         ? "unconfirmed"
         : "landed";
   return {
-    bar:
-      cause === null || cause === "in-failure" || failed.length > 0
-        ? null
-        : { ...cause, level: "error" },
+    bar: bar === null || failed.length > 0 ? null : { ...bar, level: "error" },
     description:
       retry && verdict === "landed"
-        ? cause === null
+        ? outcome.cause === null
           ? UPDATE_INCOMPLETE_SENTENCE
-          : UPDATE_INCOMPLETE_REASON
+          : outcomeDescription(release, "unconfirmed")
         : outcomeDescription(release, verdict),
     groups: [
       { tone: "failed", label: "Failed", landed: false, rows: failed },
@@ -155,6 +152,18 @@ export function updateOutcomeReport({
     ),
   };
 }
+
+const causeOf = (
+  cause: UpdateCause | null,
+): {
+  rowCause: DeployStateNotice | "in-failure" | null;
+  bar: DeployStateNotice | null;
+} =>
+  cause === null || cause === "in-failure"
+    ? { rowCause: cause, bar: null }
+    : "fallback" in cause
+      ? { rowCause: null, bar: cause.fallback }
+      : { rowCause: cause, bar: cause };
 
 /** Every folder Global writes reads Not confirmed: nothing read them back. */
 export const unconfirmedRows = (

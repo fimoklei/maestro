@@ -1,0 +1,8 @@
+[*] Validating 1 package...
+[+] fimoklei/maestro-test-harness#v0.6.0 (already in apm.yml)
+[>] Installing 1 new package...
+[i] Targets: claude, codex  (source: --target flag)
+[i] 1 local edit(s) to managed files; run 'apm export-patch' to export the local edits as upstream patches
+[x] Failed to install APM dependencies: Failed to resolve APM dependencies: Invalid local materialization evidence at /Users/dev\.apm\deployment-receipts\dfe92bbd7245212e623efbf888d951a35f6bcc7d4abfbd0951bef5605cbf8744.json: the project root /Users/dev\repo appears to have been recreated (for example a container started from a rebuilt image): its inode or creation time changed while its path, scope and installation identity still match, and not every file it records still holds the bytes APM wrote there, so this receipt no longer binds. Move locally edited files aside and remove /Users/dev\.apm\deployment-receipts\dfe92bbd7245212e623efbf888d951a35f6bcc7d4abfbd0951bef5605cbf8744.json, then run 'apm install' to write new receipts for this root. Existing files without trustworthy evidence will not be overwritten.
+[i] Run with --verbose for detailed diagnostics
+[x] Install failed after 2.7s.

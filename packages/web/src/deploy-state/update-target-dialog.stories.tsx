@@ -5,8 +5,9 @@ import { retryNotice } from "./notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
 import {
   globalUpdateNotice,
+  knownUpdateCause,
+  updateCause,
   updatePreviewNotice,
-  updateStoppedByFolder,
 } from "./update-notice-copy";
 import { UpdateTargetDialog } from "./update-target-dialog";
 
@@ -217,7 +218,7 @@ export const OneCauseStoppedEverySkill: Story = {
   },
 };
 
-const linkedFolder = updateStoppedByFolder(
+const linkedFolder = knownUpdateCause(
   new HttpError(409, "unused", "destination-symlinked", {
     linked: { kind: "skill-folder", path: "~/.claude/skills/tdd" },
   }),
@@ -234,6 +235,81 @@ export const LinkedFolderStoppedTheUpdate: Story = {
         tool: null,
         state: "not-updated" as const,
       })),
+    },
+  },
+};
+
+const receiptRefused = new HttpError(
+  409,
+  "unused",
+  "deployment-receipt-refused",
+  {
+    deploymentReceipt:
+      "e33a33536db291b4f076dc189509b56eb333b8477eda4d797d11f3d9a473806d.json",
+  },
+);
+
+export const DeploymentReceiptStoppedTheUpdate: Story = {
+  args: {
+    ...OneCauseStoppedEverySkill.args,
+    outcome: {
+      kind: "skills",
+      cause: knownUpdateCause(receiptRefused),
+      rows: ["tdd", "jobs"].map((name) => ({
+        name,
+        tool: null,
+        state: "not-updated" as const,
+      })),
+    },
+  },
+};
+
+export const RetryMetTheDeploymentReceipt: Story = {
+  args: {
+    ...DeploymentReceiptStoppedTheUpdate.args,
+    outcome: {
+      kind: "skills",
+      cause: "in-failure",
+      rows: ["tdd", "jobs"].map((name) => ({
+        name,
+        tool: null,
+        state: "not-updated" as const,
+      })),
+    },
+    error: retryNotice(
+      receiptRefused,
+      { kind: "update", release: "v0.3.4" },
+      null,
+    ),
+  },
+};
+
+export const TimedOutBeforeTheCopiesMoved: Story = {
+  args: {
+    ...OneCauseStoppedEverySkill.args,
+    outcome: {
+      kind: "skills",
+      cause: updateCause(new HttpError(504, "unused", "update-timed-out")),
+      rows: [
+        { name: "tdd", tool: null, state: "not-updated" },
+        { name: "jobs", tool: null, state: "not-updated" },
+        { name: "review", tool: null, state: "removed" },
+      ],
+    },
+  },
+};
+
+export const FailedWithEveryCopyAtTheRelease: Story = {
+  args: {
+    incomplete: true,
+    outcome: {
+      kind: "skills",
+      cause: updateCause(new HttpError(502, "unused", "update-failed")),
+      rows: [
+        { name: "tdd", tool: null, state: "written" },
+        { name: "jobs", tool: null, state: "written" },
+        { name: "review", tool: null, state: "removed" },
+      ],
     },
   },
 };

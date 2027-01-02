@@ -258,12 +258,46 @@ The deploy path must not trust the exit code:
    run of `scripts/capture-apm-fixtures.mjs`, setup auth-first and captured
    commands default, spends **20** where the setup installs had a git
    credential to forward.
-6. **`--trust-bin` / `--no-trust-bin` exist; nothing turns interactive.**
+6. **A deployment receipt that no longer binds: the install is refused,
+   exit 1.** apm keeps one receipt per target in `~/.apm/deployment-receipts`,
+   for a project as well as for `-g`, named `<64 hex>.json`. Its
+   `root_identity` holds the device and inode of the home or project folder.
+   When that folder was recreated and a deployed file no longer holds the
+   bytes apm wrote, the install ends with `Invalid local materialization
+   evidence at <receipt>: the home directory|project root <path> appears to
+   have been recreated (…)`, on stderr (measured 2027-01-02, 0.40.3; 0.42.0
+   behaves the same, #2474). The deployed files, `apm.yml` and the lockfile
+   stay as they were (measured by hash on 0.40.3).
+   - *Folder recreated, every deployed file as apm wrote it*: apm repairs
+     it itself. The install succeeds and rewrites the receipt for the new
+     folder.
+   - *The same two cases on 0.39.1*: refused with `installation binding does
+     not match. Preserve local skill edits, then remove the invalid receipt
+     file and retry.` (an edited file measured; source,
+     `core/deployment_ledger.py::_load`: that version never repairs the
+     receipt itself). From 0.40.3 the same words mean that the recorded
+     path, scope or installation differs (source,
+     `core/receipt_root.py::unbound_receipt_error`).
+   - *Only the edited skill folder moved aside*: still refused.
+   - *The receipt moved out of the folder as well*: the install succeeds and
+     apm writes a new receipt. Moving the receipt is the repair; a retry
+     alone never helps.
+   - *`apm uninstall`* prints the same evidence as a warning, so the driver
+     reads this refusal from install output only.
+
+   The driver matches the evidence phrase together with `appears to have been
+   recreated` or `installation binding does not match`, because moving the
+   receipt repairs both; apm calls a receipt invalid for other reasons too, and those
+   stay a plain failure. Only the file name crosses, as 64 hexadecimal
+   characters and `.json`. Fixtures: `apm-install-receipt-refused-global.txt`,
+   `apm-install-receipt-refused-repo.txt`, made by adding 1 to the recorded
+   inode.
+7. **`--trust-bin` / `--no-trust-bin` exist; nothing turns interactive.**
    No warning line appeared in any capture, because no skill under test
    carries a `bin/` payload — the warning is conditional on one
    ("Unobserved" below). Every capture ran non-TTY with no stdin and
    completed.
-7. **An unknown `-t` token is an error, not a fallback** (source,
+8. **An unknown `-t` token is an error, not a fallback** (source,
    `core/target_detection.py::_validate_canonical_v2` raises
    `UnknownTargetError`, also over target names read back from a lockfile;
    `core/target_detection.py` is untouched by 0.40.3). The known names come

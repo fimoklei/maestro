@@ -1,5 +1,9 @@
 import type { ToolPresencePort } from "../tools/tool-presence-port";
-import type { SelectionWriter } from "./apply-selection";
+import {
+  deploymentReceiptField,
+  type SelectionError,
+  type SelectionWriter,
+} from "./apply-selection";
 import type {
   DeployedCleanupPort,
   DeployedContentPort,
@@ -44,6 +48,7 @@ export type RetryTargetOperationError =
   | "hand-made-skill-folder"
   | "manifest-not-recognised"
   | "manifest-legacy-entry"
+  | "deployment-receipt-refused"
   | "retry-incomplete"
   | "retry-timed-out"
   | "retry-failed";
@@ -60,6 +65,7 @@ export type RetryTargetOperationResult =
       error: RetryTargetOperationError;
       linked?: LinkedDestination;
       handMade?: readonly string[];
+      deploymentReceipt?: string;
       copyReceipt?: string;
     };
 
@@ -70,6 +76,17 @@ const COPY_ERRORS: Record<CopyBlock, RetryTargetOperationError> = {
   unverified: "deployed-unverifiable",
   unreadable: "deployed-unreadable",
   "lockfile-malformed": "lockfile-malformed",
+};
+
+const RUN_ERRORS: Record<SelectionError, RetryTargetOperationError> = {
+  "manifest-not-recognised": "manifest-not-recognised",
+  "manifest-legacy-entry": "manifest-legacy-entry",
+  "destination-symlinked": "destination-symlinked",
+  "hand-made-skill-folder": "retry-failed",
+  "deployment-receipt-refused": "deployment-receipt-refused",
+  "apply-incomplete": "retry-incomplete",
+  "apply-timed-out": "retry-timed-out",
+  "apply-failed": "retry-failed",
 };
 
 export class RetryTargetOperation {
@@ -213,6 +230,7 @@ export class RetryTargetOperation {
             ? undefined
             : reportWrite({
                 readings,
+                recorded: record.release,
                 names: record.desired,
                 wrote: new Set(record.desired),
                 refused: new Map(),
@@ -250,15 +268,8 @@ export class RetryTargetOperation {
       }
       return {
         ok: false,
-        error:
-          applied.error === "manifest-not-recognised" ||
-          applied.error === "manifest-legacy-entry"
-            ? applied.error
-            : applied.error === "apply-incomplete"
-              ? "retry-incomplete"
-              : applied.error === "apply-timed-out"
-                ? "retry-timed-out"
-                : "retry-failed",
+        error: RUN_ERRORS[applied.error],
+        ...deploymentReceiptField(applied),
       };
     } catch {
       return { ok: false, error: "retry-failed" };

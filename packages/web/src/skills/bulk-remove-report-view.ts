@@ -128,7 +128,12 @@ function orderedLeftAlone(
     leftAlone(
       key,
       "failed",
-      removalNoticeFor(row.reason, candidates.get(key)?.mark ?? null, found),
+      removalNoticeFor(
+        row.reason,
+        candidates.get(key)?.mark ?? null,
+        found,
+        row.deploymentReceipt,
+      ),
     );
   }
 

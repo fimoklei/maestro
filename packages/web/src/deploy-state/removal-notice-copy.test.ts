@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "../api/http";
 import { type CopyExample, expectCopyCatalogue } from "../copy-catalogue";
 import { plainText } from "../ui/phrase";
+import { RECEIPT_FILE } from "./notice-surface-test-helpers";
 import { removalNoticeFor, removeNotice } from "./removal-notice-copy";
 import { SKILL_MARKS } from "./skill-mark";
 
@@ -35,6 +36,7 @@ const WHOLE_RUN: Record<RemovalCode, string | undefined> = {
   "operation-unfinished": undefined,
   "destination-symlinked": "Nothing was removed.",
   "hand-made-skill-folder": "Nothing was removed.",
+  "deployment-receipt-refused": "Nothing was removed.",
 };
 
 const CODES = Object.keys(WHOLE_RUN) as RemovalCode[];
@@ -86,6 +88,15 @@ const CATALOGUE: readonly CopyExample[] = [
     ],
   ),
   ...NAMED_FOLDERS,
+  [
+    "deployment receipt named, copy still there",
+    removalNoticeFor(
+      "deployment-receipt-refused",
+      null,
+      "not-removed",
+      RECEIPT_FILE,
+    ),
+  ],
   [
     "local edits in a former Claude Code folder",
     localEditsIn({
