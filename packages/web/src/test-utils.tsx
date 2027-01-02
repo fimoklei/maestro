@@ -24,7 +24,7 @@ import type { HeldCategoryAdd } from "./categories/use-held-category-add";
 import type { DeployedView } from "./deploy-state/deployed-view";
 import * as controlLabels from "./ui/control-labels";
 import { CANCEL, CLOSE } from "./ui/dialog-copy";
-import type { NoticeCopy } from "./ui/notice";
+import type { NoticeWords } from "./ui/notice";
 import { type Copy, plainText } from "./ui/phrase";
 import { ScreenWritesContext } from "./ui/use-write-action";
 
@@ -247,13 +247,13 @@ export function htmlElement(element: Element | null | undefined): HTMLElement {
 }
 
 /** A notice as read: every sentence in plain text. */
-export function readNotice<T extends NoticeCopy & { items?: readonly Copy[] }>(
+export function readNotice<T extends NoticeWords & { items?: readonly Copy[] }>(
   notice: T | null,
 ) {
   if (notice === null) return null;
   return {
     ...notice,
-    message: plainText(notice.message),
+    message: plainText(notice.message ?? ""),
     ...(notice.detail === undefined
       ? {}
       : { detail: plainText(notice.detail) }),
@@ -358,13 +358,17 @@ export const machineValues = (copy: Copy): string[] =>
         typeof part !== "string" && part.kind === "machine" ? [part.text] : [],
       );
 
-const problemWords = ({ label, message, detail }: NoticeCopy): string[] =>
-  [label, message, ...(detail === undefined ? [] : [detail])].map(plainText);
+const problemWords = ({ label, message, detail }: NoticeWords): string[] =>
+  [
+    label,
+    ...(message === null ? [] : [message]),
+    ...(detail === undefined ? [] : [detail]),
+  ].map(plainText);
 
-export const shownWords = (problem: NoticeCopy): string =>
+export const shownWords = (problem: NoticeWords): string =>
   problemWords(problem).join("");
 
-export const describedWords = (problem: NoticeCopy): string =>
+export const describedWords = (problem: NoticeWords): string =>
   problemWords(problem).join(" ");
 
 export function rowNamed(grid: HTMLElement, name: string): HTMLElement {

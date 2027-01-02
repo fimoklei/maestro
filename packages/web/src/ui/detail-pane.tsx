@@ -15,7 +15,7 @@ import { FootActions, type FootItem, firstEnabled } from "./foot-actions";
 import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
 import { useMotionExit } from "./motion";
-import { Notice, type NoticeContent } from "./notice";
+import { Notice, type ShownNotice } from "./notice";
 import { type Copy, plainText } from "./phrase";
 import { PhraseText } from "./phrase-text";
 import { ScrollRegion } from "./scroll-region";
@@ -68,7 +68,7 @@ export type Fact = {
 };
 
 export type PaneNotice = {
-  content: NoticeContent;
+  content: ShownNotice;
   trigger: "load" | "user-action";
   /** Its action retries an unfinished operation: the next step. */
   retry?: boolean;

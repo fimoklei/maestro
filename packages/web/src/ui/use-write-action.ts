@@ -1,7 +1,7 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import { ACTIONS, type ActionKey, doneSentence } from "./busy-copy";
-import { answering, type NoticeContent, type NoticeCopy } from "./notice";
+import { answering, type NoticeContent, type NoticeWords } from "./notice";
 import { type Copy, type Phrase, plainText } from "./phrase";
 import { showSuccess } from "./toast";
 
@@ -130,7 +130,7 @@ function delivered<TData>(delivery: Delivery<TData>): {
 export function useWriteAction<
   TData,
   TVariables,
-  TFailure extends NoticeCopy | null = NoticeContent,
+  TFailure extends NoticeWords | null = NoticeContent,
 >(
   mutation: UseMutationResult<TData, unknown, TVariables>,
   options: Feedback<TData, TVariables> & {

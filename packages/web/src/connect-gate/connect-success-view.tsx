@@ -38,7 +38,7 @@ export type ConnectSuccessViewProps = {
 
 type CompletionCopy = {
   title: string;
-  message: string;
+  message: string | null;
   detail?: string;
   continueLabel: string;
 };
@@ -51,14 +51,14 @@ function completionCopy(
     case "found":
       return {
         title: CONNECTED_TITLE,
-        message: connectedMessage(primitiveCount) ?? "",
+        message: connectedMessage(primitiveCount),
         continueLabel: CONTINUE_TO_FIRST_VIEW,
       };
     case "joined":
       // Only a clone can be someone else's private repository.
       return {
         title: CONNECTED_TITLE,
-        message: connectedMessage(primitiveCount) ?? "",
+        message: connectedMessage(primitiveCount),
         detail: PRIVATE_HARNESS_ACCESS,
         continueLabel: CONTINUE_TO_FIRST_VIEW,
       };

@@ -1,8 +1,8 @@
 import { expect } from "vitest";
-import type { NoticeCopy } from "./ui/notice";
+import type { NoticeWords } from "./ui/notice";
 import { type Copy, plainText } from "./ui/phrase";
 
-type CatalogueNotice = NoticeCopy & { items?: readonly Copy[] };
+type CatalogueNotice = NoticeWords & { items?: readonly Copy[] };
 
 export type CopyExample = readonly [
   label: string,
@@ -22,7 +22,7 @@ const renderNotice = ({
   [
     `- Heading: ${label}`,
     ...(wholeRun === undefined ? [] : [`- Whole run: ${wholeRun}`]),
-    `- Body: ${plainText(message)}`,
+    ...(message === null ? [] : [`- Body: ${plainText(message)}`]),
     ...(detail === undefined ? [] : [`- Detail: ${plainText(detail)}`]),
     ...(items === undefined || items.length === 0
       ? []

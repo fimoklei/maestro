@@ -76,10 +76,6 @@ Theme
 
 Interface theme
 
-## Interface theme sentence
-
-System follows your operating system.
-
 ## Interface theme · system
 
 System

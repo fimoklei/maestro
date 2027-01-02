@@ -15,7 +15,7 @@ import { placeFocus } from "./focus-origin";
 import { GatedButton } from "./gated-button";
 import { MachineValue } from "./machine-value";
 import { motionMark } from "./motion";
-import { Notice, type NoticeContent } from "./notice";
+import { Notice, type ShownNotice } from "./notice";
 import { ScreenFocusContext } from "./screen-focus";
 import { ScrollRegion } from "./scroll-region";
 
@@ -96,7 +96,7 @@ export type DialogProps = DialogRun & {
   version: string | null;
   announce: boolean;
   /** Stated directly above the footer. */
-  failure: NoticeContent | null;
+  failure: ShownNotice | null;
   description: ReactNode;
   fieldsChanged: boolean;
   onClose: () => void;

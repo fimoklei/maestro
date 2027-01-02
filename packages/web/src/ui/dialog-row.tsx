@@ -14,8 +14,6 @@ export type RowProblem = {
   causeOnGroup?: boolean;
 };
 
-const CAUSE_HEARD_NOT_SEEN = "[&>*>div>:first-child]:sr-only";
-
 export function DialogRow({
   id,
   lead,
@@ -53,14 +51,13 @@ export function DialogRow({
           {trailing}
         </div>
         {problem === null ? null : (
-          <div
-            className={cn(indent, problem.causeOnGroup && CAUSE_HEARD_NOT_SEEN)}
-          >
+          <div className={cn(indent)}>
             <Notice
               id={problem.id}
               trigger={problem.trigger}
               variant="inline"
               notice={problemNotice(problem.notice)}
+              headingHeardOnly={problem.causeOnGroup}
             />
           </div>
         )}

@@ -6,6 +6,7 @@ import type {
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { comparedWithPullRequest } from "../categories/pull-request-copy";
 import { expectSentenceCause, jsonResponse, sentence } from "../test-utils";
 import {
   footerButtons,
@@ -129,26 +130,28 @@ describe("the Update pull request dialog", () => {
 
     const dialog = await openDialog();
 
+    const changes = await within(dialog).findByRole("region", {
+      name: comparedWithPullRequest(45),
+    });
     expect(
-      within(dialog).getByText(
-        "This updates your open pull request #45 with your current categories.",
-      ),
+      within(changes).getByRole("heading", {
+        level: 3,
+        name: comparedWithPullRequest(45),
+      }),
     ).toBeInTheDocument();
+    expect(dialog).not.toHaveAccessibleDescription();
     expect(
-      await within(dialog).findByText("Compared with pull request #45"),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("group", {
+      within(changes).getByRole("group", {
         name: "Added to the pull request · 1",
       }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("group", {
+      within(changes).getByRole("group", {
         name: "Deleted from the pull request · 1",
       }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("group", {
+      within(changes).getByRole("group", {
         name: "Moved to another category · 1",
       }),
     ).toBeInTheDocument();

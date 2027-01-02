@@ -24,14 +24,6 @@ Add a category or copy categories from the Harness.
 
 Harness categories
 
-## Harness categories count · several
-
-The latest Harness release contains 6 categories.
-
-## Harness categories count · one
-
-The latest Harness release contains 1 category.
-
 ## Harness categories faulty
 
 - Heading: Couldn't read Harness categories
@@ -57,10 +49,6 @@ Copy Harness categories
 ## Copy from Harness
 
 Copy from Harness
-
-## Copy row sentence
-
-Copies the Harness categories into your list.
 
 ## Copy categories
 
@@ -388,31 +376,31 @@ Change the name.
 
 Move to
 
-## Rename hint · 3 skills · 2 prompts
+## Rename body · 3 skills · 2 prompts
 
 Its 3 skills and 2 prompts show the new name.
 
-## Rename hint · 1 skills · 1 prompts
+## Rename body · 1 skills · 1 prompts
 
 Its 1 skill and 1 prompt show the new name.
 
-## Rename hint · 2 skills · 0 prompts
+## Rename body · 2 skills · 0 prompts
 
 Its 2 skills show the new name.
 
-## Rename hint · 1 skills · 0 prompts
+## Rename body · 1 skills · 0 prompts
 
 Its 1 skill shows the new name.
 
-## Rename hint · 0 skills · 3 prompts
+## Rename body · 0 skills · 3 prompts
 
 Its 3 prompts show the new name.
 
-## Rename hint · 0 skills · 1 prompts
+## Rename body · 0 skills · 1 prompts
 
 Its 1 prompt shows the new name.
 
-## Rename hint · 0 skills · 4 prompts
+## Rename body · 0 skills · 4 prompts
 
 Its 4 prompts show the new name.
 

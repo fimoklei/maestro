@@ -3,7 +3,7 @@ import type {
   CategoryList,
   HarnessCategories,
 } from "@maestro/core";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PULL_REQUEST_ROW } from "../categories/pull-request-copy";
@@ -51,17 +51,27 @@ const harnessSection = () =>
 const ownListShown = () => screen.findByText("Planning");
 
 describe("Settings › Categories, the Harness categories", () => {
-  it.each([
-    [6, "The latest Harness release contains 6 categories."],
-    [1, "The latest Harness release contains 1 category."],
-  ])("states the %i categories of the latest release", async (count, text) => {
-    stubServer({ kind: "listed", tag: "v1.5.0", count, changed: false });
-    renderPage();
+  it.each([6, 1])(
+    "offers the %i categories of the latest release by the heading, row names and buttons alone",
+    async (count) => {
+      stubServer({ kind: "listed", tag: "v1.5.0", count, changed: false });
+      renderPage();
 
-    const section = await harnessSection();
-    expect(await within(section).findByText(text)).toBeInTheDocument();
-    expect(within(section).queryByRole("alert")).toBeNull();
-  });
+      const section = await harnessSection();
+      await within(section).findByText("Copy Harness categories");
+      await waitFor(() =>
+        expect(section.textContent).toBe(
+          [
+            "Harness categories",
+            "Copy Harness categories",
+            "Copy from Harness",
+            "Propose to Harness",
+            "Create pull request",
+          ].join(""),
+        ),
+      );
+    },
+  );
 
   it("names the release whose categories file contains an error, with no close control and no count, and keeps Create pull request", async () => {
     stubServer({ kind: "faulty", tag: "v1.5.0" });

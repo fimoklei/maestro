@@ -15,7 +15,7 @@ import {
   rereadLabel,
   UPDATE_TARGET,
 } from "../ui/control-labels";
-import type { NoticeCopy } from "../ui/notice";
+import type { NoticeCopy, NoticeWords } from "../ui/notice";
 import { requestShapeNotice } from "../ui/notice-table";
 import { namedList, phrase } from "../ui/phrase";
 import { REGISTER_STEP } from "./deploy-state-copy";
@@ -371,7 +371,7 @@ function retryCopy(
   error: unknown,
   operation: RetriedOperation,
   mark: SkillMark | null,
-): Record<RetryTargetOperationError, DeployStateNotice> {
+): Record<RetryTargetOperationError, NoticeWords> {
   const retry = RETRY_LABELS[operation.kind];
   const edited = editedKindOf(mark);
   const { name, noun } = RETRY_NOUNS[operation.kind];
@@ -388,7 +388,7 @@ function retryCopy(
     "nothing-to-retry": {
       label: "Change already finished",
       wholeRun: NOTHING_CHANGED,
-      message: "The earlier change on this target already finished.",
+      message: null,
     },
     "retry-in-progress": {
       label: TARGET_BUSY,
@@ -465,7 +465,7 @@ export function retryNotice(
   error: unknown,
   operation: RetriedOperation,
   mark: SkillMark | null,
-): DeployStateNotice {
+): NoticeWords {
   const copy = retryCopy(error, operation, mark);
   if (error instanceof HttpError) {
     const requestShape = requestShapeNotice(error);

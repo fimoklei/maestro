@@ -10,12 +10,13 @@ import {
   invalidateTarget,
   sameTarget,
 } from "../inventory/use-deploy-skill";
+import type { NoticeWords } from "../ui/notice";
 import {
   type ScreenWrites,
   type Subject,
   useWriteAction,
 } from "../ui/use-write-action";
-import { type DeployStateNotice, retryNotice } from "./notice-copy";
+import { retryNotice } from "./notice-copy";
 import type { SkillMark } from "./skill-mark";
 
 /** What a retry re-runs, and what it touched; null where a Report states the outcome. */
@@ -39,7 +40,7 @@ export type RetryOperation = {
   ) => void;
   isRetrying: (target: DeployTarget) => boolean;
   /** The last retry's failure on this target, until the next retry starts. */
-  failure: (target: DeployTarget) => DeployStateNotice | null;
+  failure: (target: DeployTarget) => NoticeWords | null;
   error: (target: DeployTarget) => unknown;
   /** The last retry that completed on this target, until the next one starts. */
   landed: (target: DeployTarget) => RetryResponse | null;

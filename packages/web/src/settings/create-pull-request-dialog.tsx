@@ -25,13 +25,13 @@ import {
   SAME_AS_NEXT_RELEASE,
   sameAsPullRequest,
   UPDATE_PULL_REQUEST,
-  updatePullRequestBody,
   updatePullRequestTitle,
 } from "../categories/pull-request-copy";
 import { NO_CATEGORY } from "../ui/category-menu-copy";
 import { Dialog, dialogRun } from "../ui/dialog";
+import { DialogGroupHeading } from "../ui/dialog-group-heading";
 import { GroupedList, type GroupedListGroup } from "../ui/grouped-list";
-import { Notice, type NoticeContent } from "../ui/notice";
+import { Notice, type ShownNotice } from "../ui/notice";
 import { StatusLine } from "../ui/status-line";
 
 type Changes = Extract<CategoriesDifference, { kind: "changes" }>;
@@ -87,7 +87,7 @@ const textsFor = (update: number | null) =>
         title: updatePullRequestTitle(update),
         action: UPDATE_PULL_REQUEST,
         verb: "update" as const,
-        body: updatePullRequestBody(update),
+        body: null,
         comparing: comparingWithPullRequest(update),
         compared: comparedWithPullRequest(update),
         legends: {
@@ -118,7 +118,7 @@ export function CreatePullRequestDialog({
   /** Null while the difference is read. */
   preview: CategoriesProposalPreview | null;
   /** Why the difference could not be read or the write failed. */
-  failure: NoticeContent | null;
+  failure: ShownNotice | null;
   running: boolean;
   onCreate: () => void;
   onClose: () => void;
@@ -174,11 +174,22 @@ export function CreatePullRequestDialog({
       fieldsChanged={false}
       band={
         bodyless || difference?.kind !== "changes" ? null : (
-          <GroupedList
-            groups={groupsOf(difference, texts.legends)}
-            checklist={null}
-            live={null}
-          />
+          <section aria-label={texts.compared} className="min-w-0">
+            <DialogGroupHeading
+              as="h3"
+              label={texts.compared}
+              count={null}
+              dot={null}
+              note={null}
+              fold={null}
+              headsGroups
+            />
+            <GroupedList
+              groups={groupsOf(difference, texts.legends)}
+              checklist={null}
+              live={null}
+            />
+          </section>
         )
       }
       below={
@@ -198,11 +209,6 @@ export function CreatePullRequestDialog({
           {preview === null ? <StatusLine>{texts.comparing}</StatusLine> : null}
           {difference?.kind === "uncompared" ? (
             <Notice trigger="load" notice={texts.unreadable} />
-          ) : null}
-          {difference?.kind === "changes" ? (
-            <p className="m-0 font-ui text-gray-11 text-meta">
-              {texts.compared}
-            </p>
           ) : null}
         </>
       )}

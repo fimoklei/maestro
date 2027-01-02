@@ -6,6 +6,7 @@ import { placeFocus } from "../ui/focus-origin";
 import type { FootItem } from "../ui/foot-actions";
 import { GitHubFactLink } from "../ui/github-fact-link";
 import { GitHubMarkLink } from "../ui/github-mark-link";
+import type { NoticeWords } from "../ui/notice";
 import {
   CHANGED_FACT,
   COMPARED_FACT,
@@ -21,7 +22,6 @@ import {
   TARGET_LABEL,
 } from "./deploy-state-copy";
 import { GlobalFolders } from "./global-folders";
-import type { DeployStateNotice } from "./notice-copy";
 import {
   behindLine,
   changedFact,
@@ -70,7 +70,7 @@ export function TargetDetailPane({
   onRetry: () => void;
   isRetrying: boolean;
   /** The last retry's failure, stated in place of the unfinished operation. */
-  retryFailure: DeployStateNotice | null;
+  retryFailure: NoticeWords | null;
   /** Band 2's freshness line, so the Compared fact dates the same, oldest reading. */
   compared: string | null;
   foot: FootItem[];
