@@ -9,6 +9,15 @@ Checks, from the repo root: `pnpm lint`, `pnpm typecheck`, and
 `./node_modules/.bin/vitest run <path>` for a test file. CI runs the full suite.
 Before a code change, read `CODING_STANDARDS.md`.
 
+## Always
+
+- Drive APM, never rebuild it: install, sync, pinning, lockfiles and multi-tool
+  targeting are APM's (ADR-0001).
+- Before proposing new work, search the open issues and name the ones that cover
+  it.
+- The operator corrects the same mistake twice: propose a check for it, or a rule
+  only where no check can hold it. Add it once the operator approves.
+
 ## Before a merge or a release
 
 - **Merge:** run `pnpm main:state`. When a system is `broken`, name its failing

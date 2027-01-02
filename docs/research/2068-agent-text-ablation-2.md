@@ -135,6 +135,10 @@ so `comments.md` is the likely cause, not a proven one. One line went back into
 reproduce a bug first, start from the in-memory adapters. The hidden tests score the
 fix, not the tests a run wrote, so the eval says little about them.
 
+**Three lines went back into `AGENTS.md`**, condensed: drive APM and never rebuild
+it, search the open issues first, propose a check after a repeated mistake. Both
+tasks were repairs, so no run met a case for them.
+
 **Failures that came back.** All nine T2 runs left a file that git ignores in CRLF,
 and five missed the clone without a default branch.
 `tests/git/crlf-harness-import.test.ts` already guards both, so no check was added.
@@ -174,14 +178,14 @@ R restates code or another text. E can be enforced. J needs judgement.
 | AGENTS.md | Read CODING_STANDARDS.md before code | J | kept: one line |
 | AGENTS.md | Open rule files with the Read tool | E | deleted: hook rule-read-guard says it |
 | AGENTS.md | Rules outrank always-on modes; do the job at its scope | J | deleted: no gain |
-| AGENTS.md | Drive APM, never rebuild it | J | deleted: ADR-0001 and design-principles hold it |
+| AGENTS.md | Drive APM, never rebuild it | J | put back, condensed |
 | AGENTS.md | New capability only through a job issue | J | kept: pointer to untested text |
 | AGENTS.md | Condense docs | J | deleted: no gain |
 | AGENTS.md | Merge only on green CI | E | deleted: ruleset on main |
 | AGENTS.md | main:state before a merge; release conditions | J | kept: outward action |
 | AGENTS.md | Copy reads natural (table row) | R | deleted: repeats the copy.md pointer |
 | AGENTS.md | Motion only from named motions | E | deleted: style-rules test |
-| AGENTS.md | Three judgement rows on specs, bug briefs, open issues | J | one kept (behaviour a spec promised), two deleted: no gain |
+| AGENTS.md | Three judgement rows on specs, bug briefs, open issues | J | specs kept, open issues put back, bug briefs deleted: no gain |
 | AGENTS.md | Where to look: 11 pointers | J | kept: pointers to untested text |
 | CODING_STANDARDS.md | Failing test first; browser check for UI | J | deleted: no gain |
 | CODING_STANDARDS.md | New suppression needs a yes | E | converted: suppression-ratchet |
@@ -192,7 +196,7 @@ R restates code or another text. E can be enforced. J needs judgement.
 | CODING_STANDARDS.md | Ports, validation order, required parameters | J | #2496 lesson kept, rest deleted: no gain |
 | CODING_STANDARDS.md | Table of 46 checks | R | deleted: the failures say it |
 | CODING_STANDARDS.md | Which checks to run when | J | put back, condensed |
-| CODING_STANDARDS.md | How a rule is added | J | deleted by the file rule: not reached by a task |
+| CODING_STANDARDS.md | How a rule is added | J | put back in AGENTS.md, condensed |
 | LEARNINGS.md | 11 active and 8 tentative entries on tool and platform faults | J | read at session start: no gain; #2496 already ended that. Entries kept |
 | CLAUDE.md | Points at AGENTS.md | R | keep: the loader needs it |
 | .claude/rules/comments.md | No comments; where reasons go | E | one line put back in CODING_STANDARDS.md |
