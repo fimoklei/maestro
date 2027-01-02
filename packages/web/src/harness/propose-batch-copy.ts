@@ -11,11 +11,7 @@ import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
 import { named, namedList, type Phrase, phrase } from "../ui/phrase";
 import { targetsKeepSkills } from "./deletion-copy";
 import { ITEM_WORDS } from "./item-words";
-import {
-  harnessHeadings,
-  promoteHeadings,
-  STALE_NEXT_RELEASE,
-} from "./notice-copy";
+import { harnessHeadings, promoteHeadings } from "./notice-copy";
 import { STAGE_NAMES } from "./stage-copy";
 
 // Propose changes, the selection bar's action on rows under Pending proposal.
@@ -162,7 +158,6 @@ const batchHeadings: NoticeTable<ProposeBatchError> = {
     level: "error",
     label: "Confirmation out of date",
     message: `Nothing was pushed. Select ${rereadLabel("Harness")}, then select ${PROPOSE_CHANGES} again.`,
-    detail: STALE_NEXT_RELEASE,
   },
   "git-identity-missing": {
     ...gitAuthor,
@@ -191,7 +186,6 @@ export const gitHubUnreadAfterRestartNotice: NoticeContent = {
   level: "error",
   label: "Couldn't read GitHub",
   message: `Select ${CLOSE}, then select ${rereadLabel("Harness")}.`,
-  detail: "Maestro restarted and couldn't read GitHub.",
 };
 
 /** Why the batch ran no item. */

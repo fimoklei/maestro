@@ -59,7 +59,7 @@ const CATALOGUE: readonly CopyExample[] = [
   ...SCREENS.flatMap((screen) =>
     refusalExamples(
       `Edit prompt refused on the ${screen} screen`,
-      (error) => editPromptNotice(error, { name: "pr-review", screen }),
+      (error) => editPromptNotice(error, screen),
       EDIT_CODES,
     ),
   ),
@@ -68,17 +68,11 @@ const CATALOGUE: readonly CopyExample[] = [
     harnessPromptReadNotice,
     READ_CODES,
   ),
-  ...[true, false].flatMap((localDeletion) =>
-    ["github.com/acme/harness", null].map(
-      (origin): CopyExample => [
-        `Prompt read refused on the Prompts screen · prompt-missing · ${localDeletion ? "deleted in the clone" : "not deleted in the clone"} · ${origin === null ? "origin not read" : "origin read"}`,
-        promptReadNotice(missing, {
-          name: "pr-review",
-          origin,
-          localDeletion,
-        }) ?? "",
-      ],
-    ),
+  ...[true, false].map(
+    (localDeletion): CopyExample => [
+      `Prompt read refused on the Prompts screen · prompt-missing · ${localDeletion ? "deleted in the clone" : "not deleted in the clone"}`,
+      promptReadNotice(missing, { localDeletion }) ?? "",
+    ],
   ),
 ];
 
@@ -93,20 +87,15 @@ describe("Prompt copy", () => {
   ])("states a read refused with %s alike on either screen", (code) => {
     expect(
       promptReadNotice(refusal(code), {
-        name: "pr-review",
-        origin: null,
         localDeletion: false,
       }),
     ).toEqual(harnessPromptReadNotice(refusal(code)));
   });
 
-  it("leaves out the origin it could not read", () => {
-    expect(
-      promptReadNotice(missing, {
-        name: "pr-review",
-        origin: null,
-        localDeletion: false,
-      }),
-    ).not.toHaveProperty("detail");
+  it("states a prompt missing from the clone by heading and next step alone", () => {
+    const notice = promptReadNotice(missing, { localDeletion: false });
+    expect(notice?.label).toBe(harnessPromptReadNotice(missing)?.label);
+    expect(notice?.message).toBeTruthy();
+    expect(notice).not.toHaveProperty("detail");
   });
 });

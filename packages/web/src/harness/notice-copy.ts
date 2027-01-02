@@ -4,7 +4,6 @@ import type {
   HarnessStageRead,
   HarnessState,
   HarnessStateError,
-  PrimitiveRef,
   PromoteDeletionError,
   PromoteError,
   ProposalActionError,
@@ -25,7 +24,7 @@ import { CLOSE } from "../ui/dialog-copy";
 import { gitAuthorNotSet } from "../ui/git-author-copy";
 import type { NoticeContent } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { machine, named, phrase } from "../ui/phrase";
+import { machine, phrase } from "../ui/phrase";
 import { NO_CHANGE_SINCE_RELEASE, ROOT_SKILL_FILE } from "./dialog-copy";
 import { ITEM_WORDS, type ItemWords } from "./item-words";
 import { wholeRunInMessage } from "./whole-run-in-message";
@@ -44,7 +43,6 @@ export const harnessHeadings: NoticeTable<HarnessStateError> = {
     level: "error",
     label: "No GitHub origin",
     message: "Point the clone's origin at the Harness repository on GitHub.",
-    detail: "Releases are published as tags, read over https or ssh.",
   },
 };
 
@@ -54,16 +52,11 @@ const releasePlanHeadings: NoticeTable<ReleasePlanError> = {
     level: "error",
     label: "GitHub didn't respond",
     message: `Select ${rereadLabel("Harness")}, then select ${CREATE_RELEASE} again.`,
-    detail: "A release plan is measured against what GitHub holds.",
   },
 };
 
 /** A blocked release, said as a tooltip cause and as a refusal heading. */
 export const NOTHING_TO_RELEASE = "Nothing to release";
-
-// Delete and Discard change confirm against the next release (#1731).
-export const STALE_NEXT_RELEASE =
-  "The next release changed after this confirmation.";
 
 const publishReleaseHeadings: NoticeTable<PublishReleaseError> = {
   ...harnessHeadings,
@@ -92,7 +85,6 @@ const publishReleaseHeadings: NoticeTable<PublishReleaseError> = {
     level: "error",
     label: "Release plan changed",
     message: `Nothing was published. Maestro rebuilt the plan, so check it, then select ${PUBLISH_RELEASE}.`,
-    detail: "GitHub moved while this dialog was open.",
   },
   "publish-failed": {
     level: "error",
@@ -103,16 +95,12 @@ const publishReleaseHeadings: NoticeTable<PublishReleaseError> = {
     level: "error",
     label: HARNESS_BUSY,
     message: `Wait for that release to finish, then select ${CREATE_RELEASE} again.`,
-    detail: "Maestro publishes one release at a time.",
   },
 };
 
 // A proposed change and a deletion share a heading wherever they share a code —
 // the same thing goes wrong — but each states its own way through, so the
 // sentences differ where the two ways through differ (#686).
-const oneContributor = (w: ItemWords) =>
-  `Only one contributor proposes to a ${w.noun} at a time.`;
-
 /** The name rule's refusal, in the type's own words. */
 export const invalidNameHeading = (
   w: ItemWords,
@@ -193,7 +181,6 @@ export const promoteRefusals = (w: ItemWords): RefusalTable<PromoteError> => ({
     label: "Different push remote",
     wholeRun: NOTHING_PUSHED,
     message: "Point the clone's push remote at its origin.",
-    detail: "Maestro publishes only to the origin it reads from.",
   },
   "source-changed": {
     level: "error",
@@ -211,14 +198,12 @@ export const promoteRefusals = (w: ItemWords): RefusalTable<PromoteError> => ({
     label: "Multiple pull requests",
     wholeRun: NOTHING_PUSHED,
     message: `Select a View pull request link to close the extras, then select ${PROPOSE_CHANGE} again.`,
-    detail: `More than one open pull request matches this ${w.noun}'s branch.`,
   },
   "proposed-by-other": {
     level: "error",
     label: "Another contributor's pull request is open",
     wholeRun: NOTHING_PUSHED,
     message: `Wait until it is merged or closed, then select ${PROPOSE_CHANGE} again.`,
-    detail: oneContributor(w),
   },
   "git-identity-missing": {
     ...gitAuthorNotSet(`select ${PROPOSE_CHANGE} again.`),
@@ -240,7 +225,6 @@ export const promoteRefusals = (w: ItemWords): RefusalTable<PromoteError> => ({
     level: "error",
     label: HARNESS_BUSY,
     message: `Wait for that change to finish, then select ${PROPOSE_CHANGE} again.`,
-    detail: "Maestro proposes one change at a time.",
   },
 });
 
@@ -301,42 +285,35 @@ export const deletionRefusals = (
       label: "Confirmation out of date",
       wholeRun: NOTHING_PUSHED,
       message: `Select ${rereadLabel("Harness")}, then select ${DELETE} again.`,
-      detail: STALE_NEXT_RELEASE,
     },
     "not-deleted": {
       level: "error",
       label: `${w.Noun} still in the Harness`,
       message: `Delete the ${w.noun} ${w.holder} in your clone first.`,
-      detail:
-        "A deletion publishes what the Harness working tree already says.",
     },
     "sparse-checkout": {
       level: "error",
       label: "Partial clone",
       wholeRun: NOTHING_PUSHED,
       message: `Connect a complete clone to delete ${w.noun}s.`,
-      detail: `A missing ${w.holder} in a partial clone isn't proof of a deletion.`,
     },
     "merge-in-progress": {
       level: "error",
       label: "Unfinished merge",
       wholeRun: NOTHING_PUSHED,
       message: `Finish or abort the merge, then select ${DELETE} again.`,
-      detail: "A half-merged working tree doesn't state what should go.",
     },
     "rebase-in-progress": {
       level: "error",
       label: "Unfinished rebase",
       wholeRun: NOTHING_PUSHED,
       message: `Finish or abort the rebase, then select ${DELETE} again.`,
-      detail: "A half-rebased working tree doesn't state what should go.",
     },
     "unresolved-conflicts": {
       level: "error",
       label: "Unresolved conflicts",
       wholeRun: NOTHING_PUSHED,
       message: `Resolve the conflicts, then select ${DELETE} again.`,
-      detail: "A conflicted working tree doesn't state what should go.",
     },
     unreadable: {
       level: "error",
@@ -377,25 +354,21 @@ const restorationHeadings = (w: ItemWords): NoticeTable<RestoreError> => {
       level: "error",
       label: "Confirmation out of date",
       message: `Select ${rereadLabel("Harness")}, then select ${RESTORE} again.`,
-      detail: "Your clone's last commit moved after this confirmation.",
     },
     "staged-changes": {
       level: "error",
       label: `${w.Noun} has staged changes`,
       message: `Unstage this ${w.noun} in your Git tool, then select ${RESTORE} again.`,
-      detail: "Maestro never changes what you staged.",
     },
     "not-in-commit": {
       level: "error",
       label: `${w.Noun} not in your last commit`,
       message: `Recover the ${w.holder} in your Git tool instead.`,
-      detail: "Maestro restores only what your last local commit holds.",
     },
     "destination-exists": {
       level: "error",
       label: `${w.Holder} already there`,
       message: `Move the ${w.holder} in your clone, then select ${RESTORE} again.`,
-      detail: `Something already sits where this ${w.noun} ${w.holder} belongs.`,
     },
     "destination-unsafe": linkInHarness(
       w,
@@ -405,7 +378,6 @@ const restorationHeadings = (w: ItemWords): NoticeTable<RestoreError> => {
       level: "error",
       label: HARNESS_BUSY,
       message: `Wait for that change to finish, then select ${RESTORE} again.`,
-      detail: "Maestro changes one Harness at a time.",
     },
     "restore-failed": {
       level: "error",
@@ -421,17 +393,14 @@ const restorationHeadings = (w: ItemWords): NoticeTable<RestoreError> => {
     "merge-in-progress": {
       ...deletion["merge-in-progress"],
       message: `Finish or abort the merge, then select ${RESTORE} again.`,
-      detail: "A half-merged working tree doesn't state what is missing.",
     },
     "rebase-in-progress": {
       ...deletion["rebase-in-progress"],
       message: `Finish or abort the rebase, then select ${RESTORE} again.`,
-      detail: "A half-rebased working tree doesn't state what is missing.",
     },
     "unresolved-conflicts": {
       ...deletion["unresolved-conflicts"],
       message: `Resolve the conflicts, then select ${RESTORE} again.`,
-      detail: "A conflicted working tree doesn't state what is missing.",
     },
     unreadable: {
       ...deletion.unreadable,
@@ -448,13 +417,11 @@ const restorationHeadings = (w: ItemWords): NoticeTable<RestoreError> => {
       level: "error",
       label: `Couldn't read the ${w.noun}s folder`,
       message: `Put the ${w.home} back in your clone, then select ${RESTORE} again.`,
-      detail: `Maestro couldn't read the Harness ${w.home}.`,
     },
   });
 };
 
-// Takes the item: a refusal names which one moved on (#1375).
-const discardHeadings = ({ type, name }: PrimitiveRef) => {
+const discardHeadings = (type: HarnessPrimitiveType) => {
   const w = ITEM_WORDS[type];
   const deletion = deletionHeadings(w);
   return leftAsItWas<DiscardChangeError>("Nothing was discarded.", {
@@ -469,19 +436,16 @@ const discardHeadings = ({ type, name }: PrimitiveRef) => {
       level: "error",
       label: "Change already proposed",
       message: `Select ${rereadLabel("Harness")} to see the ${w.noun} as it is now.`,
-      detail: phrase`${named(name)} now has a proposal branch or pull request.`,
     },
     "nothing-to-discard": {
       level: "error",
       label: "Nothing to discard",
       message: `Select ${rereadLabel("Harness")} to see the ${w.noun} as it is now.`,
-      detail: phrase`${named(name)} has no change that waits for a proposal.`,
     },
     "confirmation-stale": {
       level: "error",
       label: "Confirmation out of date",
       message: `Select ${rereadLabel("Harness")}, then select ${DISCARD_CHANGE} again.`,
-      detail: STALE_NEXT_RELEASE,
     },
     "destination-unsafe": linkInHarness(
       w,
@@ -495,7 +459,6 @@ const discardHeadings = ({ type, name }: PrimitiveRef) => {
       level: "error",
       label: HARNESS_BUSY,
       message: `Wait for that change to finish, then select ${DISCARD_CHANGE} again.`,
-      detail: "Maestro changes one Harness at a time.",
     },
     "discard-failed": {
       level: "error",
@@ -505,22 +468,18 @@ const discardHeadings = ({ type, name }: PrimitiveRef) => {
     "sparse-checkout": {
       ...deletion["sparse-checkout"],
       message: "Connect a complete clone to discard changes.",
-      detail: "A partial clone doesn't hold every file of the Harness.",
     },
     "merge-in-progress": {
       ...deletion["merge-in-progress"],
       message: `Finish or abort the merge, then select ${DISCARD_CHANGE} again.`,
-      detail: "A half-merged working tree doesn't state what changed.",
     },
     "rebase-in-progress": {
       ...deletion["rebase-in-progress"],
       message: `Finish or abort the rebase, then select ${DISCARD_CHANGE} again.`,
-      detail: "A half-rebased working tree doesn't state what changed.",
     },
     "unresolved-conflicts": {
       ...deletion["unresolved-conflicts"],
       message: `Resolve the conflicts, then select ${DISCARD_CHANGE} again.`,
-      detail: "A conflicted working tree doesn't state what changed.",
     },
     unreadable: {
       ...deletion.unreadable,
@@ -546,19 +505,16 @@ export const proposalHeadingsFor = (
     level: "error",
     label: "GitHub didn't respond",
     message: `Nothing changed on GitHub. Select ${rereadLabel("Harness")}.`,
-    detail: "Maestro couldn't read the branch this proposal is opened against.",
   },
   "review-unavailable": {
     level: "error",
     label: "Review status unavailable",
     message: `Sign in with gh auth login, then select ${rereadLabel("Harness")}.`,
-    detail: "Maestro reads pull requests through your own gh sign-in.",
   },
   "review-unknown": {
     level: "error",
     label: "Review status unknown",
     message: `Select ${rereadLabel("Harness")} to read GitHub again.`,
-    detail: "GitHub gave no answer Maestro can act on.",
   },
   "request-gone": {
     level: "error",
@@ -569,25 +525,21 @@ export const proposalHeadingsFor = (
     level: "error",
     label: "Multiple pull requests",
     message: `Select a View pull request link to close the extras, then select ${rereadLabel("Harness")}.`,
-    detail: `More than one open pull request matches this ${w.noun}'s branch.`,
   },
   "proposed-by-other": {
     level: "error",
     label: "Another contributor's pull request",
     message: `Only its author can change it. Select ${rereadLabel("Harness")} to read GitHub again.`,
-    detail: oneContributor(w),
   },
   "request-exists": {
     level: "error",
     label: "Pull request already open",
     message: `Select ${rereadLabel("Harness")} to read the open pull request.`,
-    detail: `GitHub already holds an open request over this ${w.noun}'s branch.`,
   },
   "action-failed": {
     level: "error",
     label: "Pull request unchanged",
     message: "Open the pull request on GitHub and make the change there.",
-    detail: "GitHub refused the change Maestro asked for.",
   },
 });
 
@@ -658,7 +610,6 @@ export const stageReadNotice = (
     level: "warning",
     label,
     message: cause.message,
-    detail: cause.detail,
     action: { label: rereadLabel("Harness"), onClick: onRetry },
   };
 };
@@ -672,7 +623,6 @@ export const releasePublishedNotice = (
   level: "warning",
   label: "Release published",
   message: phrase`Maestro tagged ${machine(tag)}, but Inventory wasn't read. Select ${rereadLabel("Skills")} to see the published skills.`,
-  detail: "A release can't change after publication.",
   action: { label: rereadLabel("Skills"), onClick: onReread },
 });
 
@@ -718,9 +668,9 @@ export const restoreNotice = (
 
 export const discardNotice = (
   error: unknown,
-  item: PrimitiveRef,
+  type: HarnessPrimitiveType,
 ): NoticeContent | null =>
-  noticeFromTable(discardHeadings(item), error, {
+  noticeFromTable(discardHeadings(type), error, {
     label: "Change not discarded",
     message: `Nothing was discarded. The Maestro server didn't respond. Select ${DISCARD_CHANGE} again.`,
   });
@@ -735,9 +685,7 @@ export const restoredNotice = (
   level: "warning",
   label: `${ITEM_WORDS[type].Noun} restored`,
   message: `The ${ITEM_WORDS[type].noun} ${ITEM_WORDS[type].holder} is back, but the status is out of date. Select ${rereadLabel("Harness")} to read GitHub again.`,
-  detail: hasRequest
-    ? "Your proposal remains unchanged."
-    : "Maestro couldn't read GitHub after the restore.",
+  ...(hasRequest ? { detail: "Your proposal remains unchanged." } : {}),
   action: { label: rereadLabel("Harness"), onClick: onRetry },
 });
 

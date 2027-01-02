@@ -230,8 +230,6 @@ export function PromptsView({
             name: readRefusal.name,
             notice: answering(
               promptReadNotice(readRefusal.error, {
-                name: readRefusal.name,
-                origin: harness?.origin ?? null,
                 localDeletion: localDeletions.has(readRefusal.name),
               }),
               readRefusal.error,

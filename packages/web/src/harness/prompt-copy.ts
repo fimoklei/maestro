@@ -7,7 +7,7 @@ import { EDIT_PROMPT, RESTORE_LABEL, rereadLabel } from "../ui/control-labels";
 import { CLOSE } from "../ui/dialog-copy";
 import type { NoticeContent } from "../ui/notice";
 import { type NoticeTable, noticeFromTable } from "../ui/notice-table";
-import { machine, named, phrase, plainText } from "../ui/phrase";
+import { plainText } from "../ui/phrase";
 import { ITEM_WORDS } from "./item-words";
 import { harnessHeadings, invalidNameHeading } from "./notice-copy";
 
@@ -82,7 +82,6 @@ const HARNESS_BUSY_NOTICE = {
   level: "error" as const,
   label: HARNESS_BUSY,
   message: `Wait for that change to finish, then select ${EDIT_PROMPT} again.`,
-  detail: "Maestro changes one Harness at a time.",
 };
 const NOT_CONFIGURED = {
   ...harnessHeadings["not-configured"],
@@ -165,7 +164,7 @@ const refusedWith = (error: unknown, code: string) =>
 /** A refused edit, the dialog still open with the typed text. */
 export const editPromptNotice = (
   error: unknown,
-  { name, screen }: { name: string; screen: EditScreen },
+  screen: EditScreen,
 ): NoticeContent | null => {
   const { nothing } = EDIT_OUTCOME;
   if (refusedWith(error, "prompt-missing")) {
@@ -173,7 +172,6 @@ export const editPromptNotice = (
       level: "error",
       label: NOT_IN_CLONE,
       message: `${nothing} ${RESTORE_STEP[screen]}`,
-      detail: phrase`Something removed the ${named(name)} file from your clone after this dialog opened.`,
     };
   }
   if (refusedWith(error, "prompt-changed")) {
@@ -181,7 +179,6 @@ export const editPromptNotice = (
       level: "error",
       label: "Prompt out of date",
       message: `${nothing} Copy your text, select ${CLOSE}, then select ${EDIT_PROMPT} again.`,
-      detail: phrase`The ${named(name)} file changed after this dialog opened.`,
     };
   }
   return promptWriteNotice(error);
@@ -203,13 +200,8 @@ export const harnessPromptReadNotice = (
 export const promptReadNotice = (
   error: unknown,
   {
-    name,
-    origin,
     localDeletion,
   }: {
-    name: string;
-    /** The Harness origin, or null where its read has not answered. */
-    origin: string | null;
     /** The Harness holds a deletion of the prompt that Restore prompt undoes. */
     localDeletion: boolean;
   },
@@ -221,10 +213,5 @@ export const promptReadNotice = (
         message: localDeletion
           ? RESTORE_STEP.prompts
           : `Pull the latest changes in your Git tool, then select ${EDIT_PROMPT} again.`,
-        ...(origin === null
-          ? {}
-          : {
-              detail: phrase`${named(name)} is on ${machine(origin)} but not in your clone.`,
-            }),
       }
     : promptOpenNotice(error);

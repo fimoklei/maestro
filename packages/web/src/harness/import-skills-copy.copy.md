@@ -45,7 +45,6 @@ Reading the folder…
 
 - Heading: Origin not recorded
 - Body: Copy the skill's files into your clone yourself.
-- Detail: The deployment record doesn't name this copy's Harness.
 
 ## Skill folder refused · missing-manifest
 
@@ -66,25 +65,21 @@ Reading the folder…
 
 - Heading: Unusable skill name
 - Body: Give the folder a name like code-review, then select the folder again.
-- Detail: Maestro can't make a skill name from this folder name.
 
 ## Skill folder refused · name-taken
 
 - Heading: Skill name taken
 - Body: To replace the skill, select Import skills again. Choose the folder, then check it under Already in the Harness.
-- Detail: The Harness already contains a skill with the same name.
 
 ## Skill folder refused · destination-exists
 
 - Heading: Folder already there
 - Body: Rename this folder, then select the folder again.
-- Detail: The Harness already contains a folder with the same name.
 
 ## Skill folder refused · not-found
 
 - Heading: Folder not found
 - Body: Select Import skills again to choose the folder.
-- Detail: The folder was moved or deleted before Maestro could copy it.
 
 ## Skill folder refused · not-a-directory
 
@@ -156,19 +151,16 @@ Reading the folder…
 
 - Heading: Folder out of reach
 - Body: Choose a folder inside your home folder.
-- Detail: Maestro reads inside the home folder only.
 
 ## Chosen folder blocked · deployed-copy
 
 - Heading: Copy from another Harness
 - Body: Choose a folder that isn't a copy deployed by another Harness.
-- Detail: Maestro can update only copies deployed by the connected Harness.
 
 ## Chosen folder blocked · origin-unproven
 
 - Heading: Origin not recorded
 - Body: Copy the skill's files into your clone yourself.
-- Detail: The deployment record doesn't name this copy's Harness.
 
 ## Folder read refused · not-configured
 

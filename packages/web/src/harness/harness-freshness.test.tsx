@@ -312,18 +312,13 @@ describe("Harness freshness and failed reads", () => {
         "Review status unavailable",
       ),
     ).toBeInTheDocument();
-    // The cause and the way through, without first attempting a mutation.
+    // The way through, without first attempting a mutation.
     expect(
-      screen.getByText("GitHub gave no answer Maestro can act on."),
+      screen.getByText("Select Re-read Harness to read GitHub again."),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
         "Sign in with gh auth login, then select Re-read Harness.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Maestro reads pull requests through your own gh sign-in.",
       ),
     ).toBeInTheDocument();
     // A confirmed-empty stage's words must never stand in for an unread one.

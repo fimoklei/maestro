@@ -87,12 +87,10 @@ const REFUSALS: Record<PromptFileRefusal, NoticeCopy> = {
     label: UNUSABLE_NAME,
     message:
       "Use letters, digits and hyphens in the file name, up to 64 characters. Then select the file again.",
-    detail: "The file name can't become a prompt name.",
   },
   "same-name": {
     label: "Duplicate prompt name",
     message: RENAME,
-    detail: "Another file has the same name.",
   },
   "empty-description": {
     label: "No description",
@@ -114,7 +112,6 @@ const REFUSALS: Record<PromptFileRefusal, NoticeCopy> = {
   "prompt-taken": {
     label: "Prompt name taken",
     message: `To replace the prompt, select ${IMPORT_PROMPTS} again. Choose the file, then check it under ${ALREADY_IN_HARNESS}.`,
-    detail: "The Harness already contains a prompt with the same name.",
   },
   "destination-unsafe": {
     label: LINK_IN_HARNESS,
@@ -160,7 +157,6 @@ const IMPORT_PROMPTS_ERRORS: NoticeTable<ImportPromptsError> = {
     level: "error",
     label: HARNESS_BUSY,
     message: `${NOTHING} Wait for that change to finish, then select ${IMPORT_PROMPTS} again.`,
-    detail: "Maestro changes one Harness at a time.",
   },
 };
 

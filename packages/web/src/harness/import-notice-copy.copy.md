@@ -32,7 +32,6 @@
 
 - Heading: Origin not recorded
 - Body: Copy the changed files into your clone yourself.
-- Detail: The deployment record doesn't name the copy's Harness.
 
 ## Import local edits refused · missing-manifest
 
@@ -69,7 +68,6 @@
 
 - Heading: Skill name taken
 - Body: Copy the changed files into your clone yourself.
-- Detail: The Harness already contains a skill with the same name.
 
 ## Import local edits refused · not-found
 
@@ -87,7 +85,6 @@
 
 - Heading: Folder already there
 - Body: Copy the changed files into your clone yourself.
-- Detail: The Harness already contains a folder with the same name.
 
 ## Import local edits refused · unsafe-link
 
@@ -135,19 +132,16 @@
 
 - Heading: Folder not in the deployment record
 - Body: Copy the changed files into your clone yourself.
-- Detail: Maestro can't tell which skill the folder updates.
 
 ## Import local edits refused · unverified
 
 - Heading: Local edits unverifiable
 - Body: Copy the changed files into your clone yourself.
-- Detail: Maestro holds no record of the deployed files.
 
 ## Import local edits refused · copy-not-selected
 
 - Heading: Copies now differ
 - Body: Select Import local edits again to choose a copy.
-- Detail: The copies changed after the check.
 
 ## Import local edits refused · copy-not-offered
 
@@ -164,4 +158,3 @@
 
 - Heading: Undoes newer Harness changes
 - Body: Select Import local edits again to choose whether to undo them.
-- Detail: The Harness changed the skill after the check.
