@@ -888,10 +888,6 @@ Deployed copies change only after a release and Update target.
 
 To correct this change, edit the deployed copy. Then select Import local edits on Deploy-state.
 
-## Correction line · prompt
-
-To correct this change, edit the prompt.
-
 ## Also in · one stage
 
 Also in Pending proposal.

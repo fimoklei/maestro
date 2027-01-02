@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GroupHeader } from "./group-header";
+import { machine, phrase } from "./phrase";
 
 const meta = {
   title: "Core/GroupHeader",
@@ -21,3 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithTooltip: Story = {
+  args: { tooltip: phrase`Compared with ${machine("v2.0.0")}` },
+};

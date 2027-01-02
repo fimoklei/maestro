@@ -9,7 +9,6 @@ import { PullRequestLinks } from "./pull-request-links";
 import {
   alsoInWords,
   correctionLine,
-  crossStageLine,
   deployedCopiesLine,
   paneDetailSentence,
   reviewerLine,
@@ -63,7 +62,6 @@ export function StageDetailPane({
         paneDetailSentence(row, context),
         ...[
           reviewerLine(row),
-          crossStageLine(row),
           deployedCopiesLine(row),
           correctionLine(row),
         ].filter((line) => line !== null),
