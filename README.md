@@ -126,4 +126,5 @@ report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Code from other projects keeps its own license, listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
