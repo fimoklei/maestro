@@ -49,20 +49,18 @@ describe("RestoreDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the skill, the folder and the whole commit it restores from", () => {
+  it("shows the folder and the whole commit it restores from", () => {
     renderDialog();
 
     expect(screen.getByText(".apm/skills/research")).toBeInTheDocument();
     expect(screen.getByText(COMMIT)).toBeInTheDocument();
   });
 
-  it("says what the commit is and what happens if it moves", () => {
+  it("explains nothing below the commit", () => {
     renderDialog();
 
-    expectDescription(
-      screen.getByText(COMMIT),
-      "If your clone's last commit changes before you confirm, nothing is restored.",
-    );
+    expect(screen.getByText(COMMIT)).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(/before you confirm/)).toBeNull();
   });
 
   // A restore writes the working tree and nothing else, so an open proposal is
@@ -153,10 +151,9 @@ describe("RestoreDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the prompt and its file as facts", () => {
+    it("shows its file as a fact", () => {
       renderPrompt();
 
-      expect(screen.getByText("Prompt")).toBeInTheDocument();
       expect(screen.getByText("File")).toBeInTheDocument();
       expect(
         screen.getByText(".maestro/prompts/pr-review.md"),

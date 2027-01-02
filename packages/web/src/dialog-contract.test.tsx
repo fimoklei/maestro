@@ -2187,6 +2187,20 @@ describe("every dialog", () => {
       },
     );
 
+    it("states each fact as a label and a value, and none its title names", () => {
+      render(row.render({ running: false, onClose: vi.fn() }));
+
+      const titleWords = row.heading.split(" ");
+      for (const list of screen.getByRole("dialog").querySelectorAll("dl")) {
+        const textOfAll = (selector: string) =>
+          [...list.querySelectorAll(selector)].map((part) => part.textContent);
+        expect(list.textContent).toBe(textOfAll("dt, dd").join(""));
+        for (const value of textOfAll("dd")) {
+          expect(titleWords).not.toContain(value);
+        }
+      }
+    });
+
     it("closes on Escape while idle", async () => {
       const onClose = vi.fn();
       render(row.render({ running: false, onClose }));

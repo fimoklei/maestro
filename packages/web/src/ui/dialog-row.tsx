@@ -11,7 +11,10 @@ export type RowProblem = {
   notice: Problem;
   trigger: RowTrigger;
   id: string | undefined;
+  causeOnGroup?: boolean;
 };
+
+const CAUSE_HEARD_NOT_SEEN = "[&>*>div>:first-child]:sr-only";
 
 export function DialogRow({
   id,
@@ -50,7 +53,9 @@ export function DialogRow({
           {trailing}
         </div>
         {problem === null ? null : (
-          <div className={cn(indent)}>
+          <div
+            className={cn(indent, problem.causeOnGroup && CAUSE_HEARD_NOT_SEEN)}
+          >
             <Notice
               id={problem.id}
               trigger={problem.trigger}

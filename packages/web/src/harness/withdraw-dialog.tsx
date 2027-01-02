@@ -53,8 +53,6 @@ export function WithdrawDialog({
   const failed = check.kind === "failed";
   return (
     <HarnessConfirmation
-      type={type}
-      name={name}
       title={withdrawTitle(name)}
       action={{
         label: WITHDRAW_PROPOSAL,

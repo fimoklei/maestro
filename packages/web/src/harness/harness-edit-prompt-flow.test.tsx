@@ -301,8 +301,9 @@ describe("Harness — Edit prompt", () => {
     expect(
       within(dialog)
         .getByText(changes)
-        .compareDocumentPosition(within(dialog).getByText("Name")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+        .compareDocumentPosition(
+          within(dialog).getByRole("textbox", { name: /^Description/ }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

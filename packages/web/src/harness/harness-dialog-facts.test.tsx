@@ -2,7 +2,7 @@ import type { HarnessStageRow } from "@maestro/core";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { expectDescription, sentence } from "../test-utils";
+import { expectDescription } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import { DELETION_COPY, deleteFromHarness } from "./deletion-copy";
 import { releaseWithdrawalStays } from "./dialog-copy";
@@ -38,7 +38,7 @@ describe("Harness confirmation facts", () => {
     return screen.findByRole("dialog");
   };
 
-  it("states the branch a proposed deletion pushes to, and its guarantee", async () => {
+  it("states the branch a proposed deletion pushes to", async () => {
     stubHarnessServer({
       read: {
         body: withStages(ON_DISK, {
@@ -51,13 +51,6 @@ describe("Harness confirmation facts", () => {
     const dialog = await press(/^propose change$/i);
 
     expect(within(dialog).getByText(BRANCH)).toBeVisible();
-    expect(
-      within(dialog).getByText(
-        sentence(
-          "If the next release changes before you confirm, nothing is pushed.",
-        ),
-      ),
-    ).toBeVisible();
   });
 
   it("states the branch a withdrawal leaves in place", async () => {
@@ -101,7 +94,7 @@ describe("Harness confirmation facts", () => {
     expect(within(dialog).getByText(PATH)).toBeVisible();
   });
 
-  it("states the path a restore brings back, and its guarantee", async () => {
+  it("states the path a restore brings back", async () => {
     stubHarnessServer({
       read: {
         body: withStages(ON_DISK, {
@@ -114,20 +107,13 @@ describe("Harness confirmation facts", () => {
     const dialog = await press(/^restore prompt$/i);
 
     expect(within(dialog).getByText(PATH)).toBeVisible();
-    expect(
-      within(dialog).getByText(
-        sentence(
-          "If your clone's last commit changes before you confirm, nothing is restored.",
-        ),
-      ),
-    ).toBeVisible();
     expectDescription(
       dialog,
       "This brings back the prompt file from your clone's last commit. Changes made after that commit don't come back.",
     );
   });
 
-  it("states the path a discard puts back, and its guarantee", async () => {
+  it("states the path a discard puts back", async () => {
     stubHarnessServer({
       read: {
         body: withStages(ON_DISK, {
@@ -140,13 +126,6 @@ describe("Harness confirmation facts", () => {
     const dialog = await press(/^discard change$/i);
 
     expect(within(dialog).getByText(PATH)).toBeVisible();
-    expect(
-      within(dialog).getByText(
-        sentence(
-          "If the next release changes before you confirm, nothing is discarded.",
-        ),
-      ),
-    ).toBeVisible();
     expectDescription(
       dialog,
       "This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes.",
@@ -263,12 +242,11 @@ describe("Harness confirmation facts", () => {
       return press(/^withdraw from release$/i, "Pending release");
     };
 
-    it("states the item and the path it replaces, under its siblings' labels", async () => {
+    it("states the path it replaces, under its siblings' label", async () => {
       const dialog = await openWithdrawal();
 
       const fact = (label: string) =>
         within(dialog).getByText(label, { selector: "dt" }).nextElementSibling;
-      expect(fact("Prompt")).toHaveTextContent(/^notes$/);
       expect(fact("File")).toHaveTextContent(PATH);
     });
 

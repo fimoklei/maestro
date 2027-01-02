@@ -114,9 +114,6 @@ export const RESTORE_KEEPS_PROPOSAL = "Your proposal remains unchanged.";
 
 export const RESTORED_FROM_FACT = "Restored from";
 
-export const RESTORED_FROM_HINT =
-  "If your clone's last commit changes before you confirm, nothing is restored.";
-
 const withDeployedCopies = (type: HarnessPrimitiveType, body: Phrase) =>
   ITEM_WORDS[type].deploys
     ? phrase`${body} Deployed copies remain unchanged.`
@@ -153,8 +150,6 @@ export const discardBody = (
 };
 
 export const discardTitle = (name: string) => `${DISCARD_CHANGE} for ${name}`;
-
-export const DISCARD_HINT = `If ${NEXT_RELEASE} changes before you confirm, nothing is discarded.`;
 
 export const withdrawTitle = (name: string) =>
   `${WITHDRAW_PROPOSAL} for ${name}`;
