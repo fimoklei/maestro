@@ -1,5 +1,9 @@
 # categories/categories-copy.ts
 
+## Categories list heading
+
+Manage categories
+
 ## Categories sentence
 
 Your categories are saved on this computer.

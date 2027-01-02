@@ -4,6 +4,7 @@ import {
   ADD_CATEGORY,
   CATEGORIES_READ_FAILED,
   CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
   NO_CATEGORIES,
   NO_CATEGORIES_OR_COPY,
   NO_CATEGORIES_SENTENCE,
@@ -99,7 +100,7 @@ export function CategoriesPage() {
           ? NO_CATEGORIES_OR_COPY
           : NO_CATEGORIES_SENTENCE
       }
-      headingLevel={2}
+      headingLevel={3}
     />
   ) : undefined;
   const rereadingUnread = proposal.isPending && proposal.isFetchedAfterMount;
@@ -138,9 +139,10 @@ export function CategoriesPage() {
           {/* Mounted before a failure is, so it is announced (#465). */}
           <Notice trigger={status.readTrigger} notice={readNotice} />
           <SettingsSection
-            label={SCREEN}
-            footnote={CATEGORIES_SENTENCE}
+            title={MANAGE_CATEGORIES}
+            description={CATEGORIES_SENTENCE}
             list={list.length > 0}
+            listLabel={SCREEN}
             busy={categories.isFetching}
           >
             {list.length === 0

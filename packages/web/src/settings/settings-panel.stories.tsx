@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RefreshCw } from "lucide-react";
-import { CATEGORIES_SENTENCE } from "../categories/categories-copy";
+import {
+  CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
+} from "../categories/categories-copy";
 import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
 import { IconButton } from "../ui/icon-button";
@@ -50,10 +53,11 @@ const categoriesArgs = (busy: boolean): Story["args"] => ({
   ),
   children: (
     <SettingsSection
-      label="Categories"
+      title={MANAGE_CATEGORIES}
+      description={CATEGORIES_SENTENCE}
       list
+      listLabel="Categories"
       busy={busy}
-      footnote={CATEGORIES_SENTENCE}
     >
       <SettingsRow name="Code review" listItem />
       <SettingsRow name="Planning" listItem />

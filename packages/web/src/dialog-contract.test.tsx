@@ -25,6 +25,7 @@ import { deployNoticeFor } from "./deploy-state/notice-copy";
 import { RemoveSkillDialog } from "./deploy-state/remove-skill-dialog";
 import { outcomeProblem } from "./deploy-state/update-target-copy";
 import { UpdateTargetDialog } from "./deploy-state/update-target-dialog";
+import { targetsKeepSkills } from "./harness/deletion-copy";
 import { DeletionDialog, type DeletionMode } from "./harness/deletion-dialog";
 import { CLONE_CHECKING, unmergedChangeProblem } from "./harness/dialog-copy";
 import { type DiscardCheck, DiscardDialog } from "./harness/discard-dialog";
@@ -1897,10 +1898,12 @@ function expectDescriptionBeforeLists() {
   const description = document.getElementById(first);
   expect(description, "the dialog has a description").not.toBeNull();
   expect(description?.textContent?.trim()).not.toBe("");
+  const whatChanges = htmlElement(description?.cloneNode(true) as Element);
+  whatChanges.querySelector("[data-stays]")?.remove();
   expect(
-    (description?.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean)
+    (whatChanges.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean)
       .length,
-    "the description has at most two sentences",
+    "the description states what changes in at most two sentences",
   ).toBeLessThanOrEqual(2);
   for (const list of dialog.querySelectorAll(LISTS)) {
     expect(description?.contains(list)).toBe(false);
@@ -2352,7 +2355,7 @@ const WHAT_CHANGES: {
     file: "harness/deletion-dialog.tsx",
     state: "over an open pull request",
     render: () => deletionDialog(OPEN_REQUEST_DELETION),
-    sentence: "Delete skill proposes this deletion to the Harness for review.",
+    sentence: `Delete skill proposes this deletion to the Harness for review. ${targetsKeepSkills(1)}`,
   },
   {
     file: "harness/release-dialog.tsx",

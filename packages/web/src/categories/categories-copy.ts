@@ -8,6 +8,7 @@ import type { NoticeContent, NoticeCopy } from "../ui/notice";
 import { machine, named, namedList, type Phrase, phrase } from "../ui/phrase";
 
 const CATEGORIES = "Categories";
+export const MANAGE_CATEGORIES = "Manage categories";
 export const CATEGORIES_SENTENCE =
   "Your categories are saved on this computer.";
 export const NO_CATEGORIES = "No categories yet";

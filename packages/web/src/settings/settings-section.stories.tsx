@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
   NO_CATEGORIES,
   NO_CATEGORIES_SENTENCE,
 } from "../categories/categories-copy";
 import { Button } from "../ui/button";
 import { EmptyState } from "../ui/empty-state";
 import { SettingsRow } from "./settings-row";
-import { SettingsSection, type SettingsSectionProps } from "./settings-section";
+import { SettingsSection } from "./settings-section";
 
 const meta = {
   title: "Settings/SettingsSection",
@@ -29,11 +30,11 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<SettingsSectionProps>;
+} satisfies Meta<typeof SettingsSection>;
 
 export default meta;
 
-type Story = StoryObj<SettingsSectionProps>;
+type Story = StoryObj<typeof meta>;
 
 export const Plain: Story = { args: { action: undefined } };
 
@@ -42,29 +43,40 @@ export const WithAction: Story = {
   args: { action: <Button variant="quiet">Re-read Skills</Button> },
 };
 
-export const WithoutHeading: Story = {
-  render: () => (
-    <SettingsSection label="Categories" list footnote={CATEGORIES_SENTENCE}>
-      <SettingsRow name="Code review" listItem />
-      <SettingsRow name="Planning" listItem />
-    </SettingsSection>
-  ),
+export const WithDescription: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    list: true,
+    listLabel: "Categories",
+    children: (
+      <>
+        <SettingsRow name="Code review" listItem />
+        <SettingsRow name="Planning" listItem />
+      </>
+    ),
+  },
 };
 
-export const WithoutHeadingEmpty: Story = {
-  render: () => (
-    <SettingsSection label="Categories" footnote={CATEGORIES_SENTENCE}>
+export const EmptyWithDescription: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    children: (
       <EmptyState
         title={NO_CATEGORIES}
         description={NO_CATEGORIES_SENTENCE}
-        headingLevel={2}
+        headingLevel={3}
       />
-    </SettingsSection>
-  ),
+    ),
+  },
 };
 
-export const WithoutHeadingOrRows: Story = {
-  render: () => (
-    <SettingsSection label="Categories" busy footnote={CATEGORIES_SENTENCE} />
-  ),
+export const WithoutRows: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    busy: true,
+    children: undefined,
+  },
 };

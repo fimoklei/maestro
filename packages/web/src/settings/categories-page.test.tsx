@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CATEGORIES_READ_FAILED,
   CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
 } from "../categories/categories-copy";
 import {
   expectTooltipCause,
@@ -170,7 +171,7 @@ describe("Settings › Categories", () => {
     ).toBeInTheDocument();
   });
 
-  it("names itself once, in the title band", async () => {
+  it("names itself once, above the list's own heading", async () => {
     stubServer({ categories: [category("Planning")] });
     renderPage();
 
@@ -181,6 +182,7 @@ describe("Settings › Categories", () => {
         .map((heading) => [heading.tagName, heading.textContent]),
     ).toEqual([
       ["H1", "Categories"],
+      ["H2", "Manage categories"],
       ["H2", "Harness categories"],
     ]);
     expect(rows()).toHaveLength(1);
@@ -194,26 +196,28 @@ describe("Settings › Categories", () => {
     expect(titleBandButtons()).toEqual(["Re-read Categories", "Add category"]);
   });
 
-  it("states where the categories are saved under the list", async () => {
+  it("states where the categories are saved under the list's heading", async () => {
     stubServer({ categories: [category("Planning")] });
     renderPage();
 
     await screen.findByText("Planning");
+    const sentence = screen.getByText(CATEGORIES_SENTENCE);
     expectBefore(
-      screen.getByRole("list", { name: "Categories" }),
-      screen.getByText(CATEGORIES_SENTENCE),
+      screen.getByRole("heading", { level: 2, name: MANAGE_CATEGORIES }),
+      sentence,
     );
+    expectBefore(sentence, screen.getByRole("list", { name: "Categories" }));
   });
 
-  it("states where the categories are saved under the empty state, and skips no heading level", async () => {
+  it("states where the categories are saved above the empty state, and skips no heading level", async () => {
     stubServer();
     renderPage();
 
     const empty = await screen.findByRole("heading", {
-      level: 2,
+      level: 3,
       name: "No categories yet",
     });
-    expectBefore(empty, screen.getByText(CATEGORIES_SENTENCE));
+    expectBefore(screen.getByText(CATEGORIES_SENTENCE), empty);
     expect(titleBandButtons()).toEqual(["Re-read Categories", "Add category"]);
   });
 
@@ -228,7 +232,7 @@ describe("Settings › Categories", () => {
     stubServer({ read });
     renderPage();
 
-    const region = screen.getByRole("region", { name: "Categories" });
+    const region = screen.getByRole("region", { name: MANAGE_CATEGORIES });
     const reread = screen.getByRole("button", { name: "Re-read Categories" });
     expect(region).toHaveAttribute("aria-busy", "true");
     expect(reread).toHaveAttribute("aria-busy", "true");
@@ -248,7 +252,7 @@ describe("Settings › Categories", () => {
 
     await screen.findByText(CATEGORIES_READ_FAILED.label);
     expect(
-      screen.getByRole("region", { name: "Categories" }).firstElementChild,
+      screen.getByRole("region", { name: MANAGE_CATEGORIES }).lastElementChild,
     ).toHaveTextContent(CATEGORIES_SENTENCE);
   });
 
@@ -269,7 +273,10 @@ describe("Settings › Categories", () => {
 
     const notice = await screen.findByText(CATEGORIES_READ_FAILED.label);
     expect(screen.getByTestId("panel-content")).toContainElement(notice);
-    expectBefore(notice, screen.getByRole("region", { name: "Categories" }));
+    expectBefore(
+      notice,
+      screen.getByRole("region", { name: MANAGE_CATEGORIES }),
+    );
     expect(rows()).toHaveLength(1);
     expect(reread).toHaveFocus();
     expectTooltipCause(
