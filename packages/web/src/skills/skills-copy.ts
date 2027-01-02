@@ -57,21 +57,12 @@ export const nothingToDeployLine = (target: string): Phrase =>
   phrase`${everySkillUpToDate(target)}.`;
 
 export const NO_SKILL_TO_DEPLOY = "Check a skill to deploy it.";
-export const DEPLOYED_ELSEWHERE = "Already deployed elsewhere";
-export const deployedElsewhereLegend = (count: number): string =>
-  countedLegend(DEPLOYED_ELSEWHERE, count);
+export const ALREADY_DEPLOYED = "Already deployed";
+export const alreadyDeployedLegend = (count: number): string =>
+  countedLegend(ALREADY_DEPLOYED, count);
 export const deployedToPlacesLine = (places: readonly string[]): Copy =>
   phrase`Deployed to ${namedList(places)}`;
-export const bulkDeployDescriptionWithDuplicates = (input: {
-  count: number;
-  target: string;
-}): Copy => {
-  const skills =
-    input.count === 0
-      ? "no skills"
-      : `${input.count} ${input.count === 1 ? "skill" : "skills"}`;
-  return phrase`Deploys ${skills} to ${named(input.target)}. Deploy skips the skills under ${DEPLOYED_ELSEWHERE} unless you check them.`;
-};
+export const LEFT_OUT_UNLESS_CHECKED = `Deploy skips the skills under ${ALREADY_DEPLOYED} unless you check them.`;
 export const scopeNotCheckedNotice = (
   places: readonly string[],
   count: number,
@@ -165,7 +156,7 @@ export function skillStateLine(state: SkillState): Copy {
     case "unknown":
       return `Some targets couldn't be checked. Select ${rereadLabel("Skills")} to try again.`;
     case "up-to-date":
-      return "No newer release changes this skill.";
+      return "There's no newer version of this skill.";
   }
 }
 

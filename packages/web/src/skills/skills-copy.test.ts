@@ -4,10 +4,11 @@ import { machineValues, unselectedControls } from "../test-utils";
 import { plainText } from "../ui/phrase";
 import * as skillsCopy from "./skills-copy";
 import {
+  ALREADY_DEPLOYED,
+  alreadyDeployedLegend,
   BEHIND_FACT,
   BULK_DEPLOY_NO_ANSWER,
   BULK_DEPLOY_TARGET,
-  bulkDeployDescriptionWithDuplicates,
   bulkDeployDidNotRun,
   bulkDeployReportHeading,
   bulkDeployTitle,
@@ -16,10 +17,9 @@ import {
   CHOOSE_A_TARGET,
   checkingTargetsLine,
   DEPLOY_SKILLS,
-  DEPLOYED_ELSEWHERE,
-  deployedElsewhereLegend,
   deployedToPlacesLine,
   globalOptionLabel,
+  LEFT_OUT_UNLESS_CHECKED,
   leftOutNote,
   moreTargetsLine,
   NO_FILTER_MATCH,
@@ -88,40 +88,20 @@ const CATALOGUE: readonly CopyExample[] = [
     "Deploy skills description · every skill up to date",
     nothingToDeployLine("maestro"),
   ],
-  ["Already deployed elsewhere legend", deployedElsewhereLegend(1)],
-  ["Already deployed elsewhere · one place", deployedToPlacesLine(["Global"])],
+  ["Already deployed legend", alreadyDeployedLegend(1)],
+  ["Already deployed · one place", deployedToPlacesLine(["Global"])],
   [
-    "Already deployed elsewhere · several places",
+    "Already deployed · several places",
     deployedToPlacesLine(["maestro", LONG_TARGET, "web-app"]),
   ],
-  [
-    "Deploy skills description · every skill left out",
-    bulkDeployDescriptionWithDuplicates({
-      count: 0,
-      target: "maestro",
-    }),
-  ],
-  [
-    "Deploy skills description · one beside a skill left out",
-    bulkDeployDescriptionWithDuplicates({
-      count: 1,
-      target: "maestro",
-    }),
-  ],
-  [
-    "Deploy skills description · several beside skills left out",
-    bulkDeployDescriptionWithDuplicates({
-      count: 3,
-      target: "Global",
-    }),
-  ],
+  ["Deploy skills description · skills left out", LEFT_OUT_UNLESS_CHECKED],
   ["Every skill left out", NO_SKILL_TO_DEPLOY],
   ["Other scope not checked · one skill", scopeNotCheckedNotice(["Global"], 1)],
   [
     "Other scope not checked · several",
     scopeNotCheckedNotice(["maestro", LONG_TARGET], 3),
   ],
-  ["Report group of skills left out", DEPLOYED_ELSEWHERE],
+  ["Report group of skills left out", ALREADY_DEPLOYED],
   ["Report note · one skill left out", leftOutNote(1)],
   ["Report note · several skills left out", leftOutNote(2)],
   ["Deploy did not run", bulkDeployDidNotRun("Global")],

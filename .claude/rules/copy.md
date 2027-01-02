@@ -167,6 +167,12 @@ Deploy dialog: a stilted verb
   Rejected  Deploy leaves these skills as they are.
   Approved  Deploy skips these skills.
 
+Deploy dialog: a count the groups show, and a label that breaks the sentence
+  Rejected  Deploys 1 skill to Global. Deploy skips the skills under Already
+            deployed elsewhere unless you check them.
+  Approved  Deploy skips the skills under Already deployed unless you check
+            them.
+
 Import report: an odd verb
   Rejected  The Harness now holds a skill with this name.
   Approved  The Harness already contains a skill with this name.

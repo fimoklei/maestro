@@ -108,7 +108,7 @@ describe("Harness stage headers", () => {
     ["proposal", "Pending proposal"],
     ["release", "Pending release"],
   ] as const)(
-    "leaves an unread %s stage to the sentence in its group",
+    "says on the header that an unread %s stage is unknown",
     async (stage, title) => {
       stubHarnessServer({
         read: {
@@ -120,9 +120,7 @@ describe("Harness stage headers", () => {
       });
       renderHarness();
 
-      expect(await stageHeader(title)).toHaveTextContent(
-        new RegExp(`^${title}$`),
-      );
+      expect(await metaOf(title, "Status unknown")).toBeInTheDocument();
     },
   );
 

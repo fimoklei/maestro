@@ -64,11 +64,11 @@ import {
 } from "./duplicate-copies";
 import { planBulkDeploy } from "./plan-bulk-deploy";
 import {
-  bulkDeployDescriptionWithDuplicates,
+  ALREADY_DEPLOYED,
   bulkDeployDidNotRun,
   DEPLOY_SKILLS,
-  DEPLOYED_ELSEWHERE,
   globalOptionLabel,
+  LEFT_OUT_UNLESS_CHECKED,
   leftOutNote,
   NO_SKILL_TO_DEPLOY,
   NO_TARGET_CHOSEN,
@@ -387,10 +387,7 @@ export function BulkDeployRun({
         preview === null || chosenRun === null
           ? null
           : duplicates.length > 0
-            ? bulkDeployDescriptionWithDuplicates({
-                count: preview.toDeploy.length,
-                target: chosenRun.label,
-              })
+            ? LEFT_OUT_UNLESS_CHECKED
             : preview.toDeploy.length === 0
               ? nothingToDeployLine(chosenRun.label)
               : null
@@ -590,7 +587,7 @@ function bulkDeployReportGroups(input: {
     },
     {
       tone: "neutral",
-      label: DEPLOYED_ELSEWHERE,
+      label: ALREADY_DEPLOYED,
       landed: false,
       rows: leftOut.map((name) => ({ name })),
       note: leftOutNote(leftOut.length),

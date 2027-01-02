@@ -17,7 +17,7 @@ export const PROMPT_BOX_LABEL = "Prompt text or example";
 /** Each part's word: its segment, and the box's name while it shows. */
 export const PROMPT_BOX_WORDS: Record<PromptPart, string> = {
   text: "Prompt text",
-  example: "Example (optional)",
+  example: "Example",
 };
 
 export const PROMPT_BOX_PARTS: readonly {

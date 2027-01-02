@@ -24,6 +24,11 @@ export type StageSection = {
   read: HarnessStageRead;
 };
 
+const STATUS_UNKNOWN = "Status unknown";
+
+const proposalMeta = (read: HarnessStageRead): string | null =>
+  read.outcome === "read" ? null : STATUS_UNKNOWN;
+
 const reviewMeta = (read: HarnessStageRead): string | null => {
   if (read.outcome === "unavailable") {
     return "Review status unavailable";
@@ -38,11 +43,8 @@ const releaseComparison = ({
   stages,
   latestRelease,
 }: HarnessState): Pick<StageSection, "meta" | "comparedWith"> => {
-  if (stages.release.outcome !== "read") {
-    return { meta: null, comparedWith: null };
-  }
-  if (!latestRelease.known) {
-    return { meta: "Status unknown", comparedWith: null };
+  if (stages.release.outcome !== "read" || !latestRelease.known) {
+    return { meta: STATUS_UNKNOWN, comparedWith: null };
   }
   const { version } = latestRelease;
   return version === null
@@ -80,7 +82,7 @@ export const stageSections = (state: HarnessState): StageSection[] =>
     {
       stage: "pending-proposal" as const,
       read: state.stages.proposal,
-      meta: null,
+      meta: proposalMeta(state.stages.proposal),
       comparedWith: null,
     },
     {

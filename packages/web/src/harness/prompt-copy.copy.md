@@ -34,7 +34,7 @@ Prompt text
 
 ## Prompt box part · example
 
-Example (optional)
+Example
 
 ## Edit prompt label
 

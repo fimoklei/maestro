@@ -14,9 +14,9 @@ import {
 import { BulkDeployDialog } from "./bulk-deploy-dialog";
 import { heldDeployNotice } from "./held-deploy-copy";
 import {
-  bulkDeployDescriptionWithDuplicates,
-  DEPLOYED_ELSEWHERE,
-  deployedElsewhereLegend,
+  ALREADY_DEPLOYED,
+  alreadyDeployedLegend,
+  LEFT_OUT_UNLESS_CHECKED,
   leftOutNote,
   NO_SKILL_TO_DEPLOY,
   scopeNotCheckedNotice,
@@ -88,7 +88,7 @@ export const TargetChosen: Story = {
 
 const DUPLICATES = {
   tone: "attention" as const,
-  legend: deployedElsewhereLegend(2),
+  legend: alreadyDeployedLegend(2),
   rows: [
     { key: "wayfinder", name: "wayfinder", sentence: "Deployed to maestro" },
     {
@@ -104,10 +104,7 @@ export const DuplicatesLeftOut: Story = {
   args: {
     count: 3,
     selected: "global",
-    description: bulkDeployDescriptionWithDuplicates({
-      count: 1,
-      target: "Global",
-    }),
+    description: LEFT_OUT_UNLESS_CHECKED,
     skills: [
       {
         tone: "neutral",
@@ -126,10 +123,7 @@ export const EveryDuplicateLeftOut: Story = {
     ...DuplicatesLeftOut.args,
     count: 2,
     unavailable: NO_SKILL_TO_DEPLOY,
-    description: bulkDeployDescriptionWithDuplicates({
-      count: 0,
-      target: "Global",
-    }),
+    description: LEFT_OUT_UNLESS_CHECKED,
     skills: [DUPLICATES],
     duplicates: { deployCount: 0, checked: new Set(), onToggle: () => {} },
   },
@@ -138,10 +132,7 @@ export const EveryDuplicateLeftOut: Story = {
 export const DuplicateKept: Story = {
   args: {
     ...DuplicatesLeftOut.args,
-    description: bulkDeployDescriptionWithDuplicates({
-      count: 2,
-      target: "Global",
-    }),
+    description: LEFT_OUT_UNLESS_CHECKED,
     duplicates: {
       deployCount: 2,
       checked: new Set(["wayfinder"]),
@@ -177,7 +168,7 @@ export const ReportWithDuplicatesLeftOut: Story = {
       groups: [
         {
           tone: "neutral",
-          label: DEPLOYED_ELSEWHERE,
+          label: ALREADY_DEPLOYED,
           landed: false,
           rows: [{ name: "wayfinder" }, { name: "prototype" }],
           note: leftOutNote(2),

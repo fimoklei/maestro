@@ -17,17 +17,13 @@ import {
   renderWithQuery,
   stubResponse,
 } from "../test-utils";
-import { plainText } from "../ui/phrase";
 import { BulkDeployAction, BulkDeployRun } from "./bulk-deploy-action";
-import {
-  bulkDeployDescriptionWithDuplicates,
-  NO_SKILL_TO_DEPLOY,
-} from "./skills-copy";
+import { LEFT_OUT_UNLESS_CHECKED, NO_SKILL_TO_DEPLOY } from "./skills-copy";
 
 const ALPHA = "/projects/alpha";
 const BETA = "/projects/beta";
 const REPOS = [{ path: ALPHA }, { path: BETA }];
-const ELSEWHERE = /^Already deployed elsewhere/;
+const ELSEWHERE = /^Already deployed · /;
 
 type Read = string[] | "fails" | Promise<string[]>;
 
@@ -129,15 +125,7 @@ describe("Deploy skills with a copy on the other scope", () => {
     expect(
       within(dialog).getByRole("group", { name: "To deploy · 2" }),
     ).toHaveTextContent("reviewlint");
-    expectDescription(
-      dialog,
-      plainText(
-        bulkDeployDescriptionWithDuplicates({
-          count: 2,
-          target: "/projects/alpha",
-        }),
-      ),
-    );
+    expectDescription(dialog, LEFT_OUT_UNLESS_CHECKED);
   });
 
   it("leaves the duplicate out of an immediate press and names it in the Report", async () => {
@@ -157,19 +145,19 @@ describe("Deploy skills with a copy on the other scope", () => {
     ]);
     expect(
       within(dialog).getByRole("region", {
-        name: "Already deployed elsewhere · 1",
+        name: "Already deployed · 1",
       }),
     ).toHaveTextContent("tddDeploy skipped this skill.");
   });
 
-  it("deploys a ticked duplicate, and lets the sentence and button follow the tick", async () => {
+  it("deploys a ticked duplicate, and lets the button follow the tick", async () => {
     const { sent } = stubWorld({ global: ["tdd"] });
     const { dialog } = await open(["tdd", "review"], /alpha$/);
     await elsewhere(dialog);
 
     await userEvent.click(within(dialog).getByRole("checkbox"));
 
-    expect(within(dialog).getByText(/^Deploys 2 skills to/)).toBeVisible();
+    expectDescription(dialog, LEFT_OUT_UNLESS_CHECKED);
     const button = await runnable(dialog);
     expect(button).toHaveTextContent(/^Deploy skills$/);
     await userEvent.click(button);
@@ -215,15 +203,7 @@ describe("Deploy skills with a copy on the other scope", () => {
     await waitFor(() =>
       expectTooltipCause(deployButton(dialog), NO_SKILL_TO_DEPLOY),
     );
-    expectDescription(
-      dialog,
-      plainText(
-        bulkDeployDescriptionWithDuplicates({
-          count: 0,
-          target: "/projects/alpha",
-        }),
-      ),
-    );
+    expectDescription(dialog, LEFT_OUT_UNLESS_CHECKED);
     await userEvent.click(within(dialog).getByRole("checkbox"));
     expect(deployButton(dialog)).not.toHaveAttribute("aria-disabled");
   });

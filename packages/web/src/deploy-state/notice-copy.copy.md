@@ -448,7 +448,7 @@
 ## Retry update · retry-incomplete
 
 - Heading: Update still incomplete
-- Body: The update is incomplete. Select Retry update to run the same release again.
+- Body: Select Retry update to run the same release again.
 
 ## Retry update · retry-timed-out
 

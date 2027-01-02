@@ -72,7 +72,7 @@ const box = (dialog: HTMLElement, name: string) =>
 const showPart = (
   user: ReturnType<typeof userEvent.setup>,
   dialog: HTMLElement,
-  part: "Prompt text" | "Example (optional)",
+  part: "Prompt text" | "Example",
 ) =>
   user.click(
     within(
@@ -98,8 +98,8 @@ describe("Harness — Edit prompt, pasting a prompt file", () => {
 
     expect(text).toHaveValue("Go.\n");
     expect(box(dialog, "Description")).toHaveValue("Review it");
-    await showPart(user, dialog, "Example (optional)");
-    expect(box(dialog, "Example (optional)")).toHaveValue("Review #12.\n");
+    await showPart(user, dialog, "Example");
+    expect(box(dialog, "Example")).toHaveValue("Review #12.\n");
 
     const category = await within(dialog).findByRole("button", {
       name: "Category No category",
