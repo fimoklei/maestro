@@ -7,16 +7,23 @@ repos and tools, built on top of [APM](https://microsoft.github.io/apm/).
 
 Checks, from the repo root: `pnpm lint`, `pnpm typecheck`, and
 `./node_modules/.bin/vitest run <path>` for a test file. CI runs the full suite.
-Before a code change, read `CODING_STANDARDS.md`. In Claude Code, open that file,
-`LEARNINGS.md` and every `.claude/rules/` file, also in the home folder, with the
-Read tool.
+Before a code change, read `CODING_STANDARDS.md`. When you open that file,
+`LEARNINGS.md` or a `.claude/rules/` file, also in the home folder, use Claude
+Code's Read tool, never the shell. Open only what the task calls for.
 
 ## Always
 
 - Drive APM, never rebuild it: install, sync, pinning, lockfiles and multi-tool
   targeting are APM's (ADR-0001).
+- Stop and ask before you make something private public, delete something you did
+  not create, weaken a test or security check, or build outside the spec.
 - Before proposing new work, search the open issues and name the ones that cover
   it.
+- Before you propose a solution in triage, a grill or a bug fix, answer: "What
+  higher-level abstraction would make this entire problem disappear?" "None" needs
+  its reason. Skip it once a spec or ticket has settled the choice.
+- In triage or a grill, a question that evidence can settle goes to
+  `/empirical-research`, not to the operator. Put the verdict on the issue.
 - The operator corrects the same mistake twice: propose a check for it, or a rule
   only where no check can hold it. Add it once the operator approves.
 

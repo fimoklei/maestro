@@ -1,16 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { repoFiles } from "./lib/repo-files.mjs";
 
 const REPO_ROOTS =
   /^(?:packages|scripts|tests|docs|\.claude|\.github|biome-plugins)\//;
 const NOT_A_PATH = /[\s*<>{}…~$]/;
 const ON_DEMAND = /^\.claude\/worktrees(?:\/|$)/;
-const CODE_MAP = "docs/agents/codebase-map.md";
-const SHORT_FILE_NAME =
-  /^(?:[\w-]+\/)*\w[\w.-]*\.(?:[cm]?[jt]sx?|css|json|md|ya?ml|sh|py|grit)$/;
 const CODE_SPAN = /`([^`\n]+)`/g;
+const HEADING_POINTER = /`([^`\s]+\.md)`\s+[→§]\s+"?([A-Z][^().,;:"|]*)/g;
+const HEADING_OR_FIRST_CELL = /^(?:#+ +(.+)|\| *([^|]+?) *\|.*)$/gm;
 
 function listed(root, dir, pick) {
   try {
@@ -49,38 +47,57 @@ function repoPathIn(span) {
   return path;
 }
 
-function shortFileNameIn(span) {
-  const name = withoutLineSuffix(span);
-  return !REPO_ROOTS.test(name) && SHORT_FILE_NAME.test(name) ? name : null;
+function existsInThisCase(path) {
+  return (
+    existsSync(path) && readdirSync(dirname(path)).includes(basename(path))
+  );
 }
 
-function shortNameLookup(root) {
-  let files;
-  return (name) => {
-    files ??= repoFiles(root);
-    return files.some((file) => file === name || file.endsWith(`/${name}`));
-  };
+function pointedFile(root, name) {
+  return [name, `.claude/rules/${name}`]
+    .map((path) => join(root, path))
+    .find(existsInThisCase);
+}
+
+function startsWithWords(text, words) {
+  return text === words || text.startsWith(`${words} `);
+}
+
+function holdsHeading(text, pointed) {
+  return [...text.matchAll(HEADING_OR_FIRST_CELL)]
+    .map(([, heading, cell]) => (heading ?? cell).trim())
+    .some(
+      (anchor) =>
+        startsWithWords(anchor, pointed) || startsWithWords(pointed, anchor),
+    );
+}
+
+function missingHeadings(root, doc, text) {
+  return [...text.matchAll(HEADING_POINTER)].flatMap((match) => {
+    const [, name, words] = match;
+    const file = pointedFile(root, name);
+    const pointed = words.replace(/\s+/g, " ").trim();
+    if (!file || holdsHeading(readFileSync(file, "utf8"), pointed)) {
+      return [];
+    }
+    const line = text.slice(0, match.index).split("\n").length;
+    return [`${doc}:${line}: ${name} has no heading or table row ${pointed}`];
+  });
 }
 
 export function findMissingPaths(root) {
   const missing = [];
-  const matchesRepoFile = shortNameLookup(root);
   for (const doc of agentDocs(root)) {
-    const lines = readFileSync(join(root, doc), "utf8").split("\n");
-    lines.forEach((line, index) => {
+    const text = readFileSync(join(root, doc), "utf8");
+    text.split("\n").forEach((line, index) => {
       for (const [, span] of line.matchAll(CODE_SPAN)) {
         const path = repoPathIn(span);
         if (path !== null && !existsSync(join(root, path))) {
           missing.push(`${doc}:${index + 1}: ${path} does not exist`);
         }
-        const name = doc === CODE_MAP ? shortFileNameIn(span) : null;
-        if (name !== null && !matchesRepoFile(name)) {
-          missing.push(
-            `${doc}:${index + 1}: ${name} matches no file in the repo`,
-          );
-        }
       }
     });
+    missing.push(...missingHeadings(root, doc, text));
   }
   return missing;
 }
