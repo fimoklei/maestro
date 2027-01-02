@@ -604,6 +604,64 @@ describe("a Report's form", () => {
   });
 });
 
+const SR_ONLY = "sr-only";
+
+const wordsInSight = (element: Element): string => {
+  const sight = htmlElement(element.cloneNode(true) as Element);
+  for (const part of [sight, ...sight.querySelectorAll("*")]) {
+    for (const token of part.classList) {
+      const inner = token.match(/^\[&(.+)\]:sr-only$/)?.[1];
+      if (inner === undefined) continue;
+      for (const hidden of part.querySelectorAll(
+        `:scope${inner.replaceAll("_", " ")}`,
+      )) {
+        hidden.classList.add(SR_ONLY);
+      }
+    }
+  }
+  for (const hidden of sight.querySelectorAll(`.${SR_ONLY}`)) hidden.remove();
+  return sight.textContent ?? "";
+};
+
+describe("a cause that heads its group", () => {
+  const held = (names: readonly string[], problem: typeof HELD) =>
+    names.map((name, index) => ({
+      name,
+      problem: { ...problem, detail: `Copy ${index + 1}.` },
+    }));
+
+  it("shows once, on the group, and is still heard with each row", () => {
+    report([
+      { ...attention(held(["tdd", "review"], HELD)), label: HELD.label },
+    ]);
+
+    expect(headings()).toEqual([`${HELD.label} · 2`]);
+    expect(screen.getAllByRole("listitem").map(wordsInSight)).toEqual([
+      `tdd⚠${HELD.message}Copy 1.`,
+      `review⚠${HELD.message}Copy 2.`,
+    ]);
+    expect(rows()).toEqual([
+      `tdd⚠${HELD.label}${HELD.message}Copy 1.`,
+      `review⚠${HELD.label}${HELD.message}Copy 2.`,
+    ]);
+  });
+
+  it("stays on each row of a group with several causes", () => {
+    const other = { ...HELD, label: "Not checked" };
+    report([
+      {
+        ...attention([...held(["tdd"], HELD), ...held(["review"], other)]),
+        label: HELD.label,
+      },
+    ]);
+
+    expect(screen.getAllByRole("listitem").map(wordsInSight)).toEqual([
+      `tdd⚠${HELD.label}${HELD.message}Copy 1.`,
+      `review⚠${other.label}${other.message}Copy 1.`,
+    ]);
+  });
+});
+
 describe("the rows a Report takes", () => {
   type Group<Tone extends string, Row> = {
     tone: Tone;

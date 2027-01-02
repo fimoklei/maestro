@@ -113,7 +113,7 @@ describe("Harness deletion proposal", () => {
 
     const dialog = await openDeletionConfirmation();
 
-    expect(within(dialog).getAllByText("old-skill").length).toBeGreaterThan(0);
+    expect(within(dialog).getByText("maestro/old-skill")).toBeVisible();
     expect(deletions).toEqual([]);
   });
 

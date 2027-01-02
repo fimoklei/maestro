@@ -246,8 +246,9 @@ describe("Prompts — Edit prompt", () => {
 
     const dialog = within(await editFromMenu());
 
-    expect(dialog.getByText("Name")).toBeInTheDocument();
-    expect(dialog.getByText("pr-review")).toBeInTheDocument();
+    expect(
+      dialog.getByRole("heading", { name: "Edit pr-review" }),
+    ).toBeVisible();
     expect(dialog.queryByRole("textbox", { name: /^Name/ })).toBeNull();
     expect(dialog.queryByRole("radiogroup")).toBeNull();
     expect(dialog.queryByText("Paste text")).toBeNull();

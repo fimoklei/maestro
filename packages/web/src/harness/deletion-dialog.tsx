@@ -6,7 +6,6 @@ import {
   deleteFromHarness,
   deletionTitle,
   NEXT_RELEASE_COMMIT_FACT,
-  NEXT_RELEASE_COMMIT_HINT,
   openRequestNotice,
   ownChangeNotice,
 } from "./deletion-copy";
@@ -64,11 +63,7 @@ export function DeletionDialog({
             { label: BRANCH_FACT, value: mode.branch },
             // The whole hash: the exact origin/HEAD copy the confirmation is
             // given against (#580).
-            {
-              label: NEXT_RELEASE_COMMIT_FACT,
-              value: mode.seenRemoteTree,
-              hint: NEXT_RELEASE_COMMIT_HINT,
-            },
+            { label: NEXT_RELEASE_COMMIT_FACT, value: mode.seenRemoteTree },
           ],
           checking: null,
           loadNotice: openRequestNotice(type, name, mode.openRequest),
@@ -88,8 +83,6 @@ export function DeletionDialog({
         };
   return (
     <HarnessConfirmation
-      type={type}
-      name={name}
       title={deletionTitle(name)}
       action={{
         label: copy.label,

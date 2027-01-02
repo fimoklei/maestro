@@ -61,12 +61,14 @@ describe("DeletionDialog", () => {
   it.each([
     ["proposal", PROPOSE],
     ["local", LOCAL],
-  ])("sets the skill name in the UI font, never mono (%s)", (_, mode) => {
+  ])("names the skill in its title only (%s)", (_, mode) => {
     renderDialog({ mode });
 
-    const name = screen.getByText("research", { selector: "dd" });
-    expect(name).toHaveClass("font-ui");
-    expect(name).not.toHaveClass("font-mono");
+    expect(
+      screen.getByRole("heading", { name: "Delete research" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Skill")).not.toBeInTheDocument();
+    expect(screen.queryByText("research", { selector: "dd" })).toBeNull();
   });
 
   it("shows the whole tree hash the confirmation is given against", () => {
@@ -75,25 +77,18 @@ describe("DeletionDialog", () => {
     expect(screen.getByText(TREE)).toBeInTheDocument();
   });
 
-  it("names the tree hash the next release commit and says what a push does", () => {
+  it("names the tree hash the next release commit", () => {
     renderDialog();
 
     expect(screen.getByText("Next release commit")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "If the next release changes before you confirm, nothing is pushed.",
-      ),
-    ).toBeInTheDocument();
     expect(screen.queryByText("Confirmed against")).not.toBeInTheDocument();
   });
 
-  it("carries the hint in the value's accessible description", () => {
+  it("explains nothing below the next release commit", () => {
     renderDialog();
 
-    expectDescription(
-      screen.getByText(TREE),
-      "If the next release changes before you confirm, nothing is pushed.",
-    );
+    expect(screen.getByText(TREE)).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(/before you confirm/)).toBeNull();
   });
 
   it("says it proposes the deletion to the Harness for review", () => {
@@ -284,10 +279,9 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the skill and its folder as facts", () => {
+    it("shows its folder as a fact", () => {
       renderDialog({ mode: STEP_ONE });
 
-      expect(screen.getByText("Skill")).toBeInTheDocument();
       expect(screen.getByText("Folder")).toBeInTheDocument();
       expect(screen.getByText(".apm/skills/research")).toBeInTheDocument();
     });
@@ -378,10 +372,9 @@ describe("DeletionDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the prompt and its file as facts", () => {
+    it("shows its file as a fact", () => {
       renderPrompt(PROMPT_IN_CLONE);
 
-      expect(screen.getByText("Prompt")).toBeInTheDocument();
       expect(screen.getByText("File")).toBeInTheDocument();
       expect(
         screen.getByText(".maestro/prompts/pr-review.md"),
@@ -448,10 +441,9 @@ describe("DeletionDialog", () => {
       expect(screen.queryByText(/targets/)).not.toBeInTheDocument();
     });
 
-    it("shows the prompt, its branch and the next release commit as facts", () => {
+    it("shows its branch and the next release commit as facts", () => {
       renderPrompt(PROMPT_PROPOSE);
 
-      expect(screen.getByText("Prompt")).toBeInTheDocument();
       expect(screen.getByText("maestro/prompt.pr-review")).toBeInTheDocument();
       expect(screen.getByText("Next release commit")).toBeInTheDocument();
       expect(screen.getByText(TREE)).toBeInTheDocument();

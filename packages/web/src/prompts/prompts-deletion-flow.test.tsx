@@ -178,7 +178,6 @@ describe("Prompts — Delete prompt", () => {
         ),
       ),
     ).toBeInTheDocument();
-    expect(dialog.getByText("Prompt")).toBeInTheDocument();
     expect(dialog.getByText("File")).toBeInTheDocument();
     // The sentence a dialog opened from Harness leaves out.
     expect(

@@ -55,8 +55,6 @@ export function ReleaseWithdrawalDialog({
   const { type, name, path } = target;
   return (
     <HarnessConfirmation
-      type={type}
-      name={name}
       title={releaseWithdrawalTitle(name)}
       action={{
         label: WITHDRAW_FROM_RELEASE,

@@ -42,10 +42,6 @@ Deployed copies remain unchanged.
 
 This replaces the prompt file in your clone with its copy in the next release. You can't recover your changes.
 
-## Discard change hint
-
-If the next release changes before you confirm, nothing is discarded.
-
 ## Restore title
 
 Restore tdd
@@ -65,10 +61,6 @@ Your proposal remains unchanged.
 ## Restored from fact
 
 Restored from
-
-## Restored from hint
-
-If your clone's last commit changes before you confirm, nothing is restored.
 
 ## Clone check running
 
