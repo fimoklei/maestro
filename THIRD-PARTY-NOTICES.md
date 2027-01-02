@@ -1,7 +1,8 @@
 # Third-party notices
 
-Maestro includes code adapted from the projects below. Each adapted file opens
-with a line naming its source, and was changed from the original.
+Maestro includes code from the projects below. Each adapted file opens with a
+line naming its source, and was changed from the original. Impeccable is copied
+unchanged.
 
 ## Octicons
 
@@ -257,3 +258,20 @@ footnote and entrance animation.
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## Impeccable
+
+- Source: https://github.com/pbakaus/impeccable
+- Copied unchanged at version 4.13.24, by its own installer:
+  `.github/skills/impeccable/`, `.github/hooks/impeccable.json` and
+  `.github/agents/impeccable-*.agent.md`, for GitHub Copilot.
+- Licence: Apache License 2.0 (text under Spectrum UI). Copyright 2025 Paul
+  Bakaus.
+
+Impeccable itself contains work from two other projects, both under the MIT
+License (text under Octicons):
+
+| File in `.github/skills/impeccable/` | Source | Copyright line |
+|---|---|---|
+| `reference/ios.md`, `reference/android.md` | https://github.com/ehmo/platform-design-skills, by ehmo | Copyright (c) 2026 |
+| `scripts/modern-screenshot.umd.js` | https://github.com/qq15725/modern-screenshot | Copyright (c) 2021-present wxm |
