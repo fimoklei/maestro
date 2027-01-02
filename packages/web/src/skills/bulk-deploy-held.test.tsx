@@ -99,7 +99,7 @@ const DEPLOYED_AGAIN: BulkDeployReport = {
 };
 
 function stub(
-  again: BulkDeployReport,
+  again: BulkDeployReport | "unanswered",
   run: { held: BulkDeployReport; current: string[] } = {
     held: HELD,
     current: [],
@@ -124,7 +124,11 @@ function stub(
         return jsonResponse({ behind: [] });
       }
       if (url === "/api/deploy/bulk") return jsonResponse(run.held);
-      if (url === "/api/deploy/again") return jsonResponse(again);
+      if (url === "/api/deploy/again") {
+        return again === "unanswered"
+          ? new Promise<Response>(() => {})
+          : jsonResponse(again);
+      }
       throw new Error(`Unexpected request: ${url}`);
     }),
   );
@@ -283,6 +287,21 @@ describe("Global deploy Report: held by local edits", () => {
         },
       ],
     });
+  });
+
+  it("sends one deploy when Deploy again is pressed twice before the server answers", async () => {
+    stub("unanswered");
+    const dialog = await deployToGlobal();
+    const again = within(dialog).getByRole("button", { name: "Deploy again" });
+
+    await userEvent.click(again);
+    expect(again).toBeInTheDocument();
+    await userEvent.click(again);
+
+    const sent = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => url === "/api/deploy/again");
+    expect(sent).toHaveLength(1);
   });
 
   it("counts the skipped skill whose edits held the run in each folder once Deploy again ran", async () => {

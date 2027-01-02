@@ -898,6 +898,22 @@ describe("SkillsView — sorting", () => {
     expect(nameHeader).toHaveAttribute("aria-sort", "descending");
   });
 
+  it("puts the skill with the fewest targets first when Targets is clicked", async () => {
+    stubPendingFetch();
+    renderView({
+      targets: [deployedTo(["tdd", "caveman"]), deployedTo(["tdd"])],
+    });
+    expect(dataRowNames()).toEqual(["tdd", "caveman"]);
+
+    const targetsHeader = within(grid()).getByRole("columnheader", {
+      name: /targets/i,
+    });
+    await userEvent.click(within(targetsHeader).getByRole("button"));
+
+    expect(dataRowNames()).toEqual(["caveman", "tdd"]);
+    expect(targetsHeader).toHaveAttribute("aria-sort", "ascending");
+  });
+
   it("sorts the narrowed subset, not the whole inventory", async () => {
     stubPendingFetch();
     const many: InventorySkill[] = [
