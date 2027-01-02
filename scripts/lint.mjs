@@ -17,6 +17,7 @@ export const LINT_STEPS = [
   },
   guard("comment-guard"),
   guard("comment-ratchet"),
+  guard("suppression-ratchet"),
   {
     name: "knip",
     args: ["scripts/knip.mjs", "--production", "--include", "exports,types"],

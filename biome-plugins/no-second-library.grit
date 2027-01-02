@@ -1,0 +1,6 @@
+language js
+
+JsModuleSource() as $source where {
+  $source <: r"[\"'](?:zustand|jotai|recoil|mobx|redux|react-redux|@reduxjs/toolkit|react-router-dom|wouter|@tanstack/react-router|antd|@chakra-ui/[^\"']+|@mui/[^\"']+|@mantine/[^\"']+)(?:/[^\"']*)?[\"']",
+  register_diagnostic(span=$source, message="Web already has TanStack Query, react-router and ui/ for this. Use those.")
+}

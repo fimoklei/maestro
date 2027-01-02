@@ -1,0 +1,6 @@
+language js
+
+JsCallExpression(callee=$callee) as $call where {
+  $callee <: r"(?:window\.|globalThis\.)?fetch",
+  register_diagnostic(span=$call, message="Request the server through api/http.ts, from a queryOptions factory or a mutation.")
+}

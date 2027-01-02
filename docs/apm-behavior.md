@@ -35,8 +35,9 @@ Two grades of evidence back these claims, and they re-verify differently:
 
 What Maestro *decided* about any of this lives in ADRs (0001, 0003, 0011,
 0013, 0014), not here. The imperatives an agent must follow when driving apm
-live in `.claude/rules/apm-driver.md`. Which Harness repository to measure
-against: `docs/agents/codebase-map.md`.
+live in `.claude/rules/apm-driver.md`. Measure against the public canary
+Harness `fimoklei/maestro-test-harness`, which installs without a token;
+`fimoklei/harness` is the operator's private, live one.
 
 ## Deploy — `apm install`
 

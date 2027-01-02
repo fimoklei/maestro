@@ -16,7 +16,7 @@ commit gate checks each merge once.
 You work in an isolated git worktree. It has no node_modules and no
 auto-loaded rule files, and it may not start on the branch you build on.
 - First run `pnpm install --frozen-lockfile`. Then read CODING_STANDARDS.md
-  and the rule files it names for your task. When a command, tool or test does
+  and the files in .claude/rules/ whose paths: match your task. When a command, tool or test does
   something you did not expect, read LEARNINGS.md before the next attempt.
 - To build on a branch, run `git reset --hard <branch>` as its own call.
 - Build test-first: see each new test go red on its own assertion before you
