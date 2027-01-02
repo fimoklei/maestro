@@ -41,6 +41,7 @@ import {
   harnessCategoriesCount,
   harnessCategoriesFaulty,
   LOADING_CATEGORIES,
+  MANAGE_CATEGORIES,
   MOVE_TO,
   NO_CATEGORIES,
   NO_CATEGORIES_OR_COPY,
@@ -135,6 +136,7 @@ const CARRIED = [
 ] as const;
 
 const CATALOGUE: readonly CopyExample[] = [
+  ["Categories list heading", MANAGE_CATEGORIES],
   ["Categories sentence", CATEGORIES_SENTENCE],
   ["No categories", NO_CATEGORIES],
   ["No categories sentence", NO_CATEGORIES_SENTENCE],

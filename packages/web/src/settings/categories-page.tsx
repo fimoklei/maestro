@@ -4,6 +4,7 @@ import {
   ADD_CATEGORY,
   CATEGORIES_READ_FAILED,
   CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
   NO_CATEGORIES,
   NO_CATEGORIES_OR_COPY,
   NO_CATEGORIES_SENTENCE,
@@ -91,87 +92,93 @@ export function CategoriesPage() {
   };
 
   const list = categories.data?.categories ?? [];
+  const emptyState = categories.isSuccess ? (
+    <EmptyState
+      title={NO_CATEGORIES}
+      description={
+        harnessCategories.data?.kind === "listed"
+          ? NO_CATEGORIES_OR_COPY
+          : NO_CATEGORIES_SENTENCE
+      }
+      headingLevel={3}
+    />
+  ) : undefined;
   const rereadingUnread = proposal.isPending && proposal.isFetchedAfterMount;
 
   return (
     <ScreenFocusContext.Provider value={refocus}>
-      <SettingsPanel title={SCREEN}>
+      <SettingsPanel
+        title={SCREEN}
+        action={
+          <>
+            <IconButton
+              ref={rereadRef}
+              label={REREAD_CATEGORIES}
+              busy={categories.isFetching}
+              onClick={() => {
+                status.press();
+                void categories.refetch();
+                void harnessCategories.refetch();
+                void proposal.refetch();
+              }}
+            >
+              <Icon of={RefreshCw} />
+            </IconButton>
+            <GatedButton
+              label={ADD_CATEGORY}
+              unavailable={
+                categories.isSuccess ? null : (readNotice?.label ?? null)
+              }
+              onClick={() => setAdding(true)}
+            />
+          </>
+        }
+      >
         <div ref={pageRef} className="contents">
           <ScreenStatusRegion status={status} />
           {/* Mounted before a failure is, so it is announced (#465). */}
           <Notice trigger={status.readTrigger} notice={readNotice} />
           <SettingsSection
-            title={SCREEN}
+            title={MANAGE_CATEGORIES}
             description={CATEGORIES_SENTENCE}
             list={list.length > 0}
+            listLabel={SCREEN}
             busy={categories.isFetching}
-            action={
-              <>
-                <IconButton
-                  ref={rereadRef}
-                  label={REREAD_CATEGORIES}
-                  busy={categories.isFetching}
-                  onClick={() => {
-                    status.press();
-                    void categories.refetch();
-                    void harnessCategories.refetch();
-                    void proposal.refetch();
-                  }}
-                >
-                  <Icon of={RefreshCw} />
-                </IconButton>
-                <GatedButton
-                  label={ADD_CATEGORY}
-                  unavailable={
-                    categories.isSuccess ? null : (readNotice?.label ?? null)
-                  }
-                  onClick={() => setAdding(true)}
-                />
-              </>
-            }
           >
-            {categories.isSuccess && list.length === 0 ? (
-              <EmptyState
-                title={NO_CATEGORIES}
-                description={
-                  harnessCategories.data?.kind === "listed"
-                    ? NO_CATEGORIES_OR_COPY
-                    : NO_CATEGORIES_SENTENCE
-                }
-                headingLevel={3}
-              />
-            ) : (
-              list.map((category, index) => (
-                <SettingsRow
-                  key={category.name}
-                  name={category.name}
-                  listItem
-                  selected={category.name === selected}
-                  rowRef={category.name === selected ? selectedRef : undefined}
-                  control={
-                    <>
-                      <CategoryCountLinks
-                        name={category.name}
-                        skills={category.skills}
-                        prompts={category.prompts}
-                      />
-                      <RowMenu
-                        label={rowActionsLabel(category.name)}
-                        tabStop
-                        busy={false}
-                        items={edits.items(category).map((item) => ({
-                          ...item,
-                          onSelect: () => {
-                            deletedAt.current = index;
-                            item.onSelect?.();
-                          },
-                        }))}
-                      />
-                    </>
-                  }
-                />
-              ))
-            )}
+            {list.length === 0
+              ? emptyState
+              : list.map((category, index) => (
+                  <SettingsRow
+                    key={category.name}
+                    name={category.name}
+                    listItem
+                    selected={category.name === selected}
+                    rowRef={
+                      category.name === selected ? selectedRef : undefined
+                    }
+                    control={
+                      <>
+                        <CategoryCountLinks
+                          name={category.name}
+                          skills={category.skills}
+                          prompts={category.prompts}
+                        />
+                        <RowMenu
+                          label={rowActionsLabel(category.name)}
+                          tabStop
+                          busy={false}
+                          items={edits.items(category).map((item) => ({
+                            ...item,
+                            onSelect: () => {
+                              deletedAt.current = index;
+                              item.onSelect?.();
+                            },
+                          }))}
+                        />
+                      </>
+                    }
+                  />
+                ))}
           </SettingsSection>
           <HarnessCategoriesSection
             harness={harnessCategories.data}

@@ -37,7 +37,6 @@ export function PaneDeletion({
     failure: (error) =>
       localDeletionNotice(error, {
         type: target.type,
-        name: target.name,
         screen,
       }),
   });

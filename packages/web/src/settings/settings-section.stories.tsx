@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  CATEGORIES_SENTENCE,
+  MANAGE_CATEGORIES,
+  NO_CATEGORIES,
+  NO_CATEGORIES_SENTENCE,
+} from "../categories/categories-copy";
 import { Button } from "../ui/button";
+import { EmptyState } from "../ui/empty-state";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
 
@@ -34,4 +41,42 @@ export const Plain: Story = { args: { action: undefined } };
 // The action sits beside the facts it refreshes (#995).
 export const WithAction: Story = {
   args: { action: <Button variant="quiet">Re-read Skills</Button> },
+};
+
+export const WithDescription: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    list: true,
+    listLabel: "Categories",
+    children: (
+      <>
+        <SettingsRow name="Code review" listItem />
+        <SettingsRow name="Planning" listItem />
+      </>
+    ),
+  },
+};
+
+export const EmptyWithDescription: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    children: (
+      <EmptyState
+        title={NO_CATEGORIES}
+        description={NO_CATEGORIES_SENTENCE}
+        headingLevel={3}
+      />
+    ),
+  },
+};
+
+export const WithoutRows: Story = {
+  args: {
+    title: MANAGE_CATEGORIES,
+    description: CATEGORIES_SENTENCE,
+    busy: true,
+    children: undefined,
+  },
 };

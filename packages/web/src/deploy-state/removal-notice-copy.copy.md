@@ -38,13 +38,11 @@
 
 - Heading: Couldn't read the deployment record
 - Body: Repair or delete apm.lock.yaml in the target, then remove again.
-- Detail: The file is present but doesn't parse, so nothing can name what to remove.
 
 ## ref-unresolvable
 
 - Heading: Deployed version unknown
 - Body: A removal could delete the wrong package. Deploy the skill again to restore a readable entry.
-- Detail: Its reference doesn't point at this skill the way a Maestro deploy would.
 
 ## deployed-unreadable
 
@@ -78,7 +76,6 @@
 
 - Heading: Removal incomplete
 - Body: The skill's files are still in the target. Select Retry removal to run the same removal again.
-- Detail: apm reported success, but some files remain.
 
 ## remove-timed-out
 
@@ -96,7 +93,6 @@
 
 - Heading: Removal outcome unknown
 - Body: The copy may be gone or may still be there. Confirm the removal again to delete whatever is left.
-- Detail: The removal ran but proved nothing.
 
 ## preflight-failed
 
@@ -108,7 +104,6 @@
 - Heading: Manifest not recognised
 - Whole run: Nothing was removed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then remove the skill again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## manifest-legacy-entry
 
@@ -139,7 +134,6 @@
 
 - Heading: Removal outcome unknown
 - Body: Nothing confirmed the removal. Check the target on the Deploy-state screen to see whether the skill is still deployed.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## linked tool-folder
 
@@ -212,7 +206,6 @@
 
 - Heading: Removal incomplete
 - Body: On the Deploy-state screen, select Retry removal.
-- Detail: apm reported success, but some files remain.
 
 ## remove-incomplete, copy gone
 

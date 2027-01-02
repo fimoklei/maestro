@@ -426,7 +426,6 @@ describe("Prompts — Edit prompt", () => {
 const notInClone = (message: string) => ({
   label: "Prompt not in your clone",
   message,
-  detail: "pr-review is on github.com/acme/harness but not in your clone.",
 });
 
 // The Harness holds a deletion of the prompt that Restore prompt undoes.
@@ -448,7 +447,6 @@ async function expectPaneNotice(notice: ReturnType<typeof notInClone>) {
   );
   expect(await pane.findByText(notice.label)).toBeInTheDocument();
   expect(pane.getByText(sentence(notice.message))).toBeInTheDocument();
-  expect(pane.getByText(sentence(notice.detail))).toBeInTheDocument();
 }
 
 async function submitChangedText(dialog: HTMLElement, typed: string) {
@@ -700,7 +698,6 @@ describe("Prompts — Edit prompt refusals", () => {
         label: "Prompt out of date",
         message:
           "Nothing changed. Copy your text, select Close, then select Edit prompt again.",
-        detail: "The pr-review file changed after this dialog opened.",
       },
     ],
     [
@@ -709,8 +706,6 @@ describe("Prompts — Edit prompt refusals", () => {
       {
         label: "Prompt not in your clone",
         message: "Nothing changed. Select Harness, then select Restore prompt.",
-        detail:
-          "Something removed the pr-review file from your clone after this dialog opened.",
       },
     ],
     [
@@ -720,7 +715,6 @@ describe("Prompts — Edit prompt refusals", () => {
         label: "Harness busy",
         message:
           "Wait for that change to finish, then select Edit prompt again.",
-        detail: "Maestro changes one Harness at a time.",
       },
     ],
   ] as const)(
@@ -735,7 +729,6 @@ describe("Prompts — Edit prompt refusals", () => {
       const shown = within(dialog);
       expect(await shown.findByText(notice.label)).toBeInTheDocument();
       expect(shown.getByText(sentence(notice.message))).toBeInTheDocument();
-      expect(shown.getByText(sentence(notice.detail))).toBeInTheDocument();
       expect(shown.getByRole("textbox", { name: /^Prompt text/ })).toHaveValue(
         "Review it again.",
       );

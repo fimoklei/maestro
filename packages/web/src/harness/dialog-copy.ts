@@ -277,7 +277,6 @@ export const WITHDRAW_CHECK_FAILED_NOTICE = {
   level: "error",
   label: "Couldn't check your clone",
   message: `Select ${rereadLabel("Harness")}, then select ${WITHDRAW_PROPOSAL} again.`,
-  detail: "Maestro couldn't compare your clone with the proposal branch.",
 } as const satisfies NoticeContent;
 
 export const releaseDescription = (version: string): Phrase =>

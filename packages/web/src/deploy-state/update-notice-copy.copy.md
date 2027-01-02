@@ -21,19 +21,16 @@
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Retry update.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update stopped, beside its report · two hand-made folders
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/tdd, then select Retry update.
-- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Update stopped, beside its report · hand-made folder, no path
 
 - Heading: Hand-made skill folder
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Retry update.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update preview · repo-not-registered
 
@@ -54,14 +51,12 @@
 
 - Heading: Couldn't read the deployment record
 - Body: Repair or delete apm.lock.yaml in the target, then select Update target again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Update preview · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was changed.
 - Body: Make the deployed copy readable, then select Update target again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Update preview · inventory-not-configured
 
@@ -77,7 +72,6 @@
 
 - Heading: Not in any release
 - Body: Select Create a release on the Harness screen, then select Update target again.
-- Detail: An update moves the target to a published tag.
 
 ## Update preview · skill-not-in-release
 
@@ -90,7 +84,6 @@
 
 - Heading: No GitHub origin
 - Body: Point your clone's origin at its GitHub repository, then select Update target again.
-- Detail: An update takes the skill from a GitHub tag, over https or ssh.
 
 ## Update preview · ref-unresolvable
 
@@ -116,14 +109,12 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update preview · no known code
 
 - Heading: Preview outcome unknown
 - Whole run: Nothing was changed.
 - Body: Wait a moment, then select Update target again.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Update target · repo-not-registered
 
@@ -144,14 +135,12 @@
 
 - Heading: Couldn't read the deployment record
 - Body: Repair or delete apm.lock.yaml in the target, then select Update target again.
-- Detail: The file is present but doesn't parse, so the target's state is unknown.
 
 ## Update target · deployed-unreadable
 
 - Heading: Couldn't read the deployed copy
 - Whole run: Nothing was changed.
 - Body: Make the deployed copy readable, then select Update target again.
-- Detail: Its permissions or its shape blocked the check.
 
 ## Update target · inventory-not-configured
 
@@ -167,7 +156,6 @@
 
 - Heading: Not in any release
 - Body: Select Create a release on the Harness screen, then select Update target again.
-- Detail: An update moves the target to a published tag.
 
 ## Update target · skill-not-in-release
 
@@ -180,7 +168,6 @@
 
 - Heading: No GitHub origin
 - Body: Point your clone's origin at its GitHub repository, then select Update target again.
-- Detail: An update takes the skill from a GitHub tag, over https or ssh.
 
 ## Update target · ref-unresolvable
 
@@ -206,7 +193,6 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update target · status-out-of-date
 
@@ -242,7 +228,6 @@
 - Heading: Manifest not recognised
 - Whole run: Nothing was changed.
 - Body: Leave one dependency on the Harness with a skills list in apm.yml, then select Update target again.
-- Detail: Maestro edits that list only, and it found another shape.
 
 ## Update target · manifest-legacy-entry
 
@@ -255,7 +240,6 @@
 
 - Heading: Update incomplete
 - Body: The update is incomplete. Select Retry update to run the same release again.
-- Detail: apm reported success, but some files are missing.
 
 ## Update target · update-timed-out
 
@@ -272,7 +256,6 @@
 
 - Heading: Update outcome unknown
 - Body: Nothing confirmed the update. Check the target on the Deploy-state screen, then select Update target again.
-- Detail: A dropped connection, or a failure this version of Maestro doesn't name.
 
 ## Update preview · linked tool-folder
 
@@ -293,14 +276,12 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update preview · hand-made skill folders named
 
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Update target again.
-- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Update target · linked tool-folder
 
@@ -321,14 +302,12 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Update target · hand-made skill folders named
 
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/caveman, then select Update target again.
-- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Global update · no known code
 

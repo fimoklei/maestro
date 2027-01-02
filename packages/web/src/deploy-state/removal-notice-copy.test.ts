@@ -175,26 +175,37 @@ describe("a removal from several targets", () => {
 
   it("adds what the probe found to the cause, once", () => {
     for (const code of CODES) {
-      const cause = plainText(removeNotice(refusal(code), null).detail ?? "");
       const found = (state: "removed" | "not-removed") =>
         plainText(removalNoticeFor(code, null, state).detail ?? "");
       expect(found("removed"), code).toMatch(/The skill is gone\.$/);
       if (code === "remove-incomplete") {
-        expect(found("not-removed")).toBe(cause);
+        expect(
+          removalNoticeFor(code, null, "not-removed").detail,
+        ).toBeUndefined();
       } else {
         expect(found("not-removed"), code).toMatch(
           /The skill is still there\.$/,
         );
       }
     }
-    expect(
-      plainText(
-        removalNoticeFor("manifest-not-recognised", null, "not-removed")
-          .detail ?? "",
-      ),
-    ).toBe(
-      `${plainText(removeNotice(refusal("manifest-not-recognised"), null).detail ?? "")} The skill is still there.`,
-    );
+    for (const [code, cause] of [
+      [
+        "lockfile-malformed",
+        "The file is present but doesn't parse, so nothing can name what to remove.",
+      ],
+      [
+        "ref-unresolvable",
+        "Its reference doesn't point at this skill the way a Maestro deploy would.",
+      ],
+      [
+        "manifest-not-recognised",
+        "Maestro edits that list only, and it found another shape.",
+      ],
+    ] as const) {
+      expect(
+        plainText(removalNoticeFor(code, null, "not-removed").detail ?? ""),
+      ).toBe(`${cause} The skill is still there.`);
+    }
   });
 
   it("never doubts a copy the probe found or proved gone", () => {

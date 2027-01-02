@@ -86,7 +86,6 @@ Change the description, text, example or category.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Edit prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Edit prompt refused on the harness screen · write-failed
 
@@ -97,13 +96,11 @@ Change the description, text, example or category.
 
 - Heading: Prompt not in your clone
 - Body: Nothing changed. Select Re-read Harness, then select Restore prompt.
-- Detail: Something removed the pr-review file from your clone after this dialog opened.
 
 ## Edit prompt refused on the harness screen · prompt-changed
 
 - Heading: Prompt out of date
 - Body: Nothing changed. Copy your text, select Close, then select Edit prompt again.
-- Detail: The pr-review file changed after this dialog opened.
 
 ## Edit prompt refused on the harness screen · no answer from the server
 
@@ -135,7 +132,6 @@ Change the description, text, example or category.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Edit prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Edit prompt refused on the prompts screen · write-failed
 
@@ -146,13 +142,11 @@ Change the description, text, example or category.
 
 - Heading: Prompt not in your clone
 - Body: Nothing changed. Select Harness, then select Restore prompt.
-- Detail: Something removed the pr-review file from your clone after this dialog opened.
 
 ## Edit prompt refused on the prompts screen · prompt-changed
 
 - Heading: Prompt out of date
 - Body: Nothing changed. Copy your text, select Close, then select Edit prompt again.
-- Detail: The pr-review file changed after this dialog opened.
 
 ## Edit prompt refused on the prompts screen · no answer from the server
 
@@ -179,7 +173,6 @@ Change the description, text, example or category.
 
 - Heading: Harness busy
 - Body: Wait for that change to finish, then select Edit prompt again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Prompt read refused on the Harness screen · prompt-missing
 
@@ -191,24 +184,12 @@ Change the description, text, example or category.
 - Heading: Couldn't read the prompt in your clone
 - Body: The Maestro server didn't respond. Select Edit prompt again.
 
-## Prompt read refused on the Prompts screen · prompt-missing · deleted in the clone · origin read
-
-- Heading: Prompt not in your clone
-- Body: Select Harness, then select Restore prompt.
-- Detail: pr-review is on github.com/acme/harness but not in your clone.
-
-## Prompt read refused on the Prompts screen · prompt-missing · deleted in the clone · origin not read
+## Prompt read refused on the Prompts screen · prompt-missing · deleted in the clone
 
 - Heading: Prompt not in your clone
 - Body: Select Harness, then select Restore prompt.
 
-## Prompt read refused on the Prompts screen · prompt-missing · not deleted in the clone · origin read
-
-- Heading: Prompt not in your clone
-- Body: Pull the latest changes in your Git tool, then select Edit prompt again.
-- Detail: pr-review is on github.com/acme/harness but not in your clone.
-
-## Prompt read refused on the Prompts screen · prompt-missing · not deleted in the clone · origin not read
+## Prompt read refused on the Prompts screen · prompt-missing · not deleted in the clone
 
 - Heading: Prompt not in your clone
 - Body: Pull the latest changes in your Git tool, then select Edit prompt again.

@@ -11,14 +11,12 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was deployed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then deploy again.
-- Detail: This folder has the same name as the skill.
 
 ## Hand-made skill folder · deploy · only this skill refused · two folders
 
 - Heading: Hand-made skill folder
 - Whole run: Nothing was deployed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/tdd, then deploy again.
-- Detail: These folders have the same name as the skill.
 
 ## Hand-made skill folder · deploy · whole deploy stopped · no folder named
 
@@ -45,21 +43,18 @@
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder that has the skill's name in your tools' skills folders, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Hand-made skill folder · update · one folder
 
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folder ~/.claude/skills/tdd, then select Update target again.
-- Detail: Maestro didn't create this folder, and it has the same name as a deployed skill.
 
 ## Hand-made skill folder · update · two folders
 
 - Heading: Hand-made skill folder
 - Whole run: Nothing was changed.
 - Body: Rename or move the folders ~/.claude/skills/tdd and ~/.agents/skills/tdd, then select Update target again.
-- Detail: Maestro didn't create these folders, and they have the same names as deployed skills.
 
 ## Hand-made skill folder · remove · no folder named
 

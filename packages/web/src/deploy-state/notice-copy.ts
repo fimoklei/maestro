@@ -62,17 +62,11 @@ const COPY_PREDATES_TRACKING =
 export const COPIES_PREDATE_TRACKING =
   "These copies predate content tracking, so any change in them is invisible.";
 
-export const MANIFEST_OTHER_SHAPE =
-  "Maestro edits that list only, and it found another shape.";
-
 export const DELETE_PER_SKILL_DEPENDENCIES =
   "Delete each per-skill dependency on the Harness from apm.yml,";
 
 export const PER_SKILL_DEPENDENCY =
   "A per-skill dependency points at one skill through .apm/skills/ in its path. Keep the dependency on the Harness itself, because apm won't install both in one apm.yml.";
-
-export const FILES_MISSING =
-  "apm reported success, but some files are missing.";
 
 // Must match the server's timeout on an apm write.
 export const STOPPED_AFTER = "stopped after 5 minutes.";
@@ -107,7 +101,6 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "unsupported-primitive-type": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Maestro deploys skills only. Select a skill, then deploy again.",
-    detail: "Hooks and MCP servers stay in the Harness.",
   },
   "invalid-name": {
     wholeRun: NOTHING_DEPLOYED,
@@ -134,17 +127,14 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     wholeRun: NOTHING_DEPLOYED,
     message:
       "Point your clone's origin at its GitHub repository, then deploy again.",
-    detail: "A deploy takes the skill from a GitHub tag, over https or ssh.",
   },
   "no-published-tag": {
     wholeRun: NOTHING_DEPLOYED,
     message: `${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
-    detail: "A deploy takes the skill from a published tag.",
   },
   "local-diverged-from-tag": {
     wholeRun: NOTHING_DEPLOYED,
     message: `${CREATE_RELEASE_STEP}, ${DEPLOY_AGAIN}`,
-    detail: "A deploy takes the latest release, not the Harness copy.",
   },
   "target-behind-release": {
     message: UPDATE_TO_LATEST,
@@ -161,13 +151,10 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "deployed-unreadable": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Make the deployed copy readable, then deploy again.",
-    detail: "Its permissions or its shape blocked the check.",
   },
   "lockfile-malformed": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Repair or delete apm.lock.yaml in the target, then deploy again.",
-    detail:
-      "The file is present but doesn't parse, so the target's state is unknown.",
   },
   "deploy-in-progress": {
     wholeRun: NOTHING_DEPLOYED,
@@ -187,13 +174,11 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "target-pinned-per-skill": {
     wholeRun: NOTHING_DEPLOYED,
     message: `Select ${REMOVE_SKILL} for each skill on the Deploy-state screen. Then select ${DEPLOY_SKILL} to put them on one release.`,
-    detail: "This target holds skills from separate deployments.",
   },
   "manifest-not-recognised": {
     wholeRun: NOTHING_DEPLOYED,
     message:
       "Leave one dependency on the Harness with a skills list in apm.yml, then deploy again.",
-    detail: MANIFEST_OTHER_SHAPE,
   },
   "manifest-legacy-entry": {
     wholeRun: NOTHING_DEPLOYED,
@@ -204,21 +189,17 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
     wholeRun: NOTHING_DEPLOYED,
     message:
       "Open the target on the Deploy-state screen and finish the earlier change, then deploy again.",
-    detail: "An earlier change on this target didn't finish.",
   },
   "deploy-incomplete": {
     message: `Some deployed skills are missing from the target. Open the target on the Deploy-state screen and select ${RETRY_DEPLOY}.`,
-    detail: FILES_MISSING,
   },
   "no-supported-tool": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Install Claude Code or Codex, then deploy again.",
-    detail: "A global deploy puts skills into Claude Code or Codex.",
   },
   "auth-required": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Set up GitHub access in git, then deploy again.",
-    detail: "GitHub refused the download.",
   },
   "destination-symlinked": {
     wholeRun: NOTHING_WRITTEN,
@@ -231,7 +212,6 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   "tag-check-timed-out": {
     wholeRun: NOTHING_DEPLOYED,
     message: "Check your network connection, then deploy again.",
-    detail: "The latest release didn't load within 1 minute.",
   },
   "deploy-timed-out": {
     message: `The deploy ${STOPPED_AFTER} On the Deploy-state screen, select ${RETRY_DEPLOY}.`,
@@ -247,14 +227,10 @@ const DEPLOY: Record<DeploySkillError, Body & { recovery?: DeployRecovery }> = {
   },
 };
 
-export const UNKNOWN_DETAIL =
-  "A dropped connection, or a failure this version of Maestro doesn't name.";
-
 // A failure with no code — a dropped connection, or a code this build predates.
 const UNKNOWN_DEPLOY: DeployStateNotice = {
   label: "Deploy outcome unknown",
   message: `Nothing confirmed the deploy. ${RECHECK_TARGET}`,
-  detail: UNKNOWN_DETAIL,
 };
 
 // Required return, never `?? error.message`: an uncovered code would otherwise
@@ -433,14 +409,11 @@ function retryCopy(
       label: REASON["deployed-unreadable"],
       wholeRun: NOTHING_CHANGED,
       message: `Make the deployed copy readable, ${again}`,
-      detail: "Its permissions or its shape blocked the check.",
     },
     "lockfile-malformed": {
       label: REASON["lockfile-malformed"],
       wholeRun: NOTHING_CHANGED,
       message: `Repair or delete apm.lock.yaml in the target, ${again}`,
-      detail:
-        "The file is present but doesn't parse, so the target's state is unknown.",
     },
     "destination-symlinked":
       linked === undefined
@@ -461,7 +434,6 @@ function retryCopy(
       label: REASON["manifest-not-recognised"],
       wholeRun: NOTHING_CHANGED,
       message: `Leave one dependency on the Harness with a skills list in apm.yml, ${again}`,
-      detail: MANIFEST_OTHER_SHAPE,
     },
     "manifest-legacy-entry": {
       label: REASON["manifest-legacy-entry"],
@@ -472,7 +444,6 @@ function retryCopy(
     "retry-incomplete": {
       label: `${name} still incomplete`,
       message: unfinishedOperationNotice(operation).message,
-      detail: FILES_MISSING,
     },
     "retry-timed-out": {
       label: `${name} timed out`,
@@ -503,5 +474,5 @@ export function retryNotice(
       return copy[error.code as RetryTargetOperationError];
     }
   }
-  return { ...copy["retry-failed"], detail: UNKNOWN_DETAIL };
+  return copy["retry-failed"];
 }

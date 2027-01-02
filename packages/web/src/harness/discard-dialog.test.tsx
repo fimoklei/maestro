@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { sentence } from "../test-utils";
+import { expectDescription, sentence } from "../test-utils";
 import type { NoticeContent } from "../ui/notice";
+import { plainText } from "../ui/phrase";
+import { discardBody } from "./dialog-copy";
 import { type DiscardCheck, DiscardDialog } from "./discard-dialog";
 
 const READ: DiscardCheck = { kind: "read", effect: "replaced" };
@@ -56,6 +58,17 @@ describe("DiscardDialog", () => {
         ),
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says what stays in the same paragraph as what changes", () => {
+    const { changes, stays } = discardBody("skill", "replaced");
+    renderDialog();
+
+    expectDescription(
+      screen.getByRole("dialog"),
+      `${plainText(changes)} ${plainText(stays ?? "")}`,
+    );
+    expect(stays).not.toBeNull();
   });
 
   // The guarantee sits under the folder: the dialog names no branch (#1731).

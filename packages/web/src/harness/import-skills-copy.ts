@@ -49,19 +49,16 @@ const FOLDER_BLOCKERS: Record<SkillsFolderBlocker, NoticeContent> = {
     level: "error",
     label: "Folder out of reach",
     message: "Choose a folder inside your home folder.",
-    detail: "Maestro reads inside the home folder only.",
   },
   "deployed-copy": {
     level: "error",
     label: "Copy from another Harness",
     message: "Choose a folder that isn't a copy deployed by another Harness.",
-    detail: "Maestro can update only copies deployed by the connected Harness.",
   },
   "origin-unproven": {
     level: "error",
     label: "Origin not recorded",
     message: "Copy the skill's files into your clone yourself.",
-    detail: "The deployment record doesn't name this copy's Harness.",
   },
 };
 
@@ -89,7 +86,6 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
   "origin-unproven": {
     label: sharedHeading("origin-unproven"),
     message: "Copy the skill's files into your clone yourself.",
-    detail: FOLDER_BLOCKERS["origin-unproven"].detail,
   },
   "missing-manifest": {
     label: sharedHeading("missing-manifest"),
@@ -108,24 +104,20 @@ const REFUSAL: Record<ImportSkillError, NoticeCopy> = {
     label: sharedHeading("invalid-name"),
     message:
       "Give the folder a name like code-review, then select the folder again.",
-    detail: "Maestro can't make a skill name from this folder name.",
   },
   // A held skill is listed apart, so this reaches only the Report: the name
   // was taken after the scan.
   "name-taken": {
     label: sharedHeading("name-taken"),
     message: `To replace the skill, select ${IMPORT_SKILLS} again. Choose the folder, then check it under ${ALREADY_IN_HARNESS}.`,
-    detail: "The Harness already contains a skill with the same name.",
   },
   "destination-exists": {
     label: sharedHeading("destination-exists"),
     message: "Rename this folder, then select the folder again.",
-    detail: "The Harness already contains a folder with the same name.",
   },
   "not-found": {
     label: "Folder not found",
     message: `Select ${IMPORT_SKILLS} again to choose the folder.`,
-    detail: "The folder was moved or deleted before Maestro could copy it.",
   },
   "not-a-directory": {
     label: "No longer a folder",

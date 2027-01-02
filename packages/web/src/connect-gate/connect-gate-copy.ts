@@ -30,7 +30,6 @@ export const destinationOccupied = (path: string) =>
     level: "error",
     label: "Folder already in use",
     message: moveFolderAway(path),
-    detail: "Maestro needs this folder for the Harness.",
   }) satisfies NoticeContent;
 
 export const cloneDiffersFromGitHub = (path: string) =>

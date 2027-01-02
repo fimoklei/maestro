@@ -147,7 +147,7 @@ export function useEditPromptFlow({
       rows: [proposalRow({ type: "prompt", name: edited })],
     }),
     handOver: (written, { name: edited }) => handOver(written, edited),
-    failure: (error) => editPromptNotice(error, { name, screen }),
+    failure: (error) => editPromptNotice(error, screen),
   });
   // A category change alone: the row stays where it is, and only Prompts shows it.
   const categoryWrite = useWriteAction(assigning, {

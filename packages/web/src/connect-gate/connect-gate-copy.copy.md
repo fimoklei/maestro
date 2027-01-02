@@ -33,7 +33,6 @@ Cloning can take a minute.
 
 - Heading: Folder already in use
 - Body: Move or rename /home/me/.maestro/harnesses/acme/harness, then select Connect Harness again.
-- Detail: Maestro needs this folder for the Harness.
 
 ## Clone differs from GitHub
 

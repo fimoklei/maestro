@@ -362,23 +362,20 @@ describe("withdrawing a proposal", () => {
         "branch-by-other",
         "Another contributor's commits",
         "Only their author can withdraw the proposal. Select Re-read Harness to read GitHub again.",
-        "A commit on the proposal branch has another author email.",
       ],
       [
         "commit-email-missing",
         "Git email not set",
         "Set user.email in your clone, then select Withdraw proposal again.",
-        null,
       ],
       [
         "branch-authors-unknown",
         "Branch authors not checked",
         "Select Re-read Harness, then select Withdraw proposal again.",
-        "Maestro couldn't compare the proposal branch's commit authors with user.email.",
       ],
     ] as const)(
       "states a refusal over the branch's authors (%s) in the dialog",
-      async (error, label, message, detail) => {
+      async (error, label, message) => {
         stubHarnessServer({
           read: { body: MISSING },
           proposal: { body: { error }, status: 409 },
@@ -390,9 +387,6 @@ describe("withdrawing a proposal", () => {
 
         expect(await within(dialog).findByText(label)).toBeVisible();
         expect(dialog).toHaveTextContent(message);
-        if (detail !== null) {
-          expect(dialog).toHaveTextContent(detail);
-        }
       },
     );
   });

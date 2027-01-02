@@ -377,12 +377,7 @@ export function HarnessView({
         message: (key) => groupMessage(byTitle(key), reread),
         messageText: (key) => {
           const notice = groupNotice(byTitle(key), reread);
-          return notice === null
-            ? null
-            : [notice.message, notice.detail ?? ""]
-                .map(plainText)
-                .join(" ")
-                .trim();
+          return notice === null ? null : plainText(notice.message);
         },
       }}
       selection={{
@@ -568,19 +563,9 @@ function groupNotice(section: StageSection | undefined, reread: () => void) {
 function groupMessage(section: StageSection | undefined, reread: () => void) {
   const notice = groupNotice(section, reread);
   return notice === null ? null : (
-    <>
-      <span className="font-medium text-gray-12">
-        <PhraseText copy={notice.message} />
-      </span>
-      {notice.detail ? (
-        <>
-          {" "}
-          <span>
-            <PhraseText copy={notice.detail} />
-          </span>
-        </>
-      ) : null}
-    </>
+    <span className="font-medium text-gray-12">
+      <PhraseText copy={notice.message} />
+    </span>
   );
 }
 

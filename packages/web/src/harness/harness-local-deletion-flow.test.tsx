@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { expectTooltipCause, sentence } from "../test-utils";
+import { plainText } from "../ui/phrase";
 import {
   installHarnessHooks,
   ON_DISK,
@@ -12,6 +13,8 @@ import {
   stubHarnessServer,
   withStages,
 } from "./harness-flow-fixture";
+import { localDeletionNotice } from "./local-deletion-copy";
+import { refusal } from "./server-codes-fixture";
 
 installHarnessHooks();
 
@@ -257,6 +260,10 @@ describe("Harness local deletion", () => {
     });
     renderHarness();
     const dialog = await checkedOpen();
+    const stale = localDeletionNotice(refusal("confirmation-stale"), {
+      type: "skill",
+      screen: "harness",
+    });
 
     await userEvent.click(confirmButton(dialog));
 
@@ -264,9 +271,7 @@ describe("Harness local deletion", () => {
       await within(dialog).findByText("Confirmation out of date"),
     ).toBeVisible();
     expect(
-      within(dialog).getByText(
-        sentence("The old-skill folder changed after this dialog opened."),
-      ),
+      within(dialog).getByText(sentence(plainText(stale?.message ?? ""))),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(confirmButton(dialog)).not.toHaveAttribute("aria-disabled"),

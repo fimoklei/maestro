@@ -12,10 +12,10 @@ import {
 } from "./server-codes-fixture";
 
 const CONTEXTS: readonly LocalDeletionContext[] = [
-  { type: "skill", name: "tdd", screen: "harness" },
-  { type: "skill", name: "tdd", screen: "skills" },
-  { type: "prompt", name: "pr-review", screen: "harness" },
-  { type: "prompt", name: "pr-review", screen: "prompts" },
+  { type: "skill", screen: "harness" },
+  { type: "skill", screen: "skills" },
+  { type: "prompt", screen: "harness" },
+  { type: "prompt", screen: "prompts" },
 ];
 
 const CATALOGUE: readonly CopyExample[] = CONTEXTS.flatMap((context) =>
