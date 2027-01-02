@@ -9,8 +9,8 @@ import { PhraseText } from "../ui/phrase-text";
 import { Skeleton } from "../ui/skeleton";
 
 // One row of a Settings section (#995): the name, at most one sentence and its
-// detail left, a value or one control right. The row wraps, so the right side drops
-// under the name when narrow.
+// detail left, a value or one control right. When narrow, the right side drops under
+// the name; in a list it stays on the name's line.
 
 export interface SettingsRowProps {
   name: string;
@@ -55,14 +55,18 @@ export function SettingsRow({
 }: SettingsRowProps) {
   const className = cn(
     // group/row: a row ⋮ shows on hover and focus.
-    "group/row flex flex-wrap items-center gap-x-panel gap-y-inline border-edge border-b px-panel py-cell last:border-b-0",
+    "group/row flex items-center gap-x-panel gap-y-inline border-edge border-b px-panel py-cell last:border-b-0",
+    listItem ? "flex-nowrap" : "flex-wrap",
     selected && CURRENT_ROW,
     listItem && FOCUS_RING_INSET,
   );
   const content = (
     <>
       <div className="flex min-w-0 grow basis-[220px] flex-col">
-        <span id={nameId} className="font-medium font-ui text-gray-12 text-row">
+        <span
+          id={nameId}
+          className="wrap-anywhere font-medium font-ui text-gray-12 text-row"
+        >
           {name}
         </span>
         {description !== undefined ? (
@@ -94,7 +98,9 @@ export function SettingsRow({
           <GitHubFactLink page={github} value={value} />
         </span>
       )}
-      {control}
+      {control === undefined ? null : (
+        <div className="flex flex-none items-center gap-panel">{control}</div>
+      )}
     </>
   );
   return listItem ? (

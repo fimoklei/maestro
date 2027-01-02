@@ -1,5 +1,5 @@
 import { HttpError } from "../api/http";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { editedCopyMark } from "./removal-reading";
 import {

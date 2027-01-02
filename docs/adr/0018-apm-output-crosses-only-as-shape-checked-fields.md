@@ -46,7 +46,7 @@ Two arms, because the two paths differ in what they have to offer:
   and `resolveLatestTag` carry one of a fixed set of reason literals. The type
   system is the enforcement, not a convention: no port in `ApmDriverPort` has a
   free-text field an implementation could fill. The wire message comes from the
-  server's `removeErrorResponses` / `deployErrorResponses` tables, keyed by the
+  server's `removeErrorResponses` and its sibling tables, keyed by the
   use-case's error literal, and the failure block keeps a fixed label.
 - **Drift carries three shape-checked fields.** `parseOutdated` is where apm's
   table is first read, so the check lives there: the package cell's last segment

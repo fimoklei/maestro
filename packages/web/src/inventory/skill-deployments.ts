@@ -13,13 +13,13 @@ import { type SkillMark, skillMark } from "../deploy-state/skill-mark";
 import { GLOBAL_ROW_ID, repoRowId } from "../deploy-state/target-readings";
 import { unfinishedReading } from "../deploy-state/target-status";
 import type { DriftStatus } from "../drift/drift-view-model";
+import type { DeployTarget } from "./deploy-target";
 import {
   type DeploymentTarget,
   type TargetBucket,
   targetBucket,
   updateWouldChange,
 } from "./deployed-rollup";
-import type { DeployTarget } from "./use-deploy-skill";
 
 export type SkillDeployment = {
   label: string;

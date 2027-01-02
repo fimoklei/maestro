@@ -227,7 +227,11 @@ describe("Report", () => {
               {
                 name: "tdd",
                 problem: LOCAL_EDITS,
-                action: { label: "Deploy tdd again", onClick },
+                action: {
+                  label: "Overwrite and deploy",
+                  accessibleName: "Overwrite and deploy tdd",
+                  onClick,
+                },
               },
             ],
           },
@@ -236,7 +240,7 @@ describe("Report", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Deploy tdd again" }),
+      screen.getByRole("button", { name: "Overwrite and deploy tdd" }),
     );
 
     expect(onClick).toHaveBeenCalledOnce();
@@ -496,23 +500,31 @@ describe("a Report's form", () => {
         {
           name: "tdd",
           problem: HELD,
-          action: { label: "Deploy tdd again", onClick },
+          action: {
+            label: "Overwrite and deploy",
+            accessibleName: "Overwrite and deploy tdd",
+            onClick,
+          },
         },
         {
           name: "review",
           problem: HELD,
-          action: { label: "Deploy review again", onClick: vi.fn() },
+          action: {
+            label: "Overwrite and deploy",
+            accessibleName: "Overwrite and deploy review",
+            onClick: vi.fn(),
+          },
         },
       ]),
     ]);
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(rows()).toEqual([
-      expect.stringMatching(/^tddDeploy tdd again⚠Local edits/),
-      expect.stringMatching(/^reviewDeploy review again⚠Local edits/),
+      expect.stringMatching(/^tddOverwrite and deploy⚠Local edits/),
+      expect.stringMatching(/^reviewOverwrite and deploy⚠Local edits/),
     ]);
     await userEvent.click(
-      screen.getByRole("button", { name: "Deploy tdd again" }),
+      screen.getByRole("button", { name: "Overwrite and deploy tdd" }),
     );
     expect(onClick).toHaveBeenCalledOnce();
   });

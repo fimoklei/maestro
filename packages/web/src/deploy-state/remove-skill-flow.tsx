@@ -2,7 +2,7 @@ import type { WriteReport } from "@maestro/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { HttpError } from "../api/http";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import { machine, named, type Phrase, phrase } from "../ui/phrase";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
 import { GLOBAL, VERSION_UNKNOWN } from "./deploy-state-copy";

@@ -1,5 +1,6 @@
 import type { DeployTarget, WriteReport } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld } from "../helpers/deploy-world";
 import { homesWith } from "../helpers/homes";
 
@@ -93,8 +94,8 @@ describe.each(PLACES)("on $place", (at) => {
     w.answers.releasedFiles = "as-installed";
     await w.register(at.repo);
 
-    const deploy = (extra: object = {}) =>
-      w.post("/api/deploy", { type: "skill", name: "tdd", target, ...extra });
+    const deploy = (extra: { confirmedCopyReceipt?: string } = {}) =>
+      deployOne(w, { name: "tdd", target, ...extra });
     const retry = () => w.post("/api/deploy/retry", { target });
     const state = async () => {
       const response = await w.app.request(
@@ -152,10 +153,10 @@ describe.each(PLACES)("on $place", (at) => {
   it("deploys a skill into both tools and reads it back", async () => {
     const w = await world();
 
-    const response = await w.deploy();
+    const { body, refused } = await w.deploy();
 
-    expect(response.status).toBe(200);
-    expect(await reportOf(response)).toEqual(at.named);
+    expect(refused).toBeNull();
+    expect(body.report?.places.map((place) => place.path)).toEqual(at.named);
     expect(w.skillFiles()).toEqual(everyCopy);
     expect(await w.state()).toEqual({ skills: [`tdd ${RELEASED}`] });
     expect(w.installs[0]?.target).toEqual(targetInForm);
@@ -170,14 +171,13 @@ describe.each(PLACES)("on $place", (at) => {
       skills: [`tdd ${RELEASED} local-edits`],
     });
 
-    const refused = (await (await w.deploy()).json()) as {
-      error: string;
-      copyReceipt: string;
-    };
-    expect(refused.error).toBe("deployed-diverged-from-lock");
-    const again = await w.deploy({ confirmedCopyReceipt: refused.copyReceipt });
+    const { refused, body } = await w.deploy();
+    expect(refused?.error).toBe("deployed-diverged-from-lock");
+    const again = await w.deploy({
+      confirmedCopyReceipt: body.attention[0]?.copyReceipt,
+    });
 
-    expect(again.status).toBe(200);
+    expect(again.refused).toBeNull();
     expect(w.disk.read(edited)?.toString()).toBe(manifest("tdd"));
     expect(w.skillFiles()).toEqual(everyCopy);
     expect(await w.state()).toEqual({ skills: [`tdd ${RELEASED}`] });
@@ -188,7 +188,7 @@ describe.each(PLACES)("on $place", (at) => {
     const [made = ""] = everyCopy;
     w.disk.write(made, EDITED);
 
-    expect(await (await w.deploy()).json()).toEqual({
+    expect((await w.deploy()).refused).toEqual({
       error: "hand-made-skill-folder",
       handMade: [made.replace("/SKILL.md", "")],
     });
@@ -250,7 +250,7 @@ describe.each(PLACES)("on $place", (at) => {
   it("retries a deploy that failed", async () => {
     const w = await world();
     w.answers.installRefusal = { ok: false, reason: "failed" };
-    expect((await w.deploy()).status).toBe(502);
+    expect((await w.deploy()).refused).toEqual({ error: "deploy-failed" });
     expect(await w.state()).toEqual({ skills: [], unfinished: "deploy" });
     w.answers.installRefusal = null;
 

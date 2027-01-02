@@ -8,8 +8,8 @@ import {
   driftQueryOptions,
   useGlobalDrift,
 } from "../drift/use-drift";
+import { type DeployTarget, sameTarget } from "../inventory/deploy-target";
 import { inventoryPathFor } from "../inventory/inventory-views";
-import { type DeployTarget, sameTarget } from "../inventory/use-deploy-skill";
 import { REGISTRY_KEY, useRegistry } from "../registry/use-registry";
 import { SKILLS_FACT } from "../skills/skills-copy";
 import { RELEASE_FACT } from "../ui/band-copy";

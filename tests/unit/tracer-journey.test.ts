@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld } from "../helpers/deploy-world";
 
 // Each step is covered elsewhere; this file proves they chain.
@@ -38,14 +39,12 @@ describe("the tracer journey through one cockpit", () => {
     });
 
     // The path comes from the registry's own answer.
-    const deployed = await w.post("/api/deploy", {
-      type: "skill",
+    const deployed = await deployOne(w, {
       name: "tdd",
-      target: { kind: "repo", repoPath: registeredPath },
+      target: { kind: "repo", repoPath: registeredPath ?? "" },
     });
-    expect(deployed.status).toBe(200);
-    expect(await deployed.json()).toMatchObject({
-      deployed: { type: "skill", name: "tdd", version: LATEST_TAG },
+    expect(deployed.body).toMatchObject({
+      deployed: [{ name: "tdd", version: LATEST_TAG }],
       report: { release: LATEST_TAG },
     });
 

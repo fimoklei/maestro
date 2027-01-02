@@ -6,7 +6,7 @@ import { requestJson } from "../api/http";
 import {
   type DeployTarget,
   invalidateTarget,
-} from "../inventory/use-deploy-skill";
+} from "../inventory/deploy-target";
 
 type UpdateRequest = {
   target: DeployTarget;

@@ -31,11 +31,10 @@ export const VIEW_DEPLOY_STATE = "View Deploy-state";
 export const WITHDRAW_FROM_RELEASE = "Withdraw from release";
 export const WITHDRAW_PROPOSAL = "Withdraw proposal";
 
-/** A held bulk deploy row's own control: it overwrites the copies that held it. */
-export const deployAgainLabel = (name: string) => `Deploy ${name} again`;
+export const OVERWRITE_AND_DEPLOY = "Overwrite and deploy";
 
-/** A held Global deploy's footer action: every held skill at once. */
-export const DEPLOY_AGAIN = "Deploy again";
+export const overwriteAndDeployName = (name: string) =>
+  `${OVERWRITE_AND_DEPLOY} ${name}`;
 
 /** A screen's own Re-read control, named by the screen. */
 export const rereadLabel = (screen: string) => `Re-read ${screen}`;
