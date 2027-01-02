@@ -359,17 +359,23 @@ const releaseLine = (releasable) =>
     ? "Release: ready."
     : "Release: not ready, so this command exits with 1.";
 
-export function textAndExitCode(state) {
+export function textAndExitCode(state, { forMerge = false } = {}) {
   const systems = Object.entries(state);
+  const systemLines = systems.flatMap(([name, system]) => [
+    `${name}: ${headline(system)}`,
+    ...failingLines(system),
+    ...untestedLines(system),
+  ]);
+  if (forMerge)
+    return {
+      text: [...systemLines, mergeLine(systems)].join("\n"),
+      exitCode: systems.some(([, system]) => system.state === "broken") ? 1 : 0,
+    };
   const releasable =
     fullyTested(state.windows) && state.macos.state !== "broken";
   return {
     text: [
-      ...systems.flatMap(([name, system]) => [
-        `${name}: ${headline(system)}`,
-        ...failingLines(system),
-        ...untestedLines(system),
-      ]),
+      ...systemLines,
       mergeLine(systems),
       releaseLine(releasable),
       ...(releasable && !fullyTested(state.macos)
@@ -380,9 +386,16 @@ export function textAndExitCode(state) {
   };
 }
 
-async function main() {
+async function main(options) {
+  if (options.some((option) => option !== "--merge")) {
+    console.error("usage: pnpm main:state [--merge]");
+    process.exitCode = 2;
+    return;
+  }
   try {
-    const { text, exitCode } = textAndExitCode(await mainState(readGitHub));
+    const { text, exitCode } = textAndExitCode(await mainState(readGitHub), {
+      forMerge: options.includes("--merge"),
+    });
     console.log(text);
     process.exitCode = exitCode;
   } catch (error) {
@@ -394,5 +407,5 @@ async function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
+  await main(process.argv.slice(2));
 }

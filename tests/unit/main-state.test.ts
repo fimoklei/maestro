@@ -797,6 +797,44 @@ describe("textAndExitCode", () => {
     expect(exitCode).toBe(1);
   });
 
+  describe("when asked about a merge", () => {
+    it("passes while no system is broken, and leaves the release out", () => {
+      expect(
+        textAndExitCode(
+          {
+            windows: { ...works, untested: [2384] },
+            macos: { ...works, state: "unknown", judged: null },
+          },
+          { forMerge: true },
+        ),
+      ).toEqual({
+        text: [
+          "windows: works at bb66f0ad",
+          "  Merged but not tested yet: #2384",
+          "macos: unknown, no commit tested yet",
+          "Merge: no system is broken.",
+        ].join("\n"),
+        exitCode: 0,
+      });
+    });
+
+    it.each(["windows", "macos"])("fails while %s is broken", (system) => {
+      const { text, exitCode } = textAndExitCode(
+        {
+          windows: works,
+          macos: works,
+          [system]: { ...works, state: "broken" as const },
+        },
+        { forMerge: true },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(text.split("\n").at(-1)).toBe(
+        `Merge: ${system} is broken, so the operator decides.`,
+      );
+    });
+  });
+
   it("says more tests may fail when GitHub may have left out names", () => {
     const failing = (count: number) => ({
       ...works,
