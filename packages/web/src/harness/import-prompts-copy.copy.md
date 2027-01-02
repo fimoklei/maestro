@@ -75,13 +75,11 @@ The Harness already contains a prompt with this name.
 
 - Heading: Unusable prompt name
 - Body: Use letters, digits and hyphens in the file name, up to 64 characters. Then select the file again.
-- Detail: The file name can't become a prompt name.
 
 ## Prompt file refused · same-name
 
 - Heading: Duplicate prompt name
 - Body: Rename the file, then select it again.
-- Detail: Another file has the same name.
 
 ## Prompt file refused · empty-description
 
@@ -112,7 +110,6 @@ The Harness already contains a prompt with this name.
 
 - Heading: Prompt name taken
 - Body: To replace the prompt, select Import prompts again. Choose the file, then check it under Already in the Harness.
-- Detail: The Harness already contains a prompt with the same name.
 
 ## Prompt file refused · destination-unsafe
 
@@ -162,7 +159,6 @@ Import another prompt
 
 - Heading: Harness busy
 - Body: Nothing was imported. Wait for that change to finish, then select Import prompts again.
-- Detail: Maestro changes one Harness at a time.
 
 ## Import refused · no answer from the server
 

@@ -11,15 +11,12 @@ import {
   WITHDRAW_FROM_RELEASE_CODES,
 } from "./server-codes-fixture";
 
-type Item = Pick<
-  HarnessStageRow,
-  "type" | "name" | "openRequests" | "openByOther"
->;
+type Item = Pick<HarnessStageRow, "type" | "openRequests" | "openByOther">;
 
 const ITEMS = [
-  { type: "skill", name: "tdd" },
-  { type: "prompt", name: "pr-review" },
-  { type: "categories", name: "Categories" },
+  { type: "skill" },
+  { type: "prompt" },
+  { type: "categories" },
 ] as const;
 
 const unread = (item: (typeof ITEMS)[number]): Item => ({

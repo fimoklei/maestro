@@ -39,7 +39,6 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
   "origin-unproven": {
     label: "Origin not recorded",
     message: COPY_YOURSELF,
-    detail: "The deployment record doesn't name the copy's Harness.",
   },
   "missing-manifest": {
     label: "No SKILL.md",
@@ -65,7 +64,6 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
   "name-taken": {
     label: "Skill name taken",
     message: COPY_YOURSELF,
-    detail: "The Harness already contains a skill with the same name.",
   },
   "not-found": {
     label: "Deployed folder not found",
@@ -80,7 +78,6 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
   "destination-exists": {
     label: "Folder already there",
     message: COPY_YOURSELF,
-    detail: "The Harness already contains a folder with the same name.",
   },
   "unsafe-link": {
     label: "Symbolic link in the skill folder",
@@ -120,17 +117,14 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
   "not-an-update": {
     label: "Folder not in the deployment record",
     message: COPY_YOURSELF,
-    detail: "Maestro can't tell which skill the folder updates.",
   },
   unverified: {
     label: REASON["deployed-unverifiable"],
     message: COPY_YOURSELF,
-    detail: "Maestro holds no record of the deployed files.",
   },
   "copy-not-selected": {
     label: "Copies now differ",
     message: `Select ${IMPORT_LOCAL_EDITS} again to choose a copy.`,
-    detail: "The copies changed after the check.",
   },
   "copy-not-offered": {
     label: "Copies changed after the check",
@@ -144,7 +138,6 @@ const LOCAL_EDITS_REFUSALS: Record<LocalEditsRefusal, NoticeCopy> = {
   "undoes-newer-changes": {
     label: "Undoes newer Harness changes",
     message: `Select ${IMPORT_LOCAL_EDITS} again to choose whether to undo them.`,
-    detail: "The Harness changed the skill after the check.",
   },
   "replaces-own-change": {
     label: "Replaces a change not yet proposed",

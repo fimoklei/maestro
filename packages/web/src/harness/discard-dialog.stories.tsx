@@ -52,7 +52,6 @@ export const Refused: Story = {
       label: "Change already proposed",
       message:
         "Nothing was discarded. Select Re-read Harness to see the skill as it is now.",
-      detail: "code-review now has a proposal branch or pull request.",
     },
   },
 };

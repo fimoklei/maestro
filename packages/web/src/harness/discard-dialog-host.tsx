@@ -16,9 +16,7 @@ export function DiscardDialogHost({
 }) {
   const { type, name, path, seenRemoteTree } = target;
   const check = useQuery(harnessChecks.discard({ type, name }));
-  const refused = check.isError
-    ? discardNotice(check.error, { type, name })
-    : null;
+  const refused = check.isError ? discardNotice(check.error, type) : null;
   return (
     <DiscardDialog
       type={type}

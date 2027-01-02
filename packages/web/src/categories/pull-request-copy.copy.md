@@ -238,7 +238,6 @@ Deleted from the pull request
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## Refusal · create · no-answer
 
@@ -285,7 +284,6 @@ Deleted from the pull request
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Create pull request again.
-- Detail: Git needs a name and an email for every commit.
 
 ## Refusal · create · promote-failed
 
@@ -328,7 +326,6 @@ Deleted from the pull request
 
 - Heading: No GitHub origin
 - Body: Point the clone's origin at the Harness repository on GitHub.
-- Detail: Releases are published as tags, read over https or ssh.
 
 ## Refusal · update · no-answer
 
@@ -375,7 +372,6 @@ Deleted from the pull request
 
 - Heading: Git author not set
 - Body: Nothing was pushed. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then select Update pull request again.
-- Detail: Git needs a name and an email for every commit.
 
 ## Refusal · update · promote-failed
 

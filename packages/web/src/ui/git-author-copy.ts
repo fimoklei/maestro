@@ -9,5 +9,4 @@ export const gitAuthorNotSet = (again: string) =>
     level: "error",
     label: "Git author not set",
     message: phrase`Run ${machine(SET_NAME)} and ${machine(SET_EMAIL)}, then ${again}`,
-    detail: "Git needs a name and an email for every commit.",
   }) as const satisfies NoticeCopy & { level: "error"; message: Phrase };

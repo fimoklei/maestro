@@ -6,7 +6,6 @@ import {
   destinationOccupied,
 } from "../connect-gate/connect-gate-copy";
 import { machineValues, readNotice } from "../test-utils";
-import { gitAuthorNotSet } from "../ui/git-author-copy";
 import { plainText } from "../ui/phrase";
 import {
   connectNotice,
@@ -287,7 +286,6 @@ describe("scaffoldNotice", () => {
       label: "Git author not set",
       message:
         'Nothing was written. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then scaffold again.',
-      detail: gitAuthorNotSet("scaffold again.").detail,
     });
     expect(scaffoldFor("push-rejected")).toEqual({
       level: "error",

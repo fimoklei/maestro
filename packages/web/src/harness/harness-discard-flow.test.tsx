@@ -70,10 +70,7 @@ describe("Harness discard", () => {
     );
 
   const noticeFor = (code: string) => {
-    const notice = discardNotice(new HttpError(409, "refused", code), {
-      type: "skill",
-      name: "code-review",
-    });
+    const notice = discardNotice(new HttpError(409, "refused", code), "skill");
     if (notice === null) {
       throw new Error(`no discard notice for ${code}`);
     }
@@ -222,7 +219,7 @@ describe("Harness discard", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        sentence("code-review now has a proposal branch or pull request."),
+        sentence(plainText(noticeFor("already-proposed").message)),
       ),
     ).toBeVisible();
   });

@@ -105,8 +105,6 @@ export const ExampleCopyRefused: Story = {
 export const NotInClone: Story = {
   args: {
     refusal: promptReadNotice(new HttpError(404, "refused", "prompt-missing"), {
-      name: "pr-review",
-      origin: "github.com/acme/harness",
       localDeletion: true,
     }),
   },

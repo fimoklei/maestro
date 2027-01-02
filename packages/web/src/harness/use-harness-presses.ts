@@ -149,10 +149,7 @@ export function useHarnessPresses(
     action: "discard",
     subject: landsIn("pending-proposal"),
     failure: (error) =>
-      discardNotice(error, {
-        type: discard.variables?.type ?? "skill",
-        name: discard.variables?.name ?? "",
-      }),
+      discardNotice(error, discard.variables?.type ?? "skill"),
   });
   // Its open pull requests come from the latest read: a refusal re-reads
   // GitHub, and the notice names what it found.

@@ -209,7 +209,6 @@ export const CouldNotPlan: Story = {
         level: "error",
         label: "No answer from GitHub",
         message: "Select Re-read Harness, then Create a release again.",
-        detail: "A release plan is measured against what GitHub holds.",
       },
     },
   },
