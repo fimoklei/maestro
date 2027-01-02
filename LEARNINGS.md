@@ -31,7 +31,7 @@ Single observations. Consider but do not auto-apply. Promote to Active on reconf
 
 - **2026-12-30 · tooling/windows-worktree-removal-stops-halfway** — On Windows, `git worktree remove --force` on three agent worktrees failed `Directory not empty` after more than two minutes. Git had already dropped them from `git worktree list`, but about 23,400 files stayed in each folder (#2278). → Run the removal in the background, check that the folder is gone, and clear what is left of that same folder with `rm -rf`.
 
-- **2026-12-08 · tooling/pipe-hides-exit-code** — `pnpm lint 2>&1 | tail -15` reported exit 0 while lint failed, because a pipe returns the last command's code; the failure surfaced only when the commit gate blocked (#2171). → Read a check's exit code from an unpiped run, or start the command with `set -o pipefail;`.
+- **2026-12-08 · tooling/pipe-hides-exit-code** — macOS only, until #2508 is checked there: `pnpm lint 2>&1 | tail -15` reported exit 0 while lint failed, because a pipe returns the last command's code (#2171). On Windows a `SessionStart` hook turns on `pipefail`. → On a Mac, read a check's exit code from an unpiped run, or start the command with `set -o pipefail;`.
 
 - **2026-12-07 · tooling/repl-commit-reads-no-stdin** — In a REPL script, `git commit -F - < /dev/stdin` waited for input that never came: the commit hung for minutes with no output, and the next shell calls queued behind it (#2161). → Write the message to a scratch file, then run `git commit -F <file>`.
 
