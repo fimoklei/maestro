@@ -152,6 +152,17 @@ describe("a heading an agent doc points at", () => {
     expect(findMissingPaths(root)).toHaveLength(1);
   });
 
+  it("tells two files apart whose names differ only in case", () => {
+    plant(".claude/rules/design.md", "## Sources\n");
+    plant("DESIGN.md", "## Colours\n");
+    plant(
+      "AGENTS.md",
+      "See `design.md` → Sources and `DESIGN.md` → Colours.\n",
+    );
+
+    expect(findMissingPaths(root)).toEqual([]);
+  });
+
   it("skips an arrow to an action and a file outside the repo", () => {
     plant(RULE, "# Frontend\n");
     plant(

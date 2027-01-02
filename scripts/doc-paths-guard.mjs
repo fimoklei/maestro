@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOTS =
@@ -47,10 +47,16 @@ function repoPathIn(span) {
   return path;
 }
 
+function existsInThisCase(path) {
+  return (
+    existsSync(path) && readdirSync(dirname(path)).includes(basename(path))
+  );
+}
+
 function pointedFile(root, name) {
   return [name, `.claude/rules/${name}`]
     .map((path) => join(root, path))
-    .find((path) => existsSync(path));
+    .find(existsInThisCase);
 }
 
 function startsWithWords(text, words) {
