@@ -34,15 +34,15 @@
 
 ## Update stopped, beside its report · deployment receipt
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Update stopped, beside its report · deployment receipt, no file
 
-- Heading: Deployment receipt out of date
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Heading: Outdated apm file
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Update stopped, beside its report · timed out
 
@@ -266,9 +266,9 @@
 
 ## Update target · deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Heading: Outdated apm file
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Update target · update-incomplete
 
@@ -345,9 +345,9 @@
 
 ## Update target · deployment receipt named
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Global update · no known code
 

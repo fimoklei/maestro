@@ -157,10 +157,10 @@
 
 ## Deploy · deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was deployed.
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Deploy · tag-check-timed-out
 
@@ -211,10 +211,10 @@
 
 ## Retry deploy · deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was changed.
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry deploy again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry deploy again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry deploy · nothing-to-retry
 
@@ -307,10 +307,10 @@
 
 ## Retry removal · deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was changed.
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry removal again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry removal · nothing-to-retry
 
@@ -400,9 +400,9 @@
 
 ## Retry update · deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry update again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Heading: Outdated apm file
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry update again.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry update · nothing-to-retry
 
@@ -503,10 +503,10 @@
 
 ## Deploy · deployment receipt named
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was deployed.
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry deploy on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry deploy · linked tool-folder
 
@@ -538,10 +538,10 @@
 
 ## Retry deploy · deployment receipt named
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was changed.
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry deploy again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry removal · linked tool-folder
 
@@ -573,10 +573,10 @@
 
 ## Retry removal · deployment receipt named
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was changed.
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry removal again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Retry update · linked tool-folder
 
@@ -602,9 +602,9 @@
 
 ## Retry update · deployment receipt named
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry update again.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## Any surface · malformed request
 

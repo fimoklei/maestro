@@ -118,7 +118,7 @@ Hand-made skill folder
 
 ## Reason · deployment-receipt-refused
 
-Deployment receipt out of date
+Outdated apm file
 
 ## Reason · tag-check-timed-out
 

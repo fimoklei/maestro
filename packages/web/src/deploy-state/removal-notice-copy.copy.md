@@ -132,10 +132,10 @@
 
 ## deployment-receipt-refused
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was removed.
-- Body: Move this target's deployment receipt out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.
+- Body: Move the file that names this target's folder as root out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.
 
 ## no known code
 
@@ -172,10 +172,10 @@
 
 ## deployment receipt named, copy still there
 
-- Heading: Deployment receipt out of date
+- Heading: Outdated apm file
 - Whole run: Nothing was removed.
 - Body: Move aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json out of ~/.apm/deployment-receipts, then select Retry removal on the Deploy-state screen.
-- Detail: The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it. The skill is still there.
+- Detail: apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy. The skill is still there.
 
 ## local edits in a former Claude Code folder
 

@@ -50,7 +50,7 @@ export const REASON: Record<Exclude<ReasonCode, LocalEditsCode>, string> = {
   "auth-required": "No GitHub access",
   "destination-symlinked": "Linked folder",
   "hand-made-skill-folder": "Hand-made skill folder",
-  "deployment-receipt-refused": "Deployment receipt out of date",
+  "deployment-receipt-refused": "Outdated apm file",
   "tag-check-timed-out": "Release check timed out",
   "deploy-timed-out": "Deploy timed out",
   "deploy-failed": "Deploy didn't finish",

@@ -6,14 +6,14 @@ import { REASON } from "./reason-copy";
 const FOLDER = "~/.apm/deployment-receipts";
 
 const FOLDER_RECREATED =
-  "The home or project folder seems to have been recreated since the last deploy, so this receipt no longer matches it.";
+  "apm uses this file to recognize your home or project folder. That folder seems to have been recreated since the last deploy.";
 
 export const receiptFallback = (
   outcome: string | undefined,
   again: string,
 ): Omit<NoticeCopy, "label" | "message"> & { message: string } => ({
   wholeRun: outcome,
-  message: `Move this target's deployment receipt out of ${FOLDER}, ${again}`,
+  message: `Move the file that names this target's folder as root out of ${FOLDER}, ${again}`,
   detail: FOLDER_RECREATED,
 });
 
