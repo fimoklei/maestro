@@ -19,6 +19,11 @@ Code's Read tool, never the shell. Open only what the task calls for.
   not create, weaken a test or security check, or build outside the spec.
 - Before proposing new work, search the open issues and name the ones that cover
   it.
+- Before you propose a solution in triage, a grill or a bug fix, answer: "What
+  higher-level abstraction would make this entire problem disappear?" "None" needs
+  its reason. Skip it once a spec or ticket has settled the choice.
+- In triage or a grill, a question that evidence can settle goes to
+  `/empirical-research`, not to the operator. Put the verdict on the issue.
 - The operator corrects the same mistake twice: propose a check for it, or a rule
   only where no check can hold it. Add it once the operator approves.
 
