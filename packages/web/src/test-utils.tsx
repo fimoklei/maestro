@@ -18,6 +18,7 @@ import {
   useNavigationType,
 } from "react-router";
 import { expect, onTestFinished, vi } from "vitest";
+import type { OkAnswer } from "./api/http";
 import { createQueryClient } from "./api/query-client";
 import type { HeldCategoryAdd } from "./categories/use-held-category-add";
 import type { DeployedView } from "./deploy-state/deployed-view";
@@ -35,6 +36,39 @@ export function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+export type BrokenAnswer = { brokenBody: unknown; status: number };
+
+export type Refusal<Code extends string> = { error: Code };
+
+export type RefusedAnswer<Body extends Refusal<string>> = {
+  body: Body;
+  status: number;
+};
+
+export type StubAnswer<Ok, Refused extends Refusal<string>> =
+  { body: Ok; status?: 200 } | RefusedAnswer<Refused> | BrokenAnswer;
+
+export type ErrorCode<Result> = Extract<
+  Result,
+  { ok: false; error: string }
+>["error"];
+
+export type ResultAnswer<Result> = StubAnswer<
+  OkAnswer<Result>,
+  Refusal<ErrorCode<Result>>
+>;
+
+export const UNSTUBBED: BrokenAnswer = { brokenBody: {}, status: 500 };
+
+export function stubResponse(
+  answer: StubAnswer<unknown, Refusal<string>>,
+): Response {
+  return jsonResponse(
+    "brokenBody" in answer ? answer.brokenBody : answer.body,
+    answer.status,
+  );
 }
 
 /** The category read of a Harness with none, for a stub that answers every other read. */

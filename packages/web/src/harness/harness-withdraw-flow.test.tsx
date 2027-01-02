@@ -376,7 +376,7 @@ describe("withdrawing a proposal", () => {
         "Select Re-read Harness, then select Withdraw proposal again.",
         "Maestro couldn't compare the proposal branch's commit authors with user.email.",
       ],
-    ])(
+    ] as const)(
       "states a refusal over the branch's authors (%s) in the dialog",
       async (error, label, message, detail) => {
         stubHarnessServer({

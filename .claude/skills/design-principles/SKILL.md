@@ -52,16 +52,10 @@ Where the owner does not say when to revisit, say so in a review; never invent i
 
 ## 4. Decide or ask
 
-- **Before proposing any solution:** answer the abstraction question, "What
-  higher-level abstraction would make this entire problem disappear?" Give the
-  answer with the proposal, unasked; "none" needs its reason.
-- **Before a choice:** find the closest case in [PRECEDENTS.md](PRECEDENTS.md) and
-  compare its situation with yours.
 - **Reversible choice:** decide with this skill, log which principle won in one
   line on the issue (`Principle: <name>`), and keep building.
-- **Irreversible choice:** stop and ask before a merge to `main`, a release,
-  making something private public, deleting something you did not create, weakening
-  a test or security check, or building outside the spec.
+- **Irreversible choice:** stop and ask before a merge to `main`, a release, or
+  an action that `AGENTS.md` → Always names.
 
 ## 5. Principle evolution and calibration
 
@@ -83,10 +77,6 @@ The review ends in one recommendation to the operator. Never modify a governing
 principle on your own, and never silently override one while its replacement is
 pending.
 
-**Calibration**
-
-- On every review of a change, ask: "Did a missing principle cause this edit?"
-  Propose one sharp rule, and add it after the operator's yes.
-- Propose to prune an anti-pattern that no `Principle:` line on the issues named
-  for **30 days**. Silence never prunes an invariant; only a principle review
-  changes one.
+**Calibration:** propose to prune an anti-pattern that no `Principle:` line on the
+issues named for **30 days**. Silence never prunes an invariant; only a principle
+review changes one.

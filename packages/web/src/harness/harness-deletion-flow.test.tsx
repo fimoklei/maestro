@@ -249,8 +249,6 @@ describe("Harness deletion proposal", () => {
       deletion: {
         body: {
           error: "confirmation-stale",
-          message:
-            "The copy on the default branch moved after this confirmation. Nothing was pushed — select Retry check, then select Delete skill again.",
         },
         status: 409,
         retry: { body: REMOVED },

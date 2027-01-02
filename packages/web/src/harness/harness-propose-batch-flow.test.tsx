@@ -210,7 +210,7 @@ const summaryOf = (summary: string) => new RegExp(`^${summary}\\.`);
 const findSummary = (dialog: HTMLElement, summary: string) =>
   waitFor(() => expect(dialog).toHaveAccessibleDescription(summaryOf(summary)));
 
-const NO_SUCH_RUN = { status: 404, body: { error: "no-such-run" } };
+const NO_SUCH_RUN = { status: 404, body: { error: "no-such-run" } } as const;
 
 async function proposeEleven() {
   await userEvent.click(

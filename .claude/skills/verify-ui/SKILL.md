@@ -19,8 +19,7 @@ and zoom the change touches, and each state you could not reach.
    read as a bug.
 3. Screenshot every state the change touches (loading, empty, failure,
    disabled, selected, the longest realistic name) in the changed component's
-   stories, in each theme. Add a missing state as a story (`frontend.md` →
-   Stories). A state only the data-fetching screen shows: screenshot it in
+   stories, in each theme. Add a missing state as a story. A state only the data-fetching screen shows: screenshot it in
    smoke, or name it as not reached. Start Storybook in the background with
    `pnpm --filter @maestro/web storybook --ci --no-open --exact-port`: it
    serves `http://127.0.0.1:6006`, or exits when that port is taken (then add

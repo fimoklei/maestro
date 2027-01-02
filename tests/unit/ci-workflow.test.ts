@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import ts from "typescript-6";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { touchesApm } from "../../scripts/apm-lane.mjs";
 import { pathsOf } from "../../scripts/lib/rule-paths.mjs";
 
@@ -12,9 +13,12 @@ const browserCheckWorkflow = readFileSync(
   ".github/workflows/browser-check.yml",
   "utf8",
 );
+const jobsSection = workflow.slice(workflow.indexOf("\njobs:\n"));
 const jobs = new Map<string, string>(
   [
-    ...workflow.matchAll(/\n {2}([a-z-]+):\n([\s\S]*?)(?=\n {2}[a-z-]+:\n|$)/g),
+    ...jobsSection.matchAll(
+      /\n {2}([\w-]+):\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/g,
+    ),
   ].map(([, name = "", body = ""]) => [name, body]),
 );
 const apmJob = jobs.get("apm");
@@ -90,6 +94,20 @@ describe("the CI workflow", () => {
     expect(scripts["test:related"]).not.toMatch(gitLane);
     expect(jobs.get("test")).toMatch(gitLane);
     expect(jobs.get("verify")).toMatch(/needs:[^\n]*\btest\b/);
+  });
+
+  it("has verify read the result of every job but the held-bump report", () => {
+    const verify = jobs.get("verify") ?? "";
+    const parsedJobs = parse(workflow).jobs;
+    const needed: string[] = parsedJobs.verify.needs;
+
+    expect(needed.toSorted()).toEqual(
+      Object.keys(parsedJobs)
+        .filter((name) => !["verify", "apm-held-bump"].includes(name))
+        .sort(),
+    );
+    for (const name of needed)
+      expect(verify).toContain(`{{ needs.${name}.result }}`);
   });
 
   it("runs apm in a job that names no secret and no token", () => {
@@ -392,6 +410,31 @@ describe("the browser-check workflow", () => {
       /if \[ "\$NEEDS_CHECK" = true \]; then\n[^\n]*\n\s+exit 1/,
     );
     expect(browserCheckWorkflow).not.toMatch(token);
+  });
+});
+
+describe("every workflow's jobs", () => {
+  const ORDINARY_MINUTES = 15;
+  const LONGER_MINUTES: Record<string, number> = {
+    "ci.yml apm": 150,
+    "apm-agent.yml agent": 60,
+    "macos-suite.yml macos": 30,
+  };
+  const limits = Object.fromEntries(
+    readdirSync(".github/workflows").flatMap((file) =>
+      Object.entries<{ "timeout-minutes"?: number }>(
+        parse(readFileSync(`.github/workflows/${file}`, "utf8")).jobs,
+      ).map(([name, job]) => [`${file} ${name}`, job["timeout-minutes"]]),
+    ),
+  );
+
+  it("stop at a time limit, longer only for a job that needs it", () => {
+    expect(limits).toEqual({
+      ...Object.fromEntries(
+        Object.keys(limits).map((job) => [job, ORDINARY_MINUTES]),
+      ),
+      ...LONGER_MINUTES,
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import type { HarnessState } from "@maestro/core";
+import type { HarnessState, ReleasePlan } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
@@ -458,7 +458,7 @@ describe("Harness release", () => {
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
-      inventory: { afterPublish: { body: {}, status: 500 } },
+      inventory: { afterPublish: { brokenBody: {}, status: 500 } },
     });
     renderAtUrl(
       <StrictMode>
@@ -558,7 +558,7 @@ describe("Harness release", () => {
       },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
-      inventory: { afterPublish: { body: {}, status: 500 } },
+      inventory: { afterPublish: { brokenBody: {}, status: 500 } },
     });
     renderAtUrl(
       <StrictMode>
@@ -598,7 +598,7 @@ describe("Harness release", () => {
           latestRelease: { known: true, version: "v1.3.0" },
         },
       },
-      refresh: { body: FETCHED, rejects: true },
+      refresh: { rejects: true },
       plan: { body: PLAN },
       publish: { body: { tag: "v1.3.0", revision: PLAN.revision } },
     });
@@ -631,7 +631,7 @@ describe("Harness release", () => {
     reason: "Nothing has changed since the last release.",
     versions: { major: "v2.0.0", minor: "v1.4.0", patch: "v1.3.1" },
     revision: "89abcdef0123456789abcdef0123456789abcdef",
-  };
+  } satisfies ReleasePlan;
 
   it("sends the previous tag and revision the plan was priced from", async () => {
     const confirmations: Record<string, unknown>[] = [];
@@ -860,7 +860,7 @@ describe("Harness release", () => {
       read: { body: FETCHED },
       plan: { body: PLAN },
       publish: {
-        body: {
+        brokenBody: {
           error: "plan-changed",
           plan: { ...RECOMPUTED, ...broken },
         },
