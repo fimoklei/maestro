@@ -36,6 +36,7 @@
     "test:loop": "node scripts/run-tests.mjs --project core --project web --project integration",
     "test:affected": "node scripts/run-tests.mjs --affected --project core --project web --project integration",
     "test:related": "node scripts/run-tests.mjs --affected --project core --project web --project integration --",
+    "test:sampled": "node scripts/with-machine-samples.mjs node scripts/run-tests.mjs",
     "test:coverage": "node scripts/run-tests.mjs --coverage",
     "test:watch": "vitest --project core --project web --project integration",
     "typecheck": "pnpm run --no-bail \"/^typecheck:/\"",

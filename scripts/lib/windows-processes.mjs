@@ -40,20 +40,23 @@ foreach ($process in $held) {
 const inSystem32 = (...parts) =>
   join(process.env.SystemRoot ?? "C:\\Windows", "System32", ...parts);
 
-const powershell = (script, env = {}) =>
-  execFileSync(
-    inSystem32("WindowsPowerShell", "v1.0", "powershell.exe"),
-    ["-NoProfile", "-NonInteractive", "-Command", script],
-    {
-      encoding: "utf8",
-      env: { ...process.env, ...env },
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "ignore"],
-      windowsHide: true,
-    },
-  )
+export const powershellCommand = (script) => ({
+  file: inSystem32("WindowsPowerShell", "v1.0", "powershell.exe"),
+  args: ["-NoProfile", "-NonInteractive", "-Command", script],
+});
+
+const powershell = (script, env = {}) => {
+  const { file, args } = powershellCommand(script);
+  return execFileSync(file, args, {
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+    windowsHide: true,
+  })
     .split(/\r?\n/)
     .map((line) => line.split("\t"));
+};
 
 function aliveIn(rows) {
   const alive = rows
