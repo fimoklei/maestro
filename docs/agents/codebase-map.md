@@ -1,6 +1,6 @@
 # Codebase map
 
-Where to look first. Layer rules and package shape: `CODING_STANDARDS.md` → Architecture.
+Where to look first.
 
 - **Packages**: one dir per domain feature under `packages/*/src/<feature>/`
   (deploy, drift, registry…). `tests/` holds the unit, integration and git-lane tests, fixtures and helpers.
@@ -103,4 +103,4 @@ Copy the nearest example below; the contract tests above check the result.
 | A write route with refusals | `packages/server/src/routes/category-routes.ts` |
 | A server error code | the error type in `packages/core/src/`, then `pnpm typecheck`: it names each status, sentence and fixture table that lacks the code |
 | A smoke scenario | the `SCENARIOS` list in `scripts/smoke-scenarios.mjs` |
-| A guard or a contract test | `CODING_STANDARDS.md` → Adding a rule names the models |
+| A guard or a contract test | `scripts/comment-guard.mjs` or `packages/web/src/dialog-contract.test.tsx` |

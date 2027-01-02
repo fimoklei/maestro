@@ -32,8 +32,7 @@ description: "What success is for Maestro and for each of its parts, and the pro
 | **The screen** | Layout and contrast | 0 clipped at 390px and at 200% zoom; WCAG AA in both themes | `pnpm test:web`, the `verify-ui` skill |
 
 - Grade only the subsystems the change touches, with the matching test files by
-  name. A command in the table names the lane; the full lanes run in CI, as
-  `CODING_STANDARDS.md` → Checks says. `pnpm smoke:connect-time` runs in no lane:
+  name. A command in the table names the lane; the full lanes run in CI. `pnpm smoke:connect-time` runs in no lane:
   run it by hand while `pnpm smoke` runs.
 - Every bar holds on Windows and macOS.
 
@@ -50,8 +49,6 @@ description: "What success is for Maestro and for each of its parts, and the pro
   | **Changes looks only** | A test that fails first; after screenshots of every changed state, judged against the approved design; one before screenshot of the reported case, reused when it exists |
   | **Changes nothing for the user** | The existing tests pass |
 
-- `CODING_STANDARDS.md` owns when a failing test must come first. Where it asks
-  for more than this table, do what it asks.
 - A change meant to improve a number is measured before and after with the same
   command, and both figures go on the issue. A change that improves no number needs
   no measurement.
