@@ -116,6 +116,56 @@ Deploys 2 skills to maestro. Deploy skips skills that are already up to date.
 
 Deploys 2 skills to …/clients/acme/a-repository-with-a-very-long-name. Deploy skips skills that are already up to date.
 
+## Already deployed elsewhere legend
+
+Already deployed elsewhere · 1
+
+## Already deployed elsewhere · one place
+
+Deployed to Global
+
+## Already deployed elsewhere · several places
+
+Deployed to maestro, …/clients/acme/a-repository-with-a-very-long-name and web-app
+
+## Deploy skills description · every skill left out
+
+Deploys no skills to maestro. Deploy skips skills already deployed to Global unless you select them.
+
+## Deploy skills description · one beside a copy in Global
+
+Deploys 1 skill to maestro. Deploy skips skills already deployed to Global unless you select them.
+
+## Deploy skills description · several beside copies in repositories
+
+Deploys 3 skills to Global. Deploy skips skills already deployed to a repository unless you select them.
+
+## Every skill left out
+
+Select a skill to deploy.
+
+## Other scope not checked · one skill
+
+- Heading: Couldn't check Global
+- Body: This skill may already be deployed there.
+
+## Other scope not checked · several
+
+- Heading: Couldn't check maestro and …/clients/acme/a-repository-with-a-very-long-name
+- Body: These skills may already be deployed there.
+
+## Report group of skills left out
+
+Already deployed elsewhere
+
+## Report note · one skill left out
+
+Deploy skipped this skill because you didn't select it.
+
+## Report note · several skills left out
+
+Deploy skipped these skills because you didn't select them.
+
 ## Deploy did not run
 
 Deploy to Global didn't run

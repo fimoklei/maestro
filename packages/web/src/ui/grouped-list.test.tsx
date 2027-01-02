@@ -60,6 +60,20 @@ describe("GroupedList as a checklist", () => {
     ).not.toBeChecked();
   });
 
+  it("draws a group without boxes as the read-only list does", () => {
+    checklist({
+      groups: [
+        { ...(GROUPS[0] as GroupedListGroup), boxes: "none" },
+        GROUPS[1] as GroupedListGroup,
+      ],
+    });
+
+    const plain = screen.getByRole("group", { name: "Can be imported · 2" });
+    expect(within(plain).getByText("tdd")).toBeVisible();
+    expect(within(plain).queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "grill" })).toBeVisible();
+  });
+
   it("toggles a row by its key", async () => {
     const { onToggle } = checklist();
 
