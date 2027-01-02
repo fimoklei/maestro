@@ -16,7 +16,10 @@ export interface ProcessTable {
   nameOf(pid: number): string | null;
 }
 
-export function inSystem32(...parts: string[]): string;
+export function powershellCommand(script: string): {
+  file: string;
+  args: string[];
+};
 
 export function listenersInNetstat(
   output: string,

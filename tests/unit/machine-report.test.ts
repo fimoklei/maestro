@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  type FailedReading,
   type MachineReading,
   machineReport,
-} from "../../scripts/with-machine-samples.mjs";
+} from "../../scripts/lib/machine-report.mjs";
 
 const SECOND = 10_000_000;
 const startedAt = Date.parse("2027-01-01T18:02:50.000Z");
@@ -21,8 +22,10 @@ const reading = (
   ...given,
 });
 
-const report = (readings: MachineReading[], finishedAfter: number) =>
-  machineReport({ readings, startedAt, finishedAt: after(finishedAfter) });
+const report = (
+  readings: (MachineReading | FailedReading)[],
+  finishedAfter: number,
+) => machineReport({ readings, startedAt, finishedAt: after(finishedAfter) });
 
 describe("machineReport", () => {
   it("shows the processor, memory and disk use between two readings", () => {
@@ -87,6 +90,42 @@ describe("machineReport", () => {
     );
 
     expect(lines.join("\n")).toContain("busiest: git.exe 10%");
+  });
+
+  it("names the processor time of programs that ended between two readings", () => {
+    const lines = report(
+      [
+        reading(1, {
+          cpu: { idle: 0, clock: 0 },
+          processes: ["10 0 node.exe"],
+        }),
+        reading(6, {
+          cpu: { idle: 1 * SECOND, clock: 5 * SECOND },
+          processes: [`10 ${4 * SECOND} node.exe`],
+        }),
+      ],
+      8,
+    );
+
+    expect(lines.join("\n")).toContain(
+      "busiest: node.exe 20%, ended programs and system overhead 60%",
+    );
+  });
+
+  it("names a failed reading and keeps the samples around it", () => {
+    const lines = report(
+      [
+        reading(1),
+        reading(6),
+        { at: new Date(after(11)).toISOString(), problem: "Invalid class" },
+        reading(16),
+      ],
+      18,
+    );
+
+    expect(lines).toContain("18:03:01  no reading: Invalid class");
+    expect(lines.filter((line) => line.includes("processor"))).toHaveLength(2);
+    expect(lines.join("\n")).not.toContain("no sample for");
   });
 
   it("names a gap between two samples", () => {

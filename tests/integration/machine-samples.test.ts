@@ -1,9 +1,12 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runWithSamples } from "../../scripts/with-machine-samples.mjs";
+import {
+  runWithSamples,
+  windowsSampler,
+} from "../../scripts/with-machine-samples.mjs";
 
 const node = (script: string) => ({
   file: process.execPath,
@@ -76,6 +79,19 @@ describe("a command that runs with machine samples", () => {
     expect(printed.join("\n")).not.toContain("Samples are missing");
   });
 
+  it("keeps the samples when one reading lacks a figure", async () => {
+    await runWithSamples({
+      command: exitsAfterMarker(3),
+      sampler: readingSampler(
+        "console.log(JSON.stringify({ at: new Date().toISOString(), cores: 4 }));",
+      ),
+      print,
+    });
+
+    expect(printed.join("\n")).toContain("processor 50%");
+    expect(printed.join("\n")).toContain("no reading: figures are missing");
+  });
+
   it("prints nothing when the command passes", async () => {
     const exitCode = await runWithSamples({
       command: exitsAfterMarker(0),
@@ -118,7 +134,19 @@ describe("a command that runs with machine samples", () => {
     );
   });
 
-  it("says that samples are missing when the sampler prints no reading", async () => {
+  it("says that samples are missing when the sampler prints nothing", async () => {
+    await runWithSamples({
+      command: exitsAfterMarker(3),
+      sampler: node(`${mark()} setInterval(() => {}, 1000)`),
+      print,
+    });
+
+    expect(printed.join("\n")).toContain(
+      "Samples are missing: the sampler gave fewer than two readings",
+    );
+  });
+
+  it("says that samples are missing when a reading holds no figures", async () => {
     const exitCode = await runWithSamples({
       command: exitsAfterMarker(3),
       sampler: node(`console.log("{}"); ${mark()} setInterval(() => {}, 1000)`),
@@ -161,3 +189,44 @@ describe("a command that runs with machine samples", () => {
     expect(stdout).toContain("Samples are missing");
   });
 });
+
+it.runIf(process.platform === "win32")(
+  "reads the processor, memory, disks and processes of a Windows machine",
+  { timeout: 60_000 },
+  async () => {
+    const { file, args } = windowsSampler();
+    const sampler = spawn(file, args, { windowsHide: true });
+    const row = await new Promise<string>((done, fail) => {
+      let output = "";
+      let complaint = "";
+      sampler.stdout.on("data", (chunk) => {
+        output += chunk;
+        if (output.includes("\n")) done(output.split("\n")[0] ?? "");
+      });
+      sampler.stderr.on("data", (chunk) => {
+        complaint += chunk;
+      });
+      sampler.on("error", fail);
+      sampler.on("close", () => fail(new Error(complaint)));
+    }).finally(() => sampler.kill());
+
+    expect(JSON.parse(row)).toEqual({
+      at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/),
+      cores: expect.any(Number),
+      freeBytes: expect.any(Number),
+      cpu: { idle: expect.any(Number), clock: expect.any(Number) },
+      disks: expect.arrayContaining([
+        {
+          name: expect.stringContaining("C:"),
+          idle: expect.any(Number),
+          bytes: expect.any(Number),
+          queue: expect.any(Number),
+          clock: expect.any(Number),
+        },
+      ]),
+      processes: expect.arrayContaining([
+        expect.stringMatching(/^\d+ \d+ powershell\.exe$/),
+      ]),
+    });
+  },
+);
