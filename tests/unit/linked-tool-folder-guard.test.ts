@@ -1,5 +1,6 @@
 import type { DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, HOME } from "../helpers/deploy-world";
 
 const REPO = "/work/app";
@@ -14,12 +15,8 @@ const cases = [
 async function deployedWorld(target: DeployTarget) {
   const w = deployWorld({ released: ["tdd", "grill"] });
   await w.register(REPO);
-  const deployed = await w.post("/api/deploy", {
-    type: "skill",
-    name: "tdd",
-    target,
-  });
-  expect(deployed.status).toBe(200);
+  const deployed = await deployOne(w, { name: "tdd", target });
+  expect(deployed.refused).toBeNull();
   const linkToolFolder = (folder: string) => {
     w.disk.remove(folder);
     w.disk.makeDir("/elsewhere/skills");
@@ -40,14 +37,9 @@ describe.each(cases)("a linked tool folder in $label", ({ target, folder }) => {
     w.linkToolFolder(folder);
     const before = w.writes();
 
-    const res = await w.post("/api/deploy", {
-      type: "skill",
-      name: "grill",
-      target,
-    });
+    const res = await deployOne(w, { name: "grill", target });
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual(refusal(folder));
+    expect(res.refused).toEqual(refusal(folder));
     expect(w.writes()).toBe(before);
   });
 
@@ -114,12 +106,8 @@ describe.each(cases)("a linked tool folder in $label", ({ target, folder }) => {
   it("refuses Retry before apm runs, naming the folder", async () => {
     const w = await deployedWorld(target);
     w.answers.installRefusal = { ok: false, reason: "failed" };
-    const failed = await w.post("/api/deploy", {
-      type: "skill",
-      name: "grill",
-      target,
-    });
-    expect(failed.status).toBe(502);
+    const failed = await deployOne(w, { name: "grill", target });
+    expect(failed.refused).toEqual({ error: "deploy-failed" });
     w.answers.installRefusal = null;
     w.linkToolFolder(folder);
     const before = w.writes();

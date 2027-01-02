@@ -3,10 +3,7 @@
 import type { UpdatePreview } from "@maestro/core";
 import { useQuery } from "@tanstack/react-query";
 import { requestJson } from "../api/http";
-import {
-  type DeployTarget,
-  targetQueryKey,
-} from "../inventory/use-deploy-skill";
+import { type DeployTarget, targetQueryKey } from "../inventory/deploy-target";
 
 type UpdatePreflight = { preview: UpdatePreview };
 

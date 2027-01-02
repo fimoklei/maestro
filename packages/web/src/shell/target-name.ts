@@ -1,5 +1,5 @@
 import { nameOf } from "@maestro/core/path-form";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import { targetLabel } from "./target-label";
 
 // The one owner of a target's name: every other file asks here, so a dialog

@@ -5,7 +5,6 @@ import type {
   CategoryResult,
   DeleteLocalResult,
   DeletionCheckResult,
-  DeploySkillResult,
   DeployStateResult,
   DriftResult,
   EditPromptResult,
@@ -54,10 +53,6 @@ type ReportMayBeDropped<Body extends { report: unknown }> = Omit<
 > &
   Partial<Pick<Body, "report">>;
 
-type WithoutBlockingCopies<Body> = Body extends unknown
-  ? Omit<Body, "blockingCopies">
-  : never;
-
 type RepoGateRefusal = Refusal<"missing-repo" | "not-registered">;
 
 export type RegistryAnswer = StubAnswer<{ repos: RegistryEntry[] }, never>;
@@ -79,15 +74,6 @@ export type DriftCheck =
   OkAnswer<DriftResult> | Extract<DriftResult, { ok: false }>;
 
 export type DriftAnswer = StubAnswer<DriftCheck, RepoGateRefusal>;
-
-export type DeployRefusal = WithoutBlockingCopies<
-  RefusalBody<DeploySkillResult>
->;
-
-export type DeployAnswer = StubAnswer<
-  OkAnswer<DeploySkillResult>,
-  DeployRefusal
->;
 
 export type BulkDeployAnswer = StubAnswer<BulkDeployReport, BodyRefusal>;
 

@@ -4,6 +4,8 @@ import type {
   WriteReport,
 } from "@maestro/core";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, HOME } from "../helpers/deploy-world";
 
 const REPO = "/work/app";
@@ -16,19 +18,15 @@ async function world() {
   const w = deployWorld({ released: ["tdd"] });
   w.answers.releasedFiles = "as-installed";
   await w.register(REPO);
-  const deploy = (body: Record<string, unknown> = {}) =>
-    w.post("/api/deploy", {
-      type: "skill",
-      name: "tdd",
-      target: repoTarget,
-      ...body,
-    });
+  const deploy = (body: { confirmedCopyReceipt?: string } = {}) =>
+    deployOne(w, { name: "tdd", target: repoTarget, ...body });
   const deployedThenEdited = async () => {
-    expect((await deploy()).status).toBe(200);
+    expect((await deploy()).refused).toBeNull();
     w.disk.write(COPY, EDITED);
   };
   const receipt = async () =>
-    ((await (await deploy()).json()) as { copyReceipt: string }).copyReceipt;
+    z.object({ copyReceipt: z.string() }).parse((await deploy()).refused)
+      .copyReceipt;
   const toolFolder = (tool: ".claude" | ".agents") =>
     w.disk.listNames(`${REPO}/${tool}`);
   const copy = () => w.disk.read(COPY)?.toString("utf8");
@@ -44,10 +42,9 @@ describe("a consented overwrite of an edited copy", () => {
 
       const res = await w.deploy({ confirmedCopyReceipt: await w.receipt() });
 
-      expect(res.status).toBe(200);
-      const { report } = (await res.json()) as { report: WriteReport };
+      expect(res.refused).toBeNull();
       expect(
-        report.places.flatMap((place) =>
+        res.body.report?.places.flatMap((place) =>
           place.skills.map((skill) => [place.tool, skill.name, skill.state]),
         ),
       ).toEqual([
@@ -66,7 +63,7 @@ describe("a consented overwrite of an edited copy", () => {
 
     const res = await w.deploy({ confirmedCopyReceipt: await w.receipt() });
 
-    expect(res.status).not.toBe(200);
+    expect(res.refused).toEqual({ error: "deploy-failed" });
     expect(w.copy()).toBe(EDITED);
     expect(await w.toolFolder(".claude")).toEqual(["skills"]);
     expect(await w.toolFolder(".agents")).toEqual(["skills"]);
@@ -96,21 +93,15 @@ describe("a consented overwrite of an edited copy", () => {
   });
 });
 
-describe("Deploy again in bulk", () => {
+describe("Overwrite and deploy in bulk", () => {
   it("resets the copy its receipt names and leaves a copy outside it as it was", async () => {
     const w = deployWorld({ released: ["tdd", "docs"] });
     w.answers.releasedFiles = "as-installed";
     await w.register(REPO);
     const docs = `${REPO}/.claude/skills/docs/SKILL.md`;
     expect(
-      (
-        await w.post("/api/deploy", {
-          type: "skill",
-          name: "tdd",
-          target: repoTarget,
-        })
-      ).status,
-    ).toBe(200);
+      (await deployOne(w, { name: "tdd", target: repoTarget })).refused,
+    ).toBeNull();
     w.disk.write(COPY, EDITED);
     w.disk.write(docs, "hand-written\n");
     const bulk = await w.post("/api/deploy/bulk", {

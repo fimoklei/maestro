@@ -49,6 +49,34 @@ const withLinks = (
   };
 };
 
+async function deployOne(
+  deploy: DeploySkill,
+  input: { name: string; target: DeployTarget; confirmedCopyReceipt?: string },
+) {
+  const { name, target, confirmedCopyReceipt } = input;
+  const { deployed, attention, failed, report } =
+    await (confirmedCopyReceipt === undefined
+      ? deploy.executeBatch({ names: [name], target })
+      : deploy.deployAgain({ target, held: [{ name, confirmedCopyReceipt }] }));
+  const [landed] = deployed;
+  if (landed !== undefined) {
+    return {
+      ok: true as const,
+      deployed: landed,
+      ...(report === undefined ? {} : { report }),
+    };
+  }
+  const [row] = attention;
+  if (row !== undefined) {
+    const { name: _name, forceable: _forceable, ...refusal } = row;
+    return { ok: false as const, ...refusal };
+  }
+  const [line] = failed;
+  if (line === undefined) throw new Error("the report names no outcome");
+  const { names: _names, ...refusal } = line;
+  return { ok: false as const, copyReceipt: undefined, ...refusal };
+}
+
 const buildDeps = (
   overrides?: Partial<
     Omit<ConstructorParameters<typeof DeploySkill>[0], "deployedContent">
@@ -151,8 +179,7 @@ describe("DeploySkill", () => {
     const { deps, world } = buildDeps();
     world.landsOnly([]);
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -167,8 +194,7 @@ describe("DeploySkill", () => {
     });
     world.seed({ release: "v0.5.1", skills: ["review"] });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -219,8 +245,7 @@ describe("DeploySkill", () => {
   it("states the Global folders after a single deploy too", async () => {
     const { deps } = buildDeps({ outcomes: echoedOutcomes });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -231,8 +256,7 @@ describe("DeploySkill", () => {
   it("states the repository's places after a single deploy to it", async () => {
     const { deps } = buildDeps({ outcomes: echoedOutcomes });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -245,8 +269,7 @@ describe("DeploySkill", () => {
     world.seed({ release: "v0.5.1", skills: ["review"] });
     world.landsOnly(["review"]);
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -258,8 +281,7 @@ describe("DeploySkill", () => {
     const { deps, world } = buildDeps();
     world.landsOnly([]);
 
-    await new DeploySkill(deps).execute({
-      type: "skill",
+    await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -276,15 +298,14 @@ describe("DeploySkill", () => {
     world.landsOnly([]);
     const deploy = new DeploySkill(deps);
     const request = {
-      type: "skill",
       name: "tdd",
       target: repo("/registered/repo"),
     };
 
-    await deploy.execute(request);
+    await deployOne(deploy, request);
     world.landsOnly(null);
 
-    expect(await deploy.execute(request)).toEqual({
+    expect(await deployOne(deploy, request)).toEqual({
       ok: false,
       error: "operation-unfinished",
     });
@@ -302,14 +323,13 @@ describe("DeploySkill", () => {
     });
 
     expect(
-      await new DeploySkill(deps).execute({
-        type: "skill",
+      await deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       }),
     ).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
   });
@@ -318,8 +338,7 @@ describe("DeploySkill", () => {
     const { deps, deployed, world } = buildDeps();
     world.files.set("/target/apm.lock.yaml", "dependencies: [\n");
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -330,15 +349,14 @@ describe("DeploySkill", () => {
 
   it("deploys a known skill to a registered repo at the latest tag", async () => {
     const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
     expect(deployed).toEqual([
@@ -355,15 +373,14 @@ describe("DeploySkill", () => {
     const { deps, deployed, world } = buildDeps();
     world.seed({ release: "v0.4.0", skills: ["review"] });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.4.0" },
+      deployed: { name: "tdd", version: "v0.4.0" },
       report: { release: "v0.4.0", places: [] },
     });
     expect(deployed).toEqual([
@@ -390,8 +407,7 @@ describe("DeploySkill", () => {
     );
 
     expect(
-      await new DeploySkill(deps).execute({
-        type: "skill",
+      await deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       }),
@@ -408,8 +424,7 @@ describe("DeploySkill", () => {
     );
 
     expect(
-      await new DeploySkill(deps).execute({
-        type: "skill",
+      await deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       }),
@@ -423,8 +438,7 @@ describe("DeploySkill", () => {
     const pair = world.addsLegacyEntry();
 
     expect(
-      await new DeploySkill(deps).execute({
-        type: "skill",
+      await deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       }),
@@ -445,8 +459,7 @@ describe("DeploySkill", () => {
     world.seed({ release: "v0.4.0", skills: ["review"] });
 
     expect(
-      await new DeploySkill(deps).execute({
-        type: "skill",
+      await deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       }),
@@ -474,8 +487,7 @@ describe("DeploySkill", () => {
       return built;
     };
     const deployTdd = (deps: ReturnType<typeof behind>["deps"]) =>
-      new DeploySkill(deps).execute({
-        type: "skill",
+      deployOne(new DeploySkill(deps), {
         name: "tdd",
         target: repo("/registered/repo"),
       });
@@ -539,15 +551,14 @@ describe("DeploySkill", () => {
 
   it("deploys a known skill globally at the latest tag", async () => {
     const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
     expect(deployed).toEqual([
@@ -566,8 +577,7 @@ describe("DeploySkill", () => {
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: { detectGlobalTools: async () => ["claude"] },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -589,8 +599,7 @@ describe("DeploySkill", () => {
       globalLayout: () => DEFAULT_GLOBAL_LAYOUT,
       toolPresence: { detectGlobalTools: async () => ["claude"] },
     });
-    await new DeploySkill(deps).execute({
-      type: "skill",
+    await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -607,8 +616,7 @@ describe("DeploySkill", () => {
 
   it("passes no tool scope to the guard for a repo deploy", async () => {
     const { deps, classified } = buildDeps();
-    await new DeploySkill(deps).execute({
-      type: "skill",
+    await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -636,8 +644,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -655,8 +662,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -680,36 +686,22 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
     expect(deployed).toHaveLength(1);
   });
 
-  it("rejects a non-skill primitive type, before touching any port", async () => {
-    const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "hook",
-      name: "tdd",
-      target: repo("/registered/repo"),
-    });
-
-    expect(result).toEqual({ ok: false, error: "unsupported-primitive-type" });
-    expect(deployed).toEqual([]);
-  });
-
   it("rejects a name that is not a strict slug, before touching any port", async () => {
     const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "; rm -rf ~",
       target: repo("/registered/repo"),
     });
@@ -720,8 +712,7 @@ describe("DeploySkill", () => {
 
   it("rejects a skill that is not in the inventory", async () => {
     const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "unknown-skill",
       target: repo("/registered/repo"),
     });
@@ -752,8 +743,7 @@ describe("DeploySkill", () => {
       },
     });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "pr-review",
       target: repo("/registered/repo"),
     });
@@ -788,15 +778,14 @@ describe("DeploySkill", () => {
       },
     });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
     expect(deployed).toHaveLength(1);
@@ -811,8 +800,7 @@ describe("DeploySkill", () => {
         }),
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -829,8 +817,7 @@ describe("DeploySkill", () => {
         }),
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -840,8 +827,7 @@ describe("DeploySkill", () => {
 
   it("rejects a repo that is not in the registry", async () => {
     const { deps, deployed } = buildDeps();
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/somewhere/else"),
     });
@@ -860,8 +846,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/somewhere/else"),
     });
@@ -871,8 +856,7 @@ describe("DeploySkill", () => {
 
   it("reports an unavailable or unparseable inventory origin", async () => {
     const { deps } = buildDeps({ harnessOrigin: async () => null });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -892,8 +876,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -911,8 +894,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -924,8 +906,7 @@ describe("DeploySkill", () => {
   it("reports destination-symlinked, with no path when no destination is a link", async () => {
     const { deps, world } = buildDeps();
     world.refuseWith({ ok: false, reason: "destination-symlinked" });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -941,8 +922,7 @@ describe("DeploySkill", () => {
       })),
     });
     world.refuseWith({ ok: false, reason: "destination-symlinked" });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -960,8 +940,7 @@ describe("DeploySkill", () => {
   it("reports deploy-failed for an unclassified install failure", async () => {
     const { deps, world } = buildDeps();
     world.refuseWith({ ok: false, reason: "failed" });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -972,8 +951,7 @@ describe("DeploySkill", () => {
   it("reports deploy-timed-out for a timed-out install", async () => {
     const { deps, world } = buildDeps();
     world.refuseWith({ ok: false, reason: "timed-out" });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -990,8 +968,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1009,8 +986,7 @@ describe("DeploySkill", () => {
         },
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1027,8 +1003,7 @@ describe("DeploySkill", () => {
         readSkillFilesAtTag: async () => null,
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1045,8 +1020,7 @@ describe("DeploySkill", () => {
         readSkillFilesAtTag: async () => null,
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1062,8 +1036,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("diverged"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1079,8 +1052,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("unverifiable"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1096,8 +1068,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("unreadable"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1110,8 +1081,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("lockfile-malformed"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1124,8 +1094,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("lockfile-malformed"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: "a".repeat(64),
@@ -1139,8 +1108,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("clean"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1153,8 +1121,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("diverged", globalTarget),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: globalTarget,
     });
@@ -1170,8 +1137,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("diverged"),
     });
-    const refusal = await new DeploySkill(deps).execute({
-      type: "skill",
+    const refusal = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1181,8 +1147,7 @@ describe("DeploySkill", () => {
     expect(refusal.error).toBe("deployed-diverged-from-lock");
     expect(refusal.copyReceipt).toMatch(/^[0-9a-f]{64}$/);
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: refusal.copyReceipt,
@@ -1190,7 +1155,7 @@ describe("DeploySkill", () => {
 
     expect(result).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
     expect(deployed).toHaveLength(1);
@@ -1200,8 +1165,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("unverifiable"),
     });
-    const refusal = await new DeploySkill(deps).execute({
-      type: "skill",
+    const refusal = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1210,8 +1174,7 @@ describe("DeploySkill", () => {
     }
     expect(refusal.error).toBe("deployed-unverifiable");
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: refusal.copyReceipt,
@@ -1247,8 +1210,7 @@ describe("DeploySkill", () => {
         }),
       },
     });
-    const other = await new DeploySkill(deps).execute({
-      type: "skill",
+    const other = await deployOne(new DeploySkill(deps), {
       name: "grill",
       target: repo("/registered/repo"),
     });
@@ -1256,8 +1218,7 @@ describe("DeploySkill", () => {
       throw new Error("expected the edited copy to be refused");
     }
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: other.copyReceipt,
@@ -1279,8 +1240,7 @@ describe("DeploySkill", () => {
       },
       deployedContent: copyAt("diverged"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: "a".repeat(64),
@@ -1294,8 +1254,7 @@ describe("DeploySkill", () => {
     const { deps, deployed } = buildDeps({
       deployedContent: copyAt("unreadable"),
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: "a".repeat(64),
@@ -1322,13 +1281,11 @@ describe("DeploySkill", () => {
     });
     const useCase = new DeploySkill(deps);
 
-    const first = useCase.execute({
-      type: "skill",
+    const first = deployOne(useCase, {
       name: "tdd",
       target: repo("/registered/repo"),
     });
-    const second = await useCase.execute({
-      type: "skill",
+    const second = await deployOne(useCase, {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1338,7 +1295,7 @@ describe("DeploySkill", () => {
     release();
     await expect(first).resolves.toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
   });
@@ -1361,13 +1318,11 @@ describe("DeploySkill", () => {
     });
     const useCase = new DeploySkill(deps);
 
-    const first = useCase.execute({
-      type: "skill",
+    const first = deployOne(useCase, {
       name: "tdd",
       target: repo("/registered/repo"),
     });
-    const second = await useCase.execute({
-      type: "skill",
+    const second = await deployOne(useCase, {
       name: "tdd",
       target: repo("/link/to/registered/repo"),
     });
@@ -1393,13 +1348,11 @@ describe("DeploySkill", () => {
     });
     const useCase = new DeploySkill(deps);
 
-    const first = useCase.execute({
-      type: "skill",
+    const first = deployOne(useCase, {
       name: "tdd",
       target: globalTarget,
     });
-    const second = await useCase.execute({
-      type: "skill",
+    const second = await deployOne(useCase, {
       name: "tdd",
       target: globalTarget,
     });
@@ -1409,7 +1362,7 @@ describe("DeploySkill", () => {
     release();
     await expect(first).resolves.toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
   });
@@ -1419,16 +1372,15 @@ describe("DeploySkill", () => {
     world.refuseWith({ ok: false, reason: "failed" });
     const useCase = new DeploySkill(deps);
     const input = {
-      type: "skill",
       name: "tdd",
       target: repo("/registered/repo"),
     };
 
-    await expect(useCase.execute(input)).resolves.toEqual({
+    await expect(deployOne(useCase, input)).resolves.toEqual({
       ok: false,
       error: "deploy-failed",
     });
-    await expect(useCase.execute(input)).resolves.toEqual({
+    await expect(deployOne(useCase, input)).resolves.toEqual({
       ok: false,
       error: "operation-unfinished",
     });
@@ -1437,8 +1389,7 @@ describe("DeploySkill", () => {
   it("turns an apm install failure into a typed deploy-failed error", async () => {
     const { deps, world } = buildDeps();
     world.refuseWith("throw");
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1455,8 +1406,7 @@ describe("DeploySkill", () => {
         deploySkill: async () => ({ ok: true as const }),
       },
     });
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1478,8 +1428,7 @@ describe("DeploySkill", () => {
     installs = deployed;
     world.refuseWith({ ok: false, reason: "destination-symlinked" });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1583,8 +1532,7 @@ describe("DeploySkill.executeBatch", () => {
     expect(report.failed).toEqual([]);
     expect(deployed.map((call) => call.skills)).toEqual([["tdd"]]);
 
-    const single = await deploy.execute({
-      type: "skill",
+    const single = await deployOne(deploy, {
       name: "review",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: report.attention[0]?.copyReceipt,
@@ -1592,7 +1540,7 @@ describe("DeploySkill.executeBatch", () => {
 
     expect(single).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "review", version: "v0.5.1" },
+      deployed: { name: "review", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
   });
@@ -1652,8 +1600,7 @@ describe("DeploySkill.executeBatch", () => {
       deployedContent: editedCopies({ tdd: "diverged" }),
     });
     const deploy = new DeploySkill(deps);
-    const refused = await deploy.execute({
-      type: "skill",
+    const refused = await deployOne(deploy, {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -1958,8 +1905,7 @@ describe("DeploySkill.executeBatch", () => {
       names: ["review", "docs"],
       target: repo("/registered/repo"),
     });
-    const single = await deploy.execute({
-      type: "skill",
+    const single = await deployOne(deploy, {
       name: "review",
       target: repo("/registered/repo"),
       confirmedCopyReceipt: report.attention[0]?.copyReceipt,
@@ -1977,7 +1923,7 @@ describe("DeploySkill.executeBatch", () => {
     ]);
     expect(single).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "review", version: "v0.5.1" },
+      deployed: { name: "review", version: "v0.5.1" },
       report: { release: "v0.5.1", places: [] },
     });
   });
@@ -2235,8 +2181,7 @@ describe("DeploySkill.deployAgain", () => {
       deployedContent: fake.content,
     });
     const deploy = new DeploySkill(deps);
-    const refused = await deploy.execute({
-      type: "skill",
+    const refused = await deployOne(deploy, {
       name: "docs",
       target: globalTarget,
     });
@@ -2466,8 +2411,7 @@ describe("DeploySkill's rare failure paths", () => {
       },
     });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2482,8 +2426,7 @@ describe("DeploySkill's rare failure paths", () => {
     });
     const deploy = new DeploySkill(deps);
 
-    const single = await deploy.execute({
-      type: "skill",
+    const single = await deployOne(deploy, {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2494,7 +2437,7 @@ describe("DeploySkill's rare failure paths", () => {
 
     expect(single).toEqual({
       ok: true,
-      deployed: { type: "skill", name: "tdd", version: "v0.5.1" },
+      deployed: { name: "tdd", version: "v0.5.1" },
     });
     expect(batch).toEqual({
       target: repo("/registered/repo"),
@@ -2513,8 +2456,7 @@ describe("DeploySkill's rare failure paths", () => {
     });
     world.seed({ release: "v0.5.1", skills: ["review"] });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2543,8 +2485,7 @@ describe("DeploySkill's rare failure paths", () => {
     });
     world.seed({ release: "v0.5.1", skills: ["review"] });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2642,8 +2583,7 @@ describe("DeploySkill's rare failure paths", () => {
       return pending(key);
     };
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2655,8 +2595,7 @@ describe("DeploySkill's rare failure paths", () => {
     const { deps, world } = buildDeps();
     world.refuseWith({ ok: false, reason: "unmanaged-conflict" });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });
@@ -2679,8 +2618,7 @@ describe("DeploySkill's rare failure paths", () => {
     installs = deployed;
     world.refuseWith({ ok: false, reason: "destination-symlinked" });
 
-    const result = await new DeploySkill(deps).execute({
-      type: "skill",
+    const result = await deployOne(new DeploySkill(deps), {
       name: "tdd",
       target: repo("/registered/repo"),
     });

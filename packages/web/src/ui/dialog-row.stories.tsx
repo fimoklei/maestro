@@ -99,7 +99,7 @@ export const ProblemWithAction: Story = {
     ...FailedProblem.args,
     trailing: (
       <Button variant="quiet" size="sm" className="shrink-0" onClick={() => {}}>
-        Deploy workflow-commit again
+        Overwrite and deploy
       </Button>
     ),
   },

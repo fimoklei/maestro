@@ -128,14 +128,25 @@ describe("DialogRow", () => {
   it("keeps the row's action on the name's line, outside the problem", () => {
     row({
       problem: silent(PROBLEM),
-      trailing: <button type="button">Deploy tdd again</button>,
+      trailing: <button type="button">Overwrite and deploy</button>,
     });
 
     const line = screen.getByText("tdd").parentElement;
     expect(line).toContainElement(
-      screen.getByRole("button", { name: "Deploy tdd again" }),
+      screen.getByRole("button", { name: "Overwrite and deploy" }),
     );
     expect(line).not.toContainElement(screen.getByText(PROBLEM.label));
+  });
+
+  it("leaves the inline step of space under a problem, and a plain row's own space without one", () => {
+    const padding = () =>
+      screen.getByText("tdd").parentElement?.parentElement?.className;
+    const { unmount } = row({ problem: silent(PROBLEM) });
+    expect(padding()).toContain("pb-inline");
+    unmount();
+
+    row();
+    expect(padding()).toContain("pb-tight");
   });
 
   it("states the problem before the choice it asks for", () => {

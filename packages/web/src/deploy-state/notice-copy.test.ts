@@ -34,7 +34,6 @@ import { updateNotice, updatePreviewNotice } from "./update-notice-copy";
 // that renders them. These prove the rules every row keeps.
 
 const DEPLOY = codes<DeploySkillError>({
-  "unsupported-primitive-type": true,
   "invalid-name": true,
   "unknown-skill": true,
   "inventory-not-configured": true,
@@ -156,6 +155,7 @@ const attention = (
     folders: string[];
   }[],
   error: DeploySkillError,
+  mark: (typeof SKILL_MARKS)[keyof typeof SKILL_MARKS] | null = null,
 ) =>
   deployAttentionNotice(
     {
@@ -165,7 +165,7 @@ const attention = (
       copyReceipt: "c".repeat(64),
       blockingCopies,
     },
-    null,
+    mark,
   );
 
 const LISTED = SURFACES.filter(({ name }) => name !== "removeNotice");
@@ -189,6 +189,28 @@ const CATALOGUE: readonly CopyExample[] = [
       ),
     ],
   ),
+  [
+    "Bulk deploy held · the row's own local edits",
+    attention(
+      [{ name: "commit-message", verdict: "local-edits", folders: [] }],
+      "deployed-diverged-from-lock",
+    ),
+  ],
+  [
+    "Bulk deploy held · the row's own Edits in your clone",
+    attention(
+      [{ name: "commit-message", verdict: "local-edits", folders: [] }],
+      "deployed-diverged-from-lock",
+      EDITS_IN_CLONE,
+    ),
+  ],
+  [
+    "Bulk deploy held · the row's own unverified copy",
+    attention(
+      [{ name: "commit-message", verdict: "unverified", folders: [] }],
+      "deployed-unverifiable",
+    ),
+  ],
   [
     "Bulk deploy held · one edited skill",
     attention(
@@ -361,13 +383,32 @@ describe("a bulk run's deploy notice", () => {
 });
 
 describe("a bulk run's row held by other skills' copies", () => {
-  it("reads as a single deploy's notice when only the row's own copy holds it", () => {
+  it("names the row's button when only the row's own copy holds it", () => {
     expect(
       attention(
         [{ name: "commit-message", verdict: "local-edits", folders: [] }],
         "deployed-diverged-from-lock",
       ),
-    ).toEqual(deployNotice(refusal("deployed-diverged-from-lock"), null, []));
+    ).toEqual({
+      ...deployNotice(refusal("deployed-diverged-from-lock"), null, []),
+      message:
+        "Select Overwrite and deploy to replace the local edits with the latest release.",
+    });
+  });
+
+  it("names no button on a row without a receipt, which has none", () => {
+    expect(
+      deployAttentionNotice(
+        {
+          name: "commit-message",
+          error: "deployed-diverged-from-lock",
+          forceable: true,
+        },
+        null,
+      ).message,
+    ).toBe(
+      "Deploy this skill again to replace the local edits with the latest release.",
+    );
   });
 });
 

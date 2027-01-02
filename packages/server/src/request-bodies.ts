@@ -133,13 +133,6 @@ const consentTokenSchema = z
   .regex(/^[0-9a-f]{64}$/)
   .optional();
 
-export const deployBodySchema = z.object({
-  type: z.string(),
-  name: z.string(),
-  target: targetSchema,
-  confirmedCopyReceipt: consentTokenSchema,
-});
-
 export const retryOperationBodySchema = z.object({
   target: targetSchema,
   confirmedCopyReceipt: consentTokenSchema,

@@ -7,7 +7,10 @@ import {
   type FolderReport,
   writtenToLine,
 } from "../deploy-state/written-to-copy";
-import type { DeployAnswer, RetryAnswer } from "../server-answer-test-helpers";
+import type {
+  BulkDeployAnswer,
+  RetryAnswer,
+} from "../server-answer-test-helpers";
 import {
   chooseDeployTarget,
   findReportSummary,
@@ -108,10 +111,13 @@ function stub(
   again: () => Response = () =>
     stubResponse({
       body: {
-        deployed: { type: "skill", name: "commit-message", version: "v1.0.0" },
+        target: { kind: "global" },
+        deployed: [{ name: "commit-message", version: "v1.0.0" }],
+        attention: [],
+        failed: [],
         report: BOTH_WRITTEN,
       },
-    } satisfies DeployAnswer),
+    } satisfies BulkDeployAnswer),
 ) {
   vi.stubGlobal(
     "fetch",
@@ -125,7 +131,7 @@ function stub(
       }
       if (url === "/api/deploy/bulk") return jsonResponse(report);
       if (url === "/api/deploy/retry") return retry();
-      if (url === "/api/deploy") return again();
+      if (url === "/api/deploy/again") return again();
       throw new Error(`Unexpected request: ${url}`);
     }),
   );
@@ -375,13 +381,13 @@ describe("Global deploy Report: Written to", () => {
     ]);
   });
 
-  it("reads the folders again after a row's own Deploy again", async () => {
+  it("reads the folders again after a row's own Overwrite and deploy", async () => {
     stub(HELD_BESIDE_DEPLOYED);
     const dialog = await deployToGlobal();
 
     await userEvent.click(
       within(dialog).getByRole("button", {
-        name: "Deploy commit-message again",
+        name: "Overwrite and deploy commit-message",
       }),
     );
 
@@ -393,7 +399,7 @@ describe("Global deploy Report: Written to", () => {
     );
   });
 
-  describe("after Retry deploy and a row's Deploy again", () => {
+  describe("after Retry deploy and a row's Overwrite and deploy", () => {
     const UNFINISHED_BESIDE_HELD: BulkDeployReport = {
       ...HELD_BESIDE_DEPLOYED,
       deployed: [],
@@ -407,9 +413,9 @@ describe("Global deploy Report: Written to", () => {
       await waitFor(() => expect(button).not.toBeInTheDocument());
     };
     const RETRY = "Retry deploy";
-    const AGAIN = "Deploy commit-message again";
+    const AGAIN = "Overwrite and deploy commit-message";
 
-    it("shows the folders as Deploy again read them, when it came last", async () => {
+    it("shows the folders as Overwrite and deploy read them, when it came last", async () => {
       stub(UNFINISHED_BESIDE_HELD, () =>
         retryAnswer(CODEX_SHORT, ["code-review"]),
       );
@@ -452,41 +458,88 @@ describe("Global deploy Report: Written to", () => {
       );
     });
 
+    it("offers Retry deploy again when a press after the retry stops halfway", async () => {
+      stub(
+        UNFINISHED_BESIDE_HELD,
+        () => retryAnswer(BOTH_WRITTEN, ["code-review"]),
+        () =>
+          stubResponse({
+            body: {
+              target: { kind: "global" },
+              deployed: [],
+              attention: [],
+              failed: [
+                { error: "deploy-incomplete", names: ["commit-message"] },
+              ],
+              unfinished: true,
+              report: CODEX_SHORT,
+            },
+          } satisfies BulkDeployAnswer),
+      );
+      const dialog = await deployToGlobal();
+
+      await press(dialog, RETRY);
+      await press(dialog, AGAIN);
+
+      expect(within(dialog).getByRole("button", { name: RETRY })).toBeVisible();
+      expect(lines(dialog)[1]).toBe(
+        shortLine(CODEX_SHORT.places[1]?.skills ?? [], true),
+      );
+    });
+
     it.each([
-      ["fails", () => jsonResponse({ error: "deploy-failed" }, 502)],
+      ["fails", () => jsonResponse({ error: "internal" }, 500)],
+      [
+        "is refused",
+        () =>
+          stubResponse({
+            body: {
+              target: { kind: "global" },
+              deployed: [],
+              attention: HELD_BESIDE_DEPLOYED.attention,
+              failed: [],
+              report: outcome(
+                [{ name: "code-review", state: "already-at-release" }],
+                [{ name: "code-review", state: "missing" }],
+              ),
+            },
+          } satisfies BulkDeployAnswer),
+      ],
       [
         "returns no report",
         () =>
           stubResponse({
             body: {
-              deployed: {
-                type: "skill",
-                name: "commit-message",
-                version: "v1.0.0",
-              },
+              target: { kind: "global" },
+              deployed: [{ name: "commit-message", version: "v1.0.0" }],
+              attention: [],
+              failed: [],
             },
-          } satisfies DeployAnswer),
+          } satisfies BulkDeployAnswer),
       ],
-    ])("keeps the retry's reading when Deploy again %s", async (_, again) => {
-      stub(
-        UNFINISHED_BESIDE_HELD,
-        () => retryAnswer(BOTH_WRITTEN, ["code-review"]),
-        again,
-      );
-      const dialog = await deployToGlobal();
+    ])(
+      "keeps the retry's reading when Overwrite and deploy %s",
+      async (_, again) => {
+        stub(
+          UNFINISHED_BESIDE_HELD,
+          () => retryAnswer(BOTH_WRITTEN, ["code-review"]),
+          again,
+        );
+        const dialog = await deployToGlobal();
 
-      await press(dialog, RETRY);
-      await userEvent.click(
-        within(dialog).getByRole("button", { name: AGAIN }),
-      );
-      await waitFor(() =>
-        expect(
-          within(dialog).queryByRole("button", { name: /Deploying/ }),
-        ).not.toBeInTheDocument(),
-      );
+        await press(dialog, RETRY);
+        await userEvent.click(
+          within(dialog).getByRole("button", { name: AGAIN }),
+        );
+        await waitFor(() =>
+          expect(
+            within(dialog).queryByRole("button", { name: /Deploying/ }),
+          ).not.toBeInTheDocument(),
+        );
 
-      expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
-    });
+        expect(lines(dialog)[1]).toBe("~/.agents/skills2 skills deployed");
+      },
+    );
   });
 
   it("states a failed retry above the footer and keeps Retry deploy", async () => {

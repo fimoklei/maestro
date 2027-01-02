@@ -3,10 +3,7 @@ import type { ImportLocalEditsInput, LocalEditsSkill } from "@maestro/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { requestJson } from "../api/http";
 import { HARNESS_QUERIES } from "../harness/use-harness";
-import {
-  type DeployTarget,
-  targetQueryKey,
-} from "../inventory/use-deploy-skill";
+import { type DeployTarget, targetQueryKey } from "../inventory/deploy-target";
 
 // Read-only despite the POST. Fresh every open, as the update preview is.
 const localEditsCheck = (target: DeployTarget) => ({

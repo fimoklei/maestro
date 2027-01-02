@@ -4,7 +4,7 @@ import type {
   WriteReport,
 } from "@maestro/core";
 import type { WrittenToRow } from "../ui/written-to";
-import type { SkillRelease } from "./bulk-deploy-run-state";
+import type { CurrentReport, SkillRelease } from "./bulk-deploy-run-state";
 import { type HeldDeployView, heldDeployView } from "./held-deploy-view";
 import { BULK_DEPLOY_NO_ANSWER, bulkDeployReportHeading } from "./skills-copy";
 import { landedSince, writtenToRows } from "./written-to-view";
@@ -16,7 +16,7 @@ export type BulkDeployReportView =
       heading: string;
       deployed: SkillRelease[];
       skipped: string[];
-      attention: BulkDeployReport["attention"];
+      attention: CurrentReport["attention"];
       failed: BulkDeployReport["failed"];
       writtenTo: WrittenToRow[] | null;
       stoppedHalfway: boolean;
@@ -30,17 +30,16 @@ export type BulkDeployReportView =
     };
 
 export function bulkDeployReportView(input: {
-  report: BulkDeployReport;
+  report: CurrentReport;
   globalFolders: readonly GlobalFolderState[];
   skippedClean: string[];
-  redeployed: SkillRelease[];
   latest: WriteReport | null;
   retryLanded: boolean;
   targetLabel: string;
   requestFailed: boolean;
   heldRun: BulkDeployReport | null;
 }): BulkDeployReportView {
-  const { report, skippedClean, redeployed, targetLabel } = input;
+  const { report, skippedClean, targetLabel } = input;
 
   if (input.requestFailed) {
     return {
@@ -55,9 +54,7 @@ export function bulkDeployReportView(input: {
     0,
   );
 
-  const attention = report.attention.filter(
-    (row) => !redeployed.some((done) => done.name === row.name),
-  );
+  const { attention } = report;
   const global = report.target.kind === "global";
   const places = global ? (input.latest ?? report.report ?? null) : null;
   const retry =
@@ -101,12 +98,7 @@ export function bulkDeployReportView(input: {
           retry,
         }));
   const landed = landedSince(report, places);
-  const deployed = [
-    ...report.deployed,
-    ...writtenByAgain,
-    ...landed,
-    ...redeployed,
-  ];
+  const deployed = [...report.deployed, ...writtenByAgain, ...landed];
   const stillFailed = failedCount - landed.length;
   const tried =
     deployed.length + (hold?.names.length ?? attention.length) + stillFailed;

@@ -51,9 +51,13 @@ export const Partial: Story = {
               tone: "attention",
               label: "Local edits",
               message:
-                "Deploy this skill again to replace the local edits with the latest release.",
+                "Select Overwrite and deploy to replace the local edits with the latest release.",
             },
-            action: { label: "Deploy tdd again", onClick: () => {} },
+            action: {
+              label: "Overwrite and deploy",
+              accessibleName: "Overwrite and deploy tdd",
+              onClick: () => {},
+            },
           },
         ],
       },

@@ -1,5 +1,6 @@
 import type { DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, HOME, lockfilePath } from "../helpers/deploy-world";
 
 const REPO = "/work/app";
@@ -51,14 +52,9 @@ describe.each(cases)(
       w.handMake(".claude/skills/caveman");
       const before = w.writes();
 
-      const res = await w.post("/api/deploy", {
-        type: "skill",
-        name: "caveman",
-        target,
-      });
+      const res = await deployOne(w, { name: "caveman", target });
 
-      expect(res.status).toBe(409);
-      expect(await res.json()).toEqual(
+      expect(res.refused).toEqual(
         refusal(tddCodex, `${root}/.claude/skills/caveman`),
       );
       expect(w.writes()).toBe(before);
@@ -118,12 +114,8 @@ describe.each(cases)(
     it("refuses Retry before apm runs, naming the folder", async () => {
       const w = await worldWith(target, root);
       w.answers.installRefusal = { ok: false, reason: "failed" };
-      const failed = await w.post("/api/deploy", {
-        type: "skill",
-        name: "caveman",
-        target,
-      });
-      expect(failed.status).toBe(502);
+      const failed = await deployOne(w, { name: "caveman", target });
+      expect(failed.refused).toEqual({ error: "deploy-failed" });
       w.answers.installRefusal = null;
       w.handMake(".agents/skills/tdd");
       const before = w.writes();
@@ -142,16 +134,9 @@ describe.each(cases)(
         return { ok: false, reason: "unmanaged-conflict" };
       };
 
-      const res = await w.post("/api/deploy", {
-        type: "skill",
-        name: "caveman",
-        target,
-      });
+      const res = await deployOne(w, { name: "caveman", target });
 
-      expect(res.status).toBe(409);
-      expect(await res.json()).toEqual(
-        refusal(`${root}/.claude/skills/caveman`),
-      );
+      expect(res.refused).toEqual(refusal(`${root}/.claude/skills/caveman`));
     });
   },
 );

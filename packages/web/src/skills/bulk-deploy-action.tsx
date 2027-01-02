@@ -1,4 +1,4 @@
-import type { BulkDeployReport, WriteReport } from "@maestro/core";
+import type { HeldSkill, WriteReport } from "@maestro/core";
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { GLOBAL, NO_TOOL_DETECTED } from "../deploy-state/deploy-state-copy";
@@ -29,16 +29,16 @@ import { useRetryOperation } from "../deploy-state/use-retry-operation";
 import { writesToGroup } from "../deploy-state/writes-to-group";
 import { type DriftViewModel, driftViewModel } from "../drift/drift-view-model";
 import { useDrift, useGlobalDrift } from "../drift/use-drift";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
-import {
-  type DeployTarget,
-  useDeploySkill,
-} from "../inventory/use-deploy-skill";
 import type { RegisteredRepo } from "../registry/use-registry";
 import { repoTargetName } from "../shell/target-name";
 import { ACTIONS } from "../ui/busy-copy";
 import { Button } from "../ui/button";
-import { DEPLOY_AGAIN, deployAgainLabel } from "../ui/control-labels";
+import {
+  OVERWRITE_AND_DEPLOY,
+  overwriteAndDeployName,
+} from "../ui/control-labels";
 import type { NoticeContent } from "../ui/notice";
 import type { ReportGroup, ReportRowAction } from "../ui/report";
 import { useScreenWrites, useWriteAction } from "../ui/use-write-action";
@@ -49,9 +49,12 @@ import {
 } from "./bulk-deploy-report-view";
 import {
   type BulkDeployRunState,
+  type CurrentReport,
+  footerAnsweredIn,
   ranWith,
   readBackIn,
-  redeployedIn,
+  reportSince,
+  rowAnsweredIn,
 } from "./bulk-deploy-run-state";
 import { bulkDeploySkillGroups } from "./bulk-deploy-skill-groups";
 import { globalToolTargets, repoTarget } from "./deployment-target-rows";
@@ -125,10 +128,8 @@ export function BulkDeployRun({
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [lastPress, setLastPress] = useState<ReportPress | null>(null);
   const bulk = useBulkDeploy();
-  // Reuses the single-deploy path with the row's own receipt (#66).
-  const forceDeploy = useDeploySkill();
+  const rowDeploy = useDeployAgain();
   const screen = useScreenWrites();
-  // A held run's footer Deploy again; its report replaces the held rows.
   const again = useDeployAgain();
   const ran =
     bulk.data === undefined || again.data === undefined
@@ -261,19 +262,17 @@ export function BulkDeployRun({
           .map((primitive) => primitive.copy),
       ),
     );
-  const forced = forceDeploy.variables ? [forceDeploy.variables.name] : [];
-  // The Report states the reinstall: its row moves to Deployed.
-  const forceWrite = useWriteAction(forceDeploy, {
+  const pressed = rowDeploy.variables?.held.map((row) => row.name) ?? [];
+  const rowWrite = useWriteAction(rowDeploy, {
     screen,
     action: "deploy",
     subject: () => null,
     failure: (error) => ({
-      ...deployNotice(error, markOf(forced), forced),
+      ...deployNotice(error, markOf(pressed), pressed),
       level: "error" as const,
     }),
   });
   const heldAgain = again.variables?.held.map((row) => row.name) ?? [];
-  // The Report states the run again: held rows move to Deployed.
   const againWrite = useWriteAction(again, {
     screen,
     action: "deploy",
@@ -285,7 +284,7 @@ export function BulkDeployRun({
   });
 
   const failures: Record<ReportPress, NoticeContent | null> = {
-    row: forceWrite.failure,
+    row: rowWrite.failure,
     again: againWrite.failure,
     retry:
       chosenRun === null ? null : retryFailure(retry.failure(chosenRun.target)),
@@ -308,17 +307,19 @@ export function BulkDeployRun({
     run.phase !== "ran" || chosenRun === null || bulk.isPending
       ? null
       : bulkDeployReportView({
-          report: ran ?? {
-            target: chosenRun.target,
-            deployed: [],
-            attention: [],
-            failed: [],
-          },
+          report: reportSince(
+            ran ?? {
+              target: chosenRun.target,
+              deployed: [],
+              attention: [],
+              failed: [],
+            },
+            run,
+          ),
           globalFolders: isGlobal
             ? (globalDeployState.data?.folders ?? [])
             : [],
           skippedClean: run.plan.skippedClean,
-          redeployed: run.redeployed,
           latest: run.latest,
           retryLanded: retry.landed(chosenRun.target) !== null,
           targetLabel: chosenRun.label,
@@ -417,7 +418,7 @@ export function BulkDeployRun({
       fieldsChanged={chosen !== null}
       busy={
         bulkWrite.phase === "running" ||
-        forceWrite.phase === "running" ||
+        rowWrite.phase === "running" ||
         againWrite.phase === "running" ||
         (chosenRun !== null && retry.isRetrying(chosenRun.target))
       }
@@ -441,7 +442,7 @@ export function BulkDeployRun({
               action:
                 view.hold !== null
                   ? {
-                      label: DEPLOY_AGAIN,
+                      label: OVERWRITE_AND_DEPLOY,
                       onRun: () => {
                         setLastPress("again");
                         againWrite.run(
@@ -449,7 +450,12 @@ export function BulkDeployRun({
                             target: chosenRun.target,
                             held: view.hold?.held ?? [],
                           },
-                          { onSuccess: readBack },
+                          {
+                            onSuccess: (answer) =>
+                              setRun((current) =>
+                                footerAnsweredIn(current, answer),
+                              ),
+                          },
                         );
                       },
                     }
@@ -465,34 +471,22 @@ export function BulkDeployRun({
               groups: bulkDeployReportGroups({
                 view,
                 leftOut: run.phase === "ran" ? (run.plan.leftOut ?? []) : [],
-                force: {
-                  run: (name, confirmedCopyReceipt) => {
+                overwrite: {
+                  run: (held) => {
                     setLastPress("row");
-                    forceWrite.run(
+                    rowWrite.run(
+                      { target: chosenRun.target, held: [held] },
                       {
-                        type: "skill",
-                        name,
-                        target: chosenRun.target,
-                        confirmedCopyReceipt,
-                      },
-                      {
-                        onSuccess: ({ deployed, report }) =>
+                        onSuccess: (answer) => {
+                          if (answer.unfinished) retry.reset();
                           setRun((current) =>
-                            redeployedIn(
-                              current,
-                              {
-                                name: deployed.name,
-                                version: deployed.version,
-                              },
-                              report,
-                            ),
-                          ),
+                            rowAnsweredIn(current, held.name, answer),
+                          );
+                        },
                       },
                     );
                   },
-                  running: forceDeploy.isPending
-                    ? forceDeploy.variables.name
-                    : null,
+                  running: rowDeploy.isPending ? (pressed[0] ?? null) : null,
                 },
                 onUpdate: (add) => setRun({ phase: "updating", add }),
                 markOf,
@@ -517,31 +511,32 @@ const retryFailure = (
 ): NoticeContent | null =>
   notice === null ? null : { ...notice, level: "error" };
 
-type Force = {
-  /** The row's own consent, so an inline deploy grants only what it read. */
-  run: (name: string, confirmedCopyReceipt?: string) => void;
-  /** The skill whose Deploy again is in flight: a second press would send a second deploy (#757). */
+type Overwrite = {
+  run: (held: HeldSkill) => void;
+  /** The skill whose press is in flight: a second press would send a second deploy (#757). */
   running: string | null;
 };
 
-function deployAgain(
-  name: string,
-  copyReceipt: string | undefined,
-  force: Force,
-): ReportRowAction {
-  const onClick = () => force.run(name, copyReceipt);
-  if (force.running === null) return { label: deployAgainLabel(name), onClick };
-  return force.running === name
-    ? {
-        label: ACTIONS.deploy.busy,
-        onClick,
-        status: "busy",
-      }
-    : { label: deployAgainLabel(name), onClick, status: "locked" };
+function overwriteAction(
+  { name, copyReceipt, forceable }: CurrentReport["attention"][number],
+  overwrite: Overwrite,
+): ReportRowAction | undefined {
+  if (!forceable || copyReceipt === undefined) return undefined;
+  const onClick = () =>
+    overwrite.run({ name, confirmedCopyReceipt: copyReceipt });
+  const idle = {
+    label: OVERWRITE_AND_DEPLOY,
+    accessibleName: overwriteAndDeployName(name),
+    onClick,
+  };
+  if (overwrite.running === null) return idle;
+  return overwrite.running === name
+    ? { label: ACTIONS.deploy.busy, onClick, status: "busy" }
+    : { ...idle, status: "locked" };
 }
 
 function recoveryAction(
-  row: BulkDeployReport["attention"][number],
+  row: CurrentReport["attention"][number],
   onUpdate: ((name: string) => void) | undefined,
 ): ReportRowAction | undefined {
   const recovery = deployRecoveryFor(row.error);
@@ -554,12 +549,12 @@ function recoveryAction(
 function bulkDeployReportGroups(input: {
   view: Extract<BulkDeployReportView, { tone: "ran" }>;
   leftOut: readonly string[];
-  force: Force;
+  overwrite: Overwrite;
   /** Update target priced with this skill: the release move the deploy lacked (#955). */
   onUpdate?: (name: string) => void;
   markOf: (names: readonly string[]) => SkillMark;
 }): ReportGroup[] {
-  const { view, leftOut, force, onUpdate, markOf } = input;
+  const { view, leftOut, overwrite, onUpdate, markOf } = input;
   return [
     {
       tone: "failed",
@@ -589,9 +584,9 @@ function bulkDeployReportGroups(input: {
                 tone: "attention" as const,
                 ...deployAttentionNotice(row, markOf([row.name])),
               },
-              action: row.forceable
-                ? deployAgain(row.name, row.copyReceipt, force)
-                : recoveryAction(row, onUpdate),
+              action:
+                recoveryAction(row, onUpdate) ??
+                overwriteAction(row, overwrite),
             })),
     },
     {

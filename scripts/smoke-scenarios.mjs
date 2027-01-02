@@ -148,9 +148,9 @@ const SCENARIOS = [
   {
     name: "deploy-again",
     summary:
-      "Only code-review deployed and edited, so deploying commit-message offers Deploy again.",
+      "Only code-review deployed and edited, so deploying commit-message offers Overwrite and deploy.",
     // A deploy that adds commit-message meets the edited code-review copy, so
-    // the bulk deploy Report offers Deploy commit-message again.
+    // the bulk deploy Report offers Overwrite and deploy.
     atV2: async (s, repo) => {
       await s.deploy(repo, ["code-review"]);
       editByHand(repo, "code-review");

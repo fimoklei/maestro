@@ -5,7 +5,7 @@ import {
   proposalLink,
   proposalRow,
 } from "../harness/harness-route";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
+import type { DeployTarget } from "../inventory/deploy-target";
 import { toggleStaged } from "../ui/bulk-selection";
 import { useScreenReport, useWriteAction } from "../ui/use-write-action";
 import {

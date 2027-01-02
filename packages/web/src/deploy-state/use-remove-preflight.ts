@@ -8,10 +8,7 @@ import type {
 } from "@maestro/core";
 import { useQuery } from "@tanstack/react-query";
 import { requestJson } from "../api/http";
-import {
-  type DeployTarget,
-  targetQueryKey,
-} from "../inventory/use-deploy-skill";
+import { type DeployTarget, targetQueryKey } from "../inventory/deploy-target";
 
 export type RemovePreflight = {
   check: RemoveCheck;

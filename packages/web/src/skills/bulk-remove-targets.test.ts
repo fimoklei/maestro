@@ -2,8 +2,8 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { describe, expect, it } from "vitest";
 import { SKILL_MARKS } from "../deploy-state/skill-mark";
 import { driftViewModel } from "../drift/drift-view-model";
+import type { DeployTarget } from "../inventory/deploy-target";
 import type { DeploymentTarget } from "../inventory/deployed-rollup";
-import type { DeployTarget } from "../inventory/use-deploy-skill";
 import { readyView } from "../test-utils";
 import { bulkRemoveTargets } from "./bulk-remove-targets";
 

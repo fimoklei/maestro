@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import type { DeployTarget } from "@maestro/core";
 import { describe, expect, it } from "vitest";
+import { deployOne } from "../helpers/deploy-one";
 import { deployWorld, lockfilePath } from "../helpers/deploy-world";
 
 const REPO = "/work/app";
@@ -17,18 +18,12 @@ const sha = (contents: string) =>
 async function world() {
   const w = deployWorld({ released: ["tdd"] });
   await w.register(REPO);
-  const update = async (consent?: string) => {
-    const res = await w.post("/api/deploy", {
-      type: "skill",
+  const update = (consent?: string) =>
+    deployOne(w, {
       name: "tdd",
       target,
       ...(consent === undefined ? {} : { confirmedCopyReceipt: consent }),
     });
-    return {
-      status: res.status,
-      body: (await res.json()) as { copyReceipt?: string },
-    };
-  };
   const recorded = () => w.disk.read(LOCKFILE)?.toString() ?? "";
   // A pre-0.20.0 lockfile: no deployed_file_hashes, so no baseline to verify.
   const dropHashes = () =>
@@ -42,11 +37,11 @@ async function world() {
 describe("update journey against the destination guard", () => {
   it("updates a clean deployed copy, the guard letting it proceed", async () => {
     const w = await world();
-    expect((await w.update()).status).toBe(200);
+    expect((await w.update()).refused).toBeNull();
 
     expect(await w.update()).toMatchObject({
-      status: 200,
-      body: { deployed: { type: "skill", name: "tdd", version: LATEST_TAG } },
+      refused: null,
+      deployed: [{ name: "tdd", version: LATEST_TAG }],
     });
   });
 
@@ -61,8 +56,8 @@ describe("update journey against the destination guard", () => {
     w.answers.releasedFiles = { "SKILL.md": sha(atRelease) };
 
     expect(await w.update()).toMatchObject({
-      status: 200,
-      body: { deployed: { type: "skill", name: "tdd", version: LATEST_TAG } },
+      refused: null,
+      deployed: [{ name: "tdd", version: LATEST_TAG }],
     });
   });
 
@@ -74,16 +69,14 @@ describe("update journey against the destination guard", () => {
     const withHashes = w.recorded();
     w.dropHashes();
     const stale = await w.update();
-    expect(stale.body).toMatchObject({ error: "deployed-unverifiable" });
+    expect(stale.refused).toMatchObject({ error: "deployed-unverifiable" });
 
     w.disk.write(LOCKFILE, withHashes);
 
-    expect(await w.update(stale.body.copyReceipt)).toEqual({
-      status: 409,
-      body: {
-        error: "deployed-diverged-from-lock",
-        copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
-      },
+    const again = await w.update(stale.body.attention[0]?.copyReceipt);
+    expect(again.refused).toEqual({
+      error: "deployed-diverged-from-lock",
+      copyReceipt: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
 
@@ -95,9 +88,8 @@ describe("update journey against the destination guard", () => {
     w.installs.length = 0;
     w.disk.setUnreadable(`${REPO}/.claude/skills/tdd`);
 
-    expect(await w.update("a".repeat(64))).toEqual({
-      status: 409,
-      body: { error: "deployed-unreadable" },
+    expect((await w.update("a".repeat(64))).refused).toEqual({
+      error: "deployed-unreadable",
     });
     expect(w.installs).toEqual([]);
   });
@@ -110,14 +102,12 @@ describe("update journey against the destination guard", () => {
     w.dropHashes();
 
     const refusal = await w.update();
-    expect(refusal).toMatchObject({
-      status: 409,
-      body: { error: "deployed-unverifiable" },
-    });
-    expect((await w.update(refusal.body.copyReceipt)).status).toBe(200);
+    expect(refusal.refused).toMatchObject({ error: "deployed-unverifiable" });
+    const consented = await w.update(refusal.body.attention[0]?.copyReceipt);
+    expect(consented.refused).toBeNull();
     expect(await w.update()).toMatchObject({
-      status: 200,
-      body: { deployed: { type: "skill", name: "tdd", version: LATEST_TAG } },
+      refused: null,
+      deployed: [{ name: "tdd", version: LATEST_TAG }],
     });
   });
 });

@@ -75,16 +75,19 @@ describe("a Harness clone whose origin git rewrites", () => {
   });
 
   it("names the Harness by its configured origin, so a deploy passes the origin check", async () => {
-    const res = await app.request("/api/deploy", {
+    const res = await app.request("/api/deploy/bulk", {
       method: "POST",
       headers: LOCAL,
       body: JSON.stringify({
-        type: "skill",
-        name: "tdd",
         target: { kind: "repo", repoPath: repo },
+        names: ["tdd"],
       }),
     });
 
-    expect(await res.json()).toEqual({ error: "operation-unfinished" });
+    expect(await res.json()).toMatchObject({
+      deployed: [],
+      attention: [{ name: "tdd", error: "operation-unfinished" }],
+      failed: [],
+    });
   });
 });

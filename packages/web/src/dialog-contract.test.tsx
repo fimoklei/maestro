@@ -1199,7 +1199,7 @@ const ON_DIALOG: Row[] = [
               writtenTo: null,
               stoppedHalfway: false,
               groups: [],
-              action: { label: "Deploy again", onRun: vi.fn() },
+              action: { label: "Overwrite and deploy", onRun: vi.fn() },
             }}
             reportFailure={null}
             onDeploy={vi.fn()}
