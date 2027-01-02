@@ -1,7 +1,11 @@
-import type { DeployedPrimitive, RegistryEntry } from "@maestro/core";
+import type { DeployedPrimitive, PendingOperation } from "@maestro/core";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  DriftCheck,
+  RepoDeployState,
+} from "../server-answer-test-helpers";
 import {
   hoverOpen,
   jsonResponse,
@@ -18,6 +22,7 @@ import {
   grid,
   openPane,
   RECENT,
+  registered,
   renderDeployState,
   stubServer,
 } from "./deploy-state-test-helpers";
@@ -80,11 +85,16 @@ const latestReleaseControl = (pane: HTMLElement) =>
     "button",
   );
 
-const repoWith = (body: object, drift: object = { behind: [] }) =>
+const repoWith = (
+  body: Partial<RepoDeployState>,
+  drift: DriftCheck = { behind: [] },
+) =>
   stubServer(() => ({
-    repos: [REPO],
-    repo: { [REPO]: { primitives: [skill("tdd")], skipped: [], ...body } },
-    drift: { [REPO]: drift },
+    repos: registered(REPO),
+    repo: {
+      [REPO]: { body: { primitives: [skill("tdd")], skipped: [], ...body } },
+    },
+    drift: { [REPO]: { body: drift } },
   }));
 
 describe("Deploy-state pane — facts", () => {
@@ -140,10 +150,12 @@ describe("Deploy-state pane — facts", () => {
   it("links Global's Release fact to its release page on GitHub", async () => {
     const url = "https://github.com/acme/harness/releases/tag/v0.3.2";
     stubServer(() => ({
-      global: globalAnswer(
-        { claude: [skill("tdd")] },
-        { releaseHead: BEHIND, releaseGitHub: { kind: "link", url } },
-      ),
+      global: {
+        body: globalAnswer(
+          { claude: [skill("tdd")] },
+          { releaseHead: BEHIND, releaseGitHub: { kind: "link", url } },
+        ),
+      },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -210,17 +222,21 @@ describe("Deploy-state pane — facts", () => {
   it("dates the Compared fact by the oldest reading on the screen", async () => {
     const twoMinutesAgo = new Date(Date.now() - 2 * 60_000).toISOString();
     stubServer(() => ({
-      repos: [REPO, "/Users/me/other"],
+      repos: registered(REPO, "/Users/me/other"),
       repo: {
         [REPO]: {
-          primitives: [skill("tdd")],
-          skipped: [],
-          releaseHead: BEHIND,
+          body: {
+            primitives: [skill("tdd")],
+            skipped: [],
+            releaseHead: BEHIND,
+          },
         },
         "/Users/me/other": {
-          primitives: [skill("tdd")],
-          skipped: [],
-          releaseHead: { ...BEHIND, comparedAt: twoMinutesAgo },
+          body: {
+            primitives: [skill("tdd")],
+            skipped: [],
+            releaseHead: { ...BEHIND, comparedAt: twoMinutesAgo },
+          },
         },
       },
     }));
@@ -405,7 +421,9 @@ describe("Deploy-state pane — facts", () => {
 
   it("names the other origin a global target holds, keeping Deploy skill", async () => {
     stubServer(() => ({
-      global: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
+      global: {
+        body: globalAnswer({ claude: [] }, { otherOrigins: ["acme/harness"] }),
+      },
     }));
     renderDeployState();
 
@@ -426,7 +444,7 @@ describe("Deploy-state pane — facts", () => {
   // #1454: an unknown reading is a badge and a paragraph, never a failure notice.
   it("states a repository's failed read in its pane paragraph, under its Unknown badge", async () => {
     stubServer(() => ({
-      repos: [REPO],
+      repos: registered(REPO),
       repo: { [REPO]: { status: 422, body: { error: "malformed" } } },
     }));
     renderDeployState();
@@ -447,8 +465,8 @@ describe("Deploy-state pane — facts", () => {
 
   it("pages through the targets as the table shows them", async () => {
     stubServer(() => ({
-      repos: [REPO],
-      global: globalAnswer({ claude: [] }),
+      repos: registered(REPO),
+      global: { body: globalAnswer({ claude: [] }) },
     }));
     renderDeployState();
     await findRow(LABEL);
@@ -466,10 +484,12 @@ describe("Deploy-state pane — facts", () => {
 describe("Deploy-state pane — Global folders", () => {
   it("lists each folder Global writes, its word, and which tools read it", async () => {
     stubServer(() => ({
-      global: globalAnswer({
-        claude: [skill("tdd")],
-        codex: [skill("tdd", "v0.3.2", "local-edits")],
-      }),
+      global: {
+        body: globalAnswer({
+          claude: [skill("tdd")],
+          codex: [skill("tdd", "v0.3.2", "local-edits")],
+        }),
+      },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -494,8 +514,10 @@ describe("Deploy-state pane — Global folders", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [claude, { ...agents, missing: ["code-review", "tdd"] }],
+        body: {
+          ...answer,
+          folders: [claude, { ...agents, missing: ["code-review", "tdd"] }],
+        },
       },
     }));
     renderDeployState();
@@ -527,23 +549,25 @@ describe("Deploy-state pane — Global folders", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          claude,
-          {
-            ...agents,
-            notUpdated: {
-              targetRelease: "v2.0.0",
-              copies: [
-                {
-                  name: "code-review",
-                  stillAt: "v1.0.0",
-                },
-                { name: "tdd", stillAt: "v1.0.0" },
-              ],
+        body: {
+          ...answer,
+          folders: [
+            claude,
+            {
+              ...agents,
+              notUpdated: {
+                targetRelease: "v2.0.0",
+                copies: [
+                  {
+                    name: "code-review",
+                    stillAt: "v1.0.0",
+                  },
+                  { name: "tdd", stillAt: "v1.0.0" },
+                ],
+              },
             },
-          },
-        ],
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -562,17 +586,19 @@ describe("Deploy-state pane — Global folders", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          claude,
-          {
-            ...agents,
-            strayCopies: [
-              { name: "code-review", atRelease: false },
-              { name: "tdd", atRelease: true },
-            ],
-          },
-        ],
+        body: {
+          ...answer,
+          folders: [
+            claude,
+            {
+              ...agents,
+              strayCopies: [
+                { name: "code-review", atRelease: false },
+                { name: "tdd", atRelease: true },
+              ],
+            },
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -593,12 +619,14 @@ describe("Deploy-state pane — Global folders", () => {
     const [claude, agents] = answer.folders;
     stubServer(() => ({
       global: {
-        ...answer,
-        folders: [
-          { ...claude, path: "~/.claude-work/skills" },
-          agents,
-          { ...claude, detected: false, former: true },
-        ],
+        body: {
+          ...answer,
+          folders: [
+            { ...claude, path: "~/.claude-work/skills" },
+            agents,
+            { ...claude, detected: false, former: true },
+          ],
+        },
       },
     }));
     renderDeployState();
@@ -731,8 +759,8 @@ describe("Deploy-state pane — Deployed skills", () => {
     const clientB = "/Users/me/clientB/repos/harness";
     const deployed = { primitives: [skill("tdd")], skipped: [] };
     stubServer(() => ({
-      repos: [clientA, clientB],
-      repo: { [clientA]: deployed, [clientB]: deployed },
+      repos: registered(clientA, clientB),
+      repo: { [clientA]: { body: deployed }, [clientB]: { body: deployed } },
       other: () =>
         jsonResponse({
           check: { scope: "repo", warning: null },
@@ -762,8 +790,8 @@ describe("Deploy-state pane — Deployed skills", () => {
 
   it("closes only the removal dialog on Escape, leaving the pane open", async () => {
     stubServer(() => ({
-      repos: [REPO],
-      repo: { [REPO]: { primitives: [skill("tdd")], skipped: [] } },
+      repos: registered(REPO),
+      repo: { [REPO]: { body: { primitives: [skill("tdd")], skipped: [] } } },
       other: () =>
         jsonResponse({
           check: { scope: "repo", warning: null },
@@ -793,9 +821,11 @@ describe("Deploy-state pane — Deployed skills", () => {
   it("moves focus to Deployed skills once a removed row is gone", async () => {
     let removed = false;
     stubServer(() => ({
-      repos: [REPO],
+      repos: registered(REPO),
       repo: {
-        [REPO]: { primitives: removed ? [] : [skill("tdd")], skipped: [] },
+        [REPO]: {
+          body: { primitives: removed ? [] : [skill("tdd")], skipped: [] },
+        },
       },
       other: (url) => {
         if (url === "/api/deploy/remove/preflight") {
@@ -836,15 +866,17 @@ describe("Deploy-state pane — Deployed skills", () => {
 });
 
 describe("Deploy-state pane — an unfinished operation", () => {
-  const pendingRepo = (pendingOperation: object, primitives = [skill("tdd")]) =>
-    repoWith({ primitives, releaseHead: BEHIND, pendingOperation });
+  const pendingRepo = (
+    pendingOperation: PendingOperation,
+    primitives = [skill("tdd")],
+  ) => repoWith({ primitives, releaseHead: BEHIND, pendingOperation });
 
   // #1454: the row never reads In sync while its pane reports the operation.
   it.each([
     ["deploy", "Deploy incomplete"],
     ["remove", "Removal incomplete"],
     ["update", "Update incomplete"],
-  ])(
+  ] as const)(
     "reads an unfinished %s as its notice's heading, in the row and the pane",
     async (kind, heading) => {
       repoWith({
@@ -932,15 +964,17 @@ describe("Deploy-state pane — an unfinished operation", () => {
   it("runs the retry once, and offers no second while it runs", async () => {
     const retries: string[] = [];
     stubServer(() => ({
-      repos: [REPO],
+      repos: registered(REPO),
       repo: {
         [REPO]: {
-          primitives: [skill("tdd")],
-          skipped: [],
-          pendingOperation: {
-            kind: "deploy",
-            release: "v0.3.4",
-            desired: ["tdd"],
+          body: {
+            primitives: [skill("tdd")],
+            skipped: [],
+            pendingOperation: {
+              kind: "deploy",
+              release: "v0.3.4",
+              desired: ["tdd"],
+            },
           },
         },
       },
@@ -1140,11 +1174,7 @@ describe("Deploy-state pane — where each action sits", () => {
 describe("Deploy-state pane — a registered repository whose folder is missing", () => {
   it("reads Folder missing and says how to bring the repository back, with no failed read and no skills list", async () => {
     stubServer(() => ({
-      repos: {
-        repos: [
-          { path: REPO, status: "folder-missing" },
-        ] satisfies RegistryEntry[],
-      },
+      repos: { body: { repos: [{ path: REPO, status: "folder-missing" }] } },
       repo: {
         [REPO]: { status: 403, body: { error: "not-registered" } },
       },

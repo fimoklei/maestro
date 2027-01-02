@@ -1,4 +1,4 @@
-import type { HarnessState } from "@maestro/core";
+import type { HarnessState, InventorySkill } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -11,12 +11,11 @@ import {
 } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
 import {
-  jsonResponse,
-  noRunningProposeRun,
-  openFootMenu,
-  renderWithQuery,
-  sentence,
-} from "../test-utils";
+  type DeletionAnswers,
+  stubDeletionServer,
+} from "../inventory/deletion-server-test-helpers";
+import type { DeletionChecks } from "../server-answer-test-helpers";
+import { openFootMenu, renderWithQuery, sentence } from "../test-utils";
 import { SkillsPanel } from "./skills-panel";
 
 // Delete skill starts in Skills and lands on the Harness view (#1385).
@@ -27,7 +26,7 @@ const DELETED: HarnessState = withStages(RELEASED, {
   ],
 });
 
-const IN_CLONE = {
+const IN_CLONE: DeletionChecks = {
   skill: {
     tdd: {
       inClone: true,
@@ -40,54 +39,19 @@ const IN_CLONE = {
   prompt: {},
 };
 
-type Answer = { body: unknown; status?: number; heldUntil?: Promise<void> };
+const TDD: InventorySkill = {
+  type: "skill",
+  name: "tdd",
+  description: "TDD loop",
+  path: ".apm/skills/tdd",
+  pendingRelease: null,
+};
 
-function stubServer(options: { harness?: Answer; check?: Answer }) {
-  const deletions: unknown[] = [];
-  let deleted = false;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const running = noRunningProposeRun(input);
-      if (running !== null) return running;
-      if (url.startsWith("/api/registry")) {
-        return jsonResponse({ repos: [] });
-      }
-      if (url.startsWith("/api/inventory/primitives")) {
-        return jsonResponse({
-          primitives: [
-            {
-              type: "skill",
-              name: "tdd",
-              description: "TDD loop",
-              pendingRelease: null,
-            },
-          ],
-          unreadTypes: [],
-        });
-      }
-      if (url === "/api/harness/primitive/delete/check") {
-        const check = options.check ?? { body: IN_CLONE };
-        await check.heldUntil;
-        return jsonResponse(check.body, check.status);
-      }
-      if (url === "/api/harness/primitive/delete") {
-        deletions.push(JSON.parse(String(init?.body)));
-        deleted = true;
-        return jsonResponse({ name: "tdd" });
-      }
-      if (url.startsWith("/api/harness")) {
-        const harness = options.harness ?? {
-          body: deleted ? DELETED : RELEASED,
-        };
-        return jsonResponse(harness.body, harness.status);
-      }
-      return jsonResponse({}, 404);
-    }),
+const stubServer = (answers: DeletionAnswers) =>
+  stubDeletionServer(
+    { primitives: [TDD], inClone: IN_CLONE, afterDeletion: DELETED },
+    answers,
   );
-  return deletions;
-}
 
 function renderSkills() {
   renderWithQuery(
@@ -181,7 +145,7 @@ describe("Skills — Delete skill", () => {
       "when the clone couldn't be read",
       { check: { body: { error: "no-answer" }, status: 409 } },
     ],
-  ])(
+  ] satisfies [string, DeletionAnswers][])(
     "dims Delete skill %s, in the row menu and the pane foot",
     async (_when, answers) => {
       stubServer(answers);
@@ -210,7 +174,7 @@ describe("Skills — Delete skill", () => {
       "where the skill isn't in the clone",
       { check: { body: { skill: { tdd: { inClone: false } }, prompt: {} } } },
     ],
-  ])(
+  ] satisfies [string, DeletionAnswers][])(
     "omits Delete skill %s, from the row menu and the pane foot",
     async (_where, answers) => {
       stubServer(answers);

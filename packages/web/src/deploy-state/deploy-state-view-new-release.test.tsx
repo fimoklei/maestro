@@ -1,22 +1,29 @@
-import type {
-  InventoryResult,
-  ReadDriftEntry,
-  ReleaseHead,
-} from "@maestro/core";
+import type { ReadDriftEntry, ReleaseHead } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DriftResponse } from "../drift/use-drift";
 import { usePublishRelease } from "../harness/use-harness";
-import { hoverOpen, jsonResponse, renderWithQuery } from "../test-utils";
+import type {
+  DriftCheck,
+  HarnessAnswer,
+  InventoryAnswer,
+  PublishAnswer,
+} from "../server-answer-test-helpers";
+import {
+  hoverOpen,
+  jsonResponse,
+  renderWithQuery,
+  stubResponse,
+} from "../test-utils";
 import { UNREACHED_HINT } from "./deploy-state-copy";
 import {
   cellsOf,
   globalAnswer,
   openPane,
   RECENT,
+  registered,
   renderDeployState,
   rowOf,
   stubServer,
@@ -27,8 +34,6 @@ import { LATEST_RELEASE_UNKNOWN } from "./release-head-copy";
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-type InventoryAnswer = Omit<Extract<InventoryResult, { ok: true }>, "ok">;
 
 const REPO = "/projects/alpha";
 const SKILLS = ["tdd", "grill", "gone"];
@@ -51,9 +56,13 @@ const headAt = (latestRelease: "v1.0.0" | "v1.1.0"): ReleaseHead => ({
 });
 
 const targetsAt = (latest: "v1.0.0" | "v1.1.0") => ({
-  repos: [REPO],
-  global: globalAnswer({ claude: primitives }, { releaseHead: headAt(latest) }),
-  repo: { [REPO]: { primitives, skipped: [], releaseHead: headAt(latest) } },
+  repos: registered(REPO),
+  global: {
+    body: globalAnswer({ claude: primitives }, { releaseHead: headAt(latest) }),
+  },
+  repo: {
+    [REPO]: { body: { primitives, skipped: [], releaseHead: headAt(latest) } },
+  },
 });
 
 const FOUND: ReadDriftEntry[] = [
@@ -125,20 +134,18 @@ describe("Deploy-state — a release published in this browser", () => {
         other: (url) => {
           if (url === "/api/harness/release") {
             published = true;
-            return jsonResponse({ tag: "v1.1.0", revision: "b" } satisfies {
-              tag: string;
-              revision: string;
-            });
+            return stubResponse({
+              body: { tag: "v1.1.0", revision: "b" },
+            } satisfies PublishAnswer);
           }
           return url.startsWith("/api/inventory/primitives")
-            ? jsonResponse({
-                primitives: [],
-                unreadTypes: [],
+            ? stubResponse({
+                body: { primitives: [], unreadTypes: [] },
               } satisfies InventoryAnswer)
-            : jsonResponse(
-                { error: "not-configured" } satisfies { error: string },
-                409,
-              );
+            : stubResponse({
+                body: { error: "not-configured" },
+                status: 409,
+              } satisfies HarnessAnswer);
         },
       }));
       renderWithQuery(
@@ -192,10 +199,10 @@ describe("Deploy-state — a release the update check finds", () => {
   } = {}) {
     let found = false;
     let answerCheck = () => {};
-    const check = new Promise<Response>((resolve) => {
+    const checked = new Promise<void>((resolve) => {
       answerCheck = () => {
         found = true;
-        resolve(jsonResponse({ behind } satisfies DriftResponse));
+        resolve();
       };
     });
     const isGlobal = target === "Global";
@@ -211,7 +218,9 @@ describe("Deploy-state — a release the update check finds", () => {
     let reads = 0;
     const fetchMock = stubServer(() => ({
       ...targetsAt("v1.0.0"),
-      drift: { [isGlobal ? "global" : REPO]: check },
+      drift: {
+        [isGlobal ? "global" : REPO]: { body: { behind }, heldUntil: checked },
+      },
     }));
     const answer = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) => {
@@ -316,7 +325,7 @@ describe("Deploy-state — a release the update check finds", () => {
   it.each([
     ["ran", { behind: [] }, LATEST_RELEASE_UNKNOWN],
     ["could not run", { ok: false }, UNREACHED_HINT],
-  ] satisfies [string, DriftResponse, string][])(
+  ] satisfies [string, DriftCheck, string][])(
     "reads the target and its skills as Unknown without a latest release where the check %s",
     async (_, check, reason) => {
       const unread: ReleaseHead = {
@@ -328,9 +337,11 @@ describe("Deploy-state — a release the update check finds", () => {
         comparedAt: null,
       };
       stubServer(() => ({
-        repos: [REPO],
-        repo: { [REPO]: { primitives, skipped: [], releaseHead: unread } },
-        drift: { [REPO]: check },
+        repos: registered(REPO),
+        repo: {
+          [REPO]: { body: { primitives, skipped: [], releaseHead: unread } },
+        },
+        drift: { [REPO]: { body: check } },
       }));
       renderDeployState();
       const pane = await openPane(REPO);
@@ -345,7 +356,7 @@ describe("Deploy-state — a release the update check finds", () => {
   it("reads the target once where the check could not run", async () => {
     const fetchMock = stubServer(() => ({
       ...targetsAt("v1.0.0"),
-      drift: { global: { ok: false } },
+      drift: { global: { body: { ok: false } } },
     }));
     renderDeployState();
     const pane = await openPane("Global");

@@ -1,9 +1,4 @@
-import type {
-  HarnessPrimitiveType,
-  HarnessState,
-  InventoryPrimitive,
-  PrimitiveDeletionCheck,
-} from "@maestro/core";
+import type { HarnessState, InventoryPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -11,12 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessScreen } from "../harness/harness-screen";
 import {
-  jsonResponse,
-  noRunningProposeRun,
-  openFootMenu,
-  renderWithQuery,
-  sentence,
-} from "../test-utils";
+  type DeletionAnswers,
+  stubDeletionServer,
+} from "../inventory/deletion-server-test-helpers";
+import type { DeletionChecks } from "../server-answer-test-helpers";
+import { openFootMenu, renderWithQuery, sentence } from "../test-utils";
 import { PromptsPanel } from "./prompts-panel";
 
 // Delete prompt starts on Prompts and lands on the Harness view (#1602).
@@ -52,7 +46,7 @@ const DELETED: HarnessState = withStages(RELEASED, {
   ],
 });
 
-const IN_CLONE = {
+const IN_CLONE: DeletionChecks = {
   skill: {},
   prompt: {
     PR_Review: {
@@ -70,49 +64,17 @@ const IN_CLONE = {
       localOnly: false,
     },
   },
-} satisfies Record<
-  HarnessPrimitiveType,
-  Record<string, PrimitiveDeletionCheck>
->;
+};
 
-type Answer = { body: unknown; status?: number; heldUntil?: Promise<void> };
-
-function stubServer(options: { harness?: Answer; check?: Answer }) {
-  const deletions: unknown[] = [];
-  let deleted = false;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const running = noRunningProposeRun(input);
-      if (running !== null) return running;
-      if (url.startsWith("/api/inventory/primitives")) {
-        return jsonResponse({
-          primitives: [PR_REVIEW, BAD_NAME],
-          unreadTypes: [],
-        });
-      }
-      if (url === "/api/harness/primitive/delete/check") {
-        const check = options.check ?? { body: IN_CLONE };
-        await check.heldUntil;
-        return jsonResponse(check.body, check.status);
-      }
-      if (url === "/api/harness/primitive/delete") {
-        deletions.push(JSON.parse(String(init?.body)));
-        deleted = true;
-        return jsonResponse({ name: "pr-review" });
-      }
-      if (url.startsWith("/api/harness")) {
-        const harness = options.harness ?? {
-          body: deleted ? DELETED : RELEASED,
-        };
-        return jsonResponse(harness.body, harness.status);
-      }
-      return jsonResponse({}, 404);
-    }),
+const stubServer = (answers: DeletionAnswers) =>
+  stubDeletionServer(
+    {
+      primitives: [PR_REVIEW, BAD_NAME],
+      inClone: IN_CLONE,
+      afterDeletion: DELETED,
+    },
+    answers,
   );
-  return deletions;
-}
 
 function renderPrompts() {
   renderWithQuery(
@@ -250,7 +212,7 @@ describe("Prompts — Delete prompt", () => {
       "when the clone couldn't be read",
       { check: { body: { error: "no-answer" }, status: 409 } },
     ],
-  ])(
+  ] satisfies [string, DeletionAnswers][])(
     "dims Delete prompt %s, in the row menu and the pane foot",
     async (_when, answers) => {
       stubServer(answers);
@@ -283,7 +245,7 @@ describe("Prompts — Delete prompt", () => {
         },
       },
     ],
-  ])(
+  ] satisfies [string, DeletionAnswers][])(
     "omits Delete prompt %s, from the row menu and the pane foot",
     async (_where, answers) => {
       stubServer(answers);

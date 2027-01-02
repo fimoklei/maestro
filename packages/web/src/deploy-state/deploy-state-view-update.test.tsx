@@ -1,20 +1,26 @@
 import type {
+  DeployedPrimitive,
   PendingOperation,
+  ReleaseHead,
   ReportSkill,
-  RetryTargetOperationResult,
   UpdatePreview,
-  UpdateRunError,
   WriteReport,
 } from "@maestro/core";
 import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hoverOpen, jsonResponse, sentence } from "../test-utils";
+import type {
+  RepoDeployState,
+  RetryAnswer,
+  UpdateAnswer,
+} from "../server-answer-test-helpers";
+import { hoverOpen, jsonResponse, sentence, stubResponse } from "../test-utils";
 import {
   findRow,
   globalAnswer,
   openPane,
+  registered,
   renderDeployState,
   type ServerState,
   stubServer,
@@ -40,7 +46,7 @@ const PREVIEW: UpdatePreview = {
   token: "a".repeat(64),
 };
 
-const headAt = (release: string) => ({
+const headAt = (release: string): ReleaseHead => ({
   release,
   latestRelease: "v0.3.5",
   changed: release === "v0.3.5" ? 0 : 1,
@@ -55,7 +61,9 @@ const globalAt = (
   release: string,
   tools: readonly ("claude" | "codex")[] = ["claude"],
 ) => {
-  const tdd = [{ type: "skill", name: "tdd", version: release }];
+  const tdd: DeployedPrimitive[] = [
+    { type: "skill", name: "tdd", version: release },
+  ];
   return globalAnswer(Object.fromEntries(tools.map((tool) => [tool, tdd])), {
     releaseHead: headAt(release),
   });
@@ -68,7 +76,10 @@ const PENDING: PendingOperation = {
 };
 
 const REPO = "/Users/me/project";
-const repoAt = (release: string, pendingOperation?: object) => ({
+const repoAt = (
+  release: string,
+  pendingOperation?: PendingOperation,
+): RepoDeployState => ({
   primitives: [{ type: "skill", name: "tdd", version: release }],
   skipped: [],
   releaseHead: headAt(release),
@@ -164,7 +175,10 @@ const deferred = () => {
 
 describe("Deploy-state — Update target on a repository", () => {
   it("offers Update target on a behind target, named by the target", async () => {
-    stubServer(() => ({ repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } }));
+    stubServer(() => ({
+      repos: registered(REPO),
+      repo: { [REPO]: { body: repoAt("v0.3.4") } },
+    }));
     renderDeployState();
 
     const pane = await openPane("…/me/project");
@@ -180,7 +194,10 @@ describe("Deploy-state — Update target on a repository", () => {
 
   // #1125: the foot holds only what the target's state calls for.
   it("offers no Update target on a target already on the latest release", async () => {
-    stubServer(() => ({ repos: [REPO], repo: { [REPO]: repoAt("v0.3.5") } }));
+    stubServer(() => ({
+      repos: registered(REPO),
+      repo: { [REPO]: { body: repoAt("v0.3.5") } },
+    }));
     renderDeployState();
 
     const pane = await openPane("…/me/project");
@@ -193,7 +210,10 @@ describe("Deploy-state — Update target on a repository", () => {
   });
 
   it("lists only Deploy skill in an In sync target's menu, and says why on hover", async () => {
-    stubServer(() => ({ repos: [REPO], repo: { [REPO]: repoAt("v0.3.5") } }));
+    stubServer(() => ({
+      repos: registered(REPO),
+      repo: { [REPO]: { body: repoAt("v0.3.5") } },
+    }));
     renderDeployState();
 
     const row = await findRow("…/me/project");
@@ -212,8 +232,8 @@ describe("Deploy-state — Update target on a repository", () => {
 
   it("opens Update target straight from the row's menu", async () => {
     stubServer(() => ({
-      repos: [REPO],
-      repo: { [REPO]: repoAt("v0.3.4") },
+      repos: registered(REPO),
+      repo: { [REPO]: { body: repoAt("v0.3.4") } },
       other: () => jsonResponse({ preview: PREVIEW }),
     }));
     renderDeployState();
@@ -235,8 +255,8 @@ describe("Deploy-state — Update target on a repository", () => {
   it("states a refused preview in the dialog, spelling out the rm for the linked folder", async () => {
     const linkedPath = "/Users/me/project/.claude/skills/tdd";
     stubServer(() => ({
-      repos: [REPO],
-      repo: { [REPO]: repoAt("v0.3.4") },
+      repos: registered(REPO),
+      repo: { [REPO]: { body: repoAt("v0.3.4") } },
       other: () =>
         jsonResponse(
           {
@@ -268,8 +288,14 @@ describe("Deploy-state — Update target on a repository", () => {
         jsonResponse({ error: "status-out-of-date", message: "unused" }, 409),
       ),
       {
-        before: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
-        after: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
+        before: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4") } },
+        },
+        after: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4") } },
+        },
       },
     );
     renderDeployState();
@@ -288,8 +314,14 @@ describe("Deploy-state — Update target on a repository", () => {
         jsonResponse({ error: "status-out-of-date", message: "unused" }, 409),
       ),
       {
-        before: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
-        after: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
+        before: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4") } },
+        },
+        after: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4") } },
+        },
       },
     );
     renderDeployState();
@@ -321,9 +353,18 @@ describe("Deploy-state — Update target on a repository", () => {
   it("keeps the dialog when a mid-run read finds the update unfinished", async () => {
     const update = deferred();
     stubUpdate(update.promise, {
-      before: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
-      during: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4", PENDING) } },
-      after: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.5") } },
+      before: {
+        repos: registered(REPO),
+        repo: { [REPO]: { body: repoAt("v0.3.4") } },
+      },
+      during: {
+        repos: registered(REPO),
+        repo: { [REPO]: { body: repoAt("v0.3.4", PENDING) } },
+      },
+      after: {
+        repos: registered(REPO),
+        repo: { [REPO]: { body: repoAt("v0.3.5") } },
+      },
     });
     renderDeployState();
 
@@ -375,36 +416,35 @@ describe("Deploy-state — Retry update on a repository", () => {
     }) satisfies WriteReport;
 
   it("states the skills again once Retry update completes", async () => {
+    const stopped: UpdateAnswer = {
+      body: {
+        error: "update-incomplete",
+        report: onRepository([
+          { name: "tdd", state: "not-updated", stillAt: null },
+        ]),
+      },
+      status: 502,
+    };
     stubUpdate(
-      Promise.resolve(
-        jsonResponse(
-          {
-            error: "update-incomplete",
-            message: "irrelevant",
-            report: onRepository([
-              { name: "tdd", state: "not-updated", stillAt: null },
-            ]),
-          } satisfies {
-            error: UpdateRunError;
-            message: string;
-            report: WriteReport;
-          },
-          502,
-        ),
-      ),
+      Promise.resolve(stubResponse(stopped)),
       {
-        before: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4") } },
-        after: { repos: [REPO], repo: { [REPO]: repoAt("v0.3.4", PENDING) } },
+        before: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4") } },
+        },
+        after: {
+          repos: registered(REPO),
+          repo: { [REPO]: { body: repoAt("v0.3.4", PENDING) } },
+        },
       },
       () =>
-        jsonResponse({
-          completed: PENDING,
-          report: onRepository([{ name: "tdd", state: "written" }]),
-          landed: ["tdd"],
-        } satisfies Omit<
-          Extract<RetryTargetOperationResult, { ok: true }>,
-          "ok"
-        >),
+        stubResponse({
+          body: {
+            completed: PENDING,
+            report: onRepository([{ name: "tdd", state: "written" }]),
+            landed: ["tdd"],
+          },
+        } satisfies RetryAnswer),
     );
     renderDeployState();
 
@@ -428,13 +468,13 @@ describe("Deploy-state — Retry update on a repository", () => {
 });
 
 describe("Deploy-state — Update target on the global target", () => {
-  const GLOBAL_BEHIND = { global: globalAt("v0.3.4") };
+  const GLOBAL_BEHIND: ServerState = { global: { body: globalAt("v0.3.4") } };
 
   it("keeps the dialog open while apm runs, nothing else reachable, then states each folder", async () => {
     const update = deferred();
     stubUpdate(update.promise, {
       before: GLOBAL_BEHIND,
-      after: { global: globalAt("v0.3.5") },
+      after: { global: { body: globalAt("v0.3.5") } },
     });
     renderDeployState();
 
@@ -478,7 +518,10 @@ describe("Deploy-state — Update target on the global target", () => {
           ]),
         }),
       ),
-      { before: GLOBAL_BEHIND, after: { global: globalAt("v0.3.5") } },
+      {
+        before: GLOBAL_BEHIND,
+        after: { global: { body: globalAt("v0.3.5") } },
+      },
       undefined,
       {
         ...PREVIEW,
@@ -509,8 +552,8 @@ describe("Deploy-state — Update target on the global target", () => {
 
   it("opens Update Global naming the folders the read says it writes", async () => {
     stubUpdate(Promise.resolve(jsonResponse({})), {
-      before: { global: globalAt("v0.3.4", ["claude"]) },
-      after: { global: globalAt("v0.3.4", ["claude"]) },
+      before: { global: { body: globalAt("v0.3.4", ["claude"]) } },
+      after: { global: { body: globalAt("v0.3.4", ["claude"]) } },
     });
     renderDeployState();
 
@@ -533,9 +576,11 @@ describe("Deploy-state — Update target on the global target", () => {
       before: GLOBAL_BEHIND,
       after: {
         global: {
-          ...globalAt("v0.3.4"),
-          skipped: [],
-          pendingOperation: PENDING,
+          body: {
+            ...globalAt("v0.3.4"),
+            skipped: [],
+            pendingOperation: PENDING,
+          },
         },
       },
     });
@@ -580,9 +625,11 @@ describe("Deploy-state — Update target on the global target", () => {
         before: GLOBAL_BEHIND,
         after: {
           global: {
-            ...globalAt("v0.3.4"),
-            skipped: [],
-            pendingOperation: PENDING,
+            body: {
+              ...globalAt("v0.3.4"),
+              skipped: [],
+              pendingOperation: PENDING,
+            },
           },
         },
       },
@@ -624,8 +671,8 @@ describe("Deploy-state — Update target on the global target", () => {
         jsonResponse({ error: "update-failed", message: "irrelevant" }, 502),
       ),
       {
-        before: { global: globalAt("v0.3.4", ["claude", "codex"]) },
-        after: { global: globalAt("v0.3.4", ["claude", "codex"]) },
+        before: { global: { body: globalAt("v0.3.4", ["claude", "codex"]) } },
+        after: { global: { body: globalAt("v0.3.4", ["claude", "codex"]) } },
       },
     );
     renderDeployState();
@@ -655,9 +702,11 @@ describe("Deploy-state — Update target on the global target", () => {
         before: GLOBAL_BEHIND,
         after: {
           global: {
-            ...globalAt("v0.3.4"),
-            skipped: [],
-            pendingOperation: PENDING,
+            body: {
+              ...globalAt("v0.3.4"),
+              skipped: [],
+              pendingOperation: PENDING,
+            },
           },
         },
       },
@@ -706,9 +755,11 @@ describe("Deploy-state — Update target on the global target", () => {
       before: GLOBAL_BEHIND,
       after: {
         global: {
-          ...globalAt("v0.3.4"),
-          skipped: [],
-          pendingOperation: PENDING,
+          body: {
+            ...globalAt("v0.3.4"),
+            skipped: [],
+            pendingOperation: PENDING,
+          },
         },
       },
     });
@@ -752,12 +803,14 @@ describe("Deploy-state — Update target on the global target", () => {
       before: GLOBAL_BEHIND,
       during: {
         global: {
-          ...globalAt("v0.3.4"),
-          skipped: [],
-          pendingOperation: PENDING,
+          body: {
+            ...globalAt("v0.3.4"),
+            skipped: [],
+            pendingOperation: PENDING,
+          },
         },
       },
-      after: { global: globalAt("v0.3.5") },
+      after: { global: { body: globalAt("v0.3.5") } },
     });
     renderDeployState();
 

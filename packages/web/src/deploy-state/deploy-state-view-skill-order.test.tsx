@@ -2,11 +2,12 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse } from "../test-utils";
 import {
   globalAnswer,
+  NEVER,
   openPane,
   RECENT,
+  registered,
   renderDeployState,
   type ServerState,
   stubServer,
@@ -74,15 +75,17 @@ function deployedSkills(pane: HTMLElement): string[] {
 describe("Deploy-state pane — Deployed skills order", () => {
   it("lists Global's rows that need work first, worst first, then the clean rows", async () => {
     stubServer(() => ({
-      global: global(
-        [
-          skill("tdd"),
-          skill("show-me"),
-          skill("jobs"),
-          skill("workflow-commit", "local-edits"),
-        ],
-        ["show-me"],
-      ),
+      global: {
+        body: global(
+          [
+            skill("tdd"),
+            skill("show-me"),
+            skill("jobs"),
+            skill("workflow-commit", "local-edits"),
+          ],
+          ["show-me"],
+        ),
+      },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -99,15 +102,17 @@ describe("Deploy-state pane — Deployed skills order", () => {
 
   it("lists a repository's rows that need work first", async () => {
     stubServer(() => ({
-      repos: ["/Users/me/project"],
+      repos: registered("/Users/me/project"),
       repo: {
         "/Users/me/project": {
-          primitives: [
-            skill("tdd"),
-            skill("jobs", "unverified"),
-            skill("ship", "local-edits"),
-          ],
-          skipped: [],
+          body: {
+            primitives: [
+              skill("tdd"),
+              skill("jobs", "unverified"),
+              skill("ship", "local-edits"),
+            ],
+            skipped: [],
+          },
         },
       },
     }));
@@ -121,8 +126,8 @@ describe("Deploy-state pane — Deployed skills order", () => {
 
   it("keeps the rows in their order until the first update check answers", async () => {
     stubServer(() => ({
-      global: global([skill("tdd"), skill("show-me")], ["show-me"]),
-      drift: { global: new Promise(() => {}) },
+      global: { body: global([skill("tdd"), skill("show-me")], ["show-me"]) },
+      drift: { global: { body: { behind: [] }, heldUntil: NEVER } },
     }));
     renderDeployState();
     const pane = await openPane("Global");
@@ -133,7 +138,7 @@ describe("Deploy-state pane — Deployed skills order", () => {
 
   it("orders again after a read, and not before it answers", async () => {
     let state: ServerState = {
-      global: global([skill("tdd"), skill("show-me")], ["show-me"]),
+      global: { body: global([skill("tdd"), skill("show-me")], ["show-me"]) },
     };
     stubServer(() => state);
     renderDeployState();
@@ -142,12 +147,15 @@ describe("Deploy-state pane — Deployed skills order", () => {
       expect(deployedSkills(pane)).toEqual(["show-me", "tdd"]),
     );
 
-    let answer: (response: unknown) => void = () => {};
+    let answer = () => {};
     const fixed = global([skill("tdd", "local-edits"), skill("show-me")]);
     state = {
-      global: new Promise((resolve) => {
-        answer = resolve;
-      }).then(() => jsonResponse(fixed)),
+      global: {
+        body: fixed,
+        heldUntil: new Promise((resolve) => {
+          answer = resolve;
+        }),
+      },
     };
     // By keyboard: a press outside the pane would close it.
     screen.getByRole("button", { name: "Re-read Deploy-state" }).focus();
@@ -155,7 +163,7 @@ describe("Deploy-state pane — Deployed skills order", () => {
     expect(pane).toBeInTheDocument();
     expect(deployedSkills(pane)).toEqual(["show-me", "tdd"]);
 
-    answer(null);
+    answer();
     await waitFor(() =>
       expect(deployedSkills(pane)).toEqual(["tdd", "show-me"]),
     );

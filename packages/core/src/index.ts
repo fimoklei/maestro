@@ -62,7 +62,9 @@ export {
   type BulkRemoveTarget,
   RemoveDeployedSkill,
   type RemoveDeployedSkillError,
+  type RemoveDeployedSkillResult,
   type RemovePreflightError,
+  type RemovePreflightResult,
 } from "./deploy/remove-deployed-skill";
 export {
   type PendingOperation,
@@ -75,6 +77,7 @@ export {
   type CopyConsentRow,
   type UpdatePreview,
   type UpdatePreviewError,
+  type UpdatePreviewResult,
   type UpdateRunError,
   type UpdateRunResult,
   type UpdateSkillRow,
@@ -89,7 +92,9 @@ export type {
 export {
   type DeployStateExtras,
   DeployStateReader,
+  type DeployStateResult,
   GlobalDeployStateReader,
+  type GlobalDeployStateResult,
 } from "./deploy-state/deploy-state-reader";
 export type {
   DeployedPrimitive,
@@ -108,6 +113,7 @@ export { ReleaseHeadReader } from "./deploy-state/release-head";
 export { CheckVersionDrift } from "./drift/check-version-drift";
 export type { VersionDrift } from "./drift/parse-outdated";
 export {
+  type DriftResult,
   ReadDrift,
   type ReadDriftEntry,
 } from "./drift/read-drift";
@@ -181,7 +187,9 @@ export {
 } from "./harness/harness-stages";
 export {
   ImportLocalEdits,
+  type ImportLocalEditsCheckResult,
   type ImportLocalEditsInput,
+  type ImportLocalEditsResult,
   type LocalEditsError,
   type LocalEditsRefusal,
   type LocalEditsSkill,
@@ -189,6 +197,7 @@ export {
 export type { ImportMode } from "./harness/import-mode";
 export {
   type EditPromptError,
+  type EditPromptResult,
   ImportPrompt,
   type ImportPromptCheck,
   type ImportPromptsAnswer,
