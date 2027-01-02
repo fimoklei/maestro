@@ -44,7 +44,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   );
   if (background && hidesCheckResult(command)) {
     console.error(
-      "[background-check-guard] A failed check here would be reported as passed. Make the check the last command, or end with `exit $code`. Read the output afterwards; the test scripts keep theirs in `.logs/test.log`.",
+      "[background-check-guard] A failed check here would be reported as passed. Make the check the last command, or end with `exit $code`. `pnpm verify --affected` runs lint, typecheck and the affected tests with one result. Read the output afterwards; the test scripts keep theirs in `.logs/test.log`.",
     );
     process.exitCode = 2;
   }

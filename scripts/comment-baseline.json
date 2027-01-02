@@ -626,7 +626,7 @@
   "scripts/table-fit.d.mts": 2,
   "scripts/table-fit.mjs": 13,
   "scripts/verify-reuse.mjs": 12,
-  "scripts/verify.mjs": 4,
+  "scripts/verify.mjs": 3,
   "tests/git/connect-clone-journey.test.ts": 8,
   "tests/git/direct-git.test.ts": 2,
   "tests/git/drift-content-reading.test.ts": 3,
