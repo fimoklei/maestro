@@ -199,6 +199,11 @@ delta --skill epsilon`; `FOUR` drops `epsilon`. "ref edit" means the
 `ref: v1.0.0` line in the manifest was changed to `v2.0.0` by hand before a
 bare install. Global runs used `-t claude,codex` from a neutral cwd.
 
+The two `apm-0.39.1-install-receipt-refused-*` files are the captures of the two
+`apm-install-receipt-refused-*` rows that CI's gate took on apm 0.39.1 on Linux
+(run 53317215007, 2027-01-02). That version words the refusal differently. The
+capture script does not re-run them under these names.
+
 `apm-spike-833-view-versions.txt` opens with the two-line
 `A new version of APM is available` banner: the update check prints it to
 **stdout** on the first apm command of a sandbox and caches the check in

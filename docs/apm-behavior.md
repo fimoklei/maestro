@@ -271,6 +271,13 @@ The deploy path must not trust the exit code:
    - *Folder recreated, every deployed file as apm wrote it*: apm repairs
      it itself. The install succeeds and rewrites the receipt for the new
      folder.
+   - *The same two cases on 0.39.1*: refused with `installation binding does
+     not match. Preserve local skill edits, then remove the invalid receipt
+     file and retry.` (an edited file measured; source,
+     `core/deployment_ledger.py::_load`: that version never repairs the
+     receipt itself). From 0.40.3 the same words mean that the recorded
+     path, scope or installation differs (source,
+     `core/receipt_root.py::unbound_receipt_error`).
    - *Only the edited skill folder moved aside*: still refused.
    - *The receipt moved out of the folder as well*: the install succeeds and
      apm writes a new receipt. Moving the receipt is the repair; a retry
@@ -279,7 +286,8 @@ The deploy path must not trust the exit code:
      reads this refusal from install output only.
 
    The driver matches the evidence phrase together with `appears to have been
-   recreated`; apm calls a receipt invalid for other reasons too, and those
+   recreated` or `installation binding does not match`, because moving the
+   receipt repairs both; apm calls a receipt invalid for other reasons too, and those
    stay a plain failure. Only the file name crosses, as 64 hexadecimal
    characters and `.json`. Fixtures: `apm-install-receipt-refused-global.txt`,
    `apm-install-receipt-refused-repo.txt`, made by adding 1 to the recorded

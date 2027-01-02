@@ -54,7 +54,7 @@ const LINKED_DESTINATION_PHRASES = [
 const UNMANAGED_CONFLICT_PHRASE = "conflicts with unmanaged file";
 
 const RECEIPT_REFUSED =
-  /invalid local materialization evidence at .*?: the (?:home directory|project root) .*? appears to have been recreated/;
+  /invalid local materialization evidence at .*?: (?:the (?:home directory|project root) .*? appears to have been recreated|installation binding does not match)/;
 
 const RECEIPT_FILE =
   /Invalid local materialization evidence at .*?[\\/]deployment-receipts[\\/]([0-9a-f]{64}\.json): /;

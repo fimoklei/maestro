@@ -401,6 +401,11 @@ describe("ApmCliDriver.deploySkill", () => {
   it.each([
     ["Global", "apm-install-receipt-refused-global.txt"],
     ["a repository", "apm-install-receipt-refused-repo.txt"],
+    ["Global by apm 0.39.1", "apm-0.39.1-install-receipt-refused-global.txt"],
+    [
+      "a repository by apm 0.39.1",
+      "apm-0.39.1-install-receipt-refused-repo.txt",
+    ],
   ])(
     "names the deployment receipt apm refused on %s, and nothing else of its output",
     async (_case, name) => {
@@ -452,7 +457,7 @@ describe("ApmCliDriver.deploySkill", () => {
 
   it("calls a receipt apm finds invalid for another reason a failed install", async () => {
     const stderr = fixture("apm-install-receipt-refused-repo.txt").replace(
-      /: the project root .* appears to have been recreated/,
+      /: (the project root .* appears to have been recreated|installation binding does not match)/,
       ": the file is not valid JSON",
     );
     const { run } = rejectingRun({ stderr });
