@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findMissingPaths } from "../../scripts/doc-paths-guard.mjs";
-import { makeSourceTree, plantIn } from "../helpers/source-tree";
 
 const guard = resolve(import.meta.dirname, "../../scripts/doc-paths-guard.mjs");
 
@@ -29,7 +28,7 @@ describe("doc paths guard", () => {
     plant("packages/web/src/harness/harness-dialogs.ts");
     plant("scripts/copy-guard.mjs");
     plant(
-      "docs/agents/codebase-map.md",
+      "docs/agents/domain.md",
       "Dialogs in `packages/web/src/harness/harness-dialogs.ts`; words in `scripts/copy-guard.mjs`.\n",
     );
 
@@ -39,12 +38,12 @@ describe("doc paths guard", () => {
   it("names the doc, line and path of a repo path that no longer exists", () => {
     plant("packages/web/src/harness/harness-dialogs.ts");
     plant(
-      "docs/agents/codebase-map.md",
+      "docs/agents/domain.md",
       "intro\nDialogs in `packages/web/src/harness/harness-dialogs.tsx`.\n",
     );
 
     expect(findMissingPaths(root)).toEqual([
-      "docs/agents/codebase-map.md:2: packages/web/src/harness/harness-dialogs.tsx does not exist",
+      "docs/agents/domain.md:2: packages/web/src/harness/harness-dialogs.tsx does not exist",
     ]);
   });
 
@@ -109,56 +108,57 @@ describe("doc paths guard", () => {
   });
 });
 
-describe("a short file name in the code map", () => {
-  const MAP = "docs/agents/codebase-map.md";
-  let tree: string;
+describe("a heading an agent doc points at", () => {
+  const RULE = ".claude/rules/frontend.md";
 
-  beforeEach(() => {
-    tree = makeSourceTree("doc-paths-guard-short-names");
-    plantIn(tree, "packages/web/src/harness/row-actions.ts", "");
-  });
-
-  afterEach(() => {
-    rmSync(tree, { recursive: true, force: true });
-  });
-
-  it("passes when a repo file ends in that name or partial path", () => {
-    plantIn(
-      tree,
-      MAP,
-      "`row-actions.ts`, `harness/row-actions.ts:12` and `codebase-map.md`\n",
+  it("passes a heading, its first words or a table row of the named file", () => {
+    plant(
+      RULE,
+      "# Frontend\n\n## Stories (Storybook)\n\n| Blocked control | Plain label |\n",
+    );
+    plant(
+      "AGENTS.md",
+      "`.claude/rules/frontend.md` → Stories, `frontend.md` § Stories (Storybook) and (`frontend.md` → Blocked control).\n",
     );
 
-    expect(findMissingPaths(tree)).toEqual([]);
+    expect(findMissingPaths(root)).toEqual([]);
   });
 
-  it("fails when no repo file ends in it, naming the line", () => {
-    plantIn(
-      tree,
-      MAP,
-      "intro\n`gone.ts`, `drift/row-actions.ts` and `actions.ts`\n",
+  it("names the doc, line, file and heading that is gone", () => {
+    plant(RULE, "# Frontend\n");
+    plant(
+      "AGENTS.md",
+      "intro\nAdd a story (`frontend.md` → Stories). Then go on.\n",
     );
 
-    expect(findMissingPaths(tree)).toEqual([
-      `${MAP}:2: gone.ts matches no file in the repo`,
-      `${MAP}:2: drift/row-actions.ts matches no file in the repo`,
-      `${MAP}:2: actions.ts matches no file in the repo`,
+    expect(findMissingPaths(root)).toEqual([
+      "AGENTS.md:2: frontend.md has no heading or table row Stories",
     ]);
   });
 
-  it("skips patterns, suffixes, package names and code", () => {
-    plantIn(
-      tree,
-      MAP,
-      "`*-copy.ts` `.test.tsx` `@maestro/core/path-form` `nodeUseCasePorts()` `v0.5.x`\n",
-    );
+  it("finds a heading that stands on the next line", () => {
+    plant(RULE, "# Frontend\n");
+    plant("AGENTS.md", "Add a story (`frontend.md` →\n   Stories).\n");
 
-    expect(findMissingPaths(tree)).toEqual([]);
+    expect(findMissingPaths(root)).toEqual([
+      "AGENTS.md:1: frontend.md has no heading or table row Stories",
+    ]);
   });
 
-  it("stays unchecked in the other agent docs, which also name outside files", () => {
-    plantIn(tree, "AGENTS.md", "`wait-for-checks.sh`\n");
+  it("rejects a word that only starts like the heading", () => {
+    plant(RULE, "## Status\n");
+    plant("AGENTS.md", "See `frontend.md` → Stat.\n");
 
-    expect(findMissingPaths(tree)).toEqual([]);
+    expect(findMissingPaths(root)).toHaveLength(1);
+  });
+
+  it("skips an arrow to an action and a file outside the repo", () => {
+    plant(RULE, "# Frontend\n");
+    plant(
+      "AGENTS.md",
+      "No fit in `frontend.md` → stop and report. `outside.md` → Stories.\n",
+    );
+
+    expect(findMissingPaths(root)).toEqual([]);
   });
 });

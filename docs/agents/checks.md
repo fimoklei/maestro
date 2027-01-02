@@ -15,7 +15,7 @@ removes a check updates its row here.
 | A lint script takes the source files it scans from git's list (`scripts/lib/source-files.mjs`), never from its own folder walk | `tests/unit/lint-file-list.test.ts` |
 | Claude Code reads a rule file, `CODING_STANDARDS.md` and `LEARNINGS.md` with the Read tool, not the shell | `scripts/rule-read-guard.mjs`, a hook in `.claude/settings.json` |
 | Every rule file has a `paths:` that matches a file | `rules-guard` in `pnpm lint` |
-| Every repo path an agent doc names exists | `doc-paths-guard` in `pnpm lint` |
+| Every repo path an agent doc names exists, and so does a heading it points at with `→` or `§` in a Markdown file | `doc-paths-guard` in `pnpm lint` |
 | A web test types each hand-built server response with `satisfies`; the untyped count only shrinks | `typed-response-ratchet` in `pnpm lint` |
 | No focused or skipped test; no test mocks a repo module | Biome `noFocusedTests`, `noSkippedTests`, `no-mock-of-own-module.grit` in `pnpm lint` |
 | A test other than a copy module's sibling test spells out no catalogue sentence; the count per file only shrinks | `copy-catalogue-ratchet` in `pnpm lint` |
