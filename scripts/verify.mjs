@@ -9,31 +9,30 @@ import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
 import { describeOtherStacks, otherWorktreeStacks } from "./dev-stacks.mjs";
+import { verifyPlan } from "./lib/verify-plan.mjs";
 import { listWorktrees } from "./port-holders.mjs";
-import { finishRun, startRun, treeFingerprint } from "./verify-reuse.mjs";
+import {
+  finishRun,
+  forgetGreenRun,
+  startRun,
+  treeFingerprint,
+} from "./verify-reuse.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const logDir = resolve(repoRoot, ".logs");
 
-const steps = [
-  { name: "lint", command: "pnpm", args: ["lint"], log: "lint.log" },
-  {
-    name: "typecheck",
-    command: "pnpm",
-    args: ["typecheck"],
-    log: "typecheck.log",
-  },
-  // `pnpm test` already tees into .logs/test.log via run-tests.mjs.
-  {
-    name: "test",
-    command: "pnpm",
-    args: ["test"],
-    log: "test.log",
-    writesOwnLog: true,
-  },
-];
+const readPlan = () => {
+  try {
+    return verifyPlan(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`${error.message}\n`);
+    process.exit(2);
+  }
+};
 
-const runStep = (step) =>
+const { force, reuses, steps } = readPlan();
+
+const runStep = (step, { stdout, stderr }) =>
   new Promise((done) => {
     const logPath = resolve(logDir, step.log);
     const log = step.writesOwnLog
@@ -58,11 +57,11 @@ const runStep = (step) =>
       });
     };
 
-    tee(child.stdout, process.stdout);
-    tee(child.stderr, process.stderr);
+    tee(child.stdout, stdout);
+    tee(child.stderr, stderr);
 
     child.on("error", (error) => {
-      process.stderr.write(`failed to start ${step.name}: ${error.message}\n`);
+      stderr.write(`failed to start ${step.name}: ${error.message}\n`);
       log?.end(`\n---\nfailed to start: ${error.message}\n`);
       done({ ...step, logPath, exitCode: 1 });
     });
@@ -85,9 +84,9 @@ const fingerprint = () => {
 
 mkdirSync(logDir, { recursive: true });
 
-const force = process.argv.slice(2).includes("--force");
-const before = fingerprint();
-const reusable = startRun(logDir, before, { force });
+const before = reuses ? fingerprint() : null;
+const reusable = reuses ? startRun(logDir, before, { force }) : null;
+if (!reuses) forgetGreenRun(logDir);
 
 if (reusable) {
   process.stdout.write(
@@ -106,10 +105,23 @@ const busyWarning = describeOtherStacks(
 );
 if (busyWarning) process.stdout.write(`\n${busyWarning}\n`);
 
-const results = [];
-for (const step of steps) {
-  process.stdout.write(`\n=== ${step.name} ===\n`);
-  results.push(await runStep(step));
+const heading = (step) => `\n=== ${step.name} ===\n`;
+
+const runHeld = async (step) => {
+  const held = [];
+  const sink = { write: (chunk) => held.push(chunk) };
+  const result = await runStep(step, { stdout: sink, stderr: sink });
+  process.stdout.write(heading(step));
+  for (const chunk of held) process.stdout.write(chunk);
+  return result;
+};
+
+const quick = steps.filter((step) => !step.writesOwnLog);
+const slow = steps.filter((step) => step.writesOwnLog);
+const results = await Promise.all(quick.map(runHeld));
+for (const step of slow) {
+  process.stdout.write(heading(step));
+  results.push(await runStep(step, process));
 }
 
 process.stdout.write("\n=== verify ===\n");
@@ -122,13 +134,15 @@ for (const result of results) {
 if (busyWarning) process.stdout.write(`${busyWarning}\n`);
 
 const failed = results.filter((result) => result.exitCode !== 0);
-const outcome = finishRun(logDir, {
-  passed: failed.length === 0,
-  before,
-  after: fingerprint(),
-  finishedAt: new Date().toISOString(),
-  logs: steps.map((step) => step.log),
-});
+const outcome = reuses
+  ? finishRun(logDir, {
+      passed: failed.length === 0,
+      before,
+      after: fingerprint(),
+      finishedAt: new Date().toISOString(),
+      logs: steps.map((step) => step.log),
+    })
+  : "affected-only";
 const notRecorded = {
   "tree-changed": "The tree changed during this run",
   "no-fingerprint": "git could not fingerprint the tree",

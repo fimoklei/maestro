@@ -5,11 +5,11 @@ repos and tools, built on top of [APM](https://microsoft.github.io/apm/).
 `packages/core` holds the domain, `packages/server` the HTTP routes and
 `packages/web` the React screens.
 
-Checks, from the repo root: `pnpm lint`, `pnpm typecheck`, and
-`./node_modules/.bin/vitest run <path>` for a test file. CI runs the full suite.
-Before a code change, read `CODING_STANDARDS.md`. When you open that file,
-`LEARNINGS.md` or a `.claude/rules/` file, also in the home folder, use Claude
-Code's Read tool, never the shell. Open only what the task calls for.
+Checks, from the repo root: `pnpm verify --affected` runs lint, typecheck and the
+affected tests; `./node_modules/.bin/vitest run <path>` runs a test file. CI runs
+the full suite.
+Before a code change, read `CODING_STANDARDS.md`. Open only what the task calls
+for.
 
 ## Always
 
