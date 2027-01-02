@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse } from "../test-utils";
+import type { RemoveCheckAnswer } from "../server-answer-test-helpers";
+import { stubResponse } from "../test-utils";
 import {
   readRemovePreflight,
   removePreflightQueryOptions,
@@ -130,10 +131,10 @@ describe("the remove preflight query", () => {
     vi.unstubAllGlobals();
   });
 
-  const fetchPreflight = (body: unknown) => {
+  const fetchPreflight = (answer: RemoveCheckAnswer) => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse(body, 200)),
+      vi.fn(async () => stubResponse(answer)),
     );
     return removePreflightQueryOptions("tdd", {
       kind: "repo",
@@ -144,7 +145,8 @@ describe("the remove preflight query", () => {
   it("fails on a 200 this build cannot read, so the check reads as not run", async () => {
     await expect(
       fetchPreflight({
-        check: { scope: "repo", warning: "copy-on-fire" },
+        brokenBody: { check: { scope: "repo", warning: "copy-on-fire" } },
+        status: 200,
       }),
     ).rejects.toThrow();
   });
@@ -152,8 +154,10 @@ describe("the remove preflight query", () => {
   it("returns the answer it read", async () => {
     await expect(
       fetchPreflight({
-        check: { scope: "repo", warning: "cannot-verify-local-edits" },
-        receipt: "r1",
+        body: {
+          check: { scope: "repo", warning: "cannot-verify-local-edits" },
+          receipt: "r1",
+        },
       }),
     ).resolves.toEqual({
       check: { scope: "repo", warning: "cannot-verify-local-edits" },

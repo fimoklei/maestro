@@ -4,6 +4,7 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
+import { isShippedSource, TEST_FILE_NAMES } from "./lib/shipped-source.mjs";
 import { sourceFiles } from "./lib/source-files.mjs";
 import { childNodes } from "./lib/syntax.mjs";
 
@@ -102,8 +103,6 @@ const RETIRED = [
   /!(?=\s|$)/,
 ];
 const SCANNED = ["packages/web/src", "packages/server/src"];
-const NOT_SHIPPED =
-  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\./;
 
 const PASSED_ON = new Set([
   ts.SyntaxKind.BarBarToken,
@@ -257,9 +256,7 @@ function catalogueOffenders(file, content) {
 export function findOffenders(root) {
   const files = sourceFiles(root, {
     under: SCANNED,
-    match: (file) =>
-      file.endsWith(CATALOGUE) ||
-      (/\.tsx?$/.test(file) && !NOT_SHIPPED.test(file)),
+    match: (file) => file.endsWith(CATALOGUE) || isShippedSource(file),
   });
   const labels = multiWordLabels(files);
   const offenders = [];
@@ -295,7 +292,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const offender of offenders) console.log(offender);
   if (offenders.length > 0) {
     console.error(
-      `copy-guard: ${offenders.length} retired screen words or plain control labels`,
+      `copy-guard: ${offenders.length} retired screen words or plain control labels. ${TEST_FILE_NAMES}`,
     );
     process.exitCode = 1;
   }

@@ -3,6 +3,7 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-6";
+import { isShippedSource, TEST_FILE_NAMES } from "./lib/shipped-source.mjs";
 import { sourceFiles } from "./lib/source-files.mjs";
 import { childNodes } from "./lib/syntax.mjs";
 
@@ -27,8 +28,6 @@ const SIZE_CLASS = /(?:^|\s|:)(?:size|w|h)-\d/;
 // The family glyphs, plus the retired ▲, ✎ and •.
 const STATUS_GLYPH = /[✓↑⚠✕–▲✎•]/;
 const WEB = "packages/web/src";
-const NOT_FEATURE =
-  /\.(?:test|stories)\.tsx?$|test-helpers|test-utils|-fixture\./;
 
 function attribute(element, name) {
   return element.attributes.properties.find(
@@ -137,10 +136,7 @@ function* offencesIn(path, text) {
 export function findOffenders(root) {
   const feature = sourceFiles(root, {
     under: [WEB],
-    match: (file) =>
-      /\.tsx?$/.test(file) &&
-      !file.startsWith(`${WEB}/ui/`) &&
-      !NOT_FEATURE.test(file),
+    match: (file) => isShippedSource(file) && !file.startsWith(`${WEB}/ui/`),
   });
   const offenders = feature.flatMap(({ file, text }) =>
     [...offencesIn(file, text)].map((offence) => ({ file, ...offence })),
@@ -162,7 +158,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const offender of offenders) console.log(offender);
   if (offenders.length > 0) {
     console.error(
-      `design-guard: ${offenders.length} bypasses of a shared ui module`,
+      `design-guard: ${offenders.length} bypasses of a shared ui module. ${TEST_FILE_NAMES}`,
     );
     process.exitCode = 1;
   }

@@ -1,22 +1,16 @@
 import type {
   BatchRequest,
-  DeleteLocalResult,
-  DeletionCheckResult,
   DiscardChangeResult,
   DiscardCheckResult,
   HarnessStageRow,
   HarnessState,
-  HarnessStateError,
   InventoryResult,
   PromoteDeletionResult,
   PromoteResult,
   ProposalActionResult,
   ProposeBatch,
   ProposeBatchError,
-  PublishReleaseError,
-  PublishReleaseResult,
   PullRequestsBefore,
-  ReadPromptError,
   ReleasePlan,
   ReleasePlanError,
   RestartReport,
@@ -28,7 +22,6 @@ import type {
   WithdrawFromReleaseCheck,
   WithdrawFromReleaseResult,
 } from "@maestro/core";
-import type { PromptFile } from "@maestro/core/prompt-file";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
@@ -36,10 +29,18 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { toast } from "sonner";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { OkAnswer } from "../api/http";
+import type {
+  DeleteLocalAnswer,
+  DeletionCheckAnswer,
+  HarnessAnswer,
+  Held,
+  InventoryAnswer,
+  PromptReadAnswer,
+  PublishAnswer,
+} from "../server-answer-test-helpers";
 import { CATEGORIES_PAGE } from "../settings/settings-pages";
 import {
   type BrokenAnswer,
-  type ErrorCode,
   htmlElement,
   jsonResponse,
   type Refusal,
@@ -113,11 +114,7 @@ export const BATCH_RUN_ID = "0b6d7c1e-2f3a-4b5c-8d9e-1f2a3b4c5d6e";
 
 export const NONE_BEFORE: PullRequestsBefore = { outcome: "read", known: [] };
 
-type Held = { heldUntil?: Promise<void> };
-
-type StateAnswer = StubAnswer<HarnessState, Refusal<HarnessStateError>>;
-
-type HarnessRead = StateAnswer & {
+type HarnessRead = HarnessAnswer & {
   afterPublish?: HarnessState;
   afterPromote?: HarnessState;
   brokenAfterPromote?: BrokenAnswer;
@@ -128,16 +125,6 @@ type WithdrawCheckAnswer = ResultAnswer<WithdrawCheckResult> & Held;
 type ProposalAnswer = StubAnswer<
   Extract<ProposalActionResult, { ok: true }>,
   Refusal<WithdrawError>
->;
-
-type PublishAnswer = StubAnswer<
-  OkAnswer<PublishReleaseResult>,
-  Refusal<PublishReleaseError> & { plan?: ReleasePlan }
->;
-
-type DeletionCheckAnswer = StubAnswer<
-  Extract<DeletionCheckResult, { ok: true }>["checks"],
-  Refusal<ErrorCode<DeletionCheckResult>>
 >;
 
 type UnknownRun = Exclude<ReturnType<ProposeBatch["read"]>, RunProgress>;
@@ -176,8 +163,8 @@ export function stubHarnessServer(options: {
   // the picture under a dialog that is already open.
   refresh?:
     | { rejects: true }
-    | (StateAnswer &
-        Held & { afterPublish?: HarnessState; retry?: StateAnswer });
+    | (HarnessAnswer &
+        Held & { afterPublish?: HarnessState; retry?: HarnessAnswer });
   // One entry per plan request, so a test can hold the second one and read
   // what the reopened dialog shows while it is still in flight.
   plan?: StubAnswer<ReleasePlan, Refusal<ReleasePlanError>> & {
@@ -188,7 +175,7 @@ export function stubHarnessServer(options: {
   publish?: PublishAnswer & { retry?: PublishAnswer };
   promote?: ResultAnswer<PromoteResult>;
   promoteHeldUntil?: Promise<void>;
-  promptRead?: StubAnswer<PromptFile, Refusal<ReadPromptError>> & Held;
+  promptRead?: PromptReadAnswer & Held;
   promotions?: Record<string, unknown>[];
   batch?: BatchStart &
     Held & {
@@ -203,9 +190,7 @@ export function stubHarnessServer(options: {
     Held & { retry?: ResultAnswer<PromoteDeletionResult> };
   deletions?: Record<string, unknown>[];
   // `retry` answers every call after the first.
-  localDeletion?: ResultAnswer<DeleteLocalResult> & {
-    retry?: ResultAnswer<DeleteLocalResult>;
-  };
+  localDeletion?: DeleteLocalAnswer & { retry?: DeleteLocalAnswer };
   // One entry per Delete skill check; the last one answers every later check.
   deletionChecks?: (DeletionCheckAnswer & Held)[];
   localDeletions?: Record<string, unknown>[];
@@ -227,7 +212,7 @@ export function stubHarnessServer(options: {
   };
   releaseWithdrawals?: Record<string, unknown>[];
   inventory?: {
-    afterPublish?: ResultAnswer<InventoryResult>;
+    afterPublish?: InventoryAnswer;
   };
 }) {
   const calls: string[] = [];
@@ -241,7 +226,7 @@ export function stubHarnessServer(options: {
   let published = false;
   let promoted = false;
   let thenRead: HarnessState | undefined;
-  const stateAnswer = (route: HarnessRead): StateAnswer => {
+  const stateAnswer = (route: HarnessRead): HarnessAnswer => {
     if (promoted && route.brokenAfterPromote !== undefined) {
       return route.brokenAfterPromote;
     }

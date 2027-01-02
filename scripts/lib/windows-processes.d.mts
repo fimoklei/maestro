@@ -16,6 +16,11 @@ export interface ProcessTable {
   nameOf(pid: number): string | null;
 }
 
+export function powershellCommand(script: string): {
+  file: string;
+  args: string[];
+};
+
 export function listenersInNetstat(
   output: string,
   port: number,

@@ -237,8 +237,10 @@ describe("cockpit navigation", () => {
   it("opens Skills from Deploy skill on a Deploy-state row", async () => {
     stubServer(() => ({
       global: {
-        ...globalAnswer({ claude: [] }),
-        skipped: [],
+        body: {
+          ...globalAnswer({ claude: [] }),
+          skipped: [],
+        },
       },
       other: (url) =>
         noCategories(url) ??

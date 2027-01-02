@@ -1,9 +1,7 @@
 import type {
-  HarnessPrimitiveType,
   HarnessStageRow,
   HarnessState,
   InventoryPrimitive,
-  PrimitiveDeletionCheck,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,12 +9,17 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
+import type {
+  DeletionChecks,
+  HarnessAnswer,
+  InventoryAnswer,
+} from "../server-answer-test-helpers";
 import {
-  jsonResponse,
   noCategories,
   openRowMenu,
   renderWithQuery,
   sentence,
+  stubResponse,
 } from "../test-utils";
 import { PromptsPanel } from "./prompts-panel";
 
@@ -72,21 +75,15 @@ const REVIEW: HarnessState = {
   ],
 };
 
-const NOTHING_IN_CLONE = { skill: {}, prompt: {} } satisfies Record<
-  HarnessPrimitiveType,
-  Record<string, PrimitiveDeletionCheck>
->;
+const NOTHING_IN_CLONE: DeletionChecks = { skill: {}, prompt: {} };
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 function renderPanel(
-  harness: HarnessState,
-  {
-    prompt = STANDUP,
-    harnessStatus = 200,
-  }: { prompt?: InventoryPrimitive; harnessStatus?: number } = {},
+  harness: HarnessAnswer,
+  prompt: InventoryPrimitive = STANDUP,
 ) {
   vi.stubGlobal(
     "fetch",
@@ -94,10 +91,12 @@ function renderPanel(
       const url = String(input);
       const none = noCategories(input);
       if (none) return none;
-      if (url === "/api/harness") return jsonResponse(harness, harnessStatus);
+      if (url === "/api/harness") return stubResponse(harness);
       if (url === "/api/harness/primitive/delete/check")
-        return jsonResponse(NOTHING_IN_CLONE);
-      return jsonResponse({ primitives: [prompt], unreadTypes: [] });
+        return stubResponse({ body: NOTHING_IN_CLONE });
+      return stubResponse({
+        body: { primitives: [prompt], unreadTypes: [] },
+      } satisfies InventoryAnswer);
     }),
   );
   return renderWithQuery(
@@ -139,7 +138,7 @@ describe("a prompt whose deletion is proposed but not merged", () => {
   ] as const)(
     "shows Stage %s and Change Deletion, then links its Harness row",
     async (stageName, harness, stage, line) => {
-      renderPanel(harness);
+      renderPanel({ body: harness });
       const pane = await openPane();
 
       await waitFor(() =>
@@ -163,8 +162,9 @@ describe("a prompt whose deletion is proposed but not merged", () => {
   );
 
   it("shows no Stage or Change while the Harness can't be read, a merged change included", async () => {
-    renderPanel(RELEASED, {
-      prompt: {
+    renderPanel(
+      { brokenBody: RELEASED, status: 500 },
+      {
         ...STANDUP,
         pendingRelease: {
           change: "deletion",
@@ -172,8 +172,7 @@ describe("a prompt whose deletion is proposed but not merged", () => {
           defaultBranch: "main",
         },
       },
-      harnessStatus: 500,
-    });
+    );
     const pane = await openPane();
 
     await waitFor(() =>
@@ -194,7 +193,7 @@ describe("Edit prompt on a prompt whose deletion waits", () => {
   ] as const)(
     "under %s, leaves the row menu and shows disabled at the foot",
     async (_stage, harness) => {
-      renderPanel(harness);
+      renderPanel({ body: harness });
       const pane = await openPane();
       await waitFor(() =>
         expect(paneFacts(pane)).toContainEqual(["Change", "Deletion"]),
@@ -213,8 +212,8 @@ describe("Edit prompt on a prompt whose deletion waits", () => {
   );
 
   it("stays offered while only an edit waits under Pending proposal", async () => {
-    renderPanel(
-      withStages(RELEASED, {
+    renderPanel({
+      body: withStages(RELEASED, {
         proposal: [
           row("pending-proposal", "standup", "not-yet-proposed", {
             type: "prompt",
@@ -222,7 +221,7 @@ describe("Edit prompt on a prompt whose deletion waits", () => {
           }),
         ],
       }),
-    );
+    });
     const pane = await openPane();
     await waitFor(() =>
       expect(paneFacts(pane)).toContainEqual(["Latest release", "v0.5.0"]),

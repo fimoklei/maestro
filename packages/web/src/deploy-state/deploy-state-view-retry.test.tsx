@@ -2,10 +2,12 @@ import type { DeployedPrimitive } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, sentence, watchNoticeIn } from "../test-utils";
+import type { RetryAnswer, RetryRefusal } from "../server-answer-test-helpers";
+import { sentence, stubResponse, watchNoticeIn } from "../test-utils";
 import {
   findRow,
   openPane,
+  registered,
   renderDeployState,
   stubServer,
 } from "./deploy-state-test-helpers";
@@ -28,33 +30,35 @@ type Kind = "deploy" | "remove" | "update";
 // holds the retry.
 function stubRetries(
   kind: Kind,
-  answers: (() => Response | Promise<Response>)[],
+  answers: (() => RetryAnswer | Promise<RetryAnswer>)[],
   copy?: DeployedPrimitive["copy"],
 ) {
   let pending = true;
   const sent: unknown[] = [];
   stubServer(() => ({
-    repos: [REPO],
+    repos: registered(REPO),
     repo: {
       [REPO]: {
-        primitives: [
-          {
-            type: "skill",
-            name: "tdd",
-            version: "v0.3.2",
-            ...(copy === undefined ? {} : { copy }),
-          },
-        ],
-        skipped: [],
-        ...(pending
-          ? {
-              pendingOperation: {
-                kind,
-                release: "v0.3.4",
-                desired: ["tdd"],
-              },
-            }
-          : {}),
+        body: {
+          primitives: [
+            {
+              type: "skill",
+              name: "tdd",
+              version: "v0.3.2",
+              ...(copy === undefined ? {} : { copy }),
+            },
+          ],
+          skipped: [],
+          ...(pending
+            ? {
+                pendingOperation: {
+                  kind,
+                  release: "v0.3.4",
+                  desired: ["tdd"],
+                },
+              }
+            : {}),
+        },
       },
     },
     other: (url, init) => {
@@ -62,7 +66,8 @@ function stubRetries(
       sent.push(JSON.parse(String(init?.body)));
       const answer = answers[sent.length - 1];
       if (answer === undefined) throw new Error("no answer left");
-      return Promise.resolve(answer()).then((response) => {
+      return Promise.resolve(answer()).then((answered) => {
+        const response = stubResponse(answered);
         if (response.status === 200) pending = false;
         return response;
       });
@@ -71,12 +76,15 @@ function stubRetries(
   return sent;
 }
 
-const failed = (error: string) => () =>
-  jsonResponse({ error, message: "irrelevant" }, 502);
-const completed = () =>
-  jsonResponse({
+const failed =
+  (error: RetryRefusal["error"]): (() => RetryAnswer) =>
+  () => ({ body: { error }, status: 502 });
+const completed = (): RetryAnswer => ({
+  body: {
     completed: { kind: "deploy", release: "v0.3.4", desired: ["tdd"] },
-  });
+    landed: ["tdd"],
+  },
+});
 
 const announced = () =>
   screen
@@ -176,7 +184,7 @@ describe("Deploy-state — a successful retry", () => {
 
 describe("Deploy-state pane — a running retry", () => {
   it("keeps focus on the pressed Retry deploy, spinning under its busy label", async () => {
-    stubRetries("deploy", [() => new Promise<Response>(() => {})]);
+    stubRetries("deploy", [() => new Promise<never>(() => {})]);
     renderDeployState();
 
     const pane = await openPane(LABEL);

@@ -37,11 +37,13 @@ removes a check updates its row here.
 | Product code in `packages/` imports Node's path module only in `packages/core/src/folder-chooser/windows-folder-chooser.ts` | Biome `noRestrictedImports` overrides in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | `knip` starts only through `scripts/knip.mjs` | `tests/unit/lint-memory.test.ts` |
 | A script in `scripts/` starts `agent-browser` only through `scripts/lib/agent-browser.mjs` | `tests/unit/agent-browser-start.test.ts` |
+| A script in `scripts/` starts PowerShell only through `scripts/lib/windows-processes.mjs` | `tests/unit/powershell-start.test.ts` |
 | Only `packages/web/src/ui/search-rows.ts` imports `fuse.js` | Biome `noRestrictedImports` in `pnpm lint`; `tests/integration/lint-rules.test.ts` |
 | Tests run in a sandbox home and change env only through `vi.stubEnv` | `tests/unit/test-isolation.test.ts` |
 | A script in `scripts/` and an apm canary test give apm a sandbox home only through `sandboxHomeEnv` | `tests/unit/test-isolation.test.ts` |
 | The core and integration lanes and every web test that reads files from disk pass on Windows before a merge | the `test-windows` jobs and, for the web tests, the `lint-windows` job in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
 | The whole git lane passes on Windows before a merge, split by the times in `tests/git/file-times.json` | the `test-windows-git` jobs in CI, which `verify` needs; `tests/unit/ci-workflow.test.ts`, `tests/integration/test-shards.test.ts` |
+| A Windows git job whose tests fail prints what the machine was doing during them; the samples never change the result | `scripts/with-machine-samples.mjs`; `tests/unit/machine-report.test.ts`, `tests/integration/machine-samples.test.ts`, `tests/unit/ci-workflow.test.ts` |
 | Every Linux test job in CI reaches its temporary folder through a link, as on a Mac | `tests/unit/ci-workflow.test.ts` |
 | Every job in every workflow stops at a time limit: 15 minutes, or the longer one that the test lists for that job | `tests/unit/ci-workflow.test.ts` |
 | The same code is not tested twice: a merge starts no test suite. At night the watcher starts the web lane on Windows and the whole suite on macOS, each only when a merge is untested there; each has its own workflow with a read-only token and one run at a time | `.github/workflows/windows-suite.yml`, `.github/workflows/macos-suite.yml` and `.github/workflows/main-watch.yml`, not required checks; `tests/unit/main-suite-workflows.test.ts`, `tests/unit/main-watch.test.ts` |
@@ -59,3 +61,4 @@ removes a check updates its row here.
 | No file gains a lint or type suppression | `suppression-ratchet` in `pnpm lint` |
 | Claude Code never runs a bare `apm uninstall -g`, nor `apm compile` outside a dry run | `scripts/apm-command-guard.mjs`, a hook in `.claude/settings.json` |
 | In Claude Code's Bash calls, a failed command anywhere in a pipe sets the exit code; a script started with `bash` keeps its own setting | `scripts/session-pipefail.mjs`, a `SessionStart` hook in `.claude/settings.json` |
+| A test, lint or typecheck that Claude Code runs in the background keeps its exit code: no command after it hides a failure | `scripts/background-check-guard.mjs`, a hook in `.claude/settings.json` |

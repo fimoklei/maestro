@@ -17,7 +17,10 @@ export function mainState(
   read: (path: string) => Promise<unknown>,
 ): Promise<MainState>;
 
-export function textAndExitCode(state: MainState): {
+export function textAndExitCode(
+  state: MainState,
+  options?: { forMerge?: boolean },
+): {
   text: string;
   exitCode: 0 | 1;
 };

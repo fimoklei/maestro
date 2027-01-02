@@ -29,11 +29,11 @@ Code's Read tool, never the shell. Open only what the task calls for.
 
 ## Before a merge or a release
 
-- **Merge:** run `pnpm main:state`. When a system is `broken`, name its failing
-  tests and propose to fix them first; the operator says yes or no. On no, merge
-  with a warning. A pull request that fixes the broken test needs no proposal.
-- **Release** only when Windows is `works` with no merge untested and macOS is not
-  `broken`. When a merge is untested, run
+- **Merge:** run `pnpm main:state --merge`. When a system is `broken`, name
+  its failing tests and propose to fix them first; the operator says yes or no.
+  On no, merge with a warning. A pull request that fixes the broken test needs no proposal.
+- **Release:** run `pnpm main:state`. Release only when Windows is
+  `works` with no merge untested and macOS is not `broken`. When a merge is untested, run
   `gh workflow run windows-suite.yml --ref main` and the same for
   `macos-suite.yml`, then wait for Windows, never for macOS. Say in one line when
   macOS is not fully tested. This outranks the release skill. Cutting or

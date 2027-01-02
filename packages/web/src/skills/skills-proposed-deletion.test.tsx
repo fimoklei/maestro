@@ -1,9 +1,7 @@
 import type {
-  HarnessPrimitiveType,
   HarnessStageRow,
   HarnessState,
   InventorySkill,
-  PrimitiveDeletionCheck,
 } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELEASED, row, withStages } from "../harness/harness-flow-fixture";
 import { HarnessRowProbe, paneFacts } from "../inventory/pane-test-helpers";
 import { waitingChangeCopy } from "../inventory/waiting-change-copy";
+import type { DeletionChecks } from "../server-answer-test-helpers";
 import {
   floatHolding,
   focusByKeyboard,
@@ -84,10 +83,7 @@ const TDD = {
   pendingRelease: null,
 } satisfies InventorySkill;
 
-const NOTHING_IN_CLONE = { skill: {}, prompt: {} } satisfies Record<
-  HarnessPrimitiveType,
-  Record<string, PrimitiveDeletionCheck>
->;
+const NOTHING_IN_CLONE: DeletionChecks = { skill: {}, prompt: {} };
 
 afterEach(() => {
   vi.unstubAllGlobals();

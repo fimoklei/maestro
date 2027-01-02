@@ -43,7 +43,7 @@ import {
   skillPrefixes,
 } from "./root-package-skills";
 
-type DeployStateResult =
+export type DeployStateResult =
   | {
       ok: true;
       primitives: DeployedPrimitive[];
@@ -58,7 +58,7 @@ type DeployStateResult =
     }
   | { ok: false; error: "malformed" };
 
-type GlobalDeployStateResult =
+export type GlobalDeployStateResult =
   | ({
       ok: true;
       skipped: SkippedEntry[];

@@ -1,9 +1,4 @@
-import type {
-  BulkRemoveReport,
-  DeployTarget,
-  RemoveCheck,
-  RemovePreflightError,
-} from "@maestro/core";
+import type { BulkRemoveReport, DeployTarget } from "@maestro/core";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,10 +7,15 @@ import {
   removalNoticeFor,
   removeNotice,
 } from "../deploy-state/removal-notice-copy";
+import type {
+  BulkRemoveAnswer,
+  RemoveCheckAnswer,
+  TargetCheckRefusal,
+} from "../server-answer-test-helpers";
 import {
   findReportSummary,
-  jsonResponse,
   renderWithQuery,
+  stubResponse,
 } from "../test-utils";
 import type { NoticeCopy } from "../ui/notice";
 import { plainText } from "../ui/phrase";
@@ -35,40 +35,38 @@ const GLOBAL = candidate({ kind: "global" }, "Global");
 const WEB = candidate({ kind: "repo", repoPath: "/dev/web" }, "/dev/web");
 const API = candidate({ kind: "repo", repoPath: "/dev/api" }, "/dev/api");
 
-type Refusal = {
-  error: RemovePreflightError;
-  folders?: string[];
-  former?: string[];
-};
-
 async function openRemoval({
   targets,
   refusals = {},
   report,
 }: {
   targets: BulkRemoveCandidate[];
-  refusals?: Record<string, Refusal>;
+  refusals?: Record<string, TargetCheckRefusal>;
   report: Omit<BulkRemoveReport, "name">;
 }): Promise<HTMLElement> {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       if (!url.endsWith("/remove/preflight")) {
-        return jsonResponse({
-          name: "tdd",
-          ...report,
-        } satisfies BulkRemoveReport);
+        return stubResponse({
+          body: { name: "tdd", ...report },
+        } satisfies BulkRemoveAnswer);
       }
       const { target } = JSON.parse(String(init.body)) as {
         target: DeployTarget;
       };
       const refusal =
         refusals[target.kind === "global" ? "Global" : target.repoPath];
-      return refusal === undefined
-        ? jsonResponse({ check: { scope: "repo", warning: null } } satisfies {
-            check: RemoveCheck;
-          })
-        : jsonResponse(refusal satisfies Refusal, 409);
+      return stubResponse(
+        (refusal === undefined
+          ? {
+              body: {
+                check: { scope: "repo", warning: null },
+                receipt: "a".repeat(64),
+              },
+            }
+          : { body: refusal, status: 409 }) satisfies RemoveCheckAnswer,
+      );
     }),
   );
   renderWithQuery(
